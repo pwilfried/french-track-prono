@@ -1,0 +1,77 @@
+import { expect, test } from "@playwright/test";
+
+import { sql } from "../src/infra/contract/database";
+import { newPlayer, signUp } from "./players";
+
+test("the admin enters two results of an evening in a row, from the results page", async ({
+  page,
+}) => {
+  const tag = `${Date.now() % 1000000}`;
+  const names = ["Alpha", "Bravo", "Charlie"].map((n) => `${n} Soirée ${tag}`);
+  for (const [n, name] of names.entries()) {
+    sql(`insert into athletes (slug, name, country_code, gender)
+         values ('chain-${n}-${tag}', '${name}', 'FRA', 'F')`);
+  }
+
+  // A meeting of its own, over since yesterday: two finals last evening (20:00 and 20:30 in
+  // Paris), locked, with their start lists and no result.
+  const competitionName = `Meeting Soirée ${tag}`;
+  const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
+    values ('chain-${tag}', '${competitionName}', current_date - 3, current_date - 1) returning id`);
+  const evening = `(date_trunc('day', now() at time zone 'Europe/Paris') - interval '4 hours')
+                   at time zone 'Europe/Paris'`;
+  const events = [
+    { slug: `chain-100-${tag}`, discipline: "100 m", at: evening },
+    { slug: `chain-200-${tag}`, discipline: "200 m", at: `${evening} + interval '30 minutes'` },
+  ].map((e) => {
+    const id =
+      sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+      values ('${competition}', '${e.slug}', '${e.discipline}', 'F', ${e.at}, ${e.at}) returning id`);
+    sql(`insert into entries (event_id, athlete_id)
+         select '${id}', id from athletes where slug like 'chain-_-${tag}'`);
+    return { ...e, id };
+  });
+  const [first, second] = events as [(typeof events)[0], (typeof events)[0]];
+
+  const admin = newPlayer("chain-admin");
+  await page.goto("/connexion");
+  await signUp(page, admin);
+  const adminId = sql(`select id from auth.users where email = '${admin.email}'`);
+  sql(`update profiles set is_admin = true where id = '${adminId}'`);
+
+  // The results page still lists the meeting once it is over, by evening, with its name.
+  await page.goto("/admin");
+  const line = page.getByRole("link", { name: new RegExp(`100\\sm\\sfemmes.*${competitionName}`) });
+  await expect(line).toBeVisible();
+  await line.click();
+  await page.waitForURL(new RegExp(`/admin/${first.slug}$`));
+
+  const card = (name: string) => page.getByRole("listitem", { name, exact: true });
+  const enterPodium = async () => {
+    await page.getByRole("link", { name: "Saisir la feuille de résultats" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Feuille de résultats");
+    for (const [n, name] of names.entries()) {
+      await card(name)
+        .getByLabel("Place")
+        .fill(`${n + 1}`);
+    }
+    await page.getByRole("button", { name: "Enregistrer et calculer les points" }).click();
+  };
+
+  // Once the first sheet is saved, the next final of the evening is one click away.
+  await enterPodium();
+  await page.waitForURL(new RegExp(`/admin/${first.slug}\\?enregistre=1$`));
+  await page.getByRole("link", { name: /^Épreuve suivante à saisir/ }).click();
+  await page.waitForURL(new RegExp(`/admin/${second.slug}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/200\sm/);
+
+  await enterPodium();
+  await page.waitForURL(new RegExp(`/admin/${second.slug}\\?enregistre=1$`));
+  expect(
+    sql(`select count(distinct event_id) from results
+         where event_id in ('${first.id}', '${second.id}')`),
+  ).toBe("2");
+
+  sql(`delete from competitions where id = '${competition}'`);
+  sql(`delete from athletes where slug like 'chain-_-${tag}'`);
+});

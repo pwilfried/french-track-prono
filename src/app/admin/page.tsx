@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { UseCaseError } from "@/application/errors";
 import { listEvents } from "@/application/list-events";
+import { listResultBacklog } from "@/application/result-backlog";
 import { ErrorNotice } from "@/components/error-notice";
 import { TIME_ZONE } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
@@ -11,6 +12,8 @@ import {
   createPublicSupabaseClient,
   createSupabaseEventReader,
   createSupabasePointsRepository,
+  createSupabaseReadinessReader,
+  createSupabaseResultBacklog,
 } from "@/infra";
 
 import { currentCompetition } from "../competition";
@@ -27,35 +30,73 @@ const tagStyle: Record<State, string> = {
   scored: "bg-success/20 text-success-text",
 };
 
-async function load(client: Awaited<ReturnType<typeof adminOnly>>["client"]) {
+/** The current competition, and the results left to enter in every competition (#1208). */
+async function load(
+  client: Awaited<ReturnType<typeof adminOnly>>["client"],
+  now: Date,
+  oddsMissing: boolean,
+) {
   const competition = await currentCompetition();
+  const publicClient = createPublicSupabaseClient();
   try {
-    const [events, progress] = await Promise.all([
-      listEvents({ events: createSupabaseEventReader(createPublicSupabaseClient()) }).execute({
+    const [events, progress, evenings, readiness] = await Promise.all([
+      listEvents({ events: createSupabaseEventReader(publicClient) }).execute({
         competitionSlug: competition.slug,
         withRounds: true,
       }),
       createSupabasePointsRepository(client).progress(competition.slug),
+      listResultBacklog({ backlog: createSupabaseResultBacklog(publicClient) }).execute({ now }),
+      oddsMissing ? createSupabaseReadinessReader(publicClient).readiness(competition.slug) : null,
     ]);
-    return { events, progress };
+    return { events, progress, evenings, withOdds: new Set(readiness?.withOdds ?? []) };
   } catch (error) {
     if (error instanceof UseCaseError) return "error" as const;
     throw error;
   }
 }
 
+/** One event of the list, to its admin page. */
+function EventLine({ event, when, state }: { event: EventSummary; when: string; state: State }) {
+  return (
+    <Link
+      href={`/admin/${event.slug}`}
+      className="flex min-h-16 items-center gap-3 rounded-card border border-border bg-card p-3.5"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block break-words font-bold">
+          {messages.events.name(event.discipline, event.gender)}
+          {event.round !== "final" && ` · ${messages.rounds.name[event.round]}`}
+        </span>
+        <span className="block break-words text-sm text-muted-foreground first-letter:uppercase">
+          {when}
+        </span>
+      </span>
+      <span
+        className={cn(
+          "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-extrabold",
+          tagStyle[state],
+        )}
+      >
+        {messages.admin.state[state]}
+      </span>
+    </Link>
+  );
+}
+
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ etat?: string }>;
+  searchParams: Promise<{ etat?: string; cotes?: string }>;
 }) {
   const { client } = await adminOnly();
   const competition = await currentCompetition();
-  const loaded = await load(client);
-  const { etat } = await searchParams;
+  const { etat, cotes } = await searchParams;
   const wanted = STATES.find((s) => s === etat) ?? "todo";
-
+  // « Finales sans cotes » on the dashboard (#1208): the open finals without odds only.
+  const oddsMissing = wanted === "open" && cotes === "manquantes";
   const now = new Date();
+  const loaded = await load(client, now, oddsMissing);
+
   const stateOf = (event: EventSummary): State =>
     eventPhase(now, event.lockAt) === "open"
       ? "open"
@@ -64,11 +105,28 @@ export default async function AdminPage({
         : loaded !== "error" && loaded.progress.withResult.includes(event.id)
           ? "entered"
           : "todo";
-  const locked =
-    loaded === "error" ? [] : loaded.events.filter((e) => eventPhase(now, e.lockAt) === "locked");
   const all = loaded === "error" ? [] : loaded.events;
-  const count = (state: State) => all.filter((e) => stateOf(e) === state).length;
-  const shown = all.filter((e) => stateOf(e) === wanted);
+  const evenings = loaded === "error" ? [] : loaded.evenings;
+  const backlog = evenings.reduce((n, evening) => n + evening.events.length, 0);
+  // « À saisir » counts every competition; the other states, the current one.
+  const count = (state: State) =>
+    state === "todo" ? backlog : all.filter((e) => stateOf(e) === state).length;
+  const shown = all.filter(
+    (e) =>
+      stateOf(e) === wanted &&
+      (!oddsMissing || (e.round === "final" && loaded !== "error" && !loaded.withOdds.has(e.id))),
+  );
+  const day = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+  const hour = new Intl.DateTimeFormat("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: TIME_ZONE,
+  });
   const time = new Intl.DateTimeFormat("fr-FR", {
     weekday: "short",
     day: "numeric",
@@ -80,7 +138,12 @@ export default async function AdminPage({
   return (
     <AdminShell title={messages.admin.title} section="results">
       <p className="text-sm text-muted-foreground">
-        {messages.admin.subtitle(competition.name, locked.length)}
+        {wanted === "todo"
+          ? messages.admin.backlogSubtitle(backlog)
+          : messages.admin.subtitle(
+              competition.name,
+              all.filter((e) => eventPhase(now, e.lockAt) === "locked").length,
+            )}
       </p>
       {loaded === "error" ? (
         <ErrorNotice retryHref="/admin" message={messages.errors.POINTS_UNAVAILABLE} />
@@ -144,34 +207,58 @@ export default async function AdminPage({
               </Link>
             ))}
           </nav>
-          {shown.length === 0 ? (
+          {oddsMissing && (
+            <p className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-bold">{messages.admin.oddsMissing}</span>
+              <Link
+                href="/admin?etat=open"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-brand dark:text-secondary"
+              >
+                {messages.admin.allOpen}
+              </Link>
+            </p>
+          )}
+          {wanted === "todo" ? (
+            evenings.length === 0 ? (
+              <p className="rounded-card bg-muted p-4">{messages.admin.allDone}</p>
+            ) : (
+              evenings.map((evening) => (
+                <section
+                  key={evening.day}
+                  aria-labelledby={`soiree-${evening.day}`}
+                  className="flex flex-col gap-2"
+                >
+                  <h2
+                    id={`soiree-${evening.day}`}
+                    className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                  >
+                    {messages.admin.evening(day.format(new Date(`${evening.day}T12:00:00Z`)))}
+                  </h2>
+                  <ul className="flex flex-col gap-2">
+                    {evening.events.map((event) => (
+                      <li key={event.id}>
+                        <EventLine
+                          event={event}
+                          when={`${event.competitionName} · ${hour.format(new Date(event.startsAt))}`}
+                          state="todo"
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))
+            )
+          ) : shown.length === 0 ? (
             <p className="rounded-card bg-muted p-4">{messages.admin.empty}</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {shown.map((event) => (
                 <li key={event.id}>
-                  <Link
-                    href={`/admin/${event.slug}`}
-                    className="flex min-h-16 items-center gap-3 rounded-card border border-border bg-card p-3.5"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words font-bold">
-                        {messages.events.name(event.discipline, event.gender)}
-                        {event.round !== "final" && ` · ${messages.rounds.name[event.round]}`}
-                      </span>
-                      <span className="block text-sm text-muted-foreground first-letter:uppercase">
-                        {time.format(new Date(event.startsAt))}
-                      </span>
-                    </span>
-                    <span
-                      className={cn(
-                        "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-extrabold",
-                        tagStyle[stateOf(event)],
-                      )}
-                    >
-                      {messages.admin.state[stateOf(event)]}
-                    </span>
-                  </Link>
+                  <EventLine
+                    event={event}
+                    when={time.format(new Date(event.startsAt))}
+                    state={stateOf(event)}
+                  />
                 </li>
               ))}
             </ul>

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
@@ -12,7 +11,7 @@ import {
 } from "@/infra";
 
 import { messages } from "../../../messages.fr";
-import { AdminBand } from "../../competitions/admin-shell";
+import { AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
 import { ImportForm } from "./import-form";
 
@@ -40,43 +39,31 @@ export default async function ImportPage({ params }: { params: Promise<{ slug: s
   const loaded = await load(slug, client);
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <AdminBand />
-      <header className="px-4 pt-4">
-        <div className="mx-auto max-w-md">
-          <Link
-            href={`/admin/${slug}/depart`}
-            className="inline-flex min-h-11 items-center font-semibold text-brand dark:text-secondary"
-          >
-            ‹ {messages.startList.title}
-          </Link>
-          <h1 className="mt-1 font-display text-3xl font-extrabold leading-none">
-            {messages.import.title}
-          </h1>
-          {loaded !== "error" && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              {messages.events.name(loaded.event.discipline, loaded.event.gender)}
-            </p>
-          )}
-        </div>
-      </header>
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 py-5">
-        {loaded === "error" ? (
-          <div className="px-4">
-            <ErrorNotice
-              retryHref={`/admin/${slug}/import`}
-              message={messages.errors.START_LIST_UNAVAILABLE}
-            />
-          </div>
-        ) : (
+    <AdminShell
+      title={messages.import.title}
+      back={{ href: `/admin/${slug}/depart`, label: messages.startList.title }}
+      section="results"
+    >
+      {loaded !== "error" && (
+        <p className="-mt-3 text-sm text-muted-foreground">
+          {messages.events.name(loaded.event.discipline, loaded.event.gender)}
+        </p>
+      )}
+      {loaded === "error" ? (
+        <ErrorNotice
+          retryHref={`/admin/${slug}/import`}
+          message={messages.errors.START_LIST_UNAVAILABLE}
+        />
+      ) : (
+        <div className="-mx-4 pb-5">
           <ImportForm
             eventId={loaded.event.id}
             slug={slug}
             gender={loaded.event.gender}
             candidates={loaded.candidates}
           />
-        )}
-      </div>
-    </main>
+        </div>
+      )}
+    </AdminShell>
   );
 }

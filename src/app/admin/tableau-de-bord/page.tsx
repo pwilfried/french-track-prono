@@ -11,11 +11,12 @@ import {
   createSupabaseAdminLogRepository,
   createSupabaseClubAdminRepository,
   createSupabaseEventReader,
+  createSupabaseFrenchTrackRepository,
   createSupabaseLeagueModerationRepository,
   createSupabasePlayerModerationRepository,
-  createSupabasePointsRepository,
   createSupabaseProfileRepository,
   createSupabaseReadinessReader,
+  createSupabaseResultBacklog,
 } from "@/infra";
 
 import { currentCompetition } from "../../competition";
@@ -47,16 +48,16 @@ export default async function AdminDashboardPage() {
     orNull(() => createSupabaseProfileRepository(client).find(userId)),
     orNull<AdminTodo>(() =>
       getAdminTodo({
-        events: createSupabaseEventReader(createPublicSupabaseClient()),
-        points: createSupabasePointsRepository(client),
+        backlog: createSupabaseResultBacklog(createPublicSupabaseClient()),
         clubs: createSupabaseClubAdminRepository(client),
         moderation: createSupabaseLeagueModerationRepository(client),
-      }).execute({ competitionSlug: competition.slug, now }),
+      }).execute({ now }),
     ),
     orNull<CompetitionReadiness>(() =>
       getCompetitionReadiness({
         events: createSupabaseEventReader(createPublicSupabaseClient()),
         readiness: createSupabaseReadinessReader(createPublicSupabaseClient()),
+        frenchTrack: createSupabaseFrenchTrackRepository(client),
       }).execute({ competitionSlug: competition.slug, now }),
     ),
     orNull(() =>
