@@ -1,7 +1,16 @@
-import type { AthleteAdminRepository, AthleteFile } from "@/application/edit-athlete";
+import type {
+  AthleteAdminRepository,
+  AthleteFile,
+  WikidataCandidate,
+} from "@/application/edit-athlete";
 
 /** Test double of the AthleteAdminRepository port: one store, a session per player. */
-export function createInMemoryAthleteAdminStore(athletes: AthleteFile[]) {
+export function createInMemoryAthleteAdminStore(
+  athletes: AthleteFile[],
+  /** The candidates of the athletes "to_review", by athlete id. */
+  candidates: Record<string, WikidataCandidate[]> = {},
+) {
+  const waiting = { ...candidates };
   const stored = athletes.map((a) => ({
     ...a,
     disciplines: [...a.disciplines],
@@ -54,9 +63,41 @@ export function createInMemoryAthleteAdminStore(athletes: AthleteFile[]) {
             managerPrice: null,
             condition: "fit",
             presence: "sometimes",
+            wikidataStatus: "unknown",
+            wikidataId: null,
+            suggestedDisciplines: [],
           });
           return { athleteId, slug };
         },
+        async listToReview() {
+          return stored
+            .filter((a) => a.wikidataStatus === "to_review")
+            .map(({ athleteId, slug, name, countryCode, gender }) => ({
+              athleteId,
+              slug,
+              name,
+              countryCode,
+              gender,
+              candidates: waiting[athleteId] ?? [],
+            }));
+        },
+        async linkWikidata(id, wikidataId) {
+          if (!options.isAdmin) return "not_admin";
+          if (stored.some((a) => a.athleteId !== id && a.wikidataId === wikidataId)) return "taken";
+          Object.assign(byId(id), { wikidataStatus: "linked", wikidataId });
+          delete waiting[id];
+          return "saved";
+        },
+        unlinkWikidata: (id) =>
+          guard(() => {
+            Object.assign(byId(id), { wikidataStatus: "unknown", wikidataId: null });
+            delete waiting[id];
+          }),
+        markAbsentFromWikidata: (id) =>
+          guard(() => {
+            Object.assign(byId(id), { wikidataStatus: "absent", wikidataId: null });
+            delete waiting[id];
+          }),
         update: (id, fields) => guard(() => Object.assign(byId(id), fields)),
         setPrice: (id, price) => guard(() => (byId(id).managerPrice = price)),
         setManagerProfile: (id, profile) => guard(() => Object.assign(byId(id), profile)),

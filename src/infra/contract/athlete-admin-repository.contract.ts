@@ -97,6 +97,49 @@ export function athleteAdminRepositoryContract(
       expect(await w.admin.find(w.slug)).toMatchObject(profile);
     });
 
+    it("lets an admin link an athlete to Wikidata, undo it and mark them absent, not a player", async () => {
+      const w = await world();
+      const item = `Q${900000000 + Math.floor(Math.random() * 99999999)}`;
+
+      expect(await w.player.linkWikidata(w.athleteId, item)).toBe("not_admin");
+      expect(await w.player.unlinkWikidata(w.athleteId)).toBe("not_admin");
+      expect(await w.player.markAbsentFromWikidata(w.athleteId)).toBe("not_admin");
+      expect(await w.admin.find(w.slug)).toMatchObject({
+        wikidataStatus: "unknown",
+        wikidataId: null,
+        suggestedDisciplines: [],
+      });
+
+      expect(await w.admin.linkWikidata(w.athleteId, item)).toBe("saved");
+      expect(await w.admin.find(w.slug)).toMatchObject({
+        wikidataStatus: "linked",
+        wikidataId: item,
+      });
+      expect(await w.admin.unlinkWikidata(w.athleteId)).toBe("saved");
+      expect(await w.admin.find(w.slug)).toMatchObject({
+        wikidataStatus: "unknown",
+        wikidataId: null,
+      });
+      expect(await w.admin.markAbsentFromWikidata(w.athleteId)).toBe("saved");
+      expect(await w.admin.find(w.slug)).toMatchObject({ wikidataStatus: "absent" });
+      expect((await w.admin.listToReview()).map((a) => a.athleteId)).not.toContain(w.athleteId);
+    });
+
+    it("refuses to link an item already linked to another athlete", async () => {
+      const w = await world();
+      const item = `Q${900000000 + Math.floor(Math.random() * 99999999)}`;
+      const other = await w.admin.create({
+        name: "Inventée Ter",
+        countryCode: "FRA",
+        gender: "F",
+        slug: `${w.slug}-ter`,
+      });
+      if (other === "not_admin") throw new Error("the admin cannot create an athlete");
+
+      expect(await w.admin.linkWikidata(w.athleteId, item)).toBe("saved");
+      expect(await w.admin.linkWikidata(other.athleteId, item)).toBe("taken");
+    });
+
     it("refuses every write from a player", async () => {
       const w = await world();
 
