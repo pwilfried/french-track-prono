@@ -2,17 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { JokerOutcome, LeagueJokerRepository } from "@/application/league-jokers";
-import { isPredictionJoker, type LeaguePlay } from "@/domain/league-jokers";
 
-type PlayRow = {
-  user_id: string;
-  event_id: string;
-  kind: string;
-  target_id: string | null;
-  mark: number | string | null;
-  played_at: string;
-  missed: boolean;
-};
+import { leaguePlaysOf, type LeaguePlayRow } from "./league-plays";
 
 /** What `play_league_joker` and `remove_league_joker` raise, as outcomes. */
 const OUTCOMES: Record<string, JokerOutcome> = {
@@ -79,21 +70,7 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
       const { data, error } = await client.rpc("league_joker_plays_of", { p_league: leagueId });
       if (error?.code === "22P02") return [];
       if (error) fail();
-      return (data as PlayRow[]).flatMap((row): LeaguePlay[] =>
-        isPredictionJoker(row.kind)
-          ? [
-              {
-                userId: row.user_id,
-                eventId: row.event_id,
-                joker: row.kind,
-                playedAt: new Date(row.played_at).toISOString(),
-                ...(row.target_id ? { target: row.target_id } : {}),
-                ...(row.mark !== null ? { mark: Number(row.mark) } : {}),
-                ...(row.missed ? { failed: true } : {}),
-              },
-            ]
-          : [],
-      );
+      return leaguePlaysOf(data as LeaguePlayRow[]);
     },
 
     async play(leagueId, eventId, joker, target, mark) {

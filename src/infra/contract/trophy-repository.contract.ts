@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 
+import type { LeagueJokerPlay } from "@/application/league-jokers";
 import type { TrophyAnnouncements, TrophyRepository } from "@/application/trophies";
 import type { Trophy } from "@/domain/trophies";
+
+import { expectRankingPlays } from "./league-plays";
 
 const NONE: TrophyAnnouncements = { moments: [], news: [] };
 
 /**
  * A season with one predictions league (`leagueId`, `leagueName`) of `player` and `mate`, whose
  * only competition ends in `season`; `outsider` is in no league with them; `admin` is an admin.
+ * On `eventId`, `player` sabotaged `mate` and `mate` played a chrono; `rankingPlays` are those
+ * jokers as the league's ranking reads them (#1271).
  */
 export type TrophyWorld = {
   season: number;
@@ -20,6 +25,8 @@ export type TrophyWorld = {
   player: TrophyRepository;
   mate: TrophyRepository;
   outsider: TrophyRepository;
+  eventId: string;
+  rankingPlays: LeagueJokerPlay[];
 };
 
 /** Contract of the TrophyRepository port, run against the in-memory fake AND Supabase. */
@@ -51,6 +58,20 @@ export function trophyRepositoryContract(name: string, world: () => Promise<Trop
       expect(league!.members.map((m) => m.userId).sort()).toEqual([w.playerId, w.mateId].sort());
       expect(league!.competitions).toHaveLength(1);
       expect(facts.competitions.map((c) => c.slug)).toContain(league!.competitions[0]!.slug);
+    });
+
+    it("gives the jokers of a league as its ranking reads them: target, mark and all (#1271)", async () => {
+      const w = await world();
+
+      const facts = await w.admin.seasonFacts(w.season);
+
+      const league = facts.leagues.find((l) => l.id === w.leagueId);
+      expectRankingPlays(league?.jokerPlays, {
+        memberId: w.playerId,
+        otherId: w.mateId,
+        eventId: w.eventId,
+        rankingPlays: w.rankingPlays,
+      });
     });
 
     it("replaces the trophies of a season, never twice the same", async () => {

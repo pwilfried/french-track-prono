@@ -4,7 +4,7 @@ import type { DisciplineFamily } from "@/domain/discipline";
 import { trophyKey, type Trophy, type TrophyMoment } from "@/domain/trophies";
 
 import { UseCaseError } from "./errors";
-import type { RankingLine, RankingRepository } from "./rankings";
+import { getLeagueRanking, type RankingLine, type RankingRepository } from "./rankings";
 import {
   awardDueTrophies,
   awardSeasonTrophies,
@@ -354,6 +354,75 @@ describe("awardSeasonTrophies", () => {
     // Then bob wins the league only with the joker
     expect(withJoker).toEqual(["ana league silver L", "bob league gold L", "cyd league bronze L"]);
     expect(without).toEqual(["ana league gold L", "bob league silver L", "cyd league bronze L"]);
+  });
+
+  it("counts a sabotage and a chrono like the league's ranking (#1271)", async () => {
+    // Given one throw of the June meeting won in 70.00 m: ana 30 points, bob 20, cyd 10, dan 2;
+    // cyd sabotages ana, bob put down 70.10 m with his chrono
+    const throwLine = (userId: string, points: number): RankingLine => ({
+      ...line(userId, points, "2026-06-13"),
+      eventId: "javelin",
+      competitionSlug: "meeting-juin",
+      winnerMark: 70,
+    });
+    const lines = ["ana:30", "bob:20", "cyd:10", "dan:2"].map((p) => {
+      const [userId, points] = p.split(":");
+      return throwLine(userId!, Number(points));
+    });
+    const jokerPlays = [
+      { userId: "cyd", eventId: "javelin", joker: "sabotage" as const, target: "ana" },
+      { userId: "bob", eventId: "javelin", joker: "chrono" as const, mark: 70.1 },
+    ];
+    const members = ["ana", "bob", "cyd", "dan"].map((id) => member(id));
+    const store = createInMemoryTrophyStore({
+      players,
+      admins: ["adm"],
+      facts: {
+        2026: {
+          competitions: [{ slug: "meeting-juin", endsOn: "2026-06-14" }],
+          leagues: [
+            {
+              id: "L",
+              name: "Les lanceurs",
+              members,
+              competitions: [{ slug: "meeting-juin", endsOn: "2026-06-14", addedAt: null }],
+              families: [],
+              jokerPlays,
+            },
+          ],
+          manager: [],
+        },
+      },
+    });
+    const ranking = createInMemoryRankingRepository({ "meeting-juin": lines });
+
+    // When the trophies are drawn and the league's ranking is read
+    await awardSeasonTrophies({
+      trophies: store.session("adm"),
+      ranking,
+      today: () => "2026-11-14",
+    }).execute({ season: 2026 });
+    const rows = await getLeagueRanking({
+      ranking,
+      leagues: {
+        members: async () =>
+          members.map((m) => ({ ...m, pseudo: m.userId, bib: { number: 1, color: "blue" } })),
+      },
+      jokers: { plays: async () => jokerPlays },
+    }).execute({ leagueId: "L", competitionSlugs: ["meeting-juin"] });
+
+    // Then bob (20 + 15) leads ana (30 halved) in both, cyd third
+    expect(rows.map((r) => [r.userId, r.points])).toEqual([
+      ["bob", 35],
+      ["ana", 15],
+      ["cyd", 10],
+      ["dan", 2],
+    ]);
+    expect(summary(store.all().filter((t) => t.kind === "league"))).toEqual([
+      "ana league silver L",
+      "bob league gold L",
+      "cyd league bronze L",
+    ]);
   });
 
   it("refuses a player who is not an admin", async () => {

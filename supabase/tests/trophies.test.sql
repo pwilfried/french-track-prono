@@ -31,10 +31,15 @@ insert into events (id, competition_id, slug, discipline, gender, starts_at, loc
 values ('7a0fe000-0000-0000-0000-000000000001', '7a0fc000-0000-0000-0000-000000000001', '100m',
         '100 m', 'F', '2031-07-10 18:00+00', '2031-07-10 17:00+00');
 insert into league_jokers (league_id, kind)
-values ('7a0f1000-0000-0000-0000-000000000001', 'double') on conflict do nothing;
+values ('7a0f1000-0000-0000-0000-000000000001', 'double'),
+       ('7a0f1000-0000-0000-0000-000000000001', 'sabotage') on conflict do nothing;
 insert into league_joker_plays (league_id, user_id, event_id, kind)
 values ('7a0f1000-0000-0000-0000-000000000001', '7a0f0000-0000-0000-0000-000000000003',
         '7a0fe000-0000-0000-0000-000000000001', 'double');
+-- And Ana's sabotage on Bob (#1271): the facts carry its target, like the league's ranking.
+insert into league_joker_plays (league_id, user_id, event_id, kind, target_id)
+values ('7a0f1000-0000-0000-0000-000000000001', '7a0f0000-0000-0000-0000-000000000002',
+        '7a0fe000-0000-0000-0000-000000000001', 'sabotage', '7a0f0000-0000-0000-0000-000000000003');
 
 -- The admin awards the 2031 trophies.
 set local role authenticated;
@@ -51,10 +56,17 @@ select is((admin_trophy_facts(2031) -> 'leagues' -> 0 ->> 'name'), 'Ligue TrophÃ
   'the facts of a season list the leagues whose last competition ends in it');
 select is(jsonb_array_length(admin_trophy_facts(2031) -> 'leagues' -> 0 -> 'members'), 2,
   'the facts list the members of a league');
-select is(admin_trophy_facts(2031) -> 'leagues' -> 0 -> 'jokers',
-  '[{"user_id": "7a0f0000-0000-0000-0000-000000000003", "kind": "double",
-     "event_id": "7a0fe000-0000-0000-0000-000000000001"}]'::jsonb,
-  'the facts carry the jokers played in a league');
+select ok((select j @> '[{"user_id": "7a0f0000-0000-0000-0000-000000000003", "kind": "double",
+                          "event_id": "7a0fe000-0000-0000-0000-000000000001", "mark": null,
+                          "missed": false},
+                         {"user_id": "7a0f0000-0000-0000-0000-000000000002", "kind": "sabotage",
+                          "event_id": "7a0fe000-0000-0000-0000-000000000001",
+                          "target_id": "7a0f0000-0000-0000-0000-000000000003"}]'::jsonb
+                 and jsonb_array_length(j) = 2
+                 and not exists (select 1 from jsonb_array_elements(j) x
+                                 where not x ? 'played_at')
+            from (select admin_trophy_facts(2031) -> 'leagues' -> 0 -> 'jokers' as j) f),
+  'the facts carry the jokers played in a league, with the target of a sabotage and when');
 select is((admin_trophy_facts(2031) ->> 'witness_id')::uuid,
   '7a0f0000-0000-0000-0000-000000000002'::uuid, 'the facts carry the FrenchTrack account');
 

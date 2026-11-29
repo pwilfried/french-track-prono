@@ -6,9 +6,9 @@ import { BADGE_LEVELS, BADGES, type Badge, type BadgeLevel } from "@/domain/badg
 import { ANIMALS, type Animal } from "@/domain/band";
 import { bibOf } from "@/domain/bib";
 import { inScreenOrder, type LeagueFamily } from "@/domain/league-families";
-import { isPredictionJoker } from "@/domain/league-jokers";
 import { isMomentKind, type FeedMoment, type FeedTrophy } from "@/domain/league-moments";
 
+import { leaguePlaysOf, type LeaguePlayRow } from "./league-plays";
 import { periodsOf, type MemberPeriodsJson } from "./member-periods";
 
 type LeagueRow = {
@@ -18,14 +18,7 @@ type LeagueRow = {
   members:
     | ({ user_id: string; joined_at: string | null; counted?: string[] } & MemberPeriodsJson)[]
     | null;
-  jokers?: {
-    user_id: string;
-    event_id: string;
-    kind: string;
-    /** A sabotage (#1262): its target, and when it was put down (the first one counts). */
-    target_id?: string | null;
-    played_at?: string | null;
-  }[];
+  jokers?: LeaguePlayRow[];
 };
 
 /** A moment as the database gives it; the Manager feed (#875) gives no event, nor other player. */
@@ -86,19 +79,7 @@ function leagueOf(row: LeagueRow): MomentLeague {
       countedEvents: m.counted ?? [],
       ...periodsOf(m),
     })),
-    jokerPlays: (row.jokers ?? []).flatMap((j) =>
-      isPredictionJoker(j.kind)
-        ? [
-            {
-              userId: j.user_id,
-              eventId: j.event_id,
-              joker: j.kind,
-              ...(j.target_id ? { target: j.target_id } : {}),
-              ...(j.played_at ? { playedAt: iso(j.played_at) } : {}),
-            },
-          ]
-        : [],
-    ),
+    jokerPlays: leaguePlaysOf(row.jokers),
   };
 }
 
