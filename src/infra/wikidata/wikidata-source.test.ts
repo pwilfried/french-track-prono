@@ -70,6 +70,13 @@ describe("Wikidata adapter", () => {
     expect(sleeps).toContain(7000);
   });
 
+  it("waits longer and longer when Wikidata turns it down without a Retry-After", async () => {
+    const tooMany = json({}, { status: 429 });
+    const { http, sleeps } = fakeWikidata([tooMany, tooMany, tooMany, json({ search: [] })]);
+    await createWikidataSource(http).search("A", "en", 10);
+    expect(sleeps.filter((ms) => ms >= 5000)).toEqual([5000, 10000, 20000]);
+  });
+
   it("gives up with WIKIDATA_UNAVAILABLE when the lag lasts", async () => {
     const { http } = fakeWikidata(Array.from({ length: 6 }, () => lagged));
     await expect(createWikidataSource(http).search("A", "en", 10)).rejects.toMatchObject({
@@ -90,6 +97,30 @@ describe("Wikidata adapter", () => {
     await expect(createWikidataSource(broken.http).getEntities(["Q1"])).rejects.toMatchObject({
       code: "WIKIDATA_UNAVAILABLE",
     });
+  });
+
+  it("keeps the cause of WIKIDATA_UNAVAILABLE: status, API error code, Retry-After or network message", async () => {
+    const cause = async (answer: () => Response) => {
+      const { http } = fakeWikidata(Array.from({ length: 6 }, () => answer));
+      const error = await createWikidataSource(http)
+        .search("A", "en", 10)
+        .catch((e: unknown) => e);
+      return (error as { code: string; cause?: unknown }).cause;
+    };
+    expect(await cause(json("Forbidden", { status: 403 }))).toBe("HTTP 403");
+    expect(await cause(json({}, { status: 429, headers: { "Retry-After": "2" } }))).toBe(
+      "HTTP 429, Retry-After 2, after 6 tries",
+    );
+    expect(await cause(lagged)).toBe("HTTP 200, API error maxlag, Retry-After 7, after 6 tries");
+    expect(await cause(json({ error: { code: "missingparam", info: "…" } }))).toBe(
+      "HTTP 200, API error missingparam",
+    );
+    expect(
+      await cause(() => {
+        throw new TypeError("fetch failed", { cause: new Error("getaddrinfo ENOTFOUND") });
+      }),
+    ).toBe("network: fetch failed (getaddrinfo ENOTFOUND)");
+    expect(await cause(() => new Response("<html>", { status: 200 }))).toBe("HTTP 200, not JSON");
   });
 
   it("reads the items by batches of 50 and leaves the missing ones out", async () => {
