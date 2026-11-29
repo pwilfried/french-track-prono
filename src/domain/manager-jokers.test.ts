@@ -49,13 +49,14 @@ const mine = () => score(line("A", 120), line("B", 200), line("C", 180));
 const theirs = () => score(line("X", 95), line("Y", 305));
 
 describe("the catalogue of the Manager jokers", () => {
-  it("lists the five jokers of the decision of 22 Nov. 2026, in the order they are shown", () => {
+  it("lists the jokers of the decisions of 22 and 29 Nov. 2026, in the order they are shown", () => {
     expect(MANAGER_JOKERS).toEqual([
       "captain",
       "false_start",
       "extended_bench",
       "coaching",
       "home_advantage",
+      "personal_best",
     ]);
     expect(isManagerJoker("captain")).toBe(true);
     expect(isManagerJoker("double")).toBe(false);
@@ -167,6 +168,81 @@ describe("managerDuelJokers", () => {
     // 500 − 100 (B 200 → 100) = 400, + 5 % = 20.
     expect(duel.home.total).toBe(420);
     expect(duel.home.jokers).toBe(-80);
+  });
+
+  /** « Record perso » on A, whose personal best of 11.02 s was frozen with the card. */
+  const personalBest = (over: Partial<ManagerJokerPlay> = {}) =>
+    play("personal_best", {
+      athleteId: "A",
+      discipline: "100 m",
+      record: { value: 11.02, unit: "time" },
+      ...over,
+    });
+
+  it("M31 doubles the points of a starter who beats their personal best", () => {
+    const duel = managerDuelJokers(
+      { score: mine(), play: personalBest() },
+      { score: theirs(), play: null },
+    );
+    // A runs 11.00 (the line's mark): better than 11.02.
+    expect(duel.home.total).toBe(620);
+    expect(duel.home.jokers).toBe(120);
+    expect(duel.home.effects).toEqual([
+      { kind: "personal_best", by: "me", athleteId: "A", points: 120 },
+    ]);
+  });
+
+  it("M32 gives nothing when the starter only equals their personal best", () => {
+    const duel = managerDuelJokers(
+      { score: mine(), play: personalBest({ record: { value: 11, unit: "time" } }) },
+      { score: theirs(), play: null },
+    );
+    expect(duel.home.total).toBe(500);
+    expect(duel.home.effects).toEqual([
+      { kind: "personal_best", by: "me", athleteId: "A", points: 0 },
+    ]);
+  });
+
+  it("M33 gives nothing without a known record, in another discipline, or to a substitute", () => {
+    const replaced = score(
+      line("A", 150, { substitution: { starterId: "W", reason: "forfeit" } }),
+      line("B", 200),
+    );
+    for (const [side, card] of [
+      [mine(), personalBest({ record: null })],
+      [mine(), personalBest({ discipline: "200 m" })],
+      [score(line("A", 120, { status: "dnf", mark: null })), personalBest()],
+      [replaced, personalBest()],
+    ] as const) {
+      const duel = managerDuelJokers({ score: side, play: card }, { score: theirs(), play: null });
+      expect(duel.home.jokers).toBe(0);
+    }
+  });
+
+  it("M33 reads a field record the other way: farther is better", () => {
+    const jump = score(line("A", 120, { discipline: "Longueur", mark: "8.12" }));
+    const card = (value: number) =>
+      personalBest({ discipline: "Longueur", record: { value, unit: "distance" } });
+    const beaten = managerDuelJokers(
+      { score: jump, play: card(8.05) },
+      { score: theirs(), play: null },
+    );
+    expect(beaten.home.jokers).toBe(120);
+    const missed = managerDuelJokers(
+      { score: jump, play: card(8.2) },
+      { score: theirs(), play: null },
+    );
+    expect(missed.home.jokers).toBe(0);
+  });
+
+  it("M34 halves the doubled points of an opponent who broke their record", () => {
+    const opponent = score(line("X", 60), line("Y", 305));
+    const duel = managerDuelJokers(
+      { score: mine(), play: play("false_start", { athleteId: "X" }) },
+      { score: opponent, play: personalBest({ athleteId: "X" }) },
+    );
+    // 365 + 60 (record broken) = 425, then X's 120 → 60.
+    expect(duel.away.total).toBe(365);
   });
 
   it("reports the athlete brought by the extended bench or the coaching without counting it twice", () => {

@@ -3,6 +3,7 @@ import type {
   ManagerJokerPlayRow,
   ManagerJokerRepository,
 } from "@/application/manager-jokers";
+import type { MarkUnit } from "@/domain/discipline";
 import type { ManagerJoker } from "@/domain/manager-jokers";
 
 /** A matchday of a Manager league: its competition, bonus or head-to-head, and its fixtures. */
@@ -24,6 +25,8 @@ export type ManagerJokerWorld = {
     /** The athletes on the match sheet, as `user:competition`. */
     sheets: Record<string, string[]>;
   }[];
+  /** The personal best of the athletes who have one, in the discipline they are lined up in. */
+  records?: Record<string, { discipline: string; mark: string; value: number; unit: MarkUnit }>;
   /** The names of the athletes; their id without one. */
   names?: Record<string, string>;
   /** When the lineups of each competition lock. */
@@ -35,7 +38,9 @@ export type ManagerJokerWorld = {
  * Test double of the ManagerJokerRepository port (#1091), with the rules of the database: once in
  * the season, one per head-to-head, never on a bonus matchday, the home advantage at home, a target
  * that fits the joker, until the lock; the coaching after it, once. The others see a joker from the
- * lock. Not modelled: the families and the start of the events of the coaching.
+ * lock. « Record perso » aims at an athlete of the sheet with a record, copied with the card. Not
+ * modelled: the families and the start of the events of the coaching; the sheet's starters and
+ * substitutes are one list, every athlete counting in the 100 m.
  */
 export function createInMemoryManagerJokerStore(world: ManagerJokerWorld) {
   const now = world.now ?? (() => new Date());
@@ -72,6 +77,7 @@ export function createInMemoryManagerJokerStore(world: ManagerJokerWorld) {
               discipline: p.discipline,
               replacedId: p.replacedId,
               coached: p.coached,
+              recordMark: p.recordMark ?? null,
             }));
         },
 
@@ -92,6 +98,18 @@ export function createInMemoryManagerJokerStore(world: ManagerJokerWorld) {
               name: world.names?.[athleteId] ?? athleteId,
             })),
           };
+        },
+
+        async starterRecords(leagueId, competitionId) {
+          if (!leagueOf(leagueId)) return [];
+          return (leagueOf(leagueId)!.sheets[`${me}:${competitionId}`] ?? []).map((athleteId) => {
+            const record = world.records?.[athleteId];
+            return {
+              athleteId,
+              discipline: record?.discipline ?? "100 m",
+              record: record ? { mark: record.mark, value: record.value, unit: record.unit } : null,
+            };
+          });
         },
 
         async play(leagueId, competitionId, kind: ManagerJoker, athleteId) {
@@ -115,14 +133,17 @@ export function createInMemoryManagerJokerStore(world: ManagerJokerWorld) {
           if (kind === "home_advantage" && !home) return "away";
           const opponent = home ? fixture.away : fixture.home;
           const sheet = league.sheets[`${me}:${competitionId}`] ?? [];
+          const record = athleteId === null ? undefined : world.records?.[athleteId];
+          const mine = athleteId !== null && (league.teams[me] ?? []).includes(athleteId);
           const fits =
             kind === "coaching" || kind === "home_advantage"
               ? athleteId === null
               : athleteId !== null &&
                 (kind === "false_start"
                   ? (league.teams[opponent] ?? []).includes(athleteId)
-                  : (league.teams[me] ?? []).includes(athleteId) &&
-                    (kind === "captain" || !sheet.includes(athleteId)));
+                  : kind === "personal_best"
+                    ? mine && sheet.includes(athleteId) && !!record
+                    : mine && (kind === "captain" || !sheet.includes(athleteId)));
           if (!fits) return "bad_target";
           const at = mineOn(leagueId, competitionId);
           if (at >= 0) plays.splice(at, 1);
@@ -132,9 +153,10 @@ export function createInMemoryManagerJokerStore(world: ManagerJokerWorld) {
             competitionId,
             kind,
             athleteId,
-            discipline: null,
+            discipline: kind === "personal_best" ? (record?.discipline ?? null) : null,
             replacedId: null,
             coached: false,
+            recordMark: kind === "personal_best" ? (record?.mark ?? null) : null,
           });
           return "done";
         },

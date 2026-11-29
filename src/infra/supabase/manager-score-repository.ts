@@ -32,6 +32,7 @@ type SheetRow = {
       family: ManagerFamily | null;
       discipline: string | null;
       replaced_id: string | null;
+      record?: { value: number; unit: MarkUnit } | null;
     } | null;
   }[];
   duels?: { league_id: string; home_id: string; away_id: string }[];
@@ -119,6 +120,9 @@ export function createSupabaseManagerScoreRepository(
                   family: p.joker.family,
                   discipline: p.joker.discipline,
                   replacedId: p.joker.replaced_id,
+                  record: p.joker.record
+                    ? { value: Number(p.joker.record.value), unit: p.joker.record.unit }
+                    : null,
                 }
               : null,
         })),

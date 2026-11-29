@@ -5,7 +5,14 @@ import { managerJokerContract } from "./contract/manager-joker.contract";
 import { signedInPlayer } from "./contract/test-player";
 import { createInMemoryManagerJokerStore, createSupabaseManagerJokerRepository } from "./index";
 
-const JOKERS = ["captain", "false_start", "extended_bench", "coaching", "home_advantage"];
+const JOKERS = [
+  "captain",
+  "false_start",
+  "extended_bench",
+  "coaching",
+  "home_advantage",
+  "personal_best",
+];
 
 managerJokerContract("in-memory fake", async () => {
   const later = new Date(Date.now() + 3_600_000).toISOString();
@@ -23,9 +30,10 @@ managerJokerContract("in-memory fake", async () => {
           { competitionId: "c3", bonus: false, fixtures: [{ home: "anna", away: "bob" }] },
           { competitionId: "c4", bonus: true, fixtures: [] },
         ],
-        sheets: { "anna:c3": ["a1"] },
+        sheets: { "anna:c1": ["a1", "a2"], "anna:c3": ["a1"] },
       },
     ],
+    records: { a1: { discipline: "100 m", mark: "11.02", value: 11.02, unit: "time" } },
     locks,
   });
   // Anna chooses the coaching for c3, then its lineup locks.
@@ -103,6 +111,12 @@ if (url && key) {
            ('${leagueId}', 1, '${anna.userId}', '${bob.userId}'),
            ('${leagueId}', 2, '${bob.userId}', '${anna.userId}'),
            ('${leagueId}', 3, '${anna.userId}', '${bob.userId}')`);
+    // On the open matchday, Anna lines up her first two athletes; the first has a personal best.
+    sql(`insert into manager_lineups (league_id, competition_id, user_id, athlete_ids)
+         values ('${leagueId}', '${open!.id}', '${anna.userId}',
+                 array['${annaTeam[0]}', '${annaTeam[1]}']::uuid[])`);
+    sql(`insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, source)
+         values ('${annaTeam[0]}', '100 m', 'pr', '11.02', 11.02, 'admin')`);
     // Anna lines up her first athlete and chooses the coaching before the lock; then it locks,
     // the 100 m still to start.
     sql(`insert into manager_lineups (league_id, competition_id, user_id, athlete_ids)

@@ -97,7 +97,7 @@ grant execute on function pg_temp.as_player(int) to authenticated;
 
 select is((select array_agg(kind order by kind) from manager_league_jokers
            where league_id = pg_temp.league()),
-  array['captain', 'coaching', 'extended_bench', 'false_start', 'home_advantage'],
+  array['captain', 'coaching', 'extended_bench', 'false_start', 'home_advantage', 'personal_best'],
   'a new Manager league receives the active Manager jokers of the catalogue');
 
 set local role authenticated;

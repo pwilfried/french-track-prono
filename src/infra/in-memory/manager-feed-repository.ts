@@ -13,7 +13,9 @@ export function createInMemoryManagerFeedStore(
       return {
         async facts(leagueId) {
           const league = leagues.find((l) => l.id === leagueId && l.members.includes(viewerId));
-          return league ? structuredClone(league.facts) : { wins: [], duels: [], published: [] };
+          return league
+            ? structuredClone(league.facts)
+            : { wins: [], duels: [], published: [], records: [] };
         },
       };
     },

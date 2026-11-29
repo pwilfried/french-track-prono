@@ -6,6 +6,7 @@ import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
 import { JokerHand, type HandCard } from "@/components/jokers/joker-hand";
 import { buttonVariants } from "@/components/ui/button";
+import { formatMark, type MarkUnit } from "@/domain/discipline";
 import {
   isManagerJoker,
   MANAGER_JOKERS,
@@ -49,10 +50,23 @@ export type MatchdayJoker = {
 
 export type JokerAnswer = Promise<{ error?: ErrorCode }>;
 
+/** A starter's personal best in their discipline, for « Record perso » (#1250); null: none known. */
+export type StarterRecordView = {
+  athleteId: string;
+  record: { value: number; unit: MarkUnit } | null;
+};
+
 /** A joker that needs an athlete, and the athletes it may aim at. */
-type Target = "captain" | "false_start" | "extended_bench";
+type Target = "captain" | "false_start" | "extended_bench" | "personal_best";
 const hasTarget = (kind: ManagerJoker | null): kind is Target =>
-  kind === "captain" || kind === "false_start" || kind === "extended_bench";
+  kind === "captain" ||
+  kind === "false_start" ||
+  kind === "extended_bench" ||
+  kind === "personal_best";
+
+/** « 11,02 s », « 8,12 m », « 8125 pts »: a record as the athlete page writes it. */
+const recordText = ({ value, unit }: { value: number; unit: MarkUnit }) =>
+  `${formatMark(value, unit).replace(".", ",")} ${text.recordUnit[unit]}`;
 
 type MatchdayJokersProps = {
   /** The head-to-head of the matchday; null on a bonus one. */
@@ -64,6 +78,8 @@ type MatchdayJokersProps = {
   opponent: { kind: ManagerJoker; athleteName: string | null } | null;
   /** The starters of the match sheet now. */
   starters: JokerAthlete[];
+  /** The starters' personal bests, for « Record perso »; a starter not listed has none known. */
+  records?: StarterRecordView[];
   /** The athletes of the team neither starter nor substitute. */
   offSheet: JokerAthlete[];
   opponentTeam: { athleteId: string; name: string }[];
@@ -207,7 +223,17 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
         ? props.opponentTeam.map((a) => ({ id: a.athleteId, label: `❓ ${a.name}` }))
         : placed === "extended_bench"
           ? props.offSheet.map((a) => ({ id: a.athleteId, label: familyEmoji(a.family) + a.name }))
-          : [];
+          : placed === "personal_best"
+            ? props.starters.map((a) => {
+                const record = props.records?.find((r) => r.athleteId === a.athleteId)?.record;
+                return {
+                  id: a.athleteId,
+                  label: text.recordChip(a.name, record ? recordText(record) : null),
+                  // No record known: the starter is greyed, the card cannot aim at them.
+                  disabled: !record,
+                };
+              })
+            : [];
 
   return (
     <JokerHand
@@ -242,10 +268,15 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
           )}
         </div>
       )}
+      {placed === "personal_best" && chips.length > 0 && (
+        <p className="text-sm">{text.recordKeep}</p>
+      )}
       {placed === "coaching" && <p className="text-sm font-semibold">{text.coachingWaits}</p>}
       {!pending && saved === `${placed}:${target}` && hasTarget(placed) && target && (
         <p role="status" className="text-sm font-semibold">
-          {text.targetDone(text.name[placed], props.names[target] ?? "?")}
+          {placed === "personal_best"
+            ? text.recordDone(props.names[target] ?? "?")
+            : text.targetDone(text.name[placed], props.names[target] ?? "?")}
         </p>
       )}
     </JokerHand>
