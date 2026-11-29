@@ -116,7 +116,7 @@ export type ManagerDuelView = {
 };
 
 /** The line that counted for a starter's place: theirs, or the substitute's who came in. */
-function countedFor(athletes: AthleteScore[], starterId: string): AthleteScore | undefined {
+export function countedFor(athletes: AthleteScore[], starterId: string): AthleteScore | undefined {
   return (
     athletes.find((a) => a.substitution?.starterId === starterId) ??
     athletes.find((a) => a.athleteId === starterId && !a.substitution)

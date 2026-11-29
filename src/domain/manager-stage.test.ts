@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { StandingRow } from "./manager-championship";
 import {
   AFTER_MATCHDAY_HOURS,
+  bestBuy,
+  biggestWin,
   isRout,
   miniStandings,
   rankMove,
@@ -162,5 +164,55 @@ describe("the move in the standings", () => {
     expect(rankMove(4, 2)).toBe(2);
     expect(rankMove(1, 3)).toBe(-2);
     expect(rankMove(2, 2)).toBe(0);
+  });
+});
+
+describe("the biggest win of the season", () => {
+  const duel = (round: number, myScore: number, theirScore: number) => ({
+    round,
+    myScore,
+    theirScore,
+  });
+
+  it("is the win by the widest margin, the first one on a tie", () => {
+    expect(
+      biggestWin([duel(1, 500, 400), duel(2, 300, 900), duel(3, 800, 500), duel(4, 700, 400)]),
+    ).toEqual(duel(3, 800, 500));
+  });
+
+  it("is none without a win", () => {
+    expect(biggestWin([duel(1, 400, 400), duel(2, 300, 900)])).toBeNull();
+  });
+});
+
+describe("the best buy of the mercato", () => {
+  it("is the athlete who brought the most points for each credit paid", () => {
+    expect(
+      bestBuy([
+        { athleteId: "star", paid: 40, points: 800 },
+        { athleteId: "bargain", paid: 5, points: 300 },
+        { athleteId: "flop", paid: 10, points: 0 },
+      ]),
+    ).toEqual({ athleteId: "bargain", paid: 5, points: 300 });
+  });
+
+  it("prefers the one with more points on the same value, and a free athlete who scored", () => {
+    expect(
+      bestBuy([
+        { athleteId: "a", paid: 5, points: 100 },
+        { athleteId: "b", paid: 10, points: 200 },
+      ]),
+    ).toMatchObject({ athleteId: "b" });
+    expect(
+      bestBuy([
+        { athleteId: "a", paid: 5, points: 100 },
+        { athleteId: "free", paid: 0, points: 10 },
+      ]),
+    ).toMatchObject({ athleteId: "free" });
+  });
+
+  it("is none when no athlete scored", () => {
+    expect(bestBuy([{ athleteId: "a", paid: 5, points: 0 }])).toBeNull();
+    expect(bestBuy([])).toBeNull();
   });
 });

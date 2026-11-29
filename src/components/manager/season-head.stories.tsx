@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
+import type { ManagerParticipant } from "@/application/manager-leagues";
 import type { SeasonHead } from "@/application/manager-season-head";
 import { messages } from "@/app/messages.fr";
 import { ErrorNotice } from "@/components/error-notice";
@@ -75,6 +76,8 @@ const beforeFirst: SeasonHead = {
     ],
   },
   mercato: { biggest: { name: "Athlète Démo", paid: 34 }, spent: 96, budget: 100 },
+  live: null,
+  end: null,
 };
 
 const played = (state: "played" | "next") =>
@@ -153,6 +156,8 @@ const meta = {
   title: "Manager/SeasonHead",
   component: SeasonHeadBlocks,
   args: { leagueId: "L", head: beforeFirst, now: NOW },
+  // « Actualiser » uses the app router (#1170).
+  parameters: { nextjs: { appDirectory: true } },
   decorators: [decorator("bg-background text-foreground")],
 } satisfies Meta<typeof SeasonHeadBlocks>;
 
@@ -295,6 +300,326 @@ export const DefeatOutOfTop: Story = {
     const table = within(canvas.getByRole("region", { name: text.standingsTitle }));
     await expect(table.getAllByRole("listitem")).toHaveLength(5);
     await expect(table.getByText(text.gap.behind(1, "Éclair"))).toBeVisible();
+  },
+};
+
+/** Matchday 2 locked, 9 finals of 16 with their result (#1170). */
+const live: SeasonHead = {
+  ...beforeMatchday,
+  stage: "live",
+  next: {
+    ...beforeMatchday.next!,
+    round: 3,
+    competitionName: "Meeting de Nice",
+    slug: "meeting-de-nice",
+    bonus: true,
+    opponent: null,
+    home: null,
+    lineup: { state: "todo" },
+  },
+  live: {
+    round: 2,
+    bonus: false,
+    competitionName: "Meeting de Lyon",
+    slug: "meeting-de-lyon",
+    opponent: ana,
+    homeId: ana.userId,
+    myScore: 412,
+    theirScore: 380,
+    events: { done: 9, total: 16 },
+    updatedAt: "2026-11-13T19:42:00.000Z",
+    athletes: [
+      {
+        name: "Athlète Démo",
+        discipline: "100 m",
+        result: { mark: "11.02", status: "ok", place: 2, points: 24 },
+        startsAt: "2026-11-13T18:10:00.000Z",
+        replaces: null,
+      },
+      {
+        name: "Remplaçante Démo",
+        discipline: "Longueur",
+        result: { mark: "6.41", status: "ok", place: 4, points: 18 },
+        startsAt: "2026-11-13T17:30:00.000Z",
+        replaces: "Autre Athlète",
+      },
+      {
+        name: "Lanceuse Démo",
+        discipline: "Poids",
+        result: null,
+        startsAt: "2026-11-13T20:15:00.000Z",
+        replaces: null,
+      },
+    ],
+  },
+};
+
+/** Matchday 3 is a bonus one, its lock tomorrow: no opponent, those entered by family. */
+const bonus: SeasonHead = {
+  ...beforeMatchday,
+  stage: "bonus",
+  next: {
+    ...beforeMatchday.next!,
+    round: 3,
+    bonus: true,
+    competitionName: "Meeting de Nice",
+    slug: "meeting-de-nice",
+    opponent: null,
+    home: null,
+    lineup: { state: "todo" },
+  },
+  team: { ...beforeFirst.team!, competitionName: "Meeting de Nice" },
+  calendar: played("played"),
+};
+
+const row = (
+  participant: ManagerParticipant,
+  rank: number,
+  wins: number,
+  draws: number,
+  losses: number,
+  more: { mine?: boolean; champion?: boolean } = {},
+) => ({
+  userId: participant.userId,
+  participant,
+  rank,
+  played: wins + draws + losses,
+  wins,
+  draws,
+  losses,
+  scored: 0,
+  conceded: 0,
+  difference: 0,
+  points: wins * 3 + draws,
+  mine: false,
+  champion: false,
+  ...more,
+});
+
+/** Every matchday computed: zoe is champion. */
+const over: SeasonHead = {
+  ...beforeMatchday,
+  stage: "over",
+  next: null,
+  previous: null,
+  live: null,
+  end: {
+    champion: zoe,
+    rank: 1,
+    players: 4,
+    wins: 4,
+    draws: 1,
+    losses: 1,
+    points: 13,
+    rows: [
+      row(zoe, 1, 4, 1, 1, { mine: true, champion: true }),
+      row(ana, 2, 3, 1, 2),
+      row(leo, 3, 2, 0, 4),
+      row(max, 4, 1, 0, 5),
+    ],
+    managerPoints: 4820,
+    biggestWin: { round: 1, opponent: max, myScore: 912, theirScore: 540 },
+    bestAthlete: { name: "Athlète Démo", points: 1240 },
+    bestBuy: { name: "Lanceuse Démo", points: 610, paid: 4 },
+  },
+};
+
+/** « En direct »: the score, 9 finals of 16, « Actualiser », each starter, « entré » for a substitute. */
+export const Live: Story = {
+  args: { head: live },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = within(canvas.getByRole("region", { name: text.matchday(2, "Meeting de Lyon") }));
+    await expect(card.getByText(text.liveBadge)).toBeVisible();
+    await expect(card.getByLabelText(text.liveScoreLabel(412, "Gazelle", 380))).toBeVisible();
+    await expect(card.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "9");
+    await expect(
+      card.getByText(`${text.liveProgress(9, 16)} · ${text.updatedAt("2026-11-13T19:42:00.000Z")}`),
+    ).toBeVisible();
+    await expect(card.getByText(/20:42/)).toBeVisible();
+    await expect(card.getByRole("button", { name: text.refresh })).toBeEnabled();
+    await expect(card.getByText(text.athletePoints(24).replace(/\u00a0/g, " "))).toBeVisible();
+    await expect(card.getByText(text.enteredTag)).toBeVisible();
+    await expect(card.getByText(text.replaces("Autre Athlète"))).toBeVisible();
+    await expect(card.getByText(text.upcoming("2026-11-13T20:15:00.000Z"))).toBeVisible();
+    await expect(card.getByRole("link", { name: text.matchSheet })).toHaveAttribute(
+      "href",
+      "/manager/L/confrontation/2/u3",
+    );
+    // The next matchday follows the live one, to line up for it.
+    const regions = canvas.getAllByRole("region");
+    await expect(regions[0]).toHaveAccessibleName(text.matchday(2, "Meeting de Lyon"));
+    await expect(regions[1]).toHaveAccessibleName(text.bonusMatchday(3, "Meeting de Nice"));
+  },
+};
+
+/** Live with no result yet and nobody lined up. */
+export const LiveEmpty: Story = {
+  args: {
+    head: {
+      ...live,
+      live: {
+        ...live.live!,
+        myScore: 0,
+        theirScore: 0,
+        events: { done: 0, total: 16 },
+        athletes: [],
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.noStarter)).toBeVisible();
+    await expect(canvas.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+  },
+};
+
+/** « Journée 3 · bonus »: no opponent, the countdown, the lineup and those entered by family. */
+export const BonusMatchday: Story = {
+  args: { head: bonus },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = within(
+      canvas.getByRole("region", { name: text.bonusMatchday(3, "Meeting de Nice") }),
+    );
+    await expect(card.getByText(text.bonusText)).toBeVisible();
+    await expect(card.getByRole("timer")).toBeVisible();
+    await expect(card.getByRole("link", { name: text.lineupDo })).toHaveAttribute(
+      "href",
+      "/manager/L/alignement/meeting-de-nice",
+    );
+    const team = within(canvas.getByRole("region", { name: text.teamTitle }));
+    await expect(team.getByText(text.enteredIn("Meeting de Nice"))).toBeVisible();
+  },
+};
+
+/** The end of the season: the champion, the final standings, « Ta saison », the links. */
+export const SeasonEnd: Story = {
+  args: { head: over },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = within(canvas.getByRole("region", { name: messages.managerSeasonEnd.champion }));
+    await expect(card.getByText(text.endRecord(4, 1, 1, 13).replace(/\u00a0/g, " "))).toBeVisible();
+    await expect(card.getByRole("link", { name: text.seeSeasonEnd })).toHaveAttribute(
+      "href",
+      "/manager/L/fin-de-saison",
+    );
+    const table = within(
+      canvas.getByRole("region", { name: messages.managerSeasonEnd.standingsTitle }),
+    );
+    await expect(table.getAllByRole("row")).toHaveLength(5);
+    const mine = within(canvas.getByRole("region", { name: text.yourSeason }));
+    await expect(mine.getByText(text.biggestWinValue(912, 540, "Comète", 1))).toBeVisible();
+    await expect(
+      mine.getByText(text.bestBuyValue("Lanceuse Démo", 610, 4).replace(/\u00a0/g, " ")),
+    ).toBeVisible();
+    await expect(mine.getByRole("link", { name: messages.mercatoReview.title })).toHaveAttribute(
+      "href",
+      "/manager/L/mercato",
+    );
+    await expect(mine.getByRole("link", { name: messages.team.link })).toHaveAttribute(
+      "href",
+      "/manager/L/equipe",
+    );
+  },
+};
+
+/** Not the champion: the final place and who won; no win, nobody scored. */
+export const SeasonEndNotChampion: Story = {
+  args: {
+    head: {
+      ...over,
+      end: {
+        ...over.end!,
+        champion: ana,
+        rank: 3,
+        wins: 0,
+        draws: 1,
+        losses: 5,
+        points: 1,
+        rows: [
+          row(ana, 1, 4, 1, 1, { champion: true }),
+          row(leo, 2, 3, 1, 2),
+          row(zoe, 3, 0, 1, 5, { mine: true }),
+        ],
+        biggestWin: null,
+        bestAthlete: null,
+        bestBuy: null,
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("heading", { name: messages.managerSeasonEnd.place(3, 4) }),
+    ).toBeVisible();
+    await expect(canvas.getByText(messages.managerSeasonEnd.championOf("Gazelle"))).toBeVisible();
+    await expect(canvas.getByText(text.noWin)).toBeVisible();
+    await expect(canvas.getByText(text.noBestBuy)).toBeVisible();
+  },
+};
+
+/** Dark theme: the live card and the end of the season. */
+export const DarkLive: Story = {
+  args: { head: live },
+  decorators: [decorator("dark bg-background text-foreground")],
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(text.liveBadge)).toBeVisible();
+  },
+};
+
+export const DarkSeasonEnd: Story = {
+  args: { head: over },
+  decorators: [decorator("dark bg-background text-foreground")],
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(text.yourSeason)).toBeVisible();
+  },
+};
+
+/** Long names wrap in the live card and at the end of the season. */
+export const LongTextLiveAndEnd: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-5">
+      <SeasonHeadBlocks
+        {...args}
+        head={{
+          ...live,
+          live: {
+            ...live.live!,
+            competitionName: "Meeting international de la Vallée de la Haute-Testrivière",
+            opponent: { ...ana, pseudo: "Comètesupersoniquedu3000steeple" },
+            athletes: live.live!.athletes.map((a) => ({
+              ...a,
+              name: "Athlète au nom vraiment très long Démo-Exemple",
+              replaces: a.replaces && "Autre athlète au nom vraiment très long",
+            })),
+          },
+        }}
+      />
+      <SeasonHeadBlocks
+        {...args}
+        head={{
+          ...over,
+          end: {
+            ...over.end!,
+            biggestWin: {
+              ...over.end!.biggestWin!,
+              opponent: { ...max, pseudo: "Fléchedargentdu400mhaies" },
+            },
+            bestBuy: {
+              name: "Athlète au nom vraiment très long Démo-Exemple",
+              points: 1250,
+              paid: 12,
+            },
+          },
+        }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const region of within(canvasElement).getAllByRole("region")) {
+      await expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth);
+    }
   },
 };
 
