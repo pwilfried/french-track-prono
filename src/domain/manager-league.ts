@@ -187,13 +187,6 @@ export const playersAwaited = (league: MercatoLaunch) =>
 export const canLaunchMercato = (league: MercatoLaunch, isOwner: boolean) =>
   isOwner && league.openedAt === null && league.members === league.target;
 
-/** At its chosen time, the mercato opens by itself if and only if the players are all in. */
-export const opensAutomatically = (league: MercatoLaunch, now: string) =>
-  league.openedAt === null &&
-  league.startsAt !== null &&
-  Date.parse(league.startsAt) <= Date.parse(now) &&
-  league.members === league.target;
-
 /** How long the rounds last: as French Track rules (set by its admin), or as the creator chose. */
 export type RoundMode =
   { mode: "auto" } | { mode: "custom"; firstHours: number; nextHours: number };
