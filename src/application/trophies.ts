@@ -134,6 +134,7 @@ export function awardSeasonTrophies(ports: {
                 },
               ),
               league.jokerPlays ?? [],
+              league.members,
             ),
           }),
         ),

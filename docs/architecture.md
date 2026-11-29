@@ -65,7 +65,7 @@ Numérotées pour la planification. F11 et F12, d'abord repoussées, arrivent av
 | F5 | Classements de ligue et général, avec départage | Se comparer |
 | F6 | Back-office admin : créer compétitions et épreuves, saisir listes de départ et résultats | Faire vivre le jeu sans toucher à la base |
 | F7 | Calcul automatique des points (barème modifiable) et détail lisible (« +9 pts, vainqueur trouvé ») | Comprendre son score |
-| F8 | Jokers de ligue : plusieurs jokers par ligue (Double, Tout ou rien, Filet, Espion, Outsider), chacun joué une fois dans la ligue, un par épreuve, comptés au classement de la ligue seulement (v0.24, #1090 ; le joker d'une compétition, ×2, a disparu) | Un choix stratégique |
+| F8 | Jokers de ligue : plusieurs jokers par ligue (Double, Tout ou rien, Filet, Espion, Outsider, Sabotage et Miroir depuis v0.34), chacun joué une fois dans la ligue, un par épreuve, comptés au classement de la ligue seulement (v0.24, #1090 ; le joker d'une compétition, ×2, a disparu) | Un choix stratégique |
 | F9 | Bonus « coup de flair » (points en plus si on trouve un vainqueur peu choisi) | Récompenser l'audace |
 | F10 | Pronos des autres révélés après verrouillage, plus réactions emoji | Suspense et chambrage |
 | F11 | Séries en feu et badges, avec leur progression dans le profil (v0.11) | Des raisons de revenir |
@@ -220,6 +220,22 @@ des points écrit dans `score_events.detail.jokers` ce que chaque joker fait des
 (`jokerPoints()`, `src/domain/league-jokers.ts`) ; le classement de la ligue compte les points du
 joker posé (`withLeagueJokers()` dans `getLeagueRanking`), le général compte `points`, sans joker.
 Les fils de ligue (moments) et les trophées comptent le joker posé (#1114).
+
+**Sabotage et Miroir (v0.34, #1247, maquette « Nouveaux jokers » validée le 29 nov. 2026).** Deux
+cartes qui jouent sur les autres membres, calculées dans la ligue seulement (`leaguePoints()`,
+`src/domain/league-jokers.ts`), épreuve après épreuve dans l'ordre des verrous. Sabotage : on vise
+un autre membre présent (`league_joker_plays.target_id`) ; ses points de l'épreuve sont divisés par
+2, arrondis au-dessus. Un membre ne prend qu'un Sabotage par épreuve, le premier posé
+(`played_at`) ; les suivants, et celui qui vise un membre absent au verrou, sont ratés : la carte
+revient dans la main de son auteur après le verrou (`private.sabotage_missed()`, lue par
+`league_joker_plays_of()`). Qui a saboté reste caché aux autres jusqu'aux points de l'épreuve
+(RLS). Miroir : seulement hors du top 3 de la ligue au moment de le poser (au moins trois autres
+membres présents ont plus de points ; la base compte comme `admin_league_members`, jokers des
+lignes compris, sans Sabotage ni Miroir : `private.league_member_points()`) ; il marque les points
+du leader au verrou (1er sur les épreuves verrouillées avant, ordre du classement de la ligue),
+après son joker et un éventuel Sabotage, plus 5 ; son propre podium ne compte pas. Ordre : les
+Sabotages, puis les Miroirs. Une ligue créée après la mise en prod reçoit les deux cartes, une
+ligue existante garde les siennes. Erreurs : FT048 (cible invalide), FT049 (Miroir dans le top 3).
 
 **Jokers Manager (v0.24, #1091, décision du propriétaire du 22 nov. 2026).** Même catalogue (jeu
 `manager`) : une ligue Manager reçoit ses jokers actifs à sa création (`manager_league_jokers`).
@@ -999,6 +1015,12 @@ J4 et J5, le cas des cotes ci-dessus (A 2, B 3, C 1,5, autre 8 ; X non proposé 
 | J4 | Filet : C, A, autre athlète | 36 (A 3 + 2 × 3, autre 3 + 8 × 3) |
 | J5 | Outsider : C, A, autre athlète ; A, B, C | 56 (1 + 3 + 4 + 24 × 2) ; 21 (rien ne change) |
 | J6 | Espion : A, C, B | 5 (sans effet) |
+| J7 | Sabotage sur un membre à 42 ; à 7 | 21 ; 4 |
+| J8 | Deux Sabotages sur le même membre | le premier posé divise par 2, le second est raté et revient dans la main |
+| J9 | Sabotage sur un membre parti avant le verrou ; sur soi-même | raté |
+| J10 | Miroir, leader au verrou à 21 sur l'épreuve | 26 (21 + 5) |
+| J11 | Miroir, leader à 21 saboté ; leader à 21 avec le Double | 16 (11 + 5) ; 47 (42 + 5) |
+| J12 | Miroir dans le top 3 (égalités comprises) | refusé |
 
 **Points Manager (v0.15, tests Vitest).** Tables World Athletics, édition 2025
 (`src/domain/world-athletics-points.ts`, #428) ; bonus (`src/domain/manager-bonus.ts`, #430) et

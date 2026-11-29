@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { LeagueJokerRepository } from "@/application/league-jokers";
+import type { LeagueJokerPlay, LeagueJokerRepository } from "@/application/league-jokers";
+
+/** The plays without when they were put down: each adapter has its own clock. */
+const seen = (plays: LeagueJokerPlay[]) =>
+  plays.map((p) => {
+    const copy = { ...p };
+    delete copy.playedAt;
+    return copy;
+  });
 
 /**
  * A league of its own with Anna and Bob, every joker, counting three open events: Anna's
@@ -10,6 +18,7 @@ import type { LeagueJokerRepository } from "@/application/league-jokers";
 export type LeagueJokerWorld = {
   leagueId: string;
   annaId: string;
+  bobId: string;
   first: string;
   second: string;
   third: string;
@@ -22,7 +31,7 @@ export type LeagueJokerWorld = {
 /** Contract of the LeagueJokerRepository port (#1090), run against the in-memory fake AND Supabase. */
 export function leagueJokerContract(name: string, world: () => Promise<LeagueJokerWorld>) {
   describe(`LeagueJokerRepository contract: ${name}`, () => {
-    it("lists the five jokers of the prediction leagues, and only an admin turns one off", async () => {
+    it("lists the seven jokers of the prediction leagues, and only an admin turns one off", async () => {
       const w = await world();
 
       expect((await w.anna.catalogue("predictions")).map((j) => j.joker)).toEqual([
@@ -31,6 +40,8 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
         "safety_net",
         "spy",
         "outsider",
+        "sabotage",
+        "mirror",
       ]);
       expect(await w.anna.setActive("predictions", "double", false)).toBe("not_admin");
     });
@@ -41,7 +52,9 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
       expect((await w.anna.leagueJokers(w.leagueId)).sort()).toEqual([
         "all_or_nothing",
         "double",
+        "mirror",
         "outsider",
+        "sabotage",
         "safety_net",
         "spy",
       ]);
@@ -53,7 +66,7 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
       expect(await w.anna.play(w.leagueId, w.first, "double")).toBe("done");
       expect(await w.anna.play(w.leagueId, w.second, "double")).toBe("not_available");
       expect(await w.anna.play(w.leagueId, w.first, "safety_net")).toBe("done");
-      expect(await w.anna.plays(w.leagueId)).toEqual([
+      expect(seen(await w.anna.plays(w.leagueId))).toEqual([
         { userId: w.annaId, eventId: w.first, joker: "safety_net" },
       ]);
       expect(await w.anna.remove(w.leagueId, w.first)).toBe("done");
@@ -76,11 +89,31 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
 
       expect(await w.bob.plays(w.leagueId)).toEqual([]);
       w.lock(w.first);
-      expect(await w.bob.plays(w.leagueId)).toEqual([
+      expect(seen(await w.bob.plays(w.leagueId))).toEqual([
         { userId: w.annaId, eventId: w.first, joker: "double" },
       ]);
       expect(await w.anna.play(w.leagueId, w.first, "outsider")).toBe("locked");
       expect(await w.anna.remove(w.leagueId, w.first)).toBe("locked");
+    });
+
+    it("aims a sabotage at another member, and hides who sabotaged until the points", async () => {
+      const w = await world();
+
+      expect(await w.anna.play(w.leagueId, w.first, "sabotage")).toBe("bad_target");
+      expect(await w.anna.play(w.leagueId, w.first, "sabotage", w.annaId)).toBe("bad_target");
+      expect(await w.anna.play(w.leagueId, w.first, "double", w.bobId)).toBe("bad_target");
+      expect(await w.anna.play(w.leagueId, w.first, "sabotage", w.bobId)).toBe("done");
+      expect(seen(await w.anna.plays(w.leagueId))).toEqual([
+        { userId: w.annaId, eventId: w.first, joker: "sabotage", target: w.bobId },
+      ]);
+      w.lock(w.first);
+      expect(await w.bob.plays(w.leagueId)).toEqual([]);
+    });
+
+    it("refuses the mirror to a member of the top 3", async () => {
+      const w = await world();
+
+      expect(await w.anna.play(w.leagueId, w.first, "mirror")).toBe("mirror_top");
     });
 
     it("lets nobody outside the league play there", async () => {

@@ -2556,6 +2556,7 @@ export const messages = {
     placed: (name: string) => `${name} posé !`,
     played: "Joué",
     sending: "Envoi en cours…",
+    isNew: "NEW",
   },
   managerJokers: {
     name: {
@@ -2654,6 +2655,8 @@ export const messages = {
       safety_net: "Filet",
       spy: "Espion",
       outsider: "Outsider",
+      sabotage: "Sabotage",
+      mirror: "Miroir",
     },
     emoji: {
       double: "🔥",
@@ -2661,6 +2664,8 @@ export const messages = {
       safety_net: "🛟",
       spy: "🕵️",
       outsider: "🦄",
+      sabotage: "💣",
+      mirror: "🪞",
     },
     explain: {
       double: "Les points de l'épreuve × 2. Rien que ça.",
@@ -2670,6 +2675,10 @@ export const messages = {
       spy: "Avant le verrouillage, montre la tendance des pronos de la ligue sur l'épreuve. Sans effet sur les points, et grillé dès qu'il sort.",
       outsider:
         "Les points de cote de « Autre athlète » sont doublés. Pour ceux qui flairent le coup.",
+      sabotage:
+        "Choisis un joueur de la ligue : ses points de l'épreuve sont divisés par 2. Un seul Sabotage par joueur et par épreuve : le premier posé compte, les suivants reviennent dans la main.",
+      mirror:
+        "Tu prends les points du leader de la ligue au verrou, + 5. Ton podium ne compte pas. Seulement hors du top 3.",
     },
     /** The block of the league page and the event page. */
     title: "Mes jokers",
@@ -2689,6 +2698,20 @@ export const messages = {
     spyLater: "Pas maintenant",
     spyTitle: (league: string) => `Tendance dans ${league}`,
     spyEmpty: "Personne d'autre dans la ligue n'a encore pronostiqué cette épreuve.",
+    /** « Sabotage » (#1247): the panel under the hand, then the card put down. */
+    sabotageAsk: "💣 Qui tu sabotes ? Ses points de l'épreuve seront divisés par 2.",
+    sabotageDrop: "Laisser tomber",
+    sabotageTarget: (pseudo: string) => `Saboter ${pseudo}`,
+    sabotagePlaced: (pseudo: string) =>
+      `Les points de ${pseudo} sur cette épreuve seront divisés par 2. Il le saura après le verrou 😈`,
+    /** « Miroir » (#1247). */
+    mirrorPlaced: (leader: string) =>
+      `Tu prendras les points de ${leader} sur cette épreuve, + 5. Ton podium ne compte pas.`,
+    mirrorPlacedNoLeader:
+      "Tu prendras les points du leader au verrou sur cette épreuve, + 5. Ton podium ne compte pas.",
+    mirrorTop: "Top 3",
+    mirrorTopHelp:
+      "🪞 Le Miroir est fait pour remonter, pas pour creuser l'écart : il se joue hors du top 3.",
     other: "Autre athlète",
     /** Back-office › Jokers. */
     adminTitle: "Jokers",
@@ -4311,6 +4334,9 @@ export const messages = {
     JOKER_SPY_SPENT: "L'Espion est déjà joué sur cette épreuve : il y reste.",
     JOKER_NOT_IN_LEAGUE: "Ajoute d'abord ton podium à cette ligue pour y jouer un joker.",
     JOKER_LOCKED: "Trop tard : l'épreuve est verrouillée, le joker ne change plus.",
+    JOKER_BAD_TARGET: "Choisis un autre joueur de la ligue à saboter.",
+    JOKER_MIRROR_TOP:
+      "Le Miroir est fait pour remonter, pas pour creuser l'écart : tu es dans le top 3.",
     JOKERS_UNAVAILABLE:
       "Les jokers ne sont pas disponibles pour le moment. Réessaie dans un instant.",
     MANAGER_JOKER_NO_DUEL: "Pas de joker sur cette journée : elle n'a pas de confrontation.",

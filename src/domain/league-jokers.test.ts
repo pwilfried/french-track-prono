@@ -2,11 +2,16 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
+  LINE_JOKERS,
   PREDICTION_JOKERS,
   isPredictionJoker,
   jokerHand,
   jokerPoints,
+  leaguePoints,
+  mirrorAllowed,
   pointsWithJoker,
+  sabotageOutcomes,
+  type LeaguePlay,
 } from "./league-jokers";
 import { OTHER_ATHLETE } from "./podium-draft";
 import { DEFAULT_RULES, scorePrediction, type OfficialLine } from "./scoring";
@@ -98,7 +103,7 @@ describe("jokerPoints", () => {
         const p = pick(a!, b!, c!);
         const once = jokerPoints(p, withOdds, DEFAULT_RULES, noCrowd, bets);
         const plain = scorePrediction(p, withOdds, DEFAULT_RULES, noCrowd, bets).points;
-        for (const joker of PREDICTION_JOKERS) expect(once[joker]).toBeGreaterThanOrEqual(0);
+        for (const joker of LINE_JOKERS) expect(once[joker]).toBeGreaterThanOrEqual(0);
         expect(once.safety_net).toBeGreaterThanOrEqual(plain);
         expect(once.outsider).toBeGreaterThanOrEqual(plain);
         expect(jokerPoints(p, withOdds, DEFAULT_RULES, noCrowd, bets)).toEqual(once);
@@ -124,7 +129,14 @@ describe("jokerHand", () => {
 
   it("lists the jokers left and the ones played, with their event", () => {
     const hand = jokerHand(all, [{ joker: "double", eventId: "e1" }], { id: "e2", open: true });
-    expect(hand.remaining).toEqual(["all_or_nothing", "safety_net", "spy", "outsider"]);
+    expect(hand.remaining).toEqual([
+      "all_or_nothing",
+      "safety_net",
+      "spy",
+      "outsider",
+      "sabotage",
+      "mirror",
+    ]);
     expect(hand.used).toEqual([{ joker: "double", eventId: "e1" }]);
     expect(hand.onEvent).toBeNull();
   });
@@ -147,5 +159,136 @@ describe("jokerHand", () => {
   it("recognises a joker of the prediction leagues", () => {
     expect(isPredictionJoker("outsider")).toBe(true);
     expect(isPredictionJoker("joker")).toBe(false);
+  });
+});
+
+// Three members of a league and two events: e1 locks first, e2 next.
+const line = (userId: string, eventId: string, points: number) => ({
+  userId,
+  pseudo: userId,
+  eventId,
+  eventStartsAt: eventId === "e1" ? "2026-11-29T18:00:00Z" : "2026-11-30T18:00:00Z",
+  eventLockAt: eventId === "e1" ? "2026-11-29T18:00:00Z" : "2026-11-30T18:00:00Z",
+  points,
+  reasons: [],
+});
+const pointsOf = (lines: { userId: string; eventId: string; points: number }[], eventId: string) =>
+  Object.fromEntries(lines.filter((l) => l.eventId === eventId).map((l) => [l.userId, l.points]));
+const sabotage = (
+  userId: string,
+  target: string,
+  playedAt: string,
+  eventId = "e2",
+): LeaguePlay => ({
+  userId,
+  eventId,
+  joker: "sabotage",
+  target,
+  playedAt,
+});
+
+describe("leaguePoints", () => {
+  const lines = [
+    line("Ana", "e1", 30),
+    line("Bob", "e1", 20),
+    line("Cleo", "e1", 0),
+    line("Ana", "e2", 21),
+    line("Bob", "e2", 42),
+    line("Cleo", "e2", 7),
+  ];
+
+  it("halves the points of the member sabotaged on the event, rounded up", () => {
+    const out = leaguePoints(lines, [sabotage("Ana", "Bob", "2026-11-30T10:00:00Z")]);
+    expect(pointsOf(out, "e2")).toEqual({ Ana: 21, Bob: 21, Cleo: 7 });
+    const odd = leaguePoints(lines, [sabotage("Bob", "Cleo", "2026-11-30T10:00:00Z")]);
+    expect(pointsOf(odd, "e2").Cleo).toBe(4);
+  });
+
+  it("hits a member once per event: the first sabotage counts, the next one misses", () => {
+    const plays = [
+      sabotage("Cleo", "Bob", "2026-11-30T11:00:00Z"),
+      sabotage("Ana", "Bob", "2026-11-30T10:00:00Z"),
+    ];
+    expect(pointsOf(leaguePoints(lines, plays), "e2").Bob).toBe(21);
+    expect(sabotageOutcomes(plays).map((s) => [s.userId, s.hit])).toEqual([
+      ["Ana", true],
+      ["Cleo", false],
+    ]);
+  });
+
+  it("misses a member who left the league before the lock, and never hits oneself", () => {
+    const members = [
+      { userId: "Ana" },
+      { userId: "Bob", leftAt: "2026-11-30T12:00:00Z" },
+      { userId: "Cleo" },
+    ];
+    const plays = [sabotage("Ana", "Bob", "2026-11-30T10:00:00Z")];
+    expect(pointsOf(leaguePoints(lines, plays, members), "e2").Bob).toBe(42);
+    expect(sabotageOutcomes([sabotage("Ana", "Ana", "2026-11-30T10:00:00Z")])[0]!.hit).toBe(false);
+  });
+
+  it("gives the mirror the points of the leader at the lock, plus 5, without its own podium", () => {
+    // Ana leads after e1 (30 points): Cleo takes her 21 points of e2, + 5.
+    const out = leaguePoints(lines, [{ userId: "Cleo", eventId: "e2", joker: "mirror" }]);
+    expect(pointsOf(out, "e2")).toEqual({ Ana: 21, Bob: 42, Cleo: 26 });
+  });
+
+  it("halves the leader first, then the mirror takes the half", () => {
+    const plays: LeaguePlay[] = [
+      sabotage("Bob", "Ana", "2026-11-30T10:00:00Z"),
+      { userId: "Cleo", eventId: "e2", joker: "mirror" },
+    ];
+    expect(pointsOf(leaguePoints(lines, plays), "e2")).toEqual({ Ana: 11, Bob: 42, Cleo: 16 });
+  });
+
+  it("copies the points of the leader after their own joker", () => {
+    const withJokers = lines.map((l) =>
+      l.userId === "Ana" && l.eventId === "e2"
+        ? { ...l, jokers: { double: 42, all_or_nothing: 0, safety_net: 21, spy: 21, outsider: 21 } }
+        : l,
+    );
+    const plays: LeaguePlay[] = [
+      { userId: "Ana", eventId: "e2", joker: "double" },
+      { userId: "Cleo", eventId: "e2", joker: "mirror" },
+    ];
+    expect(pointsOf(leaguePoints(withJokers, plays), "e2")).toMatchObject({ Ana: 42, Cleo: 47 });
+  });
+
+  it("gives the same points whatever the order of the lines", () => {
+    const plays: LeaguePlay[] = [
+      sabotage("Bob", "Ana", "2026-11-30T10:00:00Z"),
+      { userId: "Cleo", eventId: "e2", joker: "mirror" },
+    ];
+    expect(pointsOf(leaguePoints([...lines].reverse(), plays), "e2")).toEqual(
+      pointsOf(leaguePoints(lines, plays), "e2"),
+    );
+  });
+});
+
+describe("mirrorAllowed", () => {
+  const rows = [
+    { userId: "Ana", points: 50 },
+    { userId: "Bob", points: 40 },
+    { userId: "Cleo", points: 30 },
+    { userId: "Dan", points: 30 },
+    { userId: "Eve", points: 10 },
+  ];
+
+  it("refuses the mirror to a member of the top 3, ties included", () => {
+    expect(mirrorAllowed(rows, "Ana")).toBe(false);
+    expect(mirrorAllowed(rows, "Dan")).toBe(false);
+    expect(mirrorAllowed(rows, "Eve")).toBe(true);
+  });
+});
+
+describe("jokerHand with a missed sabotage", () => {
+  it("gives a missed sabotage back to the hand", () => {
+    const hand = jokerHand(
+      [...PREDICTION_JOKERS],
+      [{ joker: "sabotage", eventId: "e1", target: "Bob", failed: true }],
+      { id: "e2", open: true },
+    );
+    expect(hand.remaining).toContain("sabotage");
+    expect(hand.used).toEqual([]);
   });
 });

@@ -3,6 +3,8 @@ import { describe, it } from "vitest";
 import { createTestCompetition, sql } from "./contract/database";
 import { leagueJokerContract } from "./contract/league-joker.contract";
 import { signedInPlayer } from "./contract/test-player";
+import { PREDICTION_JOKERS } from "@/domain/league-jokers";
+
 import { createInMemoryLeagueJokerStore, createSupabaseLeagueJokerRepository } from "./index";
 
 leagueJokerContract("in-memory fake", async () => {
@@ -15,7 +17,7 @@ leagueJokerContract("in-memory fake", async () => {
       {
         id: "amis",
         members: ["anna", "bob"],
-        jokers: ["double", "all_or_nothing", "safety_net", "spy", "outsider"],
+        jokers: [...PREDICTION_JOKERS],
         events: ["e1", "e2", "e3"],
       },
     ],
@@ -25,6 +27,7 @@ leagueJokerContract("in-memory fake", async () => {
   return {
     leagueId: "amis",
     annaId: "anna",
+    bobId: "bob",
     first: "e1",
     second: "e2",
     third: "e3",
@@ -71,6 +74,7 @@ if (url && key) {
     return {
       leagueId,
       annaId: anna.userId,
+      bobId: bob.userId,
       first: events[0]!.eventId,
       second: events[1]!.eventId,
       third: events[2]!.eventId,
