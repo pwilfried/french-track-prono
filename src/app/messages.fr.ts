@@ -962,41 +962,42 @@ export const messages = {
       jumps: "SAU",
       throws: "LAN",
     },
-    /**
-     * « aucune lanceuse libre », « assez de sprinteurs libres »: what was missing at the end of
-     * the mercato, by sex, or in all for a family (`all`).
-     */
-    nobody: {
-      F: {
-        sprint: "aucune sprinteuse libre",
-        distance: "aucune coureuse de demi-fond ou de fond libre",
-        jumps: "aucune sauteuse libre",
-        throws: "aucune lanceuse libre",
+    /** Under the minimum size at the close of the mercato (#607). */
+    short: (count: number, minimum: number) =>
+      `Ton équipe compte ${count} ${count <= 1 ? "athlète" : "athlètes"} au lieu de ${minimum}.`,
+    /** What a team misses of its quotas at the close of the mercato (#1165). */
+    nonCompliant: {
+      title: "Équipe non conforme",
+      /** « une lanceuse », « des sprinteurs »: by sex, or in all for a family (`all`). */
+      lacks: {
+        F: {
+          sprint: "une sprinteuse",
+          distance: "une coureuse de demi-fond ou de fond",
+          jumps: "une sauteuse",
+          throws: "une lanceuse",
+        },
+        M: {
+          sprint: "un sprinteur",
+          distance: "un coureur de demi-fond ou de fond",
+          jumps: "un sauteur",
+          throws: "un lanceur",
+        },
+        all: {
+          sprint: "des sprinteurs",
+          distance: "des coureurs de demi-fond ou de fond",
+          jumps: "des sauteurs",
+          throws: "des lanceurs",
+        },
       },
-      M: {
-        sprint: "aucun sprinteur libre",
-        distance: "aucun coureur de demi-fond ou de fond libre",
-        jumps: "aucun sauteur libre",
-        throws: "aucun lanceur libre",
-      },
-      all: {
-        sprint: "assez de sprinteurs libres",
-        distance: "assez de coureurs de demi-fond ou de fond libres",
-        jumps: "assez de sauteurs libres",
-        throws: "assez de lanceurs libres",
+      why: (lacks: string[]) => {
+        const list =
+          lacks.length <= 1
+            ? (lacks[0] ?? "")
+            : `${lacks.slice(0, -1).join(", ")} et ${lacks[lacks.length - 1]}`;
+        return `Il te manque ${list} : il n'en restait plus de libre à la fin du mercato.`;
       },
     },
-    short: (count: number, minimum: number, nobody: string[]) => {
-      const athletes = count <= 1 ? "athlète" : "athlètes";
-      const missing =
-        nobody.length === 0
-          ? ""
-          : nobody.length === 1
-            ? nobody[0]
-            : `${nobody.slice(0, -1).join(", ")} ni ${nobody[nobody.length - 1]}`;
-      const why = missing ? ` : il ne restait plus ${missing} à la fin du mercato` : "";
-      return `Ton équipe compte ${count} ${athletes} au lieu de ${minimum}${why}. Tu joues quand même.`;
-    },
+    playsAnyway: "Tu joues quand même.",
     cardLabel: (name: string, discipline: string, paid: number) =>
       `${name}, ${discipline}, payé ${paid} crédits`,
     /** A card of a head-to-head (#605): the athlete's points, sporting bonuses included. */
