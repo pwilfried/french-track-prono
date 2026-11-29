@@ -96,7 +96,7 @@ function world(
     budget: 100,
     mercatoOpen: false,
     mercatoClosed: true,
-    canClose: false,
+    mercatoDone: false,
     roundEndsAt: null,
     round: null,
     team: [

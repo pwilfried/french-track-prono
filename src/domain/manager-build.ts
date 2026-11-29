@@ -112,6 +112,18 @@ export function teamBuild(
   };
 }
 
+/**
+ * Whether a team is compliant (#1166): at its minimum size and within every quota, with the
+ * athletes won only, not the bids still running. Only a compliant team closes its own mercato
+ * (« J'ai fini mon mercato »). Same rule as private.manager_team_compliant().
+ */
+export const isCompliantTeam = (rules: BuildRules, team: BuildMember[]) =>
+  teamBuild(
+    rules,
+    team.filter((a) => !a.pending),
+    0,
+  ).complete;
+
 /** The steps of « Ton premier alignement » (#1037). */
 export const FIRST_LINEUP_STEPS = ["starters", "bench", "tactical", "validate"] as const;
 export type FirstLineupStep = (typeof FIRST_LINEUP_STEPS)[number];

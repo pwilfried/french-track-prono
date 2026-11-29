@@ -5,14 +5,14 @@ import type { CatalogueAthlete } from "@/domain/manager-catalogue";
 
 import { UseCaseError } from "./errors";
 import {
-  closeManagerMercato,
+  closeMyManagerMercato,
   finishManagerRound,
   getMyManagerBids,
   isMercatoOpenForMe,
   placeManagerBid,
   withdrawManagerBid,
   type BidOutcome,
-  type CloseOutcome,
+  type CloseMineOutcome,
   type FinishRoundOutcome,
   type ManagerBidRepository,
   type MyManagerBids,
@@ -59,7 +59,7 @@ function bids(
           ? answer
           : "mercato_closed";
     },
-    close: async () => "closed",
+    closeMine: async () => "closed",
     finishRound: async (leagueId) => {
       finished.push(leagueId);
       return finish;
@@ -72,9 +72,9 @@ const open: MyManagerBids = {
   budget: 100,
   mercatoOpen: true,
   mercatoClosed: false,
-  canClose: false,
+  mercatoDone: false,
   roundEndsAt: "2027-01-03T10:00:00.000Z",
-  round: { round: 1, done: false, finished: 0, members: 2, finishedBy: [] },
+  round: { round: 1, done: false, finished: 0, closed: 0, members: 2, finishedBy: [] },
   team: [],
   bids: [
     { athleteId: "a1", amount: 30, bidAt: "2027-01-02T10:00:00.000Z" },
@@ -175,6 +175,7 @@ describe("placeManagerBid", () => {
     ["taken", "ATHLETE_TAKEN"],
     ["round_closing", "ROUND_CLOSING"],
     ["round_done", "ROUND_DONE"],
+    ["mercato_done", "MERCATO_DONE"],
   ] as const)("turns a refused bid (%s) into %s", async (answer, code) => {
     const { repository } = bids(open, answer);
 
@@ -206,12 +207,12 @@ describe("withdrawManagerBid", () => {
   });
 });
 
-describe("closeManagerMercato", () => {
-  function closing(answer: CloseOutcome) {
+describe("closeMyManagerMercato", () => {
+  function closing(answer: CloseMineOutcome) {
     const asked: string[] = [];
     const repository: ManagerBidRepository = {
       ...bids(open).repository,
-      close: async (leagueId) => {
+      closeMine: async (leagueId) => {
         asked.push(leagueId);
         return answer;
       },
@@ -219,26 +220,28 @@ describe("closeManagerMercato", () => {
     return { repository, asked };
   }
 
-  it("lets the last participant who can still recruit close the mercato", async () => {
-    // Given the only participant of the league who still has credits for a free athlete
+  it("lets a player whose team is compliant close their own mercato (#1166)", async () => {
+    // Given a participant whose team is compliant
     const { repository, asked } = closing("closed");
 
-    // When they close the mercato
-    await closeManagerMercato({ bids: repository }).execute({ leagueId: "l1" });
+    // When they say « J'ai fini mon mercato »
+    await closeMyManagerMercato({ bids: repository }).execute({ leagueId: "l1" });
 
-    // Then the league is asked to close it
+    // Then the league closes their mercato
     expect(asked).toEqual(["l1"]);
   });
 
   it.each([
-    ["not_last_bidder", "MERCATO_NOT_LAST_BIDDER"],
+    ["team_not_compliant", "TEAM_NOT_COMPLIANT"],
+    ["mercato_done", "MERCATO_DONE"],
+    ["round_closing", "ROUND_CLOSING"],
     ["mercato_closed", "MERCATO_NOT_OPEN"],
     ["not_member", "LEAGUE_NOT_FOUND"],
   ] as const)("turns a refused close (%s) into %s", async (answer, code) => {
     const { repository } = closing(answer);
 
     await expect(
-      closeManagerMercato({ bids: repository }).execute({ leagueId: "l1" }),
+      closeMyManagerMercato({ bids: repository }).execute({ leagueId: "l1" }),
     ).rejects.toEqual(new UseCaseError(code));
   });
 });
@@ -270,6 +273,14 @@ describe("isMercatoOpenForMe", () => {
     expect(answer).toBe(true);
   });
 
+  it("leaves out a league in which the player closed their own mercato (#1166)", async () => {
+    const answer = await isMercatoOpenForMe({
+      managerLeagues: leagues(["l1"]),
+      bids: byLeague({ l1: { ...open, mercatoDone: true } }),
+    }).execute();
+    expect(answer).toBe(false);
+  });
+
   it("says it is closed without a Manager league, or when no league takes bids", async () => {
     const closed = byLeague({ l1: { ...open, mercatoOpen: false }, l2: "not_member" });
     expect(await isMercatoOpenForMe({ managerLeagues: leagues([]), bids: closed }).execute()).toBe(
@@ -294,6 +305,7 @@ describe("finishManagerRound", () => {
     ["not_member", "LEAGUE_NOT_FOUND"],
     ["mercato_closed", "MERCATO_NOT_OPEN"],
     ["round_closing", "ROUND_CLOSING"],
+    ["mercato_done", "MERCATO_DONE"],
   ] as const)("turns a refused finish (%s) into %s", async (answer, code) => {
     const { repository } = bids(open, "placed", answer);
 

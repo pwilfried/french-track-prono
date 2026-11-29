@@ -15,7 +15,6 @@ managerRuleRepositoryContract("in-memory fake", async () => {
         lineup: { max: 4, perFamily: 1, bench: 0 },
         tablesDivisor: 10,
         rounds: { firstHours: 48, longRounds: 2, nextHours: 24 },
-        closeModes: ["scheduled"],
         bonuses: {
           first: 10,
           second: 6,

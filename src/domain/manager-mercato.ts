@@ -3,19 +3,21 @@ import {
   type ManagerFamily,
   type ManagerRules,
   type ManagerSex,
-  type MercatoCloseMode,
 } from "./manager-rules";
 
 /**
- * The close of the mercato (v0.13, #424), in the ways the rules of the league allow: no
- * participant can recruit any more (once the bids under way are resolved), the last one who can
- * decides to end it, or the scheduled time has come. The close is collective: it reads the
- * situation of every participant. The database does the same in private.close_manager_rounds()
- * and close_manager_mercato().
+ * The close of the mercato (#424), in open-ended rounds (#1166, decision of the owner of 23 Nov.
+ * 2026): each participant closes their own mercato, once their team is compliant (« J'ai fini mon
+ * mercato »), or it closes by itself once they cannot recruit any more; the mercato ends once every
+ * participant has closed theirs, or at its deadline, the start of the season. The database does the
+ * same in private.settle_manager_mercato() and close_my_manager_mercato().
  */
 
-/** A participant as the close sees them: the credits left and how many athletes they won. */
-export type Recruiter = { userId: string; left: number; athletes: number };
+/**
+ * A participant as the close sees them: the credits left, whether their team is compliant
+ * (isCompliantTeam) and whether they closed their own mercato.
+ */
+export type Recruiter = { userId: string; left: number; compliant: boolean; done: boolean };
 
 /** What recruiting takes in a league: the price of the cheapest free athlete. */
 export type RecruitRules = { cheapestFree: number | null };
@@ -24,39 +26,44 @@ export type RecruitRules = { cheapestFree: number | null };
  * A participant can recruit while their credits pay a free athlete; a team has no maximum size
  * (#607).
  */
-export const canRecruit = (p: Recruiter, rules: RecruitRules) =>
+export const canRecruit = (p: Pick<Recruiter, "left">, rules: RecruitRules) =>
   rules.cheapestFree !== null && p.left >= rules.cheapestFree;
 
-type League = RecruitRules & { modes: MercatoCloseMode[]; players: Recruiter[] };
-
-/** Why the mercato closes by itself now, or null while it stays open. */
-export function mercatoCloseReason(
-  league: League & { closesAt: string | null; now: string },
-): Exclude<MercatoCloseMode, "last_bidder"> | null {
-  if (
-    league.modes.includes("scheduled") &&
-    league.closesAt !== null &&
-    Date.parse(league.closesAt) <= Date.parse(league.now)
-  ) {
-    return "scheduled";
-  }
-  if (
-    league.modes.includes("budgets_spent") &&
-    !league.players.some((p) => canRecruit(p, league))
-  ) {
-    return "budgets_spent";
-  }
-  return null;
+/** Why a participant may not close their own mercato (« J'ai fini mon mercato »), or null. */
+export function closeMineProblem(
+  p: Pick<Recruiter, "compliant" | "done">,
+): "mercato_done" | "team_not_compliant" | null {
+  if (p.done) return "mercato_done";
+  return p.compliant ? null : "team_not_compliant";
 }
 
-/** True when `userId` is the only participant who can still recruit, and the rules let them close. */
-export function mayCloseMercato(userId: string, league: League): boolean {
-  const recruiters = league.players.filter((p) => canRecruit(p, league));
-  return (
-    league.modes.includes("last_bidder") &&
-    recruiters.length === 1 &&
-    recruiters[0]!.userId === userId
-  );
+/**
+ * The participants whose mercato closes by itself, read once the bids of a round are resolved:
+ * those still in it who cannot recruit any more. A team that is not compliant is completed at once
+ * (`complete`, completeTeams), without waiting for the end of the mercato.
+ */
+export function autoClosures(
+  league: RecruitRules & { players: Recruiter[] },
+): { userId: string; complete: boolean }[] {
+  return league.players
+    .filter((p) => !p.done && !canRecruit(p, league))
+    .map((p) => ({ userId: p.userId, complete: !p.compliant }));
+}
+
+/**
+ * Why the mercato ends now, or null while it goes on: every participant closed theirs, or its
+ * deadline (ISO, the start of the season, mercatoDeadline) is reached.
+ */
+export function mercatoEnd(league: {
+  players: Pick<Recruiter, "done">[];
+  deadline: string | null;
+  now: string;
+}): "all_done" | "deadline" | null {
+  if (league.players.every((p) => p.done)) return "all_done";
+  if (league.deadline !== null && Date.parse(league.deadline) <= Date.parse(league.now)) {
+    return "deadline";
+  }
+  return null;
 }
 
 /** A free athlete of the catalogue, as the complement sees them. */

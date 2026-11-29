@@ -555,13 +555,18 @@ from demo_manager_leagues l
 join demo_manager_ids i using (m)
 where r.league_id = i.id and l.closed_days is not null;
 
--- The open mercato stays open (closed by hand since the last load: opened again, its schedule
--- dropped), and its round under way, whichever it is, ends a day after the load.
+-- The open mercato stays open (closed since the last load: opened again, every participant back
+-- in it, #1166), and its round under way, whichever it is, ends a day after the load.
 update manager_leagues ml
-set mercato_closed_at = null, mercato_closes_at = null
+set mercato_closed_at = null
 from demo_manager_leagues l
 join demo_manager_ids i using (m)
 where ml.id = i.id and l.closed_days is null and ml.mercato_closed_at is not null;
+update manager_members mm
+set mercato_done_at = null
+from demo_manager_leagues l
+join demo_manager_ids i using (m)
+where mm.league_id = i.id and l.closed_days is null and mm.mercato_done_at is not null;
 
 delete from manager_matchdays d
 using demo_manager_leagues l

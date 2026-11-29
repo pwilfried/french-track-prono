@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { chooseSeason, createLeague, seasonReady } from "./manager-season";
+import { chooseSeason, createLeague, seasonReady, spareAthlete } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
 test("the reveal of a mercato round tells « Mercato » in the feed of the Manager league", async ({
@@ -15,6 +15,8 @@ test("the reveal of a mercato round tells « Mercato » in the feed of the Manag
     values ('fil-manager-${tag}', '${athlete}', 'FRA', 'F', 30) returning id`);
   sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
        values ('${athleteId}', '100 m', true)`);
+  // The participants can still recruit after the round: the mercato goes on (#1166).
+  spareAthlete(tag);
   const owner = newPlayer("feed-owner");
 
   // A Manager league with a second participant, before its mercato.
@@ -44,7 +46,7 @@ test("the reveal of a mercato round tells « Mercato » in the feed of the Manag
 
   // The owner bids, the first round closes: its reveal is told in the feed.
   sql(`update manager_leagues
-       set rules = rules || '{"budget": 100, "closeModes": ["last_bidder"]}',
+       set rules = rules || '{"budget": 100}',
            mercato_opened_at = now() - interval '49 hours' where id = '${leagueId}'`);
   sql(`insert into manager_bids (league_id, user_id, athlete_id, amount)
        select '${leagueId}', id, '${athleteId}', 35 from profiles where pseudo = '${owner.pseudo}'`);

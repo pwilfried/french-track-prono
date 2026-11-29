@@ -31,18 +31,19 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   bonus. L'écran affiche le calcul en direct (« 8 compétitions → 4 joueurs · 6 journées
   aller-retour + 2 bonus »). La ligue est complète à ce nombre. Le créateur peut ajouter ou retirer
   des compétitions tant que le mercato n'est pas ouvert ; le nombre suit, jamais sous les inscrits.
-- **Fin du mercato et première compétition** (#644) : une compétition ne compte que si le mercato
-  finit **au moins 1 h avant sa première épreuve**. Avant l'ouverture, la fin est prévue après
-  **3 tours** (`PLANNED_ROUNDS`, les 3 tours du calendrier de la page de la ligue). En durée
-  personnalisée, si la fin prévue tombe moins de 1 h avant la première compétition, la page prévient
-  le créateur (« Ton mercato finira après le début de … Elle ne comptera pas : la saison commencera
-  à … »). S'il ne reste plus assez de compétitions pour l'aller-retour, le mercato ne se lance pas
-  (ni à la main, ni à sa date) tant que le créateur n'a pas ajouté une compétition ou raccourci le
-  mercato. Le calendrier des journées se génèrera à la fin du mercato, avec les compétitions qui
+- **Fin du mercato et première compétition** (#644, #1166) : une compétition ne compte que si le
+  mercato finit **au moins 1 h avant sa première épreuve**. Un mercato dure au moins son premier
+  tour (`firstRoundEnd`) : avant l'ouverture, la saison compte les compétitions qui commencent au
+  moins 1 h après lui. En durée personnalisée, si le premier tour finit moins de 1 h avant la
+  première compétition, la page prévient le créateur (« Ton mercato finira après le début de …
+  Elle ne comptera pas : la saison commencera à … »). S'il ne reste plus assez de compétitions pour
+  l'aller-retour, le mercato ne se lance pas (ni à la main, ni à sa date) tant que le créateur n'a
+  pas ajouté une compétition ou raccourci le premier tour (`private.manager_season_fits`). Le calendrier des journées se génèrera à la fin du mercato, avec les compétitions qui
   remplissent la condition (`seasonCompetitions`), quand le championnat sera construit.
 - **Réglages du mercato (créateur seulement, #619)** : durée des tours « automatique » (celle des
   règles French Track, fixée dans le back-office) ou « personnalisée » (1er tour et tours suivants :
-  12, 24, 48 ou 72 h) ; date et heure de début (heure de Paris). Le mercato s'ouvre à cette date
+  6, 12, 24, 48 ou 72 h, 6 h depuis #1166) ; pas de nombre de tours (#1166), mais la date limite
+  (« Le mercato se termine au plus tard le … ») ; date et heure de début (heure de Paris). Le mercato s'ouvre à cette date
   **si et seulement si** la cible est atteinte et qu'il reste assez de compétitions (#644), sinon
   il attend (la tâche des tours l'ouvre dès que c'est le cas). Le créateur peut aussi le lancer tout de suite, seulement quand la
   cible est atteinte. Les inscriptions ferment au lancement. Écran : la page de la ligue.
@@ -163,31 +164,58 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   de cette clôture : l'avance gagnée s'ajoute à `manager_leagues.mercato_advance` et chaque fin de
   tour se calcule depuis `mercato_opened_at - mercato_advance`. Côté TypeScript, statut et
   calendrier lisent les clôtures réelles des tours clos (`closedRounds`, `currentRound`,
-  `mercatoStatus`, `mercatoCalendar`). Après le 3e tour (`PLANNED_ROUNDS`) fini par tous, le
-  mercato se clôt (`private.finish_manager_mercato`). Le rappel « fin du tour dans 2 h » ne va
-  plus à un joueur qui a fini le tour. Un joueur qui n'a pas fini garde le tour jusqu'à l'heure
-  prévue.
-- **Clôture du mercato**, de trois façons : plus aucun participant n'a de budget (après
-  résolution des offres en cours) ; le dernier participant qui a encore du budget décide d'y
-  mettre fin ; date programmée par les règles.
+  `mercatoStatus`, `mercatoCalendar`). Le rappel « fin du tour dans 2 h » ne va plus à un joueur
+  qui a fini le tour. Un joueur qui n'a pas fini garde le tour jusqu'à l'heure prévue.
+- **Mercato en tours illimités, jusqu'au début de la saison** (décisions de Prince du 23 nov.
+  2026, #1166) :
+  - **Tours** : plus de nombre de tours (les 3 tours prévus d'avant, `PLANNED_ROUNDS`, sont
+    retirés). Un nouveau tour s'ouvre à la fin du précédent, tant qu'au moins un joueur est
+    encore dans le mercato. Durée : celle des règles French Track ou celle du créateur.
+  - **Date limite** : le début de la saison, 1 h avant la première épreuve de la première
+    compétition de la ligue qui commence au moins 1 h après le premier tour (`mercatoDeadline`,
+    `private.manager_mercato_deadline`, même marge que `private.manager_season_fits`). Le tour en
+    cours s'arrête à cette date même s'il n'est pas fini (`private.manager_open_round`) ; les
+    offres attendent alors le job (FT020). La clôture à cette date complète toutes les équipes. Le
+    calendrier des tours de la page de la ligue montre les tours passés, le tour en cours et la
+    date limite (avant le lancement, le premier tour seulement).
+  - **« J'ai fini mon mercato »** (en plus de « J'ai fini ce tour ») dans « Mon budget », après
+    confirmation (`close_my_manager_mercato`) : seulement avec une équipe **conforme** (taille
+    minimum et quotas, avec les athlètes gagnés seulement, sans les offres en cours :
+    `isCompliantTeam`, `private.manager_team_compliant`). Sinon le bouton est désactivé avec ce qui
+    manque, et la base refuse (FT053, `TEAM_NOT_COMPLIANT`). Le joueur n'enchérit plus, ne retire
+    plus d'offre et ne finit plus de tour (FT052, `MERCATO_DONE`) ; ses offres du tour en cours
+    sont attribuées à la clôture du tour ; on ne l'attend plus pour clore un tour
+    (`everyoneFinished`) ; il ne reçoit plus le rappel de fin de tour ; il voit « Ton mercato est
+    terminé » avec son équipe. Qui a fini : `manager_members.mercato_done_at` ;
+    `manager_round_progress` compte à part ceux qui ont fini le tour et ceux qui ont fini leur
+    mercato (« · 1 a fini son mercato »).
+  - **Clôture automatique d'un joueur**, une fois les offres d'un tour attribuées
+    (`autoClosures`, `private.settle_manager_mercato`) : un joueur qui ne peut plus recruter
+    (`canRecruit`, `private.manager_recruiters`) voit son mercato clôturé tout seul ; si son équipe
+    n'est pas conforme, le complément (ci-dessous) lui donne tout de suite ses athlètes manquants,
+    dans le tour qui vient de se clore, pour 0 cr. si besoin.
+  - **Fin du mercato** (`mercatoEnd`) : dès que tous les joueurs ont clôturé le leur, même avant la
+    date limite (le dernier joueur actif la déclenche en clôturant le sien) ; sinon à la date
+    limite. Quand le dernier joueur clôt le sien, le tour en cours se clôt même sans offre : sa
+    révélation (#1093) annonce la fin du mercato. Les modes de clôture d'avant (`closeModes` :
+    budgets épuisés, « Clore le mercato » du dernier enchérisseur, date `mercato_closes_at`) sont
+    retirés des règles et du back-office.
+  - Les ligues dont le mercato était déjà ouvert gardent leurs tours ; leur 3e tour n'est plus la
+    fin, la date limite s'applique.
 - **Pas de taille maximum d'équipe** (décision du propriétaire, 12 nov. 2026, #607) : on recrute
   autant d'athlètes que le budget le permet, dans les quotas. L'admin fixe seulement une **taille
   minimum** (`minTeamSize`, figée par ligue comme les autres règles) ; elle doit couvrir
   l'alignement (`lineup.max` ≤ `minTeamSize`). Les ligues créées avant gardent leurs règles : la
   migration de #607 renomme leur `teamSize` en `minTeamSize`. Depuis #1030, titulaires et banc y
   tiennent (`lineup.max` + `lineup.bench` ≤ `minTeamSize`).
-- Clôture du mercato (#424, #607), selon les `closeModes` des règles de la ligue. « Peut
-  recruter » : le budget restant (budget moins les athlètes
-  gagnés, les offres en cours ne comptent pas) paie l'athlète libre le moins cher du catalogue
-  (`canRecruit`, `src/domain/manager-mercato.ts` ; même règle en SQL,
-  `private.manager_recruiters`). Le job `manager-rounds` clôt, après les tours échus, le mercato
-  d'une ligue dont la date `mercato_closes_at` est passée (`scheduled`) ou dont plus personne ne
-  peut recruter (`budgets_spent`). Le dernier participant qui peut recruter voit « Clore le
-  mercato » dans « Mon budget » (`close_manager_mercato`, `last_bidder`). Clôture collective :
-  toutes les lignes des participants sont verrouillées et relues ; les offres en cours sont
-  attribuées comme un dernier tour, puis la ligue garde `mercato_closed_at` et ne prend plus
-  d'offre (FT016). Entre la date programmée et le passage du job, les offres attendent (FT020).
-  La saisie de `mercato_closes_at` par l'admin de la ligue n'a pas encore d'écran.
+- Clôture du mercato (#424, #607, #1166). « Peut recruter » : le budget restant (budget moins les
+  athlètes gagnés, les offres en cours ne comptent pas) paie l'athlète libre le moins cher du
+  catalogue (`canRecruit`, `src/domain/manager-mercato.ts` ; même règle en SQL,
+  `private.manager_recruiters`). Le job `manager-rounds` clôt les tours échus, chacun suivi des
+  clôtures automatiques, puis le mercato d'une ligue dont la date limite est passée. Clôture
+  collective : toutes les lignes des participants sont verrouillées et relues ; les offres en
+  cours sont attribuées comme un dernier tour, puis la ligue garde `mercato_closed_at` et ne prend
+  plus d'offre (FT016).
 - **Complément automatique** à la clôture : chaque équipe reçoit au hasard des athlètes encore
   libres, au prix de référence, jusqu'à être **conforme** puis à atteindre la taille minimum (pas
   au-delà) (#1165, décision de Prince du 23 nov. 2026). Le budget n'empêche jamais d'être

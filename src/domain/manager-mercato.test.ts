@@ -5,18 +5,19 @@ import {
   canRecruit,
   completeTeams,
   complementPick,
-  mercatoCloseReason,
-  mayCloseMercato,
+  autoClosures,
+  closeMineProblem,
+  mercatoEnd,
   type Recruiter,
 } from "./manager-mercato";
 import type { ManagerFamily, ManagerSex, TeamQuota } from "./manager-rules";
 
 const at = (iso: string) => `2027-01-0${iso}T12:00:00.000Z`;
-const player = (userId: string, left: number, athletes = 0): Recruiter => ({
-  userId,
-  left,
-  athletes,
-});
+const player = (
+  userId: string,
+  left: number,
+  state: Partial<Pick<Recruiter, "compliant" | "done">> = {},
+): Recruiter => ({ userId, left, compliant: true, done: false, ...state });
 
 describe("canRecruit", () => {
   it("is true while the credits left pay for the cheapest free athlete", () => {
@@ -24,96 +25,80 @@ describe("canRecruit", () => {
   });
 
   it("stops recruiting when the budget pays for no free athlete", () => {
-    expect(canRecruit(player("u1", 9, 3), { cheapestFree: 10 })).toBe(false);
+    expect(canRecruit(player("u1", 9), { cheapestFree: 10 })).toBe(false);
   });
 
   it("is false when no athlete is free any more", () => {
     expect(canRecruit(player("u1", 100), { cheapestFree: null })).toBe(false);
   });
+});
 
-  it("recruits beyond the former maximum of 12 athletes when the budget allows it", () => {
-    expect(canRecruit(player("u1", 100, 12), { cheapestFree: 10 })).toBe(true);
+describe("closeMineProblem", () => {
+  it("lets a player whose team is compliant close their own mercato", () => {
+    expect(closeMineProblem(player("u1", 40))).toBeNull();
+  });
+
+  it("refuses a player whose team is not compliant", () => {
+    expect(closeMineProblem(player("u1", 40, { compliant: false }))).toBe("team_not_compliant");
+  });
+
+  it("refuses a player who already closed their mercato", () => {
+    expect(closeMineProblem(player("u1", 40, { done: true }))).toBe("mercato_done");
   });
 });
 
-describe("mercatoCloseReason", () => {
-  const base = {
-    modes: ["budgets_spent", "last_bidder", "scheduled"] as const,
-    cheapestFree: 10,
-    closesAt: null,
-    now: at("5"),
-  };
-
-  it("closes when no participant can recruit any more", () => {
+describe("autoClosures", () => {
+  it("closes by itself the mercato of a compliant player who cannot recruit any more", () => {
     expect(
-      mercatoCloseReason({
-        ...base,
-        modes: [...base.modes],
-        players: [player("u1", 5), player("u2", 0)],
-      }),
-    ).toBe("budgets_spent");
+      autoClosures({ cheapestFree: 10, players: [player("u1", 5), player("u2", 40)] }),
+    ).toEqual([{ userId: "u1", complete: false }]);
   });
 
-  it("stays open while one participant can still recruit", () => {
+  it("completes at once the team of a non-compliant player who cannot recruit any more", () => {
     expect(
-      mercatoCloseReason({
-        ...base,
-        modes: [...base.modes],
-        players: [player("u1", 5), player("u2", 10)],
+      autoClosures({
+        cheapestFree: 10,
+        players: [player("u1", 5, { compliant: false }), player("u2", 40, { compliant: false })],
       }),
-    ).toBeNull();
+    ).toEqual([{ userId: "u1", complete: true }]);
   });
 
-  it("closes at the scheduled time, budgets left or not", () => {
-    const players = [player("u1", 50), player("u2", 50)];
+  it("closes every open mercato once no athlete is free any more", () => {
     expect(
-      mercatoCloseReason({ ...base, modes: [...base.modes], players, closesAt: at("5") }),
-    ).toBe("scheduled");
-    expect(
-      mercatoCloseReason({ ...base, modes: [...base.modes], players, closesAt: at("6") }),
-    ).toBeNull();
+      autoClosures({
+        cheapestFree: null,
+        players: [player("u1", 50), player("u2", 50, { compliant: false })],
+      }),
+    ).toEqual([
+      { userId: "u1", complete: false },
+      { userId: "u2", complete: true },
+    ]);
   });
 
-  it("closes only in the ways the rules of the league allow", () => {
-    const spent = [player("u1", 0), player("u2", 0)];
-    expect(mercatoCloseReason({ ...base, modes: ["scheduled"], players: spent })).toBeNull();
-    expect(
-      mercatoCloseReason({
-        ...base,
-        modes: ["budgets_spent"],
-        players: [player("u1", 50)],
-        closesAt: at("1"),
-      }),
-    ).toBeNull();
+  it("leaves out the players who already closed their mercato", () => {
+    expect(autoClosures({ cheapestFree: 10, players: [player("u1", 0, { done: true })] })).toEqual(
+      [],
+    );
   });
 });
 
-describe("mayCloseMercato", () => {
-  const rules = { modes: ["last_bidder" as const], cheapestFree: 10 };
+describe("mercatoEnd", () => {
+  const deadline = at("5");
 
-  it("lets the last participant who can still recruit close the mercato", () => {
-    expect(mayCloseMercato("u2", { ...rules, players: [player("u1", 5), player("u2", 40)] })).toBe(
-      true,
-    );
+  it("ends the mercato once every player has closed theirs, before the deadline", () => {
+    const players = [player("u1", 0, { done: true }), player("u2", 30, { done: true })];
+    expect(mercatoEnd({ players, deadline, now: at("2") })).toBe("all_done");
   });
 
-  it("refuses while another participant can still recruit", () => {
-    expect(mayCloseMercato("u2", { ...rules, players: [player("u1", 10), player("u2", 40)] })).toBe(
-      false,
-    );
+  it("keeps the mercato open while one player is still in it", () => {
+    const players = [player("u1", 0, { done: true }), player("u2", 30)];
+    expect(mercatoEnd({ players, deadline, now: at("2") })).toBeNull();
   });
 
-  it("refuses a participant who cannot recruit, and when the rules do not allow it", () => {
-    expect(mayCloseMercato("u1", { ...rules, players: [player("u1", 5), player("u2", 40)] })).toBe(
-      false,
-    );
-    expect(
-      mayCloseMercato("u2", {
-        ...rules,
-        modes: ["budgets_spent"],
-        players: [player("u1", 5), player("u2", 40)],
-      }),
-    ).toBe(false);
+  it("ends the mercato at the deadline, players still in it or not", () => {
+    const players = [player("u1", 30), player("u2", 30)];
+    expect(mercatoEnd({ players, deadline, now: at("5") })).toBe("deadline");
+    expect(mercatoEnd({ players, deadline: null, now: at("9") })).toBeNull();
   });
 });
 

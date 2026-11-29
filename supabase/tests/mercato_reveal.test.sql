@@ -3,7 +3,7 @@
 -- finished it (#1084).
 --   Round 1: player 1 bids on athletes 1 (10) and 2 (5), player 2 on athlete 1 (13), player 3 on
 --   athlete 3 (4), player 4 bids nothing. Then everyone finishes the round: it closes at once.
---   Player 4 is in their quiet hours.
+--   Player 4 is in their quiet hours. Athlete 4 stays free: the mercato goes on (#1166).
 -- Rolled back at the end.
 begin;
 select plan(10);
@@ -31,14 +31,13 @@ from generate_series(1, 4) n;
 
 insert into athletes (id, slug, name, country_code, gender, manager_price)
 select pg_temp.athlete(n), 'reveal-athlete-' || n, 'Révélée ' || n, 'FRA', 'F', 3
-from generate_series(1, 3) n;
+from generate_series(1, 4) n;
 insert into athlete_disciplines (athlete_id, discipline, is_primary)
-select pg_temp.athlete(n), '100 m', true from generate_series(1, 3) n;
+select pg_temp.athlete(n), '100 m', true from generate_series(1, 4) n;
 
 insert into manager_leagues (id, name, owner_id, rules, mercato_opened_at) values
   ('c1093100-0000-0000-0000-0000000000f1', 'Révélations', pg_temp.player(1),
-   '{"budget": 100, "rounds": {"firstHours": 48, "longRounds": 1, "nextHours": 24},
-     "closeModes": ["last_bidder"]}',
+   '{"budget": 100, "rounds": {"firstHours": 48, "longRounds": 1, "nextHours": 24}}',
    now() - interval '1 hour');
 insert into manager_members (league_id, user_id)
 select 'c1093100-0000-0000-0000-0000000000f1', pg_temp.player(n) from generate_series(1, 4) n;

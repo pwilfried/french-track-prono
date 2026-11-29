@@ -16,28 +16,33 @@ export type WonAthlete = { athleteId: string; amount: number; round: number };
 
 /**
  * The open round of the mercato (#1084): its number, whether the player finished it, how many of
- * the participants did, and who (#1168: their state only, never their bids).
+ * the participants still in the mercato did and who (#1168: their state only, never their bids),
+ * how many closed their own (#1166), and how many participants there are.
  */
 export type RoundProgress = {
   round: number;
   done: boolean;
   finished: number;
+  closed: number;
   members: number;
-  /** The participants who finished the round, by user id, first finished first. */
+  /**
+   * The participants who finished the round, by user id, first finished first, then those who
+   * closed their mercato (#1166): the round no longer waits for them.
+   */
   finishedBy: string[];
 };
 
 /**
  * The player's own bids in a league, the athletes they won, the budget of the league, whether bids
  * are open, when the open round ends (null before the mercato opens and once it is closed), whether
- * the mercato is closed (#424), whether the player may close it as the last bidder, and the open
+ * the mercato is closed (#424), whether the player closed their own mercato (#1166), and the open
  * round (null outside the mercato).
  */
 export type MyManagerBids = {
   budget: number;
   mercatoOpen: boolean;
   mercatoClosed: boolean;
-  canClose: boolean;
+  mercatoDone: boolean;
   roundEndsAt: string | null;
   round: RoundProgress | null;
   team: WonAthlete[];
@@ -50,6 +55,7 @@ export type BidOutcome =
   | "mercato_closed"
   | "round_closing"
   | "round_done"
+  | "mercato_done"
   | "not_in_catalogue"
   | "taken"
   | "below_price"
@@ -66,9 +72,14 @@ export interface ManagerBidRepository {
   withdraw(
     leagueId: string,
     athleteId: string,
-  ): Promise<"withdrawn" | "not_member" | "mercato_closed" | "round_closing" | "round_done">;
-  /** The last participant who can still recruit closes the mercato (#424). */
-  close(leagueId: string): Promise<CloseOutcome>;
+  ): Promise<
+    "withdrawn" | "not_member" | "mercato_closed" | "round_closing" | "round_done" | "mercato_done"
+  >;
+  /**
+   * « J'ai fini mon mercato » (#1166): the player, whose team is compliant, closes their own
+   * mercato; the last one to close theirs ends it.
+   */
+  closeMine(leagueId: string): Promise<CloseMineOutcome>;
   /**
    * The player finished the open round: no more bids from them until the next one. Once every
    * participant did, the round closes at once (#1084).
@@ -76,8 +87,15 @@ export interface ManagerBidRepository {
   finishRound(leagueId: string): Promise<FinishRoundOutcome>;
 }
 
-export type CloseOutcome = "closed" | "not_member" | "mercato_closed" | "not_last_bidder";
-export type FinishRoundOutcome = "finished" | "not_member" | "mercato_closed" | "round_closing";
+export type CloseMineOutcome =
+  | "closed"
+  | "not_member"
+  | "mercato_closed"
+  | "round_closing"
+  | "mercato_done"
+  | "team_not_compliant";
+export type FinishRoundOutcome =
+  "finished" | "not_member" | "mercato_closed" | "round_closing" | "mercato_done";
 
 type Named = {
   name: string;
@@ -97,7 +115,7 @@ export type MyBidsView = {
   available: number;
   mercatoOpen: boolean;
   mercatoClosed: boolean;
-  canClose: boolean;
+  mercatoDone: boolean;
   roundEndsAt: string | null;
   round: RoundProgress | null;
   /** By athlete name. */
@@ -106,16 +124,17 @@ export type MyBidsView = {
   bids: MyBidLine[];
 };
 
-const refused: Record<Exclude<BidOutcome | CloseOutcome, "placed" | "closed">, ErrorCode> = {
+const refused: Record<Exclude<BidOutcome | CloseMineOutcome, "placed" | "closed">, ErrorCode> = {
   not_member: "LEAGUE_NOT_FOUND",
   mercato_closed: "MERCATO_NOT_OPEN",
   round_closing: "ROUND_CLOSING",
   round_done: "ROUND_DONE",
+  mercato_done: "MERCATO_DONE",
   not_in_catalogue: "ATHLETE_NOT_IN_CATALOGUE",
   taken: "ATHLETE_TAKEN",
   below_price: "MANAGER_BID_BELOW_PRICE",
   over_budget: "MANAGER_BID_OVER_BUDGET",
-  not_last_bidder: "MERCATO_NOT_LAST_BIDDER",
+  team_not_compliant: "TEAM_NOT_COMPLIANT",
 };
 
 const byName = (a: { name: string }, b: { name: string }) =>
@@ -156,7 +175,7 @@ export function getMyManagerBids(ports: {
         available: availableCredits(mine.budget - spent, mine.bids),
         mercatoOpen: mine.mercatoOpen,
         mercatoClosed: mine.mercatoClosed,
-        canClose: mine.canClose,
+        mercatoDone: mine.mercatoDone,
         roundEndsAt: mine.roundEndsAt,
         round: mine.round,
         team: mine.team.map((a) => ({ ...a, name: named(a.athleteId).name })).sort(byName),
@@ -166,7 +185,10 @@ export function getMyManagerBids(ports: {
   };
 }
 
-/** Whether one of the player's Manager leagues takes bids now: the home says so (#526). */
+/**
+ * Whether one of the player's Manager leagues takes their bids now: the home says so (#526); not
+ * once they closed their own mercato there (#1166).
+ */
 export function isMercatoOpenForMe(ports: {
   managerLeagues: Pick<ManagerLeagueRepository, "listMine">;
   bids: ManagerBidRepository;
@@ -175,7 +197,9 @@ export function isMercatoOpenForMe(ports: {
     async execute(): Promise<boolean> {
       const leagues = await ports.managerLeagues.listMine();
       const states = await Promise.all(leagues.map((league) => ports.bids.mine(league.id)));
-      return states.some((state) => state !== "not_member" && state.mercatoOpen);
+      return states.some(
+        (state) => state !== "not_member" && state.mercatoOpen && !state.mercatoDone,
+      );
     },
   };
 }
@@ -214,11 +238,14 @@ export function finishManagerRound(ports: { bids: ManagerBidRepository }) {
   };
 }
 
-/** The last participant who can still recruit ends the mercato of the league (#424). */
-export function closeManagerMercato(ports: { bids: ManagerBidRepository }) {
+/**
+ * « J'ai fini mon mercato » (#1166): the player, whose team is compliant, closes their own mercato;
+ * the last one to close theirs ends the mercato of the league.
+ */
+export function closeMyManagerMercato(ports: { bids: ManagerBidRepository }) {
   return {
     async execute(input: { leagueId: string }): Promise<void> {
-      const outcome = await ports.bids.close(input.leagueId);
+      const outcome = await ports.bids.closeMine(input.leagueId);
       if (outcome !== "closed") throw new UseCaseError(refused[outcome]);
     },
   };

@@ -16,7 +16,7 @@ import { CatalogueFilters } from "@/components/manager/catalogue-filters";
 import { familyWords } from "@/components/manager/family-gap";
 import { FirstMercatoGate } from "@/components/manager/first-mercato";
 import { MercatoBanner } from "@/components/manager/mercato-banner";
-import { TeamBuildCard } from "@/components/manager/team-build-card";
+import { buildSentence, TeamBuildCard } from "@/components/manager/team-build-card";
 import { buttonVariants } from "@/components/ui/button";
 import { SEARCH_MAX_LENGTH } from "@/domain/list-view";
 import {
@@ -143,6 +143,15 @@ export default async function CataloguePage({
           mine.available,
           { spent: mine.spent + mine.reserved, budget: mine.budget },
         );
+  // « J'ai fini mon mercato » needs a compliant team, of the athletes won only (#1166).
+  const won =
+    league === "error" || team === "error" || mine === "error"
+      ? null
+      : teamBuild(league.rules, team.athletes, mine.available);
+  const blocked =
+    won === null || won.complete
+      ? null
+      : text.closeMineBlocked(buildSentence(won, mine === "error" ? 0 : mine.available));
   const bidOf = new Map(mine === "error" ? [] : mine.bids.map((b) => [b.athleteId, b.amount]));
 
   type Change = Partial<{
@@ -221,6 +230,7 @@ export default async function CataloguePage({
           <MyBidsPanel
             leagueId={id}
             bids={mine}
+            blocked={blocked}
             status={
               mine.round && league !== "error"
                 ? managerRoundStatus({
@@ -241,7 +251,7 @@ export default async function CataloguePage({
           <MercatoBanner opensAt={league.mercato.startsAt} participants={league.participants} />
         )}
         {/* The recap by family stays on top while the player scrolls the list (#1168). */}
-        {build && mine !== "error" && mine.mercatoOpen && (
+        {build && mine !== "error" && mine.mercatoOpen && !mine.mercatoDone && (
           <BidsRecapBar build={build} engaged={mine.spent + mine.reserved} budget={mine.budget} />
         )}
         <Link
@@ -340,7 +350,7 @@ export default async function CataloguePage({
           toggles={{
             label: text.filters,
             chips: [
-              ...(mine !== "error" && mine.mercatoOpen
+              ...(mine !== "error" && mine.mercatoOpen && !mine.mercatoDone
                 ? [
                     {
                       key: "budget",
@@ -403,6 +413,7 @@ export default async function CataloguePage({
                     >
                       {mine !== "error" &&
                         mine.mercatoOpen &&
+                        !mine.mercatoDone &&
                         !mine.round?.done &&
                         athlete.available && (
                           <BidForm

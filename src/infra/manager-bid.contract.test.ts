@@ -12,9 +12,9 @@ import {
 managerBidContract("in-memory fake", async () => {
   const store = createInMemoryManagerBidStore({
     budget: 100,
-    prices: { a1: 10, a2: 20 },
+    // a3 is never bid on: the participants can still recruit, their mercato stays open (#1166).
+    prices: { a1: 10, a2: 20, a3: 50 },
     members: { l1: ["u1", "u2"], l2: ["u1"] },
-    closeModes: ["last_bidder"],
   });
   store.openMercato("l1");
   return {
@@ -62,8 +62,13 @@ if (url && key) {
     const code = sql(`select invite_code from manager_leagues where id = '${leagueId}'`);
     const joined = await second.client.rpc("join_manager_league", { p_code: code });
     if (joined.error) throw new Error(joined.error.message);
+    // A team of one athlete is compliant (#1166).
     sql(`update manager_leagues
-         set rules = rules || '{"budget": 100, "closeModes": ["last_bidder"]}'
+         set rules = rules || '{"budget": 100, "minTeamSize": 1, "quotas": [
+           {"family": "sprint", "min": 0, "minPerSex": 0, "maxPerSex": 99},
+           {"family": "distance", "min": 0, "minPerSex": 0, "maxPerSex": 99},
+           {"family": "jumps", "min": 0, "minPerSex": 0, "maxPerSex": 99},
+           {"family": "throws", "min": 0, "minPerSex": 0, "maxPerSex": 99}]}'
          where id in ('${leagueId}', '${closedLeagueId}')`);
     sql(`update manager_leagues set mercato_opened_at = now() - interval '1 minute'
          where id = '${leagueId}'`);
@@ -74,11 +79,13 @@ if (url && key) {
         join disciplines d on d.name = ad.discipline
         where a.kind = 'athlete' and a.gender in ('F', 'M') and d.family <> 'relay'
         order by a.slug offset ${offset} limit 1`);
-    const [cheap, dear] = [athlete(1), athlete(2)];
+    // The spare one is never bid on: the participants can still recruit (#1166).
+    const [cheap, dear, spare] = [athlete(1), athlete(2), athlete(3)];
     const before = sql(`select string_agg(id || '=' || coalesce(manager_price::text, 'null'), ',')
-      from athletes where id in ('${cheap}', '${dear}')`);
-    sql(`update athletes set manager_price = case id when '${cheap}' then 10 else 20 end
-         where id in ('${cheap}', '${dear}')`);
+      from athletes where id in ('${cheap}', '${dear}', '${spare}')`);
+    sql(`update athletes
+         set manager_price = case id when '${cheap}' then 10 when '${dear}' then 20 else 50 end
+         where id in ('${cheap}', '${dear}', '${spare}')`);
     return {
       leagueId,
       closedLeagueId,
