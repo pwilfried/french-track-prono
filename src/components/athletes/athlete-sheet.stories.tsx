@@ -5,6 +5,8 @@ import type { AthleteSheet, SheetRecord } from "@/domain/athlete";
 
 import { AthleteSheetView } from "./athlete-sheet";
 
+const wikidataRecord = (r: SheetRecord): SheetRecord => ({ ...r, source: "wikidata" });
+
 const record = (
   discipline: string,
   kind: "pr" | "sb",
@@ -78,6 +80,41 @@ export const SeveralDisciplines: Story = {
     const canvas = within(canvasElement);
     const blocks = canvas.getAllByRole("heading", { level: 3 });
     await expect(blocks.map((b) => b.textContent)).toEqual(["200 m", "100 m", "400 m"]);
+  },
+};
+
+/** The PB comes from Wikidata: the mention shows, with the Wikipedia link (#1197). */
+export const WikidataPersonalBest: Story = {
+  args: {
+    sheet: {
+      ...sheet,
+      wikipediaUrl: "https://fr.wikipedia.org/wiki/L%C3%A9a_Fictive",
+      records: [wikidataRecord(sheet.records[0]!), sheet.records[1]!],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Source : Wikidata")).toBeVisible();
+    const link = canvas.getByRole("link", { name: /Wikipédia/ });
+    await expect(link).toHaveAttribute("href", "https://fr.wikipedia.org/wiki/L%C3%A9a_Fictive");
+    await expect(link).toHaveAttribute("rel", "noopener");
+    await expect(canvas.queryByText(/naissance|ans$/)).toBeNull();
+  },
+};
+
+/** Our own result beats Wikidata: no Wikidata mention, and no link when the athlete has none. */
+export const ResultsPersonalBestBetter: Story = {
+  args: {
+    sheet: {
+      ...sheet,
+      wikipediaUrl: null,
+      records: [{ ...sheet.records[0]!, source: "results" }, sheet.records[1]!],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByText("Source : Wikidata")).toBeNull();
+    await expect(canvas.queryByRole("link", { name: /Wikipédia/ })).toBeNull();
   },
 };
 

@@ -115,6 +115,7 @@ export function AthleteSheetView({
     return <ErrorNotice retryHref={retryHref} message={messages.errors.ATHLETES_UNAVAILABLE} />;
   }
   const blocks = disciplineRecords(sheet, season);
+  const fromWikidata = blocks.some((b) => b.pb?.source === "wikidata");
   const unverified = blocks.some((b) => b.pb?.verified === false || b.sb?.verified === false);
   return (
     <div className="flex flex-col gap-6">
@@ -177,7 +178,19 @@ export function AthleteSheetView({
         <p className="text-xs text-muted-foreground">
           {unverified && <span className="block">{text.unverifiedLegend}</span>}
           {text.source}
+          {fromWikidata && <span className="block">{text.sourceWikidata}</span>}
         </p>
+        {sheet.wikipediaUrl && (
+          <a
+            href={sheet.wikipediaUrl}
+            target="_blank"
+            rel="noopener"
+            aria-label={text.wikipediaLabel(sheet.name)}
+            className="inline-flex min-h-11 items-center self-start font-semibold text-brand underline dark:text-secondary"
+          >
+            {text.wikipedia} ↗
+          </a>
+        )}
       </section>
     </div>
   );
