@@ -77,6 +77,13 @@ function ownerSql(): string {
 }
 
 const owner = `(select id from auth.users where email = '${email}')`;
+// A league with an event still to predict (#1202): no competition yet, or one with an event not
+// locked (or none at all), as private.league_has_event_to_predict.
+const toPredict = (league: string) => `(not exists (select 1 from league_competitions lc
+    where lc.league_id = ${league})
+  or exists (select 1 from league_competitions lc where lc.league_id = ${league}
+    and (exists (select 1 from events e where e.competition_id = lc.competition_id and e.lock_at > now())
+         or not exists (select 1 from events e where e.competition_id = lc.competition_id))))`;
 const counts = `select json_build_object(
   'accounts', (select count(*) from auth.users where email = '${email}'),
   'admin', (select is_admin from profiles where id = ${owner}),
@@ -84,17 +91,11 @@ const counts = `select json_build_object(
   'official', (select count(*) from leagues l join league_members m on m.league_id = l.id
                where l.is_official and m.user_id = ${owner})
               = (select count(*) from leagues where is_official),
-  'openLeagues', (select count(*) from leagues l where not l.is_official and not exists (
-                    select 1 from league_competitions lc join events e on e.competition_id = lc.competition_id
-                    where lc.league_id = l.id and e.lock_at <= now())),
+  'openLeagues', (select count(*) from leagues l where not l.is_official and ${toPredict("l.id")}),
   'memberships', (select count(*) from league_members m join leagues l on l.id = m.league_id
                   where not l.is_official and m.user_id = ${owner}),
-  'startedMemberships', (select count(*) from league_members m where m.user_id = ${owner}
-                  and exists (select 1 from league_competitions lc
-                              join events e on e.competition_id = lc.competition_id
-                              join leagues l on l.id = lc.league_id
-                              where lc.league_id = m.league_id and not l.is_official
-                                and e.lock_at <= now())),
+  'closedMemberships', (select count(*) from league_members m join leagues l on l.id = m.league_id
+                  where m.user_id = ${owner} and not l.is_official and not ${toPredict("l.id")}),
   'closedManager', (select count(*) from manager_members m join manager_leagues l on l.id = m.league_id
                     where m.user_id = ${owner} and l.mercato_opened_at is not null),
   'overTarget', (select count(*) from manager_leagues l
@@ -125,11 +126,11 @@ if (url && key) {
       expect(first).toMatchObject({ accounts: 1, admin: true, pseudo: "admin" });
       expect(first).toMatchObject({
         official: true,
-        startedMemberships: 0,
+        closedMemberships: 0,
         closedManager: 0,
         overTarget: 0,
       });
-      // Every prediction league not started (all under their cap in the demo set).
+      // Every prediction league with an event still to predict (all under their cap in the demo set).
       expect(first!.memberships).toBe(first!.openLeagues);
     });
 
