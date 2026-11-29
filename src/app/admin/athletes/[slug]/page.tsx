@@ -24,7 +24,9 @@ import {
   setManagerProfileAction,
   setPriceAction,
   setRecordAction,
+  unlinkWikidataAction,
 } from "../actions";
+import { wikidataUrl } from "../to-link";
 
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-2.5 text-base";
 const button = "min-h-11 rounded-full px-4 text-sm font-bold";
@@ -142,6 +144,52 @@ export default async function AdminAthletePage({
             </form>
 
             <section
+              aria-labelledby="wikidata-title"
+              className="flex flex-col gap-3 rounded-card border border-border bg-card p-3.5"
+            >
+              <h2 id="wikidata-title" className="font-bold">
+                {messages.adminAthletes.wikidata}
+              </h2>
+              <p className="text-sm">
+                {messages.adminAthletes.wikidataStatus[loaded.file.wikidataStatus]}
+                {loaded.file.wikidataId && (
+                  <>
+                    {" · "}
+                    <a
+                      href={wikidataUrl(loaded.file.wikidataId)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center font-mono font-semibold text-brand underline dark:text-secondary"
+                    >
+                      {loaded.file.wikidataId} ↗
+                    </a>
+                  </>
+                )}
+              </p>
+              {loaded.file.wikidataStatus === "to_review" && (
+                <Link
+                  href="/admin/athletes"
+                  className="inline-flex min-h-11 items-center self-start font-semibold text-brand underline dark:text-secondary"
+                >
+                  {messages.adminAthletes.wikidataToReviewHint}
+                </Link>
+              )}
+              {loaded.file.wikidataStatus === "linked" && (
+                <form action={unlinkWikidataAction}>
+                  <input type="hidden" name="slug" value={slug} />
+                  <input type="hidden" name="athleteId" value={loaded.file.athleteId} />
+                  <SubmitButton
+                    variant="outline"
+                    pendingLabel={messages.adminAthletes.unlinking}
+                    className="min-h-11 w-full"
+                  >
+                    {messages.adminAthletes.unlink}
+                  </SubmitButton>
+                </form>
+              )}
+            </section>
+
+            <section
               aria-labelledby="manager-price-title"
               className="flex flex-col gap-4 rounded-card border border-border bg-card p-3.5"
             >
@@ -245,6 +293,25 @@ export default async function AdminAthletePage({
                 <p className="rounded-card bg-muted p-4 text-sm">
                   {messages.adminAthletes.noDiscipline}
                 </p>
+              )}
+              {loaded.file.suggestedDisciplines.length > 0 && (
+                <div className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5">
+                  <h3 className="font-bold">{messages.adminAthletes.suggestedDisciplines}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {messages.adminAthletes.suggestedDisciplinesHint}
+                  </p>
+                  {loaded.file.suggestedDisciplines.map((discipline) => (
+                    <form key={discipline} action={editDisciplineAction}>
+                      <input type="hidden" name="slug" value={slug} />
+                      <input type="hidden" name="athleteId" value={loaded.file.athleteId} />
+                      <input type="hidden" name="discipline" value={discipline} />
+                      <input type="hidden" name="action" value="add" />
+                      <SubmitButton variant="outline" pendingLabel={messages.adminAthletes.linking}>
+                        {messages.adminAthletes.takeDiscipline(discipline)}
+                      </SubmitButton>
+                    </form>
+                  ))}
+                </div>
               )}
               {loaded.file.disciplines.map((d) => {
                 const record = (kind: "pr" | "sb") =>

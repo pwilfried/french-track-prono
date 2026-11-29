@@ -6,8 +6,12 @@ import {
   createAthlete,
   editAthlete,
   editAthleteDiscipline,
+  linkAthleteToWikidata,
+  listAthletesToReview,
+  markAthleteAbsentFromWikidata,
   setAthleteManagerProfile,
   setAthletePrice,
+  unlinkAthleteFromWikidata,
   type AthleteAdminRepository,
 } from "./edit-athlete";
 import { UseCaseError } from "./errors";
@@ -64,6 +68,9 @@ function repository(isAdmin = true) {
             managerPrice: null,
             condition: "fit",
             presence: "sometimes",
+            wikidataStatus: "unknown" as const,
+            wikidataId: null,
+            suggestedDisciplines: [],
           }
         : null,
     create: async (fields) => {
@@ -76,6 +83,13 @@ function repository(isAdmin = true) {
     setRecord: (...args) => write("setRecord", ...args),
     setPrice: (...args) => write("setPrice", ...args),
     setManagerProfile: (...args) => write("setManagerProfile", ...args),
+    listToReview: async () => [],
+    linkWikidata: async (...args) => {
+      calls.push(["linkWikidata", ...args]);
+      return isAdmin ? ("saved" as const) : ("not_admin" as const);
+    },
+    unlinkWikidata: (...args) => write("unlinkWikidata", ...args),
+    markAbsentFromWikidata: (...args) => write("markAbsentFromWikidata", ...args),
   };
   return { athletes, calls };
 }
@@ -328,6 +342,9 @@ describe("athletePriceSuggestion", () => {
     managerPrice: 3,
     condition: "fit" as const,
     presence: "sometimes" as const,
+    wikidataStatus: "unknown" as const,
+    wikidataId: null,
+    suggestedDisciplines: [],
   };
   const pricing = {
     grid: [
@@ -385,6 +402,9 @@ describe("applySuggestedPrices", () => {
       managerPrice: 3,
       condition: "fit" as const,
       presence: "often" as const,
+      wikidataStatus: "unknown" as const,
+      wikidataId: null,
+      suggestedDisciplines: [],
     };
     athletes.find = async (slug) =>
       slug === "a" ? withRecord : { ...withRecord, athleteId: "2", slug: "b", records: [] };
@@ -415,5 +435,64 @@ describe("applySuggestedPrices", () => {
         today: "2026-11-16",
       }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
+  });
+});
+
+describe("linking athletes to Wikidata", () => {
+  it("links an athlete to the item chosen, undoes it and marks them absent", async () => {
+    const { athletes, calls } = repository();
+
+    await linkAthleteToWikidata({ athletes }).execute({ athleteId: "1", wikidataId: "Q42" });
+    await unlinkAthleteFromWikidata({ athletes }).execute({ athleteId: "1" });
+    await markAthleteAbsentFromWikidata({ athletes }).execute({ athleteId: "1" });
+
+    expect(calls).toEqual([
+      ["linkWikidata", "1", "Q42"],
+      ["unlinkWikidata", "1"],
+      ["markAbsentFromWikidata", "1"],
+    ]);
+  });
+
+  it("refuses an item that is not a Wikidata identifier", async () => {
+    const { athletes, calls } = repository();
+
+    await expect(
+      linkAthleteToWikidata({ athletes }).execute({ athleteId: "1", wikidataId: "42" }),
+    ).rejects.toEqual(new UseCaseError("ATHLETE_INVALID"));
+    expect(calls).toEqual([]);
+  });
+
+  it("refuses every change from a player", async () => {
+    const { athletes } = repository(false);
+
+    await expect(
+      linkAthleteToWikidata({ athletes }).execute({ athleteId: "1", wikidataId: "Q42" }),
+    ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
+    await expect(
+      unlinkAthleteFromWikidata({ athletes }).execute({ athleteId: "1" }),
+    ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
+  });
+
+  it("says when the item is already linked to another athlete", async () => {
+    const { athletes } = repository();
+    athletes.linkWikidata = async () => "taken";
+
+    await expect(
+      linkAthleteToWikidata({ athletes }).execute({ athleteId: "1", wikidataId: "Q42" }),
+    ).rejects.toEqual(new UseCaseError("ATHLETE_WIKIDATA_TAKEN"));
+  });
+
+  it("lists the athletes to link by name", async () => {
+    const { athletes } = repository();
+    const candidates: never[] = [];
+    athletes.listToReview = async () => [
+      { athleteId: "2", slug: "b", name: "Zoé", countryCode: "FRA", gender: "F", candidates },
+      { athleteId: "1", slug: "a", name: "Anne", countryCode: "FRA", gender: "F", candidates },
+    ];
+
+    expect((await listAthletesToReview({ athletes }).execute()).map((a) => a.name)).toEqual([
+      "Anne",
+      "Zoé",
+    ]);
   });
 });

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
+import { listAthletesToReview } from "@/application/edit-athlete";
 import { listAthletes } from "@/application/list-athletes";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
@@ -16,6 +17,7 @@ import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
 import { applySuggestedPricesAction, createAthleteAction } from "./actions";
+import { AthletesToLink } from "./to-link";
 
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-2.5 text-base";
 
@@ -28,6 +30,7 @@ export default async function AdminAthletesPage({
     sexe?: string;
     pays?: string;
     erreur?: string;
+    enregistre?: string;
     prix?: string;
     sans?: string;
   }>;
@@ -47,11 +50,13 @@ export default async function AdminAthletesPage({
   const taken = search.prix && /^\d{1,5}$/.test(search.prix) ? Number(search.prix) : null;
   const skippedNames = taken === null || !search.sans ? [] : search.sans.split("|").slice(0, 200);
   let athletes;
+  let toLink: Awaited<ReturnType<ReturnType<typeof listAthletesToReview>["execute"]>> = [];
   let disciplines: Discipline[] = [];
   try {
-    [athletes, disciplines] = await Promise.all([
+    [athletes, disciplines, toLink] = await Promise.all([
       listAthletes({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
       listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
+      listAthletesToReview({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
     ]);
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
@@ -72,6 +77,15 @@ export default async function AdminAthletesPage({
           {error}
         </p>
       )}
+      {search.enregistre && !error && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminAthletes.saved}
+        </p>
+      )}
+      <AthletesToLink athletes={toLink} />
       {taken !== null && (
         <div role="status" className="rounded-2xl bg-muted px-3.5 py-3 text-sm">
           <p className="font-semibold">{messages.adminAthletes.allPricesTaken(taken)}</p>

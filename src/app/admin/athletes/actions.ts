@@ -8,8 +8,11 @@ import {
   createAthlete,
   editAthlete,
   editAthleteDiscipline,
+  linkAthleteToWikidata,
+  markAthleteAbsentFromWikidata,
   setAthleteManagerProfile,
   setAthletePrice,
+  unlinkAthleteFromWikidata,
 } from "@/application/edit-athlete";
 import { UseCaseError } from "@/application/errors";
 import { applySuggestedPrices } from "@/application/list-athletes";
@@ -26,11 +29,15 @@ import { formText } from "../../form-data";
 import { publicDataChanged } from "../../public-data";
 import { adminOnly } from "../guard";
 
-/** Runs one change, then comes back to the athlete page with "saved" or the error code. */
+/**
+ * Runs one change, then comes back to the athlete page (or to `back`) with "saved" or the error
+ * code.
+ */
 async function change(
   data: FormData,
   run: (client: Awaited<ReturnType<typeof adminOnly>>["client"]) => Promise<void>,
   stale?: "athlete",
+  back?: string,
 ) {
   const { client } = await adminOnly();
   const slug = formText(data, "slug");
@@ -43,7 +50,8 @@ async function change(
     outcome = `erreur=${error.code}`;
   }
   revalidatePath(`/athletes/${slug}`);
-  redirect(`/admin/athletes/${slug}?${outcome}`);
+  revalidatePath("/admin/athletes");
+  redirect(`${back ?? `/admin/athletes/${slug}`}?${outcome}`);
 }
 
 export async function editAthleteAction(data: FormData) {
@@ -110,6 +118,44 @@ export async function setRecordAction(data: FormData) {
     }
   });
 }
+
+/** Links an athlete to a candidate; comes back to the list when it started there. */
+export async function linkWikidataAction(data: FormData) {
+  await change(
+    data,
+    (client) =>
+      linkAthleteToWikidata({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
+        athleteId: formText(data, "athleteId"),
+        wikidataId: formText(data, "wikidataId"),
+      }),
+    undefined,
+    backToList(data),
+  );
+}
+
+export async function markAbsentFromWikidataAction(data: FormData) {
+  await change(
+    data,
+    (client) =>
+      markAthleteAbsentFromWikidata({
+        athletes: createSupabaseAthleteAdminRepository(client),
+      }).execute({ athleteId: formText(data, "athleteId") }),
+    undefined,
+    backToList(data),
+  );
+}
+
+export async function unlinkWikidataAction(data: FormData) {
+  await change(data, (client) =>
+    unlinkAthleteFromWikidata({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
+      athleteId: formText(data, "athleteId"),
+    }),
+  );
+}
+
+/** The forms of the "to link" list say so: the admin stays where they were. */
+const backToList = (data: FormData) =>
+  formText(data, "from") === "list" ? "/admin/athletes" : undefined;
 
 export async function createAthleteAction(data: FormData) {
   const { client } = await adminOnly();
