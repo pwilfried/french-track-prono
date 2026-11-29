@@ -725,7 +725,14 @@ n'a plus de fuseau (colonne `competitions.time_zone` retirée).
 Cotes (v0.9, issues #259 et #260) : sur une compétition créée dans le back-office
 (`competitions.odds_enabled`), l'admin propose des athlètes de la liste de départ (au moins un, autant qu'il veut ; décision du 08/11/2026) avec une cote positive
 chacun, plus une cote « Autre athlète » (`event_odds`, `athlete_id` nul). La finale n'ouvre aux
-pronos qu'une fois les cotes saisies (`is_predictable()`). Le joueur choisit parmi les athlètes
+pronos qu'une fois les cotes saisies (`is_predictable()`). Cotes suggérées (#1212,
+`src/domain/odds-suggestion.ts`) : SB de chaque engagé (à défaut PB dégradé de 5 %), points World
+Athletics, chance de podium par une logistique sur l'écart au meilleur (moitié à 60 points, échelle
+25), cote = 1,3 × chance du favori ÷ chance de l'athlète, arrondie au dixième, bornée entre 1,3 et
+8 (décision du 24 nov. 2026) ; « Autre athlète » = la plus grosse cote + 2. Elles préremplissent la
+page Cotes vide (jamais une cote enregistrée) ; « Appliquer les cotes suggérées » sur la page d'une
+compétition cote les finales ouvertes avec liste de départ et sans cotes, chaque enregistrement
+journalisé (`set_odds`). L'admin garde le dernier mot. Le joueur choisit parmi les athlètes
 proposés ou « Autre athlète » (stocké nul dans `predictions.p1..p3`, une place au plus, FT006
 sinon). Perfs (#261) : `predictions.m1..m3`, dans l'unité de la discipline, verrouillées comme le
 podium. Depuis #702, une perf doit être plausible pour la famille de la discipline (5 à 20 m pour
