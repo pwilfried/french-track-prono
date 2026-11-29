@@ -78,3 +78,64 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
 
   sql(`delete from athletes where slug = '${slug}'`);
 });
+
+test("an admin links an athlete to link to Wikidata, undoes it, and one marked absent leaves the list", async ({
+  page,
+}) => {
+  // A failed run leaves its athletes behind (pre-production is never reset, #819).
+  sql(`delete from athletes where slug like 'wikidata-e2e-%'`);
+  const tag = `${Date.now() % 1000000}`;
+  const item = `Q${900000000 + (Date.now() % 90000000)}`;
+  const linked = { name: `Reliée E2E ${tag}`, slug: `wikidata-e2e-a-${tag}` };
+  const absent = { name: `Absente E2E ${tag}`, slug: `wikidata-e2e-b-${tag}` };
+  for (const a of [linked, absent]) {
+    sql(`insert into athletes (slug, name, country_code, gender, wikidata_status)
+      values ('${a.slug}', '${a.name}', 'FRA', 'F', 'to_review')`);
+    sql(`insert into athlete_wikidata_candidates (athlete_id, wikidata_id, label, description, birth_date, country_code)
+      select id, '${a.slug === linked.slug ? item : "Q" + (800000000 + (Date.now() % 90000000))}', '${a.name}',
+             'athlète française', date '1995-03-02', 'FRA'
+      from athletes where slug = '${a.slug}'`);
+  }
+  const player = newPlayer("wikidata");
+  await page.goto("/epreuves/f-100m");
+  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await signUp(page, player);
+  await page.waitForURL(/\/epreuves\/f-100m$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+  );
+
+  await page.goto("/admin/athletes");
+  const toLink = page.getByRole("region", { name: /À relier/ });
+  await expect(toLink.getByRole("article", { name: linked.name })).toContainText(
+    "Né(e) le 02/03/1995",
+  );
+  await expect(
+    toLink.getByRole("link", { name: /Voir .* sur Wikidata \(nouvel onglet\)/ }).first(),
+  ).toHaveAttribute("target", "_blank");
+
+  // One is linked to her item…
+  await toLink.getByRole("button", { name: new RegExp(`C'est lui.*${linked.name}`) }).click();
+  await expect(page.locator("main").getByRole("status")).toHaveText("✓ Enregistré.");
+  await expect(toLink.getByRole("article", { name: linked.name })).toHaveCount(0);
+  await page.goto(`/admin/athletes/${linked.slug}`);
+  await expect(page.getByRole("link", { name: new RegExp(item) })).toHaveAttribute(
+    "href",
+    `https://www.wikidata.org/wiki/${item}`,
+  );
+
+  // …then the link is undone.
+  await page.getByRole("button", { name: "Défaire le lien" }).click();
+  await expect(page.getByText("Pas encore cherché")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Défaire le lien" })).toHaveCount(0);
+
+  // The other is marked absent and leaves the list.
+  await page.goto("/admin/athletes");
+  await toLink
+    .getByRole("button", { name: new RegExp(`Pas dans Wikidata : ${absent.name}`) })
+    .click();
+  await expect(toLink.getByRole("article", { name: absent.name })).toHaveCount(0);
+  await page.goto(`/admin/athletes/${absent.slug}`);
+  await expect(page.getByText("Pas dans Wikidata")).toBeVisible();
+  sql(`delete from athletes where slug like 'wikidata-e2e-%'`);
+});
