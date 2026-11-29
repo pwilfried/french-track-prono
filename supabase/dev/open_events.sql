@@ -7,7 +7,8 @@
 --   * every other event is still open, over the next three days.
 -- Official results and results sheets are removed so the answer is not on the page, and a sheet
 -- saved by an earlier run (pre-production is never reset, #840) does not pre-fill the next one.
--- `supabase db reset` brings the real schedule and results back. Running it again moves the schedule forward to the new "now".
+-- `supabase db reset` (pre-production: ci/preprod/restore-ultimate.sql then seed.sql, #1218) brings the
+-- real schedule and results back. Running it again moves the schedule forward to the new "now".
 begin;
 
 with first_start as (
