@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { AthleteAdminRepository, AthleteSummary } from "@/application/edit-athlete";
+import type {
+  AthleteAdminRepository,
+  AthleteSummary,
+  WikidataStatus,
+} from "@/application/edit-athlete";
 import { UseCaseError } from "@/application/errors";
 import type { RecordKind } from "@/domain/athlete";
 import type { EventGender } from "@/domain/event";
@@ -56,7 +60,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
       const { data, error } = await client
         .from("athletes")
         .select(
-          "id, slug, name, country_code, gender, manager_price, manager_condition, france_presence, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name)",
+          "id, slug, name, country_code, gender, manager_price, manager_condition, france_presence, wikidata_id, wikidata_status, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, source)",
         )
         .eq("slug", slug)
         .maybeSingle<
@@ -64,6 +68,8 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
             manager_price: number | null;
             manager_condition: AthleteCondition;
             france_presence: FrancePresence;
+            wikidata_id: string | null;
+            wikidata_status: WikidataStatus;
             athlete_disciplines: { discipline: string; is_primary: boolean }[];
             athlete_records: {
               discipline: string;
@@ -71,6 +77,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
               mark: string;
               record_date: string | null;
               meeting_name: string | null;
+              source: string | null;
             }[];
           }
         >();
@@ -92,8 +99,67 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         managerPrice: data.manager_price,
         condition: data.manager_condition,
         presence: data.france_presence,
+        wikidataStatus: data.wikidata_status,
+        wikidataId: data.wikidata_id,
+        // Only for an athlete with no discipline yet: the ones Wikidata gave a PB in.
+        suggestedDisciplines:
+          data.athlete_disciplines.length > 0
+            ? []
+            : [
+                ...new Set(
+                  data.athlete_records.filter((r) => r.source === "wikidata").map((r) => r.discipline),
+                ),
+              ].sort(),
       };
     },
+
+    async listToReview() {
+      const { data, error } = await readAll((from, to) =>
+        client
+          .from("athletes")
+          .select(
+            "id, slug, name, country_code, gender, athlete_wikidata_candidates(wikidata_id, label, description, birth_date, country_code)",
+          )
+          .eq("wikidata_status", "to_review")
+          .order("id")
+          .range(from, to)
+          .returns<
+            (AthleteRow & {
+              athlete_wikidata_candidates: {
+                wikidata_id: string;
+                label: string;
+                description: string | null;
+                birth_date: string | null;
+                country_code: string | null;
+              }[];
+            })[]
+          >(),
+      );
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return data.map((row) => ({
+        ...summary(row),
+        candidates: row.athlete_wikidata_candidates.map((c) => ({
+          wikidataId: c.wikidata_id,
+          label: c.label,
+          description: c.description,
+          birthDate: c.birth_date,
+          countryCode: c.country_code?.trim() || null,
+        })),
+      }));
+    },
+    async linkWikidata(athleteId, wikidataId) {
+      const { error } = await client.rpc("admin_link_athlete_wikidata", {
+        p_athlete: athleteId,
+        p_wikidata_id: wikidataId,
+      });
+      if (!error) return "saved";
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "23505") return "taken";
+      throw new UseCaseError("ATHLETES_UNAVAILABLE");
+    },
+    unlinkWikidata: (athleteId) => call("admin_unlink_athlete_wikidata", { p_athlete: athleteId }),
+    markAbsentFromWikidata: (athleteId) =>
+      call("admin_mark_athlete_absent_from_wikidata", { p_athlete: athleteId }),
 
     setPrice: (athleteId, price) =>
       call("admin_set_athlete_price", { p_athlete: athleteId, p_price: price }),

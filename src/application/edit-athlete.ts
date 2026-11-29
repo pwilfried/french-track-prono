@@ -25,6 +25,23 @@ export type AthleteListItem = AthleteSummary & {
   managerPrice: number | null;
 };
 
+export type WikidataStatus = "unknown" | "linked" | "to_review" | "absent";
+
+/** An item of Wikidata the script found for an athlete it could not link alone (#1196). */
+export type WikidataCandidate = {
+  wikidataId: string;
+  label: string;
+  description: string | null;
+  /** YYYY-MM-DD, or null when the item has none. */
+  birthDate: string | null;
+  countryCode: string | null;
+};
+
+/** An athlete to link by hand, with the items to choose from (possibly none). */
+export type WikidataReview = AthleteSummary & { candidates: WikidataCandidate[] };
+
+const WIKIDATA_ITEM = /^Q[1-9][0-9]*$/;
+
 /** What the back-office shows of an athlete. */
 export type AthleteFile = AthleteSummary & {
   disciplines: { discipline: string; isPrimary: boolean }[];
@@ -34,6 +51,11 @@ export type AthleteFile = AthleteSummary & {
   /** What the suggested Manager price reads besides the marks (#1028). */
   condition: AthleteCondition;
   presence: FrancePresence;
+  /** The link to Wikidata: the item (`Q…`) only when `wikidataStatus` is "linked". */
+  wikidataStatus: WikidataStatus;
+  wikidataId: string | null;
+  /** Disciplines read on Wikidata, proposed when the athlete has none yet. */
+  suggestedDisciplines: string[];
 };
 
 type Write = Promise<"saved" | "not_admin">;
@@ -74,6 +96,14 @@ export interface AthleteAdminRepository {
       date: string | null;
     },
   ): Write;
+  /** The athletes "to_review", with their candidates. */
+  listToReview(): Promise<WikidataReview[]>;
+  /** Links the athlete to an item; "taken" when another athlete already has it. */
+  linkWikidata(athleteId: string, wikidataId: string): Promise<"saved" | "not_admin" | "taken">;
+  /** Undoes the link: the athlete is searched again at the next run. */
+  unlinkWikidata(athleteId: string): Write;
+  /** Says the athlete has no item: never searched again. */
+  markAbsentFromWikidata(athleteId: string): Write;
 }
 
 const allowed = async (write: Write) => {
@@ -165,6 +195,45 @@ export function setAthleteManagerProfile(ports: { athletes: AthleteAdminReposito
       const presence = FRANCE_PRESENCES.find((p) => p === input.presence);
       if (!condition || !presence) throw new UseCaseError("ATHLETE_PROFILE_INVALID");
       await allowed(ports.athletes.setManagerProfile(input.athleteId, { condition, presence }));
+    },
+  };
+}
+
+/** The athletes the script could not link alone, by name. */
+export function listAthletesToReview(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(): Promise<WikidataReview[]> {
+      return (await ports.athletes.listToReview()).sort((a, b) => a.name.localeCompare(b.name));
+    },
+  };
+}
+
+/** The admin links an athlete to the Wikidata item they chose. */
+export function linkAthleteToWikidata(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string; wikidataId: string }) {
+      if (!WIKIDATA_ITEM.test(input.wikidataId)) throw new UseCaseError("ATHLETE_INVALID");
+      const result = await ports.athletes.linkWikidata(input.athleteId, input.wikidataId);
+      if (result === "taken") throw new UseCaseError("ATHLETE_WIKIDATA_TAKEN");
+      if (result === "not_admin") throw new UseCaseError("NOT_ADMIN");
+    },
+  };
+}
+
+/** The admin undoes the link of an athlete. */
+export function unlinkAthleteFromWikidata(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string }) {
+      await allowed(ports.athletes.unlinkWikidata(input.athleteId));
+    },
+  };
+}
+
+/** The admin says an athlete has no item on Wikidata. */
+export function markAthleteAbsentFromWikidata(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string }) {
+      await allowed(ports.athletes.markAbsentFromWikidata(input.athleteId));
     },
   };
 }
