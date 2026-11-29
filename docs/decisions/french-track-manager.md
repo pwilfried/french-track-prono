@@ -31,18 +31,19 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   bonus. L'écran affiche le calcul en direct (« 8 compétitions → 4 joueurs · 6 journées
   aller-retour + 2 bonus »). La ligue est complète à ce nombre. Le créateur peut ajouter ou retirer
   des compétitions tant que le mercato n'est pas ouvert ; le nombre suit, jamais sous les inscrits.
-- **Fin du mercato et première compétition** (#644) : une compétition ne compte que si le mercato
-  finit **au moins 1 h avant sa première épreuve**. Avant l'ouverture, la fin est prévue après
-  **3 tours** (`PLANNED_ROUNDS`, les 3 tours du calendrier de la page de la ligue). En durée
-  personnalisée, si la fin prévue tombe moins de 1 h avant la première compétition, la page prévient
-  le créateur (« Ton mercato finira après le début de … Elle ne comptera pas : la saison commencera
-  à … »). S'il ne reste plus assez de compétitions pour l'aller-retour, le mercato ne se lance pas
-  (ni à la main, ni à sa date) tant que le créateur n'a pas ajouté une compétition ou raccourci le
-  mercato. Le calendrier des journées se génèrera à la fin du mercato, avec les compétitions qui
+- **Fin du mercato et première compétition** (#644, #1166) : une compétition ne compte que si le
+  mercato finit **au moins 1 h avant sa première épreuve**. Un mercato dure au moins son premier
+  tour (`firstRoundEnd`) : avant l'ouverture, la saison compte les compétitions qui commencent au
+  moins 1 h après lui. En durée personnalisée, si le premier tour finit moins de 1 h avant la
+  première compétition, la page prévient le créateur (« Ton mercato finira après le début de …
+  Elle ne comptera pas : la saison commencera à … »). S'il ne reste plus assez de compétitions pour
+  l'aller-retour, le mercato ne se lance pas (ni à la main, ni à sa date) tant que le créateur n'a
+  pas ajouté une compétition ou raccourci le premier tour (`private.manager_season_fits`). Le calendrier des journées se génèrera à la fin du mercato, avec les compétitions qui
   remplissent la condition (`seasonCompetitions`), quand le championnat sera construit.
 - **Réglages du mercato (créateur seulement, #619)** : durée des tours « automatique » (celle des
   règles French Track, fixée dans le back-office) ou « personnalisée » (1er tour et tours suivants :
-  12, 24, 48 ou 72 h) ; date et heure de début (heure de Paris). Le mercato s'ouvre à cette date
+  6, 12, 24, 48 ou 72 h, 6 h depuis #1166) ; pas de nombre de tours (#1166), mais la date limite
+  (« Le mercato se termine au plus tard le … ») ; date et heure de début (heure de Paris). Le mercato s'ouvre à cette date
   **si et seulement si** la cible est atteinte et qu'il reste assez de compétitions (#644), sinon
   il attend (la tâche des tours l'ouvre dès que c'est le cas). Le créateur peut aussi le lancer tout de suite, seulement quand la
   cible est atteinte. Les inscriptions ferment au lancement. Écran : la page de la ligue.
@@ -112,6 +113,21 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   de la ligue est ouvert (`mercato_opened_at`) ; la clôture des tours vient avec l'attribution
   (#423). Le secret est tenu par la base : table `manager_bids`, lecture limitée à ses propres
   offres, écriture seulement par `place_manager_bid` et `withdraw_manager_bid`.
+- **Brouillon d'enchères** (décision du propriétaire du 23 nov. 2026, #1167) : de l'entrée dans la
+  ligue à l'ouverture du mercato, un membre prépare son mercato depuis le catalogue (« Préparer »,
+  bandeau « Mercato pas encore ouvert : ton brouillon est gardé »). Une ligne du brouillon a les
+  contrôles d'une offre : athlète du catalogue et libre, au moins le prix de référence, lignes
+  ensemble dans le budget ; l'équipe en construction compte le brouillon comme des offres (familles,
+  maximum par sexe). Le brouillon est secret comme les offres. À l'ouverture (bouton « Lancer » ou
+  date de début), il **reste un brouillon** : pendant le tour 1, le catalogue le montre pré-rempli,
+  chaque ligne se change ou se retire, puis « Valider mon brouillon » pose ses lignes en offres du
+  tour 1, dans l'ordre du brouillon (la dernière offre compte) ; une ligne devenue invalide
+  (athlète attribué ou retiré du catalogue, prix, budget dépassé avec les offres déjà posées) est
+  écartée et le joueur voit lesquelles et pourquoi. Un brouillon non validé à la clôture du tour 1
+  est supprimé et ne compte pas ; ensuite il n'y a plus de brouillon. En base : table
+  `manager_drafts` (lecture de ses propres lignes), écriture seulement par `place_manager_draft`,
+  `withdraw_manager_draft` et `validate_manager_draft` (renvoie les lignes écartées) ; la création
+  d'une ligne dans `manager_rounds` efface les brouillons de la ligue ; FT054 : brouillon fermé.
 - **Attribution** à la clôture d'un tour : l'offre la plus haute gagne ; à égalité, celle
   enregistrée en premier à ce montant (horodatage précis, mis à jour à chaque modification). Le
   montant est déduit, les réservations perdantes libérées. Un athlète n'appartient qu'à une
@@ -154,63 +170,105 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
 - **Tour fini avant l'heure** (recette du propriétaire du 22 nov. 2026, #1084) : pendant un tour,
   « J'ai fini ce tour » dans « Mon budget », après confirmation (`finish_manager_round`) ; le
   joueur n'enchérit plus et ne change plus ses offres jusqu'au tour suivant (FT044) et voit
-  « Tour terminé, en attente des autres (x/n) » (`manager_round_progress`). Qui a fini quel tour :
+  « Tour terminé. En attente de Gazelle et Fusée » (`manager_round_progress`) ; sur le catalogue,
+  la liste « Tour n : qui a fini ? » montre chaque participant, ceux qui ont fini d'abord, avec son
+  état seulement, jamais ses enchères (#1168, `managerRoundStatus`). Qui a fini quel tour :
   `manager_round_done`, écrit seulement par la fonction, pour l'appelant, pendant le tour ; lu par
   les participants. Quand tous les participants ont fini, le tour se clôt tout de suite, comme à
   sa fin (attribution, révélation, tour suivant) ; les tours suivants gardent leur durée à partir
   de cette clôture : l'avance gagnée s'ajoute à `manager_leagues.mercato_advance` et chaque fin de
   tour se calcule depuis `mercato_opened_at - mercato_advance`. Côté TypeScript, statut et
   calendrier lisent les clôtures réelles des tours clos (`closedRounds`, `currentRound`,
-  `mercatoStatus`, `mercatoCalendar`). Après le 3e tour (`PLANNED_ROUNDS`) fini par tous, le
-  mercato se clôt (`private.finish_manager_mercato`). Le rappel « fin du tour dans 2 h » ne va
-  plus à un joueur qui a fini le tour. Un joueur qui n'a pas fini garde le tour jusqu'à l'heure
-  prévue.
-- **Clôture du mercato**, de trois façons : plus aucun participant n'a de budget (après
-  résolution des offres en cours) ; le dernier participant qui a encore du budget décide d'y
-  mettre fin ; date programmée par les règles.
+  `mercatoStatus`, `mercatoCalendar`). Le rappel « fin du tour dans 2 h » ne va plus à un joueur
+  qui a fini le tour. Un joueur qui n'a pas fini garde le tour jusqu'à l'heure prévue.
+- **Mercato en tours illimités, jusqu'au début de la saison** (décisions de Prince du 23 nov.
+  2026, #1166) :
+  - **Tours** : plus de nombre de tours (les 3 tours prévus d'avant, `PLANNED_ROUNDS`, sont
+    retirés). Un nouveau tour s'ouvre à la fin du précédent, tant qu'au moins un joueur est
+    encore dans le mercato. Durée : celle des règles French Track ou celle du créateur.
+  - **Date limite** : le début de la saison, 1 h avant la première épreuve de la première
+    compétition de la ligue qui commence au moins 1 h après le premier tour (`mercatoDeadline`,
+    `private.manager_mercato_deadline`, même marge que `private.manager_season_fits`). Le tour en
+    cours s'arrête à cette date même s'il n'est pas fini (`private.manager_open_round`) ; les
+    offres attendent alors le job (FT020). La clôture à cette date complète toutes les équipes. Le
+    calendrier des tours de la page de la ligue montre les tours passés, le tour en cours et la
+    date limite (avant le lancement, le premier tour seulement).
+  - **« J'ai fini mon mercato »** (en plus de « J'ai fini ce tour ») dans « Mon budget », après
+    confirmation (`close_my_manager_mercato`) : seulement avec une équipe **conforme** (taille
+    minimum et quotas, avec les athlètes gagnés seulement, sans les offres en cours :
+    `isCompliantTeam`, `private.manager_team_compliant`). Sinon le bouton est désactivé avec ce qui
+    manque, et la base refuse (FT053, `TEAM_NOT_COMPLIANT`). Le joueur n'enchérit plus, ne retire
+    plus d'offre et ne finit plus de tour (FT052, `MERCATO_DONE`) ; ses offres du tour en cours
+    sont attribuées à la clôture du tour ; on ne l'attend plus pour clore un tour
+    (`everyoneFinished`) ; il ne reçoit plus le rappel de fin de tour ; il voit « Ton mercato est
+    terminé » avec son équipe. Qui a fini : `manager_members.mercato_done_at` ;
+    `manager_round_progress` compte à part ceux qui ont fini le tour et ceux qui ont fini leur
+    mercato (« · 1 a fini son mercato »).
+  - **Clôture automatique d'un joueur**, une fois les offres d'un tour attribuées
+    (`autoClosures`, `private.settle_manager_mercato`) : un joueur qui ne peut plus recruter
+    (`canRecruit`, `private.manager_recruiters`) voit son mercato clôturé tout seul ; si son équipe
+    n'est pas conforme, le complément (ci-dessous) lui donne tout de suite ses athlètes manquants,
+    dans le tour qui vient de se clore, pour 0 cr. si besoin.
+  - **Fin du mercato** (`mercatoEnd`) : dès que tous les joueurs ont clôturé le leur, même avant la
+    date limite (le dernier joueur actif la déclenche en clôturant le sien) ; sinon à la date
+    limite. Quand le dernier joueur clôt le sien, le tour en cours se clôt même sans offre : sa
+    révélation (#1093) annonce la fin du mercato. Les modes de clôture d'avant (`closeModes` :
+    budgets épuisés, « Clore le mercato » du dernier enchérisseur, date `mercato_closes_at`) sont
+    retirés des règles et du back-office.
+  - Les ligues dont le mercato était déjà ouvert gardent leurs tours ; leur 3e tour n'est plus la
+    fin, la date limite s'applique.
 - **Pas de taille maximum d'équipe** (décision du propriétaire, 12 nov. 2026, #607) : on recrute
   autant d'athlètes que le budget le permet, dans les quotas. L'admin fixe seulement une **taille
   minimum** (`minTeamSize`, figée par ligue comme les autres règles) ; elle doit couvrir
   l'alignement (`lineup.max` ≤ `minTeamSize`). Les ligues créées avant gardent leurs règles : la
   migration de #607 renomme leur `teamSize` en `minTeamSize`. Depuis #1030, titulaires et banc y
   tiennent (`lineup.max` + `lineup.bench` ≤ `minTeamSize`).
-- Clôture du mercato (#424, #607), selon les `closeModes` des règles de la ligue. « Peut
-  recruter » : le budget restant (budget moins les athlètes
-  gagnés, les offres en cours ne comptent pas) paie l'athlète libre le moins cher du catalogue
-  (`canRecruit`, `src/domain/manager-mercato.ts` ; même règle en SQL,
-  `private.manager_recruiters`). Le job `manager-rounds` clôt, après les tours échus, le mercato
-  d'une ligue dont la date `mercato_closes_at` est passée (`scheduled`) ou dont plus personne ne
-  peut recruter (`budgets_spent`). Le dernier participant qui peut recruter voit « Clore le
-  mercato » dans « Mon budget » (`close_manager_mercato`, `last_bidder`). Clôture collective :
-  toutes les lignes des participants sont verrouillées et relues ; les offres en cours sont
-  attribuées comme un dernier tour, puis la ligue garde `mercato_closed_at` et ne prend plus
-  d'offre (FT016). Entre la date programmée et le passage du job, les offres attendent (FT020).
-  La saisie de `mercato_closes_at` par l'admin de la ligue n'a pas encore d'écran.
-- **Complément automatique** à la clôture : une équipe incomplète reçoit au hasard des athlètes
-  encore libres, dans le respect des quotas et du budget restant, au prix de référence, jusqu'à
-  atteindre la taille minimum (pas au-delà), à budget épuisé ou sans athlète éligible abordable. Une équipe qui respecte les
-  quotas minimums est validée, sinon signalée « non conforme ». La clôture est collective : la
-  situation de tous est vérifiée avant de finaliser.
-- Complément (#425), dans `private.finish_manager_mercato`, après les offres en cours : un
-  athlète libre du catalogue convient à une équipe si elle est sous le minimum (`minTeamSize`), si
-  son prix de référence tient dans le budget restant et si sa famille Manager a un quota
-  (`quotas`) dont le maximum de son sexe (`maxPerSex`) n'est pas atteint (une famille sans quota
-  ne se recrute pas ; `private.manager_complement_candidates`). Les équipes
-  reçoivent un athlète chacune à tour de rôle (ordre des identifiants), tiré au hasard parmi ceux
-  qui leur conviennent, jusqu'à ce qu'aucune ne puisse plus en recevoir. Les athlètes donnés
-  forment un dernier tour (`manager_rounds`), au prix de référence. Puis chaque équipe reçoit
-  `manager_members.team_compliant` : vrai si elle atteint le minimum de chaque quota (`min` en
-  tout et `minPerSex` de chaque sexe, `unmetQuotas`), faux
-  (« non conforme ») sinon ; nul avant la clôture. Le tirage utilise `random()` : `setseed()` le
-  rend reproductible (tests pgTAP). L'affichage de « non conforme » n'a pas encore d'écran.
+- Clôture du mercato (#424, #607, #1166). « Peut recruter » : le budget restant (budget moins les
+  athlètes gagnés, les offres en cours ne comptent pas) paie l'athlète libre le moins cher du
+  catalogue (`canRecruit`, `src/domain/manager-mercato.ts` ; même règle en SQL,
+  `private.manager_recruiters`). Le job `manager-rounds` clôt les tours échus, chacun suivi des
+  clôtures automatiques, puis le mercato d'une ligue dont la date limite est passée. Clôture
+  collective : toutes les lignes des participants sont verrouillées et relues ; les offres en
+  cours sont attribuées comme un dernier tour, puis la ligue garde `mercato_closed_at` et ne prend
+  plus d'offre (FT016).
+- **Complément automatique** à la clôture : chaque équipe reçoit au hasard des athlètes encore
+  libres, au prix de référence, jusqu'à être **conforme** puis à atteindre la taille minimum (pas
+  au-delà) (#1165, décision de Prince du 23 nov. 2026). Le budget n'empêche jamais d'être
+  conforme : quand il est trop juste, le complément prend les moins chers, et il donne l'athlète
+  pour 0 cr. si même le moins cher dépasse le budget restant. Toute équipe est donc conforme au
+  lancement de la saison, tant qu'il reste des athlètes éligibles ; sinon elle est signalée
+  « Équipe non conforme » sur « Mon équipe », avec ce qui lui manque. La clôture est collective :
+  la situation de tous est vérifiée avant de finaliser.
+- Complément (#425, #1165), dans `private.finish_manager_mercato`, après les offres en cours. Un
+  athlète libre du catalogue convient à une équipe si sa famille Manager a un quota (`quotas`)
+  dont le maximum de son sexe (`maxPerSex`) n'est pas atteint (une famille sans quota ne se
+  recrute pas ; `private.manager_complement_candidates`). Chaque athlète donné comble le manque le
+  plus urgent (`private.manager_complement_pick`, `complementPick` dans
+  `src/domain/manager-mercato.ts`) :
+  1. un sexe sous son minimum dans une famille (`minPerSex`) ;
+  2. sinon une famille sous son minimum (`min`) ;
+  3. sinon, sous la taille minimum (`minTeamSize`), n'importe quel athlète qui convient et que le
+     budget restant paie ; à la taille minimum, plus rien.
+  Pour les quotas (1 et 2), le tirage se fait parmi ceux qui comblent le manque et laissent assez
+  de crédits pour les athlètes encore manquants, comptés au prix du moins cher qui convient. S'il
+  n'y en a pas, il se fait parmi les moins chers de ceux qui comblent le manque, payés à leur prix
+  s'il tient dans le budget restant, sinon donnés pour 0 cr. (`manager_awards.amount` peut valoir
+  0). Les équipes reçoivent un athlète chacune à tour de rôle (ordre des identifiants), un
+  `random()` par équipe et par tour sur les athlètes triés par identifiant, jusqu'à ce qu'aucune
+  ne puisse plus en recevoir (`completeTeams`). Les athlètes donnés forment un dernier tour
+  (`manager_rounds`). Puis chaque équipe reçoit `manager_members.team_compliant` : vrai si elle
+  atteint le minimum de chaque quota (`min` en tout et `minPerSex` de chaque sexe,
+  `unmetQuotas`), faux (« non conforme ») sinon ; nul avant la clôture. `setseed()` rend le
+  tirage reproductible (tests pgTAP).
 
 ## 3. Équipe et alignement (v0.14)
 
 - Après le mercato, l'équipe est **fixe pour la saison** : en version 1, ni achat, ni vente, ni
   échange, ni remplacement.
 - L'équipe n'a pas de taille maximum (#607). « Mon équipe » affiche « N athlètes » ; sous la
-  taille minimum, le message concret de #426 dit ce qui manquait (« Ton équipe compte 2 athlètes
-  au lieu de 3 : … Tu joues quand même. »). L'alignement garde son nombre de titulaires
+  taille minimum ou ses quotas, un message dit ce qui manquait (« Équipe non conforme », #1165 :
+  « Ton équipe compte 2 athlètes au lieu de 3. Il te manque une lanceuse : il n'en restait plus
+  de libre à la fin du mercato. Tu joues quand même. »). L'alignement garde son nombre de titulaires
   (`lineup.max`), au plus la taille minimum.
 - **Avant chaque compétition éligible**, le participant aligne une sélection de son équipe,
   modifiable d'une compétition à l'autre, selon les règles de l'admin : minimum par famille de
@@ -542,6 +600,33 @@ les scores déjà stockés (tables ÷ diviseur, pronos à 0).
   l'alignement validé ou verrouillé jusqu'au calcul, « confrontations » après une journée calculée,
   « champion » à la fin de la saison. Les quatre étapes du milieu reviennent à chaque journée. Cas
   d'usage : `getManagerHome`, `src/application/manager-home.ts`.
+- **En-tête de l'onglet « Saison »** (#1169, recette de Prince du 23 nov. 2026) : l'étape de la
+  saison vient d'une fonction pure (`seasonStage`, `src/domain/manager-stage.ts`) : mercato, avant
+  la journée 1, avant une journée, en direct (verrouillée, points pas encore calculés), après une
+  journée, journée bonus, fin. Une confrontation calculée reste en tête (« Après la journée » :
+  verdict, « Raclée » selon la règle de la notification, points gagnés, place et ▲/▼, top et flop)
+  tant que le verrou suivant est à plus de 48 heures (`AFTER_MATCHDAY_HOURS`, choix de l'agent) ;
+  ensuite la journée suivante passe en tête, avec le résultat précédent en une ligne. Avant la
+  journée 1 : compte à rebours, prochaine confrontation, « Mon équipe en bref » (engagés par
+  famille, signal quand une famille n'en a aucun), calendrier, bilan du mercato. L'alignement à
+  faire dit « Repris de JN si tu ne fais rien » quand un alignement validé existe (#1034). Le
+  mini-classement (top 3, le joueur et celui juste devant hors du top 3, écart ou départage) suit
+  dès la première confrontation calculée. Une fois le mercato clos, son bandeau et son calendrier
+  des tours disparaissent. Seul le mercato garde « Ma saison ». Cas d'usage : `getSeasonHead`,
+  `src/application/manager-season-head.ts`.
+- **En direct, journée bonus, fin de saison** (#1170) : en direct (journée verrouillée, scores pas
+  encore définitifs), le score provisoire de la confrontation (chaque feuille de résultats
+  recalcule, #665), « N épreuves sur M ont leurs résultats » (les finales de la compétition) avec
+  l'heure de lecture et un bouton « Actualiser » (pas de mise à jour automatique), puis chaque
+  titulaire : épreuve, marque, place et points, ou « à venir » avec l'heure ; le remplaçant entré
+  est marqué « entré » et dit qui il remplace. Journée bonus : sa carte (sans adversaire, compte à
+  rebours, alignement) et « Mon équipe en bref » pour sa compétition. Fin de saison : le titre ou
+  la place finale, le bilan V-N-D et les points, « Voir la fin de saison », le classement final,
+  puis « Ta saison » : points Manager (journées bonus comprises), plus grosse victoire (le plus
+  grand écart, la première à égalité), meilleur athlète (le plus de points sur la saison) et
+  meilleur achat (le plus de points par crédit payé, choix de l'agent : `bestBuy`,
+  `src/domain/manager-stage.ts`), avec « Revoir le mercato » et « Mon équipe » (retirés alors de la
+  liste des écrans, pour ne pas les doubler).
 - **Tutoriel « Comment ça marche ? »** (#616, raccourci par #802) : trois écrans plein écran (le
   principe : recrute, aligne, affronte tes amis ; la saison : mercato puis journées ; l'action :
   créer ou rejoindre une ligue), chacun avec un dessin en formes simples. Il s'ouvre seul à la

@@ -402,7 +402,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Jeu | `predictions`, `score_events`, `scoring_rules`, `reactions`, `badges`, `user_badges` (niveau de badge gagné, #821), `trophies` et `trophy_settings` (trophées de saison et compte FrenchTrack du Témoin d'or, #822), `fun_facts` et `fun_fact_settings` (« Le saviez-vous ? », #766) |
 | Communauté (v0.19) | `league_moments`, `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
 | Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts` |
-| Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
+| Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
 | Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `transfer_league()`, `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
 | Prévues, hors v0.x en cours | `bonus_questions`, `bonus_answers` |
 
@@ -572,13 +572,13 @@ champion) ; le palmarès est rappelé dans le profil.
 Accueil et tutoriel Manager (v0.16, issues #606 et #616 ; liste des ligues, #774) : pas de table
 ni de port de plus. Les cas d'usage `listMySeasons` et `getManagerSeason`
 (`src/application/manager-home.ts`) réutilisent les ports de la ligue, de la saison et des
-alignements : `/manager` liste une carte par ligue (phase, tour de mercato ouvert et sa fin tirés
-de `currentRound` dans `src/domain/manager-round.ts`, rang, verrou d'alignement), `/manager/[id]`
+alignements : `/manager` liste une carte par ligue (phase, tour de mercato ouvert et sa fin, arrêtée
+à la date limite, tirés de `mercatoStatus`, rang, verrou d'alignement), `/manager/[id]`
 montre « Ma saison » de cette ligue (journée, rang, prochaine confrontation, action du moment ;
-pas de rang avant la 1re journée notée, #936) et l'état du mercato tiré de son calendrier prévu
-(`mercatoStatus` et `mercatoCalendar`, `src/domain/manager-league.ts`, #925 : tour N en cours,
-puis « Mercato terminé » après le dernier tour ; un tour clos en avance, tout le monde ayant fini,
-décale les suivants, #1084) ;
+pas de rang avant la 1re journée notée, #936) et l'état du mercato (`mercatoStatus`,
+`mercatoCalendar` et `mercatoDeadline`, `src/domain/manager-league.ts`, #925, #1166 : tour N en
+cours, tours sans limite jusqu'à la date limite, le début de la saison, puis « Mercato terminé »
+une fois clos ; un tour clos en avance, tout le monde ayant fini, décale les suivants, #1084) ;
 l'étape du déroulé vient de
 `currentSeasonStep` (`src/domain/manager-home.ts`). Le tutoriel est un composant client
 (`ManagerTutorial`) : ouvert seul à la première visite (mémorisé sur l'appareil, rien en base),
@@ -605,11 +605,19 @@ seule légende sous les records. « Retour » ramène d'où l'on vient (`?from=`
 depuis une épreuve). Cas d'usage `getAthlete`, port `AthleteReader`. Enrichissement depuis
 Wikidata (identité, date de naissance, lien Wikipédia, PB quand Wikidata les connaît, jamais les
 médailles) : étudié en v0.20 (#895), décision et découpage dans
-`docs/decisions/athletes-wikidata.md`. Construit (#1192) : port `WikidataSource` (fake en mémoire ;
-adaptateur réel `src/infra/wikidata/` : requêtes en série, une par seconde au plus, `maxlag=5`),
-cas d'usage `findWikidataMatch`, règle de correspondance `src/domain/wikidata-match.ts` et lecture
-d'un élément `src/domain/wikidata-athlete.ts` (table des disciplines Wikidata → les nôtres). Pas
-encore relié à la base ni au back-office.
+`docs/decisions/athletes-wikidata.md`. Base posée (#1191) : `athletes.wikidata_id`,
+`birth_date` (non affichée), `wikipedia_url`, `wikidata_status` (`unknown`, `linked`,
+`to_review`, `absent`), table `athlete_wikidata_candidates` (lue par l'admin seul) et
+`athlete_records.source` (`admin`, `results`, `wikidata`, ou `null` pour une ligne d'origine
+inconnue, conservée). L'admin relie, défait ou marque absent (`admin_link_athlete_wikidata`,
+`admin_unlink_athlete_wikidata`, `admin_mark_athlete_absent_from_wikidata`) ; le script
+hebdomadaire écrit par les fonctions `admin_wikidata_save_*` avec la clé `service_role`. Un PB de
+Wikidata remplace un PR non vérifié (sauf un PR de nos résultats meilleur que lui), jamais un PR
+vérifié. Lecture de Wikidata (#1192) : port `WikidataSource` (fake en mémoire ; adaptateur réel
+`src/infra/wikidata/` : requêtes en série, une par seconde au plus, `maxlag=5`), cas d'usage
+`findWikidataMatch`, règle de correspondance `src/domain/wikidata-match.ts` et lecture d'un
+élément `src/domain/wikidata-athlete.ts` (table des disciplines Wikidata → les nôtres). Le reste
+(script, back-office, fiche) n'est pas encore construit.
 
 Disciplines (v0.9, issue #257) : la table `disciplines` porte, pour chaque discipline, sa famille,
 son unité (`time`, `distance`, `points`), le sens du classement et la tolérance du prono de
@@ -788,11 +796,13 @@ les clés VAPID, des rappels groupés (#681, règles de référence dans `src/do
   soirée (parmi les membres qui y ont marqué, points comptés comme son classement) remplace celle
   de la compétition, et le lien mène au résultat de la ligue pour sa dernière finale de la soirée ;
 - « Manager » (#836, règles dans `src/domain/manager-reminders.ts`) : fin du tour de mercato
-  dans 2 h (aux participants qui peuvent encore recruter et n'ont pas fini le tour, #1084) ; alignement non validé quand le verrou
+  dans 2 h (aux participants qui peuvent encore recruter et n'ont fini ni le tour, #1084, ni leur
+  mercato, #1166) ; alignement non validé quand le verrou
   de la journée tombe dans le délai avant verrou ; duel terminé (toutes les épreuves de la
   compétition finies et les scores Manager calculés depuis moins de 24 h), aux deux joueurs ;
   révélation d'un tour de mercato (#1093, `mercato_reveal`) : à chaque participant qui n'a pas
-  encore vu la révélation, une fois par tour, y compris quand le tour se clôt plus tôt (#1084) ;
+  encore vu la révélation, une fois par tour, y compris quand le tour se clôt plus tôt (#1084) ou
+  quand le dernier joueur clôt son mercato (le tour en cours se clôt alors même sans offre, #1166) ;
   combien de ses enchères il a gagnées, qui lui a soufflé l'athlète le plus cher et de combien,
   ou la fin du mercato (elle remplace le chambrage « Enchère soufflée ») ;
 - « Chambrage » (#1093, `private.trash_talk_due()`, active par défaut) : une fois la soirée d'une
@@ -908,6 +918,11 @@ Chaque version livre quelque chose d'utilisable et devient un milestone GitHub.
 | v0.24 Jokers de ligue | Jokers de ligue en pronos (Double, Tout ou rien, Filet, Espion, Outsider, #1090) et jokers Manager (#1091), catalogue réglable au back-office, jokers comptés dans les classements de ligue, les moments et les trophées (#1114), ton chambrage des notifications (#1093) | …un joueur joue chacun de ses jokers une fois dans sa ligue, et seul le classement de cette ligue change |
 | v0.25 Chambrage | Ton chambrage sur toutes les notifications push, famille « Chambrage » dans « Mes rappels » (active par défaut, une fois par soirée et par ligue), révélation de chaque tour de mercato et « raclée » Manager (#1093) | …un joueur reçoit des notifications qui le chambrent entre amis, et peut couper la famille dans ses rappels |
 | v0.26 Jokers en cartes | Une main de jokers en cartes (`JokerHand`, #1121) pour les pronos et le Manager : toucher une carte pour la poser, encore pour la reprendre ; un seul bloc « Sors tes jokers » sur l'épreuve, extinction d'une ligue avec confirmation | …un joueur pose et reprend ses jokers en touchant des cartes, sans menu déroulant |
+| v0.27 Classement | Onglet Classement refait (carte de ma place, pastilles de ligues, marches du podium), « ce soir » par ligue avec repli sur la dernière soirée, onglet des clubs (#1131 à #1133), tours du Manager lancés par pg_cron (#1158) | …un joueur lit sa place et celle de ses ligues d'un coup d'œil, et les tours du mercato se closent sans workflow |
+| v0.28 Profil et trophées | Trophées attribués chaque jour et annoncés dans le fil et par notification, célébration plein écran une fois, profil en dossard modifiable en direct, page des réglages (#1134 à #1139) | …un nouveau trophée est annoncé et fêté une fois, le profil se modifie sur le dossard, et les réglages ont leur page |
+| v0.29 Vitrine du profil | Profil en vitrine (carte athlète, saison, badges), résultats de ligue avec le détail des points de chaque membre, résultats du soir avec la place dans la ligue principale, ligue d'origine par défaut, fiche athlète liée à Wikidata (#1138, #1147, #1187, #1189, #1191) | …le profil se lit comme une vitrine et un prono compte d'abord dans la ligue d'où le joueur vient |
+| v0.30 Ligue d'origine | Correctifs de l'accueil (prochaine action sur toutes les compétitions, jour de la finale) et ligue d'origine par défaut (#1147, #1149) ; même contenu que v0.29 pour le tag | …l'accueil mène à la bonne épreuve et le prono compte dans la ligue d'origine sans question |
+| v0.31 Recette Manager | Mercato en tours sans limite jusqu'au début de la saison, chaque joueur clôturant le sien (#1166), complément qui rend toute équipe conforme (#1165), brouillon d'enchères avant l'ouverture (#1167), guide par famille et sexe et qui a fini le tour (#1168), bon bloc de la page de ligue à chaque étape de la saison et en direct (#1169, #1170) | …un joueur prépare ses enchères avant l'ouverture, suit le mercato tour après tour jusqu'à avoir fini le sien, et la page de sa ligue montre toujours l'étape de la saison |
 | Plus tard | Carte « Mon podium du 100 m », questions bonus, connexion Google / Apple | à planifier |
 
 ## Cas de test du cœur
@@ -1015,7 +1030,9 @@ confrontation ; équipe du joueur : A 120, B 200, C 180 (500) ; adversaire : X 9
 
 **Premiers pas Manager (v0.21, #1037).** « Mon équipe en construction » (familles à compléter,
 crédits par athlète manquant) et les étapes de « Ton premier alignement » sont des règles pures
-dans `src/domain/manager-build.ts`. Le guide du premier mercato est mémorisé sur l'appareil
+dans `src/domain/manager-build.ts`. `teamBuild()` donne aussi, par famille, chaque sexe face à
+son minimum (#1168) : la carte, la barre « Mes enchères » collée en haut du catalogue et les puces
+Famille en tirent les mêmes mots (`src/components/manager/family-gap.ts`). Le guide du premier mercato est mémorisé sur l'appareil
 (`ftp:manager-first-mercato-seen`) ; `?guide=1` le rouvre depuis « Comment ça marche ? ».
 (`src/domain/manager-honours.ts`, #434), étape de l'accueil (`src/domain/manager-home.ts`, #606).
 

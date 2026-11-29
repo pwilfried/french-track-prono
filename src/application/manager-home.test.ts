@@ -37,6 +37,7 @@ function world(
     started?: boolean;
     scores?: ManagerSeasonData["scores"];
     lineups?: LineupCompetition[];
+    competitions?: { firstEventAt: string }[];
   } = {},
 ) {
   const league = {
@@ -44,8 +45,12 @@ function world(
     name: "Ligue des copains",
     memberCount: 2,
     target: 4,
-    mercato: { openedAt: options.openedAt === undefined ? inDays(-3) : options.openedAt },
+    mercato: {
+      openedAt: options.openedAt === undefined ? inDays(-3) : options.openedAt,
+      closedAt: null,
+    },
     rules: { rounds: { firstHours: 48, longRounds: 1, nextHours: 24 } },
+    competitions: options.competitions ?? [],
     participants: [participant("zoe", 7), participant("max", 12)],
   } as ManagerLeagueFile;
   const other = {
@@ -113,6 +118,19 @@ describe("the seasons of my Manager leagues", () => {
 
     // Then round 3 is open, and ends tomorrow
     expect(home.mercato).toEqual({ round: 3, endsAt: inDays(1) });
+  });
+
+  it("stops the round under way at the deadline of the mercato, the start of the season (#1166)", async () => {
+    // Given the first competition of the season in 12 hours: the mercato ends 1 hour before
+    const home = await getManagerSeason(
+      world({ competitions: [{ firstEventAt: inDays(0.5) }] }),
+    ).execute({ leagueId: "L", now: NOW });
+
+    // Then round 3 ends then, not tomorrow
+    expect(home.mercato).toEqual({
+      round: 3,
+      endsAt: new Date(Date.parse(inDays(0.5)) - 3_600_000).toISOString(),
+    });
   });
 
   it("stays on the league step while the mercato waits for its players", async () => {

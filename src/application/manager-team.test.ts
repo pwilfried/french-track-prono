@@ -54,7 +54,7 @@ const bids = (mine: MyManagerBids | "not_member"): ManagerBidRepository => ({
   mine: async () => mine,
   place: async () => "placed",
   withdraw: async () => "withdrawn",
-  close: async () => "closed",
+  closeMine: async () => "closed",
   finishRound: async () => "finished",
 });
 
@@ -62,7 +62,7 @@ const closed = (team: MyManagerBids["team"]): MyManagerBids => ({
   budget: 100,
   mercatoOpen: false,
   mercatoClosed: true,
-  canClose: false,
+  mercatoDone: false,
   roundEndsAt: null,
   round: null,
   team,

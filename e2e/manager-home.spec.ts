@@ -24,7 +24,8 @@ test("the Manager tab lists my leagues; a league tells my season and the action 
   await expect(steps.first()).toHaveAttribute("aria-current", "step");
   await expect(steps.first()).toContainText("Ligue");
 
-  // A league whose mercato is closed: two head-to-head matchdays a day apart, then a bonus one.
+  // A league whose mercato is closed: two head-to-head matchdays, then a bonus one. Matchday 2
+  // locks in 5 days: after matchday 1, its result comes first (#1169).
   const rivalPseudo = `Rival ${tag}`;
   const rivalId = sql(`with u as (
       insert into auth.users (id, email)
@@ -32,7 +33,7 @@ test("the Manager tab lists my leagues; a league tells my season and the action 
     )
     insert into profiles (id, pseudo, age_confirmed_at)
     select id, '${rivalPseudo}', now() from u returning id`);
-  const competitions = [1, 2, 3].map((day) => {
+  const competitions = [1, 5, 7].map((day) => {
     const id = sql(`insert into competitions (slug, name, starts_on, ends_on)
       values ('mhome-${day}-${tag}', 'Meeting Accueil ${day} ${tag}', current_date + ${day},
               current_date + ${day}) returning id`);
@@ -95,22 +96,49 @@ test("the Manager tab lists my leagues; a league tells my season and the action 
   await page.waitForURL(/\/manager$/);
   await expect(mine.getByRole("listitem")).toHaveCount(2);
 
-  // The season league: matchday 2 of 3, first with 3 points and +200, the next head-to-head.
+  // The season league, after matchday 1 (#1169): the verdict, the points won, the place.
   await seasonCard.click();
   await page.waitForURL(new RegExp(`/manager/${league}$`));
-  const season = page.getByRole("region", { name: "Ma saison" });
-  await expect(season).toContainText("Saison · journée 2 sur 3");
-  await expect(season).toContainText("1er");
-  await expect(season).toContainText("1 V · 0 N · 0 D");
-  await expect(season).toContainText("+200");
-  await expect(season.getByLabel(`${player.pseudo} contre ${rivalPseudo}`)).toBeVisible();
+  await expect(page.getByText(/^Saison · journée 2 sur 3 · /)).toBeVisible();
+  const after = page.getByRole("region", { name: `Journée 1 · Meeting Accueil 1 ${tag}` });
+  await expect(after).toContainText("Victoire");
+  await expect(after).toContainText("900 – 700");
+  await expect(after).toContainText("1re place");
+  await expect(after).toContainText(/\+3\spts au classement/);
+  await expect(after.getByRole("link", { name: "Voir la confrontation" })).toHaveAttribute(
+    "href",
+    new RegExp(`/manager/${league}/confrontation/1/`),
+  );
+  // Then the next matchday, and the mini standings with the lead.
+  const next = page.getByRole("region", { name: `Journée 2 · Meeting Accueil 5 ${tag}` });
+  await expect(next.getByRole("timer")).toContainText("Verrouillage dans");
+  await expect(next.getByLabel(new RegExp(`^Toi contre ${rivalPseudo}, `))).toBeVisible();
+  const standings = page.getByRole("region", { name: "Classement" });
+  await expect(standings.getByRole("listitem").first()).toContainText(player.pseudo);
+  await expect(standings).toContainText(`3 points d'avance sur ${rivalPseudo}`);
+  await expect(standings.getByRole("link", { name: "Tout voir" })).toHaveAttribute(
+    "href",
+    `/manager/${league}/classement`,
+  );
   await expect(
     page.getByRole("main").getByRole("link", { name: "Mes derniers points" }),
   ).toHaveAttribute("href", `/manager/${league}/points/mhome-1-${tag}`);
 
+  // Matchday 2 locks tomorrow: it comes first, the result of matchday 1 under it.
+  sql(`update events set lock_at = now() + interval '1 day'
+       where competition_id = '${competitions[1]}'`);
+  await page.reload();
+  await expect(after).toHaveCount(0);
+  await expect(next).toContainText("Alignement à faire");
+  await expect(
+    page.getByRole("link", {
+      name: `Journée 1 : victoire contre ${rivalPseudo}, 900 à 700`,
+    }),
+  ).toHaveAttribute("href", new RegExp(`/manager/${league}/confrontation/1/`));
+
   // The action of the moment: line up the team before matchday 2 locks.
-  await season.getByRole("link", { name: /^Aligner mon équipe · verrouillage dans / }).click();
-  await page.waitForURL(new RegExp(`/manager/${league}/alignement/mhome-2-${tag}$`));
+  await next.getByRole("link", { name: "Faire mon alignement" }).click();
+  await page.waitForURL(new RegExp(`/manager/${league}/alignement/mhome-5-${tag}$`));
 
   sql(`delete from manager_leagues where id = '${mercato}'`);
   sql(`delete from manager_leagues where id = '${league}'`);

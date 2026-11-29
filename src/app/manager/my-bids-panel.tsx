@@ -1,11 +1,11 @@
 import type { MyBidsView } from "@/application/manager-bids";
+import type { managerRoundStatus } from "@/application/manager-round-status";
 import { messages } from "@/app/messages.fr";
-import { BidsRecap } from "@/components/manager/bids-recap";
-import type { TeamBuild } from "@/domain/manager-build";
+import { RoundStatusList } from "@/components/manager/round-status";
 import { CountdownBadge } from "@/components/countdown/countdown-badge";
 import { ChipStatus } from "@/components/ui/chip-status";
 
-import { CloseMercatoForm } from "./close-mercato-form";
+import { CloseMineForm } from "./close-mine-form";
 import { FinishRoundForm } from "./finish-round-form";
 
 const text = messages.catalogue;
@@ -72,19 +72,24 @@ const share = (part: number, whole: number) => `${whole > 0 ? (100 * part) / who
 /**
  * What the player can still bid, big, with a bar of the budget split into spent, reserved and
  * left; the time left in the round; then the athletes won and the bids (#422, #423, #503). Once
- * the mercato is closed, a notice; to the last participant who can still recruit, the button that
- * closes it (#424). During a round, « J'ai fini ce tour », then who is still awaited (#1084).
+ * the mercato is closed, a notice. During a round, « J'ai fini ce tour », then who is still awaited
+ * (#1084) and who finished the round (#1168); « J'ai fini mon mercato », disabled with what is
+ * missing (`blocked`) while the team is not compliant, then « Ton mercato est terminé » (#1166).
  */
 export function MyBidsPanel({
   leagueId,
   bids,
-  build,
+  blocked = null,
+  status,
 }: {
   leagueId: string;
   bids: MyBidsView;
-  /** The team with the bids, for the recap by family (#1088). */
-  build?: TeamBuild;
+  /** Why the player cannot close their mercato yet: what their team misses (#1166). */
+  blocked?: string | null;
+  /** Who finished the open round and who the league waits for (#1168). */
+  status?: ReturnType<typeof managerRoundStatus>;
 }) {
+  const active = bids.mercatoOpen && !bids.mercatoDone;
   return (
     <section
       aria-labelledby="my-budget"
@@ -126,14 +131,19 @@ export function MyBidsPanel({
           {text.mercatoOver}
         </p>
       )}
-      {bids.mercatoOpen && (
+      {bids.mercatoOpen && bids.mercatoDone && (
+        <p
+          role="status"
+          className="rounded-xl bg-success/15 p-3 text-sm font-semibold text-success-text"
+        >
+          {text.mercatoDone}
+        </p>
+      )}
+      {active && (
         <p className="flex gap-2 text-xs text-muted-foreground">
           <span aria-hidden>🔒</span>
           {text.secret}
         </p>
-      )}
-      {build && bids.mercatoOpen && (
-        <BidsRecap build={build} engaged={bids.spent + bids.reserved} budget={bids.budget} />
       )}
       <Group
         id="my-team"
@@ -142,19 +152,22 @@ export function MyBidsPanel({
         lines={bids.team.map((a) => ({ ...a, note: text.wonIn(a.round) }))}
       />
       <Group id="my-bids" title={text.myBids} empty={text.noBids} lines={bids.bids} />
-      {bids.mercatoOpen &&
+      {active &&
         bids.round &&
         (bids.round.done ? (
           <p
             role="status"
             className="rounded-xl bg-success/15 p-3 text-sm font-semibold text-success-text"
           >
-            {text.roundDone(bids.round.finished, bids.round.members)}
+            {text.roundDone(status?.waiting ?? [])}
           </p>
         ) : (
           <FinishRoundForm leagueId={leagueId} />
         ))}
-      {bids.canClose && <CloseMercatoForm leagueId={leagueId} />}
+      {bids.mercatoOpen && bids.round && status && (
+        <RoundStatusList round={bids.round.round} players={status.players} />
+      )}
+      {active && <CloseMineForm leagueId={leagueId} blocked={blocked} />}
     </section>
   );
 }

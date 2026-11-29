@@ -32,14 +32,6 @@ export function managerFamilyOf(family: DisciplineFamily): ManagerFamily | null 
   return FAMILY_OF[family];
 }
 
-/** The ways a mercato may end; the league admin picks among those the rules allow. */
-export type MercatoCloseMode = "budgets_spent" | "last_bidder" | "scheduled";
-export const MERCATO_CLOSE_MODES: MercatoCloseMode[] = [
-  "budgets_spent",
-  "last_bidder",
-  "scheduled",
-];
-
 /** The sporting bonuses, all cumulative. */
 export const MANAGER_BONUSES = [
   "first",
@@ -87,7 +79,6 @@ export type ManagerRules = {
   tablesDivisor: number;
   /** The first `longRounds` bidding rounds last `firstHours`, the next ones `nextHours`. */
   rounds: { firstHours: number; longRounds: number; nextHours: number };
-  closeModes: MercatoCloseMode[];
   bonuses: Record<ManagerBonus, number>;
   /** ISO dates (YYYY-MM-DD). */
   season: { startsOn: string; endsOn: string };
@@ -115,7 +106,7 @@ const isQuota = (q: TeamQuota) =>
  * Rules a season can be played with: one quota per family, a team can be completed up to its
  * minimum within them,
  * the minimum team covers the starters and the bench, every family's minimum covers its places,
- * every duration and bonus makes sense, at least one way to close the mercato,
+ * every duration and bonus makes sense,
  * a pricing the back-office can suggest prices with.
  */
 export function isPlayableManagerRules(rules: ManagerRules): boolean {
@@ -139,8 +130,6 @@ export function isPlayableManagerRules(rules: ManagerRules): boolean {
     isPositiveCount(rounds.firstHours) &&
     isCount(rounds.longRounds) &&
     isPositiveCount(rounds.nextHours) &&
-    rules.closeModes.length > 0 &&
-    rules.closeModes.every((m) => MERCATO_CLOSE_MODES.includes(m)) &&
     MANAGER_BONUSES.every((b) => Number.isFinite(rules.bonuses[b]) && rules.bonuses[b] >= 0) &&
     isDate(season.startsOn) &&
     isDate(season.endsOn) &&

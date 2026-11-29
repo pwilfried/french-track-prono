@@ -1,12 +1,16 @@
 import { managerStandings, nextDuel, seasonDuels } from "@/domain/manager-championship";
 import { seasonOver } from "@/domain/manager-honours";
 import { currentSeasonStep, type SeasonProgress, type SeasonStep } from "@/domain/manager-home";
+import { mercatoDeadline, mercatoStatus } from "@/domain/manager-league";
 import { lineupStatus } from "@/domain/manager-lineup";
-import { currentRound } from "@/domain/manager-round";
 
 import { UseCaseError } from "./errors";
 import { loadSeason, type ManagerSeasonRepository } from "./manager-championship";
-import type { ManagerLeagueRepository, ManagerParticipant } from "./manager-leagues";
+import type {
+  ManagerLeagueFile,
+  ManagerLeagueRepository,
+  ManagerParticipant,
+} from "./manager-leagues";
 import type { ManagerLineupRepository } from "./manager-lineup";
 
 /**
@@ -68,6 +72,21 @@ export function getManagerSeason(ports: Ports) {
   };
 }
 
+/** The round under way of an open mercato, stopped at its deadline (#1166); null otherwise. */
+function openRound(league: ManagerLeagueFile, now: string): MySeason["mercato"] {
+  const { openedAt, closedAt, closedRounds } = league.mercato;
+  const { rounds } = league.rules;
+  const status = mercatoStatus({
+    openedAt,
+    closedAt,
+    rounds,
+    now,
+    closed: closedRounds,
+    deadline: openedAt === null ? null : mercatoDeadline(league.competitions, openedAt, rounds),
+  });
+  return status.phase === "round" ? { round: status.round, endsAt: status.endsAt } : null;
+}
+
 /** The lineups are read once the mercato is closed only. */
 async function seasonOf(ports: Ports, leagueId: string, now: string): Promise<MySeason> {
   const { league, season, matchdays, current, participant, scored } = await loadSeason(
@@ -94,10 +113,7 @@ async function seasonOf(ports: Ports, leagueId: string, now: string): Promise<My
         scored: false,
         over: false,
       }),
-      mercato:
-        openedAt === null
-          ? null
-          : currentRound(openedAt, league.rules.rounds, now, league.mercato.closedRounds),
+      mercato: openRound(league, now),
     };
   }
 

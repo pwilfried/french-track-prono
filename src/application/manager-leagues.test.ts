@@ -427,13 +427,13 @@ describe("launchManagerMercato", () => {
     expect(launched).toEqual([]);
   });
 
-  it("refuses to launch when the mercato would end after the first competition of 6", async () => {
-    // Given 6 competitions, the first one 2 days away: 3 rounds of 24 hours end after it
+  it("refuses to launch when the first round would end after the first competition of 6", async () => {
+    // Given 6 competitions, the first one 12 hours away: the first round of 24 hours ends after it
     const { repo, launched } = mercatoRepository(
       4,
       4,
       null,
-      competitionsFrom([2, 10, 17, 24, 31, 38]),
+      competitionsFrom([0.5, 10, 17, 24, 31, 38]),
     );
     // When its creator launches the mercato, then it is refused
     await expect(
@@ -450,7 +450,7 @@ describe("launchManagerMercato", () => {
       4,
       4,
       null,
-      competitionsFrom([2, 10, 17, 24, 31, 38, 45]),
+      competitionsFrom([0.5, 10, 17, 24, 31, 38, 45]),
     );
 
     await launchManagerMercato({ managerLeagues: repo, userId: "u1" }).execute({

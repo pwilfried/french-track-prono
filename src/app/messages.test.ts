@@ -22,23 +22,22 @@ describe("countdown duration text", () => {
 });
 
 describe("incomplete Manager team text", () => {
-  const { short, nobody } = messages.team;
+  const { short, nonCompliant } = messages.team;
 
-  it("says how many athletes the team has and which one was missing", () => {
-    expect(short(11, 12, [nobody.F.throws])).toBe(
-      "Ton équipe compte 11 athlètes au lieu de 12 : il ne restait plus aucune lanceuse libre à la fin du mercato. Tu joues quand même.",
+  it("says how many athletes the team has", () => {
+    expect(short(1, 3)).toBe("Ton équipe compte 1 athlète au lieu de 3.");
+  });
+
+  it("says which athlete the team misses", () => {
+    expect(nonCompliant.why([nonCompliant.lacks.F.throws])).toBe(
+      "Il te manque une lanceuse : il n'en restait plus de libre à la fin du mercato.",
     );
   });
 
-  it("joins several missing families with « ni »", () => {
-    expect(short(1, 3, [nobody.F.sprint, nobody.M.distance, nobody.all.throws])).toBe(
-      "Ton équipe compte 1 athlète au lieu de 3 : il ne restait plus aucune sprinteuse libre, aucun coureur de demi-fond ou de fond libre ni assez de lanceurs libres à la fin du mercato. Tu joues quand même.",
-    );
-  });
-
-  it("gives no reason when every quota is reached", () => {
-    expect(short(10, 12, [])).toBe(
-      "Ton équipe compte 10 athlètes au lieu de 12. Tu joues quand même.",
+  it("joins several gaps with « et »", () => {
+    const { lacks } = nonCompliant;
+    expect(nonCompliant.why([lacks.F.sprint, lacks.M.distance, lacks.all.throws])).toBe(
+      "Il te manque une sprinteuse, un coureur de demi-fond ou de fond et des lanceurs : il n'en restait plus de libre à la fin du mercato.",
     );
   });
 });
@@ -140,5 +139,39 @@ describe("season label of the general ranking", () => {
 
   it("writes the season alone without competition", () => {
     expect(season(null)).toBe("Toute la saison");
+  });
+});
+
+describe("the round waiting text (#1168)", () => {
+  const { roundDone, gap } = messages.catalogue;
+
+  it.each([
+    [[], "Tour terminé."],
+    [["Gazelle"], "Tour terminé. En attente de Gazelle."],
+    [["Gazelle", "Fusée"], "Tour terminé. En attente de Gazelle et Fusée."],
+    [["Gazelle", "Fusée", "Comète"], "Tour terminé. En attente de Gazelle, Fusée et Comète."],
+    [
+      ["Gazelle", "Fusée", "Comète", "Éclair"],
+      "Tour terminé. En attente de Gazelle, Fusée et 2 autres.",
+    ],
+    [["Éclair"], "Tour terminé. En attente d'Éclair."],
+  ])("names who the league waits for: %j", (waiting, text) => {
+    expect(roundDone(waiting)).toBe(text);
+  });
+
+  it.each([
+    [1, [{ sex: "M" as const, missing: 1 }], "1 H manquant"],
+    [
+      2,
+      [
+        { sex: "F" as const, missing: 1 },
+        { sex: "M" as const, missing: 1 },
+      ],
+      "1 F et 1 H manquants",
+    ],
+    [3, [{ sex: "F" as const, missing: 1 }], "3 manquants dont 1 F"],
+    [2, [], "2 manquants"],
+  ])("says what a family lacks: %i athletes", (missing, sexes, text) => {
+    expect(gap.missing(missing, sexes)).toBe(text);
   });
 });

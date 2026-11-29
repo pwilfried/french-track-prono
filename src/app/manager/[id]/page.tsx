@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { UseCaseError } from "@/application/errors";
 import { getManagerFeed } from "@/application/manager-feed";
 import { getManagerSeason, type MySeason } from "@/application/manager-home";
+import { getSeasonHead, type SeasonHead } from "@/application/manager-season-head";
 import {
   getManagerLeague,
   listSeasonCompetitions,
@@ -19,20 +20,24 @@ import { LeagueTabs } from "@/components/leagues/league-tabs";
 import { ShareInvite } from "@/components/leagues/share-invite";
 import { LeagueRulesSheet } from "@/components/manager/league-rules-sheet";
 import { MySeasonCard } from "@/components/manager/manager-home";
+import { HEAD_STAGES, SeasonHeadBlocks } from "@/components/manager/season-head";
 import { managerPhase } from "@/components/manager/manager-league-card";
 import { Bib } from "@/components/profile/bib";
 import { buttonVariants } from "@/components/ui/button";
 import { utcToParis } from "@/domain/competition";
 import type { FeedGroup } from "@/domain/league-moments";
 import {
-  PLANNED_ROUNDS,
   mercatoCalendar,
+  mercatoDeadline,
   mercatoStatus,
   playersAwaited,
   seasonFormat,
 } from "@/domain/manager-league";
-import { roundHours } from "@/domain/manager-round";
 import {
+  createSupabaseEventReader,
+  createSupabaseManagerBids,
+  createSupabaseManagerCatalogue,
+  createSupabaseManagerDuelRepository,
   createSupabaseManagerFeedRepository,
   createSupabaseManagerLineups,
   createSupabaseManagerSeasonRepository,
@@ -78,12 +83,14 @@ export default async function ManagerLeaguePage({
   let league: ManagerLeagueFile | "error";
   let season: MySeason | "error" = "error";
   let feed: FeedGroup[] | "error" | null = null;
+  let head: SeasonHead | "error" | null = null;
   try {
-    [league, season, feed] = await Promise.all([
+    [league, season, feed, head] = await Promise.all([
       getManagerLeague(ports).execute({ id }),
       leagueSeason(ports, id, now),
-      // The feed is read only on its tab.
+      // The feed is read only on its tab, the head of the season on the other.
       tab === "fil" ? leagueFeed(id) : null,
+      tab === "saison" ? seasonHead(ports, id, now) : null,
     ]);
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
@@ -103,17 +110,29 @@ export default async function ManagerLeaguePage({
   const awaited = playersAwaited(mercatoLaunch(league));
   const isOwner = league.ownerId === ports.userId;
   const open = mercato.openedAt !== null;
-  const calendarStart = mercato.openedAt ?? mercato.startsAt;
+  // Before a start time is set, the calendar shows the length of the first round only.
+  const known = mercato.openedAt ?? mercato.startsAt;
+  const calendarStart = known ?? now.toISOString();
+  // The mercato ends at the latest when the season starts (#1166).
+  const deadline = mercatoDeadline(league.competitions, calendarStart, rules.rounds);
   // A round closed early, everyone done, moves the next ones (#1084).
-  const status = mercatoStatus(
-    mercato.openedAt,
-    rules.rounds,
-    now.toISOString(),
-    mercato.closedRounds,
-  );
-  const calendar = calendarStart
-    ? mercatoCalendar(calendarStart, rules.rounds, now.toISOString(), open, mercato.closedRounds)
-    : null;
+  const status = mercatoStatus({
+    openedAt: mercato.openedAt,
+    closedAt: mercato.closedAt,
+    rounds: rules.rounds,
+    now: now.toISOString(),
+    closed: mercato.closedRounds,
+    deadline,
+  });
+  const calendar = mercatoCalendar({
+    start: calendarStart,
+    rounds: rules.rounds,
+    now: now.toISOString(),
+    open,
+    over: status.phase === "over",
+    closed: mercato.closedRounds,
+    deadline,
+  });
   const format = seasonFormat(league.competitions.length);
   // The creator may add competitions still available until the mercato opens.
   const available =
@@ -123,6 +142,12 @@ export default async function ManagerLeaguePage({
           .catch(() => [])
       : [];
   const short = !open && !seasonFits(league, new Date().toISOString());
+  // Once the mercato is closed, what only served it leaves the page (#1169).
+  const closed = mercato.closedAt !== null;
+  const stagedHead =
+    head && head !== "error" && (HEAD_STAGES as readonly string[]).includes(head.stage)
+      ? head
+      : null;
 
   return (
     <main id="main" className="flex flex-1 flex-col">
@@ -167,7 +192,9 @@ export default async function ManagerLeaguePage({
           )
         ) : (
           <>
-            {season === "error" ? (
+            {stagedHead ? (
+              <SeasonHeadBlocks leagueId={league.id} head={stagedHead} />
+            ) : season === "error" || head === "error" ? (
               <ErrorNotice
                 retryHref={`/manager/${id}`}
                 message={messages.errors.MANAGER_SEASON_UNAVAILABLE}
@@ -175,23 +202,25 @@ export default async function ManagerLeaguePage({
             ) : (
               <MySeasonCard season={season} now={now} />
             )}
-            <div
-              role="status"
-              className={`flex flex-col gap-1 rounded-2xl px-3.5 py-3 text-sm font-semibold ${open || awaited === 0 ? "bg-success/15 text-success-text" : "bg-muted text-foreground"}`}
-            >
-              {status.phase === "round" ? (
-                <p>{text.mercatoRound(status.round, text.when(status.endsAt))}</p>
-              ) : status.phase === "over" ? (
-                <p>{text.mercatoOver}</p>
-              ) : (
-                <>
-                  <p>{awaited === 0 ? text.ready : text.awaited(awaited)}</p>
-                  {mercato.startsAt && (
-                    <p className="font-normal">{text.opensAt(text.when(mercato.startsAt))}</p>
-                  )}
-                </>
-              )}
-            </div>
+            {!closed && (
+              <div
+                role="status"
+                className={`flex flex-col gap-1 rounded-2xl px-3.5 py-3 text-sm font-semibold ${open || awaited === 0 ? "bg-success/15 text-success-text" : "bg-muted text-foreground"}`}
+              >
+                {status.phase === "round" ? (
+                  <p>{text.mercatoRound(status.round, text.when(status.endsAt))}</p>
+                ) : status.phase === "over" ? (
+                  <p>{text.mercatoOver}</p>
+                ) : (
+                  <>
+                    <p>{awaited === 0 ? text.ready : text.awaited(awaited)}</p>
+                    {mercato.startsAt && (
+                      <p className="font-normal">{text.opensAt(text.when(mercato.startsAt))}</p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
 
             {isOwner && !open && (
               <section aria-labelledby="mercato" className="flex flex-col gap-3">
@@ -226,46 +255,48 @@ export default async function ManagerLeaguePage({
               </section>
             )}
 
-            <section aria-labelledby="calendar" className="flex flex-col gap-2">
-              <h2
-                id="calendar"
-                className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-              >
-                {text.calendarTitle}
-              </h2>
-              <ol
-                aria-labelledby="calendar"
-                className="flex flex-col gap-1 rounded-card bg-muted p-4 text-sm"
-              >
-                {calendar
-                  ? calendar.map((r) => (
-                      <li
-                        key={r.round}
-                        aria-current={r.state === "current" ? "step" : undefined}
-                        className={`flex flex-wrap items-baseline gap-x-1.5 ${r.state === "past" ? "text-muted-foreground" : ""}`}
-                      >
-                        <span className="font-semibold">
-                          {text.calendarRound(r.round, r.hours)}
-                        </span>
+            {!closed && (
+              <section aria-labelledby="calendar" className="flex flex-col gap-2">
+                <h2
+                  id="calendar"
+                  className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                >
+                  {text.calendarTitle}
+                </h2>
+                <ol
+                  aria-labelledby="calendar"
+                  className="flex flex-col gap-1 rounded-card bg-muted p-4 text-sm"
+                >
+                  {calendar.map((r) => (
+                    <li
+                      key={r.round}
+                      aria-current={r.state === "current" ? "step" : undefined}
+                      className={`flex flex-wrap items-baseline gap-x-1.5 ${r.state === "past" ? "text-muted-foreground" : ""}`}
+                    >
+                      <span className="font-semibold">{text.calendarRound(r.round, r.hours)}</span>
+                      {known && (
                         <span className="text-muted-foreground">
                           {text.calendarEnds(text.when(r.endsAt))}
                         </span>
-                        {r.state !== "upcoming" && (
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-bold ${r.state === "current" ? "bg-success/15 text-success-text" : "bg-background text-muted-foreground"}`}
-                          >
-                            {r.state === "current" ? text.calendarCurrent : text.calendarPast}
-                          </span>
-                        )}
-                      </li>
-                    ))
-                  : Array.from({ length: PLANNED_ROUNDS }, (_, i) => i + 1).map((n) => (
-                      <li key={n} className="font-semibold">
-                        {text.calendarRound(n, roundHours(rules.rounds, n))}
-                      </li>
-                    ))}
-              </ol>
-            </section>
+                      )}
+                      {r.state !== "upcoming" && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs font-bold ${r.state === "current" ? "bg-success/15 text-success-text" : "bg-background text-muted-foreground"}`}
+                        >
+                          {r.state === "current" ? text.calendarCurrent : text.calendarPast}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+                {/* Before the launch, the creator reads it in the settings, for the start chosen. */}
+                {deadline && status.phase !== "over" && (open || !isOwner) && (
+                  <p className="text-sm text-muted-foreground">
+                    {text.mercatoDeadline(text.when(deadline))}
+                  </p>
+                )}
+              </section>
+            )}
 
             {isOwner && !open && !league.isPublic && (
               <section aria-labelledby="invite" className="flex flex-col gap-2">
@@ -288,7 +319,10 @@ export default async function ManagerLeaguePage({
               <ul className="flex flex-col gap-2">
                 {leagueScreens(league.id, {
                   open,
-                  over: mercato.closedAt !== null,
+                  // « Bilan du mercato » and the end of the season link to it already: one link only.
+                  over: closed && !stagedHead?.mercato && !stagedHead?.end,
+                  // The end of the season links to the team already.
+                  team: !stagedHead?.end,
                   lastPoints: season === "error" ? null : season.lastPoints,
                 }).map((screen, i) => (
                   <li key={screen.href}>
@@ -369,12 +403,17 @@ export default async function ManagerLeaguePage({
  */
 function leagueScreens(
   leagueId: string,
-  { open, over, lastPoints }: { open: boolean; over: boolean; lastPoints: string | null },
+  {
+    open,
+    over,
+    team,
+    lastPoints,
+  }: { open: boolean; over: boolean; team: boolean; lastPoints: string | null },
 ): { href: string; label: string }[] {
   const base = `/manager/${leagueId}`;
   return [
     { href: `${base}/catalogue`, label: text.catalogueLink },
-    { href: `${base}/equipe`, label: messages.team.link },
+    ...(team ? [{ href: `${base}/equipe`, label: messages.team.link }] : []),
     { href: `${base}/alignement`, label: messages.lineup.link },
     ...(open
       ? [
@@ -394,6 +433,29 @@ async function leagueFeed(leagueId: string): Promise<FeedGroup[] | "error"> {
   try {
     const feed = createSupabaseManagerFeedRepository(await getSessionClient());
     return await getManagerFeed({ feed }).execute({ leagueId });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    return "error";
+  }
+}
+
+/** The head of the « Saison » tab (#1169); its own error does not hide the league. */
+async function seasonHead(
+  ports: Awaited<ReturnType<typeof managerPorts>>,
+  leagueId: string,
+  now: Date,
+): Promise<SeasonHead | "error"> {
+  try {
+    const client = await getSessionClient();
+    return await getSeasonHead({
+      ...ports,
+      season: createSupabaseManagerSeasonRepository(client),
+      lineups: createSupabaseManagerLineups(client),
+      bids: createSupabaseManagerBids(client),
+      catalogue: createSupabaseManagerCatalogue(client),
+      duels: createSupabaseManagerDuelRepository(client),
+      events: createSupabaseEventReader(client),
+    }).execute({ leagueId, now: now.toISOString() });
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     return "error";

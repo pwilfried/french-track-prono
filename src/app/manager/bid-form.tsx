@@ -17,6 +17,7 @@ const step =
 /**
  * The player's secret bid on one athlete of the catalogue (#422), folded behind « Enchérir » or
  * « Modifier » so the catalogue stays compact (#503): − / amount / +, then confirm or withdraw.
+ * With `draft`, a line of the draft of bids (#1167).
  */
 export function BidForm({
   leagueId,
@@ -25,6 +26,7 @@ export function BidForm({
   price,
   current,
   credits,
+  draft = false,
 }: {
   leagueId: string;
   athleteId: string;
@@ -33,6 +35,8 @@ export function BidForm({
   current: number | null;
   /** The most this bid can be: the credits left, with those of the current bid on the athlete. */
   credits: number;
+  /** A line of the draft of bids instead of a bid (#1167). */
+  draft?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(current ?? price));
@@ -47,12 +51,15 @@ export function BidForm({
   const nudge = (by: number) =>
     setAmount(String(Math.min(max, Math.max(price, (Number(amount) || price) + by))));
 
-  if (!open) return <BidOpener name={name} current={current} onOpen={() => setOpen(true)} />;
+  if (!open) {
+    return <BidOpener name={name} current={current} draft={draft} onOpen={() => setOpen(true)} />;
+  }
 
   return (
     <form action={action} noValidate className="flex flex-col gap-2 border-t border-border pt-3">
       <input type="hidden" name="league" value={leagueId} />
       <input type="hidden" name="athlete" value={athleteId} />
+      {draft && <input type="hidden" name="draft" value="1" />}
       <div className="flex items-center gap-2">
         <button type="button" aria-label={text.less} onClick={() => nudge(-1)} className={step}>
           −
@@ -60,7 +67,7 @@ export function BidForm({
         <input
           type="number"
           name="amount"
-          aria-label={text.bidLabel(name)}
+          aria-label={draft ? text.draft.amountLabel(name) : text.bidLabel(name)}
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           min={price}

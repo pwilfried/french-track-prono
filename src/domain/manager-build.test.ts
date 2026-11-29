@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DisciplineFamily } from "./discipline";
-import { firstLineupSteps, teamBuild, type BuildRules } from "./manager-build";
+import { firstLineupSteps, isCompliantTeam, teamBuild, type BuildRules } from "./manager-build";
 import { MANAGER_FAMILIES, type ManagerSex } from "./manager-rules";
 
 /** The rules of 16 Nov. 2026 (#1017): 12 athletes, per family 1 woman, 1 man and 3 in all. */
@@ -46,6 +46,16 @@ describe("teamBuild", () => {
     expect(distance).toMatchObject({ have: 3, need: 3, done: false, missingSexes: ["M"] });
     const jumps = teamBuild(rules, team, 58).families.find((f) => f.family === "jumps")!;
     expect(jumps).toMatchObject({ have: 0, missing: 3, missingSexes: ["F", "M"] });
+  });
+
+  it("counts each sex of a family against its minimum, apart from the total (#1168)", () => {
+    const team = ["F", "F", "F"].map((sex) => athlete("sprint", sex as ManagerSex));
+    const sprint = teamBuild(rules, team, 58).families.find((f) => f.family === "sprint")!;
+    expect(sprint.sexes).toEqual([
+      { sex: "F", have: 3, min: 1, missing: 0 },
+      { sex: "M", have: 0, min: 1, missing: 1 },
+    ]);
+    expect(sprint).toMatchObject({ have: 3, need: 3, missing: 1, done: false });
   });
 
   it("gives the credits left per missing athlete, rounded down", () => {
@@ -148,5 +158,27 @@ describe("teamBuild with bids", () => {
   it("flags a budget exceeded by the athletes and the bids", () => {
     expect(teamBuild(rules, [], 0, { spent: 101, budget: 100 }).overBudget).toBe(true);
     expect(teamBuild(rules, [], 0, { spent: 100, budget: 100 }).overBudget).toBe(false);
+  });
+});
+
+describe("isCompliantTeam", () => {
+  const compliant = MANAGER_FAMILIES.flatMap((family) => {
+    const discipline: DisciplineFamily =
+      family === "distance" ? "middle" : family === "jumps" ? "horizontal_jumps" : family;
+    return [athlete(discipline, "F"), athlete(discipline, "M"), athlete(discipline, "F")];
+  });
+
+  it("accepts a team at its minimum size that meets every quota", () => {
+    expect(isCompliantTeam(rules, compliant)).toBe(true);
+  });
+
+  it("refuses a team that misses a quota or the minimum size", () => {
+    expect(isCompliantTeam(rules, compliant.slice(1))).toBe(false);
+    expect(isCompliantTeam({ ...rules, minTeamSize: 13 }, compliant)).toBe(false);
+  });
+
+  it("counts the athletes won only, not the bids still running", () => {
+    const [first, ...rest] = compliant;
+    expect(isCompliantTeam(rules, [{ ...first!, pending: true }, ...rest])).toBe(false);
   });
 });

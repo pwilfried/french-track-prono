@@ -16,7 +16,6 @@ const rules: ManagerRules = {
   lineup: { max: 8, perFamily: 2, bench: 4 },
   tablesDivisor: 10,
   rounds: { firstHours: 48, longRounds: 2, nextHours: 24 },
-  closeModes: ["budgets_spent", "scheduled"],
   bonuses: {
     first: 10,
     second: 6,
@@ -100,7 +99,6 @@ describe("isPlayableManagerRules", () => {
       "a bidding round of no hours",
       { ...rules, rounds: { firstHours: 0, longRounds: 2, nextHours: 24 } },
     ],
-    ["no way to close the mercato", { ...rules, closeModes: [] }],
     ["a negative bonus", { ...rules, bonuses: { ...rules.bonuses, world_record: -1 } }],
     ["a price grid without a step", { ...rules, pricing: { ...rules.pricing, grid: [] } }],
     [

@@ -1,7 +1,7 @@
 -- pgTAP: a Manager team has no maximum size, only a minimum (#607). A participant recruits while
 -- their credits left pay the cheapest free athlete, past the former maximum of 12 athletes; the
--- mercato closes on spent budgets by that rule alone, and the complement does not touch a team
--- above the minimum. Rolled back at the end.
+-- mercato of a participant closes by itself on spent budgets by that rule alone (#1166), and the
+-- complement does not touch a team above the minimum. Rolled back at the end.
 begin;
 select plan(7);
 
@@ -44,8 +44,8 @@ insert into manager_leagues (id, name, owner_id, rules, mercato_opened_at)
 values (pg_temp.league(), 'Sans maximum', pg_temp.player(),
   '{"budget": 200, "minTeamSize": 2,
     "quotas": [{"family": "sprint", "min": 0, "minPerSex": 0, "maxPerSex": 20}],
-    "rounds": {"firstHours": 48, "longRounds": 2, "nextHours": 24},
-    "closeModes": ["budgets_spent"]}', now() - interval '1 hour');
+    "rounds": {"firstHours": 48, "longRounds": 2, "nextHours": 24}}',
+  now() - interval '1 hour');
 insert into manager_members (league_id, user_id) values (pg_temp.league(), pg_temp.player());
 
 -- Round 1 gave the participant 13 athletes, past the former maximum of 12.
@@ -70,6 +70,9 @@ select ok(not pg_temp.closed(), 'the mercato stays open while the credits pay a 
 update manager_leagues set rules = rules || '{"budget": 145}' where id = pg_temp.league();
 select is(array(select private.manager_recruiters(pg_temp.league())), array[]::uuid[],
   'nobody recruits once the credits left pay no free athlete');
+-- At the close of round 3, the participant's mercato closes by itself, and with it the mercato.
+update manager_leagues set mercato_opened_at = now() - interval '121 hours'
+where id = pg_temp.league();
 select private.close_manager_rounds();
 select ok(pg_temp.closed(), 'the mercato closes once the budgets are spent');
 select is(pg_temp.team_size(), 14, 'the complement gives nothing to a team above the minimum');

@@ -34,15 +34,17 @@ test("the creator of a league of 6 competitions launches the mercato once 3 frie
     creatorPage.getByRole("button", { name: "Encore 3 joueurs attendus" }),
   ).toBeDisabled();
 
-  // Custom rounds: the calendar follows them.
+  // Custom rounds: the calendar shows the first one; no number of rounds, but the deadline of
+  // the mercato, the start of the season (#1166).
   await creatorPage.getByText("Personnalisé").click();
   await creatorPage.getByLabel("1er tour").selectOption("48");
   await creatorPage.getByLabel("Tours suivants").selectOption("12");
+  await expect(creatorPage.getByText(/^Le mercato se termine au plus tard le/)).toBeVisible();
   await creatorPage.getByRole("button", { name: "Enregistrer les réglages" }).click();
   await expect(creatorPage.getByText("Réglages enregistrés.")).toBeVisible();
   const calendar = creatorPage.getByRole("list", { name: "Calendrier des tours" });
+  await expect(calendar.getByRole("listitem")).toHaveCount(1);
   await expect(calendar).toContainText("Tour 1 · 48 h");
-  await expect(calendar).toContainText("Tour 2 · 12 h");
 
   // Three friends join with the invite link.
   const code = sql(`select invite_code from manager_leagues where name = '${league}'`);
@@ -83,7 +85,7 @@ test("the creator is told when a custom mercato ends after the first competition
   const soon = `Meeting Proche ${tag}`;
   sql(`with c as (
          insert into competitions (slug, name, starts_on, ends_on)
-         values ('manager-soon-${tag}', '${soon}', current_date + 4, current_date + 4)
+         values ('manager-soon-${tag}', '${soon}', current_date + 2, current_date + 2)
          returning id
        )
        insert into manager_competitions (competition_id) select id from c`);
@@ -100,7 +102,7 @@ test("the creator is told when a custom mercato ends after the first competition
     await createLeague(page);
     await expect(page.getByText("1 / 4 participants · Privée")).toBeVisible();
 
-    // Three rounds of 72 hours end after the meeting in 4 days: it will not count.
+    // A first round of 72 hours ends after the meeting in 2 days: it will not count (#1166).
     await page.getByText("Personnalisé").click();
     await page.getByLabel("1er tour").selectOption("72");
     await page.getByLabel("Tours suivants").selectOption("72");

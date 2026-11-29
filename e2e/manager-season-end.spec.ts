@@ -19,8 +19,10 @@ test("the season ends after the bonus matchday: the champion, the final standing
     insert into profiles (id, pseudo, age_confirmed_at)
     select id, '${rivalPseudo}', now() from u returning id`);
   const athleteName = `Athlete Fin ${tag}`;
-  const athleteId = sql(`insert into athletes (slug, name, country_code, gender)
-    values ('mend-${tag}', '${athleteName}', 'FRA', 'F') returning id`);
+  const athleteId = sql(`insert into athletes (slug, name, country_code, gender, manager_price)
+    values ('mend-${tag}', '${athleteName}', 'FRA', 'F', 30) returning id`);
+  sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
+       values ('${athleteId}', '100 m', true)`);
 
   // Three competitions a day apart: two head-to-head matchdays for two players, then a bonus one.
   const competitions = [1, 2, 3].map((day) => {
@@ -38,6 +40,10 @@ test("the season ends after the bonus matchday: the champion, the final standing
     from manager_rules returning id`);
   sql(`insert into manager_members (league_id, user_id)
        values ('${league}', '${playerId}'), ('${league}', '${rivalId}')`);
+  // The player bought the athlete 10 credits in round 1.
+  sql(`insert into manager_rounds (league_id, round, ends_at) values ('${league}', 1, now())`);
+  sql(`insert into manager_awards (league_id, athlete_id, user_id, amount, round)
+       values ('${league}', '${athleteId}', '${playerId}', 10, 1)`);
   // Closing the mercato draws the schedule.
   sql(`update manager_leagues set mercato_opened_at = now() - interval '2 days',
          mercato_closed_at = now() where id = '${league}'`);
@@ -65,6 +71,38 @@ test("the season ends after the bonus matchday: the champion, the final standing
 
   // The bonus matchday is scored: the rival's 3000 bring no championship point.
   insert([score(2, playerId, 100, true), score(2, rivalId, 3000)]);
+
+  // The league page tells the end of the season (#1170): the title, the record, the final
+  // standings and the player's season, with the links to the mercato and the team.
+  await page.goto(`/manager/${league}`);
+  const title = page.getByRole("region", { name: "Tu es champion" });
+  await expect(title).toContainText(/1 V · 1 N · 0 D · 4\spts/);
+  await expect(title.getByRole("link", { name: "Voir la fin de saison" })).toHaveAttribute(
+    "href",
+    `/manager/${league}/fin-de-saison`,
+  );
+  const final = page
+    .getByRole("table", { name: "Classement final du championnat" })
+    .getByRole("row");
+  await expect(final).toHaveCount(3);
+  await expect(final.nth(1)).toContainText(player.pseudo);
+  const yourSeason = page.getByRole("region", { name: "Ta saison" });
+  await expect(yourSeason).toContainText(/Points Manager1650\spts/);
+  await expect(yourSeason).toContainText(
+    `Plus grosse victoire900 – 700 contre ${rivalPseudo} (J1)`,
+  );
+  await expect(yourSeason).toContainText(new RegExp(`Meilleur athlète${athleteName} · 1650\\spts`));
+  await expect(yourSeason).toContainText(
+    new RegExp(`Meilleur achat${athleteName} · 1650\\spts pour 10 crédits`),
+  );
+  await expect(yourSeason.getByRole("link", { name: "Revoir le mercato" })).toHaveAttribute(
+    "href",
+    `/manager/${league}/mercato`,
+  );
+  await expect(yourSeason.getByRole("link", { name: "Mon équipe" })).toHaveAttribute(
+    "href",
+    `/manager/${league}/equipe`,
+  );
 
   await page.goto(`/manager/${league}/classement`);
   const ended = page.getByRole("main").getByRole("status");

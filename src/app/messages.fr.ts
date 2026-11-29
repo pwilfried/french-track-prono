@@ -570,7 +570,7 @@ export const messages = {
     awaited: (n: number) => (n <= 1 ? "Encore 1 joueur attendu." : `Encore ${n} joueurs attendus.`),
     opensAt: (when: string) =>
       `Le mercato s'ouvrira le ${when} (heure de Paris) si tous les joueurs sont là ; sinon il attendra.`,
-    /** The status of an open mercato, from its planned rounds (#925). */
+    /** The status of an open mercato: its round under way (#925). */
     mercatoRound: (round: number, when: string) =>
       `Tour ${round} en cours jusqu'au ${when} (heure de Paris).`,
     mercatoOver: "Mercato terminé.",
@@ -622,6 +622,9 @@ export const messages = {
     nextRoundsLabel: "Tours suivants",
     hours: (n: number) => `${n} h`,
     calendarTitle: "Calendrier des tours",
+    /** The deadline of the mercato: the start of the season (#1166). */
+    mercatoDeadline: (when: string) =>
+      `Le mercato se termine au plus tard le ${when} (heure de Paris), au début de la saison. D'ici là, un nouveau tour s'ouvre à la fin de chaque tour, tant qu'un joueur n'a pas fini son mercato.`,
     calendarRound: (n: number, hours: number) => `Tour ${n} · ${hours} h`,
     calendarEnds: (when: string) => `jusqu'au ${when}`,
     calendarPast: "terminé",
@@ -756,9 +759,31 @@ export const messages = {
     families: { sprint: "Sprint", distance: "Demi-fond/fond", jumps: "Sauts", throws: "Lancers" },
     disciplineLabel: "Épreuve",
     sexLabel: "Sexe",
-    /** A family chip: what the team still lacks in it (#1087). */
-    familyMissing: (name: string, missing: number) =>
-      missing === 0 ? name : `${name} · ${missing} manquant${missing > 1 ? "s" : ""}`,
+    /**
+     * What a family of the team under construction still lacks, the same words on the family
+     * chips, « Mon équipe en construction » and « Mes enchères par famille » (#1087, #1168).
+     */
+    gap: {
+      /** « F 1/1 »: a sex against its minimum in the family. */
+      sex: (sex: "F" | "M", have: number, min: number) =>
+        `${sex === "F" ? "F" : "H"} ${have}/${min}`,
+      line: (name: string, have: number, need: number) => `${name} ${have} sur ${need}`,
+      sexLabel: (sex: "F" | "M", have: number, min: number) =>
+        `${sex === "F" ? "femmes" : "hommes"} ${have} sur ${min}`,
+      /** « 1 H manquant », « 1 F et 1 H manquants », « 3 manquants dont 1 F ». */
+      missing: (missing: number, sexes: { sex: "F" | "M"; missing: number }[]) => {
+        const plural = missing > 1 ? "s" : "";
+        const who = sexes.map((s) => `${s.missing} ${s.sex === "F" ? "F" : "H"}`).join(" et ");
+        if (sexes.length > 0 && sexes.reduce((n, s) => n + s.missing, 0) === missing)
+          return `${who} manquant${plural}`;
+        return `${missing} manquant${plural}${who ? ` dont ${who}` : ""}`;
+      },
+      tooMany: { M: "trop d'hommes", F: "trop de femmes" },
+      /** A family chip: its name and what it lacks, or a tick once complete. */
+      chip: (name: string, gap: string | null, done: boolean) =>
+        done ? `✓ ${name}` : gap ? `${name} · ${gap}` : name,
+      done: "complète",
+    },
     found: athletesCount,
     empty: "Aucun athlète ne correspond.",
     emptyCatalogue: "Le catalogue est vide : l'admin n'a encore donné de prix à aucun athlète.",
@@ -783,21 +808,8 @@ export const messages = {
       title: "Mon équipe en construction",
       count: (have: number, target: number) => `${have}/${target}`,
       progress: (have: number, target: number) => `${have} athlètes sur ${target}`,
-      family: (name: string, have: number, need: number, done: boolean) =>
-        done ? `${name} : ${have}, complète` : `${name} : ${have} sur ${need}, à compléter`,
       /** What is still missing, in one sentence: families first, then the credits per athlete. */
-      missing: (
-        gaps: { name: string; count: number; sexes: ("F" | "M")[] }[],
-        left: number,
-        missing: number,
-        perMissing: number | null,
-      ) => {
-        const who = (g: { name: string; count: number; sexes: ("F" | "M")[] }) => {
-          const sexes =
-            g.sexes.length === 1 ? (g.sexes[0] === "F" ? " dont 1 femme" : " dont 1 homme") : "";
-          return `${g.count} ${g.name}${sexes}`;
-        };
-        const list = gaps.map(who).join(", ");
+      missing: (gaps: string[], left: number, missing: number, perMissing: number | null) => {
         const credits =
           perMissing === null
             ? ""
@@ -806,27 +818,26 @@ export const messages = {
           return "Ton équipe est complète : tu peux passer à l'alignement.";
         if (gaps.length === 0)
           return `Il te manque ${missing} athlète${missing > 1 ? "s" : ""}.${credits}`;
-        return `Il te manque au moins ${list}.${credits}`;
+        return `À compléter : ${gaps.join(", ")}.${credits}`;
       },
-      complete: "Ton équipe est complète.",
       /** Bids count in the team under construction, apart from the athletes won (#1088). */
       withBids: (bidding: number) =>
         bidding === 1 ? "dont 1 enchère en cours" : `dont ${bidding} enchères en cours`,
-      bidding: "enchère en cours",
-      full: (name: string) => `${name} : trop d'athlètes du même sexe`,
       overBudget: "Tes enchères et tes athlètes dépassent le budget.",
     },
     /** Recap of the round's bids by family, on top of the mercato (#1088). */
     bidsRecap: {
       title: "Mes enchères par famille",
-      row: (name: string, won: number, bidding: number, need: number) =>
-        `${name} : ${won} gagné${won > 1 ? "s" : ""}, ${bidding} enchère${bidding > 1 ? "s" : ""} en cours, minimum ${need}`,
       won: (n: number) => `${n} gagné${n > 1 ? "s" : ""}`,
       bids: (n: number) => `${n} enchère${n > 1 ? "s" : ""}`,
       none: "Aucune enchère pour l'instant : choisis des athlètes dans le catalogue.",
-      /** Why a family is not done: a sex under its minimum, or above its maximum (#1119). */
-      missingSex: { M: "il manque un homme", F: "il manque une femme" },
-      tooManySex: { M: "trop d'hommes", F: "trop de femmes" },
+      /** The bar kept on top of the catalogue while scrolling (#1168); it opens the recap. */
+      bar: "Mes enchères",
+      barTodo: (n: number) =>
+        n === 0
+          ? "Toutes les familles sont complètes"
+          : `${n} famille${n > 1 ? "s" : ""} à compléter`,
+      engaged: (engaged: number, budget: number) => `${engaged} / ${budget} cr.`,
       committed: (engaged: number, budget: number) => `Budget engagé : ${engaged} / ${budget} cr.`,
       overBudget: "Budget dépassé : retire une offre.",
     },
@@ -875,10 +886,6 @@ export const messages = {
     justJoined: (pseudo: string) => `${pseudo} vient de rejoindre la ligue`,
     prepare: "Prépare tes choix : les enchères s'ouvrent au lancement.",
     mercatoOver: "Le mercato de cette ligue est clos : les équipes sont faites.",
-    lastBidder:
-      "Plus personne d'autre ne peut recruter : tu peux clore le mercato. Tes offres en cours seront traitées, puis le mercato sera clos pour tout le monde.",
-    closeMercato: "Clore le mercato",
-    closing: "Clôture…",
     /** « J'ai fini ce tour » (#1084): the round closes once every participant is done. */
     finishRound: "J'ai fini ce tour",
     finishRoundHint: "Fini avant l'heure ? Dis-le : le tour se clôt dès que tout le monde a fini.",
@@ -886,8 +893,58 @@ export const messages = {
       "Tu ne pourras plus enchérir ni changer tes offres pendant ce tour. Le tour se clôt quand tout le monde a fini, ou à l'heure prévue.",
     finishYes: "Oui, j'ai fini",
     finishing: "Envoi en cours…",
-    roundDone: (finished: number, members: number) =>
-      `Tour terminé, en attente des autres (${finished}/${members})`,
+    /** Once the player finished the round: who the league still waits for (#1168). */
+    roundDone: (waiting: string[]) => {
+      if (waiting.length === 0) return "Tour terminé.";
+      const names =
+        waiting.length <= 3 ? waiting : [...waiting.slice(0, 2), `${waiting.length - 2} autres`];
+      const list =
+        names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
+      const of = /^[aeiouyàâäéèêëîïôöùûü]/i.test(list) ? "d'" : "de ";
+      return `Tour terminé. En attente ${of}${list}.`;
+    },
+    /** Who finished the open round, and who is still bidding: their state only (#1168). */
+    roundStatus: {
+      title: (round: number) => `Tour ${round} : qui a fini ?`,
+      finished: "a fini",
+      playing: "en cours",
+      me: "toi",
+      count: (finished: number, members: number) => `${finished}/${members}`,
+    },
+    /** « J'ai fini mon mercato » (#1166): only with a compliant team. */
+    closeMine: "J'ai fini mon mercato",
+    closeMineHint:
+      "Ton équipe te convient ? Termine ton mercato : on ne t'attend plus pour clore les tours.",
+    closeMineConfirm:
+      "Tu n'enchériras plus jusqu'au début de la saison. Tes offres en cours seront traitées à la fin du tour.",
+    closeMineYes: "Oui, j'ai fini mon mercato",
+    closeMineBlocked: (missing: string) => `Pas encore : ton équipe n'est pas conforme. ${missing}`,
+    mercatoDone:
+      "Ton mercato est terminé : voici ton équipe. Le mercato de la ligue se clôt quand tout le monde a fini, au plus tard au début de la saison.",
+    /** The draft of bids, from joining the league to the end of round 1 (#1167). */
+    draft: {
+      title: "Mon brouillon",
+      notOpen: "Mercato pas encore ouvert : ton brouillon est gardé.",
+      notOpenHint:
+        "Prépare tes offres dans le catalogue. À l'ouverture, tu les retrouves ici : il te restera à valider ton brouillon.",
+      ready:
+        "Ton brouillon t'attend. Change une ligne si besoin, puis valide-le : il devient tes offres du tour 1. Non validé à la fin du tour 1, il ne compte pas.",
+      secret: "Ton brouillon est secret : personne d'autre ne le voit.",
+      empty: "Aucune offre préparée pour l'instant : choisis des athlètes dans le catalogue.",
+      reserved: "Préparé",
+      validate: "Valider mon brouillon",
+      validating: "Validation en cours…",
+      validated: "Brouillon validé : tes offres du tour 1 sont dans « Mes offres ».",
+      setAsideTitle: "Lignes écartées",
+      setAside: (name: string, why: string) => `${name} : ${why}`,
+      /** A line set aside whose athlete left the catalogue: its name is no longer known. */
+      unknownAthlete: "Un athlète retiré du catalogue",
+      line: (n: number) => `Mon brouillon : ${n} cr.`,
+      prepare: "Préparer",
+      prepareOn: (name: string) => `Préparer une offre sur ${name}`,
+      changeOn: (name: string) => `Modifier mon brouillon sur ${name}`,
+      amountLabel: (name: string) => `Mon brouillon sur ${name}, en crédits`,
+    },
     myBid: (n: number) => `Mon offre : ${n} cr.`,
     bidLabel: (name: string) => `Mon offre sur ${name}, en crédits`,
     less: "Baisser mon offre d'un crédit",
@@ -962,41 +1019,42 @@ export const messages = {
       jumps: "SAU",
       throws: "LAN",
     },
-    /**
-     * « aucune lanceuse libre », « assez de sprinteurs libres »: what was missing at the end of
-     * the mercato, by sex, or in all for a family (`all`).
-     */
-    nobody: {
-      F: {
-        sprint: "aucune sprinteuse libre",
-        distance: "aucune coureuse de demi-fond ou de fond libre",
-        jumps: "aucune sauteuse libre",
-        throws: "aucune lanceuse libre",
+    /** Under the minimum size at the close of the mercato (#607). */
+    short: (count: number, minimum: number) =>
+      `Ton équipe compte ${count} ${count <= 1 ? "athlète" : "athlètes"} au lieu de ${minimum}.`,
+    /** What a team misses of its quotas at the close of the mercato (#1165). */
+    nonCompliant: {
+      title: "Équipe non conforme",
+      /** « une lanceuse », « des sprinteurs »: by sex, or in all for a family (`all`). */
+      lacks: {
+        F: {
+          sprint: "une sprinteuse",
+          distance: "une coureuse de demi-fond ou de fond",
+          jumps: "une sauteuse",
+          throws: "une lanceuse",
+        },
+        M: {
+          sprint: "un sprinteur",
+          distance: "un coureur de demi-fond ou de fond",
+          jumps: "un sauteur",
+          throws: "un lanceur",
+        },
+        all: {
+          sprint: "des sprinteurs",
+          distance: "des coureurs de demi-fond ou de fond",
+          jumps: "des sauteurs",
+          throws: "des lanceurs",
+        },
       },
-      M: {
-        sprint: "aucun sprinteur libre",
-        distance: "aucun coureur de demi-fond ou de fond libre",
-        jumps: "aucun sauteur libre",
-        throws: "aucun lanceur libre",
-      },
-      all: {
-        sprint: "assez de sprinteurs libres",
-        distance: "assez de coureurs de demi-fond ou de fond libres",
-        jumps: "assez de sauteurs libres",
-        throws: "assez de lanceurs libres",
+      why: (lacks: string[]) => {
+        const list =
+          lacks.length <= 1
+            ? (lacks[0] ?? "")
+            : `${lacks.slice(0, -1).join(", ")} et ${lacks[lacks.length - 1]}`;
+        return `Il te manque ${list} : il n'en restait plus de libre à la fin du mercato.`;
       },
     },
-    short: (count: number, minimum: number, nobody: string[]) => {
-      const athletes = count <= 1 ? "athlète" : "athlètes";
-      const missing =
-        nobody.length === 0
-          ? ""
-          : nobody.length === 1
-            ? nobody[0]
-            : `${nobody.slice(0, -1).join(", ")} ni ${nobody[nobody.length - 1]}`;
-      const why = missing ? ` : il ne restait plus ${missing} à la fin du mercato` : "";
-      return `Ton équipe compte ${count} ${athletes} au lieu de ${minimum}${why}. Tu joues quand même.`;
-    },
+    playsAnyway: "Tu joues quand même.",
     cardLabel: (name: string, discipline: string, paid: number) =>
       `${name}, ${discipline}, payé ${paid} crédits`,
     /** A card of a head-to-head (#605): the athlete's points, sporting bonuses included. */
@@ -1309,6 +1367,146 @@ export const messages = {
     startTitle: "Créer ou rejoindre une ligue",
     startText:
       "Recrute tes athlètes aux enchères, aligne-les et affronte tes amis toute la saison.",
+  },
+  /** The head of the « Saison » tab of a Manager league, by stage of the season (#1169). */
+  seasonHead: {
+    matchday: (round: number, competition: string) => `Journée ${round} · ${competition}`,
+    bonusMatchday: (round: number, competition: string) =>
+      `Journée ${round} · bonus · ${competition}`,
+    date: (startsOn: string) =>
+      new Date(`${startsOn}T12:00:00Z`).toLocaleDateString("fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        timeZone: "UTC",
+      }),
+    shortDate: (startsOn: string) =>
+      new Date(`${startsOn}T12:00:00Z`).toLocaleDateString("fr-FR", {
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+      }),
+    you: "Toi",
+    vs: "contre",
+    duelLabel: (opponent: string, home: boolean) =>
+      `Toi contre ${opponent}, ${home ? "à domicile" : "à l'extérieur"}`,
+    venue: (home: boolean) => (home ? "Domicile" : "Extérieur"),
+    bonusText:
+      "Pas d'adversaire ce week-end. Tes points Manager comptent quand même pour le départage du classement.",
+    lineup: {
+      validated: "Alignement validé",
+      todo: "Alignement à faire",
+      carried: (round: number) => `Repris de J${round} si tu ne fais rien`,
+    },
+    lineupDo: "Faire mon alignement",
+    lineupEdit: "Modifier mon alignement",
+    outcome: { win: "Victoire", draw: "Nul", loss: "Défaite" } as Record<
+      "win" | "draw" | "loss",
+      string
+    >,
+    outcomeLetter: { win: "V", draw: "N", loss: "D" } as Record<"win" | "draw" | "loss", string>,
+    score: (mine: number, theirs: number) => `${mine} – ${theirs}`,
+    previousLabel: (
+      round: number,
+      outcome: "win" | "draw" | "loss",
+      opponent: string,
+      mine: number,
+      theirs: number,
+    ) =>
+      `Journée ${round} : ${{ win: "victoire", draw: "nul", loss: "défaite" }[outcome]} contre ${opponent}, ${mine} à ${theirs}`,
+    previousRound: (round: number) => `J${round}`,
+    afterTitle: (round: number, competition: string | null) =>
+      competition ? `Journée ${round} · ${competition}` : `Journée ${round}`,
+    rout: "Raclée",
+    championshipPoints: (n: number) => `${gain(n)} au classement`,
+    move: (move: number) => (move > 0 ? `▲ ${move}` : `▼ ${-move}`),
+    moveLabel: (move: number) =>
+      move > 0
+        ? `${move} ${move === 1 ? "place gagnée" : "places gagnées"}`
+        : `${-move} ${move === -1 ? "place perdue" : "places perdues"}`,
+    top: "Top",
+    flop: "Flop",
+    athletePoints: (n: number) => gain(n),
+    pointsUnit: (n: number) => ptsUnit(n),
+    toDuel: "Voir la confrontation",
+    nextTitle: "Journée suivante",
+    standingsTitle: "Classement",
+    seeAll: "Tout voir",
+    gap: {
+      lead: (n: number, other: string) => `${points(n)} d'avance sur ${other}`,
+      behind: (n: number, other: string) => `${points(n)} de retard sur ${other}`,
+      tie: (other: string, by: "wins" | "difference" | "scored" | null) =>
+        by === null
+          ? `À égalité parfaite avec ${other}`
+          : `À égalité avec ${other} : départagés par ${{ wins: "les victoires", difference: "la différence de points Manager", scored: "les points Manager" }[by]}`,
+    },
+    teamTitle: "Mon équipe en bref",
+    teamSize: (n: number) => athletesCount(n),
+    enteredIn: (competition: string) => `Engagés à ${competition}`,
+    entered: (entered: number, athletes: number) => `${entered} sur ${athletes}`,
+    nobodyEntered: {
+      sprint: (competition: string) => `Aucun sprinteur engagé à ${competition}`,
+      distance: (competition: string) =>
+        `Aucun coureur de demi-fond ou de fond engagé à ${competition}`,
+      jumps: (competition: string) => `Aucun sauteur engagé à ${competition}`,
+      throws: (competition: string) => `Aucun lanceur engagé à ${competition}`,
+    } as Record<"sprint" | "distance" | "jumps" | "throws", (competition: string) => string>,
+    calendarTitle: "Calendrier",
+    calendarRound: (round: number) => `J${round}`,
+    calendarAgainst: (opponent: string, home: boolean) =>
+      `${home ? "Domicile" : "Extérieur"} contre ${opponent}`,
+    calendarState: {
+      played: "Jouée",
+      next: "Prochaine",
+      upcoming: "",
+      not_played: "Non jouée",
+    } as Record<"played" | "next" | "upcoming" | "not_played", string>,
+    bonusTag: "Bonus",
+    noCompetition: "Sans compétition",
+    mercatoTitle: "Bilan du mercato",
+    biggest: "Plus gros achat",
+    biggestValue: (name: string, paid: number) => `${name} · ${credits(paid)}`,
+    noBuy: "Aucun",
+    spent: "Budget dépensé",
+    spentValue: (spent: number, budget: number) => `${spent} sur ${credits(budget)}`,
+    /** « En direct » (#1170). */
+    liveBadge: "En direct",
+    liveScoreLabel: (mine: number, opponent: string, theirs: number) =>
+      `Toi ${mine}, ${opponent} ${theirs}`,
+    liveProgress: (done: number, total: number) =>
+      done <= 1
+        ? `${done} épreuve sur ${total} a ses résultats`
+        : `${done} épreuves sur ${total} ont leurs résultats`,
+    updatedAt: (iso: string) =>
+      `mis à jour à ${new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`,
+    refresh: "Actualiser",
+    refreshing: "Actualisation en cours…",
+    startersTitle: "Mes titulaires",
+    upcoming: (startsAt: string | null) =>
+      startsAt
+        ? `à venir · ${new Date(startsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`
+        : "à venir",
+    athletePlace: (place: number) => ordinal(place),
+    athleteStatus: (status: string) => statusWord(status),
+    enteredTag: "entré",
+    replaces: (starter: string) => `remplace ${starter}`,
+    noStarter: "Aucun titulaire aligné sur cette journée.",
+    matchSheet: "Voir la feuille de match",
+    /** « Fin de saison » on the league page (#1170). */
+    endRecord: (wins: number, draws: number, losses: number, points: number) =>
+      `${wins} V · ${draws} N · ${losses} D · ${pts(points)}`,
+    seeSeasonEnd: "Voir la fin de saison",
+    yourSeason: "Ta saison",
+    managerPoints: "Points Manager",
+    managerPointsValue: (n: number) => pts(n),
+    biggestWin: "Plus grosse victoire",
+    biggestWinValue: (mine: number, theirs: number, opponent: string, round: number) =>
+      `${mine} – ${theirs} contre ${opponent} (J${round})`,
+    noWin: "Aucune victoire",
+    bestBuy: "Meilleur achat",
+    bestBuyValue: (name: string, points: number, paid: number) =>
+      `${name} · ${pts(points)} pour ${credits(paid)}`,
+    noBestBuy: "Aucun",
   },
   /** A card of « Mes ligues Manager » (#774). */
   managerLeagueCard: {
@@ -2534,12 +2732,6 @@ export const messages = {
     firstHours: "Durée des premiers tours (heures)",
     longRounds: "Nombre de premiers tours",
     nextHours: "Durée des tours suivants (heures)",
-    closeModes: "Clôtures autorisées",
-    closeMode: {
-      budgets_spent: "Plus aucun budget",
-      last_bidder: "Choix du dernier enchérisseur",
-      scheduled: "Date programmée",
-    },
     points: "Points",
     tablesDivisor: "Diviseur des points des tables",
     bonuses: "Bonus sportifs (points)",
@@ -4086,8 +4278,11 @@ export const messages = {
     ATHLETE_TAKEN: "Cet athlète a déjà été recruté dans cette ligue.",
     ROUND_CLOSING:
       "Le tour d'enchères se termine : les offres rouvrent dans quelques minutes, avec le tour suivant (ou le mercato se clôt).",
-    MERCATO_NOT_LAST_BIDDER:
-      "Tu ne peux pas clore le mercato : un autre participant peut encore recruter.",
+    MERCATO_DONE: "Tu as fini ton mercato : tu n'enchéris plus jusqu'au début de la saison.",
+    MANAGER_DRAFT_CLOSED:
+      "Le tour 1 est fini : ton brouillon n'a pas été validé, il ne compte pas. Enchéris dans le tour en cours.",
+    TEAM_NOT_COMPLIANT:
+      "Ton équipe n'est pas encore conforme : complète les familles qui manquent avant de finir ton mercato.",
     ROUND_DONE: "Tu as fini ce tour : tes offres sont fixées jusqu'au tour suivant.",
     MANAGER_BIDS_UNAVAILABLE: "Tes offres n'ont pas pu être chargées ou enregistrées. Réessaie.",
     MERCATO_NOT_OVER:

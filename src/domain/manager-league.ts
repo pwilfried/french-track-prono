@@ -30,39 +30,72 @@ export function seasonFormat(competitions: number): SeasonFormat | null {
 export const fitsMembers = (competitions: number, members: number) =>
   (seasonFormat(competitions)?.players ?? 0) >= members;
 
-/** The round durations a creator may choose, in hours. */
-export const ROUND_HOUR_CHOICES = [12, 24, 48, 72] as const;
-
-/**
- * The rounds a mercato is planned to last: its planned end decides which competitions the season
- * can count before it opens (#644). The calendar of the league page shows them.
- */
-export const PLANNED_ROUNDS = 3;
+/** The round durations a creator may choose, in hours; 6 h for a short mercato (#1166). */
+export const ROUND_HOUR_CHOICES = [6, 12, 24, 48, 72] as const;
 
 /** A competition counts only if the mercato ends at least 1 hour before its first event. */
 const SEASON_MARGIN_MS = 3_600_000;
 
-/** When a mercato opening at `start` ends, after its planned rounds (ISO). */
-export const plannedMercatoEnd = (start: string, rounds: RoundRules) =>
-  roundEndsAt(start, rounds, PLANNED_ROUNDS);
+/**
+ * When the first round of a mercato opening at `start` ends (ISO): a mercato lasts at least that
+ * long, so the season counts the competitions starting at least 1 hour after it (#644, #1166).
+ */
+export const firstRoundEnd = (start: string, rounds: RoundRules) => roundEndsAt(start, rounds, 1);
+
+/**
+ * The deadline of a mercato opening at `start` (#1166): the start of the season, 1 hour before
+ * the first event of its first competition (seasonCompetitions after the first round). Null when
+ * no competition comes after the first round. Same rule as private.manager_mercato_deadline().
+ */
+export function mercatoDeadline<C extends { firstEventAt: string }>(
+  competitions: readonly C[],
+  start: string,
+  rounds: RoundRules,
+): string | null {
+  const first = seasonCompetitions(competitions, firstRoundEnd(start, rounds))[0];
+  return first ? new Date(Date.parse(first.firstEventAt) - SEASON_MARGIN_MS).toISOString() : null;
+}
 
 /** Where a mercato stands at `now` (#925): not open yet, in round N until `endsAt`, or over. */
 export type MercatoStatus =
   { phase: "waiting" } | { phase: "round"; round: number; endsAt: string } | { phase: "over" };
 
-/**
- * The status of a mercato opened at `openedAt` (null: not yet), after its planned rounds.
- * `closed` holds the real closes of the rounds already closed, in order (#1084).
- */
-export function mercatoStatus(
-  openedAt: string | null,
+/** The round under way: the first that has not ended, stopped at the deadline. */
+function openRound(
+  start: string,
   rounds: RoundRules,
   now: string,
-  closed: readonly string[] = [],
-): MercatoStatus {
+  closed: readonly string[],
+  deadline: string | null,
+) {
+  const current = currentRound(start, rounds, now, closed);
+  return deadline !== null && Date.parse(deadline) < Date.parse(current.endsAt)
+    ? { ...current, endsAt: deadline }
+    : current;
+}
+
+/**
+ * The status of a mercato opened at `openedAt` (null: not yet): rounds follow each other with no
+ * limit (#1166) until it closes (`closedAt`) or its deadline; the last round stops at the deadline.
+ * `closed` holds the real closes of the rounds already closed, in order (#1084).
+ */
+export function mercatoStatus(mercato: {
+  openedAt: string | null;
+  closedAt: string | null;
+  rounds: RoundRules;
+  now: string;
+  closed?: readonly string[];
+  deadline: string | null;
+}): MercatoStatus {
+  const { openedAt, deadline, now } = mercato;
   if (openedAt === null) return { phase: "waiting" };
-  const current = currentRound(openedAt, rounds, now, closed);
-  return current.round <= PLANNED_ROUNDS ? { phase: "round", ...current } : { phase: "over" };
+  if (mercato.closedAt !== null || (deadline !== null && Date.parse(deadline) <= Date.parse(now))) {
+    return { phase: "over" };
+  }
+  return {
+    phase: "round",
+    ...openRound(openedAt, mercato.rounds, now, mercato.closed ?? [], deadline),
+  };
 }
 
 export type CalendarRound = {
@@ -73,33 +106,41 @@ export type CalendarRound = {
 };
 
 /**
- * The planned rounds of a mercato starting at `start`, each passed, under way or upcoming at
- * `now` (#925). Before the mercato is `open`, every round is upcoming. A round closed early ends at
- * its real close (`closed`, in order) and the next ones move with it (#1084).
+ * The rounds of a mercato starting at `start` (#925, #1166): before it is `open`, its first round,
+ * upcoming; then the rounds closed (their real closes, `closed`, in order, #1084) and the round
+ * under way, stopped at the deadline; once it is `over`, the rounds closed only.
  */
-export function mercatoCalendar(
-  start: string,
-  rounds: RoundRules,
-  now: string,
-  open: boolean,
-  closed: readonly string[] = [],
-): CalendarRound[] {
-  const at = Date.parse(now);
-  let begins = Date.parse(start);
-  return Array.from({ length: PLANNED_ROUNDS }, (_, i) => {
+export function mercatoCalendar(mercato: {
+  start: string;
+  rounds: RoundRules;
+  now: string;
+  open: boolean;
+  over: boolean;
+  closed?: readonly string[];
+  deadline: string | null;
+}): CalendarRound[] {
+  const { start, rounds } = mercato;
+  const closed = mercato.closed ?? [];
+  if (!mercato.open) {
+    return [
+      {
+        round: 1,
+        hours: roundHours(rounds, 1),
+        endsAt: firstRoundEnd(start, rounds),
+        state: "upcoming",
+      },
+    ];
+  }
+  const current = openRound(start, rounds, mercato.now, closed, mercato.deadline);
+  const played = mercato.over ? closed.length : current.round - 1;
+  return Array.from({ length: mercato.over ? played : current.round }, (_, i) => {
     const round = i + 1;
-    const endsAt = roundEndsAt(start, rounds, round, closed);
-    const ends = Date.parse(endsAt);
-    const state =
-      open && round <= closed.length
-        ? "past"
-        : !open || at < begins
-          ? "upcoming"
-          : at < ends
-            ? "current"
-            : "past";
-    begins = ends;
-    return { round, hours: roundHours(rounds, round), endsAt, state };
+    return {
+      round,
+      hours: roundHours(rounds, round),
+      endsAt: round === current.round ? current.endsAt : roundEndsAt(start, rounds, round, closed),
+      state: round <= played ? "past" : "current",
+    };
   });
 }
 
@@ -145,13 +186,6 @@ export const playersAwaited = (league: MercatoLaunch) =>
 /** The creator launches the mercato now, once the players are all in; only once. */
 export const canLaunchMercato = (league: MercatoLaunch, isOwner: boolean) =>
   isOwner && league.openedAt === null && league.members === league.target;
-
-/** At its chosen time, the mercato opens by itself if and only if the players are all in. */
-export const opensAutomatically = (league: MercatoLaunch, now: string) =>
-  league.openedAt === null &&
-  league.startsAt !== null &&
-  Date.parse(league.startsAt) <= Date.parse(now) &&
-  league.members === league.target;
 
 /** How long the rounds last: as French Track rules (set by its admin), or as the creator chose. */
 export type RoundMode =

@@ -9,8 +9,9 @@ import { SeasonCompetitionPicker } from "@/components/leagues/season-competition
 import { buttonVariants } from "@/components/ui/button";
 import { parisToUtc } from "@/domain/competition";
 import {
+  firstRoundEnd,
+  mercatoDeadline,
   MIN_SEASON_COMPETITIONS,
-  plannedMercatoEnd,
   ROUND_HOUR_CHOICES,
   seasonStart,
   type RoundMode,
@@ -84,8 +85,10 @@ export function CompetitionsForm({
 }
 
 /**
- * The mercato settings of the creator (#619): start in Paris time, round durations. With custom
- * rounds, warns when the mercato would end less than 1 hour before the first competition (#644).
+ * The mercato settings of the creator (#619): start in Paris time, round durations, then the
+ * deadline of the mercato, the start of the season (#1166); no number of rounds. With custom
+ * rounds, warns when the first round would end less than 1 hour before the first competition
+ * (#644).
  */
 export function MercatoSettingsForm({
   leagueId,
@@ -111,13 +114,14 @@ export function MercatoSettingsForm({
     rounds.mode === "custom" ? rounds : { firstHours: 24, nextHours: 24 },
   );
   const local = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start) ? start : null;
-  const season =
+  const opensAt = local ? parisToUtc(local) : now;
+  const chosen =
     mode === "custom"
-      ? seasonStart(
-          competitions,
-          plannedMercatoEnd(local ? parisToUtc(local) : now, { ...custom, longRounds: 1 }),
-        )
-      : null;
+      ? { ...custom, longRounds: 1 }
+      : { firstHours: autoHours, longRounds: 1, nextHours: autoHours };
+  const season =
+    mode === "custom" ? seasonStart(competitions, firstRoundEnd(opensAt, chosen)) : null;
+  const deadline = mercatoDeadline(competitions, opensAt, chosen);
   return (
     <form
       action={action}
@@ -193,6 +197,11 @@ export function MercatoSettingsForm({
               text.day(season.missed.firstEventAt),
               season.first?.name ?? null,
             )}
+          </p>
+        )}
+        {deadline && (
+          <p className="text-sm text-muted-foreground">
+            {text.mercatoDeadline(text.when(deadline))}
           </p>
         )}
       </fieldset>

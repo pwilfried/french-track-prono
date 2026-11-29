@@ -1,9 +1,9 @@
 -- pgTAP: closing a mercato round early (#1084). A participant says they finished the open round:
 -- only for themselves, only while the round is open; they bid no more until the next round. Once
 -- every participant did, the round closes at once and the next one lasts its planned length from
--- there; after the last planned round the mercato ends. Rolled back at the end.
+-- there; the rounds have no limit (#1166). Rolled back at the end.
 begin;
-select plan(35);
+select plan(36);
 
 insert into auth.users (id, email) values
   ('f1d00000-0000-0000-0000-000000000001', 'one@example.test'),
@@ -15,19 +15,20 @@ insert into profiles (id, pseudo, age_confirmed_at) values
   ('f1d00000-0000-0000-0000-000000000003', 'Fini Dehors', now());
 insert into athletes (id, slug, name, country_code, gender, manager_price) values
   ('f1d00000-0000-0000-0000-0000000000a1', 'fini-une', 'Fini Athlete Une', 'FRA', 'F', 10),
-  ('f1d00000-0000-0000-0000-0000000000a2', 'fini-deux', 'Fini Athlete Deux', 'FRA', 'M', 20);
+  ('f1d00000-0000-0000-0000-0000000000a2', 'fini-deux', 'Fini Athlete Deux', 'FRA', 'M', 20),
+  -- Nobody bids on it: the participants can still recruit, their mercato stays open (#1166).
+  ('f1d00000-0000-0000-0000-0000000000a3', 'fini-trois', 'Fini Athlete Trois', 'FRA', 'M', 10);
 insert into athlete_disciplines (athlete_id, discipline, is_primary) values
   ('f1d00000-0000-0000-0000-0000000000a1', '100 m', true),
-  ('f1d00000-0000-0000-0000-0000000000a2', '100 m', true);
+  ('f1d00000-0000-0000-0000-0000000000a2', '100 m', true),
+  ('f1d00000-0000-0000-0000-0000000000a3', '100 m', true);
 -- f1: open for an hour, rounds of 48 h then 24 h. f2: not open yet.
 insert into manager_leagues (id, name, owner_id, rules, mercato_opened_at) values
   ('f1d00000-0000-0000-0000-0000000000f1', 'Fini', 'f1d00000-0000-0000-0000-000000000001',
-   '{"budget": 100, "rounds": {"firstHours": 48, "longRounds": 1, "nextHours": 24},
-     "closeModes": ["last_bidder"]}',
+   '{"budget": 100, "rounds": {"firstHours": 48, "longRounds": 1, "nextHours": 24}}',
    now() - interval '1 hour'),
   ('f1d00000-0000-0000-0000-0000000000f2', 'Pas fini', 'f1d00000-0000-0000-0000-000000000001',
-   '{"budget": 100, "rounds": {"firstHours": 48, "longRounds": 1, "nextHours": 24},
-     "closeModes": ["last_bidder"]}',
+   '{"budget": 100, "rounds": {"firstHours": 48, "longRounds": 1, "nextHours": 24}}',
    null);
 insert into manager_members (league_id, user_id) values
   ('f1d00000-0000-0000-0000-0000000000f1', 'f1d00000-0000-0000-0000-000000000001'),
@@ -55,7 +56,8 @@ create function pg_temp.progress(p_n int)
 returns table (round int, ends_at timestamptz, done boolean, finished int, members int)
 language sql as $$
   select pg_temp.as_player(p_n);
-  select * from manager_round_progress('f1d00000-0000-0000-0000-0000000000f1');
+  select p.round, p.ends_at, p.done, p.finished, p.members
+  from manager_round_progress('f1d00000-0000-0000-0000-0000000000f1') p;
 $$;
 grant execute on function pg_temp.progress(int) to authenticated;
 
@@ -143,7 +145,7 @@ select is((select row(p.round, p.done, p.finished)::text from pg_temp.progress(1
   '(2,f,0)', 'round 2 starts with nobody finished');
 select lives_ok($$select pg_temp.bid(1, 2, 20)$$, 'one bids again in round 2');
 
--- Round 2, then round 3, the last planned one: the mercato ends.
+-- Round 2, then round 3, once the last planned one: round 4 opens.
 select lives_ok($$select pg_temp.finish(2)$$, 'two finishes round 2');
 select lives_ok($$select pg_temp.finish(1)$$, 'one finishes round 2');
 reset role;
@@ -157,11 +159,16 @@ select is((select mercato_closed_at from manager_leagues
   'the mercato is still open for round 3');
 set local role authenticated;
 select lives_ok($$select pg_temp.finish(1)$$, 'one finishes round 3');
-select lives_ok($$select pg_temp.finish(2)$$, 'two finishes round 3, the last planned one');
+select lives_ok($$select pg_temp.finish(2)$$, 'two finishes round 3, once the last planned one');
 reset role;
+select is((select row(o.round, o.ends_at)::text
+           from private.manager_open_round('f1d00000-0000-0000-0000-0000000000f1') o),
+  row(4, now() + interval '24 hours')::text, 'round 4 opens: the rounds have no limit');
 select is((select mercato_closed_at from manager_leagues
-           where id = 'f1d00000-0000-0000-0000-0000000000f1'), now(),
-  'the mercato ends once everyone finished the last planned round');
+           where id = 'f1d00000-0000-0000-0000-0000000000f1'), null,
+  'the mercato goes on while its participants are in it');
+update manager_leagues set mercato_closed_at = now()
+where id = 'f1d00000-0000-0000-0000-0000000000f1';
 set local role authenticated;
 select pg_temp.as_player(1);
 select throws_ok($$select finish_manager_round('f1d00000-0000-0000-0000-0000000000f1')$$,

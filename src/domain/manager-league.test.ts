@@ -4,18 +4,18 @@ import fc from "fast-check";
 
 import {
   canLaunchMercato,
+  firstRoundEnd,
   fitsMembers,
   hasEnoughCompetitions,
   isRoundHours,
   mercatoCalendar,
+  mercatoDeadline,
   mercatoStatus,
   MANAGER_LEAGUE_MAX,
   MANAGER_LEAGUE_MIN,
   MIN_SEASON_COMPETITIONS,
   mercatoRounds,
   newestArrival,
-  opensAutomatically,
-  plannedMercatoEnd,
   playersAwaited,
   seasonAdvice,
   seasonCompetitions,
@@ -94,35 +94,6 @@ describe("canLaunchMercato", () => {
   });
 });
 
-describe("opensAutomatically", () => {
-  const scheduled = { ...league, startsAt: "2027-01-01T08:00:00.000Z" };
-
-  it("opens at the chosen time when the players are all in", () => {
-    expect(opensAutomatically(scheduled, "2027-01-01T08:00:00.000Z")).toBe(true);
-    expect(opensAutomatically(scheduled, "2027-01-02T08:00:00.000Z")).toBe(true);
-  });
-
-  it("does not open before the chosen time", () => {
-    expect(opensAutomatically(scheduled, "2027-01-01T07:59:00.000Z")).toBe(false);
-  });
-
-  it("waits past the chosen time while players are missing", () => {
-    expect(opensAutomatically({ ...scheduled, members: 3 }, "2027-01-02T08:00:00.000Z")).toBe(
-      false,
-    );
-  });
-
-  it("does not open without a chosen time, nor twice", () => {
-    expect(opensAutomatically(league, "2027-01-02T08:00:00.000Z")).toBe(false);
-    expect(
-      opensAutomatically(
-        { ...scheduled, openedAt: "2027-01-01T08:00:00.000Z" },
-        "2027-01-02T08:00:00.000Z",
-      ),
-    ).toBe(false);
-  });
-});
-
 const at = (iso: string) => ({ firstEventAt: iso });
 
 describe("seasonCompetitions", () => {
@@ -177,109 +148,155 @@ describe("hasEnoughCompetitions", () => {
   });
 });
 
-describe("plannedMercatoEnd", () => {
-  it("ends after the 3 planned rounds of the league", () => {
+describe("firstRoundEnd", () => {
+  it("ends after the first round of the league", () => {
     expect(
-      plannedMercatoEnd("2027-01-01T08:00:00.000Z", {
-        firstHours: 48,
-        longRounds: 1,
-        nextHours: 12,
-      }),
-    ).toBe("2027-01-04T08:00:00.000Z");
+      firstRoundEnd("2027-01-01T08:00:00.000Z", { firstHours: 48, longRounds: 1, nextHours: 12 }),
+    ).toBe("2027-01-03T08:00:00.000Z");
+  });
+});
+
+describe("mercatoDeadline", () => {
+  const rules = { firstHours: 48, longRounds: 1, nextHours: 12 };
+  const start = "2027-01-01T08:00:00.000Z";
+  const competition = (firstEventAt: string) => ({ firstEventAt });
+
+  it("is 1 hour before the first event of the first competition of the season", () => {
+    expect(
+      mercatoDeadline(
+        [competition("2027-01-20T18:00:00.000Z"), competition("2027-01-10T18:00:00.000Z")],
+        start,
+        rules,
+      ),
+    ).toBe("2027-01-10T17:00:00.000Z");
+  });
+
+  it("leaves out a competition the first round would miss", () => {
+    expect(
+      mercatoDeadline(
+        [competition("2027-01-03T08:30:00.000Z"), competition("2027-01-03T09:00:00.000Z")],
+        start,
+        rules,
+      ),
+    ).toBe("2027-01-03T08:00:00.000Z");
+  });
+
+  it("has no deadline without a competition after the first round", () => {
+    expect(mercatoDeadline([competition("2027-01-02T08:00:00.000Z")], start, rules)).toBeNull();
   });
 });
 
 describe("mercatoStatus", () => {
-  // Rounds end on Jan 3 08:00, Jan 3 20:00 and Jan 4 08:00.
+  // Rounds end on Jan 3 08:00, Jan 3 20:00, Jan 4 08:00, Jan 4 20:00…
   const rules = { firstHours: 48, longRounds: 1, nextHours: 12 };
-  const opened = "2027-01-01T08:00:00.000Z";
+  const mercato = {
+    openedAt: "2027-01-01T08:00:00.000Z",
+    closedAt: null,
+    rounds: rules,
+    deadline: "2027-01-05T02:00:00.000Z",
+  };
 
   it("is waiting while the mercato has not opened", () => {
-    expect(mercatoStatus(null, rules, "2027-01-02T08:00:00.000Z")).toEqual({ phase: "waiting" });
+    expect(mercatoStatus({ ...mercato, openedAt: null, now: "2027-01-02T08:00:00.000Z" })).toEqual({
+      phase: "waiting",
+    });
   });
 
   it.each([
     ["2027-01-01T08:00:00.000Z", 1, "2027-01-03T08:00:00.000Z"],
     ["2027-01-03T07:59:59.000Z", 1, "2027-01-03T08:00:00.000Z"],
     ["2027-01-03T08:00:00.000Z", 2, "2027-01-03T20:00:00.000Z"],
-    ["2027-01-04T07:59:59.000Z", 3, "2027-01-04T08:00:00.000Z"],
-  ])("at %s is round %i until %s", (now, round, endsAt) => {
-    expect(mercatoStatus(opened, rules, now)).toEqual({ phase: "round", round, endsAt });
+    ["2027-01-04T08:00:00.000Z", 4, "2027-01-04T20:00:00.000Z"],
+  ])("at %s is round %i until %s, past the 3 rounds once planned", (now, round, endsAt) => {
+    expect(mercatoStatus({ ...mercato, now })).toEqual({ phase: "round", round, endsAt });
   });
 
-  it("is over once the last planned round has ended", () => {
-    expect(mercatoStatus(opened, rules, "2027-01-04T08:00:00.000Z")).toEqual({ phase: "over" });
-    expect(mercatoStatus(opened, rules, "2027-02-01T00:00:00.000Z")).toEqual({ phase: "over" });
+  it("stops the last round at the deadline, even before its end", () => {
+    expect(mercatoStatus({ ...mercato, now: "2027-01-04T21:00:00.000Z" })).toEqual({
+      phase: "round",
+      round: 5,
+      endsAt: "2027-01-05T02:00:00.000Z",
+    });
+  });
+
+  it("is over at the deadline, or once the mercato closed", () => {
+    expect(mercatoStatus({ ...mercato, now: "2027-01-05T02:00:00.000Z" })).toEqual({
+      phase: "over",
+    });
+    expect(
+      mercatoStatus({
+        ...mercato,
+        closedAt: "2027-01-02T08:00:00.000Z",
+        now: "2027-01-02T09:00:00.000Z",
+      }),
+    ).toEqual({ phase: "over" });
   });
 
   it("opens the next round at the early close of a round, for its planned length (#1084)", () => {
     // Round 1 closed on Jan 1 20:00, everyone done: round 2 lasts its 12 hours from there.
     const closed = ["2027-01-01T20:00:00.000Z"];
-    expect(mercatoStatus(opened, rules, "2027-01-01T20:00:00.000Z", closed)).toEqual({
+    expect(mercatoStatus({ ...mercato, closed, now: "2027-01-01T20:00:00.000Z" })).toEqual({
       phase: "round",
       round: 2,
       endsAt: "2027-01-02T08:00:00.000Z",
     });
-    expect(mercatoStatus(opened, rules, "2027-01-02T08:00:00.000Z", closed)).toEqual({
+    expect(mercatoStatus({ ...mercato, closed, now: "2027-01-02T08:00:00.000Z" })).toEqual({
       phase: "round",
       round: 3,
       endsAt: "2027-01-02T20:00:00.000Z",
-    });
-  });
-
-  it("is over once the last planned round closed early (#1084)", () => {
-    const closed = [
-      "2027-01-01T20:00:00.000Z",
-      "2027-01-01T21:00:00.000Z",
-      "2027-01-01T22:00:00.000Z",
-    ];
-    expect(mercatoStatus(opened, rules, "2027-01-01T22:00:00.000Z", closed)).toEqual({
-      phase: "over",
     });
   });
 });
 
 describe("mercatoCalendar", () => {
   const rules = { firstHours: 48, longRounds: 1, nextHours: 12 };
-  const opened = "2027-01-01T08:00:00.000Z";
-  const states = (start: string, now: string, open: boolean) =>
-    mercatoCalendar(start, rules, now, open).map((r) => r.state);
+  const mercato = {
+    start: "2027-01-01T08:00:00.000Z",
+    rounds: rules,
+    open: true,
+    over: false,
+    deadline: "2027-01-05T02:00:00.000Z",
+  };
 
-  it("lists the 3 planned rounds with their length and end", () => {
-    expect(mercatoCalendar(opened, rules, "2027-01-01T09:00:00.000Z", true)).toEqual([
-      { round: 1, hours: 48, endsAt: "2027-01-03T08:00:00.000Z", state: "current" },
-      { round: 2, hours: 12, endsAt: "2027-01-03T20:00:00.000Z", state: "upcoming" },
-      { round: 3, hours: 12, endsAt: "2027-01-04T08:00:00.000Z", state: "upcoming" },
+  it("shows the first round only until the mercato opens", () => {
+    expect(mercatoCalendar({ ...mercato, open: false, now: "2027-01-05T00:00:00.000Z" })).toEqual([
+      { round: 1, hours: 48, endsAt: "2027-01-03T08:00:00.000Z", state: "upcoming" },
     ]);
   });
 
-  it("shows the real end of a round closed early and moves the next ones (#1084)", () => {
+  it("lists the rounds passed, then the round under way", () => {
+    expect(mercatoCalendar({ ...mercato, now: "2027-01-03T10:00:00.000Z" })).toEqual([
+      { round: 1, hours: 48, endsAt: "2027-01-03T08:00:00.000Z", state: "past" },
+      { round: 2, hours: 12, endsAt: "2027-01-03T20:00:00.000Z", state: "current" },
+    ]);
+  });
+
+  it("shows the real end of a round closed early and moves the next one (#1084)", () => {
     const closed = ["2027-01-01T20:00:00.000Z"];
-    expect(mercatoCalendar(opened, rules, "2027-01-01T21:00:00.000Z", true, closed)).toEqual([
+    expect(mercatoCalendar({ ...mercato, closed, now: "2027-01-01T21:00:00.000Z" })).toEqual([
       { round: 1, hours: 48, endsAt: "2027-01-01T20:00:00.000Z", state: "past" },
       { round: 2, hours: 12, endsAt: "2027-01-02T08:00:00.000Z", state: "current" },
-      { round: 3, hours: 12, endsAt: "2027-01-02T20:00:00.000Z", state: "upcoming" },
     ]);
   });
 
-  it("marks the rounds passed and the round under way", () => {
-    expect(states(opened, "2027-01-03T10:00:00.000Z", true)).toEqual([
-      "past",
-      "current",
-      "upcoming",
-    ]);
-    expect(states(opened, "2027-01-04T07:00:00.000Z", true)).toEqual(["past", "past", "current"]);
+  it("stops the round under way at the deadline", () => {
+    expect(mercatoCalendar({ ...mercato, now: "2027-01-04T21:00:00.000Z" }).at(-1)).toEqual({
+      round: 5,
+      hours: 12,
+      endsAt: "2027-01-05T02:00:00.000Z",
+      state: "current",
+    });
   });
 
-  it("marks every round passed after the last one", () => {
-    expect(states(opened, "2027-01-05T00:00:00.000Z", true)).toEqual(["past", "past", "past"]);
-  });
-
-  it("keeps every round upcoming until the mercato opens, even past its planned start", () => {
-    expect(states(opened, "2027-01-05T00:00:00.000Z", false)).toEqual([
-      "upcoming",
-      "upcoming",
-      "upcoming",
+  it("shows only the rounds played once the mercato is over", () => {
+    const closed = ["2027-01-01T20:00:00.000Z", "2027-01-02T08:00:00.000Z"];
+    expect(
+      mercatoCalendar({ ...mercato, closed, over: true, now: "2027-01-03T00:00:00.000Z" }).map(
+        (r) => [r.round, r.state],
+      ),
+    ).toEqual([
+      [1, "past"],
+      [2, "past"],
     ]);
   });
 });
@@ -299,11 +316,11 @@ describe("mercatoRounds", () => {
     });
   });
 
-  it.each([12, 24, 48, 72])("offers rounds of %i hours", (h) => {
+  it.each([6, 12, 24, 48, 72])("offers rounds of %i hours", (h) => {
     expect(isRoundHours(h)).toBe(true);
   });
 
-  it.each([0, 6, 36, 96])("refuses rounds of %i hours", (h) => {
+  it.each([0, 3, 36, 96])("refuses rounds of %i hours", (h) => {
     expect(isRoundHours(h)).toBe(false);
   });
 });
