@@ -162,12 +162,14 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   puis les features (`p1` d'abord) une fois `milestone-plan` fermée, puis `refactor-check`, puis
   `docs-check`. Jamais une issue
   `needs-human`, `agent:blocked`, `after-ui`, `agent:local`, assignée à quelqu'un (une personne
-  la traite), ou bloquée par une issue ouverte.
+  la traite), ou bloquée par une issue ouverte. Quand rien n'est prêt dans le milestone en cours,
+  la chaîne passe au suivant (décision du propriétaire du 29 nov. 2026).
 - Une session Claude Code locale qui prend une issue y pose `agent:local` avant d'écrire la moindre
   ligne (et le retire si elle abandonne) : la chaîne ne la prend pas en double (#583).
 - PR verte : fusionnée si elle est de la version à taguer (le plus petit milestone ouvert) ou
-  sans milestone ; une PR d'une version suivante attend le tag avec `agent:held` (#1062), et la
-  chaîne ne travaille pas à plus d'une version d'avance. Une nouvelle migration doit venir après
+  sans milestone ; une PR d'une version suivante attend le tag avec `agent:held` (#1062) : la
+  chaîne peut travailler plusieurs versions d'avance, mais chaque tag n'embarque que sa version
+  (décision du propriétaire du 29 nov. 2026). Une nouvelle migration doit venir après
   la dernière de `main`, sinon la PR repart à Claude ; une seule issue `zone:db` à la fois (#1095).
 - Rouge : renvoyée à Claude 2 fois, puis au propriétaire ; si l'échec vient
   de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. En

@@ -10,7 +10,13 @@ const milestone = { title: "v0.13.1 Test" };
 
 /** Runs ci/agents/next.sh against a fake gh that knows these issues; nothing is written. */
 function next(
-  issues: { number: number; labels: { name: string }[]; assignees?: { login: string }[] }[],
+  issues: {
+    number: number;
+    labels: { name: string }[];
+    assignees?: { login: string }[];
+    milestone?: { title: string };
+    body?: string;
+  }[],
   {
     prs = [],
     milestones = [],
@@ -20,11 +26,12 @@ function next(
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "agents-next-"));
-  writeFileSync(join(dir, "state.json"), JSON.stringify(issues.map((i) => ({ ...i, milestone }))));
+  const withMilestone = issues.map((i) => ({ milestone, ...i }));
+  writeFileSync(join(dir, "state.json"), JSON.stringify(withMilestone));
   writeFileSync(
     join(dir, "issues.json"),
     JSON.stringify(
-      issues.map((i) => ({ ...i, title: `Issue ${i.number}`, body: "", blockedBy: [] })),
+      withMilestone.map((i) => ({ body: "", ...i, title: `Issue ${i.number}`, blockedBy: [] })),
     ),
   );
   writeFileSync(join(dir, "prs.json"), JSON.stringify(prs));
@@ -37,7 +44,11 @@ function next(
     join(dir, "gh"),
     `#!/usr/bin/env bash
 case "$*" in
-  *"issue list"*--milestone*) cat "${dir}/issues.json" ;;
+  *"issue list"*--milestone*)
+    m=""; prev=""
+    for a in "$@"; do [ "$prev" = --milestone ] && m=$a; prev=$a; done
+    jq --arg m "$m" '[.[] | select(.milestone.title == $m)]' "${dir}/issues.json" ;;
+  *"api repos/owner/repo/issues/"*) echo open ;;
   *"issue list"*) cat "${dir}/state.json" ;;
   *"pr list"*) cat "${dir}/prs.json" ;;
   *milestones*) cat "${dir}/milestones.txt" ;;
@@ -145,17 +156,7 @@ it("ignores a zone:db PR held for a later tag (#1062)", () => {
   expect(out).toContain("Next: #74");
 });
 
-it("works one version ahead of the version waiting for its tag (#1062)", () => {
-  const out = next([{ number: 75, labels: label("feature", "p1") }], {
-    milestones: [
-      { title: "v0.13 Done", open_issues: 0, closed_issues: 4 },
-      { title: "v0.13.1 Test", open_issues: 1, closed_issues: 0 },
-    ],
-  });
-  expect(out).toContain("Next: #75");
-});
-
-it("starts nothing two versions ahead of the version waiting for its tag (#1062)", () => {
+it("works on later versions while the version before waits for its tag (#1062, 29 Nov 2026)", () => {
   const out = next([{ number: 76, labels: label("feature", "p1") }], {
     milestones: [
       { title: "v0.12 Done", open_issues: 0, closed_issues: 4 },
@@ -163,6 +164,26 @@ it("starts nothing two versions ahead of the version waiting for its tag (#1062)
       { title: "v0.13.1 Test", open_issues: 1, closed_issues: 0 },
     ],
   });
-  expect(out).toContain("more than one version ahead of v0.12 Done");
-  expect(out).not.toContain("Next:");
+  expect(out).toContain("Next: #76");
+});
+
+it("moves on to the next milestone when nothing in the current one is ready", () => {
+  const later = { title: "v0.14 Later" };
+  const out = next([
+    { number: 77, labels: label("feature", "p2"), body: "Blocked by #70" },
+    { number: 78, labels: label("feature", "p1", "after-ui"), milestone: { title: "v0.13.5 Ui" } },
+    { number: 79, labels: label("feature", "p2"), milestone: later },
+  ]);
+  expect(out).toContain("#77: blocked by #70");
+  expect(out).toContain("Nothing ready in v0.13.5 Ui.");
+  expect(out).toContain("Next: #79 (v0.14 Later)");
+});
+
+it("fills its slots from the current milestone before a later one", () => {
+  const out = next([
+    { number: 80, labels: label("feature", "p3") },
+    { number: 81, labels: label("feature", "p1"), milestone: { title: "v0.14 Later" } },
+  ]);
+  expect(out).toContain("Next: #80 (v0.13.1 Test)");
+  expect(out).toContain("Next: #81 (v0.14 Later)");
 });

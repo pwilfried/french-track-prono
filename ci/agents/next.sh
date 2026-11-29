@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the next issues of the current milestone (lowest "vX.Y …" milestone with an issue that no
-# open PR closes yet)
-# while Claude has a free slot (AGENTS_CLAUDE_SLOTS, default 2: two issues at a time).
+# open PR closes yet), then of the next milestones when nothing in it is ready (owner's decision of
+# 29 Nov 2026), while Claude has a free slot (AGENTS_CLAUDE_SLOTS, default 2: two issues at a time).
 # Every open issue of that milestone is a candidate, agent:ready or not (owner's decision of
 # 13 Nov 2026, #655). It is picked when it is not given to Claude yet, no open PR closes it, nobody
 # is assigned to it (a person works on it), it has no needs-human, agent:blocked, after-ui nor
@@ -9,8 +9,9 @@
 # links, or "Blocked by #n" lines in its body).
 # Order: milestone-plan, then features (p1, p2, p3, then the oldest) once no milestone-plan is
 # open (the plan is validated first), then refactor-check once no feature is left, then docs-check
-# last. A zone:db issue waits while another one is in progress (one migration at a time), and
-# nothing starts more than one version ahead of the version to tag (#1062).
+# last. A zone:db issue waits while another one is in progress (one migration at a time). Work of
+# a later version waits for the tag of the version before in its PR (agent:held, #1062): any
+# number of versions may be ahead, none reaches main before its turn.
 # It labels each picked issue agent:claude as an owner (AGENTS_PAT), which starts Claude.
 # Env: BOT_TOKEN, PAT_TOKEN, AGENTS_CLAUDE_SLOTS.
 set -euo pipefail
@@ -36,28 +37,15 @@ echo "Claude: $busy of $slots slot(s) busy"
 free=$((slots - busy))
 [ "$free" -gt 0 ] || { echo "No slot free: nothing started."; exit 0; }
 
-# The current milestone: the lowest "vX.Y …" one with an issue left to do. An issue an open PR
-# closes is done for the agents: they move on while that PR waits for its merge.
-current=$(jq -r --arg closing "$closing" '($closing | split("\n") | map(select(. != "") | tonumber)) as $done
+# The milestones with an issue left to do, lowest first. An issue an open PR closes is done for
+# the agents: they move on while that PR waits for its merge (or for its tag, agent:held).
+candidates=$(jq -r --arg closing "$closing" '($closing | split("\n") | map(select(. != "") | tonumber)) as $done
   | .[] | select(.milestone != null and (.milestone.title | test("^v[0-9]")))
   | select(.number as $n | $done | index($n) | not) | .milestone.title' <<< "$issues_state" \
-  | sort -uV | head -1)
-[ -n "$current" ] || { echo "No open milestone with an issue left to do."; exit 0; }
-# At most one version ahead of the one to tag (#1062): its PRs wait for that tag (agent:held), so
-# the agents keep working while the owner checks pre-production, but no further.
-milestones=$(open_milestones)
-if [ -n "$milestones" ]; then
-  release=$(head -1 <<< "$milestones" | cut -f1)
-  ahead=$(tail -n +2 <<< "$milestones" | awk -F'\t' '$2 > 0 { print $1; exit }')
-  if [ "$current" != "$release" ] && [ "$current" != "$ahead" ]; then
-    echo "$current is more than one version ahead of $release (waiting for its tag): nothing started."; exit 0
-  fi
-fi
-issues=$(as_bot gh issue list -R "$repo" --milestone "$current" --state open --limit 100 \
-  --json number,title,labels,body,blockedBy,assignees)
+  | sort -uV)
+[ -n "$candidates" ] || { echo "No open milestone with an issue left to do."; exit 0; }
 kind='([.labels[].name] | if index("milestone-plan") then "plan" elif index("refactor-check") then "refactor" elif index("docs-check") then "docs" else "feature" end)'
 count() { jq --arg k "$1" "[.[] | select($kind == \$k)] | length" <<< "$issues"; }
-features=$(count feature) plans=$(count plan) refactors=$(count refactor)
 
 # One migration at a time (#1095, #1124): two branches that each add one take the same or a
 # misordered number, or rewrite a SQL function from a stale version. A zone:db issue waits while
@@ -67,36 +55,45 @@ db_busy=$( { jq '[.[] | select([.labels[].name] | index("zone:db"))
              jq '[.[] | select([.labels[].name] | index("zone:db")) | select([.labels[].name] | index("agent:held") | not)] | length' <<< "$open_prs"
            } | awk '{ s += $1 } END { print s + 0 }')
 
-picks=()
-while read -r i; do
+picks=() where=()
+while read -r m; do
   [ "${#picks[@]}" -lt "$free" ] || break
-  n=$(jq -r .number <<< "$i"); k=$(jq -r "$kind" <<< "$i")
-  jq -e '[.labels[].name] | any((startswith("agent:") and . != "agent:ready") or . == "needs-human" or . == "after-ui")' <<< "$i" >/dev/null && continue
-  grep -qx "$n" <<< "$closing" && continue
-  jq -e '(.assignees // []) | length > 0' <<< "$i" >/dev/null && { echo "#$n: assigned to a person"; continue; }
-  case $k in
-    feature) [ "$plans" -gt 0 ] && { echo "#$n: features wait for the milestone-plan"; continue; } ;;
-    refactor) { [ "$features" -gt 0 ] || [ "$plans" -gt 0 ]; } && { echo "#$n: refactor-check waits for the features"; continue; } ;;
-    docs) { [ "$features" -gt 0 ] || [ "$plans" -gt 0 ] || [ "$refactors" -gt 0 ]; } && { echo "#$n: docs-check waits for the rest"; continue; } ;;
-  esac
-  blockers=$( { jq -r '(.blockedBy.nodes // .blockedBy // [])[]? | .number? // empty' <<< "$i"
-                jq -r '.body // ""' <<< "$i" | grep -iE 'blocked by' | grep -oE '#[0-9]+' | tr -d '#' || true; } | sort -u)
-  open_blocker=""
-  for b in $blockers; do
-    [ "$(as_bot gh api "repos/$repo/issues/$b" --jq .state)" = open ] || continue
-    open_blocker=$b; break
-  done
-  [ -z "$open_blocker" ] || { echo "#$n: blocked by #$open_blocker"; continue; }
-  if jq -e '[.labels[].name] | index("zone:db")' <<< "$i" >/dev/null; then
-    [ "$db_busy" -eq 0 ] || { echo "#$n: waits for the migration in progress (zone:db)"; continue; }
-    db_busy=1
-  fi
-  picks+=("$n")
-done < <(jq -c "sort_by(($kind | if . == \"plan\" then 0 elif . == \"feature\" then 1 elif . == \"refactor\" then 2 else 3 end),
-    ([.labels[].name] | if index(\"p1\") then 0 elif index(\"p2\") then 1 elif index(\"p3\") then 2 else 3 end), .number) | .[]" <<< "$issues")
+  issues=$(as_bot gh issue list -R "$repo" --milestone "$m" --state open --limit 100 \
+    --json number,title,labels,body,blockedBy,assignees)
+  features=$(count feature) plans=$(count plan) refactors=$(count refactor)
+  before=${#picks[@]}
+  while read -r i; do
+    [ "${#picks[@]}" -lt "$free" ] || break
+    n=$(jq -r .number <<< "$i"); k=$(jq -r "$kind" <<< "$i")
+    jq -e '[.labels[].name] | any((startswith("agent:") and . != "agent:ready") or . == "needs-human" or . == "after-ui")' <<< "$i" >/dev/null && continue
+    grep -qx "$n" <<< "$closing" && continue
+    jq -e '(.assignees // []) | length > 0' <<< "$i" >/dev/null && { echo "#$n: assigned to a person"; continue; }
+    case $k in
+      feature) [ "$plans" -gt 0 ] && { echo "#$n: features wait for the milestone-plan"; continue; } ;;
+      refactor) { [ "$features" -gt 0 ] || [ "$plans" -gt 0 ]; } && { echo "#$n: refactor-check waits for the features"; continue; } ;;
+      docs) { [ "$features" -gt 0 ] || [ "$plans" -gt 0 ] || [ "$refactors" -gt 0 ]; } && { echo "#$n: docs-check waits for the rest"; continue; } ;;
+    esac
+    blockers=$( { jq -r '(.blockedBy.nodes // .blockedBy // [])[]? | .number? // empty' <<< "$i"
+                  jq -r '.body // ""' <<< "$i" | grep -iE 'blocked by' | grep -oE '#[0-9]+' | tr -d '#' || true; } | sort -u)
+    open_blocker=""
+    for b in $blockers; do
+      [ "$(as_bot gh api "repos/$repo/issues/$b" --jq .state)" = open ] || continue
+      open_blocker=$b; break
+    done
+    [ -z "$open_blocker" ] || { echo "#$n: blocked by #$open_blocker"; continue; }
+    if jq -e '[.labels[].name] | index("zone:db")' <<< "$i" >/dev/null; then
+      [ "$db_busy" -eq 0 ] || { echo "#$n: waits for the migration in progress (zone:db)"; continue; }
+      db_busy=1
+    fi
+    picks+=("$n"); where+=("$m")
+  done < <(jq -c "sort_by(($kind | if . == \"plan\" then 0 elif . == \"feature\" then 1 elif . == \"refactor\" then 2 else 3 end),
+      ([.labels[].name] | if index(\"p1\") then 0 elif index(\"p2\") then 1 elif index(\"p3\") then 2 else 3 end), .number) | .[]" <<< "$issues")
+  [ "${#picks[@]}" -gt "$before" ] || echo "Nothing ready in $m."
+done <<< "$candidates"
 
-[ "${#picks[@]}" -gt 0 ] || { echo "Nothing ready in $current."; exit 0; }
-for n in "${picks[@]}"; do
+[ "${#picks[@]}" -gt 0 ] || { echo "Nothing ready."; exit 0; }
+for idx in "${!picks[@]}"; do
+  n=${picks[$idx]} current=${where[$idx]}
   echo "Next: #$n ($current)"
   if has_pat; then
     comment as_bot "$n" "Suivante dans **$current** : je la donne à **Claude**."

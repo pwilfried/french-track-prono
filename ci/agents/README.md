@@ -14,9 +14,11 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    `agent:claude`. Ordre : `milestone-plan`, puis les features (`p1` d'abord) une fois
    `milestone-plan` fermée, puis `refactor-check`, puis `docs-check`. Le milestone
    en cours est le plus petit `vX.Y` qui a encore une issue sans PR ouverte : une version dont
-   toutes les issues attendent leur fusion ne bloque pas la suivante. Mais la chaîne ne travaille
-   pas à plus d'une version d'avance sur la version à taguer (le plus petit milestone ouvert,
-   #1062). Une seule issue `zone:db` à la fois : une autre attend tant que la première est chez
+   toutes les issues attendent leur fusion ne bloque pas la suivante, et quand rien n'est prêt dans
+   le milestone en cours (issues bloquées, `after-ui`…), la chaîne passe au suivant. Elle peut
+   ainsi travailler plusieurs versions d'avance (décision du propriétaire du 29 nov. 2026) : les PR
+   d'une version suivante attendent le tag de la version à taguer (`agent:held`, #1062), donc
+   chaque tag n'embarque que sa version. Une seule issue `zone:db` à la fois : une autre attend tant que la première est chez
    Claude ou dans une PR ouverte (deux migrations en parallèle se marchaient dessus, #1095).
 3. `agents.yml` lance Claude Code : il travaille sur une branche `claude/…`, la pousse, et le
    workflow ouvre la PR (`Closes #n`, labels et milestone de l'issue). Le modèle suit les labels
