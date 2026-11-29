@@ -154,7 +154,9 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
 - **Tour fini avant l'heure** (recette du propriétaire du 22 nov. 2026, #1084) : pendant un tour,
   « J'ai fini ce tour » dans « Mon budget », après confirmation (`finish_manager_round`) ; le
   joueur n'enchérit plus et ne change plus ses offres jusqu'au tour suivant (FT044) et voit
-  « Tour terminé, en attente des autres (x/n) » (`manager_round_progress`). Qui a fini quel tour :
+  « Tour terminé. En attente de Gazelle et Fusée » (`manager_round_progress`) ; sur le catalogue,
+  la liste « Tour n : qui a fini ? » montre chaque participant, ceux qui ont fini d'abord, avec son
+  état seulement, jamais ses enchères (#1168, `managerRoundStatus`). Qui a fini quel tour :
   `manager_round_done`, écrit seulement par la fonction, pour l'appelant, pendant le tour ; lu par
   les participants. Quand tous les participants ont fini, le tour se clôt tout de suite, comme à
   sa fin (attribution, révélation, tour suivant) ; les tours suivants gardent leur durée à partir

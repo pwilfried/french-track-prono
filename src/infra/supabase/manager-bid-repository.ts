@@ -58,6 +58,16 @@ export function createSupabaseManagerBids(client: SupabaseClient): ManagerBidRep
       const opened = league.data.mercato_opened_at as string | null;
       const closed = league.data.mercato_closed_at !== null;
       const open = (progress.data as RoundRow[] | null)?.[0];
+      // Who finished the open round: the participants read it, not their bids (#1168).
+      const done = open
+        ? await client
+            .from("manager_round_done")
+            .select("user_id")
+            .eq("league_id", leagueId)
+            .eq("round", open.round)
+            .order("finished_at")
+        : null;
+      if (done?.error) throw new UseCaseError("MANAGER_BIDS_UNAVAILABLE");
       return {
         budget: Number(rules.budget),
         mercatoOpen: opened !== null && Date.parse(opened) <= Date.now() && !closed,
@@ -65,7 +75,13 @@ export function createSupabaseManagerBids(client: SupabaseClient): ManagerBidRep
         canClose: canClose.data === true,
         roundEndsAt: open ? new Date(open.ends_at).toISOString() : null,
         round: open
-          ? { round: open.round, done: open.done, finished: open.finished, members: open.members }
+          ? {
+              round: open.round,
+              done: open.done,
+              finished: open.finished,
+              members: open.members,
+              finishedBy: (done?.data ?? []).map((d) => d.user_id as string),
+            }
           : null,
         team: awards.data.map((a) => ({
           athleteId: a.athlete_id as string,

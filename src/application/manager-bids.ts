@@ -15,10 +15,17 @@ import type { ManagerLeagueRepository } from "./manager-leagues";
 export type WonAthlete = { athleteId: string; amount: number; round: number };
 
 /**
- * The open round of the mercato (#1084): its number, whether the player finished it, and how many
- * of the participants did.
+ * The open round of the mercato (#1084): its number, whether the player finished it, how many of
+ * the participants did, and who (#1168: their state only, never their bids).
  */
-export type RoundProgress = { round: number; done: boolean; finished: number; members: number };
+export type RoundProgress = {
+  round: number;
+  done: boolean;
+  finished: number;
+  members: number;
+  /** The participants who finished the round, by user id, first finished first. */
+  finishedBy: string[];
+};
 
 /**
  * The player's own bids in a league, the athletes they won, the budget of the league, whether bids
