@@ -44,15 +44,17 @@ test("the reveal of a mercato round tells « Mercato » in the feed of the Manag
   );
   await expect(page.getByRole("link", { name: "Voir le mercato" })).toBeVisible();
 
-  // The owner bids, the first round closes: its reveal is told in the feed.
+  // The owner bids, the first round closes: its reveal is told in the feed. One statement, so one
+  // transaction: the minute cron (manager-rounds) cannot close round 1 between the opening moved
+  // back and the bid, which would leave the bid to round 2 and the feed empty (#1239).
   sql(`update manager_leagues
        set rules = rules || '{"budget": 100}',
-           mercato_opened_at = now() - interval '49 hours' where id = '${leagueId}'`);
-  sql(`insert into manager_bids (league_id, user_id, athlete_id, amount)
-       select '${leagueId}', id, '${athleteId}', 35 from profiles where pseudo = '${owner.pseudo}'`);
-  // Not a bare select: only a statement that is not one flushes the public cache, and the empty
-  // feed seen above would otherwise be served again in pre-production (#840).
-  sql(`with closed as (select private.close_manager_rounds() as n) select n from closed`);
+           mercato_opened_at = now() - interval '49 hours' where id = '${leagueId}';
+       insert into manager_bids (league_id, user_id, athlete_id, amount)
+       select '${leagueId}', id, '${athleteId}', 35 from profiles where pseudo = '${owner.pseudo}';
+       select private.close_manager_rounds();`);
+  // Starts with an update, not a bare select: it also flushes the public cache, or the empty feed
+  // seen above would be served again in pre-production (#840).
 
   await page.goto(`/manager/${leagueId}?onglet=fil`);
   // One card per round and player, its athletes folded under it (#979).
