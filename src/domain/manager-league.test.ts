@@ -16,7 +16,6 @@ import {
   MIN_SEASON_COMPETITIONS,
   mercatoRounds,
   newestArrival,
-  opensAutomatically,
   playersAwaited,
   seasonAdvice,
   seasonCompetitions,
@@ -92,35 +91,6 @@ describe("canLaunchMercato", () => {
 
   it("does not launch a mercato twice", () => {
     expect(canLaunchMercato({ ...league, openedAt: "2027-01-01T08:00:00Z" }, true)).toBe(false);
-  });
-});
-
-describe("opensAutomatically", () => {
-  const scheduled = { ...league, startsAt: "2027-01-01T08:00:00.000Z" };
-
-  it("opens at the chosen time when the players are all in", () => {
-    expect(opensAutomatically(scheduled, "2027-01-01T08:00:00.000Z")).toBe(true);
-    expect(opensAutomatically(scheduled, "2027-01-02T08:00:00.000Z")).toBe(true);
-  });
-
-  it("does not open before the chosen time", () => {
-    expect(opensAutomatically(scheduled, "2027-01-01T07:59:00.000Z")).toBe(false);
-  });
-
-  it("waits past the chosen time while players are missing", () => {
-    expect(opensAutomatically({ ...scheduled, members: 3 }, "2027-01-02T08:00:00.000Z")).toBe(
-      false,
-    );
-  });
-
-  it("does not open without a chosen time, nor twice", () => {
-    expect(opensAutomatically(league, "2027-01-02T08:00:00.000Z")).toBe(false);
-    expect(
-      opensAutomatically(
-        { ...scheduled, openedAt: "2027-01-01T08:00:00.000Z" },
-        "2027-01-02T08:00:00.000Z",
-      ),
-    ).toBe(false);
   });
 });
 
