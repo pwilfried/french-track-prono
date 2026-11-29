@@ -1,7 +1,5 @@
 name: Trophies
 
-# To activate: move this file to .github/workflows/trophies.yml (the agents' GitHub App may not
-# push workflows, #1134).
 # #1134: draws the trophies of the current season every day (and, in January, of the one just
 # over), then announces the new ones in the league feeds and by notification; running it again
 # adds nothing and announces nothing again (scripts/award-trophies.mjs). Every morning, in
