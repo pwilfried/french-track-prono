@@ -613,7 +613,11 @@ inconnue, conservée). L'admin relie, défait ou marque absent (`admin_link_athl
 `admin_unlink_athlete_wikidata`, `admin_mark_athlete_absent_from_wikidata`) ; le script
 hebdomadaire écrit par les fonctions `admin_wikidata_save_*` avec la clé `service_role`. Un PB de
 Wikidata remplace un PR non vérifié (sauf un PR de nos résultats meilleur que lui), jamais un PR
-vérifié. Le reste (script, back-office, fiche) n'est pas encore construit.
+vérifié. Lecture de Wikidata (#1192) : port `WikidataSource` (fake en mémoire ; adaptateur réel
+`src/infra/wikidata/` : requêtes en série, une par seconde au plus, `maxlag=5`), cas d'usage
+`findWikidataMatch`, règle de correspondance `src/domain/wikidata-match.ts` et lecture d'un
+élément `src/domain/wikidata-athlete.ts` (table des disciplines Wikidata → les nôtres). Le reste
+(script, back-office, fiche) n'est pas encore construit.
 
 Disciplines (v0.9, issue #257) : la table `disciplines` porte, pour chaque discipline, sa famille,
 son unité (`time`, `distance`, `points`), le sens du classement et la tolérance du prono de
