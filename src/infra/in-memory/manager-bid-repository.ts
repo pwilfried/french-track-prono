@@ -1,4 +1,9 @@
 import type { ManagerBidRepository, WonAthlete } from "@/application/manager-bids";
+import type {
+  DraftClosed,
+  DraftRefusal,
+  ManagerDraftRepository,
+} from "@/application/manager-drafts";
 import type { ManagerRevealRepository } from "@/application/manager-reveal";
 import type { DisciplineFamily } from "@/domain/discipline";
 import { bidProblem, type ManagerBid } from "@/domain/manager-bid";
@@ -25,7 +30,8 @@ const ROUNDS: RoundRules = { firstHours: 48, longRounds: 2, nextHours: 24 };
  * with a compliant team, or it closes by itself once they cannot recruit any more (a non-compliant
  * team being completed at once); the mercato ends once every participant closed theirs. `reveals`
  * is a player's view of the bids of the closed rounds (#604): everyone's, once closed. A round
- * closes early once every participant still in the mercato has finished it (#1084).
+ * closes early once every participant still in the mercato has finished it (#1084). `drafts` is a
+ * player's draft of bids (#1167), open until the close of round 1, which deletes it.
  */
 export function createInMemoryManagerBidStore(input: {
   budget: number;
@@ -38,6 +44,8 @@ export function createInMemoryManagerBidStore(input: {
   const profile = (athleteId: string) =>
     input.athletes?.[athleteId] ?? { sex: "F" as const, family: "sprint" as const };
   const bids = new Map<string, ManagerBid[]>();
+  /** League/player → their draft of bids (#1167). */
+  const drafts = new Map<string, ManagerBid[]>();
   /** League → athlete → its owner and what it cost. */
   const awards = new Map<string, Map<string, WonAthlete & { userId: string }>>();
   /**
@@ -116,7 +124,11 @@ export function createInMemoryManagerBidStore(input: {
         round: state.closed,
       })),
     ]);
-    for (const userId of members(leagueId)) bids.delete(key(leagueId, userId));
+    for (const userId of members(leagueId)) {
+      bids.delete(key(leagueId, userId));
+      // A draft never validated does not count.
+      drafts.delete(key(leagueId, userId));
+    }
   };
   /** The complement gives the teams of `userIds` their missing athletes, in round `round`. */
   const complete = (leagueId: string, userIds: string[], round: number) => {
@@ -231,6 +243,80 @@ export function createInMemoryManagerBidStore(input: {
       if (!state) throw new Error("the mercato of the league is not open");
       award(leagueId, openRoundEnds(state));
       settle(leagueId);
+    },
+    drafts(userId: string): ManagerDraftRepository {
+      const member = (leagueId: string) => members(leagueId).includes(userId);
+      const bidder = this.session(userId);
+      /** Why the draft is closed now, or null: open before the opening and during round 1. */
+      const closedNow = (leagueId: string): DraftClosed | null => {
+        if (!member(leagueId)) return "not_member";
+        const state = mercato.get(leagueId);
+        if (state === undefined) return null;
+        if (state.over || state.closed > 0) return "draft_closed";
+        if (state.mine.has(userId)) return "mercato_done";
+        if (state.done.has(userId)) return "round_done";
+        return null;
+      };
+      return {
+        async mine(leagueId) {
+          if (!member(leagueId)) return "not_member";
+          return structuredClone(drafts.get(key(leagueId, userId)) ?? []);
+        },
+        async place(leagueId, athleteId, amount) {
+          const refusal = closedNow(leagueId);
+          if (refusal) return refusal;
+          const price = input.prices[athleteId];
+          if (price === undefined) return "not_in_catalogue";
+          if (awards.get(leagueId)?.has(athleteId)) return "taken";
+          const lines = drafts.get(key(leagueId, userId)) ?? [];
+          const spent = wonBy(leagueId, userId).reduce((sum, a) => sum + a.amount, 0);
+          const problem = bidProblem({
+            athleteId,
+            amount,
+            price,
+            budget: input.budget - spent,
+            bids: lines,
+          });
+          if (problem === "invalid") throw new Error("the use case checks the amount");
+          if (problem) return problem;
+          tick += 1;
+          drafts.set(key(leagueId, userId), [
+            ...lines.filter((l) => l.athleteId !== athleteId),
+            { athleteId, amount, bidAt: new Date(tick).toISOString() },
+          ]);
+          return "placed";
+        },
+        async withdraw(leagueId, athleteId) {
+          const refusal = closedNow(leagueId);
+          if (refusal) return refusal;
+          const lines = drafts.get(key(leagueId, userId)) ?? [];
+          drafts.set(
+            key(leagueId, userId),
+            lines.filter((l) => l.athleteId !== athleteId),
+          );
+          return "withdrawn";
+        },
+        async validate(leagueId) {
+          const refusal = closedNow(leagueId);
+          if (refusal) return refusal;
+          if (!open(leagueId)) return "mercato_closed";
+          const setAside: { athleteId: string; refusal: DraftRefusal }[] = [];
+          for (const line of drafts.get(key(leagueId, userId)) ?? []) {
+            const outcome = await bidder.place(leagueId, line.athleteId, line.amount);
+            if (outcome === "placed") continue;
+            if (
+              outcome === "not_in_catalogue" ||
+              outcome === "taken" ||
+              outcome === "below_price" ||
+              outcome === "over_budget"
+            ) {
+              setAside.push({ athleteId: line.athleteId, refusal: outcome });
+            } else throw new Error(`a round 1 bid is refused: ${outcome}`);
+          }
+          drafts.delete(key(leagueId, userId));
+          return setAside;
+        },
+      };
     },
     session(userId: string): ManagerBidRepository {
       const member = (leagueId: string) => members(leagueId).includes(userId);

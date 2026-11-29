@@ -51,3 +51,25 @@ export const LongName: Story = {
     ).toBeVisible();
   },
 };
+
+/** Before the mercato opens, a line of the draft of bids (#1167). */
+export const Draft: Story = {
+  args: { draft: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("button", { name: "Préparer une offre sur Léa Martin" }),
+    ).toHaveTextContent("Préparer");
+  },
+};
+
+export const DraftLine: Story = {
+  args: { draft: true, current: 15 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Mon brouillon : 15 cr.")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Modifier mon brouillon sur Léa Martin" }),
+    ).toHaveTextContent("Modifier");
+  },
+};
