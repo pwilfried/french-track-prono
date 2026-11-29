@@ -8,6 +8,7 @@ import {
   PredictionLeaguesBlock,
   PredictionLeaguesSheet,
   revealJokers,
+  type JokerEvent,
   type LeagueJokersView,
   type PlayLeagueJoker,
   type SavePredictionLeagues,
@@ -43,6 +44,8 @@ export type FormLeagues = {
   /** My jokers of the event in each league that has some (#1090), by league id. */
   jokers: Record<string, LeagueJokersView>;
   play: PlayLeagueJoker;
+  /** What « Chrono » and « Cocorico » need to know of the event (#1248). */
+  jokerEvent?: JokerEvent;
   /** The league in `?ligue` (#1147), as asked: ignored unless it is one of `list`. */
   requested?: string;
 };
@@ -228,6 +231,7 @@ export function PredictionForm({
             save={leagues.save}
             jokers={leagues.jokers}
             play={leagues.play}
+            jokerEvent={leagues.jokerEvent}
           />
           <PredictionLeaguesSheet
             open={sheetOpen}

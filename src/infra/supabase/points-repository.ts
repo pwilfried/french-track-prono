@@ -24,7 +24,7 @@ type ScoreRow = {
   user_id: string;
   event_id: string;
   points: number;
-  detail: { reasons?: ScoreReason[]; jokers?: JokerPoints };
+  detail: { reasons?: ScoreReason[]; jokers?: JokerPoints; winnerMark?: number };
 };
 
 const RULE_KEYS: Record<string, keyof ScoringRules> = {
@@ -61,7 +61,7 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
       if (event.error) fail();
       if (!event.data) return null;
 
-      const [results, predictions, rules, odds] = await Promise.all([
+      const [results, predictions, rules, odds, french] = await Promise.all([
         client
           .from("results")
           .select("athlete_id, rank, mark")
@@ -78,8 +78,15 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
           .select("athlete_id, odds")
           .eq("event_id", eventId)
           .returns<{ athlete_id: string | null; odds: number | string }[]>(),
+        // The French athletes of the start list: « Cocorico » doubles them (#1248).
+        client
+          .from("entries")
+          .select("athlete_id, athletes!inner(country_code)")
+          .eq("event_id", eventId)
+          .eq("athletes.country_code", "FRA")
+          .returns<{ athlete_id: string }[]>(),
       ]);
-      if (results.error || predictions.error || rules.error || odds.error) fail();
+      if (results.error || predictions.error || rules.error || odds.error || french.error) fail();
       const unit = event.data.disciplines?.unit;
       const other = odds.data!.find((o) => o.athlete_id === null);
       const eventOdds: EventOdds | null =
@@ -119,6 +126,7 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
           odds: eventOdds,
           tolerance: event.data.disciplines ? Number(event.data.disciplines.tolerance) : null,
         },
+        frenchAthletes: french.data!.map((e) => e.athlete_id),
       };
     },
 
@@ -136,6 +144,7 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
           points: row.points,
           reasons: row.detail.reasons ?? [],
           ...(row.detail.jokers ? { jokers: row.detail.jokers } : {}),
+          ...(row.detail.winnerMark != null ? { winnerMark: Number(row.detail.winnerMark) } : {}),
         }),
       );
     },
@@ -187,7 +196,11 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
         p_lines: lines.map((l) => ({
           user_id: l.userId,
           points: l.points,
-          detail: { reasons: l.reasons, ...(l.jokers ? { jokers: l.jokers } : {}) },
+          detail: {
+            reasons: l.reasons,
+            ...(l.jokers ? { jokers: l.jokers } : {}),
+            ...(l.winnerMark != null ? { winnerMark: l.winnerMark } : {}),
+          },
         })),
       });
       if (!error) return "saved";

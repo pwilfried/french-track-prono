@@ -65,7 +65,7 @@ Numérotées pour la planification. F11 et F12, d'abord repoussées, arrivent av
 | F5 | Classements de ligue et général, avec départage | Se comparer |
 | F6 | Back-office admin : créer compétitions et épreuves, saisir listes de départ et résultats | Faire vivre le jeu sans toucher à la base |
 | F7 | Calcul automatique des points (barème modifiable) et détail lisible (« +9 pts, vainqueur trouvé ») | Comprendre son score |
-| F8 | Jokers de ligue : plusieurs jokers par ligue (Double, Tout ou rien, Filet, Espion, Outsider, Sabotage et Miroir depuis v0.34), chacun joué une fois dans la ligue, un par épreuve, comptés au classement de la ligue seulement (v0.24, #1090 ; le joker d'une compétition, ×2, a disparu) | Un choix stratégique |
+| F8 | Jokers de ligue : plusieurs jokers par ligue (Double, Tout ou rien, Filet, Espion, Outsider ; Sabotage, Miroir, Chrono et Cocorico depuis v0.34), chacun joué une fois dans la ligue, un par épreuve, comptés au classement de la ligue seulement (v0.24, #1090 ; le joker d'une compétition, ×2, a disparu) | Un choix stratégique |
 | F9 | Bonus « coup de flair » (points en plus si on trouve un vainqueur peu choisi) | Récompenser l'audace |
 | F10 | Pronos des autres révélés après verrouillage, plus réactions emoji | Suspense et chambrage |
 | F11 | Séries en feu et badges, avec leur progression dans le profil (v0.11) | Des raisons de revenir |
@@ -236,6 +236,23 @@ du leader au verrou (1er sur les épreuves verrouillées avant, ordre du classem
 après son joker et un éventuel Sabotage, plus 5 ; son propre podium ne compte pas. Ordre : les
 Sabotages, puis les Miroirs. Une ligue créée après la mise en prod reçoit les deux cartes, une
 ligue existante garde les siennes. Erreurs : FT048 (cible invalide), FT049 (Miroir dans le top 3).
+
+**Chrono et Cocorico (v0.34, #1248, même maquette).** Chrono : on pose la carte avec la marque du
+vainqueur (`league_joker_plays.mark`, lue comme une marque de prono : mêmes bornes plausibles,
+`mark_in_range()` en base, `readMark()` à l'écran). Si la marque du vainqueur tombe dans la marge,
++15 points sur l'épreuve dans la ligue (`leaguePoints()`, avant un éventuel Sabotage) ; sinon rien
+de perdu. Marges (`chronoMargin()`) : ±0,10 s jusqu'au 400 m (haies et relais compris), ±1 s au
+800 m et 1500 m, ±3 s au-delà, ±5 cm en sauts, ±30 cm en lancers, ±50 points en épreuves combinées
+(proposition, à trancher par le propriétaire). La marque du vainqueur est gardée avec les points
+(`score_events.detail.winnerMark`, écrite par `computeEventPoints`) ; sans marque saisie au rang 1,
+pas de bonus et la carte revient dans la main une fois les points calculés
+(`private.chrono_given_back()`). Cocorico : un joker de ligne (`detail.jokers.cocorico`) ; les
+points « bonne place » de chaque athlète français bien placé (case et cote à la bonne place)
+comptent double, jamais ceux d'un athlète à une ou deux places. Grisé et refusé en base aux
+compétitions nationales (`competitions.scope = 'france'`, déjà réglable au back-office) et sans
+Français sur la liste de départ (`cocoricoAllowed()`, `private.cocorico_allowed()`). Le Miroir ne
+compte pas le bonus du Chrono pour le top 3 (`private.league_member_points()`). Erreurs : FT055
+(marque absente ou implausible, ou marque sur un autre joker), FT056 (Cocorico grisé).
 
 **Jokers Manager (v0.24, #1091, décision du propriétaire du 22 nov. 2026).** Même catalogue (jeu
 `manager`) : une ligue Manager reçoit ses jokers actifs à sa création (`manager_league_jokers`).
@@ -1017,6 +1034,12 @@ J4 et J5, le cas des cotes ci-dessus (A 2, B 3, C 1,5, autre 8 ; X non proposé 
 | J10 | Miroir, leader au verrou à 21 sur l'épreuve | 26 (21 + 5) |
 | J11 | Miroir, leader à 21 saboté ; leader à 21 avec le Double | 16 (11 + 5) ; 47 (42 + 5) |
 | J12 | Miroir dans le top 3 (égalités comprises) | refusé |
+| J13 | Chrono sur un 100 m gagné en 9,85 : 9,80 ; 9,95 | + 15 ; + 15 (le bord compte) |
+| J14 | Chrono à 9,96 | rien de plus, rien de perdu |
+| J15 | Chrono sans marque du vainqueur saisie | rien de plus, la carte revient dans la main |
+| J16 | Marges du Chrono par famille | 0,10 s ; 1 s ; 3 s ; 5 cm ; 30 cm ; 50 points |
+| J17 | Cocorico : A, C, B avec 0 Français bien placé ; A français ; A, B, D avec A et B français | 5 ; 8 ; 12 |
+| J18 | Cocorico à une compétition nationale ; sans Français engagé | grisé et refusé |
 
 **Points Manager (v0.15, tests Vitest).** Tables World Athletics, édition 2025
 (`src/domain/world-athletics-points.ts`, #428) ; bonus (`src/domain/manager-bonus.ts`, #430) et

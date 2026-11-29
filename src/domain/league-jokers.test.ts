@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   LINE_JOKERS,
   PREDICTION_JOKERS,
+  chronoMargin,
+  cocoricoAllowed,
   isPredictionJoker,
   jokerHand,
   jokerPoints,
@@ -136,6 +138,8 @@ describe("jokerHand", () => {
       "outsider",
       "sabotage",
       "mirror",
+      "chrono",
+      "cocorico",
     ]);
     expect(hand.used).toEqual([{ joker: "double", eventId: "e1" }]);
     expect(hand.onEvent).toBeNull();
@@ -290,5 +294,111 @@ describe("jokerHand with a missed sabotage", () => {
     );
     expect(hand.remaining).toContain("sabotage");
     expect(hand.used).toEqual([]);
+  });
+});
+
+describe("Chrono (#1248)", () => {
+  // A 100 m won in 9.85: the margin is 0.10 s.
+  const sprint = (userId: string, points: number, winnerMark?: number | null) => ({
+    ...line(userId, "e1", points),
+    eventFamily: "sprint" as const,
+    ...(winnerMark !== undefined ? { winnerMark } : {}),
+  });
+  const chrono = (userId: string, mark: number): LeaguePlay => ({
+    userId,
+    eventId: "e1",
+    joker: "chrono",
+    mark,
+  });
+
+  it("J13 gives 15 points when the winner's mark is within the margin, the edge included", () => {
+    const lines = [sprint("Ana", 6, 9.85), sprint("Bob", 3, 9.85)];
+    const out = leaguePoints(lines, [chrono("Ana", 9.8), chrono("Bob", 9.95)]);
+    expect(pointsOf(out, "e1")).toEqual({ Ana: 21, Bob: 18 });
+  });
+
+  it("J14 gives nothing and takes nothing just outside the margin", () => {
+    const out = leaguePoints([sprint("Ana", 6, 9.85)], [chrono("Ana", 9.96)]);
+    expect(pointsOf(out, "e1")).toEqual({ Ana: 6 });
+  });
+
+  it("J15 gives nothing without the winner's mark", () => {
+    const out = leaguePoints([sprint("Ana", 6, null), sprint("Bob", 3)], [chrono("Ana", 9.85)]);
+    expect(pointsOf(out, "e1")).toEqual({ Ana: 6, Bob: 3 });
+  });
+
+  it("J16 has a margin for each family of disciplines", () => {
+    expect(chronoMargin("sprint")).toBe(0.1);
+    expect(chronoMargin("hurdles")).toBe(0.1);
+    expect(chronoMargin("middle")).toBe(1);
+    expect(chronoMargin("long")).toBe(3);
+    expect(chronoMargin("horizontal_jumps")).toBe(0.05);
+    expect(chronoMargin("vertical_jumps")).toBe(0.05);
+    expect(chronoMargin("throws")).toBe(0.3);
+    expect(chronoMargin("combined")).toBe(50);
+  });
+
+  it("is halved with the rest of the points by a sabotage", () => {
+    const out = leaguePoints(
+      [sprint("Ana", 6, 9.85), sprint("Bob", 3, 9.85)],
+      [chrono("Ana", 9.85), sabotage("Bob", "Ana", "2026-11-29T10:00:00Z", "e1")],
+    );
+    expect(pointsOf(out, "e1")).toEqual({ Ana: 11, Bob: 3 });
+  });
+
+  it("goes back to the hand when it is given back", () => {
+    const hand = jokerHand(
+      [...PREDICTION_JOKERS],
+      [{ joker: "chrono", eventId: "e1", mark: 9.85, failed: true }],
+      { id: "e2", open: true },
+    );
+    expect(hand.remaining).toContain("chrono");
+  });
+
+  it("tells the mark put down on the event", () => {
+    const hand = jokerHand(
+      [...PREDICTION_JOKERS],
+      [{ joker: "chrono", eventId: "e1", mark: 9.85 }],
+      {
+        id: "e1",
+        open: true,
+      },
+    );
+    expect(hand).toMatchObject({ onEvent: "chrono", onEventMark: 9.85 });
+  });
+});
+
+describe("Cocorico (#1248)", () => {
+  const cocorico = (first: string, second: string, third: string, french: string[]) =>
+    jokerPoints(
+      pick(first, second, third),
+      standard,
+      DEFAULT_RULES,
+      noCrowd,
+      undefined,
+      new Set(french),
+    ).cocorico;
+
+  it("J17 doubles the right-place points of each French athlete well placed: 0, 1 and 2 of them", () => {
+    // A, C, B: A right (3), C and B on the podium (1 + 1) = 5.
+    expect(cocorico("A", "C", "B", [])).toBe(5);
+    expect(cocorico("A", "C", "B", ["B", "C"])).toBe(5);
+    expect(cocorico("A", "C", "B", ["A"])).toBe(8);
+    // A, B, D: A and B right (3 + 3) = 6.
+    expect(cocorico("A", "B", "D", ["A", "B"])).toBe(12);
+  });
+
+  it("doubles the odds at the right place too, never the ones a place off", () => {
+    const p = pick("A", "X", "B");
+    const plain = scorePrediction(p, withOdds, DEFAULT_RULES, noCrowd, bets).points;
+    const french = jokerPoints(p, withOdds, DEFAULT_RULES, noCrowd, bets, new Set(["A", "X"]));
+    // A right: 3 + odds 2 × 3 = 9 more; X is not proposed, B is on the podium a place off.
+    expect(french.cocorico).toBe(plain + 9);
+  });
+
+  it("J18 is greyed at a national competition and without a French athlete entered", () => {
+    expect(cocoricoAllowed({ national: false, countries: ["USA", "FRA"] })).toBe(true);
+    expect(cocoricoAllowed({ national: true, countries: ["FRA"] })).toBe(false);
+    expect(cocoricoAllowed({ national: false, countries: ["USA", "JAM"] })).toBe(false);
   });
 });

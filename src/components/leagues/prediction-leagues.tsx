@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
@@ -8,13 +8,16 @@ import type { LeagueKind, PredictionLeague } from "@/application/prediction-leag
 import { JokerHand, type HandCard } from "@/components/jokers/joker-hand";
 import { buttonVariants } from "@/components/ui/button";
 import { ChipStatus } from "@/components/ui/chip-status";
+import { formatMark, type DisciplineFamily, type MarkUnit } from "@/domain/discipline";
 import {
+  chronoMargin,
   isPredictionJoker,
-  LEAGUE_EFFECT_JOKERS,
+  NEW_JOKERS,
   PREDICTION_JOKERS,
   type JokerHand as JokerHandState,
   type PredictionJoker,
 } from "@/domain/league-jokers";
+import { MARK_MAX_LENGTH, markExample, markInputMode, readMark } from "@/domain/mark-range";
 import { cn } from "@/lib/utils";
 
 import { BottomSheet } from "../ui/bottom-sheet";
@@ -197,17 +200,36 @@ export type LeagueJokersView = {
 };
 
 /**
- * Plays a joker (null: takes it back) in a league, a sabotage with its `target`; the error code
- * when it is refused.
+ * Plays a joker (null: takes it back) in a league, a sabotage with its `target`, a chrono with the
+ * winner's `mark` (#1248); the error code when it is refused.
  */
 export type PlayLeagueJoker = (
   leagueId: string,
   joker: PredictionJoker | null,
   target?: string,
+  mark?: number,
 ) => Promise<{ error?: ErrorCode }>;
 
+/** What « Chrono » and « Cocorico » need to know of the event (#1248), the same in every league. */
+export type JokerEvent = {
+  /** The discipline and how it measures a mark; absent: the chrono is greyed. */
+  chrono?: { discipline: string; unit: MarkUnit; family: DisciplineFamily } | null;
+  /**
+   * Why the cocorico is greyed (null: playable), the French athletes of my podium, and whether
+   * the event is a women's one (the banner agrees with it).
+   */
+  cocorico?: { off: "national" | "none" | null; french: string[]; feminine: boolean };
+};
+
 const MEDALS = ["🥇", "🥈", "🥉"];
-const isNewJoker = (j: PredictionJoker) => (LEAGUE_EFFECT_JOKERS as readonly string[]).includes(j);
+const isNewJoker = (j: PredictionJoker) => NEW_JOKERS.includes(j);
+const jokerText = messages.leagueJokers;
+
+/** A mark as the banner of « Chrono » writes it: 9.85 s, 8.12 m, 8125 pts, 3:35.20. */
+function chronoMarkText(value: number, unit: MarkUnit): string {
+  const mark = formatMark(value, unit);
+  return mark.includes(":") ? mark : `${mark} ${jokerText.chronoUnit[unit]}`;
+}
 
 /**
  * Under the player's podium (#1068, #1121). Open: « Sors tes jokers », one card per league with
@@ -221,6 +243,7 @@ export function PredictionLeaguesBlock({
   save,
   jokers = {},
   play,
+  jokerEvent = {},
 }: {
   leagues: PredictionLeague[];
   locked: boolean;
@@ -229,6 +252,7 @@ export function PredictionLeaguesBlock({
   /** My jokers in each league that has some, by league id (open event only). */
   jokers?: Record<string, LeagueJokersView>;
   play?: PlayLeagueJoker;
+  jokerEvent?: JokerEvent;
 }) {
   const [counted, setCounted] = useState(() => leagues.filter((l) => l.counted).map((l) => l.id));
   const [error, setError] = useState<ErrorCode | null>(null);
@@ -305,6 +329,7 @@ export function PredictionLeaguesBlock({
               toggle={(next) => toggle(league.id, next)}
               jokers={jokers[league.id]}
               play={play}
+              jokerEvent={jokerEvent}
             />
           );
         })}
@@ -343,6 +368,7 @@ function LeagueCard({
   toggle,
   jokers: view,
   play,
+  jokerEvent = {},
 }: {
   league: PredictionLeague;
   on: boolean;
@@ -350,33 +376,48 @@ function LeagueCard({
   toggle: (on: boolean) => void;
   jokers?: LeagueJokersView;
   play?: PlayLeagueJoker;
+  jokerEvent?: JokerEvent;
 }) {
   const hand = view?.hand;
   const fromServer = hand?.onEvent ?? null;
   const targetFromServer = hand?.onEventTarget ?? null;
+  const markFromServer = hand?.onEventMark ?? null;
   const [placed, setPlaced] = useState<PredictionJoker | null>(fromServer);
   const [target, setTarget] = useState<string | null>(targetFromServer);
-  const [seen, setSeen] = useState(`${fromServer}:${targetFromServer}`);
-  if (seen !== `${fromServer}:${targetFromServer}`) {
-    setSeen(`${fromServer}:${targetFromServer}`);
+  const [mark, setMark] = useState<number | null>(markFromServer);
+  const serverKey = `${fromServer}:${targetFromServer}:${markFromServer}`;
+  const [seen, setSeen] = useState(serverKey);
+  if (seen !== serverKey) {
+    setSeen(serverKey);
     setPlaced(fromServer);
     setTarget(targetFromServer);
+    setMark(markFromServer);
   }
-  const [ask, setAsk] = useState<"off" | "spy" | "sabotage" | null>(null);
+  const [ask, setAsk] = useState<"off" | "spy" | "sabotage" | "chrono" | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
-  const jokerText = messages.leagueJokers;
 
-  const send = (joker: PredictionJoker | null, then?: () => void, aimed?: string) => {
+  const send = (
+    joker: PredictionJoker | null,
+    then?: () => void,
+    aimed?: string,
+    timed?: number,
+  ) => {
     if (!play) return;
     setError(null);
     setAsk(null);
     startTransition(async () => {
-      const result = aimed ? await play(league.id, joker, aimed) : await play(league.id, joker);
+      const result =
+        timed !== undefined
+          ? await play(league.id, joker, undefined, timed)
+          : aimed
+            ? await play(league.id, joker, aimed)
+            : await play(league.id, joker);
       if (result.error) setError(result.error);
       else {
         setPlaced(joker);
         setTarget(aimed ?? null);
+        setMark(timed ?? null);
         then?.();
       }
     });
@@ -390,7 +431,7 @@ function LeagueCard({
   };
   const onPlace = (id: string | null) => {
     if (!isPredictionJoker(id)) return send(null);
-    if (id === "spy" || id === "sabotage") {
+    if (id === "spy" || id === "sabotage" || id === "chrono") {
       setError(null);
       setAsk(id);
     } else send(id);
@@ -400,7 +441,22 @@ function LeagueCard({
   const pseudoOf = (userId: string | null) => rivals.find((r) => r.userId === userId)?.pseudo;
   const leader = rivals[0]?.pseudo;
   const mirrorOff = league.mirrorAllowed === false && placed !== "mirror";
+  const chrono = jokerEvent.chrono ?? null;
+  const chronoOff = !chrono && placed !== "chrono";
+  const cocoricoOff = (placed !== "cocorico" && jokerEvent.cocorico?.off) || null;
+  const margin = chrono && jokerText.chronoMargin(chronoMargin(chrono.family), chrono.unit);
   const explain = (joker: PredictionJoker) => {
+    if (joker === "chrono") {
+      return chrono && margin && mark !== null
+        ? jokerText.chronoPlaced(chronoMarkText(mark, chrono.unit), margin)
+        : jokerText.explain.chrono;
+    }
+    if (joker === "cocorico") {
+      const french = jokerEvent.cocorico;
+      return french
+        ? jokerText.cocoricoPlaced(french.french, french.feminine)
+        : jokerText.explain.cocorico;
+    }
     if (joker === "spy") return jokerText.spySpent;
     if (joker === "sabotage") {
       const aimed = pseudoOf(target);
@@ -423,7 +479,11 @@ function LeagueCard({
           ? { emoji: "✓", label: messages.jokerHand.played }
           : j === "mirror" && mirrorOff
             ? { emoji: jokerText.emoji.mirror, label: jokerText.mirrorTop }
-            : undefined,
+            : j === "chrono" && chronoOff
+              ? { emoji: jokerText.emoji.chrono, label: jokerText.chronoOff }
+              : j === "cocorico" && cocoricoOff
+                ? { emoji: jokerText.emoji.cocorico, label: jokerText.cocoricoOff[cocoricoOff] }
+                : undefined,
         isNew: isNewJoker(j) && !spent.has(j),
       }))
     : [];
@@ -546,10 +606,104 @@ function LeagueCard({
           </button>
         </div>
       )}
+      {ask === "chrono" && on && chrono && margin && (
+        <ChronoAsk
+          {...chrono}
+          margin={margin}
+          pending={pending}
+          onPut={(value) => send("chrono", undefined, undefined, value)}
+          onDrop={() => setAsk(null)}
+        />
+      )}
       {on && hand && mirrorOff && hand.remaining.includes("mirror") && (
         <p className="text-sm text-muted-foreground">{jokerText.mirrorTopHelp}</p>
       )}
+      {on && hand && cocoricoOff && hand.remaining.includes("cocorico") && (
+        <p className="text-sm text-muted-foreground">{jokerText.cocoricoOffHelp[cocoricoOff]}</p>
+      )}
       {view?.spy && <SpyTrendCard league={league.name} trend={view.spy} />}
     </li>
+  );
+}
+
+/**
+ * « Chrono » (#1248): the panel under the hand asks for the winner's mark, read like a predicted
+ * mark (the keyboard of the discipline, the comma accepted, a 1500 m in minutes), and puts the card
+ * down once the mark is plausible for the discipline.
+ */
+function ChronoAsk({
+  discipline,
+  unit,
+  family,
+  margin,
+  pending,
+  onPut,
+  onDrop,
+}: {
+  discipline: string;
+  unit: MarkUnit;
+  family: DisciplineFamily;
+  margin: string;
+  pending: boolean;
+  onPut: (mark: number) => void;
+  onDrop: () => void;
+}) {
+  const id = useId();
+  const [typed, setTyped] = useState("");
+  const [wrong, setWrong] = useState(false);
+  const put = () => {
+    const value = readMark(typed, unit, family, discipline);
+    if (typeof value !== "number") return setWrong(true);
+    setWrong(false);
+    onPut(value);
+  };
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        put();
+      }}
+      className="flex flex-col gap-2 rounded-2xl bg-nuit p-3 text-white dark:ring-1 dark:ring-white/25"
+    >
+      <label htmlFor={id} className="text-sm font-semibold">
+        {jokerText.chronoAsk(margin)}
+      </label>
+      <div className="flex items-center gap-2">
+        <input
+          id={id}
+          type="text"
+          inputMode={markInputMode(unit, family)}
+          placeholder={markExample(unit, family, discipline)}
+          autoComplete="off"
+          maxLength={MARK_MAX_LENGTH}
+          aria-label={jokerText.chronoLabel}
+          aria-invalid={wrong || undefined}
+          aria-describedby={wrong ? `${id}-error` : undefined}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          className="min-h-11 w-28 min-w-0 rounded-xl bg-white px-3 font-mono text-base text-nuit tabular-nums"
+        />
+        <span className="font-bold">{jokerText.chronoUnit[unit]}</span>
+        <button
+          type="submit"
+          disabled={pending || typed.trim() === ""}
+          className="ml-auto inline-flex min-h-11 items-center rounded-full bg-white px-4 text-sm font-bold text-nuit disabled:opacity-60"
+        >
+          {pending ? messages.jokerHand.sending : jokerText.chronoGo}
+        </button>
+      </div>
+      {wrong && (
+        <p id={`${id}-error`} role="alert" className="text-sm font-semibold">
+          {messages.errors.JOKER_BAD_MARK}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={onDrop}
+        className="inline-flex min-h-11 items-center self-start rounded-full border-2 border-white px-4 text-sm font-bold"
+      >
+        {jokerText.sabotageDrop}
+      </button>
+    </form>
   );
 }

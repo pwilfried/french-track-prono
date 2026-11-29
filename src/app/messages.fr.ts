@@ -2640,6 +2640,8 @@ export const messages = {
       outsider: "Outsider",
       sabotage: "Sabotage",
       mirror: "Miroir",
+      chrono: "Chrono",
+      cocorico: "Cocorico",
     },
     emoji: {
       double: "🔥",
@@ -2649,6 +2651,8 @@ export const messages = {
       outsider: "🦄",
       sabotage: "💣",
       mirror: "🪞",
+      chrono: "⏱️",
+      cocorico: "🇫🇷",
     },
     explain: {
       double: "Les points de l'épreuve × 2. Rien que ça.",
@@ -2662,6 +2666,10 @@ export const messages = {
         "Choisis un joueur de la ligue : ses points de l'épreuve sont divisés par 2. Un seul Sabotage par joueur et par épreuve : le premier posé compte, les suivants reviennent dans la main.",
       mirror:
         "Tu prends les points du leader de la ligue au verrou, + 5. Ton podium ne compte pas. Seulement hors du top 3.",
+      chrono:
+        "Donne le temps ou la marque du vainqueur : dans la marge, + 15 points. Sinon, rien de perdu. Sans marque saisie dans les résultats, la carte revient dans la main.",
+      cocorico:
+        "Les points « bonne place » de chaque athlète français bien placé sur ton podium comptent double. Grisé sans Français engagé et aux championnats nationaux.",
     },
     /** The block of the league page and the event page. */
     title: "Mes jokers",
@@ -2695,6 +2703,44 @@ export const messages = {
     mirrorTop: "Top 3",
     mirrorTopHelp:
       "🪞 Le Miroir est fait pour remonter, pas pour creuser l'écart : il se joue hors du top 3.",
+    /** « Chrono » (#1248): the panel under the hand, then the card put down. */
+    chronoAsk: (margin: string) => `⏱️ Le chrono du vainqueur ? (à ±${margin} près)`,
+    chronoLabel: "Marque du vainqueur",
+    chronoGo: "Poser",
+    chronoPlaced: (mark: string, margin: string) =>
+      `Vainqueur en ${mark} ? À ±${margin} près, + 15 points. Sinon, rien de perdu.`,
+    /** The unit shown next to the field, and after a mark or a margin. */
+    chronoUnit: { time: "s", distance: "m", points: "pts" },
+    /** A margin of « Chrono »: 0,10 s, 1 s, 5 cm, 30 cm, 50 pts. */
+    chronoMargin: (margin: number, unit: "time" | "distance" | "points") =>
+      unit === "distance"
+        ? `${Math.round(margin * 100)} cm`
+        : unit === "points"
+          ? `${margin} pts`
+          : `${margin < 1 ? margin.toFixed(2).replace(".", ",") : margin} s`,
+    chronoOff: "Indispo",
+    /** « Cocorico » (#1248). */
+    cocoricoPlaced: (names: string[], feminine: boolean) => {
+      if (names.length === 0) {
+        return "Aucun athlète français sur ton podium : le Cocorico ne rapportera rien de plus.";
+      }
+      const list =
+        names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
+      if (names.length === 1) {
+        return feminine
+          ? `${list} est française : ses points comptent double si elle est bien placée.`
+          : `${list} est français : ses points comptent double s'il est bien placé.`;
+      }
+      return feminine
+        ? `${list} sont françaises : leurs points comptent double si elles sont bien placées.`
+        : `${list} sont français : leurs points comptent double s'ils sont bien placés.`;
+    },
+    cocoricoOff: { national: "National", none: "0 Français" },
+    cocoricoOffHelp: {
+      national:
+        "🇫🇷 Pas de Cocorico aux championnats nationaux : tout le monde y est français, ce serait un Double déguisé.",
+      none: "🇫🇷 Aucun athlète français engagé dans cette épreuve : pas de Cocorico ici.",
+    },
     other: "Autre athlète",
     /** Back-office › Jokers. */
     adminTitle: "Jokers",
@@ -4320,6 +4366,9 @@ export const messages = {
     JOKER_BAD_TARGET: "Choisis un autre joueur de la ligue à saboter.",
     JOKER_MIRROR_TOP:
       "Le Miroir est fait pour remonter, pas pour creuser l'écart : tu es dans le top 3.",
+    JOKER_BAD_MARK: "Donne une marque plausible pour cette épreuve, par exemple 9,85.",
+    JOKER_COCORICO_OFF:
+      "Pas de Cocorico sur cette épreuve : aucun Français engagé, ou c'est un championnat national.",
     JOKERS_UNAVAILABLE:
       "Les jokers ne sont pas disponibles pour le moment. Réessaie dans un instant.",
     MANAGER_JOKER_NO_DUEL: "Pas de joker sur cette journée : elle n'a pas de confrontation.",

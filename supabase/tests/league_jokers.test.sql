@@ -66,16 +66,17 @@ grant execute on function act_as(text), anna_plays(text, text), joker_on(text) t
 
 -- The catalogue and the snapshot of a league.
 select is((select array_agg(kind order by position) from jokers where game = 'predictions'),
-          array['double', 'all_or_nothing', 'safety_net', 'spy', 'outsider', 'sabotage', 'mirror'],
-          'the prediction leagues play seven jokers');
-select is((select count(*)::int from league_jokers where league_id = 'eeee1090-0000-0000-0000-0000000000a1'), 7,
+          array['double', 'all_or_nothing', 'safety_net', 'spy', 'outsider', 'sabotage', 'mirror',
+                'chrono', 'cocorico'],
+          'the prediction leagues play nine jokers');
+select is((select count(*)::int from league_jokers where league_id = 'eeee1090-0000-0000-0000-0000000000a1'), 9,
           'a new league receives every active joker');
 update jokers set active = false where game = 'predictions' and kind = 'outsider';
 insert into leagues (id, name, owner_id) values
   ('eeee1090-0000-0000-0000-0000000000a2', 'Club', 'eeee1090-0000-0000-0000-000000000001');
-select is((select count(*)::int from league_jokers where league_id = 'eeee1090-0000-0000-0000-0000000000a2'), 6,
+select is((select count(*)::int from league_jokers where league_id = 'eeee1090-0000-0000-0000-0000000000a2'), 8,
           'a joker turned off is not given to a new league');
-select is((select count(*)::int from league_jokers where league_id = 'eeee1090-0000-0000-0000-0000000000a1'), 7,
+select is((select count(*)::int from league_jokers where league_id = 'eeee1090-0000-0000-0000-0000000000a1'), 9,
           'a league keeps the jokers it received');
 
 set local role authenticated;

@@ -51,9 +51,22 @@ export function pointsRepositoryContract(name: string, world: () => Promise<Poin
 
     it("lets an admin replace the score lines of an event, without duplicates, with the points of each league joker", async () => {
       const w = await world();
-      const jokers = { double: 24, all_or_nothing: 36, safety_net: 12, spy: 12, outsider: 12 };
+      const jokers = {
+        double: 24,
+        all_or_nothing: 36,
+        safety_net: 12,
+        spy: 12,
+        outsider: 12,
+        cocorico: 12,
+      };
       const lines: ScoreLine[] = [
-        { userId: w.adminId, points: 12, reasons: [{ kind: "perfect_podium" }], jokers },
+        {
+          userId: w.adminId,
+          points: 12,
+          reasons: [{ kind: "perfect_podium" }],
+          jokers,
+          winnerMark: 9.85,
+        },
         { userId: w.playerId, points: 3, reasons: [{ kind: "exact", slot: 1 }] },
       ];
 

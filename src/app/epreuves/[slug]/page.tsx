@@ -18,6 +18,7 @@ import { REVEAL_ANCHOR } from "@/components/community/trend-card";
 import { AddToMyLeagueForm } from "@/components/leagues/league-forms";
 import {
   PredictionLeaguesBlock,
+  type JokerEvent,
   type LeagueJokersView,
 } from "@/components/leagues/prediction-leagues";
 import { PodiumMedals } from "@/components/podium/podium-medals";
@@ -27,10 +28,11 @@ import { competitionDay, TIME_ZONE } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
 import type { EventDetail } from "@/domain/event";
 import { formatMark, tidyMark } from "@/domain/discipline";
+import { cocoricoAllowed, FRANCE } from "@/domain/league-jokers";
 import { pickChoices } from "@/domain/odds";
 import { sortStartList } from "@/domain/start-list";
 import { canPredictRound } from "@/domain/rounds";
-import { draftFromPodium, emptyDraft, OTHER_ATHLETE } from "@/domain/podium-draft";
+import { draftFromPodium, emptyDraft, OTHER_ATHLETE, type Podium } from "@/domain/podium-draft";
 import { athleteHref } from "@/domain/redirect";
 import {
   createPublicSupabaseClient,
@@ -138,6 +140,30 @@ async function loadPredictionLeagues(
     if (error instanceof UseCaseError) return null;
     throw error;
   }
+}
+
+/**
+ * What « Chrono » and « Cocorico » need to know of the event (#1248): its discipline, and the
+ * French athletes of my saved podium, the card greyed at a national competition or without a
+ * French athlete entered.
+ */
+function jokerEventOf(event: EventDetail, podium: Podium, national: boolean): JokerEvent {
+  const countries = event.entries.map((e) => e.countryCode);
+  const mine = [podium.first, podium.second, podium.third];
+  return {
+    chrono:
+      event.markUnit && event.markFamily
+        ? { discipline: event.discipline, unit: event.markUnit, family: event.markFamily }
+        : null,
+    cocorico: {
+      off: national ? "national" : cocoricoAllowed({ national, countries }) ? null : "none",
+      french: event.entries
+        .filter((e) => e.countryCode === FRANCE && mine.includes(e.athleteId))
+        .sort((a, b) => mine.indexOf(a.athleteId) - mine.indexOf(b.athleteId))
+        .map((e) => e.name),
+      feminine: event.gender === "F",
+    },
+  };
 }
 
 /**
@@ -264,6 +290,7 @@ async function PredictionSection({
   mine,
   predictionLeagues,
   requestedLeague,
+  national,
 }: {
   event: EventDetail;
   slug: string;
@@ -280,6 +307,8 @@ async function PredictionSection({
   predictionLeagues: PredictionLeague[] | null;
   /** The league in `?ligue` (#1147): the prediction counts there by default. */
   requestedLeague?: string;
+  /** A national competition (« France »): no Cocorico there (#1248). */
+  national: boolean;
 }) {
   const back = `/epreuves/${slug}`;
 
@@ -359,6 +388,7 @@ async function PredictionSection({
               save: savePredictionLeaguesAction.bind(null, slug, event.id),
               jokers,
               play: playLeagueJokerAction.bind(null, slug, event.id),
+              jokerEvent: mine ? jokerEventOf(event, mine.podium, national) : undefined,
               requested: requestedLeague,
             }
           }
@@ -587,6 +617,7 @@ export default async function EventPage({
                 mine={mine}
                 predictionLeagues={predictionLeagues}
                 requestedLeague={requestedLeague}
+                national={competition.scope === "france"}
               />
             )}
           </section>
