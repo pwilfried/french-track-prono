@@ -21,7 +21,10 @@ begin;
 insert into competitions (slug, name, city, country_code, starts_on, ends_on, level, status)
 values ('ultimate-championship-2026', 'World Athletics Ultimate Championship', 'Budapest', 'HUN',
         '2026-09-11', '2026-09-13', 'championnat', 'finished')
-on conflict (slug) do nothing;
+-- Real dates and status written again on each load: pre-production moves them for its e2e runs
+-- (supabase/dev/open_events.sql), then puts them back with this seed (ci/preprod/restore-ultimate.sql, #1218).
+on conflict (slug) do update
+set starts_on = excluded.starts_on, ends_on = excluded.ends_on, status = excluded.status;
 
 -- ---------- Epreuves ----------
 insert into events (competition_id, slug, discipline, gender, starts_at, lock_at, is_featured, status)
@@ -57,7 +60,8 @@ from competitions c, (values
   ('x-4x400m', 'Relais mixte 4x400 m', 'X', (timestamp '2026-09-13 20:05') at time zone 'Europe/Budapest', false)
 ) as v(slug, discipline, gender, starts_at, is_featured)
 where c.slug = 'ultimate-championship-2026'
-on conflict (competition_id, slug) do nothing;
+on conflict (competition_id, slug) do update
+set starts_at = excluded.starts_at, lock_at = excluded.lock_at, status = excluded.status;
 
 -- ---------- Athletes et equipes ----------
 insert into athletes (slug, name, country_code, gender, kind) values
