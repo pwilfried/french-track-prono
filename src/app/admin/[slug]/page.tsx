@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import type { ScoreLine } from "@/application/compute-event-points";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
 import { ErrorNotice } from "@/components/error-notice";
@@ -43,18 +42,14 @@ async function load(
       events: createSupabaseEventReader(createPublicSupabaseClient()),
     }).execute({ competitionSlug: null, eventSlug: slug });
     const lines = await createSupabasePointsRepository(client).findEventScores(event.id);
-    // One profile read per player: fine for the size of a league of friends.
-    const profiles = createSupabaseProfileRepository(client);
-    const withPseudo = async (rows: ScoreLine[]) =>
-      (
-        await Promise.all(
-          rows.map(async (line) => ({
-            ...line,
-            pseudo: (await profiles.find(line.userId))?.pseudo ?? "?",
-          })),
-        )
-      ).sort((a, b) => b.points - a.points);
-    return { event, scores: await withPseudo(lines) };
+    // One read for all the pseudos, whatever the number of players.
+    const pseudos = await createSupabaseProfileRepository(client).findPseudos(
+      lines.map((line) => line.userId),
+    );
+    const scores = lines
+      .map((line) => ({ ...line, pseudo: pseudos.get(line.userId) ?? "?" }))
+      .sort((a, b) => b.points - a.points);
+    return { event, scores };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "EVENT_NOT_FOUND") notFound();

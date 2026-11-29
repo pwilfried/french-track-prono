@@ -10,6 +10,11 @@ export function createInMemoryProfileRepository(
     async find(userId) {
       return byUser.get(userId) ?? null;
     },
+    async findPseudos(userIds) {
+      return new Map(
+        userIds.flatMap((id) => (byUser.has(id) ? [[id, byUser.get(id)!.pseudo] as const] : [])),
+      );
+    },
     async isAdmin(userId) {
       return byUser.has(userId) && admins.has(userId);
     },

@@ -4,13 +4,12 @@ import { notFound } from "next/navigation";
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getCompetitionFile } from "@/application/list-competitions";
-import { listAthletes } from "@/application/list-athletes";
+import { searchAthletesPage } from "@/application/list-athletes";
 import { ErrorNotice } from "@/components/error-notice";
 import { VenueChip } from "@/components/events/venue-chip";
 import { TIME_ZONE } from "@/domain/competition";
 import { flagOf } from "@/domain/flag";
 import { ROUNDS } from "@/domain/rounds";
-import { searchAthletes } from "@/domain/start-list";
 import {
   createSupabaseAthleteAdminRepository,
   createSupabaseCompetitionAdminRepository,
@@ -22,21 +21,33 @@ import { adminOnly } from "../../guard";
 import { addEventAction, computeManagerScoresAction, setAthleteAction } from "../actions";
 import { ActionNotice, AdminShell } from "../admin-shell";
 
+/** Athletes proposed when the admin searches one to add. */
+const MATCHES_SHOWN = 8;
+
 const field = "min-h-12 w-full rounded-xl border-2 border-border bg-card px-3 text-base";
 const tab = (on: boolean) =>
   on
     ? "flex min-h-10 items-center justify-center rounded-full bg-brand font-bold text-brand-foreground"
     : "flex min-h-10 items-center justify-center rounded-full font-semibold text-muted-foreground";
 
-async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>["client"]) {
+async function load(
+  slug: string,
+  client: Awaited<ReturnType<typeof adminOnly>>["client"],
+  q: string,
+) {
   try {
-    const [file, disciplines, athletes] = await Promise.all([
+    const [file, disciplines] = await Promise.all([
       getCompetitionFile({
         competitions: createSupabaseCompetitionAdminRepository(client),
       }).execute({ slug }),
       listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
-      listAthletes({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
     ]);
+    // The athletes already in the competition are hidden from the results: ask for that many more.
+    const { items: athletes } = q
+      ? await searchAthletesPage({
+          athletes: createSupabaseAthleteAdminRepository(client),
+        }).execute({ query: q, limit: MATCHES_SHOWN + file.athletes.length })
+      : { items: [] };
     return { file, disciplines, athletes };
   } catch (error) {
     if (error instanceof UseCaseError) {
@@ -69,7 +80,7 @@ export default async function AdminCompetitionPage({
     search.erreur && search.erreur in messages.errors
       ? messages.errors[search.erreur as ErrorCode]
       : null;
-  const loaded = await load(slug, client);
+  const loaded = await load(slug, client, q);
   const time =
     loaded === "error"
       ? null
@@ -96,11 +107,9 @@ export default async function AdminCompetitionPage({
   }
   const { file } = loaded;
   const enteredIds = new Set(file.athletes.map((a) => a.athleteId));
-  const matches = q
-    ? searchAthletes(loaded.athletes, q)
-        .filter((a) => !enteredIds.has(a.athleteId))
-        .slice(0, 8)
-    : [];
+  const matches = loaded.athletes
+    .filter((a) => !enteredIds.has(a.athleteId))
+    .slice(0, MATCHES_SHOWN);
 
   return (
     <AdminShell
