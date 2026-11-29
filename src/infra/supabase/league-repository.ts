@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
-import type { League, LeagueMember, LeagueRepository } from "@/application/leagues";
+import type { JoinOutcome, League, LeagueMember, LeagueRepository } from "@/application/leagues";
 import { bibOf } from "@/domain/bib";
 import {
   LEAGUE_FAMILIES,
@@ -54,6 +54,16 @@ const fail = (): never => {
   throw new UseCaseError("LEAGUES_UNAVAILABLE");
 };
 
+/** What a refusal to enter a league means (join, joinPublic, rejoin). */
+const joinFailure = (code: string): JoinOutcome => {
+  if (code === "P0002" || code === "22P02") return { outcome: "unknown_code" };
+  if (code === "54000") return { outcome: "full" };
+  if (code === "FT032") return { outcome: "nothing_left" };
+  if (code === "FT012") return { outcome: "too_many" };
+  if (code === "FT014") throw new UseCaseError("ACCOUNT_BLOCKED");
+  return fail();
+};
+
 /** The client must carry the player's session: the database functions act as that player. */
 export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRepository {
   const listMine = async (): Promise<League[]> => {
@@ -103,13 +113,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
     async join(code) {
       const before = new Set((await listMine()).map((l) => l.id));
       const { data, error } = await client.rpc("join_league", { p_code: code });
-      if (error) {
-        if (error.code === "54000") return { outcome: "full" };
-        if (error.code === "FT032") return { outcome: "started" };
-        if (error.code === "FT012") return { outcome: "too_many" };
-        if (error.code === "FT014") throw new UseCaseError("ACCOUNT_BLOCKED");
-        return fail();
-      }
+      if (error) return joinFailure(error.code);
       // An unknown code answers nothing (the database remembers the failed attempt).
       if (!data) return { outcome: "unknown_code" };
       const leagueId = data as string;
@@ -117,17 +121,21 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
     },
 
     async members(leagueId) {
+      // Every member, gone or not (#1202): row level security shows them to the members present.
       const { data, error } = await client
-        .from("league_members")
+        .from("league_memberships")
         .select(
-          "user_id, joined_at, profiles!inner(pseudo, bib_number, bib_color, club:clubs(name)), league_predictions(event_id)",
+          "user_id, joined_at, left_at, removed, profiles!inner(pseudo, bib_number, bib_color, club:clubs(name)), league_predictions(event_id), league_member_absences(left_at, back_at)",
         )
         .eq("league_id", leagueId)
         .returns<
           {
             user_id: string;
             joined_at: string;
+            left_at: string | null;
+            removed: boolean;
             league_predictions: { event_id: string }[];
+            league_member_absences: { left_at: string; back_at: string }[];
             profiles: {
               pseudo: string;
               bib_number: number;
@@ -139,15 +147,26 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
       if (error) fail();
       // A non member reads no row (row level security); a league has at least its owner.
       if (data!.length === 0) return null;
+      const iso = (value: string) => new Date(value).toISOString();
       return data!.map(
         (row): LeagueMember => ({
           userId: row.user_id,
           pseudo: row.profiles.pseudo,
           bib: bibOf(row.profiles.bib_number, row.profiles.bib_color),
           club: row.profiles.club?.name ?? null,
-          joinedAt: new Date(row.joined_at).toISOString(),
+          joinedAt: iso(row.joined_at),
           // Only the predictions they added to the league count in it (#1068).
           countedEvents: row.league_predictions.map((lp) => lp.event_id),
+          ...(row.left_at
+            ? { leftAt: iso(row.left_at), ...(row.removed ? { removed: true } : {}) }
+            : {}),
+          ...(row.league_member_absences.length > 0
+            ? {
+                absences: row.league_member_absences
+                  .map((a) => ({ leftAt: iso(a.left_at), backAt: iso(a.back_at) }))
+                  .sort((a, b) => a.leftAt.localeCompare(b.leftAt)),
+              }
+            : {}),
         }),
       );
     },
@@ -157,6 +176,41 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
       if (!error) return "left";
       if (error.code === "2BP01") return "must_hand_over";
       return fail();
+    },
+
+    async removeMember(leagueId, userId) {
+      const { error } = await client.rpc("remove_league_member", {
+        p_league: leagueId,
+        p_user: userId,
+      });
+      if (!error) return "removed";
+      if (error.code === "42501") return "not_owner";
+      if (error.code === "P0002" || error.code === "22P02") return "unknown_member";
+      if (error.code === "2BP01") return "owner";
+      return fail();
+    },
+
+    async changeCode(leagueId) {
+      const { data, error } = await client.rpc("regenerate_league_code", { p_league: leagueId });
+      if (error?.code === "42501") return { outcome: "not_owner" };
+      if (error || typeof data !== "string") return fail();
+      return { outcome: "changed", code: data };
+    },
+
+    async listLeft() {
+      const { data, error } = await client.rpc("my_left_leagues");
+      if (error) return fail();
+      return (data as { league_id: string; name: string; left_at: string }[]).map((row) => ({
+        id: row.league_id,
+        name: row.name,
+        leftAt: new Date(row.left_at).toISOString(),
+      }));
+    },
+
+    async rejoin(leagueId) {
+      const { error } = await client.rpc("rejoin_league", { p_league: leagueId });
+      if (error) return joinFailure(error.code);
+      return { outcome: "joined", leagueId };
     },
 
     async handOver(leagueId, newOwnerId) {
@@ -202,6 +256,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
           is_official: boolean;
           families: LeagueFamily[];
           created_at: string;
+          locked_events: number;
         }[]
       ).map((row) => {
         const families = LEAGUE_FAMILIES.filter((f) => row.families.includes(f));
@@ -213,6 +268,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
           ...(row.is_official ? { isOfficial: true } : {}),
           ...(families.length > 0 ? { families } : {}),
           createdAt: new Date(row.created_at).toISOString(),
+          lockedEvents: Number(row.locked_events),
         };
       });
     },
@@ -220,13 +276,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
     async joinPublic(leagueId) {
       const before = new Set((await listMine()).map((l) => l.id));
       const { error } = await client.rpc("join_public_league", { p_league: leagueId });
-      if (error) {
-        if (error.code === "P0002" || error.code === "22P02") return { outcome: "unknown_code" };
-        if (error.code === "54000") return { outcome: "full" };
-        if (error.code === "FT032") return { outcome: "started" };
-        if (error.code === "FT014") throw new UseCaseError("ACCOUNT_BLOCKED");
-        return fail();
-      }
+      if (error) return joinFailure(error.code);
       return { outcome: before.has(leagueId) ? "already_member" : "joined", leagueId };
     },
 
@@ -235,7 +285,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
       if (error?.code === "FT012") return "too_many";
       if (error) return fail();
       // An unknown code answers nothing (the database remembers the failed attempt).
-      if (data === "member" || data === "started" || data === "open") return data;
+      if (data === "member" || data === "nothing_left" || data === "open") return data;
       return "unknown";
     },
 

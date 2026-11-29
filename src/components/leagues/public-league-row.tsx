@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { messages } from "@/app/messages.fr";
 import type { LeagueFamily } from "@/domain/league-families";
 
+import { ChipStatus } from "@/components/ui/chip-status";
+
 import { FamilyBadge } from "./family-badge";
 import { leagueSummaryText } from "./league-card";
 
@@ -18,6 +20,7 @@ export function PublicLeagueRow({
   maxMembers,
   summary,
   families = [],
+  lockedEvents = 0,
   children,
 }: {
   name: string;
@@ -25,6 +28,8 @@ export function PublicLeagueRow({
   maxMembers: number;
   summary: { count: number; start: string | null; end: string | null };
   families?: LeagueFamily[];
+  /** Its events already locked (#1202): above 0, « Déjà lancée », a newcomer counts from the next. */
+  lockedEvents?: number;
   children?: ReactNode;
 }) {
   const fill = Math.min(100, Math.round((memberCount / maxMembers) * 100));
@@ -40,6 +45,15 @@ export function PublicLeagueRow({
         <span className="block text-sm text-muted-foreground">
           {[text.publicPlaces(memberCount, maxMembers), leagueSummaryText(summary)].join(" · ")}
         </span>
+        {lockedEvents > 0 && (
+          <>
+            <span className="flex flex-wrap gap-1.5">
+              <ChipStatus tone="hot">{text.started}</ChipStatus>
+              <ChipStatus tone="ghost">{text.eventsPlayed(lockedEvents)}</ChipStatus>
+            </span>
+            <span className="block text-xs text-muted-foreground">{text.countsFromNext}</span>
+          </>
+        )}
         <span
           role="img"
           aria-label={text.fillLabel(memberCount, maxMembers)}

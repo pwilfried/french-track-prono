@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   publicLeaguesNotice,
   countsSinceEntry,
+  countsForMember,
   isOpenToLeagues,
   INVITE_ALPHABET,
   INVITE_LENGTH,
@@ -176,5 +177,38 @@ describe("countsSinceEntry", () => {
 
   it("counts an event whose lock time is unknown", () => {
     expect(countsSinceEntry(undefined, entered)).toBe(true);
+  });
+});
+
+describe("countsForMember", () => {
+  const joinedAt = "2026-11-10T10:00:00.000Z";
+
+  it("counts an event locked after the member joined", () => {
+    expect(countsForMember({ joinedAt }, "2026-11-10T10:00:00.000Z")).toBe(true);
+  });
+
+  it("leaves out an event locked before the member joined", () => {
+    expect(countsForMember({ joinedAt }, "2026-11-10T09:59:00.000Z")).toBe(false);
+  });
+
+  it("counts the events locked before a member left, not the ones after", () => {
+    const gone = { joinedAt, leftAt: "2026-11-12T10:00:00.000Z" };
+    expect(countsForMember(gone, "2026-11-12T09:59:00.000Z")).toBe(true);
+    expect(countsForMember(gone, "2026-11-12T10:00:00.000Z")).toBe(false);
+  });
+
+  it("leaves out the events locked while a member who came back was away", () => {
+    const back = {
+      joinedAt,
+      absences: [{ leftAt: "2026-11-12T10:00:00.000Z", backAt: "2026-11-14T10:00:00.000Z" }],
+    };
+    expect(countsForMember(back, "2026-11-11T10:00:00.000Z")).toBe(true);
+    expect(countsForMember(back, "2026-11-13T10:00:00.000Z")).toBe(false);
+    expect(countsForMember(back, "2026-11-14T10:00:00.000Z")).toBe(true);
+  });
+
+  it("counts an event whose lock time or the arrival is unknown", () => {
+    expect(countsForMember({ joinedAt }, undefined)).toBe(true);
+    expect(countsForMember({}, "2020-01-01T00:00:00.000Z")).toBe(true);
   });
 });

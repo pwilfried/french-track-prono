@@ -65,7 +65,8 @@ export function getLeagueEventResult(ports: {
       const predicted = new Set(lines.map((l) => l.userId));
       return {
         lines,
-        without: members.filter((m) => !predicted.has(m.userId)).sort(byPseudo),
+        // A member gone without a prediction is no longer awaited (#1202).
+        without: members.filter((m) => !predicted.has(m.userId) && !m.leftAt).sort(byPseudo),
       };
     },
   };

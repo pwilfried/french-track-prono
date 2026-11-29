@@ -41,7 +41,15 @@ export type PublicLeague = {
   families?: LeagueFamily[];
   /** When it was created, ISO 8601: « Découvrir » can show the latest first (#662). */
   createdAt: string;
+  /**
+   * How many of its events are locked (#1202): above 0, it is « Déjà lancée » and a newcomer
+   * only counts the next events. Absent: not known, shown as not started.
+   */
+  lockedEvents?: number;
 };
+
+/** A league the player left of their own accord, to come back to (#1202). */
+export type LeftLeague = { id: string; name: string; leftAt: string };
 
 export type LeagueMember = {
   userId: string;
@@ -50,6 +58,15 @@ export type LeagueMember = {
   club?: string | null;
   /** When they joined, ISO 8601: only the events locked after count in the league (#376). */
   joinedAt?: string;
+  /**
+   * When they left the league, ISO 8601 (#1202): they keep their place and the points of the
+   * events locked before; absent for a member present.
+   */
+  leftAt?: string;
+  /** Gone because the creator (or the admin) removed them, not of their own accord. */
+  removed?: boolean;
+  /** The absences they came back from: the events locked meanwhile do not count. */
+  absences?: { leftAt: string; backAt: string }[];
   /**
    * The events whose prediction they added to the league (#1068): only those count in it. The
    * real adapter always reads them; absent, every prediction counts.
@@ -62,16 +79,17 @@ export type JoinOutcome =
   | { outcome: "already_member"; leagueId: string }
   | { outcome: "unknown_code" }
   | { outcome: "full" }
-  /** The first event of one of its competitions is locked: closed to newcomers (#780). */
-  | { outcome: "started" }
+  /** Every event of its competitions is locked: nothing left to predict, closed (#1202). */
+  | { outcome: "nothing_left" }
   /** Too many wrong codes lately: joining with a code waits an hour (#155). */
   | { outcome: "too_many" };
 
 /**
- * What an invite code leads to, before any button (#780): a league open to the player, one that
- * has started, one they are already in, an unknown code, or too many wrong codes lately (#155).
+ * What an invite code leads to, before any button (#780, #1202): a league open to the player, one
+ * with nothing left to predict, one they are already in, an unknown code, or too many wrong codes
+ * lately (#155).
  */
-export type InviteStatus = "open" | "started" | "member" | "unknown" | "too_many";
+export type InviteStatus = "open" | "nothing_left" | "member" | "unknown" | "too_many";
 
 /**
  * Port: leagues, seen by the signed-in player (each method acts as them). Real adapter = Supabase
@@ -91,9 +109,29 @@ export interface LeagueRepository {
   join(code: string): Promise<JoinOutcome>;
   /** The leagues the player is a member of. */
   listMine(): Promise<League[]>;
-  /** Null when the league does not exist or the player is not a member. */
+  /**
+   * Null when the league does not exist or the player is not a member. The members gone are
+   * listed too, with `leftAt` (#1202): they keep their place in the ranking.
+   */
   members(leagueId: string): Promise<LeagueMember[] | null>;
+  /** The member leaves; their row stays, with their points (#1202). */
   leave(leagueId: string): Promise<"left" | "must_hand_over">;
+  /** The creator removes a member present, never themself (#1202): the points stay. */
+  removeMember(
+    leagueId: string,
+    userId: string,
+  ): Promise<"removed" | "not_owner" | "unknown_member" | "owner">;
+  /** The creator changes the invite code: the old one no longer lets anyone in (#1202). */
+  changeCode(
+    leagueId: string,
+  ): Promise<{ outcome: "changed"; code: string } | { outcome: "not_owner" }>;
+  /** The leagues the player left of their own accord (#1202). */
+  listLeft(): Promise<LeftLeague[]>;
+  /**
+   * Comes back to a league left of their own accord, without the code; "unknown_code" when the
+   * player did not leave it (or was removed: they come back with the code).
+   */
+  rejoin(leagueId: string): Promise<JoinOutcome>;
   handOver(leagueId: string, newOwnerId: string): Promise<"done" | "not_owner" | "unknown_member">;
   /** Adds a competition not finished yet to a league; only its creator may (#614). */
   addCompetition(
@@ -150,7 +188,7 @@ export function joinLeague(ports: Ports) {
       const joined = await ports.leagues.join(code);
       if (joined.outcome === "unknown_code") throw new UseCaseError("LEAGUE_CODE_UNKNOWN");
       if (joined.outcome === "full") throw new UseCaseError("LEAGUE_FULL");
-      if (joined.outcome === "started") throw new UseCaseError("LEAGUE_STARTED");
+      if (joined.outcome === "nothing_left") throw new UseCaseError("LEAGUE_NOTHING_LEFT");
       if (joined.outcome === "too_many") throw new UseCaseError("LEAGUE_TOO_MANY_ATTEMPTS");
       if (joined.outcome === "already_member") throw new UseCaseError("ALREADY_MEMBER");
       return joined.leagueId;
@@ -158,7 +196,7 @@ export function joinLeague(ports: Ports) {
   };
 }
 
-/** What the invite page shows before any button: a started league is closed (#780). */
+/** What the invite page shows before any button: a league with nothing left to predict is closed. */
 export function leagueInvite(ports: Ports) {
   return {
     async execute(input: { code: string }): Promise<InviteStatus> {
@@ -201,6 +239,53 @@ export function leaveLeague(ports: Ports) {
     async execute(input: { leagueId: string }): Promise<void> {
       const outcome = await ports.leagues.leave(input.leagueId);
       if (outcome === "must_hand_over") throw new UseCaseError("LEAGUE_OWNER_MUST_HAND_OVER");
+    },
+  };
+}
+
+/** The creator removes a member (#1202): their points and place stay, a place frees up. */
+export function removeLeagueMember(ports: Ports) {
+  return {
+    async execute(input: { leagueId: string; userId: string }): Promise<void> {
+      const outcome = await ports.leagues.removeMember(input.leagueId, input.userId);
+      if (outcome === "not_owner") throw new UseCaseError("NOT_LEAGUE_OWNER");
+      if (outcome === "unknown_member") throw new UseCaseError("LEAGUE_MEMBER_UNKNOWN");
+      if (outcome === "owner") throw new UseCaseError("LEAGUE_OWNER_MUST_HAND_OVER");
+    },
+  };
+}
+
+/** The creator changes the invite code (#1202); returns the new one. */
+export function changeLeagueCode(ports: Ports) {
+  return {
+    async execute(input: { leagueId: string }): Promise<string> {
+      const changed = await ports.leagues.changeCode(input.leagueId);
+      if (changed.outcome === "not_owner") throw new UseCaseError("NOT_LEAGUE_OWNER");
+      return changed.code;
+    },
+  };
+}
+
+/** The leagues the player left of their own accord, the latest first (#1202). */
+export function listLeftLeagues(ports: Ports) {
+  return {
+    async execute(): Promise<LeftLeague[]> {
+      const left = await ports.leagues.listLeft();
+      return [...left].sort((a, b) => b.leftAt.localeCompare(a.leftAt));
+    },
+  };
+}
+
+/** Comes back to a league left of their own accord (#1202): the same rules as joining. */
+export function rejoinLeague(ports: Ports) {
+  return {
+    async execute(input: { leagueId: string }): Promise<string> {
+      const joined = await ports.leagues.rejoin(input.leagueId);
+      if (joined.outcome === "unknown_code") throw new UseCaseError("LEAGUE_NOT_FOUND");
+      if (joined.outcome === "full") throw new UseCaseError("LEAGUE_FULL");
+      if (joined.outcome === "nothing_left") throw new UseCaseError("LEAGUE_NOTHING_LEFT");
+      if (joined.outcome === "too_many") throw new UseCaseError("LEAGUE_TOO_MANY_ATTEMPTS");
+      return joined.leagueId;
     },
   };
 }
@@ -268,7 +353,7 @@ export function joinPublicLeague(ports: Ports) {
       const joined = await ports.leagues.joinPublic(input.leagueId);
       if (joined.outcome === "unknown_code") throw new UseCaseError("LEAGUE_NOT_FOUND");
       if (joined.outcome === "full") throw new UseCaseError("LEAGUE_FULL");
-      if (joined.outcome === "started") throw new UseCaseError("LEAGUE_STARTED");
+      if (joined.outcome === "nothing_left") throw new UseCaseError("LEAGUE_NOTHING_LEFT");
       if (joined.outcome === "too_many") throw new UseCaseError("LEAGUE_TOO_MANY_ATTEMPTS");
       return joined.leagueId;
     },

@@ -509,6 +509,13 @@ export const messages = {
     /** Header of the points column, so the column can show bare figures (#706). */
     pointsColumn: "Pts",
     empty: "Pas encore de classement : il apparaît dès que les premiers résultats sont saisis.",
+    /** A league member gone keeps their place (#1202). */
+    departure: {
+      left: "🚪 a quitté la ligue · points gardés",
+      removed: "🚪 retiré de la ligue · points gardés",
+    },
+    departureNote:
+      "🚪 Un membre parti garde sa place et ses points d'avant. Il ne compte plus les épreuves suivantes et sort des défis et du chambrage.",
     loading: "Chargement du classement…",
     error: "Le classement n'est pas disponible pour le moment. Réessaie dans un instant.",
   },
@@ -1789,6 +1796,11 @@ export const messages = {
     publicJoinLabel: (name: string) => `Rejoindre la ligue publique ${name}`,
     publicJoining: "…",
     publicPlaces: (n: number, max: number) => `${n}/${max} joueurs`,
+    /** A public league already under way in « Découvrir » (#1202). */
+    started: "🔥 Déjà lancée",
+    eventsPlayed: (n: number) => `${eventsCount(n)} ${n <= 1 ? "jouée" : "jouées"}`,
+    countsFromNext:
+      "⏱️ Tu comptes à partir de la prochaine épreuve : celles déjà jouées ne comptent pas pour toi.",
     officialBadge: "Officielle",
     officialOpen: "Ouverte à tous",
     officialPitch: "Mesure-toi à toute la communauté FrenchTrack",
@@ -1842,6 +1854,7 @@ export const messages = {
         badge: "Badge",
         streak: "Série",
         trophy: "Trophée",
+        member_left: "Départ",
       },
       emoji: {
         perfect_podium: "🎯",
@@ -1851,6 +1864,7 @@ export const messages = {
         badge: "🏅",
         streak: "🔥",
         trophy: "🏆",
+        member_left: "🚪",
       },
       /** The emoji of a trophy moment, by trophy (#1134); the medals of a podium. */
       trophyEmoji: { league: "🏆", manager: "🏆", chrono: "⏱️", record: "📜" },
@@ -1873,6 +1887,9 @@ export const messages = {
             : `${pseudo} gagne un nouveau badge.`,
         streak: (pseudo: string, length: number | null) =>
           `${pseudo} enchaîne ${length ?? 5} pronos qui rapportent d'affilée.`,
+        /** A departure (#1202): left of their own accord, or removed by the creator. */
+        member_left: (pseudo: string, removed: boolean) =>
+          `${pseudo} ${removed ? "ne fait plus partie de la ligue" : "a quitté la ligue"} : ses points restent au classement.`,
         /**
          * A trophy (#1134): the final podium, medals after the pseudos, then the winner's
          * statuette (« Guépard d'or »); a Chrono figé or a Record de ligue with its points.
@@ -1935,15 +1952,43 @@ export const messages = {
     handOverNote: "Ensuite, tu pourras quitter la ligue.",
     handOverNobody:
       "Personne d'autre n'est dans la ligue : tu peux la quitter, elle sera supprimée.",
-    leave: "Quitter la ligue",
+    leave: "🚪 Quitter la ligue",
     leaving: "Départ…",
+    /** Leaving keeps the points and the place (#1202). */
+    leaveConfirm: (league: string, total: number) =>
+      `Quitter ${league} ? Tes ${points(total)} et ta place restent au classement, avec la mention « a quitté la ligue ». Les prochaines épreuves ne comptent plus pour toi. Tu peux revenir plus tard avec le code : les épreuves jouées pendant ton absence ne compteront pas.`,
+    stay: "Rester 💪",
+    leaveSubmit: "Quitter",
+    /** After leaving, on « Mes ligues » (#1202). */
+    leftTitle: (league: string) => `🚪 Tu as quitté ${league}`,
+    leftPlace: (rank: number, total: number) =>
+      `Ta place reste au classement : ${ordinal(rank)} · ${pts(total)}`,
+    leftNoPlace: "Ta place reste au classement.",
+    comeBack: "↩️ Revenir dans la ligue",
+    comingBack: "Retour…",
+    /** The creator removes a member (#1202). */
+    remove: "Retirer",
+    removeLabel: (pseudo: string) => `Retirer ${pseudo} de la ligue`,
+    removeConfirm: (pseudo: string, total: number) =>
+      `Retirer ${pseudo} ? Ses ${points(total)} et sa place restent au classement. Une place se libère dans la ligue. Il pourra revenir avec le code.`,
+    removeCancel: "Annuler",
+    removing: "Retrait…",
+    removedDone: (pseudo: string) => `✅ ${pseudo} a été retiré. Une place s'est libérée.`,
+    memberGone: { left: "🚪 a quitté la ligue", removed: "🚪 retiré de la ligue" },
+    ownerStays:
+      "👑 Et toi, tu peux partir ? Pas tant que tu es le créateur : confie d'abord la ligue à un membre.",
+    /** The creator changes the invite code (#1202). */
+    newCode: "🔄 Nouveau code",
+    newCodeNote: "Un nouveau code remplace l'ancien, qui ne marche plus.",
+    changingCode: "Nouveau code…",
+    codeChanged: "✅ Nouveau code : l'ancien ne marche plus.",
     actions: "Gérer la ligue",
     inviteTitle: "Rejoindre une ligue",
     inviteSubtitle: "Lien d'invitation",
     invited: (code: string) => `Tu as été invité dans une ligue avec le code ${code}.`,
     inviteNote: "Tu rejoins la ligue en un appui ; tu pourras la quitter quand tu veux.",
-    /** The invite page of a league that has started (#780). */
-    startedJoinPublic: "Rejoindre une ligue publique",
+    /** The invite page of a league with nothing left to predict (#1202). */
+    nothingLeftJoinPublic: "Rejoindre une ligue publique",
     /** Leagues limited to event families (#613). */
     family: {
       sprint: "Sprint",
@@ -4169,7 +4214,8 @@ export const messages = {
     LEAGUE_CODE_UNKNOWN: "Ce code ne correspond à aucune ligue. Vérifie-le auprès de ton ami.",
     ALREADY_MEMBER: "Tu fais déjà partie de cette ligue.",
     LEAGUE_FULL: "Cette ligue est complète (50 membres au maximum).",
-    LEAGUE_STARTED: "Cette ligue a déjà commencé : rejoins-en une autre ou crée la tienne.",
+    LEAGUE_NOTHING_LEFT:
+      "Plus aucune épreuve à pronostiquer dans cette ligue : rejoins-en une autre ou crée la tienne.",
     LEAGUE_TOO_MANY_ATTEMPTS:
       "Trop de codes erronés : réessaie dans une heure, ou demande le lien d'invitation à ton ami.",
     LEAGUE_NOT_FOUND: "Cette ligue n'existe pas ou tu n'en fais pas partie.",

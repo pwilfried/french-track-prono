@@ -14,6 +14,8 @@ export const MOMENT_KINDS = [
   "badge",
   "streak",
   "trophy",
+  /** A member left the league or was removed (#1202): their points stay. */
+  "member_left",
 ] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
@@ -167,6 +169,8 @@ export type FeedMoment = {
   scores?: [number, number];
   /** A trophy won (#1134): a final podium (the whole of it, gold first) or a feat. */
   trophy?: FeedTrophy;
+  /** A departure (#1202) by the creator's (or the admin's) removal, not of their own accord. */
+  removed?: boolean;
 };
 
 /** The trophy of a moment: `pseudo` (the moment's player) holds the feat or the gold. */

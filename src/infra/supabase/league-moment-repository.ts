@@ -9,11 +9,15 @@ import { inScreenOrder, type LeagueFamily } from "@/domain/league-families";
 import { isPredictionJoker } from "@/domain/league-jokers";
 import { isMomentKind, type FeedMoment, type FeedTrophy } from "@/domain/league-moments";
 
+import { periodsOf, type MemberPeriodsJson } from "./member-periods";
+
 type LeagueRow = {
   id: string;
   competitions: { slug: string; added_at: string | null }[] | null;
   families: { family: LeagueFamily; added_at: string | null }[];
-  members: { user_id: string; joined_at: string | null; counted?: string[] }[] | null;
+  members:
+    | ({ user_id: string; joined_at: string | null; counted?: string[] } & MemberPeriodsJson)[]
+    | null;
   jokers?: { user_id: string; event_id: string; kind: string }[];
 };
 
@@ -40,6 +44,8 @@ export type FeedRow = {
     animal?: string;
     points?: number;
     podium?: { pseudo: string; metal: string }[];
+    /** A departure (#1202): removed by the creator or the admin. */
+    removed?: boolean;
   };
 };
 
@@ -68,6 +74,7 @@ function leagueOf(row: LeagueRow): MomentLeague {
       userId: m.user_id,
       ...(m.joined_at ? { joinedAt: iso(m.joined_at) } : {}),
       countedEvents: m.counted ?? [],
+      ...periodsOf(m),
     })),
     jokerPlays: (row.jokers ?? []).flatMap((j) =>
       isPredictionJoker(j.kind) ? [{ userId: j.user_id, eventId: j.event_id, joker: j.kind }] : [],
@@ -102,7 +109,7 @@ function trophyOf(data: FeedRow["data"]): FeedTrophy | null {
 /** A moment of a feed; a kind, a badge, a level or a trophy the app no longer knows is left out. */
 export function momentOf(row: FeedRow): FeedMoment | null {
   if (!isMomentKind(row.kind)) return null;
-  const { length, price, badge, level, scores } = row.data ?? {};
+  const { length, price, badge, level, scores, removed } = row.data ?? {};
   const trophy = row.kind === "trophy" ? trophyOf(row.data ?? {}) : null;
   if (row.kind === "trophy" && !trophy) return null;
   return {
@@ -122,6 +129,7 @@ export function momentOf(row: FeedRow): FeedMoment | null {
     ...(isLevel(level) ? { level } : {}),
     ...(scores ? { scores } : {}),
     ...(trophy ? { trophy } : {}),
+    ...(row.kind === "member_left" && removed === true ? { removed: true } : {}),
   };
 }
 

@@ -46,6 +46,10 @@ const leagues = (
   members: async (id) => members[id] ?? [],
   leave: async () => "left",
   handOver: async () => "done",
+  removeMember: async () => "removed",
+  changeCode: async () => ({ outcome: "not_owner" }),
+  listLeft: async () => [],
+  rejoin: async () => ({ outcome: "unknown_code" }),
 });
 const line = (userId: string, points: number, eventId: string): RankingLine => ({
   userId,

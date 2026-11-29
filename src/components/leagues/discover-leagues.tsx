@@ -25,6 +25,8 @@ export type DiscoverableRow = {
   createdAt: string;
   families?: LeagueFamily[];
   summary: { count: number; start: string | null; end: string | null };
+  /** Its events already locked (#1202). */
+  lockedEvents?: number;
   /** Its join and report forms. */
   actions?: ReactNode;
 };
@@ -116,6 +118,7 @@ export function DiscoverLeagues({
                 maxMembers={PUBLIC_LEAGUE_MAX_MEMBERS}
                 summary={league.summary}
                 families={league.families}
+                lockedEvents={league.lockedEvents}
               >
                 {league.actions}
               </PublicLeagueRow>

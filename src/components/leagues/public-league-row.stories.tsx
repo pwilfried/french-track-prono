@@ -42,6 +42,17 @@ export const Default: Story = {
 };
 
 /** Limited to families: the badge under the name. */
+/** A league already under way (#1202): « Déjà lancée », its events played, a newcomer counts from the next. */
+export const Started: Story = {
+  args: { lockedEvents: 3 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.started)).toBeVisible();
+    await expect(canvas.getByText("3 épreuves jouées")).toBeVisible();
+    await expect(canvas.getByText(text.countsFromNext)).toBeVisible();
+  },
+};
+
 export const Families: Story = {
   args: { families: ["throws", "jumps"] },
   play: async ({ canvasElement }) => {

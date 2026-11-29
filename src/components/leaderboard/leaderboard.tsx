@@ -78,38 +78,44 @@ export function Leaderboard({
     return listed.indexOf(after) - listed.indexOf(before) - 1;
   };
 
+  const gone = rows.some((r) => r.departure);
   return (
-    <ol
-      aria-label={messages.leaderboard.label}
-      className="flex flex-col gap-0.5 rounded-card border border-border bg-card p-2"
-    >
-      {/* The header of the points column: the rows show bare figures under it (#706). */}
-      <li
-        aria-hidden
-        className="flex justify-end px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"
+    <>
+      <ol
+        aria-label={messages.leaderboard.label}
+        className="flex flex-col gap-0.5 rounded-card border border-border bg-card p-2"
       >
-        {messages.leaderboard.pointsColumn}
-      </li>
-      {items.map((row, index) =>
-        row === "gap" ? (
-          <li
-            key={`gap-${index}`}
-            aria-hidden
-            className="py-1 text-center text-xs font-bold text-muted-foreground"
-          >
-            {messages.ranking.gap(hiddenAt(index))}
-          </li>
-        ) : (
-          <RankingRow
-            key={row.userId}
-            row={row}
-            me={row.userId === meId}
-            tied={(sharing.get(row.rank) ?? 0) > 1}
-            total={rows.length}
-            lantern={lantern && row === last}
-          />
-        ),
+        {/* The header of the points column: the rows show bare figures under it (#706). */}
+        <li
+          aria-hidden
+          className="flex justify-end px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"
+        >
+          {messages.leaderboard.pointsColumn}
+        </li>
+        {items.map((row, index) =>
+          row === "gap" ? (
+            <li
+              key={`gap-${index}`}
+              aria-hidden
+              className="py-1 text-center text-xs font-bold text-muted-foreground"
+            >
+              {messages.ranking.gap(hiddenAt(index))}
+            </li>
+          ) : (
+            <RankingRow
+              key={row.userId}
+              row={row}
+              me={row.userId === meId}
+              tied={(sharing.get(row.rank) ?? 0) > 1}
+              total={rows.length}
+              lantern={lantern && row === last && !row.departure}
+            />
+          ),
+        )}
+      </ol>
+      {gone && (
+        <p className="px-1 text-xs text-muted-foreground">{messages.leaderboard.departureNote}</p>
       )}
-    </ol>
+    </>
   );
 }

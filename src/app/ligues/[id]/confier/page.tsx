@@ -21,7 +21,8 @@ export default async function HandOverPage({ params }: { params: Promise<{ id: s
   }
   // Only the owner hands the league over.
   if (found.league.ownerId !== ports.userId) redirect(`/ligues/${id}`);
-  const others = found.members.filter((m) => m.userId !== ports.userId);
+  // Only a member present can take the league over (#1202).
+  const others = found.members.filter((m) => m.userId !== ports.userId && !m.leftAt);
 
   return (
     <main id="main" className="flex flex-1 flex-col">

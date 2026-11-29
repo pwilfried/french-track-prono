@@ -12,6 +12,8 @@ export type LeaderboardRow = RankedPlayer & {
   club?: string | null;
   /** Places won (+) or lost (−) since the previous ranking (#551, #661); null or absent: none. */
   change?: number | null;
+  /** A league member gone (#1202): their line stays, greyed, with the reason. */
+  departure?: "left" | "removed";
 };
 
 /** ▲ won, ▼ lost, – same place as in the previous ranking (#551, #661). */
@@ -33,6 +35,7 @@ export function Change({ change, className }: { change: number; className?: stri
 /** What decided a player's place, shown under the pseudo. */
 function detailOf(row: LeaderboardRow, me: boolean, lantern: boolean): string {
   const parts: string[] = me ? [messages.leaderboard.me] : [];
+  if (row.departure) parts.push(messages.leaderboard.departure[row.departure]);
   if (lantern) parts.push(messages.ranking.lantern);
   // No « Pas encore de points » here: the points column already says 0 (#706).
   if (row.perfectPodiums > 0) parts.push(messages.leaderboard.perfect(row.perfectPodiums));
@@ -78,6 +81,7 @@ export function RankingRow({
       className={cn(
         "flex scroll-mt-24 flex-col rounded-xl px-2 py-1.5",
         me && "border border-(--medal-gold-from) bg-gold-soft text-gold-ink",
+        row.departure && !me && "border border-dashed border-border text-muted-foreground",
       )}
     >
       <span className="w-8 shrink-0 text-center font-mono text-lg font-bold">

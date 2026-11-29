@@ -14,6 +14,9 @@ import {
   joinLeague,
   leaveLeague,
   listMyLeagues,
+  changeLeagueCode,
+  rejoinLeague,
+  removeLeagueMember,
 } from "@/application/leagues";
 import { normalizeInviteCode } from "@/domain/league";
 import { validateLeagueFamilies, type LeagueFamily } from "@/domain/league-families";
@@ -117,7 +120,66 @@ export async function leaveLeagueAction(
     throw error;
   }
   refresh();
-  redirect("/ligues");
+  // « Mes ligues » tells the place kept (#1202): the figures the league page showed, display only.
+  const place = new URLSearchParams({ quittee: leagueId });
+  const [rank, points] = [formText(data, "rank"), formText(data, "points")];
+  if (/^\d{1,6}$/.test(rank) && /^\d{1,6}$/.test(points)) {
+    place.set("rang", rank);
+    place.set("pts", points);
+  }
+  redirect(`/ligues?${place}`);
+}
+
+/** The creator removes a member (#1202): their points stay, a place frees up. */
+export async function removeLeagueMemberAction(
+  _: LeagueFormState,
+  data: FormData,
+): Promise<LeagueFormState> {
+  const leagueId = formText(data, "leagueId");
+  const userId = formText(data, "userId");
+  const repository = await leagues(`/ligues/${leagueId}?onglet=membres`);
+  try {
+    await removeLeagueMember({ leagues: repository }).execute({ leagueId, userId });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { value: userId, error: error.code };
+    throw error;
+  }
+  refresh();
+  redirect(`/ligues/${leagueId}?onglet=membres&retire=${encodeURIComponent(userId)}`);
+}
+
+/** Comes back to a league left of their own accord (#1202). */
+export async function rejoinLeagueAction(
+  _: LeagueFormState,
+  data: FormData,
+): Promise<LeagueFormState> {
+  const leagueId = formText(data, "leagueId");
+  const repository = await leagues("/ligues");
+  try {
+    await rejoinLeague({ leagues: repository }).execute({ leagueId });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
+    throw error;
+  }
+  refresh();
+  redirect(`/ligues/${leagueId}`);
+}
+
+/** The creator changes the invite code (#1202): the old one no longer lets anyone in. */
+export async function changeLeagueCodeAction(
+  _: LeagueFormState,
+  data: FormData,
+): Promise<LeagueFormState> {
+  const leagueId = formText(data, "leagueId");
+  const repository = await leagues(`/ligues/${leagueId}?onglet=inviter`);
+  try {
+    await changeLeagueCode({ leagues: repository }).execute({ leagueId });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
+    throw error;
+  }
+  refresh();
+  redirect(`/ligues/${leagueId}?onglet=inviter&code=nouveau`);
 }
 
 export async function handOverLeagueAction(

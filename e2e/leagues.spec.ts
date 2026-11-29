@@ -136,7 +136,7 @@ test("a player opens their leagues from the bottom bar", async ({ page }) => {
   await expect(bar.getByRole("link", { name: "Ligues" })).toHaveAttribute("aria-current", "page");
 });
 
-test("joining a league that has started is refused (#780)", async ({ browser }) => {
+test("joining a league with nothing left to predict is refused (#1202)", async ({ browser }) => {
   const owner = newPlayer("started");
   const latecomer = newPlayer("late");
   const ownerPage = await (await browser.newContext()).newPage();
@@ -154,7 +154,7 @@ test("joining a league that has started is refused (#780)", async ({ browser }) 
     "",
   );
 
-  // The first event of its competition locks: the league has started.
+  // The only event of its competition locks: nothing left to predict.
   sql(`update events set lock_at = now() - interval '1 minute', starts_at = now() - interval '1 minute'
     where slug = '${competition}-100m'`);
 
@@ -163,7 +163,7 @@ test("joining a league that has started is refused (#780)", async ({ browser }) 
   await signUp(latePage, latecomer);
   await latePage.waitForURL(new RegExp(`/rejoindre/${code}$`));
   await expect(latePage.locator("main").getByRole("alert")).toContainText(
-    "Cette ligue a déjà commencé",
+    "Plus aucune épreuve à pronostiquer dans cette ligue",
   );
   await expect(latePage.getByRole("button", { name: "Rejoindre la ligue" })).toHaveCount(0);
   await expect(latePage.getByRole("link", { name: "Rejoindre une ligue publique" })).toBeVisible();
@@ -172,7 +172,9 @@ test("joining a league that has started is refused (#780)", async ({ browser }) 
   await latePage.goto("/ligues/rejoindre");
   await latePage.getByLabel("Code d'invitation").fill(code);
   await latePage.getByRole("button", { name: "Rejoindre la ligue" }).click();
-  await expect(latePage.getByText("Cette ligue a déjà commencé")).toBeVisible();
+  await expect(
+    latePage.getByText("Plus aucune épreuve à pronostiquer dans cette ligue"),
+  ).toBeVisible();
   await expect(latePage).toHaveURL(/\/ligues\/rejoindre$/);
 
   deleteCompetition(competition);
