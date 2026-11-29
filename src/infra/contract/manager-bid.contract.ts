@@ -142,7 +142,13 @@ export function managerBidContract(name: string, world: () => Promise<ManagerBid
         expect(await w.first.place(w.leagueId, w.cheap, 30)).toBe("placed");
         const before = await w.first.mine(w.leagueId);
         if (before === "not_member") throw new Error("a participant");
-        expect(before.round).toEqual({ round: 1, done: false, finished: 0, members: 2 });
+        expect(before.round).toEqual({
+          round: 1,
+          done: false,
+          finished: 0,
+          members: 2,
+          finishedBy: [],
+        });
         expect(await w.outsider.finishRound(w.leagueId)).toBe("not_member");
         expect(await w.first.finishRound(w.closedLeagueId)).toBe("mercato_closed");
 
@@ -153,9 +159,22 @@ export function managerBidContract(name: string, world: () => Promise<ManagerBid
         const waiting = await w.first.mine(w.leagueId);
         const theirs = await w.second.mine(w.leagueId);
         if (waiting === "not_member" || theirs === "not_member") throw new Error("participants");
-        expect(waiting.round).toEqual({ round: 1, done: true, finished: 1, members: 2 });
+        expect(waiting.round).toEqual({
+          round: 1,
+          done: true,
+          finished: 1,
+          members: 2,
+          finishedBy: [w.firstId],
+        });
         expect(waiting.team).toEqual([]);
-        expect(theirs.round).toEqual({ round: 1, done: false, finished: 1, members: 2 });
+        // The other participant sees who finished, never their bids (#1168).
+        expect(theirs.round).toEqual({
+          round: 1,
+          done: false,
+          finished: 1,
+          members: 2,
+          finishedBy: [w.firstId],
+        });
         expect(await w.reveals.first.bidRounds(w.leagueId)).toEqual([]);
 
         expect(await w.second.finishRound(w.leagueId)).toBe("finished");
@@ -163,7 +182,13 @@ export function managerBidContract(name: string, world: () => Promise<ManagerBid
         const after = await w.first.mine(w.leagueId);
         if (after === "not_member") throw new Error("a participant");
         expect(after.team).toEqual([{ athleteId: w.cheap, amount: 30, round: 1 }]);
-        expect(after.round).toEqual({ round: 2, done: false, finished: 0, members: 2 });
+        expect(after.round).toEqual({
+          round: 2,
+          done: false,
+          finished: 0,
+          members: 2,
+          finishedBy: [],
+        });
         expect(after.mercatoOpen).toBe(true);
         // Round 2 lasts its 48 hours from the early close, not from the planned end of round 1.
         const planned = Date.parse(before.roundEndsAt!) + 48 * 3_600_000;

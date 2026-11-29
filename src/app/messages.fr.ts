@@ -756,9 +756,31 @@ export const messages = {
     families: { sprint: "Sprint", distance: "Demi-fond/fond", jumps: "Sauts", throws: "Lancers" },
     disciplineLabel: "Épreuve",
     sexLabel: "Sexe",
-    /** A family chip: what the team still lacks in it (#1087). */
-    familyMissing: (name: string, missing: number) =>
-      missing === 0 ? name : `${name} · ${missing} manquant${missing > 1 ? "s" : ""}`,
+    /**
+     * What a family of the team under construction still lacks, the same words on the family
+     * chips, « Mon équipe en construction » and « Mes enchères par famille » (#1087, #1168).
+     */
+    gap: {
+      /** « F 1/1 »: a sex against its minimum in the family. */
+      sex: (sex: "F" | "M", have: number, min: number) =>
+        `${sex === "F" ? "F" : "H"} ${have}/${min}`,
+      line: (name: string, have: number, need: number) => `${name} ${have} sur ${need}`,
+      sexLabel: (sex: "F" | "M", have: number, min: number) =>
+        `${sex === "F" ? "femmes" : "hommes"} ${have} sur ${min}`,
+      /** « 1 H manquant », « 1 F et 1 H manquants », « 3 manquants dont 1 F ». */
+      missing: (missing: number, sexes: { sex: "F" | "M"; missing: number }[]) => {
+        const plural = missing > 1 ? "s" : "";
+        const who = sexes.map((s) => `${s.missing} ${s.sex === "F" ? "F" : "H"}`).join(" et ");
+        if (sexes.length > 0 && sexes.reduce((n, s) => n + s.missing, 0) === missing)
+          return `${who} manquant${plural}`;
+        return `${missing} manquant${plural}${who ? ` dont ${who}` : ""}`;
+      },
+      tooMany: { M: "trop d'hommes", F: "trop de femmes" },
+      /** A family chip: its name and what it lacks, or a tick once complete. */
+      chip: (name: string, gap: string | null, done: boolean) =>
+        done ? `✓ ${name}` : gap ? `${name} · ${gap}` : name,
+      done: "complète",
+    },
     found: athletesCount,
     empty: "Aucun athlète ne correspond.",
     emptyCatalogue: "Le catalogue est vide : l'admin n'a encore donné de prix à aucun athlète.",
@@ -783,21 +805,8 @@ export const messages = {
       title: "Mon équipe en construction",
       count: (have: number, target: number) => `${have}/${target}`,
       progress: (have: number, target: number) => `${have} athlètes sur ${target}`,
-      family: (name: string, have: number, need: number, done: boolean) =>
-        done ? `${name} : ${have}, complète` : `${name} : ${have} sur ${need}, à compléter`,
       /** What is still missing, in one sentence: families first, then the credits per athlete. */
-      missing: (
-        gaps: { name: string; count: number; sexes: ("F" | "M")[] }[],
-        left: number,
-        missing: number,
-        perMissing: number | null,
-      ) => {
-        const who = (g: { name: string; count: number; sexes: ("F" | "M")[] }) => {
-          const sexes =
-            g.sexes.length === 1 ? (g.sexes[0] === "F" ? " dont 1 femme" : " dont 1 homme") : "";
-          return `${g.count} ${g.name}${sexes}`;
-        };
-        const list = gaps.map(who).join(", ");
+      missing: (gaps: string[], left: number, missing: number, perMissing: number | null) => {
         const credits =
           perMissing === null
             ? ""
@@ -806,27 +815,26 @@ export const messages = {
           return "Ton équipe est complète : tu peux passer à l'alignement.";
         if (gaps.length === 0)
           return `Il te manque ${missing} athlète${missing > 1 ? "s" : ""}.${credits}`;
-        return `Il te manque au moins ${list}.${credits}`;
+        return `À compléter : ${gaps.join(", ")}.${credits}`;
       },
-      complete: "Ton équipe est complète.",
       /** Bids count in the team under construction, apart from the athletes won (#1088). */
       withBids: (bidding: number) =>
         bidding === 1 ? "dont 1 enchère en cours" : `dont ${bidding} enchères en cours`,
-      bidding: "enchère en cours",
-      full: (name: string) => `${name} : trop d'athlètes du même sexe`,
       overBudget: "Tes enchères et tes athlètes dépassent le budget.",
     },
     /** Recap of the round's bids by family, on top of the mercato (#1088). */
     bidsRecap: {
       title: "Mes enchères par famille",
-      row: (name: string, won: number, bidding: number, need: number) =>
-        `${name} : ${won} gagné${won > 1 ? "s" : ""}, ${bidding} enchère${bidding > 1 ? "s" : ""} en cours, minimum ${need}`,
       won: (n: number) => `${n} gagné${n > 1 ? "s" : ""}`,
       bids: (n: number) => `${n} enchère${n > 1 ? "s" : ""}`,
       none: "Aucune enchère pour l'instant : choisis des athlètes dans le catalogue.",
-      /** Why a family is not done: a sex under its minimum, or above its maximum (#1119). */
-      missingSex: { M: "il manque un homme", F: "il manque une femme" },
-      tooManySex: { M: "trop d'hommes", F: "trop de femmes" },
+      /** The bar kept on top of the catalogue while scrolling (#1168); it opens the recap. */
+      bar: "Mes enchères",
+      barTodo: (n: number) =>
+        n === 0
+          ? "Toutes les familles sont complètes"
+          : `${n} famille${n > 1 ? "s" : ""} à compléter`,
+      engaged: (engaged: number, budget: number) => `${engaged} / ${budget} cr.`,
       committed: (engaged: number, budget: number) => `Budget engagé : ${engaged} / ${budget} cr.`,
       overBudget: "Budget dépassé : retire une offre.",
     },
@@ -886,8 +894,24 @@ export const messages = {
       "Tu ne pourras plus enchérir ni changer tes offres pendant ce tour. Le tour se clôt quand tout le monde a fini, ou à l'heure prévue.",
     finishYes: "Oui, j'ai fini",
     finishing: "Envoi en cours…",
-    roundDone: (finished: number, members: number) =>
-      `Tour terminé, en attente des autres (${finished}/${members})`,
+    /** Once the player finished the round: who the league still waits for (#1168). */
+    roundDone: (waiting: string[]) => {
+      if (waiting.length === 0) return "Tour terminé.";
+      const names =
+        waiting.length <= 3 ? waiting : [...waiting.slice(0, 2), `${waiting.length - 2} autres`];
+      const list =
+        names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
+      const of = /^[aeiouyàâäéèêëîïôöùûü]/i.test(list) ? "d'" : "de ";
+      return `Tour terminé. En attente ${of}${list}.`;
+    },
+    /** Who finished the open round, and who is still bidding: their state only (#1168). */
+    roundStatus: {
+      title: (round: number) => `Tour ${round} : qui a fini ?`,
+      finished: "a fini",
+      playing: "en cours",
+      me: "toi",
+      count: (finished: number, members: number) => `${finished}/${members}`,
+    },
     myBid: (n: number) => `Mon offre : ${n} cr.`,
     bidLabel: (name: string) => `Mon offre sur ${name}, en crédits`,
     less: "Baisser mon offre d'un crédit",

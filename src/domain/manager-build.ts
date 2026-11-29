@@ -18,6 +18,9 @@ export type BuildMember = {
   pending?: boolean;
 };
 
+/** Where one sex of a family stands against its minimum (#1168). */
+export type SexBuild = { sex: ManagerSex; have: number; min: number; missing: number };
+
 /** Where a family stands: what the team holds, what it needs, the sexes still missing. */
 export type FamilyBuild = {
   family: ManagerFamily;
@@ -30,6 +33,8 @@ export type FamilyBuild = {
   need: number;
   /** How many athletes are still to recruit in it. */
   missing: number;
+  /** Each sex against its minimum in the family, women first (#1168). */
+  sexes: SexBuild[];
   /** The sexes under their minimum in the family. */
   missingSexes: ManagerSex[];
   /** The sexes above their maximum in the family, bids included. */
@@ -69,10 +74,15 @@ export function teamBuild(
   const families = rules.quotas.map((q): FamilyBuild => {
     const own = members.filter((a) => managerFamilyOf(a.family) === q.family);
     const need = Math.max(q.min, q.minPerSex * 2);
-    const missingSexes = MANAGER_SEXES.filter(
-      (sex) => own.filter((a) => a.sex === sex).length < q.minPerSex,
+    const sexes = MANAGER_SEXES.map((sex): SexBuild => {
+      const have = own.filter((a) => a.sex === sex).length;
+      return { sex, have, min: q.minPerSex, missing: Math.max(q.minPerSex - have, 0) };
+    });
+    const missingSexes = sexes.filter((s) => s.missing > 0).map((s) => s.sex);
+    const missing = Math.max(
+      need - own.length,
+      sexes.reduce((sum, s) => sum + s.missing, 0),
     );
-    const missing = Math.max(need - own.length, missingSexes.length);
     const fullSexes = MANAGER_SEXES.filter(
       (sex) => own.filter((a) => a.sex === sex).length > q.maxPerSex,
     );
@@ -83,6 +93,7 @@ export function teamBuild(
       bidding: own.filter((a) => a.pending).length,
       need,
       missing,
+      sexes,
       missingSexes,
       fullSexes,
       done: missing === 0 && fullSexes.length === 0,

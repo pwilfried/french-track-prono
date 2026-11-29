@@ -28,7 +28,7 @@ test("a new player sees the guide of the first mercato once, then on demand (#10
   // « Mon équipe en construction » sits under the catalogue, empty.
   const build = page.getByRole("region", { name: "Mon équipe en construction" });
   await expect(build).toContainText("0/");
-  await expect(build).toContainText("Il te manque");
+  await expect(build).toContainText("À compléter : Sprint · 3 manquants dont 1 F et 1 H");
 
   // Not shown again, but « Comment ça marche ? » opens it.
   await page.reload();
