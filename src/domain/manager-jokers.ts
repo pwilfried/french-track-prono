@@ -115,7 +115,7 @@ function lineOf(score: ManagerCompetitionScore, athleteId: string | null) {
 }
 
 /** Whether a mark beats a record strictly: faster for a time, farther or more points otherwise. */
-export function beatsRecord(mark: string | null, record: { value: number; unit: MarkUnit }) {
+function beatsRecord(mark: string | null, record: { value: number; unit: MarkUnit }) {
   const value = mark === null ? null : parseMark(mark, record.unit);
   if (value === null) return false;
   return record.unit === "time" ? value < record.value : value > record.value;
