@@ -58,8 +58,8 @@ if (url && key) {
         insert into leagues (name, owner_id) values ('Ligue du fil', '${member.userId}') returning id
       ), m as (
         insert into league_members (league_id, user_id, role)
-        select id, '${member.userId}', 'owner' from l
-        union all select id, '${other.userId}', 'member' from l
+        select id, '${member.userId}'::uuid, 'owner'::league_role from l
+        union all select id, '${other.userId}'::uuid, 'member'::league_role from l
       ), c as (
         insert into league_competitions (league_id, competition_id)
         select l.id, c.id from l, competitions c where c.slug = '${competitionSlug}'

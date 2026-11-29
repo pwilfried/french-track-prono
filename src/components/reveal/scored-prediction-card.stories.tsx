@@ -95,6 +95,6 @@ export const Sabotaged: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.sabotaged)).toBeVisible();
-    await expect(canvas.getByText(text.signed(-5))).toBeVisible();
+    await expect(canvas.getByText(text.signed(-5).replace(/\u00a0/g, " "))).toBeVisible();
   },
 };
