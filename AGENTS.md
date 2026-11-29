@@ -264,6 +264,24 @@ Règles complémentaires :
   `FTP_REAL_FIXTURES_DIR`. Les tests qui en ont besoin se sautent quand elle est absente.
 - Jamais de vrais e-mails ni de vrais pseudos dans le dépôt, les fixtures ou les captures.
 
+## Agent skills
+
+### Issue tracker
+
+Issues GitHub de `pwilfried/french-track-prono`, par `gh api` (REST). Voir `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Rôles des skills supermatt mappés sur les labels de la chaîne (`feature`, `agent:ready`, `needs-human`…). Voir `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context ; décisions dans `docs/decisions/`. Voir `docs/agents/domain.md`.
+
+### External peers
+
+`host-only` : aucun appel à un autre modèle. Voir `docs/agents/cross-model.json`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
