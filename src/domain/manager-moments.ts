@@ -4,7 +4,8 @@ import { unpublished, type FeedMoment } from "./league-moments";
 
 /**
  * The moments that do not come from score lines (#875): an athlete won at the reveal of a
- * mercato round, the result of a Manager duel, a badge level won. Each fact gets a stable key: the
+ * mercato round, the result of a Manager duel, a personal best broken with « Record perso »
+ * (#1250), a badge level won. Each fact gets a stable key: the
  * same fact told twice is one moment.
  */
 
@@ -33,8 +34,26 @@ export type DuelFact = {
   scoredAt: string;
 };
 
+/** A starter of « Record perso » who beat their record: the card doubled their points (#1250). */
+export type RecordFact = {
+  round: number;
+  athleteId: string;
+  athlete: string;
+  userId: string;
+  pseudo: string;
+  bib?: Bib;
+  competitionName?: string;
+  /** ISO 8601: when the scores of the matchday were computed. */
+  scoredAt: string;
+};
+
 /** What a Manager league tells: the facts of its mercato and duels, and the moments published. */
-export type ManagerFacts = { wins: MercatoWinFact[]; duels: DuelFact[]; published: FeedMoment[] };
+export type ManagerFacts = {
+  wins: MercatoWinFact[];
+  duels: DuelFact[];
+  published: FeedMoment[];
+  records?: RecordFact[];
+};
 
 /** A badge level just won, to publish in the feed of each league of the player. */
 export type BadgeMoment = {
@@ -109,11 +128,33 @@ export function duelMoments(duels: DuelFact[]): FeedMoment[] {
   ).sort(byKey);
 }
 
+/**
+ * « Record perso »: the starter who beat their record, and whose points the card doubled; once per
+ * matchday and player (the card is played once in the season). Scores computed again keep the
+ * first time it was told.
+ */
+export function recordMoments(records: RecordFact[]): FeedMoment[] {
+  return oncePerKey(
+    [...records]
+      .sort((a, b) => a.scoredAt.localeCompare(b.scoredAt))
+      .map((r): FeedMoment => ({
+        key: `personal_best:${r.round}:${r.userId}`,
+        kind: "personal_best",
+        happenedAt: r.scoredAt,
+        pseudo: r.pseudo,
+        ...(r.bib ? { bib: r.bib } : {}),
+        athlete: r.athlete,
+        ...(r.competitionName ? { competitionName: r.competitionName } : {}),
+      })),
+  ).sort(byKey);
+}
+
 /** The feed of a Manager league: its mercato, its duels and the moments published, latest first. */
 export function managerMoments(facts: ManagerFacts): FeedMoment[] {
   return oncePerKey([
     ...mercatoMoments(facts.wins),
     ...duelMoments(facts.duels),
+    ...recordMoments(facts.records ?? []),
     ...facts.published,
   ]).sort((a, b) => b.happenedAt.localeCompare(a.happenedAt) || byKey(a, b));
 }

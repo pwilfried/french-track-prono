@@ -4,13 +4,16 @@ import {
   type ManagerJoker,
   type ManagerJokerHand,
 } from "@/domain/manager-jokers";
+import type { MarkUnit } from "@/domain/discipline";
 
 import { UseCaseError, type ErrorCode } from "./errors";
 
 /**
  * A joker played in a Manager league (#1091): its matchday's competition and its target, as the
  * database stores it. `athleteId`: captain, athlete hit by the false start, 9th starter, athlete
- * coached in; `replacedId`: the starter the coaching took out; `coached`: the coaching is used.
+ * coached in, starter of « Record perso »; `replacedId`: the starter the coaching took out;
+ * `coached`: the coaching is used; `recordMark`: the personal best copied with « Record perso »
+ * (#1250), in `discipline`.
  */
 export type ManagerJokerPlayRow = {
   userId: string;
@@ -20,6 +23,17 @@ export type ManagerJokerPlayRow = {
   discipline: string | null;
   replacedId: string | null;
   coached: boolean;
+  recordMark?: string | null;
+};
+
+/**
+ * A starter of the player's match sheet, for « Record perso » (#1250): the discipline they count
+ * in, and their personal best in it from the athlete page; null when none is known.
+ */
+export type StarterRecord = {
+  athleteId: string;
+  discipline: string;
+  record: { mark: string; value: number; unit: MarkUnit } | null;
 };
 
 /** Why playing, removing or using a joker did not happen, besides success. The database decides. */
@@ -52,6 +66,8 @@ export interface ManagerJokerRepository {
   plays(leagueId: string): Promise<ManagerJokerPlayRow[]>;
   /** The player's head-to-head on the competition; null on a bonus matchday or without one. */
   duel(leagueId: string, competitionId: string): Promise<JokerDuel | null | "not_member">;
+  /** The starters of the player's match sheet on the competition, with their personal best. */
+  starterRecords(leagueId: string, competitionId: string): Promise<StarterRecord[]>;
   /** Plays a joker on the player's head-to-head of the competition; replaces the one on it. */
   play(
     leagueId: string,
@@ -93,9 +109,12 @@ export type MyManagerJokers = {
   mine: ManagerJokerPlayRow | null;
   /** The opponent's joker on the matchday: null before the lock, or without one. */
   opponent: ManagerJokerPlayRow | null;
+  /** The starters of the player's match sheet with their personal best (« Record perso »). */
+  records: StarterRecord[];
 };
 
 export function getMyManagerJokers(ports: { jokers: ManagerJokerRepository; userId: string }) {
+  const own = (plays: ManagerJokerPlayRow[]) => plays.filter((p) => p.userId === ports.userId);
   return {
     async execute(input: { leagueId: string; competitionId: string }): Promise<MyManagerJokers> {
       const [duel, league, plays] = await Promise.all([
@@ -104,14 +123,20 @@ export function getMyManagerJokers(ports: { jokers: ManagerJokerRepository; user
         ports.jokers.plays(input.leagueId),
       ]);
       if (duel === "not_member") throw new UseCaseError("LEAGUE_NOT_FOUND");
-      const own = plays.filter((p) => p.userId === ports.userId);
+      const hand = managerJokerHand(league.filter(isManagerJoker), own(plays), input.competitionId);
+      // The starters' records matter only while « Record perso » can be put down on the matchday.
+      const records =
+        duel && (hand.remaining.includes("personal_best") || hand.onMatchday === "personal_best")
+          ? await ports.jokers.starterRecords(input.leagueId, input.competitionId)
+          : [];
       const onMatchday = (userId: string | undefined) =>
         plays.find((p) => p.userId === userId && p.competitionId === input.competitionId) ?? null;
       return {
         duel,
-        hand: managerJokerHand(league.filter(isManagerJoker), own, input.competitionId),
+        hand,
         mine: onMatchday(ports.userId),
         opponent: onMatchday(duel?.opponentId),
+        records,
       };
     },
   };

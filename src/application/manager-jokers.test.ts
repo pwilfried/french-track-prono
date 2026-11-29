@@ -10,9 +10,17 @@ import {
   type ManagerJokerOutcome,
   type ManagerJokerPlayRow,
   type ManagerJokerRepository,
+  type StarterRecord,
 } from "./manager-jokers";
 
-const JOKERS = ["captain", "false_start", "extended_bench", "coaching", "home_advantage"];
+const JOKERS = [
+  "captain",
+  "false_start",
+  "extended_bench",
+  "coaching",
+  "home_advantage",
+  "personal_best",
+];
 
 const row = (over: Partial<ManagerJokerPlayRow>): ManagerJokerPlayRow => ({
   userId: "zoe",
@@ -28,7 +36,11 @@ const row = (over: Partial<ManagerJokerPlayRow>): ManagerJokerPlayRow => ({
 /** Zoé at home against Max on c1; the plays as the database shows them to her. */
 function jokersOf(
   plays: ManagerJokerPlayRow[],
-  options: { duel?: JokerDuel | null | "not_member"; outcome?: ManagerJokerOutcome } = {},
+  options: {
+    duel?: JokerDuel | null | "not_member";
+    outcome?: ManagerJokerOutcome;
+    records?: StarterRecord[];
+  } = {},
 ) {
   const calls: unknown[][] = [];
   const duel: JokerDuel = {
@@ -41,6 +53,7 @@ function jokersOf(
     leagueJokers: async () => [...JOKERS, "retired_joker"],
     plays: async () => plays,
     duel: async () => (options.duel === undefined ? duel : options.duel),
+    starterRecords: async (...args) => (calls.push(["records", ...args]), options.records ?? []),
     play: async (...args) => (calls.push(["play", ...args]), outcome),
     remove: async (...args) => (calls.push(["remove", ...args]), outcome),
     coach: async (...args) => (calls.push(["coach", ...args]), outcome),
@@ -64,11 +77,40 @@ describe("the Manager jokers of a matchday", () => {
     // Max's joker, which the database only shows once locked
     expect(seen.mine).toMatchObject({ kind: "captain", athleteId: "z1" });
     expect(seen.hand).toMatchObject({
-      remaining: ["extended_bench", "coaching", "home_advantage"],
+      remaining: ["extended_bench", "coaching", "home_advantage", "personal_best"],
       onMatchday: "captain",
     });
     expect(seen.opponent).toMatchObject({ userId: "max", kind: "home_advantage" });
     expect(seen.duel?.opponentTeam).toEqual([{ athleteId: "m1", name: "Mia Fictive" }]);
+  });
+
+  it("lists the record of each starter while « Record perso » can still be put down", async () => {
+    // Given Zoé lines up Z1 (record 11.02 s) and Z2 (no record known)
+    const records: StarterRecord[] = [
+      {
+        athleteId: "z1",
+        discipline: "100 m",
+        record: { mark: "11.02", value: 11.02, unit: "time" },
+      },
+      { athleteId: "z2", discipline: "100 m", record: null },
+    ];
+    const { ports } = jokersOf([], { records });
+
+    // When she opens her lineup of c1
+    const seen = await getMyManagerJokers(ports).execute({ leagueId: "L", competitionId: "c1" });
+
+    // Then she sees both starters with their record, none for Z2
+    expect(seen.records).toEqual(records);
+  });
+
+  it("does not read the records once « Record perso » is played on another matchday", async () => {
+    const { ports, calls } = jokersOf(
+      [row({ competitionId: "c2", kind: "personal_best", athleteId: "z1" })],
+      { records: [{ athleteId: "z1", discipline: "100 m", record: null }] },
+    );
+    const seen = await getMyManagerJokers(ports).execute({ leagueId: "L", competitionId: "c1" });
+    expect(seen.records).toEqual([]);
+    expect(calls).toEqual([]);
   });
 
   it("has no duel nor opponent's joker on a bonus matchday", async () => {

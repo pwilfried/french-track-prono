@@ -54,7 +54,12 @@ export function managerFeedContract(name: string, world: () => Promise<ManagerFe
 
     it("tells someone outside the league nothing", async () => {
       const w = await world();
-      expect(await w.outsider.facts(w.leagueId)).toEqual({ wins: [], duels: [], published: [] });
+      expect(await w.outsider.facts(w.leagueId)).toEqual({
+        wins: [],
+        duels: [],
+        published: [],
+        records: [],
+      });
     });
   });
 }

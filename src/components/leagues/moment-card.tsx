@@ -16,6 +16,7 @@ const TONE: Record<MomentKind, ChipTone> = {
   streak: "ok",
   trophy: "gold",
   member_left: "ghost",
+  personal_best: "gold",
 };
 
 /** « Guépard d'or », « Lièvre d'argent »: the statuette of a podium trophy, as the showcase says. */
@@ -79,6 +80,8 @@ function momentText(moment: FeedMoment): string {
       return text.text.streak(moment.pseudo, moment.length ?? null);
     case "member_left":
       return text.text.member_left(moment.pseudo, moment.removed ?? false);
+    case "personal_best":
+      return text.text.personal_best(moment.pseudo, moment.athlete ?? null);
     case "trophy":
       return moment.trophy
         ? trophyText(moment.pseudo, moment.trophy)

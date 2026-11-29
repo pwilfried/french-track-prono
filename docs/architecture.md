@@ -269,7 +269,11 @@ Avantage terrain (+5 % du total, entier inférieur, à domicile seulement). Le c
 élargi et Coaching à la feuille de match (`lineupWithJoker()`), puis Capitaine, Faux départ et
 Avantage terrain sur les deux scores de la confrontation (`managerDuelJokers()`,
 `src/domain/manager-jokers.ts`) ; `manager_scores.total` les compte (`jokers`, `joker_effects`),
-le classement du championnat aussi.
+le classement du championnat aussi. Record perso (v0.34, #1250) vise un titulaire de la feuille de
+match qui a un record personnel connu dans l'épreuve où il est aligné (`manager_starter_records()`) :
+le record de sa fiche est copié avec la carte (`manager_joker_plays.record_mark`, `record_value`),
+donc celui du verrou ; s'il le bat (égalé : rien), ses points de la confrontation sont doublés,
+comme pour Capitaine. Le fil de la ligue raconte le record battu (`manager_feed()`, `records`).
 
 **Résultats et points (v0.4, puis #665).** L'admin saisit une seule feuille de résultats par
 épreuve (`/admin/<épreuve>/performances`) : le podium officiel des pronos en est tiré (places 1
@@ -1086,6 +1090,10 @@ confrontation ; équipe du joueur : A 120, B 200, C 180 (500) ; adversaire : X 9
 | M28 | Coaching | l'athlète entre à la place du titulaire, dans sa discipline, le remplaçant désigné gardé |
 | M29 | Avantage terrain, 907 à domicile ; à l'extérieur | 952 (+45) ; sans effet |
 | M30 | Avantage terrain et Faux départ subi sur B | 500 − 100 = 400, + 20 = 420 |
+| M31 | Record perso sur A (record figé 11,02 s), A court en 11,00 | 620 (A compte 240) |
+| M32 | Record perso, record égalé (11,00) | sans effet |
+| M33 | Record perso sans record connu, dans une autre discipline, sur un titulaire remplacé ou sans marque ; en concours, plus loin que le record | sans effet ; doublé |
+| M34 | Faux départ sur l'adverse qui bat son record (60, doublé à 120) | 120 → 60 |
 
 **Championnat Manager (v0.16, tests Vitest).** Calendrier (`src/domain/manager-schedule.ts`,
 #432), résultats et classement (`src/domain/manager-championship.ts`, #433), fin de saison
@@ -1145,6 +1153,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R9 | Départage : égalité de points | podiums parfaits, puis vainqueurs trouvés |
 | R10 | Résultat enregistré (`set_results` ou feuille de résultats) avant `lock_at` | l'épreuve se verrouille tout de suite (`lock_at = now()`, ligne `lock_event` au journal admin) : plus aucun prono, ceux des autres visibles ; un résultat effacé ne verrouille rien (#1063) |
 | R11 | Joker Manager joué deux fois dans la saison, sur une journée bonus, Avantage terrain à l'extérieur, cible hors de l'équipe, après le verrou ; Coaching deux fois ou sur une épreuve commencée (#1091) | refusés (FT045, FT048, FT049, FT050, FT023, FT051) ; un autre joker sur la même journée remplace le premier |
+| R12 | Record perso sur un non-titulaire, un athlète de l'adversaire ou un titulaire sans record connu ; deux fois dans la saison ; fiche athlète modifiée après la pose (#1250) | refusés (FT050, FT045) ; le record de la carte ne bouge pas |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

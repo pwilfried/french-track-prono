@@ -46,14 +46,20 @@ export function JokerPanel({
       opponent={
         opponent && {
           kind: opponent.kind,
-          // Only the false start of the opponent aims at one of the player's athletes.
+          // The false start aims at one of the player's athletes, « Record perso » at a starter of
+          // the opponent's team; the other targets stay unnamed.
           athleteName:
-            opponent.kind === "false_start" && opponent.athleteId
+            (opponent.kind === "false_start" || opponent.kind === "personal_best") &&
+            opponent.athleteId
               ? (names[opponent.athleteId] ?? null)
               : null,
         }
       }
       starters={team.filter((a) => starterIds.has(a.athleteId))}
+      records={jokers.records.map((r) => ({
+        athleteId: r.athleteId,
+        record: r.record && { value: r.record.value, unit: r.record.unit },
+      }))}
       offSheet={team.filter((a) => !onSheet.has(a.athleteId))}
       opponentTeam={jokers.duel?.opponentTeam ?? []}
       names={names}

@@ -7,6 +7,7 @@ import {
   duelMoments,
   managerMoments,
   mercatoMoments,
+  recordMoments,
   type DuelFact,
   type MercatoWinFact,
 } from "./manager-moments";
@@ -80,6 +81,49 @@ describe("manager moments: duel result", () => {
   it("tells a draw from the home side", () => {
     const [moment] = duelMoments([duel(2, ["ana", 800], ["bob", 800])]);
     expect(moment).toMatchObject({ pseudo: "ana", otherPseudo: "bob", scores: [800, 800] });
+  });
+});
+
+describe("manager moments: personal best broken", () => {
+  it("tells the starter of « Record perso » who beat their record, once per matchday and player", () => {
+    const fact = {
+      round: 3,
+      athleteId: "a1",
+      athlete: "Sprinteuse A",
+      userId: "ana",
+      pseudo: "ana",
+      competitionName: "Meeting 3",
+      scoredAt: "2026-11-03T22:00:00.000Z",
+    };
+    expect(recordMoments([fact, { ...fact, scoredAt: "2026-11-04T08:00:00.000Z" }])).toEqual([
+      {
+        key: "personal_best:3:ana",
+        kind: "personal_best",
+        happenedAt: "2026-11-03T22:00:00.000Z",
+        pseudo: "ana",
+        athlete: "Sprinteuse A",
+        competitionName: "Meeting 3",
+      },
+    ]);
+  });
+
+  it("puts the records in the feed of the league", () => {
+    const moments = managerMoments({
+      wins: [],
+      duels: [],
+      published: [],
+      records: [
+        {
+          round: 1,
+          athleteId: "a1",
+          athlete: "Sprinteuse A",
+          userId: "ana",
+          pseudo: "ana",
+          scoredAt: "2026-11-01T22:00:00.000Z",
+        },
+      ],
+    });
+    expect(moments.map((m) => m.kind)).toEqual(["personal_best"]);
   });
 });
 
