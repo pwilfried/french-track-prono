@@ -12,6 +12,7 @@ type AthleteRow = {
   country_code: string;
   gender: EventGender;
   manager_price: number | null;
+  wikipedia_url: string | null;
   athlete_disciplines: { discipline: string; is_primary: boolean }[];
   athlete_records: {
     discipline: string;
@@ -20,6 +21,7 @@ type AthleteRow = {
     record_date: string | null;
     meeting_name: string | null;
     verified: boolean;
+    source: "admin" | "results" | "wikidata" | null;
   }[];
 };
 
@@ -41,7 +43,7 @@ export function createSupabaseAthleteReader(client: SupabaseClient): AthleteRead
       const found = await client
         .from("athletes")
         .select(
-          "id, slug, name, country_code, gender, manager_price, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, verified)",
+          "id, slug, name, country_code, gender, manager_price, wikipedia_url, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, verified, source)",
         )
         .eq("slug", slug)
         .maybeSingle<AthleteRow>();
@@ -62,6 +64,7 @@ export function createSupabaseAthleteReader(client: SupabaseClient): AthleteRead
           )
           .map((d) => d.discipline),
         managerPrice: a.manager_price,
+        wikipediaUrl: a.wikipedia_url,
         records: a.athlete_records.map(
           (r): SheetRecord => ({
             discipline: r.discipline,
@@ -70,6 +73,7 @@ export function createSupabaseAthleteReader(client: SupabaseClient): AthleteRead
             date: r.record_date,
             meeting: r.meeting_name,
             verified: r.verified,
+            source: r.source,
           }),
         ),
       };
