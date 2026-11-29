@@ -1335,6 +1335,108 @@ export const messages = {
     startText:
       "Recrute tes athlètes aux enchères, aligne-les et affronte tes amis toute la saison.",
   },
+  /** The head of the « Saison » tab of a Manager league, by stage of the season (#1169). */
+  seasonHead: {
+    matchday: (round: number, competition: string) => `Journée ${round} · ${competition}`,
+    bonusMatchday: (round: number, competition: string) =>
+      `Journée ${round} · bonus · ${competition}`,
+    date: (startsOn: string) =>
+      new Date(`${startsOn}T12:00:00Z`).toLocaleDateString("fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        timeZone: "UTC",
+      }),
+    shortDate: (startsOn: string) =>
+      new Date(`${startsOn}T12:00:00Z`).toLocaleDateString("fr-FR", {
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+      }),
+    you: "Toi",
+    vs: "contre",
+    duelLabel: (opponent: string, home: boolean) =>
+      `Toi contre ${opponent}, ${home ? "à domicile" : "à l'extérieur"}`,
+    venue: (home: boolean) => (home ? "Domicile" : "Extérieur"),
+    bonusText:
+      "Pas d'adversaire ce week-end. Tes points Manager comptent quand même pour le départage du classement.",
+    lineup: {
+      validated: "Alignement validé",
+      todo: "Alignement à faire",
+      carried: (round: number) => `Repris de J${round} si tu ne fais rien`,
+    },
+    lineupDo: "Faire mon alignement",
+    lineupEdit: "Modifier mon alignement",
+    outcome: { win: "Victoire", draw: "Nul", loss: "Défaite" } as Record<
+      "win" | "draw" | "loss",
+      string
+    >,
+    outcomeLetter: { win: "V", draw: "N", loss: "D" } as Record<"win" | "draw" | "loss", string>,
+    score: (mine: number, theirs: number) => `${mine} – ${theirs}`,
+    previousLabel: (
+      round: number,
+      outcome: "win" | "draw" | "loss",
+      opponent: string,
+      mine: number,
+      theirs: number,
+    ) =>
+      `Journée ${round} : ${{ win: "victoire", draw: "nul", loss: "défaite" }[outcome]} contre ${opponent}, ${mine} à ${theirs}`,
+    previousRound: (round: number) => `J${round}`,
+    afterTitle: (round: number, competition: string | null) =>
+      competition ? `Journée ${round} · ${competition}` : `Journée ${round}`,
+    rout: "Raclée",
+    championshipPoints: (n: number) => `${gain(n)} au classement`,
+    move: (move: number) => (move > 0 ? `▲ ${move}` : `▼ ${-move}`),
+    moveLabel: (move: number) =>
+      move > 0
+        ? `${move} ${move === 1 ? "place gagnée" : "places gagnées"}`
+        : `${-move} ${move === -1 ? "place perdue" : "places perdues"}`,
+    top: "Top",
+    flop: "Flop",
+    athletePoints: (n: number) => gain(n),
+    pointsUnit: (n: number) => ptsUnit(n),
+    toDuel: "Voir la confrontation",
+    nextTitle: "Journée suivante",
+    standingsTitle: "Classement",
+    seeAll: "Tout voir",
+    gap: {
+      lead: (n: number, other: string) => `${points(n)} d'avance sur ${other}`,
+      behind: (n: number, other: string) => `${points(n)} de retard sur ${other}`,
+      tie: (other: string, by: "wins" | "difference" | "scored" | null) =>
+        by === null
+          ? `À égalité parfaite avec ${other}`
+          : `À égalité avec ${other} : départagés par ${{ wins: "les victoires", difference: "la différence de points Manager", scored: "les points Manager" }[by]}`,
+    },
+    teamTitle: "Mon équipe en bref",
+    teamSize: (n: number) => athletesCount(n),
+    enteredIn: (competition: string) => `Engagés à ${competition}`,
+    entered: (entered: number, athletes: number) => `${entered} sur ${athletes}`,
+    nobodyEntered: {
+      sprint: (competition: string) => `Aucun sprinteur engagé à ${competition}`,
+      distance: (competition: string) =>
+        `Aucun coureur de demi-fond ou de fond engagé à ${competition}`,
+      jumps: (competition: string) => `Aucun sauteur engagé à ${competition}`,
+      throws: (competition: string) => `Aucun lanceur engagé à ${competition}`,
+    } as Record<"sprint" | "distance" | "jumps" | "throws", (competition: string) => string>,
+    calendarTitle: "Calendrier",
+    calendarRound: (round: number) => `J${round}`,
+    calendarAgainst: (opponent: string, home: boolean) =>
+      `${home ? "Domicile" : "Extérieur"} contre ${opponent}`,
+    calendarState: {
+      played: "Jouée",
+      next: "Prochaine",
+      upcoming: "",
+      not_played: "Non jouée",
+    } as Record<"played" | "next" | "upcoming" | "not_played", string>,
+    bonusTag: "Bonus",
+    noCompetition: "Sans compétition",
+    mercatoTitle: "Bilan du mercato",
+    biggest: "Plus gros achat",
+    biggestValue: (name: string, paid: number) => `${name} · ${credits(paid)}`,
+    noBuy: "Aucun",
+    spent: "Budget dépensé",
+    spentValue: (spent: number, budget: number) => `${spent} sur ${credits(budget)}`,
+  },
   /** A card of « Mes ligues Manager » (#774). */
   managerLeagueCard: {
     phase: {
