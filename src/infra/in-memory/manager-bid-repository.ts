@@ -253,6 +253,10 @@ export function createInMemoryManagerBidStore(input: {
                   finished: [...current.done].filter((u) => !current.mine.has(u)).length,
                   closed: current.mine.size,
                   members: members(leagueId).length,
+                  finishedBy: [
+                    ...current.done,
+                    ...[...current.mine].filter((u) => !current.done.has(u)),
+                  ],
                 }
               : null,
             team: wonBy(leagueId, userId),

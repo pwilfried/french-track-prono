@@ -16,8 +16,8 @@ export type WonAthlete = { athleteId: string; amount: number; round: number };
 
 /**
  * The open round of the mercato (#1084): its number, whether the player finished it, how many of
- * the participants still in the mercato did, how many closed their own (#1166), and how many
- * participants there are.
+ * the participants still in the mercato did and who (#1168: their state only, never their bids),
+ * how many closed their own (#1166), and how many participants there are.
  */
 export type RoundProgress = {
   round: number;
@@ -25,6 +25,11 @@ export type RoundProgress = {
   finished: number;
   closed: number;
   members: number;
+  /**
+   * The participants who finished the round, by user id, first finished first, then those who
+   * closed their mercato (#1166): the round no longer waits for them.
+   */
+  finishedBy: string[];
 };
 
 /**

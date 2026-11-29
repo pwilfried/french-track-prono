@@ -59,7 +59,15 @@ export const InProgress: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("7/12")).toBeVisible();
-    await expect(canvas.getByText(/Il te manque au moins/)).toBeVisible();
+    await expect(
+      canvas.getByText(
+        /À compléter : Demi-fond\/fond · 1 H manquant, Sauts · 3 manquants dont 1 F et 1 H/,
+      ),
+    ).toBeVisible();
+    // Each family gives its minimum by sex next to its total (#1168).
+    await expect(
+      canvas.getByLabelText("Sprint 3 sur 3, femmes 2 sur 1, hommes 1 sur 1, complète"),
+    ).toBeVisible();
     await expect(canvas.getByText(/soit 11 par athlète manquant/)).toBeVisible();
   },
 };
@@ -108,5 +116,53 @@ export const OverBudget: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole("alert")).toBeVisible();
+  },
+};
+
+/** A family full in number but not in sexes: three women in sprint, the man still missing (#1168). */
+export const CountWithoutSexes: Story = {
+  args: {
+    build: teamBuild(rules, [a("sprint", "F"), a("sprint", "F"), a("hurdles", "F")], 90),
+    left: 90,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByLabelText("Sprint 3 sur 3, femmes 3 sur 1, hommes 0 sur 1, 1 H manquant"),
+    ).toBeVisible();
+  },
+};
+
+/** Long text at 320 px: stricter rules, two of each sex in six per family. */
+export const LongText: Story = {
+  decorators: [
+    (Story) => (
+      <div className="w-[320px] bg-background p-2">
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    build: teamBuild(
+      {
+        minTeamSize: 24,
+        quotas: MANAGER_FAMILIES.map((family) => ({ family, min: 6, minPerSex: 2, maxPerSex: 5 })),
+      },
+      [a("middle", "F"), a("long", "F"), a("middle", "M"), bid("middle", "F")],
+      1234,
+    ),
+    left: 1234,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("4/24")).toBeVisible();
+    await expect(
+      canvas.getByLabelText(
+        /^Demi-fond\/fond 4 sur 6, femmes 3 sur 2, hommes 1 sur 2, 2 manquants dont 1 H$/,
+      ),
+    ).toBeVisible();
+    // Nothing overflows the card.
+    const card = canvasElement.querySelector("section")!;
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
   },
 };

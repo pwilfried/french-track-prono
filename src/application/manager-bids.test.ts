@@ -74,7 +74,7 @@ const open: MyManagerBids = {
   mercatoClosed: false,
   mercatoDone: false,
   roundEndsAt: "2027-01-03T10:00:00.000Z",
-  round: { round: 1, done: false, finished: 0, closed: 0, members: 2 },
+  round: { round: 1, done: false, finished: 0, closed: 0, members: 2, finishedBy: [] },
   team: [],
   bids: [
     { athleteId: "a1", amount: 30, bidAt: "2027-01-02T10:00:00.000Z" },

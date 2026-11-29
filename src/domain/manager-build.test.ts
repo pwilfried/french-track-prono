@@ -48,6 +48,16 @@ describe("teamBuild", () => {
     expect(jumps).toMatchObject({ have: 0, missing: 3, missingSexes: ["F", "M"] });
   });
 
+  it("counts each sex of a family against its minimum, apart from the total (#1168)", () => {
+    const team = ["F", "F", "F"].map((sex) => athlete("sprint", sex as ManagerSex));
+    const sprint = teamBuild(rules, team, 58).families.find((f) => f.family === "sprint")!;
+    expect(sprint.sexes).toEqual([
+      { sex: "F", have: 3, min: 1, missing: 0 },
+      { sex: "M", have: 0, min: 1, missing: 1 },
+    ]);
+    expect(sprint).toMatchObject({ have: 3, need: 3, missing: 1, done: false });
+  });
+
   it("gives the credits left per missing athlete, rounded down", () => {
     const team = Array.from({ length: 7 }, () => athlete("sprint", "F"));
     expect(teamBuild(rules, team, 58)).toMatchObject({ missing: 5, perMissing: 11 });

@@ -2,6 +2,8 @@ import { messages } from "@/app/messages.fr";
 import type { TeamBuild } from "@/domain/manager-build";
 import { cn } from "@/lib/utils";
 
+import { familyWords } from "./family-gap";
+
 const text = messages.catalogue.build;
 
 /**
@@ -9,14 +11,22 @@ const text = messages.catalogue.build;
  * why a player cannot close their mercato yet (#1166).
  */
 export function buildSentence(build: TeamBuild, left: number): string {
-  const gaps = build.families
-    .filter((f) => !f.done)
-    .map((f) => ({
-      name: messages.team.groups[f.family],
-      count: f.missing,
-      sexes: f.missingSexes,
-    }));
+  const gaps = build.families.filter((f) => !f.done).map((f) => familyWords(f).chip);
   return text.missing(gaps, left, build.missing, build.perMissing);
+}
+
+/** « F 1/1 · H 0/1 »: each sex against its minimum, what is reached in green (#1168). */
+export function SexCounts({ sexes }: { sexes: ReturnType<typeof familyWords>["sexes"] }) {
+  return (
+    <span aria-hidden="true" className="flex flex-wrap gap-x-1.5 tabular-nums">
+      {sexes.map((s, i) => (
+        <span key={s.sex} className={s.done ? "text-success-text" : "text-accent-text"}>
+          {i > 0 && <span className="text-muted-foreground">· </span>}
+          {s.done ? "✓" : "○"}&nbsp;{s.label}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /**
@@ -54,31 +64,35 @@ export function TeamBuildCard({ build, left }: { build: TeamBuild; left: number 
         <div className="h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
       </div>
       <ul className="grid grid-cols-2 gap-2">
-        {build.families.map((f) => (
-          <li
-            key={f.family}
-            aria-label={text.family(messages.team.groups[f.family], f.have, f.need, f.done)}
-            className={cn(
-              "flex min-h-11 items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold",
-              f.done ? "bg-success-soft text-success-ink" : "bg-muted",
-            )}
-          >
-            <span aria-hidden="true" className="font-bold">
-              {f.done ? "✓" : "○"}
-            </span>
-            <span className="min-w-0 flex-1 break-words">
-              {messages.team.groups[f.family]}
+        {build.families.map((f) => {
+          const words = familyWords(f);
+          return (
+            <li
+              key={f.family}
+              aria-label={words.spoken}
+              className={cn(
+                "flex min-h-11 flex-col justify-center gap-0.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold",
+                f.done ? "bg-success-soft text-success-ink" : "bg-muted",
+              )}
+            >
+              <span className="flex items-baseline gap-2">
+                <span aria-hidden="true" className="font-bold">
+                  {f.done ? "✓" : "○"}
+                </span>
+                <span className="min-w-0 flex-1 break-words">{words.name}</span>
+                <span aria-hidden="true" className="font-mono tabular-nums">
+                  {words.total}
+                </span>
+              </span>
+              <SexCounts sexes={words.sexes} />
               {f.bidding > 0 && (
-                <span className="block font-normal text-muted-foreground">
+                <span className="font-normal text-muted-foreground">
                   {text.withBids(f.bidding)}
                 </span>
               )}
-            </span>
-            <span aria-hidden="true" className="font-mono tabular-nums">
-              {f.have}/{f.need}
-            </span>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
       {build.overBudget && (
         <p role="alert" className="break-words text-sm font-semibold text-accent-text">

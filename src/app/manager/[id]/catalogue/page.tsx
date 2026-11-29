@@ -5,12 +5,15 @@ import { UseCaseError } from "@/application/errors";
 import { getMyManagerBids } from "@/application/manager-bids";
 import { browseManagerCatalogue } from "@/application/manager-catalogue";
 import { getManagerLeague } from "@/application/manager-leagues";
+import { managerRoundStatus } from "@/application/manager-round-status";
 import { getManagerRevealRounds } from "@/application/manager-reveal";
 import { getMyManagerTeam } from "@/application/manager-team";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
+import { BidsRecapBar } from "@/components/manager/bids-recap";
 import { CatalogueCard } from "@/components/manager/catalogue-card";
 import { CatalogueFilters } from "@/components/manager/catalogue-filters";
+import { familyWords } from "@/components/manager/family-gap";
 import { FirstMercatoGate } from "@/components/manager/first-mercato";
 import { MercatoBanner } from "@/components/manager/mercato-banner";
 import { buildSentence, TeamBuildCard } from "@/components/manager/team-build-card";
@@ -224,7 +227,20 @@ export default async function CataloguePage({
             message={messages.errors.MANAGER_BIDS_UNAVAILABLE}
           />
         ) : mine.mercatoOpen || mine.mercatoClosed ? (
-          <MyBidsPanel leagueId={id} bids={mine} build={build ?? undefined} blocked={blocked} />
+          <MyBidsPanel
+            leagueId={id}
+            bids={mine}
+            blocked={blocked}
+            status={
+              mine.round && league !== "error"
+                ? managerRoundStatus({
+                    participants: league.participants,
+                    finishedBy: mine.round.finishedBy,
+                    me: ports.userId,
+                  })
+                : undefined
+            }
+          />
         ) : league === "error" ? (
           <ErrorNotice
             retryHref={`/manager/${id}/catalogue`}
@@ -233,6 +249,10 @@ export default async function CataloguePage({
         ) : (
           // Before the mercato: when it opens and who plays, no bid yet (#620).
           <MercatoBanner opensAt={league.mercato.startsAt} participants={league.participants} />
+        )}
+        {/* The recap by family stays on top while the player scrolls the list (#1168). */}
+        {build && mine !== "error" && mine.mercatoOpen && !mine.mercatoDone && (
+          <BidsRecapBar build={build} engaged={mine.spent + mine.reserved} budget={mine.budget} />
         )}
         <Link
           href={`/manager/${id}/catalogue?guide=1`}
@@ -297,10 +317,10 @@ export default async function CataloguePage({
           families={{
             label: text.familyLabel,
             chips: MANAGER_FAMILIES.map((f) => {
-              const missing = build?.families.find((b) => b.family === f)?.missing ?? 0;
+              const built = build?.families.find((b) => b.family === f);
               return {
                 key: f,
-                name: text.familyMissing(text.families[f], missing),
+                name: built ? familyWords(built).chip : text.families[f],
                 active: family === f,
                 href: href({ family: family === f ? null : f }),
               };

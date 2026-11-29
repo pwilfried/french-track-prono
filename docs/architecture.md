@@ -1021,7 +1021,9 @@ confrontation ; équipe du joueur : A 120, B 200, C 180 (500) ; adversaire : X 9
 
 **Premiers pas Manager (v0.21, #1037).** « Mon équipe en construction » (familles à compléter,
 crédits par athlète manquant) et les étapes de « Ton premier alignement » sont des règles pures
-dans `src/domain/manager-build.ts`. Le guide du premier mercato est mémorisé sur l'appareil
+dans `src/domain/manager-build.ts`. `teamBuild()` donne aussi, par famille, chaque sexe face à
+son minimum (#1168) : la carte, la barre « Mes enchères » collée en haut du catalogue et les puces
+Famille en tirent les mêmes mots (`src/components/manager/family-gap.ts`). Le guide du premier mercato est mémorisé sur l'appareil
 (`ftp:manager-first-mercato-seen`) ; `?guide=1` le rouvre depuis « Comment ça marche ? ».
 (`src/domain/manager-honours.ts`, #434), étape de l'accueil (`src/domain/manager-home.ts`, #606).
 

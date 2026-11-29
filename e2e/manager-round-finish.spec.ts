@@ -59,12 +59,18 @@ test("two participants finish a mercato round: it closes at once and the next on
     await budget.getByRole("button", { name: "J'ai fini ce tour" }).click();
     await expect(budget).toContainText("Tu ne pourras plus enchérir ni changer tes offres");
     await budget.getByRole("button", { name: "Oui, j'ai fini" }).click();
-    await expect(budget.getByText("Tour terminé, en attente des autres (1/2)")).toBeVisible();
+    await expect(budget.getByText(`Tour terminé. En attente d'${rival.pseudo}.`)).toBeVisible();
     await expect(card.getByRole("button", { name: "Modifier" })).toHaveCount(0);
 
-    // The rival sees 1 of 2 done, and finishes too: the round closes without waiting its end.
+    // The rival sees the owner done, and finishes too: the round closes without waiting its end.
     await rivalPage.goto(catalogue);
     const theirs = rivalPage.getByRole("region", { name: "Mon budget" });
+    // Who finished the round, first, and who is still bidding: their state only (#1168).
+    const status = theirs.getByRole("list", { name: "Tour 1 : qui a fini ?" });
+    await expect(status.getByRole("listitem").first()).toContainText(`${owner.pseudo}a fini`);
+    await expect(status.getByRole("listitem").nth(1)).toContainText(
+      `${rival.pseudo} · toien cours`,
+    );
     await theirs.getByRole("button", { name: "J'ai fini ce tour" }).click();
     await theirs.getByRole("button", { name: "Oui, j'ai fini" }).click();
     await rivalPage.waitForURL(/\/tour\/1$/);

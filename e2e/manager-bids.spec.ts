@@ -221,7 +221,21 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
 
     // The mercato is over (#1089): the league links to it, read again round by round.
     await rivalPage.goto(catalogue.replace(/\/catalogue$/, ""));
-    await rivalPage.getByRole("link", { name: "Revoir le mercato" }).click();
+    // Before matchday 1 (#1169): its countdown and the lineup to make, no more mercato banner.
+    const matchday1 = rivalPage.getByRole("region", { name: /^Journée 1 · / });
+    await expect(matchday1.getByRole("timer")).toContainText("Verrouillage dans");
+    await expect(matchday1).toContainText("Alignement à faire");
+    await expect(matchday1.getByRole("link", { name: "Faire mon alignement" })).toHaveAttribute(
+      "href",
+      /\/alignement\//,
+    );
+    await expect(rivalPage.getByText("Mercato terminé.")).toHaveCount(0);
+    await expect(rivalPage.getByRole("region", { name: "Mon équipe en bref" })).toBeVisible();
+    await expect(rivalPage.getByRole("region", { name: "Calendrier" })).toBeVisible();
+    await rivalPage
+      .getByRole("region", { name: "Bilan du mercato" })
+      .getByRole("link", { name: "Revoir le mercato" })
+      .click();
     await rivalPage.waitForURL(/\/mercato$/);
     await expect(
       rivalPage.getByRole("heading", { name: "Toutes les enchères du tour 1" }),

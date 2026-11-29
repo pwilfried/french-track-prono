@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import type { DisciplineFamily } from "@/domain/discipline";
 import { teamBuild, type BuildRules } from "@/domain/manager-build";
 import { MANAGER_FAMILIES, type ManagerSex } from "@/domain/manager-rules";
 
-import { BidsRecap } from "./bids-recap";
+import { BidsRecap, BidsRecapBar } from "./bids-recap";
 
 const rules: BuildRules = {
   minTeamSize: 12,
@@ -53,7 +53,9 @@ export const FamilyComplete: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByLabelText(/Sprint et haies : 1 gagné, 2 enchères en cours/),
+      canvas.getByLabelText(
+        "Sprint 3 sur 3, femmes 2 sur 1, hommes 1 sur 1, complète, 1 gagné, 2 enchères",
+      ),
     ).toBeVisible();
     await expect(canvas.getByText("3/3")).toBeVisible();
   },
@@ -84,9 +86,9 @@ export const SexMissing: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("il manque une femme")).toBeVisible();
+    await expect(canvas.getByText("1 F manquant")).toBeVisible();
     await expect(
-      canvas.getByLabelText(/Sauts et épreuves combinées.*il manque une femme/),
+      canvas.getByLabelText(/^Sauts 3 sur 3, femmes 0 sur 1, hommes 3 sur 1, 1 F manquant/),
     ).toBeVisible();
   },
 };
@@ -100,5 +102,53 @@ export const OverBudget: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole("alert")).toHaveTextContent(/Budget dépassé/);
+  },
+};
+
+/** The compact bar kept on top of the catalogue (#1168): what is missing and the budget engaged. */
+export const Bar: Story = {
+  render: (args) => (
+    <div className="h-[600px] overflow-y-auto">
+      <BidsRecapBar {...args} />
+      <div className="h-[1200px]" />
+    </div>
+  ),
+  args: {
+    build: teamBuild(rules, [won("sprint", "F"), won("sprint", "M"), bid("hurdles", "M")], 60),
+    engaged: 40,
+    budget: 100,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Mes enchères · 3 familles à compléter")).toBeVisible();
+    await expect(canvas.getByText("40 / 100 cr.")).toBeVisible();
+    await expect(canvas.getByText("Mes enchères par famille")).not.toBeVisible();
+    // Touching the bar opens the recap over the list.
+    await userEvent.click(canvas.getByText("Mes enchères · 3 familles à compléter"));
+    await expect(canvas.getByText("Mes enchères par famille")).toBeVisible();
+    await expect(canvas.getByText("✓ Sprint")).toBeVisible();
+  },
+};
+
+/** Every family complete: the bar says so. */
+export const BarComplete: Story = {
+  render: (args) => <BidsRecapBar {...args} />,
+  args: {
+    build: teamBuild(
+      rules,
+      MANAGER_FAMILIES.flatMap((family) => {
+        const f: DisciplineFamily =
+          family === "distance" ? "middle" : family === "jumps" ? "vertical_jumps" : family;
+        return [won(f, "F"), won(f, "M"), bid(f, "F")];
+      }),
+      10,
+    ),
+    engaged: 90,
+    budget: 100,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText("Mes enchères · Toutes les familles sont complètes"),
+    ).toBeVisible();
   },
 };

@@ -155,7 +155,9 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
 - **Tour fini avant l'heure** (recette du propriétaire du 22 nov. 2026, #1084) : pendant un tour,
   « J'ai fini ce tour » dans « Mon budget », après confirmation (`finish_manager_round`) ; le
   joueur n'enchérit plus et ne change plus ses offres jusqu'au tour suivant (FT044) et voit
-  « Tour terminé, en attente des autres (x/n) » (`manager_round_progress`). Qui a fini quel tour :
+  « Tour terminé. En attente de Gazelle et Fusée » (`manager_round_progress`) ; sur le catalogue,
+  la liste « Tour n : qui a fini ? » montre chaque participant, ceux qui ont fini d'abord, avec son
+  état seulement, jamais ses enchères (#1168, `managerRoundStatus`). Qui a fini quel tour :
   `manager_round_done`, écrit seulement par la fonction, pour l'appelant, pendant le tour ; lu par
   les participants. Quand tous les participants ont fini, le tour se clôt tout de suite, comme à
   sa fin (attribution, révélation, tour suivant) ; les tours suivants gardent leur durée à partir
@@ -583,6 +585,21 @@ les scores déjà stockés (tables ÷ diviseur, pronos à 0).
   l'alignement validé ou verrouillé jusqu'au calcul, « confrontations » après une journée calculée,
   « champion » à la fin de la saison. Les quatre étapes du milieu reviennent à chaque journée. Cas
   d'usage : `getManagerHome`, `src/application/manager-home.ts`.
+- **En-tête de l'onglet « Saison »** (#1169, recette de Prince du 23 nov. 2026) : l'étape de la
+  saison vient d'une fonction pure (`seasonStage`, `src/domain/manager-stage.ts`) : mercato, avant
+  la journée 1, avant une journée, en direct (verrouillée, points pas encore calculés), après une
+  journée, journée bonus, fin. Une confrontation calculée reste en tête (« Après la journée » :
+  verdict, « Raclée » selon la règle de la notification, points gagnés, place et ▲/▼, top et flop)
+  tant que le verrou suivant est à plus de 48 heures (`AFTER_MATCHDAY_HOURS`, choix de l'agent) ;
+  ensuite la journée suivante passe en tête, avec le résultat précédent en une ligne. Avant la
+  journée 1 : compte à rebours, prochaine confrontation, « Mon équipe en bref » (engagés par
+  famille, signal quand une famille n'en a aucun), calendrier, bilan du mercato. L'alignement à
+  faire dit « Repris de JN si tu ne fais rien » quand un alignement validé existe (#1034). Le
+  mini-classement (top 3, le joueur et celui juste devant hors du top 3, écart ou départage) suit
+  dès la première confrontation calculée. Une fois le mercato clos, son bandeau et son calendrier
+  des tours disparaissent. Les blocs « en direct », « bonus » et « fin » viennent avec #1170 ;
+  d'ici là ces étapes gardent « Ma saison ». Cas d'usage : `getSeasonHead`,
+  `src/application/manager-season-head.ts`.
 - **Tutoriel « Comment ça marche ? »** (#616, raccourci par #802) : trois écrans plein écran (le
   principe : recrute, aligne, affronte tes amis ; la saison : mercato puis journées ; l'action :
   créer ou rejoindre une ligue), chacun avec un dessin en formes simples. Il s'ouvre seul à la
