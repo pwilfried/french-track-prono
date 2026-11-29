@@ -59,6 +59,7 @@ export function managerFeedContract(name: string, world: () => Promise<ManagerFe
         duels: [],
         published: [],
         records: [],
+        transfers: [],
       });
     });
   });

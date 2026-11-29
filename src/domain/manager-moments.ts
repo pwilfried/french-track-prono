@@ -47,12 +47,24 @@ export type RecordFact = {
   scoredAt: string;
 };
 
+/** A « Transfert express » signed (#1249): the athlete signed, the one let go. */
+export type TransferFact = {
+  userId: string;
+  pseudo: string;
+  bib?: Bib;
+  athlete: string | null;
+  released: string | null;
+  /** ISO 8601: when the transfer was signed. */
+  signedAt: string;
+};
+
 /** What a Manager league tells: the facts of its mercato and duels, and the moments published. */
 export type ManagerFacts = {
   wins: MercatoWinFact[];
   duels: DuelFact[];
   published: FeedMoment[];
   records?: RecordFact[];
+  transfers?: TransferFact[];
 };
 
 /** A badge level just won, to publish in the feed of each league of the player. */
@@ -149,12 +161,28 @@ export function recordMoments(records: RecordFact[]): FeedMoment[] {
   ).sort(byKey);
 }
 
+/** « Transfert express » (#1249): once per player and league, the card being played once. */
+export function transferMoments(transfers: TransferFact[]): FeedMoment[] {
+  return transfers
+    .map((t): FeedMoment => ({
+      key: `express_transfer:${t.userId}`,
+      kind: "express_transfer",
+      happenedAt: t.signedAt,
+      pseudo: t.pseudo,
+      ...(t.bib ? { bib: t.bib } : {}),
+      ...(t.athlete ? { athlete: t.athlete } : {}),
+      ...(t.released ? { released: t.released } : {}),
+    }))
+    .sort(byKey);
+}
+
 /** The feed of a Manager league: its mercato, its duels and the moments published, latest first. */
 export function managerMoments(facts: ManagerFacts): FeedMoment[] {
   return oncePerKey([
     ...mercatoMoments(facts.wins),
     ...duelMoments(facts.duels),
     ...recordMoments(facts.records ?? []),
+    ...transferMoments(facts.transfers ?? []),
     ...facts.published,
   ]).sort((a, b) => b.happenedAt.localeCompare(a.happenedAt) || byKey(a, b));
 }

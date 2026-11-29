@@ -1,12 +1,20 @@
-import { parseMark, type MarkUnit } from "./discipline";
-import type { ManagerFamily } from "./manager-rules";
+import { parseMark, type DisciplineFamily, type MarkUnit } from "./discipline";
+import { isCompliantTeam, type BuildRules } from "./manager-build";
+import {
+  MANAGER_FAMILIES,
+  managerFamilyOf,
+  type ManagerFamily,
+  type ManagerSex,
+} from "./manager-rules";
 import type { ManagerCompetitionScore, ScoringLineup } from "./manager-score";
 
 /**
  * The jokers of a Manager league (#1091, decision of the owner, 22 Nov 2026): a league gets the
  * active ones of the catalogue (game `manager`) when it is created; each player plays each one once
  * in the season, at most one per head-to-head, chosen with the lineup. Never on a bonus matchday.
- * « Record perso » joined them in v0.34 (#1250, decision of the owner, 29 Nov 2026).
+ * « Record perso », « Scout » and « Transfert express » joined them in v0.34 (#1250, #1249,
+ * decisions of the owner, 29 Nov 2026). « Transfert express » is the only one played away from a
+ * matchday: it swaps an athlete of the team for a free one, between two head-to-heads.
  */
 export const MANAGER_JOKERS = [
   "captain",
@@ -15,8 +23,17 @@ export const MANAGER_JOKERS = [
   "coaching",
   "home_advantage",
   "personal_best",
+  "scout",
+  "express_transfer",
 ] as const;
 export type ManagerJoker = (typeof MANAGER_JOKERS)[number];
+
+/** The Manager jokers new in v0.34: a « NEW » tag on their card until played. */
+export const NEW_MANAGER_JOKERS: readonly ManagerJoker[] = [
+  "personal_best",
+  "scout",
+  "express_transfer",
+];
 
 export function isManagerJoker(value: unknown): value is ManagerJoker {
   return MANAGER_JOKERS.includes(value as ManagerJoker);
@@ -160,7 +177,8 @@ export function managerDuelJokers(
       side.play?.kind === "home_advantage" && at === "home" ? Math.floor(sofar / 20) : 0;
     const effects: ManagerJokerEffect[] = [];
     const play = side.play;
-    if (play) {
+    // « Scout » showed the opponent's lineup before the lock: nothing to tell in the points.
+    if (play && play.kind !== "scout" && play.kind !== "express_transfer") {
       const athleteId = play.athleteId;
       const points =
         play.kind === "captain" || play.kind === "personal_best"
@@ -188,8 +206,11 @@ export function managerDuelJokers(
   return { home: outcome(home, "home"), away: outcome(away, "away") };
 }
 
-/** A joker played by a member of a Manager league, on the matchday of a competition. */
-export type ManagerJokerUse = { kind: ManagerJoker; competitionId: string };
+/**
+ * A joker played by a member of a Manager league, on the matchday of a competition; null for
+ * « Transfert express », played between two matchdays.
+ */
+export type ManagerJokerUse = { kind: ManagerJoker; competitionId: string | null };
 
 /** The jokers of a player in a Manager league: left, played, and the one of a matchday. */
 export type ManagerJokerHand = {
@@ -207,6 +228,69 @@ export function managerJokerHand(
   return {
     remaining: MANAGER_JOKERS.filter((j) => leagueJokers.includes(j) && !played.has(j)),
     used: MANAGER_JOKERS.flatMap((j) => plays.filter((p) => p.kind === j)),
-    onMatchday: plays.find((p) => p.competitionId === competitionId)?.kind ?? null,
+    onMatchday:
+      plays.find((p) => p.competitionId !== null && p.competitionId === competitionId)?.kind ??
+      null,
   };
+}
+
+/** A starter of the opponent's lineup, as « Scout » shows them (#1249): no price, no joker. */
+export type ScoutStarter = { athleteId: string; name: string; family: ManagerFamily | null };
+
+/**
+ * What « Scout » shows of the opponent's lineup before the lock (#1249): their starters by family,
+ * their names, and whether a captain is put down; never their other jokers. The state of now: the
+ * opponent may still change everything until the lock.
+ */
+export type ScoutReport = {
+  starters: ScoutStarter[];
+  byFamily: Record<ManagerFamily, number>;
+  captain: boolean;
+};
+
+export function scoutReport(starters: readonly ScoutStarter[], captain: boolean): ScoutReport {
+  const byFamily = Object.fromEntries(
+    MANAGER_FAMILIES.map((f) => [f, starters.filter((s) => s.family === f).length]),
+  ) as Record<ManagerFamily, number>;
+  return { starters: [...starters], byFamily, captain };
+}
+
+/** An athlete of a « Transfert express » (#1249): `price` paid for one of the team, asked if free. */
+export type TransferAthlete = {
+  athleteId: string;
+  sex: ManagerSex;
+  family: DisciplineFamily;
+  price: number;
+};
+
+/** Why a « Transfert express » cannot be signed, as the database decides it too. */
+export type TransferProblem = "bad_target" | "over_budget" | "team_not_compliant";
+
+/**
+ * « Transfert express » (#1249): the athlete let go gives back what was paid for them, the free
+ * athlete signed costs their price. The team must stay within the budget and compliant (minimum
+ * size and quotas of every family), as at the mercato. `budgetAfter`: the credits spent after the
+ * swap. A team already short of its quotas keeps its composition: an athlete of the same family
+ * and sex. Same rule as sign_manager_express_transfer() in the database.
+ */
+export function expressTransferCheck(
+  rules: BuildRules & { budget: number },
+  team: readonly TransferAthlete[],
+  outId: string,
+  incoming: TransferAthlete,
+): { budgetAfter: number; problem: TransferProblem | null } {
+  const spent = team.reduce((sum, a) => sum + a.price, 0);
+  const out = team.find((a) => a.athleteId === outId);
+  if (!out || team.some((a) => a.athleteId === incoming.athleteId)) {
+    return { budgetAfter: spent, problem: "bad_target" };
+  }
+  const budgetAfter = spent - out.price + incoming.price;
+  if (budgetAfter > rules.budget) return { budgetAfter, problem: "over_budget" };
+  // A compliant team stays so; a team already short (the mercato could not fill it) keeps its
+  // composition: an athlete of the same family and sex.
+  const after = [...team.filter((a) => a.athleteId !== outId), incoming];
+  const fits = isCompliantTeam(rules, [...team])
+    ? isCompliantTeam(rules, after)
+    : managerFamilyOf(out.family) === managerFamilyOf(incoming.family) && out.sex === incoming.sex;
+  return { budgetAfter, problem: fits ? null : "team_not_compliant" };
 }

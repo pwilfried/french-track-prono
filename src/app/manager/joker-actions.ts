@@ -7,6 +7,7 @@ import {
   coachManagerLineup,
   playManagerJoker,
   removeManagerJoker,
+  signExpressTransfer,
   type ManagerJokerRepository,
 } from "@/application/manager-jokers";
 import { isManagerJoker, type ManagerJoker } from "@/domain/manager-jokers";
@@ -63,4 +64,26 @@ export async function coachManagerLineupAction(
   return run(input, (ports) =>
     coachManagerLineup(ports).execute({ leagueId, competitionId, outId, inId }),
   );
+}
+
+/**
+ * « Transfert express » from the team page (#1249): lets go `outId` and signs the free athlete
+ * `inId`, in one transaction in the database.
+ */
+export async function signExpressTransferAction(input: {
+  leagueId: string;
+  outId: string;
+  inId: string;
+}): Promise<{ error?: ErrorCode }> {
+  const { leagueId, outId, inId } = input;
+  await managerPorts(`/manager/${leagueId}/equipe`);
+  const ports = { jokers: createSupabaseManagerJokerRepository(await getSessionClient()) };
+  try {
+    await signExpressTransfer(ports).execute({ leagueId, outId, inId });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
+  revalidatePath(`/manager/${leagueId}`, "layout");
+  return {};
 }

@@ -5,7 +5,8 @@
 // supabase/migrations/20261114070000_manager_reminders.sql, the reactions to a league moment
 // (#672): supabase/migrations/20261115040000_moment_reactions.sql, the trash talk and the mercato
 // reveal (#1093): supabase/migrations/20261122160000_trash_talk.sql, the trophies won (#1134):
-// supabase/migrations/20261123110000_trophy_announcements.sql, and for the programme of a
+// supabase/migrations/20261123110000_trophy_announcements.sql, « Scout » (#1249):
+// supabase/migrations/20261129170000_manager_scout_express_transfer.sql, and for the programme of a
 // competition (#659): supabase/migrations/20261113120000_program_alerts.sql.
 // Plain JavaScript with no import, so that Deno and Node both load it.
 //
@@ -591,6 +592,54 @@ function trophyOf(p, tag) {
 /** Reminders worth nothing once their time is over: a short lifetime on the push service. */
 const SHORT_LIVED = ["forgotten", "mercato_round", "lineup"];
 
+const parisClock = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "Europe/Paris",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** « 18 h 30 », « 9 h », in Paris time. @param {string} iso */
+const clockOf = (iso) => {
+  const parts = Object.fromEntries(
+    parisClock.formatToParts(new Date(iso)).map((part) => [part.type, part.value]),
+  );
+  const hour = Number(parts.hour);
+  return parts.minute === "00" ? `${hour} h` : `${hour} h ${parts.minute}`;
+};
+
+/**
+ * « Scout » (#1249), family « Chambrage », to the opponent of the player who put it down: who
+ * scouted their team, and the lock before which they can still change everything.
+ * @param {{ league_id: string, league_name: string, pseudo: string, competition_slug: string,
+ *           lock_at: string }} p
+ * @param {string} tag
+ * @returns {Variants}
+ */
+function scoutOf(p, tag) {
+  const o = name(p.pseudo);
+  const l = name(p.league_name);
+  const h = clockOf(p.lock_at);
+  return {
+    url: `/manager/${p.league_id}/alignement/${p.competition_slug}`,
+    tag,
+    variants: [
+      text(
+        title`🔭👀 Y'a un scout dans les tribunes`,
+        body`${o} a espionné ton équipe. Brouille les pistes avant ${h} 🔭 ${l}`,
+      ),
+      text(
+        title`🕵️🔭 ${o} a espionné ton équipe`,
+        body`Tu as jusqu'à ${h} pour tout changer. Brouille les pistes 🤫 ${l}`,
+      ),
+      text(
+        title`👀🔭 ${o} mate ta compo`,
+        body`Il a vu ta compo. Change tout avant ${h}, il n'y verra que du feu 🔥 ${l}`,
+      ),
+    ],
+  };
+}
+
 /**
  * Every variant of a notification due, with its link and tag.
  * @param {{ kind: string, evening: string, ref?: string, payload: any }} due
@@ -615,6 +664,8 @@ export function notificationVariants(due, now = Date.now()) {
       return trashTalkOf(p, due.evening);
     case "trophy":
       return trophyOf(p, tag);
+    case "scout":
+      return scoutOf(p, tag);
     case "forgotten":
       return forgottenOf(p, due.evening, now);
     default:

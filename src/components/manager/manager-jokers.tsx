@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { messages } from "@/app/messages.fr";
@@ -10,11 +11,13 @@ import { formatMark, type MarkUnit } from "@/domain/discipline";
 import {
   isManagerJoker,
   MANAGER_JOKERS,
+  NEW_MANAGER_JOKERS,
   type ManagerJoker,
   type ManagerJokerEffect,
   type ManagerJokerHand,
+  type ScoutReport,
 } from "@/domain/manager-jokers";
-import type { ManagerFamily } from "@/domain/manager-rules";
+import { MANAGER_FAMILIES, type ManagerFamily } from "@/domain/manager-rules";
 import { cn } from "@/lib/utils";
 
 const text = messages.managerJokers;
@@ -87,6 +90,10 @@ type MatchdayJokersProps = {
   names: Record<string, string>;
   play: (kind: ManagerJoker | null, athleteId: string | null) => JokerAnswer;
   coach: (outId: string, inId: string) => JokerAnswer;
+  /** The opponent's lineup of now, once « Scout » is down (#1249). */
+  scouted?: ScoutReport | null;
+  /** The team page, where « Transfert express » is played (#1249). */
+  teamHref?: string;
 };
 
 const familyEmoji = (family: ManagerFamily | null) =>
@@ -192,8 +199,9 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
       }
       return;
     }
-    // A card with a target waits for its athlete before it is sent.
-    if (hasTarget(id)) {
+    // A card with a target waits for its athlete before it is sent; « Scout », which stays once
+    // down, waits for its confirmation.
+    if (hasTarget(id) || id === "scout") {
       setPlaced(id);
       setTarget(null);
     } else send(id, null);
@@ -213,8 +221,14 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
       ? { emoji: "✓", label: messages.jokerHand.played }
       : k === "home_advantage" && !home
         ? text.away
-        : undefined,
+        : k === "express_transfer"
+          ? text.transferElsewhere
+          : undefined,
+    isNew: NEW_MANAGER_JOKERS.includes(k) && !spent.has(k),
   }));
+  // « Scout » sent stays on the matchday: the hand no longer changes.
+  const scouting = saved === "scout:null";
+  const transferInHand = hand.remaining.includes("express_transfer");
 
   const chips: Chip[] =
     placed === "captain"
@@ -236,50 +250,122 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
             : [];
 
   return (
-    <JokerHand
-      cards={cards}
-      placed={placed}
-      onPlace={onPlace}
-      pending={pending}
-      error={error}
-      explain={placed && text.explain[placed]}
-    >
-      {hasTarget(placed) && (
-        <div className="flex flex-col gap-2 pt-1">
-          <p className="text-sm font-bold">
-            {placed === "false_start"
-              ? text.target.false_start(text.opponentName)
-              : text.target[placed]}
-          </p>
-          {chips.length === 0 ? (
-            <p className="text-sm">{text.noTarget}</p>
-          ) : (
-            <Chips
-              label={
-                placed === "false_start"
-                  ? text.target.false_start(text.opponentName)
-                  : text.target[placed]
-              }
-              chips={chips}
-              selected={target}
+    <div className="flex flex-col gap-3">
+      <JokerHand
+        cards={cards}
+        placed={placed}
+        onPlace={onPlace}
+        pending={pending}
+        frozen={scouting}
+        error={error}
+        explain={placed && text.explain[placed]}
+        columns={4}
+      >
+        {hasTarget(placed) && (
+          <div className="flex flex-col gap-2 pt-1">
+            <p className="text-sm font-bold">
+              {placed === "false_start"
+                ? text.target.false_start(text.opponentName)
+                : text.target[placed]}
+            </p>
+            {chips.length === 0 ? (
+              <p className="text-sm">{text.noTarget}</p>
+            ) : (
+              <Chips
+                label={
+                  placed === "false_start"
+                    ? text.target.false_start(text.opponentName)
+                    : text.target[placed]
+                }
+                chips={chips}
+                selected={target}
+                disabled={pending}
+                onPick={(id) => send(placed, id)}
+              />
+            )}
+          </div>
+        )}
+        {placed === "personal_best" && chips.length > 0 && (
+          <p className="text-sm">{text.recordKeep}</p>
+        )}
+        {placed === "coaching" && <p className="text-sm font-semibold">{text.coachingWaits}</p>}
+        {placed === "scout" && !scouting && (
+          <div className="flex flex-col gap-2 pt-1">
+            <p className="text-sm font-semibold">{text.scoutWarn}</p>
+            <button
+              type="button"
               disabled={pending}
-              onPick={(id) => send(placed, id)}
-            />
-          )}
-        </div>
+              onClick={() => send("scout", null)}
+              className={buttonVariants({ className: "self-start" })}
+            >
+              {pending ? text.scoutSending : text.scoutSend}
+            </button>
+          </div>
+        )}
+        {placed === "scout" && scouting && props.scouted && <ScoutView report={props.scouted} />}
+        {!pending && saved === `${placed}:${target}` && hasTarget(placed) && target && (
+          <p role="status" className="text-sm font-semibold">
+            {placed === "personal_best"
+              ? text.recordDone(props.names[target] ?? "?")
+              : text.targetDone(text.name[placed], props.names[target] ?? "?")}
+          </p>
+        )}
+      </JokerHand>
+      {transferInHand && props.teamHref && (
+        <Link
+          href={props.teamHref}
+          className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+        >
+          {text.transferLink}
+        </Link>
       )}
-      {placed === "personal_best" && chips.length > 0 && (
-        <p className="text-sm">{text.recordKeep}</p>
+    </div>
+  );
+}
+
+/**
+ * What « Scout » shows (#1249): the opponent's starters of now, counted by family and named, and
+ * whether a captain is down; the state of now, which can still change until the lock.
+ */
+export function ScoutView({ report }: { report: ScoutReport }) {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl bg-background p-3 text-foreground">
+      <p className="text-sm font-extrabold break-words">{text.scoutTitle(text.opponentName)}</p>
+      {report.starters.length === 0 ? (
+        <p className="text-sm">{text.scoutNoLineup}</p>
+      ) : (
+        <>
+          <ul
+            className="grid grid-cols-2 gap-1.5"
+            aria-label={text.scoutCount(report.starters.length)}
+          >
+            {MANAGER_FAMILIES.map((family) => (
+              <li
+                key={family}
+                className="flex min-h-11 items-center justify-between gap-2 rounded-lg bg-muted px-2.5 text-sm"
+              >
+                <span className="min-w-0 break-words font-semibold">
+                  {text.familyEmoji[family]} {text.familyName[family]}
+                </span>
+                <span className="font-mono font-extrabold tabular-nums">
+                  {report.byFamily[family]}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <ul className="flex flex-col gap-1 text-sm">
+            {report.starters.map((s) => (
+              <li key={s.athleteId} className="break-words">
+                {familyEmoji(s.family)}
+                {s.name}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
-      {placed === "coaching" && <p className="text-sm font-semibold">{text.coachingWaits}</p>}
-      {!pending && saved === `${placed}:${target}` && hasTarget(placed) && target && (
-        <p role="status" className="text-sm font-semibold">
-          {placed === "personal_best"
-            ? text.recordDone(props.names[target] ?? "?")
-            : text.targetDone(text.name[placed], props.names[target] ?? "?")}
-        </p>
-      )}
-    </JokerHand>
+      <p className="text-sm font-semibold">{text.scoutCaptain(report.captain)}</p>
+      <p className="text-xs text-muted-foreground">{text.scoutNow}</p>
+    </div>
   );
 }
 

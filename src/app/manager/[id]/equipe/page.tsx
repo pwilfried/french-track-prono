@@ -2,17 +2,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
+import { getExpressTransfer, type ExpressTransferState } from "@/application/manager-jokers";
 import { getMyManagerTeam, type MyManagerTeam } from "@/application/manager-team";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { AthleteCard } from "@/components/manager/athlete-card";
 import { MANAGER_FAMILIES, managerFamilyOf } from "@/domain/manager-rules";
 import { athleteHref } from "@/domain/redirect";
-import { createSupabaseManagerBids, createSupabaseManagerCatalogue } from "@/infra";
+import {
+  createSupabaseManagerBids,
+  createSupabaseManagerCatalogue,
+  createSupabaseManagerJokerRepository,
+} from "@/infra";
 
 import { messages } from "../../../messages.fr";
 import { getSessionClient } from "../../../session";
 import { managerPorts } from "../../data";
+import { TransferPanel } from "./transfer-panel";
 
 const text = messages.team;
 
@@ -28,8 +34,8 @@ function Figure({ label, value }: { label: string; value: string }) {
 
 /**
  * The player's Manager team (#426): a summary (athletes, credits spent and left), then the athletes
- * as cards, by family. Fixed for the season once the mercato is closed: nothing to buy, sell or
- * swap in v1. A team under its minimum size or its quotas (« Équipe non conforme », #1165) reads
+ * as cards, by family. Fixed for the season once the mercato is closed, but for one « Transfert
+ * express » (#1249), played here. A team under its minimum size or its quotas (« Équipe non conforme », #1165) reads
  * what it misses, and that it plays all the same.
  */
 export default async function MyTeamPage({ params }: { params: Promise<{ id: string }> }) {
@@ -37,12 +43,22 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
   const ports = await managerPorts(`/manager/${id}/equipe`);
   const client = await getSessionClient();
   let team: MyManagerTeam | "error";
+  let transfer: ExpressTransferState | null = null;
   try {
-    team = await getMyManagerTeam({
-      managerLeagues: ports.managerLeagues,
-      bids: createSupabaseManagerBids(client),
-      catalogue: createSupabaseManagerCatalogue(client),
-    }).execute({ leagueId: id });
+    [team, transfer] = await Promise.all([
+      getMyManagerTeam({
+        managerLeagues: ports.managerLeagues,
+        bids: createSupabaseManagerBids(client),
+        catalogue: createSupabaseManagerCatalogue(client),
+      }).execute({ leagueId: id }),
+      getExpressTransfer({ jokers: createSupabaseManagerJokerRepository(client) })
+        .execute({ leagueId: id })
+        .catch((error: unknown) => {
+          // Without the card's state, the team still shows; the panel does not.
+          if (error instanceof UseCaseError && error.code === "JOKERS_UNAVAILABLE") return null;
+          throw error;
+        }),
+    ]);
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     if (error.code === "LEAGUE_NOT_FOUND") notFound();
@@ -50,6 +66,10 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
   }
 
   const short = team !== "error" && team.athletes.length < team.minTeamSize;
+  const names =
+    team === "error"
+      ? new Map<string, string>()
+      : new Map([...team.athletes, ...team.free].map((a) => [a.athleteId, a.name] as const));
 
   return (
     <main id="main" className="flex flex-1 flex-col">
@@ -99,6 +119,30 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
                     .join(" ")}
                 </p>
               </div>
+            )}
+
+            {team.mercatoClosed && transfer?.inLeague && transfer.used && (
+              <p role="status" className="rounded-card bg-muted p-4 text-sm font-semibold">
+                {messages.expressTransfer.used(
+                  names.get(transfer.used.inId ?? "") ?? "?",
+                  names.get(transfer.used.outId ?? "") ?? "?",
+                )}
+              </p>
+            )}
+            {team.mercatoClosed && transfer?.inLeague && !transfer.used && (
+              <TransferPanel
+                leagueId={id}
+                team={team.athletes.map((a) => ({
+                  athleteId: a.athleteId,
+                  name: a.name,
+                  sex: a.sex,
+                  family: a.family,
+                  price: a.paid,
+                }))}
+                free={team.free}
+                rules={{ budget: team.budget, minTeamSize: team.minTeamSize, quotas: team.quotas }}
+                open={transfer.open}
+              />
             )}
 
             {team.athletes.length === 0 ? (
