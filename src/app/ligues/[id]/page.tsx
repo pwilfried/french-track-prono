@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
-import { getLeagueEventResult } from "@/application/league-event-result";
+import { getLeagueEventResult, type LeagueCounting } from "@/application/league-event-result";
 import { getMyLeagueJokers } from "@/application/league-jokers";
 import { getLeagueFeed } from "@/application/league-moments";
 import { getLeague } from "@/application/leagues";
@@ -127,6 +127,7 @@ async function loadMyJokers(
  */
 async function loadLatestResult(
   leagueId: string,
+  league: LeagueCounting,
   events: LeagueEventItem[],
   ports: Awaited<ReturnType<typeof leaguePorts>>,
 ) {
@@ -137,7 +138,8 @@ async function loadLatestResult(
       reveal: createSupabaseRevealRepository(await getSessionClient()),
       leagues: ports.leagues,
       jokers: ports.jokers,
-    }).execute({ leagueId, eventId: latest.id });
+      ranking: ports.ranking,
+    }).execute({ leagueId, eventId: latest.id, league });
     const scored = lines.filter((l) => l.rank !== null && l.points !== null);
     const first = scored[0];
     const mine = scored.find((l) => l.userId === ports.userId);
@@ -203,7 +205,7 @@ export default async function LeaguePage({
     tab === "classement"
       ? await Promise.all([
           loadMyJokers(id, league.competitionSlugs, ports),
-          loadLatestResult(id, events, ports),
+          loadLatestResult(id, league, events, ports),
         ])
       : [null, null];
   const isOwner = league.ownerId === ports.userId;

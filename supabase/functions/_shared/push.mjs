@@ -6,7 +6,8 @@
 // (#672): supabase/migrations/20261115040000_moment_reactions.sql, the trash talk and the mercato
 // reveal (#1093): supabase/migrations/20261122160000_trash_talk.sql, the trophies won (#1134):
 // supabase/migrations/20261123110000_trophy_announcements.sql, « Scout » (#1249):
-// supabase/migrations/20261129170000_manager_scout_express_transfer.sql, and for the programme of a
+// supabase/migrations/20261129170000_manager_scout_express_transfer.sql, « Sabotage » (#1262):
+// supabase/migrations/20261129180000_league_jokers_feed_and_alert.sql, and for the programme of a
 // competition (#659): supabase/migrations/20261113120000_program_alerts.sql.
 // Plain JavaScript with no import, so that Deno and Node both load it.
 //
@@ -641,6 +642,37 @@ function scoutOf(p, tag) {
 }
 
 /**
+ * « Sabotage » (#1262), family « Chambrage », to the target of a sabotage that hit, at the lock:
+ * the event, the league, never who sabotaged (their name falls with the results).
+ * @param {{ league_id: string, league_name: string,
+ *           event: { slug: string, discipline: string, gender: string } }} p
+ * @param {string} tag
+ * @returns {Variants}
+ */
+function sabotagedOf(p, tag) {
+  const l = name(p.league_name);
+  const e = name(labelOf(p.event));
+  return {
+    url: `/ligues/${p.league_id}/epreuves/${p.event.slug}`,
+    tag,
+    variants: [
+      text(
+        title`💣💥 Boum. T'as été saboté`,
+        body`Quelqu'un a posé une bombe sur ton ${e}. Points coupés en deux 👀 ${l}`,
+      ),
+      text(
+        title`💣😱 T'as été saboté !`,
+        body`${e} : tes points coupés en deux. Le nom tombe aux résultats 👀 ${l}`,
+      ),
+      text(
+        title`💣👀 Une bombe sur ton ${e}`,
+        body`Tes points seront coupés en deux. Qui ? Réponse aux résultats 🤫 ${l}`,
+      ),
+    ],
+  };
+}
+
+/**
  * Every variant of a notification due, with its link and tag.
  * @param {{ kind: string, evening: string, ref?: string, payload: any }} due
  * @param {number} [now]
@@ -666,6 +698,8 @@ export function notificationVariants(due, now = Date.now()) {
       return trophyOf(p, tag);
     case "scout":
       return scoutOf(p, tag);
+    case "sabotaged":
+      return sabotagedOf(p, tag);
     case "forgotten":
       return forgottenOf(p, due.evening, now);
     default:

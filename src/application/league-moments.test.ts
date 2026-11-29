@@ -146,6 +146,85 @@ describe("league feed", () => {
     expect(without.map((m) => m.userId)).toEqual(["ana"]);
   });
 
+  it("tells the sabotage, the mirror and, to its author only, the sabotage that missed (#1262)", async () => {
+    // Given Ana leading after the 100 m; on the long jump Ana 21, Bob 42, Cid 7, Dan 0: Ana then
+    // Dan sabotage Bob, Cid plays the mirror
+    const later = (l: RankingLine): RankingLine => ({
+      ...l,
+      eventStartsAt: "2026-11-16T19:00:00.000Z",
+      eventLockAt: "2026-11-16T19:00:00.000Z",
+    });
+    const lines = {
+      meeting: [
+        line("ana", "100m", 30),
+        line("bob", "100m", 20),
+        later(line("ana", "long", 21)),
+        later(line("bob", "long", 42)),
+        later(line("cid", "long", 7)),
+        later(line("dan", "long", 0)),
+      ],
+    };
+    const league: MomentLeague = {
+      ...friends,
+      members: ["ana", "bob", "cid", "dan"].map((userId) => ({ userId })),
+      jokerPlays: [
+        {
+          userId: "ana",
+          eventId: "long",
+          joker: "sabotage",
+          target: "bob",
+          playedAt: "2026-11-16T10:00:00Z",
+        },
+        {
+          userId: "dan",
+          eventId: "long",
+          joker: "sabotage",
+          target: "bob",
+          playedAt: "2026-11-16T11:00:00Z",
+        },
+        { userId: "cid", eventId: "long", joker: "mirror" },
+      ],
+    };
+    const { repository, published } = store([league]);
+
+    // When the admin's computation publishes the moments
+    await publishLeagueMoments({ moments: repository, ranking: ranking(lines) }).execute({
+      competitionSlug: "meeting",
+    });
+
+    // Then the feed tells who sabotaged whom (42 → 21), the mirror (Ana's 21 + 5) and Dan's miss
+    const told = (published.get("friends") ?? []).filter((m) =>
+      ["sabotage", "mirror", "sabotage_missed"].includes(m.kind),
+    );
+    expect(told).toEqual([
+      {
+        key: "mirror:long:cid",
+        kind: "mirror",
+        userId: "cid",
+        otherUserId: "ana",
+        eventId: "long",
+        leaderPoints: 21,
+        points: 26,
+      },
+      {
+        key: "sabotage_missed:long:dan",
+        kind: "sabotage_missed",
+        userId: "dan",
+        otherUserId: "bob",
+        eventId: "long",
+      },
+      {
+        key: "sabotage:long:ana",
+        kind: "sabotage",
+        userId: "ana",
+        otherUserId: "bob",
+        eventId: "long",
+        before: 42,
+        points: 21,
+      },
+    ]);
+  });
+
   it("refuses a player who is not an admin", async () => {
     const { repository } = store([friends], { admin: false });
     await expect(

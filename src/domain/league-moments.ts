@@ -1,5 +1,6 @@
 import type { Animal } from "./band";
 import type { Badge, BadgeLevel } from "./badges";
+import type { JokerEffect } from "./league-jokers";
 import type { Bib } from "./bib";
 import { competitionDay } from "./competition";
 import { rankPlayers, totalsOf } from "./ranking";
@@ -20,6 +21,10 @@ export const MOMENT_KINDS = [
   "personal_best",
   /** A player signed a free athlete with « Transfert express » (#1249), in a Manager league. */
   "express_transfer",
+  /** A league joker (#1262): who sabotaged whom, a mirror, a sabotage that missed (its author only). */
+  "sabotage",
+  "mirror",
+  "sabotage_missed",
 ] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
@@ -46,11 +51,18 @@ export type MomentLine = {
  */
 export type LeagueMoment = {
   key: string;
-  kind: "perfect_podium" | "new_leader" | "streak";
+  kind: "perfect_podium" | "new_leader" | "streak" | "sabotage" | "mirror" | "sabotage_missed";
   userId: string;
   eventId: string;
   /** Streak: the number of scoring predictions in a row. */
   length?: number;
+  /** The member sabotaged, or the leader a mirror copied (#1262). */
+  otherUserId?: string;
+  /** A sabotage: the target's points before it; `points` after. */
+  before?: number;
+  /** A mirror: the leader's points copied; `points` the player's. */
+  leaderPoints?: number;
+  points?: number;
 };
 
 const byEvent = (a: MomentLine, b: MomentLine) =>
@@ -128,6 +140,37 @@ function streaks(lines: MomentLine[]): LeagueMoment[] {
 }
 
 /**
+ * The moments of the league jokers (#1262): who sabotaged whom with the target's points before and
+ * after, a mirror with the leader copied, a sabotage that missed (told to its author only).
+ */
+export function jokerMoments(effects: readonly JokerEffect[]): LeagueMoment[] {
+  return effects.map(jokerMoment).sort((a, b) => a.key.localeCompare(b.key));
+}
+
+/** The moment of one joker effect, named by its kind, event and author. */
+function jokerMoment(e: JokerEffect): LeagueMoment {
+  const base = {
+    key: `${e.kind}:${e.eventId}:${e.userId}`,
+    userId: e.userId,
+    eventId: e.eventId,
+  };
+  switch (e.kind) {
+    case "sabotage":
+      return { ...base, kind: e.kind, otherUserId: e.target, before: e.before, points: e.after };
+    case "sabotage_missed":
+      return { ...base, kind: e.kind, otherUserId: e.target };
+    case "mirror":
+      return {
+        ...base,
+        kind: e.kind,
+        otherUserId: e.leader,
+        leaderPoints: e.leaderPoints,
+        points: e.points,
+      };
+  }
+}
+
+/**
  * The moments told by the score lines of a league (#671): perfect podiums, changes of 1st place,
  * runs of scoring predictions. Pure: the same lines (one per player and event, as stored), in any
  * order, give the same moments.
@@ -179,6 +222,13 @@ export type FeedMoment = {
   trophy?: FeedTrophy;
   /** A departure (#1202) by the creator's (or the admin's) removal, not of their own accord. */
   removed?: boolean;
+  /**
+   * A sabotage (#1262): the target's points before it, `points` after; a mirror: the leader's
+   * points copied, `points` the player's.
+   */
+  before?: number;
+  leaderPoints?: number;
+  points?: number;
 };
 
 /** The trophy of a moment: `pseudo` (the moment's player) holds the feat or the gold. */

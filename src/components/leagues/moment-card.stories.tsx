@@ -272,3 +272,57 @@ export const TrophyLongText: Story = {
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth + 1);
   },
 };
+
+/** A sabotage (#1262): who sabotaged whom, then the target's points struck and halved, in pink. */
+export const Sabotage: Story = {
+  args: {
+    moment: {
+      ...base,
+      key: "sabotage",
+      kind: "sabotage",
+      otherPseudo: "Gazelle Pressée",
+      before: 42,
+      points: 21,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.label.sabotage)).toBeVisible();
+    await expect(canvas.getByText(plain(text.sabotaged.points(42)))).toBeVisible();
+    await expect(canvas.getByText(plain(text.sabotaged.points(21)))).toBeVisible();
+  },
+};
+
+/** A mirror (#1262): the leader's points + 5, in green. */
+export const Mirror: Story = {
+  args: {
+    moment: {
+      ...base,
+      key: "mirror",
+      kind: "mirror",
+      otherPseudo: "Gazelle Pressée",
+      leaderPoints: 21,
+      points: 26,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(plain(text.mirrored(21, "Gazelle Pressée", 5, 26))),
+    ).toBeVisible();
+  },
+};
+
+/** A sabotage that missed (#1262), as its author alone reads it: the bomb back in the hand. */
+export const SabotageMissed: Story = {
+  args: {
+    moment: {
+      ...base,
+      key: "sabotage_missed",
+      kind: "sabotage_missed",
+      otherPseudo: "Le plus long pseudo jamais vu sur une piste",
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(text.label.sabotage_missed)).toBeVisible();
+  },
+};

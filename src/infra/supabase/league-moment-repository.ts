@@ -18,7 +18,14 @@ type LeagueRow = {
   members:
     | ({ user_id: string; joined_at: string | null; counted?: string[] } & MemberPeriodsJson)[]
     | null;
-  jokers?: { user_id: string; event_id: string; kind: string }[];
+  jokers?: {
+    user_id: string;
+    event_id: string;
+    kind: string;
+    /** A sabotage (#1262): its target, and when it was put down (the first one counts). */
+    target_id?: string | null;
+    played_at?: string | null;
+  }[];
 };
 
 /** A moment as the database gives it; the Manager feed (#875) gives no event, nor other player. */
@@ -46,6 +53,9 @@ export type FeedRow = {
     podium?: { pseudo: string; metal: string }[];
     /** A departure (#1202): removed by the creator or the admin. */
     removed?: boolean;
+    /** A sabotage (#1262): the target's points before it; a mirror: the leader's points. */
+    before?: number;
+    leader_points?: number;
   };
 };
 
@@ -77,7 +87,17 @@ function leagueOf(row: LeagueRow): MomentLeague {
       ...periodsOf(m),
     })),
     jokerPlays: (row.jokers ?? []).flatMap((j) =>
-      isPredictionJoker(j.kind) ? [{ userId: j.user_id, eventId: j.event_id, joker: j.kind }] : [],
+      isPredictionJoker(j.kind)
+        ? [
+            {
+              userId: j.user_id,
+              eventId: j.event_id,
+              joker: j.kind,
+              ...(j.target_id ? { target: j.target_id } : {}),
+              ...(j.played_at ? { playedAt: iso(j.played_at) } : {}),
+            },
+          ]
+        : [],
     ),
   };
 }
@@ -109,7 +129,8 @@ function trophyOf(data: FeedRow["data"]): FeedTrophy | null {
 /** A moment of a feed; a kind, a badge, a level or a trophy the app no longer knows is left out. */
 export function momentOf(row: FeedRow): FeedMoment | null {
   if (!isMomentKind(row.kind)) return null;
-  const { length, price, badge, level, scores, removed } = row.data ?? {};
+  const { length, price, badge, level, scores, removed, before, points } = row.data ?? {};
+  const told = row.kind === "sabotage" || row.kind === "mirror";
   const trophy = row.kind === "trophy" ? trophyOf(row.data ?? {}) : null;
   if (row.kind === "trophy" && !trophy) return null;
   return {
@@ -130,6 +151,11 @@ export function momentOf(row: FeedRow): FeedMoment | null {
     ...(scores ? { scores } : {}),
     ...(trophy ? { trophy } : {}),
     ...(row.kind === "member_left" && removed === true ? { removed: true } : {}),
+    ...(told && typeof points === "number" ? { points } : {}),
+    ...(row.kind === "sabotage" && typeof before === "number" ? { before } : {}),
+    ...(row.kind === "mirror" && typeof row.data.leader_points === "number"
+      ? { leaderPoints: row.data.leader_points }
+      : {}),
   };
 }
 
@@ -158,7 +184,13 @@ export function createSupabaseLeagueMomentRepository(client: SupabaseClient): Le
           kind: m.kind,
           user_id: m.userId,
           event_id: m.eventId,
-          data: m.length !== undefined ? { length: m.length } : {},
+          ...(m.otherUserId ? { other_user_id: m.otherUserId } : {}),
+          data: {
+            ...(m.length !== undefined ? { length: m.length } : {}),
+            ...(m.before !== undefined ? { before: m.before } : {}),
+            ...(m.leaderPoints !== undefined ? { leader_points: m.leaderPoints } : {}),
+            ...(m.points !== undefined ? { points: m.points } : {}),
+          },
         })),
       });
       if (error) {

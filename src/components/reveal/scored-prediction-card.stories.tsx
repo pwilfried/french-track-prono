@@ -85,3 +85,16 @@ export const LongText: Story = {
     detail: { ...detail, joker: null, total: 5 },
   },
 };
+
+/** Sabotaged in the league (#1262): after the Double, the bomb halves the points. */
+export const Sabotaged: Story = {
+  args: {
+    mine: true,
+    detail: { ...detail, sabotaged: { label: text.sabotaged, points: -5 }, total: 5 },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.sabotaged)).toBeVisible();
+    await expect(canvas.getByText(text.signed(-5).replace(/\u00a0/g, " "))).toBeVisible();
+  },
+};

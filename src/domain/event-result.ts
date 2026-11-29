@@ -30,6 +30,8 @@ export type PointsBreakdown = {
   lines: BreakdownLine[];
   subtotal: number;
   joker: { joker: PredictionJoker; points: number } | null;
+  /** What a sabotage on the player took off in the league (#1262), after their own joker. */
+  sabotaged: number | null;
   total: number;
 };
 
@@ -43,11 +45,13 @@ export type BreakdownRules = Pick<
  * The detail of any revealed and scored prediction (#1155), read from its stored reasons: the same
  * reasons the scoring gave, so nothing is computed a second time. Misplaced athletes, odds and marks
  * are grouped on one line each. With a league joker, its effect is the difference it makes.
+ * `leagueTotal`: the points in the league, the sabotage and the mirror counted (#1262).
  */
 export function pointsBreakdown(
   score: PredictionScore,
   rules: BreakdownRules,
   joker?: PredictionJoker | null,
+  leagueTotal?: number,
 ): PointsBreakdown {
   const lines: BreakdownLine[] = [];
   for (const reason of score.reasons)
@@ -64,14 +68,28 @@ export function pointsBreakdown(
     const points = score.reasons.reduce((sum, r) => (r.kind === kind ? sum + r.points : sum), 0);
     if (points > 0) lines.push({ kind, points });
   }
-  const total = pointsWithJoker(score, joker);
-  // The spy changes nothing to the points, the sabotage and the mirror play in the league only
-  // (#1247): no line for them.
-  const withJoker =
-    joker && joker !== "spy" && (LINE_JOKERS as readonly string[]).includes(joker)
-      ? { joker, points: total - score.points }
+  const own = pointsWithJoker(score, joker);
+  const total = leagueTotal ?? own;
+  // « Miroir » and « Chrono » are what they add in the league (#1262); the spy changes nothing,
+  // the sabotage plays on another member: no line for them.
+  const inLeague = joker === "mirror" || joker === "chrono";
+  const jokerPoints = inLeague
+    ? total - score.points
+    : joker && joker !== "spy" && (LINE_JOKERS as readonly string[]).includes(joker)
+      ? own - score.points
       : null;
-  return { lines, subtotal: score.points, joker: withJoker, total };
+  const withJoker =
+    joker && jokerPoints !== null && (!inLeague || jokerPoints !== 0)
+      ? { joker, points: jokerPoints }
+      : null;
+  const sabotaged = inLeague ? 0 : total - own;
+  return {
+    lines,
+    subtotal: score.points,
+    joker: withJoker,
+    sabotaged: sabotaged === 0 ? null : sabotaged,
+    total,
+  };
 }
 
 /** Items ordered by points, the most first, each with its rank: a tie shares the rank. */

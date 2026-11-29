@@ -7,8 +7,14 @@ import { createInMemoryLeagueMomentStore, createSupabaseLeagueMomentRepository }
 
 leagueMomentContract("in-memory fake", async () => {
   const store = createInMemoryLeagueMomentStore({
-    leagues: [{ id: "friends", competitionSlugs: ["meeting"], members: [{ userId: "ana" }] }],
-    pseudos: { ana: "Ana" },
+    leagues: [
+      {
+        id: "friends",
+        competitionSlugs: ["meeting"],
+        members: [{ userId: "ana" }, { userId: "bob" }],
+      },
+    ],
+    pseudos: { ana: "Ana", bob: "Bob" },
     events: {
       "100m": {
         startsAt: "2026-11-15T19:00:00.000Z",
@@ -21,12 +27,15 @@ leagueMomentContract("in-memory fake", async () => {
   return {
     admin: store.as("admin", { admin: true }),
     member: store.as("ana"),
+    other: store.as("bob"),
     outsider: store.as("cid"),
     leagueId: "friends",
     competitionSlug: "meeting",
     competitionName: "Meeting",
     memberId: "ana",
     memberPseudo: "Ana",
+    otherId: "bob",
+    otherPseudo: "Bob",
     eventId: "100m",
   };
 });
@@ -37,7 +46,8 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 if (url && key) {
   leagueMomentContract("Supabase (local)", async () => {
-    const [admin, member, outsider] = await Promise.all([
+    const [admin, member, other, outsider] = await Promise.all([
+      signedInPlayer(url, key),
       signedInPlayer(url, key),
       signedInPlayer(url, key),
       signedInPlayer(url, key),
@@ -47,7 +57,9 @@ if (url && key) {
     const leagueId = sql(`with l as (
         insert into leagues (name, owner_id) values ('Ligue du fil', '${member.userId}') returning id
       ), m as (
-        insert into league_members (league_id, user_id, role) select id, '${member.userId}', 'owner' from l
+        insert into league_members (league_id, user_id, role)
+        select id, '${member.userId}'::uuid, 'owner'::league_role from l
+        union all select id, '${other.userId}'::uuid, 'member'::league_role from l
       ), c as (
         insert into league_competitions (league_id, competition_id)
         select l.id, c.id from l, competitions c where c.slug = '${competitionSlug}'
@@ -56,6 +68,7 @@ if (url && key) {
     return {
       admin: createSupabaseLeagueMomentRepository(admin.client),
       member: createSupabaseLeagueMomentRepository(member.client),
+      other: createSupabaseLeagueMomentRepository(other.client),
       outsider: createSupabaseLeagueMomentRepository(outsider.client),
       leagueId,
       competitionSlug,
@@ -64,6 +77,8 @@ if (url && key) {
       ).trim(),
       memberId: member.userId,
       memberPseudo: sql(`select pseudo from profiles where id = '${member.userId}'`).trim(),
+      otherId: other.userId,
+      otherPseudo: sql(`select pseudo from profiles where id = '${other.userId}'`).trim(),
       eventId,
     };
   });

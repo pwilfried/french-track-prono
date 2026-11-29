@@ -45,7 +45,8 @@ async function load(
         reveal: createSupabaseRevealRepository(await getSessionClient()),
         leagues: ports.leagues,
         jokers: ports.jokers,
-      }).execute({ leagueId, eventId: event.id }),
+        ranking: ports.ranking,
+      }).execute({ leagueId, eventId: event.id, league }),
       loadScale(),
     ]);
     return { league, members: found.members, event, counts, result, scale };

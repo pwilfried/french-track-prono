@@ -4,6 +4,7 @@ import { UseCaseError } from "./errors";
 import { getLeagueEventResult } from "./league-event-result";
 import type { LeagueJokerPlay } from "./league-jokers";
 import type { LeagueMember, LeagueRepository } from "./leagues";
+import type { RankingLine } from "./rankings";
 import type { RevealedPrediction } from "./reveal";
 
 const bib = { number: 7, color: "blue" } as const;
@@ -30,8 +31,11 @@ function world(input: {
   predictions: RevealedPrediction[];
   members: LeagueMember[] | null;
   plays?: LeagueJokerPlay[];
+  /** The score lines of the league's competitions; absent: none. */
+  lines?: RankingLine[];
 }) {
   return getLeagueEventResult({
+    ranking: { competitionLines: async () => input.lines ?? [] },
     reveal: {
       listForEvent: async () => ({
         locked: input.locked ?? true,
@@ -43,7 +47,53 @@ function world(input: {
   });
 }
 
+const scoreLine = (userId: string, eventId: string, points: number, day: string): RankingLine => ({
+  userId,
+  pseudo: userId,
+  bib,
+  points,
+  reasons: [],
+  eventId,
+  eventStartsAt: `2026-11-${day}T19:00:00.000Z`,
+});
+const league = { competitionSlugs: ["c"] };
+
 describe("getLeagueEventResult", () => {
+  it("counts the sabotage and the mirror as the league's ranking does (#1262)", async () => {
+    // Given Ana leading after e1; on e2 Ana 21, Bob 42, Cid 7, Ana sabotages Bob, Cid plays the mirror
+    const lines = [
+      scoreLine("ana", "e1", 30, "23"),
+      scoreLine("bob", "e1", 20, "23"),
+      scoreLine("cid", "e1", 0, "23"),
+      scoreLine("ana", "e2", 21, "24"),
+      scoreLine("bob", "e2", 42, "24"),
+      scoreLine("cid", "e2", 7, "24"),
+    ];
+    const members = ["ana", "bob", "cid"].map((id) => member(id, ["e1", "e2"]));
+
+    // When the result of e2 is read in the league
+    const result = await world({
+      predictions: [
+        prediction("ana", { points: 21, reasons: [] }),
+        prediction("bob", { points: 42, reasons: [] }),
+        prediction("cid", { points: 7, reasons: [] }),
+      ],
+      members,
+      lines,
+      plays: [
+        { userId: "ana", eventId: "e2", joker: "sabotage", target: "bob" },
+        { userId: "cid", eventId: "e2", joker: "mirror" },
+      ],
+    }).execute({ leagueId: "l1", eventId: "e2", league });
+
+    // Then Bob counts 21, Cid the 21 of the leader Ana + 5: the points of the league's ranking
+    expect(result.lines.map((l) => [l.userId, l.rank, l.points, l.joker])).toEqual([
+      ["cid", 1, 26, "mirror"],
+      ["ana", 2, 21, "sabotage"],
+      ["bob", 2, 21, null],
+    ]);
+  });
+
   it("ranks every member's prediction by their points in the league, the joker counted", async () => {
     // Given three members: Bob doubles his 5 points, Ana and Zoé made 7.
     const result = await world({
@@ -57,7 +107,7 @@ describe("getLeagueEventResult", () => {
         { userId: "bob", eventId: "e1", joker: "double" },
         { userId: "ana", eventId: "e2", joker: "double" },
       ],
-    }).execute({ leagueId: "l1", eventId: "e1" });
+    }).execute({ leagueId: "l1", eventId: "e1", league });
 
     // Then Bob leads with 10; Ana and Zoé share the 2nd place, by pseudo.
     expect(result.lines.map((l) => [l.userId, l.rank, l.points, l.joker])).toEqual([
@@ -77,7 +127,7 @@ describe("getLeagueEventResult", () => {
         prediction("ana", { points: 3, reasons: [] }),
       ],
       members: [member("ana"), member("eve"), member("lea"), member("max", [])],
-    }).execute({ leagueId: "l1", eventId: "e1" });
+    }).execute({ leagueId: "l1", eventId: "e1", league });
 
     expect(result.lines.map((l) => [l.userId, l.rank])).toEqual([
       ["ana", 1],
@@ -91,13 +141,14 @@ describe("getLeagueEventResult", () => {
       world({ locked: false, predictions: [], members: [member("ana")] }).execute({
         leagueId: "l1",
         eventId: "e1",
+        league,
       }),
     ).rejects.toEqual(new UseCaseError("EVENT_NOT_LOCKED"));
   });
 
   it("refuses a league I cannot see with LEAGUE_NOT_FOUND", async () => {
     await expect(
-      world({ predictions: [], members: null }).execute({ leagueId: "l1", eventId: "e1" }),
+      world({ predictions: [], members: null }).execute({ leagueId: "l1", eventId: "e1", league }),
     ).rejects.toEqual(new UseCaseError("LEAGUE_NOT_FOUND"));
   });
 });

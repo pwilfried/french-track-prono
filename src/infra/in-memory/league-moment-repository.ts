@@ -52,25 +52,37 @@ export function createInMemoryLeagueMomentStore(world: {
 
     async feed(leagueId) {
       if (!isMember(leagueId, viewerId)) return [];
-      return stored
-        .filter((s) => s.leagueId === leagueId)
-        .sort((a, b) => b.happenedAt.localeCompare(a.happenedAt) || a.key.localeCompare(b.key))
-        .map((s): FeedMoment => {
-          const event = world.events?.[s.eventId];
-          return {
-            key: s.key,
-            kind: s.kind,
-            happenedAt: s.happenedAt,
-            pseudo: world.pseudos?.[s.userId] ?? s.userId,
-            ...(event
-              ? {
-                  competitionName: event.competitionName,
-                  event: { discipline: event.discipline, gender: event.gender },
-                }
-              : {}),
-            ...(s.length !== undefined ? { length: s.length } : {}),
-          };
-        });
+      return (
+        stored
+          // A sabotage that missed is told to its author only (#1262).
+          .filter(
+            (s) =>
+              s.leagueId === leagueId && (s.kind !== "sabotage_missed" || s.userId === viewerId),
+          )
+          .sort((a, b) => b.happenedAt.localeCompare(a.happenedAt) || a.key.localeCompare(b.key))
+          .map((s): FeedMoment => {
+            const event = world.events?.[s.eventId];
+            return {
+              key: s.key,
+              kind: s.kind,
+              happenedAt: s.happenedAt,
+              pseudo: world.pseudos?.[s.userId] ?? s.userId,
+              ...(event
+                ? {
+                    competitionName: event.competitionName,
+                    event: { discipline: event.discipline, gender: event.gender },
+                  }
+                : {}),
+              ...(s.otherUserId
+                ? { otherPseudo: world.pseudos?.[s.otherUserId] ?? s.otherUserId }
+                : {}),
+              ...(s.length !== undefined ? { length: s.length } : {}),
+              ...(s.before !== undefined ? { before: s.before } : {}),
+              ...(s.leaderPoints !== undefined ? { leaderPoints: s.leaderPoints } : {}),
+              ...(s.points !== undefined ? { points: s.points } : {}),
+            };
+          })
+      );
     },
   });
 

@@ -18,9 +18,10 @@ export function scoredDetail(
   score: PredictionScore | null,
   rules: BreakdownRules,
   joker: PredictionJoker | null,
+  leagueTotal?: number,
 ): ScoredDetail | null {
   if (!score) return null;
-  const detail = pointsBreakdown(score, rules, joker);
+  const detail = pointsBreakdown(score, rules, joker, leagueTotal);
   return {
     lines: detail.lines.map((line) => ({ label: breakdownLineLabel(line), points: line.points })),
     subtotal: detail.subtotal,
@@ -31,6 +32,10 @@ export function scoredDetail(
       ),
       points: detail.joker.points,
     },
+    sabotaged:
+      detail.sabotaged === null
+        ? null
+        : { label: messages.breakdown.sabotaged, points: detail.sabotaged },
     total: detail.total,
   };
 }
@@ -91,7 +96,7 @@ export function ScoredPredictionList({
           mine={line.userId === meId}
           joker={jokerChip(line.joker)}
           picks={picksOf(line.podium, official, nameOf)}
-          detail={scoredDetail(line.score, rules, line.joker)}
+          detail={scoredDetail(line.score, rules, line.joker, line.points ?? undefined)}
           group={group}
         >
           {extra?.(line)}

@@ -142,6 +142,8 @@ const WORST: Due[] = [
       lock_at: "2026-11-11T17:30:00Z",
     },
   },
+  // #1262: « Sabotage », with the longest event and league.
+  { kind: "sabotaged", evening: "e", ref: "l1:e1:u1", payload: { ...league, event: finalOf } },
   // #1134: every trophy, in every metal, with the longest statuette and points.
   ...[
     ...(["gold", "silver", "bronze"] as const).flatMap((metal) => [
@@ -221,6 +223,31 @@ const texts = (due: Due) =>
   notificationVariants(due, now).variants.map((v: { title: string; body: string }) => `${v.title} | ${v.body}`);
 
 describe("what each notification says (#1093)", () => {
+  it("tells the target of a sabotage the event and the league, never the saboteur (#1262)", () => {
+    const due = {
+      kind: "sabotaged",
+      evening: "e",
+      ref: "l1:e1:u1",
+      payload: {
+        ...league,
+        league_name: "Les Lièvres",
+        event: { slug: "100m-f", discipline: "100 m", gender: "F" },
+      },
+    };
+    expect(notificationOf(due, now)).toMatchObject({
+      url: "/ligues/l1/epreuves/100m-f",
+      tag: "sabotaged-l1:e1:u1",
+    });
+    const all = texts(due);
+    expect(all[0]).toBe(
+      "💣💥 Boum. T'as été saboté | Quelqu'un a posé une bombe sur ton 100 m F. Points coupés en deux 👀 Les Lièvres",
+    );
+    for (const t of all) {
+      expect(t).toContain("100 m F");
+      expect(t).toContain("coupés en deux");
+    }
+  });
+
   it("tells the opponent who scouted their team, and the lock in Paris time (#1249)", () => {
     const due = {
       kind: "scout",

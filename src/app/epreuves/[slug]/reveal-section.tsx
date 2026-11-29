@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { getEventConsensus, type EventConsensus } from "@/application/consensus";
 import { UseCaseError } from "@/application/errors";
-import { rankLeaguePredictions } from "@/application/league-event-result";
+import { eventPointsInLeague, rankLeaguePredictions } from "@/application/league-event-result";
 import { listMyLeagues, type League } from "@/application/leagues";
 import {
   ALL_PLAYERS,
@@ -32,6 +32,7 @@ import {
 
 import { messages } from "../../messages.fr";
 import { breakdownRules } from "../../points-labels";
+import { publicRanking } from "../../public-data";
 import { loadScale } from "../../scale";
 import { ScoredPredictionList } from "../../scored-predictions";
 import { getSessionClient } from "../../session";
@@ -48,6 +49,8 @@ async function load(
         leagueId?: string;
         /** The joker each member played on the event in the league shown (#1090). */
         jokers: Map<string, PredictionJoker>;
+        /** Each member's points on the event in the league shown, as its ranking (#1262). */
+        points: Map<string, number>;
         /** The scale, for the detail of the points once the result is in (#1155). */
         rules: BreakdownRules | null;
       })
@@ -78,12 +81,28 @@ async function load(
     const jokers = new Map(
       plays.filter((p) => p.eventId === event.id).map((p) => [p.userId, p.joker] as const),
     );
+    const league = leagues.find((l) => l.id === leagueId);
+    const members =
+      league && reveal.predictions.some((p) => p.score)
+        ? await leagueRepository.members(league.id)
+        : null;
+    const points =
+      league && members
+        ? await eventPointsInLeague({
+            ranking: publicRanking(),
+            league,
+            members,
+            plays,
+            eventId: event.id,
+          })
+        : new Map<string, number>();
     return {
       ...reveal,
       ...consensus,
       leagues,
       leagueId,
       jokers,
+      points,
       rules: scale && breakdownRules(scale),
     };
   } catch (error) {
@@ -123,7 +142,7 @@ export async function RevealSection({
     );
   }
 
-  const { predictions, consensus, counts, leagues, leagueId, jokers, rules } = loaded;
+  const { predictions, consensus, counts, leagues, leagueId, jokers, points, rules } = loaded;
   const names = new Map(event.entries.map((entry) => [entry.athleteId, entry.name]));
   names.set(OTHER_ATHLETE, messages.picker.other);
   const nameOf = (athleteId: string) => names.get(athleteId) ?? "?";
@@ -232,7 +251,7 @@ export async function RevealSection({
       ) : rules ? (
         <div className="mx-4">
           <ScoredPredictionList
-            lines={rankLeaguePredictions(predictions, jokers)}
+            lines={rankLeaguePredictions(predictions, jokers, points)}
             official={event.results}
             nameOf={nameOf}
             rules={rules}
