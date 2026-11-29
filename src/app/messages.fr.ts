@@ -2460,6 +2460,7 @@ export const messages = {
       set_performances: "Feuille de résultats saisie",
       run_manager_scoring: "Points Manager calculés",
       lock_event: "Épreuve verrouillée par le résultat",
+      reopen_event: "Pronos rouverts",
     },
     noEvent: "Épreuve supprimée",
     size: (
@@ -2479,34 +2480,37 @@ export const messages = {
         | "set_manager_rules"
         | "set_performances"
         | "run_manager_scoring"
-        | "lock_event",
+        | "lock_event"
+        | "reopen_event",
       n: number,
     ) =>
       kind === "lock_event"
         ? "verrou avancé"
-        : kind === "set_rule" || kind === "set_manager_rules"
-          ? "barème"
-          : kind === "moderate_league"
-            ? "ligue publique"
-            : kind === "moderate_player"
-              ? "compte joueur"
-              : kind === "create_discipline"
-                ? "discipline"
-                : kind === "moderate_club"
-                  ? "club"
-                  : kind === "set_tolerance"
-                    ? "barème"
-                    : kind === "edit_athlete"
-                      ? "fiche athlète"
-                      : kind === "edit_competition"
-                        ? "compétition"
-                        : kind === "set_odds"
-                          ? `${n} cotes`
-                          : kind === "run_scoring" || kind === "run_manager_scoring"
-                            ? playersCount(n)
-                            : kind === "set_results"
-                              ? `${n} ${n <= 1 ? "ligne" : "lignes"}`
-                              : athletesCount(n),
+        : kind === "reopen_event"
+          ? "verrou repoussé"
+          : kind === "set_rule" || kind === "set_manager_rules"
+            ? "barème"
+            : kind === "moderate_league"
+              ? "ligue publique"
+              : kind === "moderate_player"
+                ? "compte joueur"
+                : kind === "create_discipline"
+                  ? "discipline"
+                  : kind === "moderate_club"
+                    ? "club"
+                    : kind === "set_tolerance"
+                      ? "barème"
+                      : kind === "edit_athlete"
+                        ? "fiche athlète"
+                        : kind === "edit_competition"
+                          ? "compétition"
+                          : kind === "set_odds"
+                            ? `${n} cotes`
+                            : kind === "run_scoring" || kind === "run_manager_scoring"
+                              ? playersCount(n)
+                              : kind === "set_results"
+                                ? `${n} ${n <= 1 ? "ligne" : "lignes"}`
+                                : athletesCount(n),
     by: (pseudo: string | null) => (pseudo ? `par ${pseudo}` : "par un compte supprimé"),
   },
   import: {
@@ -3184,7 +3188,7 @@ export const messages = {
     editEvent: "Modifier l'épreuve",
     editEventSubmit: "Enregistrer l'épreuve",
     editEventHint:
-      "L'horaire et le verrouillage se changent à tout moment ; le tour, seulement tant que personne n'a pronostiqué.",
+      "L'horaire se change à tout moment, le verrouillage tant que l'épreuve n'est pas verrouillée ; le tour, seulement tant que personne n'a pronostiqué.",
     deleteEvent: "Supprimer l'épreuve",
     deleteEventHint: "Possible tant que personne n'a pronostiqué cette épreuve.",
     needsFinal: "Pas de prono : ajoute la finale",
@@ -3262,6 +3266,19 @@ export const messages = {
     timeHint: "Horaires en heure de Paris, quel que soit le pays de la compétition.",
     lock: "Verrouillage",
     lockBefore: (m: number) => (m === 0 ? "Au départ" : `${m} min avant`),
+    /** An event already locked, in place of the lock list (#1207): « Verrouillée depuis le 5 juin à 20:30 ». */
+    lockedSince: (iso: string) =>
+      `Verrouillée depuis le ${new Date(iso).toLocaleString("fr-FR", {
+        day: "numeric",
+        month: "long",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Europe/Paris",
+      })}`,
+    reopen: "Rouvrir les pronos",
+    reopenHint:
+      "Les joueurs pourront de nouveau pronostiquer jusqu'au nouveau verrouillage. Noté dans l'historique.",
+    resultLocked: "Résultat saisi : les pronos ne rouvrent plus.",
     addEventSubmit: "Ajouter l'épreuve",
     enter: "Engager",
     enterHint:
@@ -4502,6 +4519,8 @@ export const messages = {
     COMPETITIONS_UNAVAILABLE: "Les compétitions n'ont pas pu être chargées. Réessaie.",
     HAS_PREDICTIONS:
       "Des joueurs ont déjà pronostiqué : on ne peut plus supprimer, ni changer le tour d'une épreuve.",
+    EVENT_HAS_RESULT:
+      "Le résultat de cette épreuve est saisi : ses pronos ne peuvent plus rouvrir. L'horaire se corrige, le verrouillage reste.",
     EVENT_INVALID: "Il faut une discipline, une catégorie, un tour, un horaire et un verrouillage.",
     ATHLETE_ON_START_LIST:
       "Cet athlète est sur une liste de départ de la compétition : retire-le d'abord.",

@@ -8,11 +8,42 @@ import { deleteEventAction, editEventAction } from "../competitions/actions";
 const field = "min-h-12 w-full rounded-xl border-2 border-border bg-card px-3 text-base";
 const LOCKS = [0, 5, 15, 30, 60];
 
-/** Correct an event (#293): round, Paris time, lock; delete it while nobody predicted it. */
-export function EventEdit({ event }: { event: EventDetail }) {
+/** The lock list: the event's own gap when it is one a player could see (#1207). */
+function LockSelect({ defaultValue }: { defaultValue: number }) {
+  const t = messages.adminCompetitions;
+  const locks = LOCKS.includes(defaultValue)
+    ? LOCKS
+    : [...LOCKS, defaultValue].sort((a, b) => a - b);
+  return (
+    <label className="flex flex-col gap-1.5 text-sm font-semibold">
+      {t.lock}
+      <select name="lockMinutes" defaultValue={String(defaultValue)} className={field}>
+        {locks.map((m) => (
+          <option key={m} value={m}>
+            {t.lockBefore(m)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * Correct an event (#293): round, Paris time, lock; delete it while nobody predicted it. A locked
+ * event shows since when instead of the lock list; it reopens only with « Rouvrir les pronos »,
+ * never once its result is in (#1207).
+ */
+export function EventEdit({
+  event,
+  locked,
+  hasResult,
+}: {
+  event: EventDetail;
+  locked: boolean;
+  hasResult: boolean;
+}) {
   const t = messages.adminCompetitions;
   const lock = Math.round((Date.parse(event.startsAt) - Date.parse(event.lockAt)) / 60000);
-  const locks = LOCKS.includes(lock) ? LOCKS : [...LOCKS, lock].sort((a, b) => a - b);
   return (
     <details className="rounded-card border-2 border-dashed border-border p-3.5">
       <summary className="flex min-h-11 cursor-pointer items-center font-bold">
@@ -43,16 +74,27 @@ export function EventEdit({ event }: { event: EventDetail }) {
             />
           </label>
           <p className="-mt-1.5 text-sm text-muted-foreground">{t.timeHint}</p>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t.lock}
-            <select name="lockMinutes" defaultValue={String(lock)} className={field}>
-              {locks.map((m) => (
-                <option key={m} value={m}>
-                  {t.lockBefore(m)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!locked ? (
+            <LockSelect defaultValue={lock} />
+          ) : (
+            <div className="group flex flex-col gap-3">
+              <p className="text-sm font-semibold">{t.lockedSince(event.lockAt)}</p>
+              {hasResult ? (
+                <p className="-mt-1.5 text-sm text-muted-foreground">{t.resultLocked}</p>
+              ) : (
+                <>
+                  <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+                    <input type="checkbox" name="reopen" value="1" className="size-5" />
+                    {t.reopen}
+                  </label>
+                  <div className="hidden flex-col gap-3 group-has-[:checked]:flex">
+                    <p className="-mt-1.5 text-sm text-muted-foreground">{t.reopenHint}</p>
+                    <LockSelect defaultValue={LOCKS.includes(lock) ? lock : 0} />
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
         <button
           type="submit"

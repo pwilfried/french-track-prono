@@ -141,7 +141,9 @@ export async function editEventAction(data: FormData) {
       eventSlug,
       round: formText(data, "round"),
       localStart: formText(data, "localStart"),
-      lockMinutes: Number(formText(data, "lockMinutes")),
+      // A locked event sends no lock list unless it is reopened (#1207).
+      lockMinutes: Number(formText(data, "lockMinutes") || 0),
+      reopen: formText(data, "reopen") === "1",
     });
     revalidatePath(`/admin/${eventSlug}`);
     return `/admin/${eventSlug}?enregistre=1`;

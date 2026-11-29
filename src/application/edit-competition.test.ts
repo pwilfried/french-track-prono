@@ -9,14 +9,14 @@ import {
   type CompetitionEditRepository,
 } from "./edit-competition";
 
-type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions";
+type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_result";
 
 function repository(outcome: Outcome = "saved") {
   const calls: unknown[][] = [];
   const competitions: CompetitionEditRepository = {
     update: async (...args) => {
       calls.push(["update", ...args]);
-      return outcome === "has_predictions" ? "saved" : outcome;
+      return outcome === "has_predictions" || outcome === "has_result" ? "saved" : outcome;
     },
     remove: async (slug) => {
       calls.push(["remove", slug]);
@@ -32,7 +32,7 @@ function repository(outcome: Outcome = "saved") {
     },
     shiftEvents: async (...args) => {
       calls.push(["shiftEvents", ...args]);
-      return outcome === "has_predictions" ? "saved" : outcome;
+      return outcome === "has_predictions" || outcome === "has_result" ? "saved" : outcome;
     },
   };
   return { competitions, calls };
@@ -171,9 +171,49 @@ describe("editCompetitionEvent", () => {
           round: "final",
           startsAt: "2027-06-10T18:35:00.000Z",
           lockAt: "2027-06-10T18:30:00.000Z",
+          reopen: false,
         },
       ],
     ]);
+  });
+
+  it("reopens a locked event only when the admin asks for it", async () => {
+    const { competitions, calls } = repository();
+
+    await editCompetitionEvent({ competitions }).execute({
+      eventSlug: "meeting-f-100m",
+      round: "final",
+      localStart: "2027-06-10T20:35",
+      lockMinutes: 15,
+      reopen: true,
+    });
+
+    expect(calls).toEqual([
+      [
+        "updateEvent",
+        "meeting-f-100m",
+        {
+          round: "final",
+          startsAt: "2027-06-10T18:35:00.000Z",
+          lockAt: "2027-06-10T18:20:00.000Z",
+          reopen: true,
+        },
+      ],
+    ]);
+  });
+
+  it("refuses to reopen an event whose result is in with EVENT_HAS_RESULT", async () => {
+    expect(
+      await codeOf(
+        editCompetitionEvent(repository("has_result")).execute({
+          eventSlug: "e",
+          round: "final",
+          localStart: "2027-06-10T20:35",
+          lockMinutes: 5,
+          reopen: true,
+        }),
+      ),
+    ).toBe("EVENT_HAS_RESULT");
   });
 
   it.each([

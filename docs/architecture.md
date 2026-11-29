@@ -1180,6 +1180,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R11 | Joker Manager joué deux fois dans la saison, sur une journée bonus, Avantage terrain à l'extérieur, cible hors de l'équipe, après le verrou ; Coaching deux fois ou sur une épreuve commencée (#1091) | refusés (FT045, FT048, FT049, FT050, FT023, FT051) ; un autre joker sur la même journée remplace le premier |
 | R12 | Record perso sur un non-titulaire, un athlète de l'adversaire ou un titulaire sans record connu ; deux fois dans la saison ; fiche athlète modifiée après la pose (#1250) | refusés (FT050, FT045) ; le record de la carte ne bouge pas |
 | R13 | Scout : lire l'alignement adverse sans la carte ; reprendre ou remplacer le Scout ; Transfert express hors budget, deuxième fois, athlète déjà pris, équipe plus conforme, pendant une confrontation en cours (#1249) | refusés (FT045, FT057, FT059, FT045, FT060, FT053, FT058) ; l'adversaire du Scout est prévenu |
+| R14 | L'admin corrige l'horaire d'une épreuve déjà verrouillée (`admin_update_event`) ; avec un résultat (podium ou feuille), il demande un verrou après `now()` (#1207) | le verrou reste où il était, sauf « Rouvrir les pronos » (`p_reopen`, ligne `reopen_event` au journal admin) ; avec un résultat, refusé (FT061) |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile
