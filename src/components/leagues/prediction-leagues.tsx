@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ChipStatus } from "@/components/ui/chip-status";
 import {
   isPredictionJoker,
+  LEAGUE_EFFECT_JOKERS,
   PREDICTION_JOKERS,
   type JokerHand as JokerHandState,
   type PredictionJoker,
@@ -195,11 +196,18 @@ export type LeagueJokersView = {
   spy?: SpyTrend | null;
 };
 
-/** Plays a joker (null: takes it back) in a league; the error code when it is refused. */
+/**
+ * Plays a joker (null: takes it back) in a league, a sabotage with its `target`; the error code
+ * when it is refused.
+ */
 export type PlayLeagueJoker = (
   leagueId: string,
   joker: PredictionJoker | null,
+  target?: string,
 ) => Promise<{ error?: ErrorCode }>;
+
+const MEDALS = ["🥇", "🥈", "🥉"];
+const isNewJoker = (j: PredictionJoker) => (LEAGUE_EFFECT_JOKERS as readonly string[]).includes(j);
 
 /**
  * Under the player's podium (#1068, #1121). Open: « Sors tes jokers », one card per league with
@@ -345,26 +353,30 @@ function LeagueCard({
 }) {
   const hand = view?.hand;
   const fromServer = hand?.onEvent ?? null;
+  const targetFromServer = hand?.onEventTarget ?? null;
   const [placed, setPlaced] = useState<PredictionJoker | null>(fromServer);
-  const [seen, setSeen] = useState(fromServer);
-  if (seen !== fromServer) {
-    setSeen(fromServer);
+  const [target, setTarget] = useState<string | null>(targetFromServer);
+  const [seen, setSeen] = useState(`${fromServer}:${targetFromServer}`);
+  if (seen !== `${fromServer}:${targetFromServer}`) {
+    setSeen(`${fromServer}:${targetFromServer}`);
     setPlaced(fromServer);
+    setTarget(targetFromServer);
   }
-  const [ask, setAsk] = useState<"off" | "spy" | null>(null);
+  const [ask, setAsk] = useState<"off" | "spy" | "sabotage" | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
   const jokerText = messages.leagueJokers;
 
-  const send = (joker: PredictionJoker | null, then?: () => void) => {
+  const send = (joker: PredictionJoker | null, then?: () => void, aimed?: string) => {
     if (!play) return;
     setError(null);
     setAsk(null);
     startTransition(async () => {
-      const result = await play(league.id, joker);
+      const result = aimed ? await play(league.id, joker, aimed) : await play(league.id, joker);
       if (result.error) setError(result.error);
       else {
         setPlaced(joker);
+        setTarget(aimed ?? null);
         then?.();
       }
     });
@@ -378,10 +390,25 @@ function LeagueCard({
   };
   const onPlace = (id: string | null) => {
     if (!isPredictionJoker(id)) return send(null);
-    if (id === "spy") {
+    if (id === "spy" || id === "sabotage") {
       setError(null);
-      setAsk("spy");
+      setAsk(id);
     } else send(id);
+  };
+
+  const rivals = league.rivals ?? [];
+  const pseudoOf = (userId: string | null) => rivals.find((r) => r.userId === userId)?.pseudo;
+  const leader = rivals[0]?.pseudo;
+  const mirrorOff = league.mirrorAllowed === false && placed !== "mirror";
+  const explain = (joker: PredictionJoker) => {
+    if (joker === "spy") return jokerText.spySpent;
+    if (joker === "sabotage") {
+      const aimed = pseudoOf(target);
+      return aimed ? jokerText.sabotagePlaced(aimed) : jokerText.explain.sabotage;
+    }
+    if (joker === "mirror")
+      return leader ? jokerText.mirrorPlaced(leader) : jokerText.mirrorPlacedNoLeader;
+    return jokerText.explain[joker];
   };
 
   const spent = new Set(hand?.used.map((u) => u.joker).filter((j) => j !== hand.onEvent));
@@ -392,7 +419,12 @@ function LeagueCard({
         id: j,
         emoji: jokerText.emoji[j],
         name: jokerText.name[j],
-        off: spent.has(j) ? { emoji: "✓", label: messages.jokerHand.played } : undefined,
+        off: spent.has(j)
+          ? { emoji: "✓", label: messages.jokerHand.played }
+          : j === "mirror" && mirrorOff
+            ? { emoji: jokerText.emoji.mirror, label: jokerText.mirrorTop }
+            : undefined,
+        isNew: isNewJoker(j) && !spent.has(j),
       }))
     : [];
 
@@ -464,7 +496,7 @@ function LeagueCard({
             pending={pending}
             frozen={!hand.canChange || placed === "spy" || !play}
             error={error}
-            explain={placed && (placed === "spy" ? jokerText.spySpent : jokerText.explain[placed])}
+            explain={placed && explain(placed)}
           />
         )
       ) : (
@@ -486,6 +518,36 @@ function LeagueCard({
             </button>
           </div>
         </div>
+      )}
+      {ask === "sabotage" && on && (
+        <div className="flex flex-col gap-2 rounded-2xl bg-nuit p-3 text-white dark:ring-1 dark:ring-white/25">
+          <p className="text-sm font-semibold">{jokerText.sabotageAsk}</p>
+          <ul className="flex flex-wrap gap-2">
+            {rivals.map((r) => (
+              <li key={r.userId}>
+                <button
+                  type="button"
+                  aria-label={jokerText.sabotageTarget(r.pseudo)}
+                  onClick={() => send("sabotage", undefined, r.userId)}
+                  className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full bg-white px-4 text-sm font-bold break-all text-nuit"
+                >
+                  {r.rank <= 3 && <span aria-hidden>{MEDALS[r.rank - 1]}</span>}
+                  {r.pseudo}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => setAsk(null)}
+            className="inline-flex min-h-11 items-center self-start rounded-full border-2 border-white px-4 text-sm font-bold"
+          >
+            {jokerText.sabotageDrop}
+          </button>
+        </div>
+      )}
+      {on && hand && mirrorOff && hand.remaining.includes("mirror") && (
+        <p className="text-sm text-muted-foreground">{jokerText.mirrorTopHelp}</p>
       )}
       {view?.spy && <SpyTrendCard league={league.name} trend={view.spy} />}
     </li>

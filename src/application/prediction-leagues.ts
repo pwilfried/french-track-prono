@@ -1,3 +1,5 @@
+import { mirrorAllowed } from "@/domain/league-jokers";
+
 import { UseCaseError } from "./errors";
 import type { LeagueJokerRepository } from "./league-jokers";
 import type { League, LeagueRepository } from "./leagues";
@@ -30,6 +32,13 @@ export type PredictionLeague = {
   rank: number | null;
   /** True when the player's prediction of the event counts in it. */
   counted: boolean;
+  /**
+   * The other members present, in the order of the league's ranking, with their place: the ones a
+   * sabotage can aim at, the first one the leader a mirror copies (#1247).
+   */
+  rivals: { userId: string; pseudo: string; rank: number }[];
+  /** True when the player is outside the top 3 of the league: the mirror is theirs (#1247). */
+  mirrorAllowed: boolean;
 };
 
 /** No player is in that many leagues: a longer list is not a choice made on the screen. */
@@ -86,6 +95,7 @@ export function listPredictionLeagues(ports: {
             families: league.families,
             competitionAddedAt: league.competitionAddedAt,
           });
+          const present = rows.filter((r) => !r.departure);
           return {
             id: league.id,
             name: league.name,
@@ -93,6 +103,10 @@ export function listPredictionLeagues(ports: {
             memberCount: league.memberCount,
             rank: standingIn(rows, input.userId)?.rank ?? null,
             counted: counted.has(league.id),
+            rivals: present
+              .filter((r) => r.userId !== input.userId)
+              .map((r) => ({ userId: r.userId, pseudo: r.pseudo, rank: r.rank })),
+            mirrorAllowed: mirrorAllowed(present, input.userId),
           };
         }),
       );

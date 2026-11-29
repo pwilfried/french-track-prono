@@ -13,13 +13,25 @@ import {
 
 const text = messages.predictionLeagues;
 const lockLabel = "samedi 12 septembre à 18:40";
-const league = (id: string, name: string, over: Partial<PredictionLeague> = {}) => ({
+// Fictional pseudos only.
+const rivals = [
+  { userId: "u2", pseudo: "Démo Gazelle", rank: 1 },
+  { userId: "u3", pseudo: "Démo Foulée", rank: 2 },
+  { userId: "u4", pseudo: "Démo Perche-Et-Haies-Du-Mercredi", rank: 5 },
+];
+const league = (
+  id: string,
+  name: string,
+  over: Partial<PredictionLeague> = {},
+): PredictionLeague => ({
   id,
   name,
   kind: "private" as const,
   memberCount: 8,
   rank: 3,
   counted: false,
+  rivals,
+  mirrorAllowed: false,
   ...over,
 });
 const amis = league("l1", "Les copains du stade");
@@ -327,5 +339,56 @@ export const SheetError: Story = {
       messages.errors.PREDICTION_LOCKED,
     );
     await expect(sheet.getByRole("checkbox", { name: new RegExp(club.name) })).toBeChecked();
+  },
+};
+
+/** « Sabotage » (#1247): the panel asks who, with the podium of the league; the card shows the target. */
+export const Sabotage: Story = {
+  args: {
+    leagues: [{ ...amis, counted: true }],
+    jokers: withJokers({ l1: { hand: hand() } }),
+    play: fn(async () => ({})),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText(messages.jokerHand.isNew).length).toBeGreaterThan(0);
+    await userEvent.click(canvas.getByRole("button", { name: /Sabotage/ }));
+    await expect(canvas.getByText(jokerText.sabotageAsk)).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: jokerText.sabotageDrop }));
+    await expect(canvas.queryByText(jokerText.sabotageAsk)).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: /Sabotage/ }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: jokerText.sabotageTarget("Démo Gazelle") }),
+    );
+    await expect(args.play).toHaveBeenCalledWith(amis.id, "sabotage", "u2");
+    await expect(canvas.getByText(jokerText.sabotagePlaced("Démo Gazelle"))).toBeVisible();
+  },
+};
+
+/** « Miroir » (#1247): greyed in the top 3, with why; outside it, it tells whose points it takes. */
+export const MirrorDark: Story = {
+  args: {
+    leagues: [
+      { ...amis, counted: true },
+      { ...club, counted: true, rank: 6, mirrorAllowed: true },
+    ],
+    jokers: withJokers({ l1: { hand: hand() }, l2: { hand: hand() } }),
+    play: fn(async () => ({})),
+  },
+  decorators: [
+    (Story) => (
+      <div className="dark bg-background">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [inTop, outside] = canvas.getAllByRole("button", { name: /Miroir/ });
+    await expect(inTop).toBeDisabled();
+    await expect(canvas.getByText(jokerText.mirrorTopHelp)).toBeVisible();
+    await userEvent.click(outside!);
+    await expect(args.play).toHaveBeenCalledWith(club.id, "mirror");
+    await expect(canvas.getByText(jokerText.mirrorPlaced("Démo Gazelle"))).toBeVisible();
   },
 };

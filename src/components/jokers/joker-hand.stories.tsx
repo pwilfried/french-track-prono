@@ -45,18 +45,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Five free cards: touch one to put it down, touch it again to take it back. */
+/** Every card free: touch one to put it down, touch it again to take it back. */
 export const Empty: Story = {
   render: (args) => <Playable cards={args.cards} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(text.count(5))).toBeVisible();
+    await expect(canvas.getByText(text.count(cards.length))).toBeVisible();
     await expect(canvas.getByText(text.hint)).toBeVisible();
     const double = canvas.getByRole("button", { name: /Double/ });
     await userEvent.click(double);
     await expect(double).toHaveAttribute("aria-pressed", "true");
     await expect(canvas.getByText(text.placed("Double"))).toBeVisible();
-    await expect(canvas.getByText(text.count(4))).toBeVisible();
+    await expect(canvas.getByText(text.count(cards.length - 1))).toBeVisible();
     await userEvent.click(double);
     await expect(double).toHaveAttribute("aria-pressed", "false");
     await expect(canvas.getByText(text.hint)).toBeVisible();

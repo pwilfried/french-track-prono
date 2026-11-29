@@ -15,6 +15,8 @@ export type HandCard = {
   name: string;
   /** Not playable here: played already, or away from home. Hatched, with its own emoji and label. */
   off?: { emoji: string; label: string };
+  /** A card new in the game, never played: a red « NEW » tag on its corner (#1247). */
+  isNew?: boolean;
 };
 
 /**
@@ -59,7 +61,12 @@ export function JokerHand({
         {cards.map((card) => {
           const isDown = card.id === placed;
           return (
-            <li key={card.id} className="flex">
+            <li key={card.id} className="relative flex">
+              {card.isNew && !card.off && !isDown && (
+                <span className="pointer-events-none absolute -top-1.5 -right-1 z-10 rounded-full bg-[var(--countdown-very-soon)] px-1.5 py-0.5 text-[10px] leading-none font-extrabold text-[var(--countdown-very-soon-foreground)] shadow">
+                  {text.isNew}
+                </span>
+              )}
               <button
                 type="button"
                 aria-pressed={isDown}

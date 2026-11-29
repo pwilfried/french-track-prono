@@ -386,6 +386,48 @@ describe("getLeagueRanking", () => {
     ]);
   });
 
+  it("halves the points of a member sabotaged, and gives the mirror the leader's points + 5, in the league only", async () => {
+    // Given Ana leading after e1, then on e2 Ana 21, Bob 42, Cid 7; Ana sabotages Bob and Cid plays
+    // the mirror on e2
+    const e2 = "2026-11-24T19:00:00.000Z";
+    const lines = [
+      line("ana", 30, false, "e1"),
+      line("bob", 20, false, "e1"),
+      line("cid", 0, false, "e1"),
+      line("ana", 21, false, "e2", e2),
+      line("bob", 42, false, "e2", e2),
+      line("cid", 7, false, "e2", e2),
+    ];
+    const jokers = {
+      plays: async () => [
+        { userId: "ana", eventId: "e2", joker: "sabotage" as const, target: "bob" },
+        { userId: "cid", eventId: "e2", joker: "mirror" as const },
+      ],
+    };
+
+    // When the league and the general rankings are read
+    const league = await getLeagueRanking({
+      ranking: ranking(lines),
+      leagues: leagues([member("ana"), member("bob"), member("cid")]),
+      jokers,
+    }).execute({ leagueId: "l1", competitionSlugs: ["c"] });
+    const general = await getGeneralRanking({ ranking: ranking(lines) }).execute({
+      competitionSlugs: ["c"],
+    });
+
+    // Then Bob counts 21 on e2 in the league, Cid 21 + 5; the general ranking is unchanged
+    expect(league.map((r) => [r.userId, r.points])).toEqual([
+      ["ana", 51],
+      ["bob", 41],
+      ["cid", 26],
+    ]);
+    expect(general.map((r) => [r.userId, r.points])).toEqual([
+      ["bob", 62],
+      ["ana", 51],
+      ["cid", 7],
+    ]);
+  });
+
   it("adds up the points of all the league's competitions", async () => {
     const result = await getLeagueRanking({
       ranking: ranking([], {

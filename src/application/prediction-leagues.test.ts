@@ -123,6 +123,26 @@ describe("listPredictionLeagues (#1068)", () => {
     expect(reads).toEqual(["euro"]);
   });
 
+  it("gives the members a sabotage can aim at, in ranking order, and the mirror outside the top 3 only (#1247)", async () => {
+    // given a league of five: Ana 40, Bob 30, Cid 20, me 10, Dan 0
+    const ids = ["ana", "bob", "cid", "me", "dan"];
+    const result = await listPredictionLeagues({
+      leagues: leagues([league("amis", "Amis", ["euro"])], {
+        amis: ids.map((id) => member(id, ["e0"])),
+      }),
+      predictionLeagues: predictionLeagues(["amis"]),
+      ranking: ranking(ids.map((id, i) => line(id, 40 - i * 10, "e0"))),
+    }).execute({ userId: "me", competitionSlug: "euro", eventId: "e1", hasPrediction: true });
+    // then the others are listed, the leader first, and the mirror is mine (4th)
+    expect(result[0]!.rivals.map((r) => [r.pseudo, r.rank])).toEqual([
+      ["ana", 1],
+      ["bob", 2],
+      ["cid", 3],
+      ["dan", 5],
+    ]);
+    expect(result[0]!.mirrorAllowed).toBe(true);
+  });
+
   it("offers nothing to a player in no league of the competition", async () => {
     const result = await listPredictionLeagues({
       leagues: leagues([league("monde", "Monde", ["monde"])]),

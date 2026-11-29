@@ -68,7 +68,7 @@ export function publishLeagueMoments(ports: {
       for (const league of leagues) {
         const lines = (await Promise.all(league.competitionSlugs.map(linesOfCompetition))).flat();
         const moments = leagueMoments(
-          withLeagueJokers(leagueLines(lines, league), league.jokerPlays ?? []),
+          withLeagueJokers(leagueLines(lines, league), league.jokerPlays ?? [], league.members),
         );
         if (moments.length === 0) continue;
         const count = await ports.moments.publish(league.id, moments);

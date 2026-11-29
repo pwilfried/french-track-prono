@@ -101,21 +101,26 @@ export async function savePredictionLeaguesAction(
 
 /**
  * Plays a league joker on the player's prediction of the event, or takes it back (`joker` null),
- * from the hand of cards of a league in « Sors tes jokers » (#1090, #1121). The page is read again.
+ * from the hand of cards of a league in « Sors tes jokers » (#1090, #1121). `target`: the member a
+ * sabotage aims at (#1247). The page is read again.
  */
 export async function playLeagueJokerAction(
   slug: string,
   eventId: string,
   leagueId: string,
   joker: PredictionJoker | null,
+  target?: string | null,
 ): Promise<{ error?: ErrorCode }> {
   const user = await getCurrentUser();
   if (!user) redirect(`/connexion?next=${encodeURIComponent(`/epreuves/${slug}`)}`);
   if (joker !== null && !isPredictionJoker(joker)) return { error: "JOKER_NOT_AVAILABLE" };
+  if (target != null && (typeof target !== "string" || target.length > 64)) {
+    return { error: "JOKER_BAD_TARGET" };
+  }
   try {
     await playLeagueJoker({
       jokers: createSupabaseLeagueJokerRepository(await getSessionClient()),
-    }).execute({ leagueId, eventId, joker });
+    }).execute({ leagueId, eventId, joker, target: target ?? null });
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
