@@ -81,7 +81,7 @@ if (url && key) {
          values ('${leagueId}', '${competitionId}')`);
     const eventId =
       sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-      values ('${competitionId}', '100m', '100 m', 'F', '${season}-07-10 18:00+00',
+      values ('${competitionId}', '100m-${tag}', '100 m', 'F', '${season}-07-10 18:00+00',
               '${season}-07-10 17:00+00') returning id`);
     playTestJokers(leagueId, eventId, player.userId, mate.userId);
     const playerPseudo = sql(`select pseudo from profiles where id = '${player.userId}'`);
