@@ -569,9 +569,21 @@ les scores déjà stockés (tables ÷ diviseur, pronos à 0).
   faire dit « Repris de JN si tu ne fais rien » quand un alignement validé existe (#1034). Le
   mini-classement (top 3, le joueur et celui juste devant hors du top 3, écart ou départage) suit
   dès la première confrontation calculée. Une fois le mercato clos, son bandeau et son calendrier
-  des tours disparaissent. Les blocs « en direct », « bonus » et « fin » viennent avec #1170 ;
-  d'ici là ces étapes gardent « Ma saison ». Cas d'usage : `getSeasonHead`,
+  des tours disparaissent. Seul le mercato garde « Ma saison ». Cas d'usage : `getSeasonHead`,
   `src/application/manager-season-head.ts`.
+- **En direct, journée bonus, fin de saison** (#1170) : en direct (journée verrouillée, scores pas
+  encore définitifs), le score provisoire de la confrontation (chaque feuille de résultats
+  recalcule, #665), « N épreuves sur M ont leurs résultats » (les finales de la compétition) avec
+  l'heure de lecture et un bouton « Actualiser » (pas de mise à jour automatique), puis chaque
+  titulaire : épreuve, marque, place et points, ou « à venir » avec l'heure ; le remplaçant entré
+  est marqué « entré » et dit qui il remplace. Journée bonus : sa carte (sans adversaire, compte à
+  rebours, alignement) et « Mon équipe en bref » pour sa compétition. Fin de saison : le titre ou
+  la place finale, le bilan V-N-D et les points, « Voir la fin de saison », le classement final,
+  puis « Ta saison » : points Manager (journées bonus comprises), plus grosse victoire (le plus
+  grand écart, la première à égalité), meilleur athlète (le plus de points sur la saison) et
+  meilleur achat (le plus de points par crédit payé, choix de l'agent : `bestBuy`,
+  `src/domain/manager-stage.ts`), avec « Revoir le mercato » et « Mon équipe » (retirés alors de la
+  liste des écrans, pour ne pas les doubler).
 - **Tutoriel « Comment ça marche ? »** (#616, raccourci par #802) : trois écrans plein écran (le
   principe : recrute, aligne, affronte tes amis ; la saison : mercato puis journées ; l'action :
   créer ou rejoindre une ligue), chacun avec un dessin en formes simples. Il s'ouvre seul à la

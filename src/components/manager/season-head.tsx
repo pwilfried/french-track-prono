@@ -3,6 +3,8 @@ import Link from "next/link";
 import type {
   HeadAfter,
   HeadCalendarDay,
+  HeadEnd,
+  HeadLive,
   HeadMatchday,
   HeadMercato,
   HeadResult,
@@ -10,6 +12,7 @@ import type {
   HeadTeam,
   SeasonHead,
 } from "@/application/manager-season-head";
+import { StandingsTable } from "@/app/manager/standings-table";
 import { messages } from "@/app/messages.fr";
 import { CountdownBadge } from "@/components/countdown/countdown-badge";
 import { Bib } from "@/components/profile/bib";
@@ -17,13 +20,21 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { eyebrow, soft } from "./manager-home";
+import { RefreshButton } from "./refresh-button";
 
 const text = messages.seasonHead;
 const sectionTitle = "text-xs font-bold uppercase tracking-wide text-muted-foreground";
 const nightCard = "flex flex-col gap-3.5 rounded-card bg-nuit p-4 text-white ring-1 ring-white/10";
 
-/** The stages whose head this file draws; the others keep « Ma saison » (#1170). */
-export const HEAD_STAGES = ["before_first", "before_matchday", "after_matchday"] as const;
+/** The stages whose head this file draws; the mercato keeps « Ma saison ». */
+export const HEAD_STAGES = [
+  "before_first",
+  "before_matchday",
+  "after_matchday",
+  "live",
+  "bonus",
+  "over",
+] as const;
 
 const duelHref = (leagueId: string, r: { round: number; homeId: string }) =>
   `/manager/${leagueId}/confrontation/${r.round}/${r.homeId}`;
@@ -32,6 +43,8 @@ const duelHref = (leagueId: string, r: { round: number; homeId: string }) =>
  * The head of the « Saison » tab (#1169): before matchday 1, the next matchday, the team in brief,
  * the calendar and the mercato summed up; before a matchday, the next one and the last result;
  * after a matchday, its verdict then the next one. The mini standings once a matchday is computed.
+ * Live, the matchday as it goes; on a bonus matchday, its card and those entered; at the end of the
+ * season, the champion, the final standings and the player's season (#1170).
  */
 export function SeasonHeadBlocks({
   leagueId,
@@ -43,9 +56,11 @@ export function SeasonHeadBlocks({
   /** Fixed time for the countdown (stories, tests); it ticks without. */
   now?: Date;
 }) {
-  const { stage, next, previous, after, standings, calendar, team, mercato } = head;
+  const { stage, next, previous, after, standings, calendar, team, mercato, live, end } = head;
+  if (stage === "over" && end) return <SeasonEndBlocks leagueId={leagueId} end={end} />;
   return (
     <div className="flex flex-col gap-5">
+      {live && <LiveMatchdayCard leagueId={leagueId} live={live} />}
       {stage === "after_matchday" && after && (
         <AfterMatchdayCard
           leagueId={leagueId}
@@ -54,7 +69,7 @@ export function SeasonHeadBlocks({
         />
       )}
       {next && <NextMatchdayCard leagueId={leagueId} next={next} now={now} />}
-      {stage === "before_matchday" && previous && (
+      {(stage === "before_matchday" || stage === "bonus") && previous && (
         <PreviousResultLink leagueId={leagueId} previous={previous} />
       )}
       {standings && <MiniStandings leagueId={leagueId} standings={standings} />}
@@ -450,5 +465,225 @@ export function MercatoRecap({ leagueId, mercato }: { leagueId: string; mercato:
         </Link>
       </div>
     </section>
+  );
+}
+
+/**
+ * « En direct » (#1170): the head-to-head score, the finals with their result and « Actualiser »
+ * (no automatic update), each starter with their event, mark, place and points or « à venir ».
+ */
+export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: HeadLive }) {
+  const id = `live-${live.round}`;
+  const sheetHref =
+    live.opponent && live.homeId
+      ? duelHref(leagueId, { round: live.round, homeId: live.homeId })
+      : `/manager/${leagueId}/points/${live.slug}`;
+  const { done, total } = live.events;
+  return (
+    <section aria-labelledby={id} className={nightCard}>
+      <div className="flex flex-col gap-1.5">
+        <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-countdown-locked px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wide text-countdown-locked-foreground">
+          <span
+            aria-hidden="true"
+            className="size-2 rounded-full bg-current motion-safe:animate-pulse"
+          />
+          {text.liveBadge}
+        </span>
+        <h2 id={id} className="break-words font-display text-xl font-extrabold leading-tight">
+          {live.bonus
+            ? text.bonusMatchday(live.round, live.competitionName)
+            : text.matchday(live.round, live.competitionName)}
+        </h2>
+      </div>
+      {live.opponent && live.theirScore !== null ? (
+        <p
+          aria-label={text.liveScoreLabel(live.myScore, live.opponent.pseudo, live.theirScore)}
+          className="flex flex-wrap items-center gap-2 font-semibold"
+        >
+          <span>{text.you}</span>
+          <span className="font-mono text-2xl font-extrabold tabular-nums">
+            {text.score(live.myScore, live.theirScore)}
+          </span>
+          <Bib bib={live.opponent.bib} />
+          <span className="min-w-0 break-words">{live.opponent.pseudo}</span>
+        </p>
+      ) : (
+        <p className="font-mono text-2xl font-extrabold tabular-nums">
+          {text.athletePoints(live.myScore)}
+        </p>
+      )}
+      <div className="flex flex-col gap-1.5">
+        <div
+          role="progressbar"
+          aria-label={text.liveProgress(done, total)}
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={done}
+          className="h-2 overflow-hidden rounded-full bg-white/15"
+        >
+          <div
+            className="h-full rounded-full bg-success"
+            style={{ width: `${total > 0 ? Math.round((done / total) * 100) : 0}%` }}
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className={`text-sm ${soft}`}>
+            {text.liveProgress(done, total)} · {text.updatedAt(live.updatedAt)}
+          </p>
+          <RefreshButton />
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <h3 className={eyebrow}>{text.startersTitle}</h3>
+        {live.athletes.length === 0 ? (
+          <p className={`text-sm ${soft}`}>{text.noStarter}</p>
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {live.athletes.map((a, i) => (
+              <li
+                key={`${a.name}-${i}`}
+                className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/10 px-3 py-2"
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="min-w-0 break-words font-semibold">{a.name}</span>
+                    {a.replaces && (
+                      <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground">
+                        {text.enteredTag}
+                      </span>
+                    )}
+                  </span>
+                  <span className={`break-words text-xs ${soft}`}>
+                    {[
+                      a.discipline,
+                      a.result?.mark ??
+                        (a.result?.status && a.result.status !== "ok"
+                          ? text.athleteStatus(a.result.status)
+                          : null),
+                      a.result?.place ? text.athletePlace(a.result.place) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  {a.replaces && (
+                    <span className={`break-words text-xs ${soft}`}>
+                      {text.replaces(a.replaces)}
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={cn(
+                    "flex-none whitespace-nowrap text-sm font-bold",
+                    a.result ? "font-mono tabular-nums" : soft,
+                  )}
+                >
+                  {a.result ? text.athletePoints(a.result.points) : text.upcoming(a.startsAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <Link href={sheetHref} className={cn(buttonVariants({ variant: "muted" }), "w-full")}>
+        {text.matchSheet}
+      </Link>
+    </section>
+  );
+}
+
+const seasonEnd = messages.managerSeasonEnd;
+
+/**
+ * The end of the season on the league page (#1170): the champion or the player's final place, their
+ * record and points, « Voir la fin de saison », the final standings, then « Ta saison ».
+ */
+export function SeasonEndBlocks({ leagueId, end }: { leagueId: string; end: HeadEnd }) {
+  const champion = end.rows.some((r) => r.mine && r.champion);
+  const base = `/manager/${leagueId}`;
+  return (
+    <div className="flex flex-col gap-5">
+      <section aria-labelledby="season-end" className={cn(nightCard, "items-center text-center")}>
+        <span aria-hidden="true" className="text-5xl">
+          🏆
+        </span>
+        <h2 id="season-end" className="break-words font-display text-2xl font-extrabold uppercase">
+          {champion ? seasonEnd.champion : seasonEnd.place(end.rank, end.players)}
+        </h2>
+        {!champion && end.champion && (
+          <p className="break-words text-sm font-semibold">
+            {seasonEnd.championOf(end.champion.pseudo)}
+          </p>
+        )}
+        <p className="font-mono font-extrabold tabular-nums">
+          {text.endRecord(end.wins, end.draws, end.losses, end.points)}
+        </p>
+        <Link
+          href={`${base}/fin-de-saison`}
+          className={cn(buttonVariants(), "w-full whitespace-normal px-4 py-2 text-center")}
+        >
+          {text.seeSeasonEnd}
+        </Link>
+      </section>
+
+      <section aria-labelledby="final-standings" className="flex flex-col gap-2">
+        <h2 id="final-standings" className={sectionTitle}>
+          {seasonEnd.standingsTitle}
+        </h2>
+        <StandingsTable rows={end.rows} caption={seasonEnd.standingsCaption} />
+      </section>
+
+      <section aria-labelledby="your-season" className="flex flex-col gap-2">
+        <h2 id="your-season" className={sectionTitle}>
+          {text.yourSeason}
+        </h2>
+        <dl className="flex flex-col divide-y divide-border rounded-card border border-border bg-card">
+          {[
+            [text.managerPoints, text.managerPointsValue(end.managerPoints)],
+            [
+              text.biggestWin,
+              end.biggestWin
+                ? text.biggestWinValue(
+                    end.biggestWin.myScore,
+                    end.biggestWin.theirScore,
+                    end.biggestWin.opponent.pseudo,
+                    end.biggestWin.round,
+                  )
+                : text.noWin,
+            ],
+            [
+              seasonEnd.bestAthlete,
+              end.bestAthlete
+                ? seasonEnd.bestAthleteValue(end.bestAthlete.name, end.bestAthlete.points)
+                : seasonEnd.noBestAthlete,
+            ],
+            [
+              text.bestBuy,
+              end.bestBuy
+                ? text.bestBuyValue(end.bestBuy.name, end.bestBuy.points, end.bestBuy.paid)
+                : text.noBestBuy,
+            ],
+          ].map(([term, value]) => (
+            <div key={term} className="flex min-h-12 flex-col justify-center gap-0.5 px-4 py-2">
+              <dt className="text-sm text-muted-foreground">{term}</dt>
+              <dd className="break-words font-display text-base font-extrabold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="grid grid-cols-2 gap-2">
+          <Link
+            href={`${base}/mercato`}
+            className={cn(buttonVariants({ variant: "muted" }), "px-3")}
+          >
+            {messages.mercatoReview.title}
+          </Link>
+          <Link
+            href={`${base}/equipe`}
+            className={cn(buttonVariants({ variant: "muted" }), "px-3")}
+          >
+            {messages.team.link}
+          </Link>
+        </div>
+      </section>
+    </div>
   );
 }
