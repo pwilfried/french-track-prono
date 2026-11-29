@@ -53,6 +53,36 @@ export const Started: Story = {
   },
 };
 
+/** Counting the events of its families only: « 2 épreuves jouées sur 14 », and the next one (#1256). */
+export const StartedWithNext: Story = {
+  args: {
+    lockedEvents: 2,
+    progress: {
+      played: 2,
+      total: 14,
+      next: {
+        name: "Finale du 100 m hommes, une très longue épreuve",
+        startsAt: "2027-06-12T18:30:00Z",
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("2 épreuves jouées sur 14")).toBeVisible();
+    await expect(
+      canvas.getByText(/Tu comptes à partir de la prochaine épreuve : Finale/),
+    ).toBeVisible();
+  },
+};
+
+/** Every event played: nothing next, the short line stays. */
+export const StartedNoNext: Story = {
+  args: { lockedEvents: 14, progress: { played: 14, total: 14, next: null } },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(text.countsFromNext)).toBeVisible();
+  },
+};
+
 export const Families: Story = {
   args: { families: ["throws", "jumps"] },
   play: async ({ canvasElement }) => {

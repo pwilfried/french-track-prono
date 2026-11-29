@@ -56,6 +56,7 @@ export async function loadLeagueEvents(input: {
     slug: e.slug,
     name: messages.events.name(e.discipline, e.gender),
     startsAt: e.startsAt,
+    lockAt: e.lockAt,
     counts: e.counts,
     phase: e.winner
       ? ("finished" as const)

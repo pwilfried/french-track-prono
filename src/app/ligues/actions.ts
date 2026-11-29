@@ -104,7 +104,7 @@ export async function joinLeagueAction(
     id = league.id;
   }
   refresh();
-  redirect(`/ligues/${id}`);
+  redirect(`/ligues/${id}?bienvenue=1`);
 }
 
 export async function leaveLeagueAction(
@@ -251,7 +251,7 @@ export async function joinPublicLeagueAction(
     throw error;
   }
   refresh();
-  redirect(`/ligues/${leagueId}`);
+  redirect(`/ligues/${leagueId}?bienvenue=1`);
 }
 
 /** Reports a public league to the admin (#321). */

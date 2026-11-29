@@ -1801,6 +1801,29 @@ export const messages = {
     eventsPlayed: (n: number) => `${eventsCount(n)} ${n <= 1 ? "jouée" : "jouées"}`,
     countsFromNext:
       "⏱️ Tu comptes à partir de la prochaine épreuve : celles déjà jouées ne comptent pas pour toi.",
+    /** « 2 épreuves jouées sur 14 » (#1256): the events of the league's families only. */
+    eventsPlayedOf: (played: number, total: number) =>
+      `${eventsCount(played)} ${played <= 1 ? "jouée" : "jouées"} sur ${total}`,
+    /** An instant in Paris time: « sam. 5 déc., 20:00 ». */
+    shortWhen: (iso: string) =>
+      new Date(iso).toLocaleString("fr-FR", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Europe/Paris",
+      }),
+    countsFromNextEvent: (event: string, when: string) =>
+      `⏱️ Tu comptes à partir de la prochaine épreuve : ${event} · ${when}`,
+    /** « 7 / 50 membres présents · 2 épreuves jouées sur 14 » on a card of « Mes ligues ». */
+    presentOf: (n: number, capacity: number) => `${n} / ${capacity} membres présents`,
+    /** After joining a league under way (#1256). */
+    welcomeTitle: "🎉 Bienvenue dans la ligue !",
+    welcomeText: (rank: number, event: string, before: string) =>
+      `Tu es ${ordinal(rank)} avec 0 pt pour l'instant. Fais ton prono sur ${event} avant ${before} pour grimper.`,
+    welcomeTextNoEvent: (rank: number) => `Tu es ${ordinal(rank)} avec 0 pt pour l'instant.`,
+    welcomePredict: "🎯 Faire mon prono",
     officialBadge: "Officielle",
     officialOpen: "Ouverte à tous",
     officialPitch: "Mesure-toi à toute la communauté FrenchTrack",

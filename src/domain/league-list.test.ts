@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   discoverLeagues,
   leagueFamiliesIn,
+  leagueProgress,
   leagueSummary,
   nextLeagueCompetition,
   type DiscoverableLeague,
@@ -182,5 +183,37 @@ describe("leagueFamiliesIn", () => {
         league("C", 1, "2026-01-01T00:00:00Z", ["sprint"]),
       ]),
     ).toEqual(["sprint", "throws"]);
+  });
+});
+
+describe("leagueProgress", () => {
+  const ev = (name: string, counts: boolean, phase: "finished" | "locked" | "upcoming") => ({
+    name,
+    counts,
+    phase,
+    startsAt: "2027-01-01T10:00:00Z",
+    lockAt: "2027-01-01T09:00:00Z",
+  });
+
+  it("counts only the events of the league and finds the next one to predict", () => {
+    const progress = leagueProgress([
+      ev("100 m", true, "finished"),
+      ev("Disque", false, "finished"),
+      ev("200 m", true, "locked"),
+      ev("400 m", true, "upcoming"),
+      ev("Poids", false, "upcoming"),
+      ev("800 m", true, "upcoming"),
+    ]);
+    expect(progress.played).toBe(2);
+    expect(progress.total).toBe(4);
+    expect(progress.next?.name).toBe("400 m");
+  });
+
+  it("has no next event once every event is played", () => {
+    expect(leagueProgress([ev("100 m", true, "locked")])).toMatchObject({
+      played: 1,
+      total: 1,
+      next: null,
+    });
   });
 });

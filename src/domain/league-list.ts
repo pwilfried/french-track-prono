@@ -90,3 +90,36 @@ export function discoverLeagues<T extends DiscoverableLeague>(
 export function leagueFamiliesIn(leagues: DiscoverableLeague[]): LeagueFamily[] {
   return LEAGUE_FAMILIES.filter((f) => leagues.some((l) => l.families?.includes(f)));
 }
+
+/** Where a league stands in its events (#1256): played, in all, and the next to predict. */
+export type LeagueProgress = {
+  played: number;
+  total: number;
+  next: { name: string; slug?: string; startsAt: string; lockAt?: string } | null;
+};
+
+/**
+ * « 2 épreuves jouées sur 14 » and the next event, counting only the events that count in the
+ * league (its families). The events come in time order; one still `upcoming` is not played.
+ */
+export function leagueProgress(
+  events: {
+    name: string;
+    slug?: string;
+    startsAt: string;
+    lockAt?: string;
+    counts: boolean;
+    phase?: "finished" | "locked" | "upcoming";
+  }[],
+): LeagueProgress {
+  const counted = events.filter((e) => e.counts);
+  const upcoming = counted.filter((e) => (e.phase ?? "upcoming") === "upcoming");
+  const first = upcoming[0];
+  return {
+    played: counted.length - upcoming.length,
+    total: counted.length,
+    next: first
+      ? { name: first.name, slug: first.slug, startsAt: first.startsAt, lockAt: first.lockAt }
+      : null,
+  };
+}

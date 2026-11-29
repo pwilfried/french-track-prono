@@ -45,7 +45,7 @@ test("a member who leaves stays in the ranking, and the creator removes a member
     await signUp(page, player);
     await page.waitForURL(new RegExp(`/rejoindre/${code}$`));
     await page.getByRole("button", { name: "Rejoindre la ligue" }).click();
-    await page.waitForURL(leagueUrl);
+    await page.waitForURL((url) => url.href.startsWith(leagueUrl));
   }
 
   // The 100 m locks once they are all in, and scores: 10 points each, added to the league.
@@ -99,7 +99,7 @@ test("a member who leaves stays in the ranking, and the creator removes a member
 
   // The member who left comes back in one tap: present again, the points of before kept.
   await leaverPage.getByRole("button", { name: "↩️ Revenir dans la ligue" }).click();
-  await leaverPage.waitForURL(leagueUrl);
+  await leaverPage.waitForURL((url) => url.href.startsWith(leagueUrl));
   const back = leaverPage
     .getByRole("list", { name: "Classement" })
     .getByRole("listitem")

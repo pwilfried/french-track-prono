@@ -13,6 +13,8 @@ export type LeagueEventItem = {
   name: string;
   /** ISO 8601. */
   startsAt: string;
+  /** ISO 8601: predictions close then. */
+  lockAt?: string;
   counts: boolean;
   /** Where it stands (#1155): result published, predictions closed, or still to come. */
   phase?: "finished" | "locked" | "upcoming";

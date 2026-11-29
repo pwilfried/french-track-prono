@@ -68,7 +68,7 @@ test("a player creates a public league, another finds it in Découvrir and joins
   const row = publics.getByRole("listitem").filter({ hasText: name });
   await expect(row).toContainText("1/200 joueurs · 1 compétition");
   await row.getByRole("button", { name: `Rejoindre la ligue publique ${name}` }).click();
-  await walkerPage.waitForURL(leagueUrl);
+  await walkerPage.waitForURL((url) => url.href.startsWith(leagueUrl));
   await expect(walkerPage.getByRole("heading", { level: 1 })).toHaveText(name);
 
   // Now a member, they find it among their leagues, no longer in Découvrir.
