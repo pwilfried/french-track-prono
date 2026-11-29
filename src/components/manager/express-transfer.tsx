@@ -30,6 +30,8 @@ export type ExpressTransferPanelProps = {
   rules: { budget: number; minTeamSize: number; quotas: TeamQuota[] };
   /** Possible now: the mercato over, no head-to-head running. */
   open: boolean;
+  /** The card already played this season, if so: who came in, who left. */
+  used?: { inName: string; outName: string } | null;
   sign: (outId: string, inId: string) => Promise<{ error?: ErrorCode }>;
 };
 
@@ -75,7 +77,14 @@ function Pick({
  * Only athletes of the same Manager family can come in; those that break the budget or the quotas
  * are greyed. The database checks everything again when signing.
  */
-export function ExpressTransferPanel({ team, free, rules, open, sign }: ExpressTransferPanelProps) {
+export function ExpressTransferPanel({
+  team,
+  free,
+  rules,
+  open,
+  used,
+  sign,
+}: ExpressTransferPanelProps) {
   const [outId, setOutId] = useState<string | null>(null);
   const [inId, setInId] = useState<string | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
@@ -113,6 +122,10 @@ export function ExpressTransferPanel({ team, free, rules, open, sign }: ExpressT
       {signed ? (
         <p role="status" className="font-bold break-words">
           {text.done(signed)}
+        </p>
+      ) : used ? (
+        <p role="status" className="font-bold break-words">
+          {text.used(used.inName, used.outName)}
         </p>
       ) : !open ? (
         <p className="text-sm font-semibold">{text.closed}</p>

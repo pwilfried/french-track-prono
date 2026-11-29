@@ -121,15 +121,9 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
               </div>
             )}
 
-            {team.mercatoClosed && transfer?.inLeague && transfer.used && (
-              <p role="status" className="rounded-card bg-muted p-4 text-sm font-semibold">
-                {messages.expressTransfer.used(
-                  names.get(transfer.used.inId ?? "") ?? "?",
-                  names.get(transfer.used.outId ?? "") ?? "?",
-                )}
-              </p>
-            )}
-            {team.mercatoClosed && transfer?.inLeague && !transfer.used && (
+            {/* One element whether played or not: the panel keeps its « signed » message when the
+                page is revalidated after signing. */}
+            {team.mercatoClosed && transfer?.inLeague && (
               <TransferPanel
                 leagueId={id}
                 team={team.athletes.map((a) => ({
@@ -142,6 +136,14 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
                 free={team.free}
                 rules={{ budget: team.budget, minTeamSize: team.minTeamSize, quotas: team.quotas }}
                 open={transfer.open}
+                used={
+                  transfer.used
+                    ? {
+                        inName: names.get(transfer.used.inId ?? "") ?? "?",
+                        outName: names.get(transfer.used.outId ?? "") ?? "?",
+                      }
+                    : null
+                }
               />
             )}
 

@@ -149,3 +149,15 @@ export const NoneFree: Story = {
     await expect(canvas.getByText(text.noneFree)).toBeVisible();
   },
 };
+
+/** The card already played this season: who came in, who left, nothing to choose. */
+export const Used: Story = {
+  args: { used: { inName: "Chloé Libre", outName: "Alice Fictive" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      text.used("Chloé Libre", "Alice Fictive"),
+    );
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
