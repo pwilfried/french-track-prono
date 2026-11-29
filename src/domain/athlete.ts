@@ -13,7 +13,11 @@ export type AthleteRecord = {
 };
 
 /** A record as the athlete page shows it: an unverified mark carries « ? » (#679). */
-export type SheetRecord = AthleteRecord & { verified: boolean };
+export type SheetRecord = AthleteRecord & {
+  verified: boolean;
+  /** Where the mark comes from; absent or null when unknown. A « wikidata » PB is credited (#1197). */
+  source?: "admin" | "results" | "wikidata" | null;
+};
 
 /** Everything the athlete page shows: records only, no results (owner's decision, #679). */
 export type AthleteSheet = {
@@ -26,6 +30,8 @@ export type AthleteSheet = {
   disciplines: string[];
   /** Price in the Manager catalogue; null when not in it. */
   managerPrice: number | null;
+  /** The Wikipedia page (French, else English); absent or null when the athlete has none (#1197). */
+  wikipediaUrl?: string | null;
   records: SheetRecord[];
 };
 
