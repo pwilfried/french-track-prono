@@ -12,8 +12,8 @@ import { managerPhase } from "./manager-league-card";
 
 const text = messages.managerHome;
 /** Light blue on the night blue, the same in both themes (AA). */
-const soft = "text-[#d9e4f5]";
-const eyebrow = `text-xs font-bold uppercase tracking-wide ${soft}`;
+export const soft = "text-[#d9e4f5]";
+export const eyebrow = `text-xs font-bold uppercase tracking-wide ${soft}`;
 
 /**
  * The empty Manager tab (#606, #774): the mode in one line, « Créer » and « Rejoindre », then the

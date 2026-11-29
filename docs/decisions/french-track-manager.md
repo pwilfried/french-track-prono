@@ -542,6 +542,21 @@ les scores déjà stockés (tables ÷ diviseur, pronos à 0).
   l'alignement validé ou verrouillé jusqu'au calcul, « confrontations » après une journée calculée,
   « champion » à la fin de la saison. Les quatre étapes du milieu reviennent à chaque journée. Cas
   d'usage : `getManagerHome`, `src/application/manager-home.ts`.
+- **En-tête de l'onglet « Saison »** (#1169, recette de Prince du 23 nov. 2026) : l'étape de la
+  saison vient d'une fonction pure (`seasonStage`, `src/domain/manager-stage.ts`) : mercato, avant
+  la journée 1, avant une journée, en direct (verrouillée, points pas encore calculés), après une
+  journée, journée bonus, fin. Une confrontation calculée reste en tête (« Après la journée » :
+  verdict, « Raclée » selon la règle de la notification, points gagnés, place et ▲/▼, top et flop)
+  tant que le verrou suivant est à plus de 48 heures (`AFTER_MATCHDAY_HOURS`, choix de l'agent) ;
+  ensuite la journée suivante passe en tête, avec le résultat précédent en une ligne. Avant la
+  journée 1 : compte à rebours, prochaine confrontation, « Mon équipe en bref » (engagés par
+  famille, signal quand une famille n'en a aucun), calendrier, bilan du mercato. L'alignement à
+  faire dit « Repris de JN si tu ne fais rien » quand un alignement validé existe (#1034). Le
+  mini-classement (top 3, le joueur et celui juste devant hors du top 3, écart ou départage) suit
+  dès la première confrontation calculée. Une fois le mercato clos, son bandeau et son calendrier
+  des tours disparaissent. Les blocs « en direct », « bonus » et « fin » viennent avec #1170 ;
+  d'ici là ces étapes gardent « Ma saison ». Cas d'usage : `getSeasonHead`,
+  `src/application/manager-season-head.ts`.
 - **Tutoriel « Comment ça marche ? »** (#616, raccourci par #802) : trois écrans plein écran (le
   principe : recrute, aligne, affronte tes amis ; la saison : mercato puis journées ; l'action :
   créer ou rejoindre une ligue), chacun avec un dessin en formes simples. Il s'ouvre seul à la
