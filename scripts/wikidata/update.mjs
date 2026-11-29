@@ -12,7 +12,9 @@ if (!client) {
   try {
     for (const line of await wikidata.updateAthletesFromWikidata(client)) console.log(line);
   } catch (error) {
-    console.error(`Wikidata update failed, nothing erased: ${error?.code ?? error}`);
+    // The cause is technical (HTTP status, API error code, network message): no secret in it.
+    const cause = typeof error?.cause === "string" ? ` (${error.cause})` : "";
+    console.error(`Wikidata update failed, nothing erased: ${error?.code ?? error}${cause}`);
     process.exit(1);
   }
 }
