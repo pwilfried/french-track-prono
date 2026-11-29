@@ -50,7 +50,9 @@ test("the reveal of a mercato round tells « Mercato » in the feed of the Manag
            mercato_opened_at = now() - interval '49 hours' where id = '${leagueId}'`);
   sql(`insert into manager_bids (league_id, user_id, athlete_id, amount)
        select '${leagueId}', id, '${athleteId}', 35 from profiles where pseudo = '${owner.pseudo}'`);
-  sql(`select private.close_manager_rounds()`);
+  // Not a bare select: only a statement that is not one flushes the public cache, and the empty
+  // feed seen above would otherwise be served again in pre-production (#840).
+  sql(`with closed as (select private.close_manager_rounds() as n) select n from closed`);
 
   await page.goto(`/manager/${leagueId}?onglet=fil`);
   // One card per round and player, its athletes folded under it (#979).
