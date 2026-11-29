@@ -98,6 +98,20 @@ test("a joker played on a podium of a league counts in that league only, and sho
       "true",
     );
 
+    // Chrono (#1248): the panel asks for the winner's mark of the 100 m, an implausible one is
+    // refused on the spot. Dropping the question keeps the Double.
+    await page.getByRole("button", { name: /Chrono/ }).click();
+    await expect(page.getByText("⏱️ Le chrono du vainqueur ? (à ±0,10 s près)")).toBeVisible();
+    await page.getByRole("textbox", { name: "Marque du vainqueur" }).fill("0,5");
+    await page.getByRole("button", { name: "Poser" }).click();
+    await expect(page.getByText("Donne une marque plausible", { exact: false })).toBeVisible();
+    await page.getByRole("button", { name: "Laisser tomber" }).click();
+    await expect(page.getByText("⏱️ Le chrono du vainqueur ?", { exact: false })).toBeHidden();
+    await expect(page.getByRole("button", { name: /Double/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
     // The event locks and its points are computed: 12 in general, 24 with the Double.
     sql(`update events set lock_at = now() - interval '1 second' where slug = '${tag}-100m'`);
     sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)

@@ -26,7 +26,9 @@ export type JokerOutcome =
   | "not_in_league"
   | "not_member"
   | "bad_target"
-  | "mirror_top";
+  | "mirror_top"
+  | "bad_mark"
+  | "cocorico_off";
 
 /**
  * Port: the league jokers (#1090). The catalogue of each game, the jokers each league received,
@@ -50,13 +52,14 @@ export interface LeagueJokerRepository {
   plays(leagueId: string): Promise<LeagueJokerPlay[]>;
   /**
    * Plays a joker on the signed-in player's prediction of the event; replaces the one on it.
-   * `target`: the member a sabotage aims at.
+   * `target`: the member a sabotage aims at; `mark`: the winner's mark a chrono puts down (#1248).
    */
   play(
     leagueId: string,
     eventId: string,
     joker: PredictionJoker,
     target?: string | null,
+    mark?: number | null,
   ): Promise<JokerOutcome>;
   /** Takes back the joker of the event, before the lock (never the spy). */
   remove(leagueId: string, eventId: string): Promise<JokerOutcome>;
@@ -70,6 +73,8 @@ const CODES = {
   not_member: "LEAGUE_NOT_FOUND",
   bad_target: "JOKER_BAD_TARGET",
   mirror_top: "JOKER_MIRROR_TOP",
+  bad_mark: "JOKER_BAD_MARK",
+  cocorico_off: "JOKER_COCORICO_OFF",
 } as const;
 
 const known = (jokers: string[]) => jokers.filter(isPredictionJoker);
@@ -164,7 +169,7 @@ export function getEventLeagueJokers(ports: {
 /**
  * Plays a joker on my prediction of the event in a league, or takes it back (`joker` null), until
  * the lock. Another joker on the event is replaced; the spy is never taken back. A sabotage needs
- * its `target`, another member of the league (#1247).
+ * its `target`, another member of the league (#1247); a chrono its `mark`, the winner's (#1248).
  */
 export function playLeagueJoker(ports: { jokers: Pick<LeagueJokerRepository, "play" | "remove"> }) {
   return {
@@ -173,9 +178,16 @@ export function playLeagueJoker(ports: { jokers: Pick<LeagueJokerRepository, "pl
       eventId: string;
       joker: PredictionJoker | null;
       target?: string | null;
+      mark?: number | null;
     }): Promise<void> {
       const outcome = input.joker
-        ? await ports.jokers.play(input.leagueId, input.eventId, input.joker, input.target ?? null)
+        ? await ports.jokers.play(
+            input.leagueId,
+            input.eventId,
+            input.joker,
+            input.target ?? null,
+            input.mark ?? null,
+          )
         : await ports.jokers.remove(input.leagueId, input.eventId);
       if (outcome !== "done") throw new UseCaseError(CODES[outcome]);
     },

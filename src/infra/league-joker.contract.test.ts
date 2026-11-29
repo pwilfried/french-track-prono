@@ -8,10 +8,9 @@ import { PREDICTION_JOKERS } from "@/domain/league-jokers";
 import { createInMemoryLeagueJokerStore, createSupabaseLeagueJokerRepository } from "./index";
 
 leagueJokerContract("in-memory fake", async () => {
-  const events = ["e1", "e2", "e3"].map((id) => ({
-    id,
-    lockAt: new Date(Date.now() + 3_600_000).toISOString(),
-  }));
+  const events: { id: string; lockAt: string; national?: boolean }[] = ["e1", "e2", "e3"].map(
+    (id) => ({ id, lockAt: new Date(Date.now() + 3_600_000).toISOString() }),
+  );
   const store = createInMemoryLeagueJokerStore({
     leagues: [
       {
@@ -36,6 +35,9 @@ leagueJokerContract("in-memory fake", async () => {
     cleo: store.session({ userId: "cleo" }),
     lock: (id) => {
       events.find((e) => e.id === id)!.lockAt = new Date(Date.now() - 60_000).toISOString();
+    },
+    national: () => {
+      for (const e of events) e.national = true;
     },
   };
 });
@@ -83,6 +85,8 @@ if (url && key) {
       cleo: createSupabaseLeagueJokerRepository(cleo.client),
       lock: (eventId) =>
         sql(`update events set lock_at = now() - interval '1 minute' where id = '${eventId}'`),
+      national: () =>
+        sql(`update competitions set scope = 'france' where slug = '${competitionSlug}'`),
     };
   });
 } else {

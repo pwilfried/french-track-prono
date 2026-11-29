@@ -80,8 +80,29 @@ describe("computeEventPoints", () => {
       safety_net: 12,
       spy: 12,
       outsider: 12,
+      cocorico: 12,
     });
     expect(lines[1]!.jokers).toMatchObject({ double: 8, all_or_nothing: 0, safety_net: 6 });
+  });
+
+  it("keeps the winner's mark and doubles the French athletes well placed with Cocorico (#1248)", async () => {
+    const { points, stored } = repository(
+      scoredEvent({
+        results: [
+          { athleteId: "A", rank: 1, markValue: 9.85 },
+          { athleteId: "B", rank: 2, markValue: 9.9 },
+          { athleteId: "C", rank: 3 },
+        ],
+        frenchAthletes: ["A"],
+      }),
+    );
+
+    await computeEventPoints({ points, now: () => NOW }).execute({ eventId: "e1" });
+
+    const lines = stored.get("e1")!;
+    expect(lines.map((l) => l.winnerMark)).toEqual([9.85, 9.85, 9.85]);
+    // Anna: A well placed and French, 12 + 3. Bob: A well placed, 4 + 3. Cleo: nothing.
+    expect(lines.map((l) => l.jokers?.cocorico)).toEqual([15, 7, 0]);
   });
 
   it("refuses a podium of two ranks with RESULT_INCOMPLETE, and stores nothing", async () => {

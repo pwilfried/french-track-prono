@@ -4,12 +4,16 @@ import type {
   LeagueJokerPlay,
   LeagueJokerRepository,
 } from "@/application/league-jokers";
+import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
 import {
+  cocoricoAllowed,
+  FRANCE,
   mirrorAllowed,
   PREDICTION_JOKERS,
   sabotageOutcomes,
   type JokerGame,
 } from "@/domain/league-jokers";
+import { isInRange, markRange } from "@/domain/mark-range";
 
 /** What the fake knows: the catalogue, the leagues of the players, the events and their predictions. */
 export type LeagueJokerWorld = {
@@ -25,20 +29,35 @@ export type LeagueJokerWorld = {
     events: string[];
     points?: Record<string, number>;
   }[];
-  events: { id: string; lockAt: string }[];
-  /** The events whose points exist: the sabotages there are told (#1247). */
+  /**
+   * The events (#1248): their discipline (absent: the 100 m), whether their competition is
+   * national, the countries of their start list (absent: France) and whether the winner's mark is
+   * in the results.
+   */
+  events: {
+    id: string;
+    lockAt: string;
+    discipline?: { name: string; family: DisciplineFamily; unit: MarkUnit };
+    national?: boolean;
+    countries?: string[];
+    winnerMarked?: boolean;
+  }[];
+  /** The events whose points exist: the sabotages there are told (#1247), a chrono given back. */
   scored?: string[];
   /** The predictions added to a league, as `league:user:event`. */
   counted: string[];
   now?: () => Date;
 };
 
+const HUNDRED_METRES = { name: "100 m", family: "sprint", unit: "time" } as const;
+
 /**
  * Test double of the LeagueJokerRepository port (#1090), with the rules of the database: once per
  * league, one per event, on a prediction added to the league (the spy too, #1121), until the
  * lock, never the spy taken back; the others see a joker once locked, a sabotage once its event
  * is scored; a sabotage aims at another member, a missed one goes back to the hand; the mirror is
- * refused to the top 3 (#1247).
+ * refused to the top 3 (#1247); a chrono needs a plausible mark, and goes back to the hand once the
+ * event is scored without the winner's mark; the cocorico is refused where it is greyed (#1248).
  * One store shared by every session, one session per player.
  */
 export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
@@ -56,8 +75,15 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
     const event = world.events.find((e) => e.id === eventId);
     return !!event && Date.parse(event.lockAt) > now().getTime();
   };
-  /** A sabotage of a locked event that missed: the target hit already, or gone. */
+  const eventOf = (eventId: string) => world.events.find((e) => e.id === eventId);
+  /**
+   * Back in the hand: a sabotage of a locked event that missed (the target hit already, or gone),
+   * a chrono of an event scored without the winner's mark.
+   */
   const missed = (play: LeagueJokerPlay & { leagueId: string }) => {
+    if (play.joker === "chrono") {
+      return !!world.scored?.includes(play.eventId) && !eventOf(play.eventId)?.winnerMarked;
+    }
     if (play.joker !== "sabotage" || open(play.eventId)) return false;
     const members = world.leagues.find((l) => l.id === play.leagueId)?.members ?? [];
     const onEvent = plays.filter((p) => p.leagueId === play.leagueId && p.eventId === play.eventId);
@@ -106,10 +132,11 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
               joker: p.joker,
               playedAt: p.playedAt,
               ...(p.target ? { target: p.target } : {}),
+              ...(p.mark != null ? { mark: p.mark } : {}),
               ...(missed(p) ? { failed: true } : {}),
             }));
         },
-        async play(leagueId, eventId, joker, target) {
+        async play(leagueId, eventId, joker, target, mark) {
           const refused = check(leagueId, eventId);
           if (refused) return refused;
           const league = leagueOf(leagueId)!;
@@ -134,15 +161,41 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
             points: league.points?.[id] ?? 0,
           }));
           if (joker === "mirror" && !mirrorAllowed(points, userId)) return "mirror_top";
+          const event = eventOf(eventId)!;
+          const { name, family, unit } = event.discipline ?? HUNDRED_METRES;
+          const timed = joker === "chrono";
+          if (
+            timed !== (mark != null) ||
+            (timed && !isInRange(mark!, markRange(unit, family, name)))
+          ) {
+            return "bad_mark";
+          }
+          const greyed = !cocoricoAllowed({
+            national: !!event.national,
+            countries: event.countries ?? [FRANCE],
+          });
+          if (joker === "cocorico" && greyed) return "cocorico_off";
           const onEvent = mine.find((p) => p.eventId === eventId);
-          if (onEvent?.joker === joker && (onEvent.target ?? null) === (target ?? null)) {
+          if (
+            onEvent?.joker === joker &&
+            (onEvent.target ?? null) === (target ?? null) &&
+            (onEvent.mark ?? null) === (mark ?? null)
+          ) {
             return "done";
           }
           if (onEvent?.joker === "spy") return "spy_spent";
           if (onEvent) plays.splice(plays.indexOf(onEvent), 1);
           // Put down in order: the fake's clock is the order of the calls.
           const playedAt = new Date(Date.UTC(2026, 0, 1) + order++ * 1000).toISOString();
-          plays.push({ leagueId, userId, eventId, joker, playedAt, ...(aimed ? { target } : {}) });
+          plays.push({
+            leagueId,
+            userId,
+            eventId,
+            joker,
+            playedAt,
+            ...(aimed ? { target } : {}),
+            ...(timed ? { mark } : {}),
+          });
           return "done";
         },
         async remove(leagueId, eventId) {

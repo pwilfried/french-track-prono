@@ -13,7 +13,8 @@ const seen = (plays: LeagueJokerPlay[]) =>
 /**
  * A league of its own with Anna and Bob, every joker, counting three open events: Anna's
  * predictions of `first` and `second` are added to the league, the one of `third` is not. Cleo is
- * not in the league. `lock` locks an event.
+ * not in the league. The events are 100 m. `lock` locks an event, `national` makes the competition
+ * a national one (#1248).
  */
 export type LeagueJokerWorld = {
   leagueId: string;
@@ -26,12 +27,13 @@ export type LeagueJokerWorld = {
   bob: LeagueJokerRepository;
   cleo: LeagueJokerRepository;
   lock: (eventId: string) => void;
+  national: () => void;
 };
 
 /** Contract of the LeagueJokerRepository port (#1090), run against the in-memory fake AND Supabase. */
 export function leagueJokerContract(name: string, world: () => Promise<LeagueJokerWorld>) {
   describe(`LeagueJokerRepository contract: ${name}`, () => {
-    it("lists the seven jokers of the prediction leagues, and only an admin turns one off", async () => {
+    it("lists the nine jokers of the prediction leagues, and only an admin turns one off", async () => {
       const w = await world();
 
       expect((await w.anna.catalogue("predictions")).map((j) => j.joker)).toEqual([
@@ -42,6 +44,8 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
         "outsider",
         "sabotage",
         "mirror",
+        "chrono",
+        "cocorico",
       ]);
       expect(await w.anna.setActive("predictions", "double", false)).toBe("not_admin");
     });
@@ -51,6 +55,8 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
 
       expect((await w.anna.leagueJokers(w.leagueId)).sort()).toEqual([
         "all_or_nothing",
+        "chrono",
+        "cocorico",
         "double",
         "mirror",
         "outsider",
@@ -114,6 +120,26 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
       const w = await world();
 
       expect(await w.anna.play(w.leagueId, w.first, "mirror")).toBe("mirror_top");
+    });
+
+    it("puts a chrono down with a plausible mark of the discipline only (#1248)", async () => {
+      const w = await world();
+
+      expect(await w.anna.play(w.leagueId, w.first, "chrono")).toBe("bad_mark");
+      expect(await w.anna.play(w.leagueId, w.first, "chrono", null, 0.5)).toBe("bad_mark");
+      expect(await w.anna.play(w.leagueId, w.first, "double", null, 10.85)).toBe("bad_mark");
+      expect(await w.anna.play(w.leagueId, w.first, "chrono", null, 10.85)).toBe("done");
+      expect(await w.anna.play(w.leagueId, w.first, "chrono", null, 10.9)).toBe("done");
+      expect(seen(await w.anna.plays(w.leagueId))).toEqual([
+        { userId: w.annaId, eventId: w.first, joker: "chrono", mark: 10.9 },
+      ]);
+    });
+
+    it("refuses the cocorico at a national competition (#1248)", async () => {
+      const w = await world();
+      w.national();
+
+      expect(await w.anna.play(w.leagueId, w.first, "cocorico")).toBe("cocorico_off");
     });
 
     it("lets nobody outside the league play there", async () => {

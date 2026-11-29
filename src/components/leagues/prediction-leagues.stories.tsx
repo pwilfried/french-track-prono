@@ -392,3 +392,103 @@ export const MirrorDark: Story = {
     await expect(canvas.getByText(jokerText.mirrorPlaced("Démo Gazelle"))).toBeVisible();
   },
 };
+
+const hundredMetres = { discipline: "100 m", unit: "time" as const, family: "sprint" as const };
+
+/**
+ * « Chrono » (#1248): the panel asks for the winner's mark, refuses an implausible one, and the
+ * card tells the mark and its margin once put down.
+ */
+export const Chrono: Story = {
+  args: {
+    leagues: [{ ...amis, counted: true }],
+    jokers: withJokers({ l1: { hand: hand() } }),
+    play: fn(async () => ({})),
+    jokerEvent: { chrono: hundredMetres },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /Chrono/ }));
+    await expect(canvas.getByText(jokerText.chronoAsk("0,10 s"))).toBeVisible();
+    const field = canvas.getByRole("textbox", { name: jokerText.chronoLabel });
+    await userEvent.type(field, "0,5");
+    await userEvent.click(canvas.getByRole("button", { name: jokerText.chronoGo }));
+    await expect(canvas.getByText(messages.errors.JOKER_BAD_MARK)).toBeVisible();
+    await expect(args.play).not.toHaveBeenCalled();
+    await userEvent.clear(field);
+    await userEvent.type(field, "9,85");
+    await userEvent.click(canvas.getByRole("button", { name: jokerText.chronoGo }));
+    await expect(args.play).toHaveBeenCalledWith(amis.id, "chrono", undefined, 9.85);
+    await expect(canvas.getByText(jokerText.chronoPlaced("9.85 s", "0,10 s"))).toBeVisible();
+  },
+};
+
+/** « Chrono » greyed: the discipline does not tell how its marks read. */
+export const ChronoOff: Story = {
+  args: {
+    leagues: [{ ...amis, counted: true }],
+    jokers: withJokers({ l1: { hand: hand() } }),
+    play: fn(async () => ({})),
+    jokerEvent: { chrono: null },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: /Chrono/ })).toBeDisabled();
+  },
+};
+
+/**
+ * « Cocorico » (#1248), in the dark: the banner names the French athletes of the podium; greyed at
+ * a national competition, with why.
+ */
+export const CocoricoDark: Story = {
+  args: {
+    leagues: [
+      { ...amis, counted: true },
+      { ...club, counted: true },
+    ],
+    jokers: withJokers({ l1: { hand: hand() }, l2: { hand: hand({ onEvent: "cocorico" }) } }),
+    play: fn(async () => ({})),
+    jokerEvent: {
+      chrono: hundredMetres,
+      cocorico: {
+        off: null,
+        french: ["Démo Coq", "Démo Poule-Au-Pot-Du-Dimanche"],
+        feminine: true,
+      },
+    },
+  },
+  decorators: [
+    (Story) => (
+      <div className="dark bg-background">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText(
+        jokerText.cocoricoPlaced(["Démo Coq", "Démo Poule-Au-Pot-Du-Dimanche"], true),
+      ),
+    ).toBeVisible();
+  },
+};
+
+/** « Cocorico » greyed at a national competition: the card is hatched and the line tells why. */
+export const CocoricoNational: Story = {
+  args: {
+    leagues: [{ ...amis, counted: true }],
+    jokers: withJokers({ l1: { hand: hand() } }),
+    play: fn(async () => ({})),
+    jokerEvent: {
+      chrono: hundredMetres,
+      cocorico: { off: "national", french: [], feminine: false },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: /Cocorico/ })).toBeDisabled();
+    await expect(canvas.getByText(jokerText.cocoricoOffHelp.national)).toBeVisible();
+  },
+};

@@ -11,7 +11,7 @@ type Row = {
   user_id: string;
   event_id: string;
   points: number;
-  detail: { reasons?: ScoreReason[]; jokers?: JokerPoints };
+  detail: { reasons?: ScoreReason[]; jokers?: Partial<JokerPoints>; winnerMark?: number };
   profiles: {
     pseudo: string;
     bib_number: number;
@@ -45,6 +45,7 @@ export function createSupabaseRankingRepository(client: SupabaseClient): Ranking
           points: row.points,
           reasons: row.detail.reasons ?? [],
           ...(row.detail.jokers ? { jokers: row.detail.jokers } : {}),
+          ...(row.detail.winnerMark != null ? { winnerMark: Number(row.detail.winnerMark) } : {}),
           eventId: row.event_id,
           eventStartsAt: new Date(row.events.starts_at).toISOString(),
           eventLockAt: new Date(row.events.lock_at).toISOString(),

@@ -31,7 +31,8 @@ const lines = (
     bib: { number: 7, color: "blue" },
     points: 12,
     reasons: [{ kind: "perfect_podium" }],
-    jokers: { double: 24, all_or_nothing: 36, safety_net: 12, spy: 12, outsider: 12 },
+    jokers: { double: 24, all_or_nothing: 36, safety_net: 12, spy: 12, outsider: 12, cocorico: 12 },
+    winnerMark: 10.62,
     eventId,
     eventStartsAt,
     eventLockAt,
@@ -106,7 +107,7 @@ if (url && key) {
         where id = '${l.userId}'`);
       sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
         select '${l.userId}', competition_id, id, 'prediction', ${l.points}, 'prediction',
-               '${JSON.stringify({ reasons: l.reasons, ...(l.jokers ? { jokers: l.jokers } : {}) })}'::jsonb
+               '${JSON.stringify({ reasons: l.reasons, jokers: l.jokers, winnerMark: l.winnerMark })}'::jsonb
         from events where id = '${eventId}'`);
     }
     return { competitionSlug, expected, reader: readerOf(bob.client) };

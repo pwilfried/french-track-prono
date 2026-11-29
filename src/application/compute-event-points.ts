@@ -24,6 +24,8 @@ export type EventToScore = {
   rules: ScoringRules;
   /** v0.9: odds and the tolerance of a mark, when the event plays with them. */
   bets?: EventBets;
+  /** The French athletes of the start list: « Cocorico » doubles them (#1248). */
+  frenchAthletes?: string[];
 };
 
 /**
@@ -36,6 +38,8 @@ export type ScoreLine = {
   points: number;
   reasons: ScoreReason[];
   jokers?: JokerPoints;
+  /** The winner's mark in the results, kept for « Chrono » (#1248); absent when none. */
+  winnerMark?: number;
 };
 
 /** Port: points. Real adapter = Supabase (the admin's own session), fake = in memory. */
@@ -73,10 +77,13 @@ export function computeEventPoints(ports: {
       if (missingPodiumRanks(event.results).length > 0) throw new UseCaseError("RESULT_INCOMPLETE");
 
       const context = flairContext(event.predictions);
+      const french = new Set(event.frenchAthletes ?? []);
+      const winnerMark = event.results.find((r) => r.rank === 1 && r.markValue != null)?.markValue;
       const lines = event.predictions.map((prediction) => ({
         userId: prediction.userId,
         ...scorePrediction(prediction, event.results, event.rules, context, event.bets),
-        jokers: jokerPoints(prediction, event.results, event.rules, context, event.bets),
+        jokers: jokerPoints(prediction, event.results, event.rules, context, event.bets, french),
+        ...(winnerMark != null ? { winnerMark } : {}),
       }));
       const outcome = await ports.points.replaceEventScores(input.eventId, lines);
       if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");

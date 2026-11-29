@@ -9,6 +9,7 @@ type PlayRow = {
   event_id: string;
   kind: string;
   target_id: string | null;
+  mark: number | string | null;
   played_at: string;
   missed: boolean;
 };
@@ -21,6 +22,8 @@ const OUTCOMES: Record<string, JokerOutcome> = {
   FT047: "not_in_league",
   FT048: "bad_target",
   FT049: "mirror_top",
+  FT055: "bad_mark",
+  FT056: "cocorico_off",
   "42501": "not_member",
   // An id that is not a uuid: no such league.
   "22P02": "not_member",
@@ -85,6 +88,7 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
                 joker: row.kind,
                 playedAt: new Date(row.played_at).toISOString(),
                 ...(row.target_id ? { target: row.target_id } : {}),
+                ...(row.mark !== null ? { mark: Number(row.mark) } : {}),
                 ...(row.missed ? { failed: true } : {}),
               },
             ]
@@ -92,12 +96,13 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
       );
     },
 
-    async play(leagueId, eventId, joker, target) {
+    async play(leagueId, eventId, joker, target, mark) {
       const { error } = await client.rpc("play_league_joker", {
         p_league: leagueId,
         p_event: eventId,
         p_kind: joker,
         p_target: target ?? null,
+        p_mark: mark ?? null,
       });
       return outcomeOf(error);
     },

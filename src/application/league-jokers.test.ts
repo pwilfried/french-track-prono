@@ -24,8 +24,10 @@ function jokersOf(plays: LeagueJokerPlay[] = [], outcome: JokerOutcome = "done")
     setActive: async (_game, joker) => (joker === "unknown" ? "unknown" : "saved"),
     leagueJokers: async (leagueId) => (leagueId === "amis" ? [...ALL, "retired_kind"] : []),
     plays: async (leagueId) => (leagueId === "amis" ? plays : []),
-    play: async (leagueId, eventId, joker) => {
-      calls.push(`play ${leagueId} ${eventId} ${joker}`);
+    play: async (leagueId, eventId, joker, target, mark) => {
+      calls.push(
+        [`play ${leagueId} ${eventId} ${joker}`, target, mark].filter((x) => x != null).join(" "),
+      );
       return outcome;
     },
     remove: async (leagueId, eventId) => {
@@ -75,12 +77,27 @@ describe("league jokers", () => {
     expect(calls).toEqual(["play amis e1 double", "remove amis e1"]);
   });
 
+  it("puts a chrono down with the winner's mark (#1248)", async () => {
+    const { repository, calls } = jokersOf();
+
+    await playLeagueJoker({ jokers: repository }).execute({
+      leagueId: "amis",
+      eventId: "e1",
+      joker: "chrono",
+      mark: 9.85,
+    });
+
+    expect(calls).toEqual(["play amis e1 chrono 9.85"]);
+  });
+
   it.each([
     ["not_available", "JOKER_NOT_AVAILABLE"],
     ["spy_spent", "JOKER_SPY_SPENT"],
     ["not_in_league", "JOKER_NOT_IN_LEAGUE"],
     ["locked", "JOKER_LOCKED"],
     ["not_member", "LEAGUE_NOT_FOUND"],
+    ["bad_mark", "JOKER_BAD_MARK"],
+    ["cocorico_off", "JOKER_COCORICO_OFF"],
   ] as const)("turns the outcome %s into the code %s", async (outcome, code) => {
     const { repository } = jokersOf([], outcome);
 

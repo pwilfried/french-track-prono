@@ -35,8 +35,11 @@ export type RankingLine = {
   clubId?: string | null;
   points: number;
   reasons: ScoreReason[];
-  /** What each league joker makes of the points (#1090); absent on a line computed before. */
-  jokers?: JokerPoints;
+  /**
+   * What each league joker makes of the points (#1090); absent on a line computed before, without
+   * a joker that came after it (« Cocorico », #1248).
+   */
+  jokers?: Partial<JokerPoints>;
   eventId: string;
   /** Start of the event, ISO 8601: orders the events to find the last computed one. */
   eventStartsAt: string;
@@ -46,6 +49,8 @@ export type RankingLine = {
   competitionSlug?: string;
   /** Family of the event's discipline: a league limited to families counts only theirs (#613). */
   eventFamily?: DisciplineFamily;
+  /** The winner's mark of the event, kept with the points for « Chrono » (#1248). */
+  winnerMark?: number;
 };
 
 /** Port: the score lines a ranking is made of. Real adapter = Supabase, fake = in memory. */
