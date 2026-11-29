@@ -113,6 +113,21 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   de la ligue est ouvert (`mercato_opened_at`) ; la clôture des tours vient avec l'attribution
   (#423). Le secret est tenu par la base : table `manager_bids`, lecture limitée à ses propres
   offres, écriture seulement par `place_manager_bid` et `withdraw_manager_bid`.
+- **Brouillon d'enchères** (décision du propriétaire du 23 nov. 2026, #1167) : de l'entrée dans la
+  ligue à l'ouverture du mercato, un membre prépare son mercato depuis le catalogue (« Préparer »,
+  bandeau « Mercato pas encore ouvert : ton brouillon est gardé »). Une ligne du brouillon a les
+  contrôles d'une offre : athlète du catalogue et libre, au moins le prix de référence, lignes
+  ensemble dans le budget ; l'équipe en construction compte le brouillon comme des offres (familles,
+  maximum par sexe). Le brouillon est secret comme les offres. À l'ouverture (bouton « Lancer » ou
+  date de début), il **reste un brouillon** : pendant le tour 1, le catalogue le montre pré-rempli,
+  chaque ligne se change ou se retire, puis « Valider mon brouillon » pose ses lignes en offres du
+  tour 1, dans l'ordre du brouillon (la dernière offre compte) ; une ligne devenue invalide
+  (athlète attribué ou retiré du catalogue, prix, budget dépassé avec les offres déjà posées) est
+  écartée et le joueur voit lesquelles et pourquoi. Un brouillon non validé à la clôture du tour 1
+  est supprimé et ne compte pas ; ensuite il n'y a plus de brouillon. En base : table
+  `manager_drafts` (lecture de ses propres lignes), écriture seulement par `place_manager_draft`,
+  `withdraw_manager_draft` et `validate_manager_draft` (renvoie les lignes écartées) ; la création
+  d'une ligne dans `manager_rounds` efface les brouillons de la ligue ; FT054 : brouillon fermé.
 - **Attribution** à la clôture d'un tour : l'offre la plus haute gagne ; à égalité, celle
   enregistrée en premier à ce montant (horodatage précis, mis à jour à chaque modification). Le
   montant est déduit, les réservations perdantes libérées. Un athlète n'appartient qu'à une

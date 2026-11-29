@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { UseCaseError } from "@/application/errors";
+import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getMyManagerBids } from "@/application/manager-bids";
+import { getMyManagerDraft } from "@/application/manager-drafts";
 import { browseManagerCatalogue } from "@/application/manager-catalogue";
 import { getManagerLeague } from "@/application/manager-leagues";
 import { managerRoundStatus } from "@/application/manager-round-status";
@@ -30,6 +31,7 @@ import { MANAGER_FAMILIES, MANAGER_SEXES, type ManagerSex } from "@/domain/manag
 import {
   createSupabaseManagerBids,
   createSupabaseManagerCatalogue,
+  createSupabaseManagerDrafts,
   createSupabaseManagerReveals,
 } from "@/infra";
 
@@ -37,6 +39,7 @@ import { messages } from "../../../messages.fr";
 import { getSessionClient } from "../../../session";
 import { BidForm } from "../../bid-form";
 import { managerPorts } from "../../data";
+import { DraftPanel, DraftValidated } from "../../draft-panel";
 import { MyBidsPanel } from "../../my-bids-panel";
 
 const text = messages.catalogue;
@@ -53,7 +56,32 @@ type Params = {
   budget?: string;
   encheres?: string;
   page?: string;
+  /** « valide » once the draft is validated, with the lines set aside (`athleteId:CODE,…`). */
+  brouillon?: string;
+  ecartes?: string;
 };
+
+/** The reasons a line of the draft is set aside at its validation (#1167). */
+const SET_ASIDE_CODES = new Set<ErrorCode>([
+  "ATHLETE_NOT_IN_CATALOGUE",
+  "ATHLETE_TAKEN",
+  "MANAGER_BID_BELOW_PRICE",
+  "MANAGER_BID_OVER_BUDGET",
+]);
+
+/** The lines set aside, read from the address: bounded, and only the known reasons. */
+function setAsideOf(value: string | undefined): { athleteId: string; code: ErrorCode }[] {
+  return (value ?? "")
+    .slice(0, 4000)
+    .split(",")
+    .slice(0, 60)
+    .flatMap((pair) => {
+      const [athleteId = "", code = ""] = pair.split(":");
+      return athleteId && SET_ASIDE_CODES.has(code as ErrorCode)
+        ? [{ athleteId, code: code as ErrorCode }]
+        : [];
+    });
+}
 
 /** A league the player is not in is not found; any other refusal shows as an error. */
 function caught(error: unknown): "error" {
@@ -66,7 +94,8 @@ function caught(error: unknown): "error" {
  * The mercato catalogue of a league (#421): search and filters in the address, so they work
  * without script and survive a reload; a page of 30 athletes at a time. The filters are one row
  * of chips that apply at once, so the first athlete shows without scrolling on a phone (#497).
- * Before the mercato opens, a band says when and who plays; the catalogue shows without bids (#620).
+ * Before the mercato opens, a band says when and who plays; the catalogue shows without bids (#620),
+ * but takes a draft of bids, kept until round 1 where the player validates it (#1167).
  */
 export default async function CataloguePage({
   params,
@@ -95,7 +124,9 @@ export default async function CataloguePage({
   const mine = await getMyManagerBids({ bids: createSupabaseManagerBids(client), catalogue })
     .execute({ leagueId: id })
     .catch(caught);
-  const [view, reveals, league, team] = await Promise.all([
+  const validated = search.brouillon === "valide";
+  const setAside = validated ? setAsideOf(search.ecartes) : [];
+  const [view, reveals, league, team, draft, named] = await Promise.all([
     browseManagerCatalogue({ catalogue })
       .execute({
         leagueId: id,
@@ -123,11 +154,33 @@ export default async function CataloguePage({
     })
       .execute({ leagueId: id })
       .catch(caught),
+    // The draft of bids, kept from joining the league to the end of round 1 (#1167).
+    getMyManagerDraft({ drafts: createSupabaseManagerDrafts(client), catalogue })
+      .execute({ leagueId: id })
+      .catch(caught),
+    // The names of the lines set aside at the validation of the draft.
+    setAside.length > 0 ? catalogue.list(id).catch(() => []) : [],
   ]);
   // The first visit after the close of a round opens its reveal, once (#604).
   if (reveals !== "error" && reveals.toReveal !== null) {
     redirect(`/manager/${id}/tour/${reveals.toReveal}`);
   }
+  // Before the mercato opens, the draft is changed from the catalogue; during round 1, from its
+  // panel, until it is validated (#1167).
+  const draftStage =
+    mine === "error" || draft === "error"
+      ? null
+      : !mine.mercatoOpen && !mine.mercatoClosed
+        ? ("before" as const)
+        : mine.mercatoOpen &&
+            !mine.mercatoDone &&
+            mine.round?.round === 1 &&
+            !mine.round.done &&
+            draft.lines.length > 0
+          ? ("round1" as const)
+          : null;
+  // Before the opening the team under construction counts the draft, like bids (#1167).
+  const drafted = draftStage === "before" && draft !== "error" ? draft : null;
   // The team under construction counts the bids too, apart from the athletes won (#1088).
   const build =
     league === "error" || team === "error" || mine === "error"
@@ -136,12 +189,15 @@ export default async function CataloguePage({
           league.rules,
           [
             ...team.athletes,
-            ...mine.bids.flatMap((b) =>
+            ...[...mine.bids, ...(drafted?.lines ?? [])].flatMap((b) =>
               b.sex && b.family ? [{ sex: b.sex, family: b.family, pending: true }] : [],
             ),
           ],
-          mine.available,
-          { spent: mine.spent + mine.reserved, budget: mine.budget },
+          mine.available - (drafted?.reserved ?? 0),
+          {
+            spent: mine.spent + mine.reserved + (drafted?.reserved ?? 0),
+            budget: mine.budget,
+          },
         );
   // « J'ai fini mon mercato » needs a compliant team, of the athletes won only (#1166).
   const won =
@@ -153,6 +209,10 @@ export default async function CataloguePage({
       ? null
       : text.closeMineBlocked(buildSentence(won, mine === "error" ? 0 : mine.available));
   const bidOf = new Map(mine === "error" ? [] : mine.bids.map((b) => [b.athleteId, b.amount]));
+  const draftOf = new Map((drafted?.lines ?? []).map((l) => [l.athleteId, l.amount]));
+  const nameOf = new Map(
+    named === "not_member" ? [] : named.map((a): [string, string] => [a.athleteId, a.name]),
+  );
 
   type Change = Partial<{
     sex: ManagerSex | null;
@@ -221,6 +281,22 @@ export default async function CataloguePage({
         />
       )}
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6 md:max-w-3xl">
+        {validated && (
+          <DraftValidated
+            setAside={setAside.map((l) => ({
+              ...l,
+              name: nameOf.get(l.athleteId) ?? text.draft.unknownAthlete,
+            }))}
+          />
+        )}
+        {draftStage === "round1" && draft !== "error" && mine !== "error" && (
+          <DraftPanel
+            leagueId={id}
+            draft={draft}
+            budget={mine.budget - mine.spent}
+            stage="round1"
+          />
+        )}
         {mine === "error" ? (
           <ErrorNotice
             retryHref={`/manager/${id}/catalogue`}
@@ -249,6 +325,14 @@ export default async function CataloguePage({
         ) : (
           // Before the mercato: when it opens and who plays, no bid yet (#620).
           <MercatoBanner opensAt={league.mercato.startsAt} participants={league.participants} />
+        )}
+        {drafted && mine !== "error" && (
+          <DraftPanel
+            leagueId={id}
+            draft={drafted}
+            budget={mine.budget - mine.spent}
+            stage="before"
+          />
         )}
         {/* The recap by family stays on top while the player scrolls the list (#1168). */}
         {build && mine !== "error" && mine.mercatoOpen && !mine.mercatoDone && (
@@ -411,6 +495,22 @@ export default async function CataloguePage({
                       athlete={athlete}
                       href={athleteHref(athlete.slug, pageHref(view.page))}
                     >
+                      {drafted && mine !== "error" && athlete.available && (
+                        <BidForm
+                          leagueId={id}
+                          athleteId={athlete.athleteId}
+                          name={athlete.name}
+                          price={athlete.price}
+                          current={draftOf.get(athlete.athleteId) ?? null}
+                          credits={
+                            mine.budget -
+                            mine.spent -
+                            drafted.reserved +
+                            (draftOf.get(athlete.athleteId) ?? 0)
+                          }
+                          draft
+                        />
+                      )}
                       {mine !== "error" &&
                         mine.mercatoOpen &&
                         !mine.mercatoDone &&

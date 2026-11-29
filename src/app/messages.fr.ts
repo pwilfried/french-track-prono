@@ -921,6 +921,30 @@ export const messages = {
     closeMineBlocked: (missing: string) => `Pas encore : ton équipe n'est pas conforme. ${missing}`,
     mercatoDone:
       "Ton mercato est terminé : voici ton équipe. Le mercato de la ligue se clôt quand tout le monde a fini, au plus tard au début de la saison.",
+    /** The draft of bids, from joining the league to the end of round 1 (#1167). */
+    draft: {
+      title: "Mon brouillon",
+      notOpen: "Mercato pas encore ouvert : ton brouillon est gardé.",
+      notOpenHint:
+        "Prépare tes offres dans le catalogue. À l'ouverture, tu les retrouves ici : il te restera à valider ton brouillon.",
+      ready:
+        "Ton brouillon t'attend. Change une ligne si besoin, puis valide-le : il devient tes offres du tour 1. Non validé à la fin du tour 1, il ne compte pas.",
+      secret: "Ton brouillon est secret : personne d'autre ne le voit.",
+      empty: "Aucune offre préparée pour l'instant : choisis des athlètes dans le catalogue.",
+      reserved: "Préparé",
+      validate: "Valider mon brouillon",
+      validating: "Validation en cours…",
+      validated: "Brouillon validé : tes offres du tour 1 sont dans « Mes offres ».",
+      setAsideTitle: "Lignes écartées",
+      setAside: (name: string, why: string) => `${name} : ${why}`,
+      /** A line set aside whose athlete left the catalogue: its name is no longer known. */
+      unknownAthlete: "Un athlète retiré du catalogue",
+      line: (n: number) => `Mon brouillon : ${n} cr.`,
+      prepare: "Préparer",
+      prepareOn: (name: string) => `Préparer une offre sur ${name}`,
+      changeOn: (name: string) => `Modifier mon brouillon sur ${name}`,
+      amountLabel: (name: string) => `Mon brouillon sur ${name}, en crédits`,
+    },
     myBid: (n: number) => `Mon offre : ${n} cr.`,
     bidLabel: (name: string) => `Mon offre sur ${name}, en crédits`,
     less: "Baisser mon offre d'un crédit",
@@ -4254,6 +4278,8 @@ export const messages = {
     ROUND_CLOSING:
       "Le tour d'enchères se termine : les offres rouvrent dans quelques minutes, avec le tour suivant (ou le mercato se clôt).",
     MERCATO_DONE: "Tu as fini ton mercato : tu n'enchéris plus jusqu'au début de la saison.",
+    MANAGER_DRAFT_CLOSED:
+      "Le tour 1 est fini : ton brouillon n'a pas été validé, il ne compte pas. Enchéris dans le tour en cours.",
     TEAM_NOT_COMPLIANT:
       "Ton équipe n'est pas encore conforme : complète les familles qui manquent avant de finir ton mercato.",
     ROUND_DONE: "Tu as fini ce tour : tes offres sont fixées jusqu'au tour suivant.",

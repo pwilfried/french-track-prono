@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ManagerBidRepository } from "@/application/manager-bids";
+import type { ManagerDraftRepository } from "@/application/manager-drafts";
 import type { ManagerRevealRepository } from "@/application/manager-reveal";
 
 /**
@@ -18,6 +19,8 @@ export type ManagerBidWorld = {
   secondId: string;
   /** The same three players' view of the closed rounds (#604). */
   reveals: Record<"first" | "second" | "outsider", ManagerRevealRepository>;
+  /** The same three players' draft of bids (#1167). */
+  drafts: Record<"first" | "second" | "outsider", ManagerDraftRepository>;
   cheap: string;
   dear: string;
   /** Lets the time of the open round pass and runs the close of the rounds (#423). */
@@ -293,6 +296,63 @@ export function managerBidContract(name: string, world: () => Promise<ManagerBid
           bids: [],
         });
         expect(await w.first.closeMine(w.closedLeagueId)).toBe("mercato_closed");
+      } finally {
+        await w.restore();
+      }
+    });
+
+    it("keeps a draft before the mercato opens, secret and checked as a bid (#1167)", async () => {
+      const w = await world();
+      try {
+        const draft = w.drafts.first;
+        expect(await draft.place(w.closedLeagueId, w.cheap, 30)).toBe("placed");
+        expect(await draft.place(w.closedLeagueId, w.dear, 19)).toBe("below_price");
+        expect(await draft.place(w.closedLeagueId, w.dear, 71)).toBe("over_budget");
+        expect(await draft.place(w.closedLeagueId, w.dear, 70)).toBe("placed");
+        expect(await draft.withdraw(w.closedLeagueId, w.cheap)).toBe("withdrawn");
+        const mine = await draft.mine(w.closedLeagueId);
+        if (mine === "not_member") throw new Error("the participant reads their draft");
+        expect(mine.map((l) => [l.athleteId, l.amount])).toEqual([[w.dear, 70]]);
+        // No bid before the opening, and nothing to validate yet.
+        expect(await w.first.mine(w.closedLeagueId)).toMatchObject({ bids: [] });
+        expect(await draft.validate(w.closedLeagueId)).toBe("mercato_closed");
+        expect(await w.drafts.second.mine(w.closedLeagueId)).toBe("not_member");
+        expect(await w.drafts.outsider.place(w.closedLeagueId, w.cheap, 10)).toBe("not_member");
+      } finally {
+        await w.restore();
+      }
+    });
+
+    it("turns a draft into bids of round 1 on validation, setting aside a line no longer valid", async () => {
+      const w = await world();
+      try {
+        const draft = w.drafts.first;
+        expect(await draft.place(w.leagueId, w.dear, 70)).toBe("placed");
+        expect(await draft.place(w.leagueId, w.cheap, 30)).toBe("placed");
+        expect(await w.drafts.second.mine(w.leagueId)).toEqual([]);
+        // A bid of 40 placed meanwhile leaves no room for the line of 70.
+        expect(await w.first.place(w.leagueId, w.cheap, 40)).toBe("placed");
+
+        expect(await draft.validate(w.leagueId)).toEqual([
+          { athleteId: w.dear, refusal: "over_budget" },
+        ]);
+        const mine = await w.first.mine(w.leagueId);
+        if (mine === "not_member") throw new Error("the participant reads their bids");
+        expect(mine.bids.map((b) => [b.athleteId, b.amount])).toEqual([[w.cheap, 30]]);
+        expect(await draft.mine(w.leagueId)).toEqual([]);
+      } finally {
+        await w.restore();
+      }
+    });
+
+    it("deletes a draft never validated at the close of round 1, then closes the draft", async () => {
+      const w = await world();
+      try {
+        expect(await w.drafts.second.place(w.leagueId, w.cheap, 10)).toBe("placed");
+        await w.closeRound();
+        expect(await w.drafts.second.mine(w.leagueId)).toEqual([]);
+        expect(await w.drafts.second.place(w.leagueId, w.cheap, 10)).toBe("draft_closed");
+        expect(await w.drafts.second.validate(w.leagueId)).toBe("draft_closed");
       } finally {
         await w.restore();
       }

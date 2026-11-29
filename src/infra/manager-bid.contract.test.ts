@@ -6,6 +6,7 @@ import { signedInPlayer } from "./contract/test-player";
 import {
   createInMemoryManagerBidStore,
   createSupabaseManagerBids,
+  createSupabaseManagerDrafts,
   createSupabaseManagerReveals,
 } from "./index";
 
@@ -29,6 +30,11 @@ managerBidContract("in-memory fake", async () => {
       first: store.reveals("u1"),
       second: store.reveals("u2"),
       outsider: store.reveals("u3"),
+    },
+    drafts: {
+      first: store.drafts("u1"),
+      second: store.drafts("u2"),
+      outsider: store.drafts("u3"),
     },
     cheap: "a1",
     dear: "a2",
@@ -98,6 +104,11 @@ if (url && key) {
         first: createSupabaseManagerReveals(first.client),
         second: createSupabaseManagerReveals(second.client),
         outsider: createSupabaseManagerReveals(outsider.client),
+      },
+      drafts: {
+        first: createSupabaseManagerDrafts(first.client),
+        second: createSupabaseManagerDrafts(second.client),
+        outsider: createSupabaseManagerDrafts(outsider.client),
       },
       cheap,
       dear,
