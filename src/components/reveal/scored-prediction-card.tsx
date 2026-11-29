@@ -9,6 +9,8 @@ export type ScoredDetail = {
   lines: { label: string; points: number }[];
   subtotal: number;
   joker: { label: string; points: number } | null;
+  /** A sabotage on the player in the league (#1262): the points it took off. */
+  sabotaged?: { label: string; points: number } | null;
   total: number;
 };
 
@@ -122,21 +124,22 @@ export function ScoredPredictionCard({
                 <dd className="shrink-0 font-mono tabular-nums">{text.points(line.points)}</dd>
               </div>
             ))}
-            {detail.joker && (
-              <>
-                <div className="flex justify-between gap-3 border-t border-border pt-1 text-muted-foreground">
-                  <dt>{text.subtotal}</dt>
-                  <dd className="shrink-0 font-mono tabular-nums">
-                    {text.points(detail.subtotal)}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="min-w-0">{detail.joker.label}</dt>
-                  <dd className="shrink-0 font-mono tabular-nums">
-                    {text.signed(detail.joker.points)}
-                  </dd>
-                </div>
-              </>
+            {(detail.joker || detail.sabotaged) && (
+              <div className="flex justify-between gap-3 border-t border-border pt-1 text-muted-foreground">
+                <dt>{text.subtotal}</dt>
+                <dd className="shrink-0 font-mono tabular-nums">{text.points(detail.subtotal)}</dd>
+              </div>
+            )}
+            {[detail.joker, detail.sabotaged].map(
+              (effect) =>
+                effect && (
+                  <div key={effect.label} className="flex justify-between gap-3">
+                    <dt className="min-w-0">{effect.label}</dt>
+                    <dd className="shrink-0 font-mono tabular-nums">
+                      {text.signed(effect.points)}
+                    </dd>
+                  </div>
+                ),
             )}
             <div className="flex justify-between gap-3 border-t border-border pt-1 font-bold">
               <dt>{text.total}</dt>

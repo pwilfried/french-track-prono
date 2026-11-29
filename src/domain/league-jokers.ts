@@ -305,7 +305,41 @@ export function leaguePoints<T extends LeagueLine>(
   plays: readonly LeaguePlay[],
   members?: readonly JokerMember[],
 ): T[] {
-  if (plays.length === 0) return lines;
+  return leagueJokerEffects(lines, plays, members).lines;
+}
+
+/**
+ * What a sabotage or a mirror did in the league (#1262), for its moment in the feed: a sabotage
+ * that hit (the target's points before and after), one that missed, a mirror (the leader copied,
+ * their points, the player's).
+ */
+export type JokerEffect =
+  | {
+      kind: "sabotage";
+      userId: string;
+      target: string;
+      eventId: string;
+      before: number;
+      after: number;
+    }
+  | { kind: "sabotage_missed"; userId: string; target: string; eventId: string }
+  | {
+      kind: "mirror";
+      userId: string;
+      leader: string;
+      eventId: string;
+      leaderPoints: number;
+      points: number;
+    };
+
+/** {@link leaguePoints}, with what each sabotage and mirror did on the events with points. */
+export function leagueJokerEffects<T extends LeagueLine>(
+  lines: T[],
+  plays: readonly LeaguePlay[],
+  members?: readonly JokerMember[],
+): { lines: T[]; effects: JokerEffect[] } {
+  const effects: JokerEffect[] = [];
+  if (plays.length === 0) return { lines, effects };
   const key = (userId: string, eventId: string) => `${userId}:${eventId}`;
   const playOf = new Map(plays.map((p) => [key(p.userId, p.eventId), p]));
   const out = lines.map((l) => {
@@ -317,8 +351,8 @@ export function leaguePoints<T extends LeagueLine>(
         : 0;
     return { ...l, points: pointsWithJoker(l, play.joker) + bonus };
   });
-  const effects = plays.filter((p) => p.joker === "sabotage" || p.joker === "mirror");
-  if (effects.length === 0) return out;
+  const played = plays.filter((p) => p.joker === "sabotage" || p.joker === "mirror");
+  if (played.length === 0) return { lines: out, effects };
 
   const lockOf = (l: LeagueLine) => Date.parse(l.eventLockAt ?? l.eventStartsAt);
   const periods = members && new Map(members.map((m) => [m.userId, m]));
@@ -327,7 +361,7 @@ export function leaguePoints<T extends LeagueLine>(
     (a, b) => a[1] - b[1],
   );
   for (const [eventId, lockAt] of events) {
-    const onEvent = effects.filter((p) => p.eventId === eventId);
+    const onEvent = played.filter((p) => p.eventId === eventId);
     if (onEvent.length === 0) continue;
     const at = (userId: string) =>
       out.findIndex((l) => l.userId === userId && l.eventId === eventId);
@@ -337,7 +371,20 @@ export function leaguePoints<T extends LeagueLine>(
     };
     for (const s of sabotageOutcomes(onEvent, present)) {
       const i = s.hit ? at(s.target!) : -1;
-      if (i >= 0) out[i] = { ...out[i], points: sabotaged(out[i].points) };
+      if (i >= 0) {
+        const before = out[i].points;
+        out[i] = { ...out[i], points: sabotaged(before) };
+        effects.push({
+          kind: "sabotage",
+          userId: s.userId,
+          target: s.target!,
+          eventId,
+          before,
+          after: out[i].points,
+        });
+      } else if (!s.hit && s.target) {
+        effects.push({ kind: "sabotage_missed", userId: s.userId, target: s.target, eventId });
+      }
     }
     const mirrors = onEvent.filter((p) => p.joker === "mirror");
     if (mirrors.length === 0) continue;
@@ -349,9 +396,19 @@ export function leaguePoints<T extends LeagueLine>(
       const i = at(m.userId);
       if (i < 0) continue;
       const leader = ranked.find((r) => r.userId !== m.userId);
-      const points = (leader ? (lent.get(leader.userId) ?? 0) : 0) + MIRROR_BONUS;
+      const leaderPoints = leader ? (lent.get(leader.userId) ?? 0) : 0;
+      const points = leaderPoints + MIRROR_BONUS;
       out[i] = { ...out[i], points, reasons: [] };
+      if (leader)
+        effects.push({
+          kind: "mirror",
+          userId: m.userId,
+          leader: leader.userId,
+          eventId,
+          leaderPoints,
+          points,
+        });
     }
   }
-  return out;
+  return { lines: out, effects };
 }

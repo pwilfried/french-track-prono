@@ -9,6 +9,7 @@ import {
   isPredictionJoker,
   jokerHand,
   jokerPoints,
+  leagueJokerEffects,
   leaguePoints,
   mirrorAllowed,
   pointsWithJoker,
@@ -266,6 +267,51 @@ describe("leaguePoints", () => {
     expect(pointsOf(leaguePoints([...lines].reverse(), plays), "e2")).toEqual(
       pointsOf(leaguePoints(lines, plays), "e2"),
     );
+  });
+});
+
+describe("leagueJokerEffects (#1262)", () => {
+  const lines = [
+    line("Ana", "e1", 30),
+    line("Bob", "e1", 20),
+    line("Cleo", "e1", 0),
+    line("Ana", "e2", 21),
+    line("Bob", "e2", 42),
+    line("Cleo", "e2", 7),
+  ];
+
+  it("tells each sabotage that hit with the points before and after, and each one that missed", () => {
+    const plays = [
+      sabotage("Ana", "Bob", "2026-11-30T10:00:00Z"),
+      sabotage("Cleo", "Bob", "2026-11-30T11:00:00Z"),
+    ];
+    expect(leagueJokerEffects(lines, plays).effects).toEqual([
+      { kind: "sabotage", userId: "Ana", target: "Bob", eventId: "e2", before: 42, after: 21 },
+      { kind: "sabotage_missed", userId: "Cleo", target: "Bob", eventId: "e2" },
+    ]);
+  });
+
+  it("tells the mirror with the leader copied, their points and the player's", () => {
+    const plays: LeaguePlay[] = [
+      sabotage("Bob", "Ana", "2026-11-30T10:00:00Z"),
+      { userId: "Cleo", eventId: "e2", joker: "mirror" },
+    ];
+    expect(leagueJokerEffects(lines, plays).effects).toContainEqual({
+      kind: "mirror",
+      userId: "Cleo",
+      leader: "Ana",
+      eventId: "e2",
+      leaderPoints: 11,
+      points: 16,
+    });
+  });
+
+  it("gives the points of leaguePoints", () => {
+    const plays: LeaguePlay[] = [
+      sabotage("Ana", "Bob", "2026-11-30T10:00:00Z"),
+      { userId: "Cleo", eventId: "e2", joker: "mirror" },
+    ];
+    expect(leagueJokerEffects(lines, plays).lines).toEqual(leaguePoints(lines, plays));
   });
 });
 

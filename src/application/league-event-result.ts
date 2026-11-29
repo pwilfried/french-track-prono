@@ -2,8 +2,15 @@ import { rankByPoints } from "@/domain/event-result";
 import { pointsWithJoker, type PredictionJoker } from "@/domain/league-jokers";
 
 import { UseCaseError } from "./errors";
-import type { LeagueJokerRepository } from "./league-jokers";
+import type { LeagueJokerPlay, LeagueJokerRepository } from "./league-jokers";
 import type { LeagueMember, LeagueRepository } from "./leagues";
+import {
+  leagueLines,
+  linesOf,
+  withLeagueJokers,
+  type LeagueScope,
+  type RankingRepository,
+} from "./rankings";
 import { listEventPredictions, type RevealedPrediction, type RevealRepository } from "./reveal";
 
 /**
@@ -23,22 +30,51 @@ const byPseudo = (a: { pseudo: string }, b: { pseudo: string }) =>
   a.pseudo.localeCompare(b.pseudo, "fr", { sensitivity: "base" });
 
 /**
- * The predictions of one league ranked by their points in it: the joker played changes them, a
- * tie shares the rank and is ordered by pseudo. The ones not scored yet come last, by pseudo.
+ * The predictions of one league ranked by their points in it: `points`, the points of the
+ * league's ranking (#1262), else the joker played on the line; a tie shares the rank and is
+ * ordered by pseudo. The ones not scored yet come last, by pseudo.
  */
 export function rankLeaguePredictions(
   predictions: RevealedPrediction[],
   jokers: Map<string, PredictionJoker>,
+  points: Map<string, number> = new Map(),
 ): LeagueResultLine[] {
   const withJoker = predictions.map((p) => ({ ...p, joker: jokers.get(p.userId) ?? null }));
   const scored = withJoker.flatMap((p) =>
-    p.score ? [{ ...p, points: pointsWithJoker(p.score, p.joker) }] : [],
+    p.score ? [{ ...p, points: points.get(p.userId) ?? pointsWithJoker(p.score, p.joker) }] : [],
   );
   const unscored = withJoker
     .filter((p) => !p.score)
     .sort(byPseudo)
     .map((p) => ({ ...p, points: null, rank: null }));
   return [...rankByPoints(scored, byPseudo), ...unscored];
+}
+
+/** What a league counts, its competitions with it. */
+export type LeagueCounting = Omit<LeagueScope, "leagueId"> & { competitionSlugs: string[] };
+
+/**
+ * The points of each member on one event as the league's ranking counts them (#1262): the joker
+ * of each line, « Chrono », the sabotages and « Miroir », which needs the events locked before.
+ */
+export async function eventPointsInLeague(input: {
+  ranking: RankingRepository;
+  league: LeagueCounting;
+  members: LeagueMember[];
+  plays: LeagueJokerPlay[];
+  eventId: string;
+}): Promise<Map<string, number>> {
+  const { league, members } = input;
+  const lines = withLeagueJokers(
+    leagueLines(await linesOf(input.ranking, league.competitionSlugs), {
+      members,
+      families: league.families,
+      competitionAddedAt: league.competitionAddedAt,
+    }),
+    input.plays,
+    members,
+  );
+  return new Map(lines.filter((l) => l.eventId === input.eventId).map((l) => [l.userId, l.points]));
 }
 
 /**
@@ -49,9 +85,14 @@ export function getLeagueEventResult(ports: {
   reveal: RevealRepository;
   leagues: LeagueRepository;
   jokers: Pick<LeagueJokerRepository, "plays">;
+  ranking: RankingRepository;
 }) {
   return {
-    async execute(input: { leagueId: string; eventId: string }): Promise<LeagueEventResult> {
+    async execute(input: {
+      leagueId: string;
+      eventId: string;
+      league: LeagueCounting;
+    }): Promise<LeagueEventResult> {
       const [reveal, members, plays] = await Promise.all([
         listEventPredictions(ports).execute({ eventId: input.eventId, leagueId: input.leagueId }),
         ports.leagues.members(input.leagueId),
@@ -61,7 +102,10 @@ export function getLeagueEventResult(ports: {
       const jokers = new Map(
         plays.filter((p) => p.eventId === input.eventId).map((p) => [p.userId, p.joker] as const),
       );
-      const lines = rankLeaguePredictions(reveal.predictions, jokers);
+      const points = reveal.predictions.some((p) => p.score)
+        ? await eventPointsInLeague({ ...ports, ...input, members, plays })
+        : new Map<string, number>();
+      const lines = rankLeaguePredictions(reveal.predictions, jokers, points);
       const predicted = new Set(lines.map((l) => l.userId));
       return {
         lines,

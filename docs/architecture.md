@@ -237,6 +237,16 @@ après son joker et un éventuel Sabotage, plus 5 ; son propre podium ne compte 
 Sabotages, puis les Miroirs. Une ligue créée après la mise en prod reçoit les deux cartes, une
 ligue existante garde les siennes. Erreurs : FT048 (cible invalide), FT049 (Miroir dans le top 3).
 
+**Sabotage et Miroir racontés (v0.34, #1262).** Au verrou, la cible d'un Sabotage réussi reçoit
+une notification « Chambrage » (`private.sabotaged_due()`, une fois par ligue, épreuve et cible,
+notée dans `reminder_log`), sans le nom du saboteur ; rien pour un Sabotage raté. Aux résultats,
+le calcul des points publie trois moments trouvés par `leagueJokerEffects()` (les points du
+classement de la ligue) : `sabotage` (la cible, ses points avant et après), `mirror` (le leader
+copié, ses points, ceux du joueur) et `sabotage_missed`, que seul son auteur lit (RLS de
+`league_moments`, réactions comprises). Le résultat d'une épreuve dans la ligue compte ses points
+comme le classement (`eventPointsInLeague()`), et le détail des points montre le Miroir et
+« 💣 Saboté ».
+
 **Chrono et Cocorico (v0.34, #1248, même maquette).** Chrono : on pose la carte avec la marque du
 vainqueur (`league_joker_plays.mark`, lue comme une marque de prono : mêmes bornes plausibles,
 `mark_in_range()` en base, `readMark()` à l'écran). Si la marque du vainqueur tombe dans la marge,

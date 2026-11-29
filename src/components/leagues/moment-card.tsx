@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { messages } from "@/app/messages.fr";
 import { Bib } from "@/components/profile/bib";
 import { ChipStatus, type ChipTone } from "@/components/ui/chip-status";
+import { MIRROR_BONUS } from "@/domain/league-jokers";
 import type { FeedMoment, FeedTrophy, MomentKind } from "@/domain/league-moments";
 
 const text = messages.leagues.feed;
@@ -18,6 +19,9 @@ const TONE: Record<MomentKind, ChipTone> = {
   member_left: "ghost",
   personal_best: "gold",
   express_transfer: "ok",
+  sabotage: "hot",
+  mirror: "ok",
+  sabotage_missed: "ghost",
 };
 
 /** « Guépard d'or », « Lièvre d'argent »: the statuette of a podium trophy, as the showcase says. */
@@ -47,6 +51,13 @@ function trophyText(pseudo: string, trophy: FeedTrophy): string {
 /** The emoji of a moment: the one of its trophy for a trophy moment. */
 const emojiOf = (moment: FeedMoment) =>
   moment.trophy ? text.trophyEmoji[moment.trophy.kind] : text.emoji[moment.kind];
+
+/** Where a league joker was played (#1262): the event and the competition, when known. */
+const whereOf = (moment: FeedMoment) =>
+  text.jokerWhere(
+    moment.event ? messages.events.name(moment.event.discipline, moment.event.gender) : null,
+    moment.competitionName ?? null,
+  );
 
 /** The sentence of a moment, written from its facts: no text is ever stored (#671). */
 function momentText(moment: FeedMoment): string {
@@ -89,6 +100,12 @@ function momentText(moment: FeedMoment): string {
         moment.athlete ?? null,
         moment.released ?? null,
       );
+    case "sabotage":
+      return text.text.sabotage(moment.pseudo, moment.otherPseudo ?? null, whereOf(moment));
+    case "mirror":
+      return text.text.mirror(moment.pseudo, whereOf(moment));
+    case "sabotage_missed":
+      return text.text.sabotage_missed(moment.otherPseudo ?? null);
     case "trophy":
       return moment.trophy
         ? trophyText(moment.pseudo, moment.trophy)
@@ -130,6 +147,36 @@ function MercatoAthletes({ athletes }: { athletes: { name: string; price: number
       </ul>
     </details>
   );
+}
+
+/**
+ * The points a league joker made (#1262): a sabotage in pink, the target's points struck then
+ * halved; a mirror in green, the leader's points + 5.
+ */
+function JokerPoints({ moment }: { moment: FeedMoment }) {
+  if (moment.points === undefined) return null;
+  if (moment.kind === "sabotage" && moment.before !== undefined)
+    return (
+      <p className="min-w-0 break-words rounded-xl bg-primary-soft px-2.5 py-1.5 text-sm font-semibold text-primary-ink">
+        {moment.otherPseudo && <>{moment.otherPseudo} </>}
+        <span className="sr-only">{text.sabotaged.before} </span>
+        <s className="font-mono tabular-nums">{text.sabotaged.points(moment.before)}</s>{" "}
+        <span aria-hidden="true">{text.sabotaged.arrow}</span>{" "}
+        <span className="font-mono tabular-nums">{text.sabotaged.points(moment.points)}</span>
+      </p>
+    );
+  if (moment.kind === "mirror" && moment.leaderPoints !== undefined)
+    return (
+      <p className="min-w-0 break-words rounded-xl bg-success-soft px-2.5 py-1.5 text-sm font-semibold text-success-ink">
+        {text.mirrored(
+          moment.leaderPoints,
+          moment.otherPseudo ?? null,
+          MIRROR_BONUS,
+          moment.points,
+        )}
+      </p>
+    );
+  return null;
 }
 
 /** The emoji of a moment, in its round badge: the same on every card of a feed. */
@@ -175,6 +222,7 @@ export function MomentCard({
             {moment.bib && <Bib bib={moment.bib} />}
             <span className="min-w-0 break-words">{momentText(moment)}</span>
           </p>
+          <JokerPoints moment={moment} />
           {moment.athletes && moment.athletes.length > 0 && (
             <MercatoAthletes athletes={moment.athletes} />
           )}

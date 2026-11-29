@@ -67,6 +67,31 @@ describe("pointsBreakdown", () => {
     });
   });
 
+  it("shows the halving of a sabotage after the joker, down to the points of the league (#1262)", () => {
+    const score = { points: 21, reasons: [], jokers: { double: 42 } };
+    expect(pointsBreakdown(score, DEFAULT_RULES, "double", 21)).toMatchObject({
+      subtotal: 21,
+      joker: { joker: "double", points: 21 },
+      sabotaged: -21,
+      total: 21,
+    });
+    expect(pointsBreakdown(score, DEFAULT_RULES, null, 11)).toMatchObject({
+      joker: null,
+      sabotaged: -10,
+      total: 11,
+    });
+  });
+
+  it("shows the mirror as what it adds to the player's own points (#1262)", () => {
+    const score = { points: 7, reasons: [] };
+    expect(pointsBreakdown(score, DEFAULT_RULES, "mirror", 26)).toMatchObject({
+      subtotal: 7,
+      joker: { joker: "mirror", points: 19 },
+      sabotaged: null,
+      total: 26,
+    });
+  });
+
   it("has no joker line for the spy, which changes nothing to the points", () => {
     const score = { points: 4, reasons: [], jokers: { spy: 4 } };
     expect(pointsBreakdown(score, DEFAULT_RULES, "spy")).toMatchObject({ joker: null, total: 4 });

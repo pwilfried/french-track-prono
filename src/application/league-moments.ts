@@ -1,7 +1,9 @@
 import type { MembershipPeriods } from "@/domain/league";
 import type { LeagueFamilyRule } from "@/domain/league-families";
+import { leagueJokerEffects } from "@/domain/league-jokers";
 import {
   feedGroups,
+  jokerMoments,
   leagueMoments,
   type FeedGroup,
   type FeedMoment,
@@ -10,13 +12,7 @@ import {
 
 import { UseCaseError } from "./errors";
 import type { LeagueJokerPlay } from "./league-jokers";
-import {
-  leagueLines,
-  linesOf,
-  withLeagueJokers,
-  type RankingLine,
-  type RankingRepository,
-} from "./rankings";
+import { leagueLines, linesOf, type RankingLine, type RankingRepository } from "./rankings";
 
 /** A league as the publication of its moments needs it: what its ranking counts. */
 export type MomentLeague = {
@@ -48,7 +44,7 @@ export interface LeagueMomentRepository {
 
 /**
  * Once the points of an event are computed, publishes the moments of every league counting its
- * competition: perfect podiums, new leaders, streaks. Run again, it publishes nothing new.
+ * competition: perfect podiums, new leaders, streaks, the sabotages and the mirrors (#1262). Run again, it publishes nothing new.
  */
 export function publishLeagueMoments(ports: {
   moments: LeagueMomentRepository;
@@ -67,9 +63,12 @@ export function publishLeagueMoments(ports: {
       let published = 0;
       for (const league of leagues) {
         const lines = (await Promise.all(league.competitionSlugs.map(linesOfCompetition))).flat();
-        const moments = leagueMoments(
-          withLeagueJokers(leagueLines(lines, league), league.jokerPlays ?? [], league.members),
+        const counted = leagueJokerEffects(
+          leagueLines(lines, league),
+          league.jokerPlays ?? [],
+          league.members,
         );
+        const moments = [...leagueMoments(counted.lines), ...jokerMoments(counted.effects)];
         if (moments.length === 0) continue;
         const count = await ports.moments.publish(league.id, moments);
         if (count === "not_admin") throw new UseCaseError("NOT_ADMIN");

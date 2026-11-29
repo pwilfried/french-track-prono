@@ -1880,6 +1880,9 @@ export const messages = {
         member_left: "Départ",
         personal_best: "Record perso",
         express_transfer: "Transfert express",
+        sabotage: "Sabotage",
+        mirror: "Miroir",
+        sabotage_missed: "Sabotage raté",
       },
       emoji: {
         perfect_podium: "🎯",
@@ -1892,7 +1895,18 @@ export const messages = {
         member_left: "🚪",
         personal_best: "🔥",
         express_transfer: "🔄",
+        sabotage: "💣",
+        mirror: "🪞",
+        sabotage_missed: "🤷",
       },
+      /** Where a league joker played (#1262): « 100 m F, Meeting de Paris ». */
+      jokerWhere: (event: string | null, competition: string | null) =>
+        [event, competition].filter(Boolean).join(", ") || null,
+      /** The points of a sabotage (#1262): « Bob 42 pts → 21 pts », the first ones struck. */
+      sabotaged: { points: pts, arrow: "→", before: "Points avant le sabotage :" },
+      /** The points of a mirror (#1262): « 21 pts de Ana + 5 = 26 pts ». */
+      mirrored: (leaderPoints: number, leader: string | null, bonus: number, points: number) =>
+        `${pts(leaderPoints)} ${leader ? `de ${leader}` : "du leader"} + ${bonus} = ${pts(points)}`,
       /** The emoji of a trophy moment, by trophy (#1134); the medals of a podium. */
       trophyEmoji: { league: "🏆", manager: "🏆", chrono: "⏱️", record: "📜" },
       medals: { gold: "🥇", silver: "🥈", bronze: "🥉" },
@@ -1923,6 +1937,14 @@ export const messages = {
         /** « Transfert express » (#1249): the athlete signed, and the one let go. */
         express_transfer: (pseudo: string, athlete: string | null, released: string | null) =>
           `🔄 ${athlete ?? "Un athlète"} signe chez ${pseudo} en Transfert express${released ? ` à la place de ${released}` : ""}.`,
+        /** The league jokers (#1262): the event and the competition follow, when known. */
+        sabotage: (pseudo: string, target: string | null, where: string | null) =>
+          `${pseudo} a saboté ${target ?? "un membre"}${where ? ` · ${where}` : ""}`,
+        mirror: (pseudo: string, where: string | null) =>
+          `${pseudo} a joué le Miroir${where ? ` · ${where}` : ""}`,
+        /** Told to its author only. */
+        sabotage_missed: (target: string | null) =>
+          `Sabotage raté — ${target ?? "ta cible"} était déjà visé. Ta bombe 💣 revient dans ta main pour une prochaine épreuve.`,
         /**
          * A trophy (#1134): the final podium, medals after the pseudos, then the winner's
          * statuette (« Guépard d'or »); a Chrono figé or a Record de ligue with its points.
@@ -3957,6 +3979,8 @@ export const messages = {
     none: "Aucun athlète sur le podium",
     subtotal: "Sous-total",
     joker: (emoji: string, name: string) => `${emoji} Joker ${name}`,
+    /** A sabotage on the player, in the league (#1262). */
+    sabotaged: "💣 Saboté",
     jokerChip: (emoji: string, name: string) => `${emoji} ${name}`,
     total: "Total",
     points: gain,
