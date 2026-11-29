@@ -90,7 +90,11 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
     `select string_agg(id::text, ',') from athletes where wikidata_status = 'to_review'`,
   ).trim();
   const park = (ids: string, status: string) =>
-    ids ? sql(`update athletes set wikidata_status = '${status}' where id in (${ids})`) : "";
+    ids
+      ? sql(
+          `update athletes set wikidata_status = '${status}' where id in ('${ids.split(",").join("','")}')`,
+        )
+      : "";
   park(parked, "unknown");
   try {
     const tag = `${Date.now() % 1000000}`;
