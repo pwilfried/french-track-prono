@@ -121,6 +121,77 @@ export const PersonalBestDark: Story = {
   },
 };
 
+/**
+ * Eight cards in four columns (#1249), « NEW » on the cards of v0.34; « Transfert express » is
+ * played from the team page. « Scout » waits for its confirmation: once launched it stays.
+ */
+export const ScoutLaunch: Story = {
+  args: { teamHref: "/manager/l1/equipe" },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    // « Record perso » and « Scout »; « Transfert express » is hatched here (played elsewhere).
+    await expect(canvas.getAllByText(hand.isNew)).toHaveLength(2);
+    await expect(canvas.getByRole("button", { name: /Transfert express/ })).toBeDisabled();
+    await expect(canvas.getByRole("link", { name: text.transferLink })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /Scout/ }));
+    await expect(canvas.getByText(text.scoutWarn)).toBeVisible();
+    await expect(args.play).not.toHaveBeenCalled();
+    await userEvent.click(canvas.getByRole("button", { name: text.scoutSend }));
+    await expect(args.play).toHaveBeenCalledWith("scout", null);
+  },
+};
+
+/** « Scout » down (dark mode): the opponent's starters by family, the captain, and a long name. */
+export const ScoutedDark: Story = {
+  args: {
+    hand: {
+      remaining: all.filter((k) => k !== "scout"),
+      used: [{ kind: "scout", competitionId: "c1" }],
+      onMatchday: "scout",
+    },
+    mine: { kind: "scout", athleteId: null, replacedId: null, coached: false },
+    scouted: {
+      starters: [
+        { athleteId: "m1", name: "Mia Inventée", family: "sprint" },
+        { athleteId: "m2", name: "Marie-Charlotte de La Tour-Fictive-Longuenom", family: "throws" },
+      ],
+      byFamily: { sprint: 1, distance: 0, jumps: 0, throws: 1 },
+      captain: false,
+    },
+  },
+  decorators: [
+    (Story) => (
+      <div className="dark">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.scoutTitle(text.opponentName))).toBeVisible();
+    await expect(canvas.getByText(text.scoutCaptain(false))).toBeVisible();
+    await expect(canvas.getByText(text.scoutNow)).toBeVisible();
+    // The scout stays: no card can be touched any more.
+    await expect(canvas.getByRole("button", { name: /Scout/ })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: /Capitaine/ })).toBeDisabled();
+  },
+};
+
+/** « Scout » down, the opponent without a lineup yet: the empty state. */
+export const ScoutedEmpty: Story = {
+  args: {
+    ...ScoutedDark.args,
+    scouted: {
+      starters: [],
+      byFamily: { sprint: 0, distance: 0, jumps: 0, throws: 0 },
+      captain: false,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(text.scoutNoLineup)).toBeVisible();
+  },
+};
+
 /** Away from home: the home advantage is hatched and disabled. */
 export const Away: Story = {
   args: { duel: { home: false } },

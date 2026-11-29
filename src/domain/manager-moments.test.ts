@@ -8,6 +8,7 @@ import {
   managerMoments,
   mercatoMoments,
   recordMoments,
+  transferMoments,
   type DuelFact,
   type MercatoWinFact,
 } from "./manager-moments";
@@ -124,6 +125,31 @@ describe("manager moments: personal best broken", () => {
       ],
     });
     expect(moments.map((m) => m.kind)).toEqual(["personal_best"]);
+  });
+});
+
+describe("manager moments: express transfer (#1249)", () => {
+  it("tells the athlete signed and the one let go, once per player", () => {
+    const fact = {
+      userId: "u1",
+      pseudo: "Gazelle",
+      athlete: "Athlète Signée",
+      released: "Athlète Libérée",
+      signedAt: "2026-11-29T10:00:00.000Z",
+    };
+    expect(transferMoments([fact])).toEqual([
+      {
+        key: "express_transfer:u1",
+        kind: "express_transfer",
+        happenedAt: "2026-11-29T10:00:00.000Z",
+        pseudo: "Gazelle",
+        athlete: "Athlète Signée",
+        released: "Athlète Libérée",
+      },
+    ]);
+    expect(
+      managerMoments({ wins: [], duels: [], published: [], transfers: [fact] }).map((m) => m.kind),
+    ).toEqual(["express_transfer"]);
   });
 });
 

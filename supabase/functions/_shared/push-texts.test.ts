@@ -130,6 +130,18 @@ const WORST: Due[] = [
     evening: "e",
     payload: { ...league, count, pseudo: PSEUDO },
   })),
+  // #1249: « Scout », with the longest pseudo and league.
+  {
+    kind: "scout",
+    evening: "e",
+    ref: "l1:c1:u1",
+    payload: {
+      ...league,
+      pseudo: PSEUDO,
+      competition_slug: "meeting-paris",
+      lock_at: "2026-11-11T17:30:00Z",
+    },
+  },
   // #1134: every trophy, in every metal, with the longest statuette and points.
   ...[
     ...(["gold", "silver", "bronze"] as const).flatMap((metal) => [
@@ -209,6 +221,33 @@ const texts = (due: Due) =>
   notificationVariants(due, now).variants.map((v: { title: string; body: string }) => `${v.title} | ${v.body}`);
 
 describe("what each notification says (#1093)", () => {
+  it("tells the opponent who scouted their team, and the lock in Paris time (#1249)", () => {
+    const due = {
+      kind: "scout",
+      evening: "e",
+      ref: "l1:c1:u1",
+      payload: {
+        ...league,
+        league_name: "Les Lièvres",
+        pseudo: "Gazelle",
+        competition_slug: "meeting-paris",
+        lock_at: "2026-11-11T17:30:00Z",
+      },
+    };
+    expect(notificationOf(due, now)).toMatchObject({
+      url: "/manager/l1/alignement/meeting-paris",
+      tag: "scout-l1:c1:u1",
+    });
+    const all = texts(due);
+    expect(all[0]).toBe(
+      "🔭👀 Y'a un scout dans les tribunes | Gazelle a espionné ton équipe. Brouille les pistes avant 18 h 30 🔭 Les Lièvres",
+    );
+    for (const t of all) {
+      expect(t).toContain("Gazelle");
+      expect(t).toContain("18 h 30");
+    }
+  });
+
   it("tells the forgotten final and the time left before its lock", () => {
     const due = { kind: "forgotten", evening: "2026-11-11", payload: { events: [final("100m-f", "100 m", "F", 10)] } };
     expect(notificationOf(due, now)).toMatchObject({ url: "/epreuves/100m-f", tag: "forgotten-2026-11-11" });

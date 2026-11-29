@@ -1,4 +1,5 @@
 import type { CatalogueAthlete } from "@/domain/manager-catalogue";
+import type { TeamQuota } from "@/domain/manager-rules";
 import { unmetQuotas } from "@/domain/manager-team";
 
 import { UseCaseError } from "./errors";
@@ -12,8 +13,8 @@ export type TeamAthlete = Omit<CatalogueAthlete, "price" | "available"> & {
 };
 
 /**
- * The player's Manager team (#426): fixed for the season once the mercato is closed. In v1 no
- * athlete is bought, sold or swapped afterwards.
+ * The player's Manager team (#426): fixed for the season once the mercato is closed, but for one
+ * « Transfert express » (#1249).
  */
 export type MyManagerTeam = {
   mercatoClosed: boolean;
@@ -26,6 +27,10 @@ export type MyManagerTeam = {
   athletes: TeamAthlete[];
   /** The quotas whose minimum the team does not reach: nothing was left to fill them. */
   unmet: ReturnType<typeof unmetQuotas>;
+  /** The quotas of the league, which « Transfert express » keeps (#1249). */
+  quotas: TeamQuota[];
+  /** The athletes of the catalogue still free in the league, by name: who a transfer may sign. */
+  free: Pick<CatalogueAthlete, "athleteId" | "name" | "sex" | "family" | "price">[];
 };
 
 const byName = (a: { name: string }, b: { name: string }) =>
@@ -66,6 +71,17 @@ export function getMyManagerTeam(ports: {
         left: mine.budget - spent,
         athletes,
         unmet: unmetQuotas(league.rules.quotas, athletes),
+        quotas: league.rules.quotas,
+        free: catalogue
+          .filter((a) => a.available)
+          .map(({ athleteId, name, sex, family, price }) => ({
+            athleteId,
+            name,
+            sex,
+            family,
+            price,
+          }))
+          .sort(byName),
       };
     },
   };

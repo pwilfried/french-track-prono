@@ -148,3 +148,55 @@ test("« Record perso » aims at a starter with a known personal best (#1250)", 
 
   cleanUp();
 });
+
+test("« Scout » shows the rival's lineup, « Transfert express » swaps an athlete (#1249)", async ({
+  page,
+}) => {
+  const { tag, playerId, rivalId, mine, theirs, league, competition, slug, cleanUp } =
+    await managerDuel(page);
+  // The rival lines up both sprinters; a sprinter is still free in the league.
+  sql(`insert into manager_lineups (league_id, competition_id, user_id, athlete_ids)
+       values ('${league}', '${competition}', '${rivalId}', array['${theirs.join("','")}']::uuid[])`);
+  const freeName = `Jokerfree Athlete ${tag}`;
+  const free = sql(`with a as (
+      insert into athletes (slug, name, country_code, gender, manager_price)
+      values ('mjoker-free-1-${tag}', '${freeName}', 'FRA', 'F', 10) returning id
+    ), ad as (
+      insert into athlete_disciplines (athlete_id, discipline, is_primary)
+      select id, '100 m', true from a
+    )
+    select id from a`);
+
+  // « Scout », confirmed, shows the rival's starters of now.
+  await page.goto(`/manager/${league}/alignement/${slug}`);
+  const jokers = page.getByRole("region", { name: "🃏 Ta carte de la journée" });
+  await jokers.getByRole("button", { name: /Scout/ }).click();
+  await jokers.getByRole("button", { name: "🔭 Lancer le Scout" }).click();
+  await expect(jokers).toContainText("🔭 L'alignement de ton adversaire, à l'instant");
+  await expect(jokers).toContainText(`Jokerrival Athlete1 ${tag}`);
+  await expect(jokers).toContainText("Pas de capitaine posé");
+  await expect(jokers.getByRole("button", { name: /Capitaine/ })).toBeDisabled();
+
+  // « Transfert express » from the team page: a sprinter let go, the free one signed.
+  const out = `Jokerme Athlete1 ${tag}`;
+  await page.goto(`/manager/${league}/equipe`);
+  const transfer = page.getByRole("region", { name: "🔄 Transfert express · 1 par saison" });
+  await transfer.getByRole("button", { name: `💨 ${out}` }).click();
+  await transfer.getByRole("button", { name: `${freeName} · 10 cr.` }).click();
+  await expect(transfer).toContainText(`Tu libères ${out}`);
+  await expect(transfer).toContainText(`Tu recrutes ${freeName} (libre)`);
+  await transfer.getByRole("button", { name: "✍️ Signer" }).click();
+  await expect(transfer.getByRole("status")).toHaveText(
+    `🔄 ${freeName} signe chez toi ! Plus de Transfert express cette saison.`,
+  );
+  expect(
+    sql(`select string_agg(athlete_id::text, ',' order by athlete_id) from manager_awards
+         where league_id = '${league}' and user_id = '${playerId}'`),
+  ).toBe([mine[1], free].sort().join(","));
+  await page.reload();
+  await expect(
+    page.getByText(`🔄 Transfert express joué : ${freeName} a remplacé ${out}.`, { exact: false }),
+  ).toBeVisible();
+
+  cleanUp();
+});

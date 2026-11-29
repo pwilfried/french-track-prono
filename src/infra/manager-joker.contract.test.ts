@@ -12,6 +12,8 @@ const JOKERS = [
   "coaching",
   "home_advantage",
   "personal_best",
+  "scout",
+  "express_transfer",
 ];
 
 managerJokerContract("in-memory fake", async () => {
@@ -31,6 +33,8 @@ managerJokerContract("in-memory fake", async () => {
           { competitionId: "c4", bonus: true, fixtures: [] },
         ],
         sheets: { "anna:c1": ["a1", "a2"], "anna:c3": ["a1"] },
+        // c3 is locked and not scored yet: a head-to-head runs.
+        transferOpen: false,
       },
     ],
     records: { a1: { discipline: "100 m", mark: "11.02", value: 11.02, unit: "time" } },

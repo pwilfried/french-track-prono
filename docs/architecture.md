@@ -273,7 +273,20 @@ le classement du championnat aussi. Record perso (v0.34, #1250) vise un titulair
 match qui a un record personnel connu dans l'épreuve où il est aligné (`manager_starter_records()`) :
 le record de sa fiche est copié avec la carte (`manager_joker_plays.record_mark`, `record_value`),
 donc celui du verrou ; s'il le bat (égalé : rien), ses points de la confrontation sont doublés,
-comme pour Capitaine. Le fil de la ligue raconte le record battu (`manager_feed()`, `records`).
+comme pour Capitaine. Le fil de la ligue raconte le record battu (`manager_feed()`, `records`). Scout
+(v0.34, #1249) est la carte d'une confrontation, posée avant le verrou et définitive (ni reprise
+ni remplacée, FT057) : `manager_scout_report()` montre les titulaires de l'adversaire à l'instant
+(nom, famille) et s'il a posé un capitaine, jamais ses autres jokers, seulement à qui a posé la
+carte sur cette confrontation ; l'adversaire est prévenu tout de suite (famille « Chambrage »,
+`private.scout_due()`). Transfert express (#1249) ne se joue sur aucune journée : depuis « Mon
+équipe », après le mercato et hors confrontation en cours (verrou passé, scores pas encore là,
+FT058), `sign_manager_express_transfer()` libère un athlète (son prix d'achat revient) et recrute
+un athlète libre (à son prix) dans une seule transaction, ligne du participant verrouillée :
+budget (FT059), équipe conforme (une équipe déjà incomplète garde sa composition : même famille,
+même sexe, FT053), athlète libre (FT060), une fois par ligue (`manager_express_transfers`, FT045)
+en attendant les saisons de la v0.37. L'athlète libéré quitte les alignements encore ouverts et
+les cartes qui le visaient ; le fil raconte la signature (`manager_feed()`, `transfers`). Même
+règle en TypeScript : `expressTransferCheck()`.
 
 **Résultats et points (v0.4, puis #665).** L'admin saisit une seule feuille de résultats par
 épreuve (`/admin/<épreuve>/performances`) : le podium officiel des pronos en est tiré (places 1
@@ -1094,6 +1107,8 @@ confrontation ; équipe du joueur : A 120, B 200, C 180 (500) ; adversaire : X 9
 | M32 | Record perso, record égalé (11,00) | sans effet |
 | M33 | Record perso sans record connu, dans une autre discipline, sur un titulaire remplacé ou sans marque ; en concours, plus loin que le record | sans effet ; doublé |
 | M34 | Faux départ sur l'adverse qui bat son record (60, doublé à 120) | 120 → 60 |
+| M35 | Scout posé | sans effet sur les points ; titulaires adverses comptés par famille, capitaine posé ou non |
+| M36 | Transfert express : libère A (30) contre B libre (40), budget 100, dépensé 100 ; contre C (10) ; contre un athlète d'une autre famille | refusé (hors budget) ; budget après 80 ; refusé si l'équipe n'est plus conforme |
 
 **Championnat Manager (v0.16, tests Vitest).** Calendrier (`src/domain/manager-schedule.ts`,
 #432), résultats et classement (`src/domain/manager-championship.ts`, #433), fin de saison
@@ -1154,6 +1169,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R10 | Résultat enregistré (`set_results` ou feuille de résultats) avant `lock_at` | l'épreuve se verrouille tout de suite (`lock_at = now()`, ligne `lock_event` au journal admin) : plus aucun prono, ceux des autres visibles ; un résultat effacé ne verrouille rien (#1063) |
 | R11 | Joker Manager joué deux fois dans la saison, sur une journée bonus, Avantage terrain à l'extérieur, cible hors de l'équipe, après le verrou ; Coaching deux fois ou sur une épreuve commencée (#1091) | refusés (FT045, FT048, FT049, FT050, FT023, FT051) ; un autre joker sur la même journée remplace le premier |
 | R12 | Record perso sur un non-titulaire, un athlète de l'adversaire ou un titulaire sans record connu ; deux fois dans la saison ; fiche athlète modifiée après la pose (#1250) | refusés (FT050, FT045) ; le record de la carte ne bouge pas |
+| R13 | Scout : lire l'alignement adverse sans la carte ; reprendre ou remplacer le Scout ; Transfert express hors budget, deuxième fois, athlète déjà pris, équipe plus conforme, pendant une confrontation en cours (#1249) | refusés (FT045, FT057, FT059, FT045, FT060, FT053, FT058) ; l'adversaire du Scout est prévenu |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

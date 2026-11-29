@@ -63,6 +63,8 @@ export function JokerPanel({
       offSheet={team.filter((a) => !onSheet.has(a.athleteId))}
       opponentTeam={jokers.duel?.opponentTeam ?? []}
       names={names}
+      scouted={jokers.scouted}
+      teamHref={`/manager/${leagueId}/equipe`}
       play={(kind, athleteId) => playManagerJokerAction({ ...matchday, kind, athleteId })}
       coach={(outId, inId) => coachManagerLineupAction({ ...matchday, outId, inId })}
     />

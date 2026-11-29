@@ -122,7 +122,7 @@ select set_config('request.jwt.claims',
   json_build_object('sub', 'f8750000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
 select is(
   (select manager_feed(manager) from ctx),
-  '{"published": [], "wins": [], "duels": [], "records": []}'::jsonb,
+  '{"published": [], "wins": [], "duels": [], "records": [], "transfers": []}'::jsonb,
   'someone outside the Manager league reads an empty feed');
 select is((select count(*) from manager_moments), 0::bigint,
   'someone outside the Manager league reads none of its moments');

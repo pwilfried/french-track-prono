@@ -33,8 +33,11 @@ export function JokerHand({
   error,
   explain,
   children,
+  columns = 5,
 }: {
   cards: HandCard[];
+  /** Cards per row: 5 for the predictions, 4 for the eight Manager cards (#1249). */
+  columns?: 4 | 5;
   /** The id of the card put down, if any. */
   placed: string | null;
   /** Puts a card down, or takes it back (null). */
@@ -57,7 +60,14 @@ export function JokerHand({
         <span className="font-bold">{text.title}</span>
         <span className="text-muted-foreground">{text.count(inHand)}</span>
       </div>
-      <ul className="grid grid-cols-[repeat(5,minmax(0,1fr))] gap-1.5 pt-2">
+      <ul
+        className={cn(
+          "grid gap-1.5 pt-2",
+          columns === 4
+            ? "grid-cols-[repeat(4,minmax(0,1fr))]"
+            : "grid-cols-[repeat(5,minmax(0,1fr))]",
+        )}
+      >
         {cards.map((card) => {
           const isDown = card.id === placed;
           return (
