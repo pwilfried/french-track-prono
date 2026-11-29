@@ -5,7 +5,7 @@ import type { BidOutcome, ManagerBidRepository } from "@/application/manager-bid
 
 /**
  * The answers of place_manager_bid, withdraw_manager_bid, finish_manager_round and
- * close_my_manager_mercato (supabase/migrations, #422, #423, #1084, #1166; FT051 is the close's
+ * close_my_manager_mercato (supabase/migrations, #422, #423, #1084, #1166; FT053 is the close's
  * own).
  */
 const refusals: Record<string, Exclude<BidOutcome, "placed">> = {
@@ -14,7 +14,7 @@ const refusals: Record<string, Exclude<BidOutcome, "placed">> = {
   FT016: "mercato_closed",
   FT020: "round_closing",
   FT044: "round_done",
-  FT050: "mercato_done",
+  FT052: "mercato_done",
   P0002: "not_in_catalogue",
   FT019: "taken",
   FT017: "below_price",
@@ -141,7 +141,7 @@ export function createSupabaseManagerBids(client: SupabaseClient): ManagerBidRep
     async closeMine(leagueId) {
       const { error } = await client.rpc("close_my_manager_mercato", { p_league: leagueId });
       if (!error) return "closed";
-      if (error.code === "FT051") return "team_not_compliant";
+      if (error.code === "FT053") return "team_not_compliant";
       const refusal = refusals[error.code];
       if (
         refusal === "not_member" ||

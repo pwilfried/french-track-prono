@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { chooseSeason, createLeague, seasonReady } from "./manager-season";
+import { chooseSeason, createLeague, seasonReady, spareAthlete } from "./manager-season";
 import { skipFirstMercatoGuide } from "./first-mercato";
 import { newPlayer, signUp } from "./players";
 
@@ -17,6 +17,7 @@ test("two participants finish a mercato round: it closes at once and the next on
        values ('${slug}', '${athlete}', 'FRA', 'F', 10)`);
   sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
        select id, '100 m', true from athletes where slug = '${slug}'`);
+  const spare = spareAthlete(tag);
   const owner = newPlayer("finish-owner");
   const rival = newPlayer("finish-rival");
   const ownerPage = await (await browser.newContext()).newPage();
@@ -87,6 +88,6 @@ test("two participants finish a mercato round: it closes at once and the next on
     await expect(budget.getByRole("button", { name: "J'ai fini ce tour" })).toBeVisible();
   } finally {
     sql(`delete from manager_leagues where name = '${league}'`);
-    sql(`delete from athletes where slug = '${slug}'`);
+    sql(`delete from athletes where slug in ('${slug}', '${spare}')`);
   }
 });

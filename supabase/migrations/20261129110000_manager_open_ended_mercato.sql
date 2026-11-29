@@ -8,7 +8,7 @@
 --   Own      « J'ai fini mon mercato » (close_my_manager_mercato): a participant whose team is
 --   close    compliant (private.manager_team_compliant) closes their own mercato. They bid no
 --            more, their bids of the round under way are resolved at its close, and the rounds no
---            longer wait for them. A non-compliant team is refused (FT051).
+--            longer wait for them. A non-compliant team is refused (FT053).
 --   Auto     once the bids of a round are resolved, a participant who cannot recruit any more
 --   close    (private.manager_recruiters) sees their mercato close by itself; a non-compliant team
 --            is completed at once, in that round, for 0 credits if need be
@@ -18,8 +18,8 @@
 --            close_manager_mercato, budgets spent, the scheduled time mercato_closes_at).
 -- The leagues whose mercato is open keep their rounds; the deadline now ends them.
 -- The same rules are in src/domain/manager-mercato.ts, manager-round.ts and manager-league.ts.
--- Error codes: FT050 the caller closed their mercato (no bid, no withdrawal, no round to finish),
--- FT051 the caller's team is not compliant.
+-- Error codes: FT052 the caller closed their mercato (no bid, no withdrawal, no round to finish),
+-- FT053 the caller's team is not compliant.
 
 alter table manager_members add column mercato_done_at timestamptz;
 
@@ -234,7 +234,7 @@ begin
 end $$;
 
 -- As in #1084; no bid nor withdrawal once the round is due (its end or the deadline, FT020), from
--- a participant who finished the round (FT044) or closed their mercato (FT050).
+-- a participant who finished the round (FT044) or closed their mercato (FT052).
 create or replace function private.lock_manager_bidder(p_league uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -255,7 +255,7 @@ begin
     raise exception 'round closing' using errcode = 'FT020';
   end if;
   if v_member.mercato_done_at is not null then
-    raise exception 'mercato done' using errcode = 'FT050';
+    raise exception 'mercato done' using errcode = 'FT052';
   end if;
   if private.manager_round_finished(p_league, auth.uid()) then
     raise exception 'round finished' using errcode = 'FT044';
@@ -283,7 +283,7 @@ begin
   end if;
   if exists (select 1 from manager_members where league_id = p_league and user_id = auth.uid()
                                                 and mercato_done_at is not null) then
-    raise exception 'mercato done' using errcode = 'FT050';
+    raise exception 'mercato done' using errcode = 'FT052';
   end if;
   return query select o.round, o.ends_at from private.manager_open_round(p_league) o;
 end $$;
@@ -343,7 +343,7 @@ declare
 begin
   select o.round, o.ends_at into v_round, v_ends from private.lock_manager_finisher(p_league) o;
   if not private.manager_team_compliant(p_league, auth.uid()) then
-    raise exception 'team not compliant' using errcode = 'FT051';
+    raise exception 'team not compliant' using errcode = 'FT053';
   end if;
   update manager_members set mercato_done_at = now()
   where league_id = p_league and user_id = auth.uid();

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { chooseSeason, createLeague, seasonReady } from "./manager-season";
+import { chooseSeason, createLeague, ONE_ATHLETE_TEAM, seasonReady } from "./manager-season";
 import { skipFirstMercatoGuide } from "./first-mercato";
 import { newPlayer, signUp } from "./players";
 
@@ -61,8 +61,9 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await expect(band).toContainText("les enchères s'ouvrent au lancement");
     await expect(ownerPage.getByRole("button", { name: "Enchérir" })).toHaveCount(0);
 
+    // A team of one athlete is compliant: a participant may close their own mercato (#1166).
     sql(`update manager_leagues
-         set rules = rules || '{"budget": 100}',
+         set rules = rules || '{"budget": 100}' || '${ONE_ATHLETE_TEAM}',
          mercato_opened_at = now() - interval '1 minute' where name = '${league}'`);
 
     // Bids on two athletes; below the price or over the budget is refused.
@@ -176,10 +177,10 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await rivalPage.goto(catalogue + search);
     await expect(theirs.getByRole("list", { name: "Mes athlètes" })).toContainText(second);
     await expect(theirs).toContainText("Disponible70 cr.");
-    await expect(theirs.getByRole("button", { name: "Clore le mercato" })).toHaveCount(0);
 
-    // The mercato closes (#424): once the rival has spent everything, the owner is the last
-    // participant who can recruit; their bid under way is resolved, then nobody bids any more.
+    // The mercato closes (#1166): the owner, whose team is compliant, closes their own mercato
+    // with a bid under way; the rival, who spent everything, finishes the round. It closes at
+    // once, the rival's mercato closes by itself, and with it the mercato of the league.
     const rivalId = sql(`select id from auth.users where email = '${rival.email}'`);
     sql(`insert into manager_awards (league_id, athlete_id, user_id, amount, round)
          select l.id, a.id, '${rivalId}', 70, 1 from manager_leagues l, athletes a
@@ -190,8 +191,20 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await thirdCard.getByLabel(`Mon offre sur ${third}, en crédits`).fill("10");
     await thirdCard.getByRole("button", { name: "Valider" }).click();
     await expect(thirdCard).toContainText("Mon offre : 10 cr.");
-    await budget.getByRole("button", { name: "Clore le mercato" }).click();
-    // The bid under way became a last round: its reveal opens.
+    await budget.getByRole("button", { name: "J'ai fini mon mercato" }).click();
+    await budget.getByRole("button", { name: "Oui, j'ai fini mon mercato" }).click();
+    await expect(budget.getByText(/^Ton mercato est terminé/)).toBeVisible();
+    await expect(thirdCard.getByRole("button", { name: "Modifier" })).toHaveCount(0);
+    await rivalPage.goto(catalogue + search);
+    await theirs.getByRole("button", { name: "J'ai fini ce tour" }).click();
+    await theirs.getByRole("button", { name: "Oui, j'ai fini" }).click();
+    // The rival did not bid in the last round: no card, but every bid of the round.
+    await rivalPage.waitForURL(/\/tour\/2$/);
+    await expect(rivalPage.getByText("Tu n'as fait aucune offre pendant ce tour.")).toBeVisible();
+    await rivalPage.getByRole("button", { name: "Voir toutes les enchères du tour" }).click();
+    await expect(rivalPage.getByRole("article", { name: third })).toContainText(owner.pseudo);
+    // The bid under way of the owner was resolved at the close of the round: its reveal opens.
+    await ownerPage.goto(catalogue + search);
     await ownerPage.waitForURL(/\/tour\/2$/);
     await ownerPage.getByRole("button", { name: "Tout révéler" }).click();
     await expect(ownerPage.getByRole("article", { name: `${third} : gagné` })).toBeVisible();
@@ -203,12 +216,6 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await expect(budget.getByRole("status")).toContainText("Le mercato de cette ligue est clos");
     await expect(budget.getByRole("list", { name: "Mes athlètes" })).toContainText(third);
     await expect(ownerPage.getByRole("button", { name: "Enchérir" })).toHaveCount(0);
-    // The rival did not bid in the last round: no card, but every bid of the round.
-    await rivalPage.goto(catalogue + search);
-    await rivalPage.waitForURL(/\/tour\/2$/);
-    await expect(rivalPage.getByText("Tu n'as fait aucune offre pendant ce tour.")).toBeVisible();
-    await rivalPage.getByRole("button", { name: "Voir toutes les enchères du tour" }).click();
-    await expect(rivalPage.getByRole("article", { name: third })).toContainText(owner.pseudo);
     await rivalPage.goto(catalogue + search);
     await expect(theirs.getByRole("status")).toContainText("Le mercato de cette ligue est clos");
 

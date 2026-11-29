@@ -1,7 +1,7 @@
 -- pgTAP: the mercato in open-ended rounds until the season starts, each participant closing their
 -- own (#1166).
---   f1 « J'ai fini mon mercato »: refused with a team not compliant (FT051); once closed, the
---      participant bids no more (FT050), the round and the reminders no longer wait for them; the
+--   f1 « J'ai fini mon mercato »: refused with a team not compliant (FT053); once closed, the
+--      participant bids no more (FT052), the round and the reminders no longer wait for them; the
 --      last one to close theirs ends the mercato, and the reveal of its last round says so.
 --   f2 automatic closes: a compliant participant who cannot recruit any more, then a
 --      non-compliant one, completed at once for 0 credits; a third one goes on.
@@ -118,7 +118,7 @@ $$;
 
 -- f1 ------------------------------------------------------------------------------------------
 set local role authenticated;
-select throws_ok($$select pg_temp.close_mine(1, 1)$$, 'FT051', null,
+select throws_ok($$select pg_temp.close_mine(1, 1)$$, 'FT053', null,
   'a participant whose team is not compliant cannot close their mercato');
 select pg_temp.bid(1, 1, 1, 10);
 select pg_temp.bid(1, 2, 2, 20);
@@ -133,10 +133,10 @@ reset role;
 select ok(pg_temp.done(1, 1) and not pg_temp.done(1, 2) and not pg_temp.closed(1),
   'their mercato is closed, not the mercato of the league');
 set local role authenticated;
-select throws_ok($$select pg_temp.bid(1, 1, 4, 10)$$, 'FT050', null,
+select throws_ok($$select pg_temp.bid(1, 1, 4, 10)$$, 'FT052', null,
   'once their mercato is closed, they bid no more');
-select throws_ok($$select pg_temp.finish(1, 1)$$, 'FT050', null, 'nor finish a round');
-select throws_ok($$select pg_temp.close_mine(1, 1)$$, 'FT050', null, 'nor close it twice');
+select throws_ok($$select pg_temp.finish(1, 1)$$, 'FT052', null, 'nor finish a round');
+select throws_ok($$select pg_temp.close_mine(1, 1)$$, 'FT052', null, 'nor close it twice');
 select is((select row(p.round, p.finished, p.closed, p.members, p.mercato_done)::text
            from pg_temp.progress(1, 2) p),
   '(2,0,1,2,f)', 'the others see who closed their mercato apart from who finished the round');

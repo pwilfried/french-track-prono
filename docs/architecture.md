@@ -572,13 +572,13 @@ champion) ; le palmarès est rappelé dans le profil.
 Accueil et tutoriel Manager (v0.16, issues #606 et #616 ; liste des ligues, #774) : pas de table
 ni de port de plus. Les cas d'usage `listMySeasons` et `getManagerSeason`
 (`src/application/manager-home.ts`) réutilisent les ports de la ligue, de la saison et des
-alignements : `/manager` liste une carte par ligue (phase, tour de mercato ouvert et sa fin tirés
-de `currentRound` dans `src/domain/manager-round.ts`, rang, verrou d'alignement), `/manager/[id]`
+alignements : `/manager` liste une carte par ligue (phase, tour de mercato ouvert et sa fin, arrêtée
+à la date limite, tirés de `mercatoStatus`, rang, verrou d'alignement), `/manager/[id]`
 montre « Ma saison » de cette ligue (journée, rang, prochaine confrontation, action du moment ;
-pas de rang avant la 1re journée notée, #936) et l'état du mercato tiré de son calendrier prévu
-(`mercatoStatus` et `mercatoCalendar`, `src/domain/manager-league.ts`, #925 : tour N en cours,
-puis « Mercato terminé » après le dernier tour ; un tour clos en avance, tout le monde ayant fini,
-décale les suivants, #1084) ;
+pas de rang avant la 1re journée notée, #936) et l'état du mercato (`mercatoStatus`,
+`mercatoCalendar` et `mercatoDeadline`, `src/domain/manager-league.ts`, #925, #1166 : tour N en
+cours, tours sans limite jusqu'à la date limite, le début de la saison, puis « Mercato terminé »
+une fois clos ; un tour clos en avance, tout le monde ayant fini, décale les suivants, #1084) ;
 l'étape du déroulé vient de
 `currentSeasonStep` (`src/domain/manager-home.ts`). Le tutoriel est un composant client
 (`ManagerTutorial`) : ouvert seul à la première visite (mémorisé sur l'appareil, rien en base),
@@ -792,11 +792,13 @@ les clés VAPID, des rappels groupés (#681, règles de référence dans `src/do
   soirée (parmi les membres qui y ont marqué, points comptés comme son classement) remplace celle
   de la compétition, et le lien mène au résultat de la ligue pour sa dernière finale de la soirée ;
 - « Manager » (#836, règles dans `src/domain/manager-reminders.ts`) : fin du tour de mercato
-  dans 2 h (aux participants qui peuvent encore recruter et n'ont pas fini le tour, #1084) ; alignement non validé quand le verrou
+  dans 2 h (aux participants qui peuvent encore recruter et n'ont fini ni le tour, #1084, ni leur
+  mercato, #1166) ; alignement non validé quand le verrou
   de la journée tombe dans le délai avant verrou ; duel terminé (toutes les épreuves de la
   compétition finies et les scores Manager calculés depuis moins de 24 h), aux deux joueurs ;
   révélation d'un tour de mercato (#1093, `mercato_reveal`) : à chaque participant qui n'a pas
-  encore vu la révélation, une fois par tour, y compris quand le tour se clôt plus tôt (#1084) ;
+  encore vu la révélation, une fois par tour, y compris quand le tour se clôt plus tôt (#1084) ou
+  quand le dernier joueur clôt son mercato (le tour en cours se clôt alors même sans offre, #1166) ;
   combien de ses enchères il a gagnées, qui lui a soufflé l'athlète le plus cher et de combien,
   ou la fin du mercato (elle remplace le chambrage « Enchère soufflée ») ;
 - « Chambrage » (#1093, `private.trash_talk_due()`, active par défaut) : une fois la soirée d'une
