@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { ManagerJokerOutcome, ManagerJokerRepository } from "@/application/manager-jokers";
+import type { MarkUnit } from "@/domain/discipline";
 import { isManagerJoker } from "@/domain/manager-jokers";
 
 /** What the RPCs of the Manager jokers raise, as outcomes (#1091). */
@@ -25,6 +26,15 @@ type PlayRow = {
   discipline: string | null;
   replaced_id: string | null;
   coached_at: string | null;
+  record_mark: string | null;
+};
+
+type StarterRecordRow = {
+  athlete_id: string;
+  discipline: string;
+  mark: string | null;
+  value: number | null;
+  unit: MarkUnit;
 };
 
 /**
@@ -55,7 +65,9 @@ export function createSupabaseManagerJokerRepository(
     async plays(leagueId) {
       const { data, error } = await client
         .from("manager_joker_plays")
-        .select("user_id, competition_id, kind, athlete_id, discipline, replaced_id, coached_at")
+        .select(
+          "user_id, competition_id, kind, athlete_id, discipline, replaced_id, coached_at, record_mark",
+        )
         .eq("league_id", leagueId)
         .returns<PlayRow[]>();
       if (error?.code === "22P02") return [];
@@ -71,6 +83,7 @@ export function createSupabaseManagerJokerRepository(
                 discipline: row.discipline,
                 replacedId: row.replaced_id,
                 coached: row.coached_at !== null,
+                recordMark: row.record_mark,
               },
             ]
           : [],
@@ -96,6 +109,23 @@ export function createSupabaseManagerJokerRepository(
           opponentTeam: row.opponent_team.map((a) => ({ athleteId: a.athlete_id, name: a.name })),
         }
       );
+    },
+
+    async starterRecords(leagueId, competitionId) {
+      const { data, error } = await client.rpc("manager_starter_records", {
+        p_league: leagueId,
+        p_competition: competitionId,
+      });
+      if (error?.code === "42501" || error?.code === "22P02") return [];
+      if (error) fail();
+      return ((data ?? []) as StarterRecordRow[]).map((row) => ({
+        athleteId: row.athlete_id,
+        discipline: row.discipline,
+        record:
+          row.mark !== null && row.value !== null
+            ? { mark: row.mark, value: Number(row.value), unit: row.unit }
+            : null,
+      }));
     },
 
     async play(leagueId, competitionId, kind, athleteId) {

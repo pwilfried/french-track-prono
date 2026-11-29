@@ -1,11 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
 
-test("a participant plays a joker with their lineup and both sides see it from the lock (#1091)", async ({
-  page,
-}) => {
+/**
+ * A Manager league of two whose mercato is closed: the signed-in player and a rival, two sprinters
+ * each, two competitions a day apart (one head-to-head each way). `competition` is the first
+ * matchday, `home` who plays at home on it.
+ */
+async function managerDuel(page: Page) {
   const tag = `${Date.now() % 1000000}`;
   const player = newPlayer("mjoker");
   await page.goto("/connexion");
@@ -33,7 +36,6 @@ test("a participant plays a joker with their lineup and both sides see it from t
       select string_agg(id::text, ',' order by slug) from a`).split(",");
   const mine = athletes("me");
   const theirs = athletes("rival");
-  const target = `Jokerrival Athlete2 ${tag}`;
 
   // Two competitions a day apart: one head-to-head each way.
   const competitions = [1, 2].map((day) => {
@@ -64,6 +66,22 @@ test("a participant plays a joker with their lineup and both sides see it from t
     from manager_matchdays md join manager_fixtures f using (league_id, round)
     where md.league_id = '${league}' and md.round = 1`).split(",");
   const slug = sql(`select slug from competitions where id = '${competition}'`);
+
+  const cleanUp = () => {
+    sql(`delete from manager_leagues where id = '${league}'`);
+    sql(`delete from competitions where id in ('${competitions.join("','")}')`);
+    sql(`delete from athletes where slug like 'mjoker-%-${tag}'`);
+    sql(`delete from auth.users where id = '${rivalId}'`);
+  };
+  return { tag, player, playerId, rivalId, mine, theirs, league, competition, home, slug, cleanUp };
+}
+
+test("a participant plays a joker with their lineup and both sides see it from the lock (#1091)", async ({
+  page,
+}) => {
+  const { tag, player, playerId, rivalId, mine, theirs, league, competition, home, slug, cleanUp } =
+    await managerDuel(page);
+  const target = `Jokerrival Athlete2 ${tag}`;
 
   // On the lineup of the first matchday: the false start card, aimed at an athlete of the rival.
   await page.goto(`/manager/${league}/alignement/${slug}`);
@@ -99,8 +117,34 @@ test("a participant plays a joker with their lineup and both sides see it from t
     `${player.pseudo} · Faux départ · ${target}`,
   );
 
-  sql(`delete from manager_leagues where id = '${league}'`);
-  sql(`delete from competitions where id in ('${competitions.join("','")}')`);
-  sql(`delete from athletes where slug like 'mjoker-%-${tag}'`);
-  sql(`delete from auth.users where id = '${rivalId}'`);
+  cleanUp();
+});
+
+test("« Record perso » aims at a starter with a known personal best (#1250)", async ({ page }) => {
+  const { tag, playerId, mine, league, competition, slug, cleanUp } = await managerDuel(page);
+  // The player lines up both sprinters; only the first has a personal best on their page.
+  sql(`insert into manager_lineups (league_id, competition_id, user_id, athlete_ids)
+       values ('${league}', '${competition}', '${playerId}', array['${mine.join("','")}']::uuid[])`);
+  sql(`insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, source)
+       values ('${mine[0]}', '100 m', 'pr', '11.02', 11.02, 'admin')`);
+  const [first, second] = [1, 2].map((n) => `Jokerme Athlete${n} ${tag}`);
+
+  await page.goto(`/manager/${league}/alignement/${slug}`);
+  const jokers = page.getByRole("region", { name: "🃏 Ta carte de la journée" });
+  await jokers.getByRole("button", { name: /Record perso/ }).click();
+  await expect(jokers).toContainText("🔥 Record perso : qui va casser son chrono ?");
+  await expect(
+    jokers.getByRole("button", { name: `${second} — pas de record connu` }),
+  ).toBeDisabled();
+  await jokers.getByRole("button", { name: `${first} — record : 11,02 s` }).click();
+  await expect(jokers.getByRole("status")).toHaveText(
+    `🔥 Record perso sur ${first} : record battu = points × 2.`,
+  );
+  // The record is copied with the card.
+  expect(
+    sql(`select record_mark from manager_joker_plays
+         where league_id = '${league}' and user_id = '${playerId}' and kind = 'personal_best'`),
+  ).toBe("11.02");
+
+  cleanUp();
 });

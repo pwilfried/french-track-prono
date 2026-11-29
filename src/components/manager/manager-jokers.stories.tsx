@@ -87,6 +87,40 @@ export const Captain: Story = {
   },
 };
 
+/**
+ * « Record perso » (#1250), in dark mode: one line per starter with their record; a starter with
+ * no record known is greyed. Once chosen, the banner says what the card does.
+ */
+export const PersonalBestDark: Story = {
+  args: {
+    records: [
+      { athleteId: "s1", record: { value: 11.02, unit: "time" } },
+      { athleteId: "s2", record: null },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <div className="dark">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /Record perso/ }));
+    await expect(canvas.getByText(text.target.personal_best)).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: text.recordChip("Berthe Démo", null) }),
+    ).toBeDisabled();
+    await expect(args.play).not.toHaveBeenCalled();
+    await userEvent.click(
+      canvas.getByRole("button", { name: text.recordChip("Alice Fictive", "11,02 s") }),
+    );
+    await expect(args.play).toHaveBeenCalledWith("personal_best", "s1");
+    await expect(await canvas.findByText(text.recordDone("Alice Fictive"))).toBeVisible();
+  },
+};
+
 /** Away from home: the home advantage is hatched and disabled. */
 export const Away: Story = {
   args: { duel: { home: false } },

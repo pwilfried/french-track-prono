@@ -16,6 +16,8 @@ export const MOMENT_KINDS = [
   "trophy",
   /** A member left the league or was removed (#1202): their points stay. */
   "member_left",
+  /** A starter beat their record with « Record perso » (#1250), in a Manager league. */
+  "personal_best",
 ] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
@@ -163,6 +165,8 @@ export type FeedMoment = {
   /** The mercato round, and the athletes won in it with their price, most expensive first. */
   round?: number;
   athletes?: { name: string; price: number }[];
+  /** The starter of « Record perso » who beat their record (#1250). */
+  athlete?: string;
   badge?: Badge;
   level?: BadgeLevel;
   /** A duel's scores, winner first. */

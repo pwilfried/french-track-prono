@@ -6,7 +6,8 @@ import type { ManagerJokerRepository } from "@/application/manager-jokers";
  * A Manager league of its own with Anna and Bob, every Manager joker. Anna's team: `annaTeam`
  * (three athletes of the same family), Bob's: `bobTeam`. Matchdays: `open` (Anna at home),
  * `away` (Anna away), `bonus` (no head-to-head), all open; `locked` (Anna at home), whose lineup
- * locked with Anna's first athlete only on the sheet and « Coaching » chosen before the lock.
+ * locked with Anna's first athlete only on the sheet and « Coaching » chosen before the lock. On
+ * `open`, Anna lines up her first two athletes; only the first has a personal best (11.02 s, 100 m).
  * Cleo is not in the league.
  */
 export type ManagerJokerContractWorld = {
@@ -38,6 +39,7 @@ export function managerJokerContract(
         "extended_bench",
         "false_start",
         "home_advantage",
+        "personal_best",
       ]);
       expect(await w.cleo.leagueJokers(w.leagueId)).toEqual([]);
     });
@@ -114,6 +116,37 @@ export function managerJokerContract(
           coached: true,
         }),
       ]);
+    });
+
+    it("lists the starters' personal bests and copies the record with « Record perso »", async () => {
+      const w = await world();
+      const [first, second, third] = w.annaTeam;
+
+      const records = await w.anna.starterRecords(w.leagueId, w.open);
+      expect(records).toHaveLength(2);
+      expect(records).toEqual(
+        expect.arrayContaining([
+          {
+            athleteId: first,
+            discipline: "100 m",
+            record: { mark: "11.02", value: 11.02, unit: "time" },
+          },
+          { athleteId: second, discipline: "100 m", record: null },
+        ]),
+      );
+      expect(await w.anna.play(w.leagueId, w.open, "personal_best", second!)).toBe("bad_target");
+      expect(await w.anna.play(w.leagueId, w.open, "personal_best", third!)).toBe("bad_target");
+      expect(await w.anna.play(w.leagueId, w.open, "personal_best", first!)).toBe("done");
+      const mine = (await w.anna.plays(w.leagueId)).filter((p) => p.competitionId === w.open);
+      expect(mine).toEqual([
+        expect.objectContaining({
+          kind: "personal_best",
+          athleteId: first,
+          discipline: "100 m",
+          recordMark: "11.02",
+        }),
+      ]);
+      expect(await w.cleo.starterRecords(w.leagueId, w.open)).toEqual([]);
     });
 
     it("lets no player outside the league play", async () => {

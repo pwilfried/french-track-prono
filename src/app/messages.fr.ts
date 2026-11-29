@@ -1878,6 +1878,7 @@ export const messages = {
         streak: "Série",
         trophy: "Trophée",
         member_left: "Départ",
+        personal_best: "Record perso",
       },
       emoji: {
         perfect_podium: "🎯",
@@ -1888,6 +1889,7 @@ export const messages = {
         streak: "🔥",
         trophy: "🏆",
         member_left: "🚪",
+        personal_best: "🔥",
       },
       /** The emoji of a trophy moment, by trophy (#1134); the medals of a podium. */
       trophyEmoji: { league: "🏆", manager: "🏆", chrono: "⏱️", record: "📜" },
@@ -1913,6 +1915,9 @@ export const messages = {
         /** A departure (#1202): left of their own accord, or removed by the creator. */
         member_left: (pseudo: string, removed: boolean) =>
           `${pseudo} ${removed ? "ne fait plus partie de la ligue" : "a quitté la ligue"} : ses points restent au classement.`,
+        /** « Record perso » (#1250): the starter beat their record, their points doubled. */
+        personal_best: (pseudo: string, athlete: string | null) =>
+          `${athlete ?? "Un titulaire"} bat son record perso : points × 2 pour ${pseudo} 🔥`,
         /**
          * A trophy (#1134): the final podium, medals after the pseudos, then the winner's
          * statuette (« Guépard d'or »); a Chrono figé or a Record de ligue with its points.
@@ -2559,6 +2564,7 @@ export const messages = {
       extended_bench: "Banc élargi",
       coaching: "Coaching",
       home_advantage: "Avantage terrain",
+      personal_best: "Record perso",
     },
     emoji: {
       captain: "🎖️",
@@ -2566,6 +2572,7 @@ export const messages = {
       extended_bench: "🪑",
       coaching: "📋",
       home_advantage: "🏟️",
+      personal_best: "🔥",
     },
     explain: {
       captain:
@@ -2576,6 +2583,8 @@ export const messages = {
       coaching:
         "Après le verrou, une seule fois : remplace un titulaire dont l'épreuve n'a pas commencé par un athlète non aligné de la même famille.",
       home_advantage: "+5 % du total de la journée. À domicile seulement.",
+      personal_best:
+        "Un titulaire bat son record perso dans son épreuve : ses points × 2. Record égalé : rien. Le record est celui de sa fiche, figé avec la carte.",
     },
     /** The family of an athlete, on the chips of a target. */
     familyEmoji: { sprint: "💨", distance: "🫁", jumps: "🦘", throws: "💪" },
@@ -2589,7 +2598,15 @@ export const messages = {
       captain: "🎖️ Qui porte le brassard ?",
       false_start: (opponent: string) => `🎯 Qui tu vises chez ${opponent} ? (à l'aveugle)`,
       extended_bench: "🪑 Qui monte en 9e titulaire ?",
+      personal_best: "🔥 Record perso : qui va casser son chrono ?",
     },
+    /** « Record perso »: a starter and their record, or none known (the chip is greyed). */
+    recordChip: (athlete: string, mark: string | null) =>
+      mark ? `${athlete} — record : ${mark}` : `${athlete} — pas de record connu`,
+    recordUnit: { time: "s", distance: "m", points: "pts" },
+    recordDone: (athlete: string) => `🔥 Record perso sur ${athlete} : record battu = points × 2.`,
+    recordKeep:
+      "Le record est celui de son épreuve sur ta feuille : si tu la changes, repose la carte.",
     targetDone: (joker: string, athlete: string) =>
       `✅ ${joker} sur ${athlete}. Enregistré avec ton alignement.`,
     opponentName: "ton adversaire",
