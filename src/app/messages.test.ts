@@ -142,3 +142,37 @@ describe("season label of the general ranking", () => {
     expect(season(null)).toBe("Toute la saison");
   });
 });
+
+describe("the round waiting text (#1168)", () => {
+  const { roundDone, gap } = messages.catalogue;
+
+  it.each([
+    [[], "Tour terminé."],
+    [["Gazelle"], "Tour terminé. En attente de Gazelle."],
+    [["Gazelle", "Fusée"], "Tour terminé. En attente de Gazelle et Fusée."],
+    [["Gazelle", "Fusée", "Comète"], "Tour terminé. En attente de Gazelle, Fusée et Comète."],
+    [
+      ["Gazelle", "Fusée", "Comète", "Éclair"],
+      "Tour terminé. En attente de Gazelle, Fusée et 2 autres.",
+    ],
+    [["Éclair"], "Tour terminé. En attente d'Éclair."],
+  ])("names who the league waits for: %j", (waiting, text) => {
+    expect(roundDone(waiting)).toBe(text);
+  });
+
+  it.each([
+    [1, [{ sex: "M" as const, missing: 1 }], "1 H manquant"],
+    [
+      2,
+      [
+        { sex: "F" as const, missing: 1 },
+        { sex: "M" as const, missing: 1 },
+      ],
+      "1 F et 1 H manquants",
+    ],
+    [3, [{ sex: "F" as const, missing: 1 }], "3 manquants dont 1 F"],
+    [2, [], "2 manquants"],
+  ])("says what a family lacks: %i athletes", (missing, sexes, text) => {
+    expect(gap.missing(missing, sexes)).toBe(text);
+  });
+});
