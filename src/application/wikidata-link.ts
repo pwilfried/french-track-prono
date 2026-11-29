@@ -29,9 +29,13 @@ export interface WikidataSource {
  */
 export function findWikidataMatch(ports: { wikidata: WikidataSource }) {
   return {
-    async execute(
-      athlete: AthleteToMatch,
-    ): Promise<WikidataMatch & { candidates: WikidataEntity[] }> {
+    async execute(athlete: AthleteToMatch): Promise<
+      WikidataMatch & {
+        candidates: WikidataEntity[];
+        /** The IOC codes of the candidates' country items, for the admin's list. */
+        iocCodes: ReadonlyMap<string, string>;
+      }
+    > {
       const ids: string[] = [];
       for (const language of WIKIDATA_SEARCH_LANGUAGES) {
         ids.push(...(await ports.wikidata.search(athlete.name, language, WIKIDATA_SEARCH_LIMIT)));
@@ -48,7 +52,7 @@ export function findWikidataMatch(ports: { wikidata: WikidataSource }) {
       );
       const match = matchWikidata(athlete, candidates, iocCodes);
       const kept = match.status === "linked" ? [match.id] : match.candidateIds;
-      return { ...match, candidates: candidates.filter((c) => kept.includes(c.id)) };
+      return { ...match, candidates: candidates.filter((c) => kept.includes(c.id)), iocCodes };
     },
   };
 }

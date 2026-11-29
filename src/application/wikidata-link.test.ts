@@ -94,7 +94,7 @@ describe("findWikidataMatch", () => {
       countryCode: "FRA",
       gender: "F",
     });
-    expect(match).toEqual({ status: "to_review", candidateIds: [], candidates: [] });
+    expect(match).toMatchObject({ status: "to_review", candidateIds: [], candidates: [] });
     expect(wikidata.calls).toEqual(["search en 10", "search fr 10"]);
   });
 });

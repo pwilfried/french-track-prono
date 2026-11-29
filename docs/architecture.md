@@ -616,8 +616,11 @@ Wikidata remplace un PR non vérifié (sauf un PR de nos résultats meilleur que
 vérifié. Lecture de Wikidata (#1192) : port `WikidataSource` (fake en mémoire ; adaptateur réel
 `src/infra/wikidata/` : requêtes en série, une par seconde au plus, `maxlag=5`), cas d'usage
 `findWikidataMatch`, règle de correspondance `src/domain/wikidata-match.ts` et lecture d'un
-élément `src/domain/wikidata-athlete.ts` (table des disciplines Wikidata → les nôtres). Le reste
-(script, back-office, fiche) n'est pas encore construit.
+élément `src/domain/wikidata-athlete.ts` (table des disciplines Wikidata → les nôtres). Mise à
+jour hebdomadaire (#1193) : cas d'usage `updateFromWikidata`, port `WikidataAthleteStore` (fake
+en mémoire, adaptateur Supabase sur les fonctions `admin_wikidata_save_*`), script
+`scripts/wikidata/update.mjs`, workflow « Wikidata » (`docs/SETUP.md`, « Import Wikidata »). Le
+reste (back-office, fiche) n'est pas encore construit.
 
 Disciplines (v0.9, issue #257) : la table `disciplines` porte, pour chaque discipline, sa famille,
 son unité (`time`, `distance`, `points`), le sens du classement et la tolérance du prono de
