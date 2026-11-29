@@ -29,7 +29,8 @@ function Figure({ label, value }: { label: string; value: string }) {
 /**
  * The player's Manager team (#426): a summary (athletes, credits spent and left), then the athletes
  * as cards, by family. Fixed for the season once the mercato is closed: nothing to buy, sell or
- * swap in v1. An incomplete team reads why, and that it plays all the same.
+ * swap in v1. A team under its minimum size or its quotas (« Équipe non conforme », #1165) reads
+ * what it misses, and that it plays all the same.
  */
 export default async function MyTeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -47,6 +48,8 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
     if (error.code === "LEAGUE_NOT_FOUND") notFound();
     team = "error";
   }
+
+  const short = team !== "error" && team.athletes.length < team.minTeamSize;
 
   return (
     <main id="main" className="flex flex-1 flex-col">
@@ -80,14 +83,22 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
               </p>
             </section>
 
-            {team.mercatoClosed && team.athletes.length < team.minTeamSize && (
-              <p role="status" className="rounded-card bg-muted p-4 text-sm font-semibold">
-                {text.short(
-                  team.athletes.length,
-                  team.minTeamSize,
-                  team.unmet.map((q) => text.nobody[q.sex ?? "all"][q.family]),
-                )}
-              </p>
+            {team.mercatoClosed && (short || team.unmet.length > 0) && (
+              <div role="status" className="flex flex-col gap-1 rounded-card bg-muted p-4 text-sm">
+                {team.unmet.length > 0 && <h2 className="font-bold">{text.nonCompliant.title}</h2>}
+                <p className="font-semibold">
+                  {[
+                    short && text.short(team.athletes.length, team.minTeamSize),
+                    team.unmet.length > 0 &&
+                      text.nonCompliant.why(
+                        team.unmet.map((q) => text.nonCompliant.lacks[q.sex ?? "all"][q.family]),
+                      ),
+                    text.playsAnyway,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                </p>
+              </div>
             )}
 
             {team.athletes.length === 0 ? (

@@ -186,31 +186,44 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   attribuées comme un dernier tour, puis la ligue garde `mercato_closed_at` et ne prend plus
   d'offre (FT016). Entre la date programmée et le passage du job, les offres attendent (FT020).
   La saisie de `mercato_closes_at` par l'admin de la ligue n'a pas encore d'écran.
-- **Complément automatique** à la clôture : une équipe incomplète reçoit au hasard des athlètes
-  encore libres, dans le respect des quotas et du budget restant, au prix de référence, jusqu'à
-  atteindre la taille minimum (pas au-delà), à budget épuisé ou sans athlète éligible abordable. Une équipe qui respecte les
-  quotas minimums est validée, sinon signalée « non conforme ». La clôture est collective : la
-  situation de tous est vérifiée avant de finaliser.
-- Complément (#425), dans `private.finish_manager_mercato`, après les offres en cours : un
-  athlète libre du catalogue convient à une équipe si elle est sous le minimum (`minTeamSize`), si
-  son prix de référence tient dans le budget restant et si sa famille Manager a un quota
-  (`quotas`) dont le maximum de son sexe (`maxPerSex`) n'est pas atteint (une famille sans quota
-  ne se recrute pas ; `private.manager_complement_candidates`). Les équipes
-  reçoivent un athlète chacune à tour de rôle (ordre des identifiants), tiré au hasard parmi ceux
-  qui leur conviennent, jusqu'à ce qu'aucune ne puisse plus en recevoir. Les athlètes donnés
-  forment un dernier tour (`manager_rounds`), au prix de référence. Puis chaque équipe reçoit
-  `manager_members.team_compliant` : vrai si elle atteint le minimum de chaque quota (`min` en
-  tout et `minPerSex` de chaque sexe, `unmetQuotas`), faux
-  (« non conforme ») sinon ; nul avant la clôture. Le tirage utilise `random()` : `setseed()` le
-  rend reproductible (tests pgTAP). L'affichage de « non conforme » n'a pas encore d'écran.
+- **Complément automatique** à la clôture : chaque équipe reçoit au hasard des athlètes encore
+  libres, au prix de référence, jusqu'à être **conforme** puis à atteindre la taille minimum (pas
+  au-delà) (#1165, décision de Prince du 23 nov. 2026). Le budget n'empêche jamais d'être
+  conforme : quand il est trop juste, le complément prend les moins chers, et il donne l'athlète
+  pour 0 cr. si même le moins cher dépasse le budget restant. Toute équipe est donc conforme au
+  lancement de la saison, tant qu'il reste des athlètes éligibles ; sinon elle est signalée
+  « Équipe non conforme » sur « Mon équipe », avec ce qui lui manque. La clôture est collective :
+  la situation de tous est vérifiée avant de finaliser.
+- Complément (#425, #1165), dans `private.finish_manager_mercato`, après les offres en cours. Un
+  athlète libre du catalogue convient à une équipe si sa famille Manager a un quota (`quotas`)
+  dont le maximum de son sexe (`maxPerSex`) n'est pas atteint (une famille sans quota ne se
+  recrute pas ; `private.manager_complement_candidates`). Chaque athlète donné comble le manque le
+  plus urgent (`private.manager_complement_pick`, `complementPick` dans
+  `src/domain/manager-mercato.ts`) :
+  1. un sexe sous son minimum dans une famille (`minPerSex`) ;
+  2. sinon une famille sous son minimum (`min`) ;
+  3. sinon, sous la taille minimum (`minTeamSize`), n'importe quel athlète qui convient et que le
+     budget restant paie ; à la taille minimum, plus rien.
+  Pour les quotas (1 et 2), le tirage se fait parmi ceux qui comblent le manque et laissent assez
+  de crédits pour les athlètes encore manquants, comptés au prix du moins cher qui convient. S'il
+  n'y en a pas, il se fait parmi les moins chers de ceux qui comblent le manque, payés à leur prix
+  s'il tient dans le budget restant, sinon donnés pour 0 cr. (`manager_awards.amount` peut valoir
+  0). Les équipes reçoivent un athlète chacune à tour de rôle (ordre des identifiants), un
+  `random()` par équipe et par tour sur les athlètes triés par identifiant, jusqu'à ce qu'aucune
+  ne puisse plus en recevoir (`completeTeams`). Les athlètes donnés forment un dernier tour
+  (`manager_rounds`). Puis chaque équipe reçoit `manager_members.team_compliant` : vrai si elle
+  atteint le minimum de chaque quota (`min` en tout et `minPerSex` de chaque sexe,
+  `unmetQuotas`), faux (« non conforme ») sinon ; nul avant la clôture. `setseed()` rend le
+  tirage reproductible (tests pgTAP).
 
 ## 3. Équipe et alignement (v0.14)
 
 - Après le mercato, l'équipe est **fixe pour la saison** : en version 1, ni achat, ni vente, ni
   échange, ni remplacement.
 - L'équipe n'a pas de taille maximum (#607). « Mon équipe » affiche « N athlètes » ; sous la
-  taille minimum, le message concret de #426 dit ce qui manquait (« Ton équipe compte 2 athlètes
-  au lieu de 3 : … Tu joues quand même. »). L'alignement garde son nombre de titulaires
+  taille minimum ou ses quotas, un message dit ce qui manquait (« Équipe non conforme », #1165 :
+  « Ton équipe compte 2 athlètes au lieu de 3. Il te manque une lanceuse : il n'en restait plus
+  de libre à la fin du mercato. Tu joues quand même. »). L'alignement garde son nombre de titulaires
   (`lineup.max`), au plus la taille minimum.
 - **Avant chaque compétition éligible**, le participant aligne une sélection de son équipe,
   modifiable d'une compétition à l'autre, selon les règles de l'admin : minimum par famille de

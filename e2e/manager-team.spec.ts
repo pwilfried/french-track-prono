@@ -76,11 +76,12 @@ test("a participant sees their team fixed for the season after the mercato, and 
     sprint.getByRole("article", { name: `${hurdler}, 100 m haies, payé 15 crédits` }),
   ).toContainText("15 cr.");
 
-  // No compliance badge: a concrete message, and the team plays all the same.
-  await expect(page.getByRole("main").getByRole("status")).toHaveText(
-    "Ton équipe compte 2 athlètes au lieu de 3 : il ne restait plus assez de lanceurs libres à la fin du mercato. Tu joues quand même.",
+  // « Équipe non conforme » (#1165), with what it misses, and the team plays all the same.
+  const status = page.getByRole("main").getByRole("status");
+  await expect(status.getByRole("heading", { name: "Équipe non conforme" })).toBeVisible();
+  await expect(status.getByRole("paragraph")).toHaveText(
+    "Ton équipe compte 2 athlètes au lieu de 3. Il te manque des lanceurs : il n'en restait plus de libre à la fin du mercato. Tu joues quand même.",
   );
-  await expect(page.getByText(/non conforme/i)).toHaveCount(0);
 
   // Nothing to buy, sell or swap in v1.
   await expect(
