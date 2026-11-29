@@ -21,6 +21,7 @@ import { messages } from "../../../messages.fr";
 import { adminOnly } from "../../guard";
 import { addEventAction, computeManagerScoresAction, setAthleteAction } from "../actions";
 import { ActionNotice, AdminShell } from "../admin-shell";
+import { TimetableForm } from "./timetable-form";
 
 const field = "min-h-12 w-full rounded-xl border-2 border-border bg-card px-3 text-base";
 const tab = (on: boolean) =>
@@ -258,6 +259,17 @@ export default async function AdminCompetitionPage({
                 {messages.adminCompetitions.addEventSubmit}
               </button>
             </form>
+          </details>
+          <details className="rounded-card border-2 border-dashed border-border p-3.5">
+            <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+              {messages.adminCompetitions.timetable.title}
+            </summary>
+            <TimetableForm
+              competition={slug}
+              year={file.startsOn.slice(0, 4)}
+              disciplines={loaded.disciplines.map((d) => d.name)}
+              existingSlugs={file.eventList.map((e) => e.slug)}
+            />
           </details>
           <section
             aria-labelledby="manager-points"
