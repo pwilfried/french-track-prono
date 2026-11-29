@@ -18,7 +18,7 @@ import type { ScoreReason } from "@/domain/scoring";
 
 import { UseCaseError } from "./errors";
 import type { LeagueJokerRepository } from "./league-jokers";
-import type { LeagueRepository } from "./leagues";
+import type { LeagueMember, LeagueRepository } from "./leagues";
 
 export type RankingLine = {
   userId: string;
@@ -158,12 +158,12 @@ type LeaguePorts = {
 
 /**
  * The score lines of a league with its jokers, and a line at 0 for each member: a member without
- * points yet is ranked too. LEAGUE_NOT_FOUND when the player cannot see it.
+ * points yet is ranked too, and the members read. LEAGUE_NOT_FOUND when the player cannot see it.
  */
 async function leagueScoreLines(
   ports: LeaguePorts,
   input: LeagueScope & { competitionSlugs: string[] },
-): Promise<RankingLine[]> {
+): Promise<{ lines: RankingLine[]; members: LeagueMember[] }> {
   const [members, read, plays] = await Promise.all([
     ports.leagues.members(input.leagueId),
     linesOf(ports.ranking, input.competitionSlugs),
@@ -188,7 +188,7 @@ async function leagueScoreLines(
     eventId: "",
     eventStartsAt: "",
   }));
-  return [...zero, ...lines];
+  return { lines: [...zero, ...lines], members };
 }
 
 /** « Ce soir »: the evening shown and its ranking. */
@@ -220,10 +220,12 @@ export function getTonightRanking(ports: {
       league?: LeagueScope;
     }): Promise<Tonight> {
       const lines = input.league
-        ? await leagueScoreLines(
-            { ...ports, leagues: ports.leagues ?? noLeagues },
-            { ...input.league, competitionSlugs: input.competitionSlugs },
-          )
+        ? (
+            await leagueScoreLines(
+              { ...ports, leagues: ports.leagues ?? noLeagues },
+              { ...input.league, competitionSlugs: input.competitionSlugs },
+            )
+          ).lines
         : await linesOf(ports.ranking, input.competitionSlugs);
       const day = input.finalsToday
         ? input.today
@@ -290,12 +292,9 @@ export function getLeagueRanking(ports: LeaguePorts) {
     async execute(
       input: LeagueScope & { competitionSlugs: string[] } & MovesInput,
     ): Promise<RankingRow[]> {
-      const members = await ports.leagues.members(input.leagueId);
-      if (!members) throw new UseCaseError("LEAGUE_NOT_FOUND");
+      const { lines, members } = await leagueScoreLines(ports, input);
       const departures = new Map(members.map((m) => [m.userId, departureOf(m)]));
-      const known = { ...ports.leagues, members: async () => members };
-      const rows = rank(await leagueScoreLines({ ...ports, leagues: known }, input), input);
-      return rows.map((r) => {
+      return rank(lines, input).map((r) => {
         const departure = departures.get(r.userId);
         return departure ? { ...r, departure } : r;
       });

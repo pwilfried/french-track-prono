@@ -144,17 +144,18 @@ end $$;
 revoke execute on function regenerate_league_code(uuid) from public, anon;
 grant execute on function regenerate_league_code(uuid) to authenticated;
 
--- True while the league has an event still to predict: an event not locked yet, or a competition
--- whose events are not announced yet.
+-- True while the league has an event still to predict: an event not locked yet, a competition
+-- whose events are not announced yet, or no competition yet (its creator adds one).
 create function private.league_has_event_to_predict(p_league uuid)
 returns boolean language sql stable set search_path = public as $$
-  select exists (
-    select 1 from league_competitions lc
-    where lc.league_id = p_league
-      and (exists (select 1 from events e where e.competition_id = lc.competition_id
-                   and e.lock_at > now())
-           or not exists (select 1 from events e where e.competition_id = lc.competition_id))
-  )
+  select not exists (select 1 from league_competitions lc where lc.league_id = p_league)
+      or exists (
+        select 1 from league_competitions lc
+        where lc.league_id = p_league
+          and (exists (select 1 from events e where e.competition_id = lc.competition_id
+                       and e.lock_at > now())
+               or not exists (select 1 from events e where e.competition_id = lc.competition_id))
+      )
 $$;
 revoke execute on function private.league_has_event_to_predict(uuid)
   from public, anon, authenticated;

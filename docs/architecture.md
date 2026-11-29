@@ -403,7 +403,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Communauté (v0.19) | `league_moments`, `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
 | Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts` |
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
-| Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `transfer_league()`, `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
+| Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
 | Prévues, hors v0.x en cours | `bonus_questions`, `bonus_answers` |
 
 Garanties portées par la base : pronostic impossible après `lock_at`, pronos des autres
@@ -460,14 +460,26 @@ puis « Tous ») : points des épreuves du jour (`competitionDay`, nuit jusqu'à
 dans la ligue et jokers de ligue compris ; sa flèche est le mouvement de la soirée au classement de
 la ligue (ou au général pour « Tous », `movesOverEvening`). Un jour sans finale, il montre la
 dernière soirée avec des points (`lastEvening`). Les autres pages (ligues, accueil)
-gardent l'évolution depuis la veille. Une ligue de pronos est fermée aux nouveaux dès que la
-première épreuve d'une de ses compétitions est verrouillée (#780, décision du propriétaire du
-14 nov. 2026, qui remplace l'entrée en cours de route de #376) : `join_league` et
-`join_public_league` refusent (code FT032, `LEAGUE_STARTED`), un membre qui rejoint à nouveau est
-renvoyé vers la ligue, « Découvrir » ne liste plus les ligues démarrées et la page d'invitation
+gardent l'évolution depuis la veille. On entre dans une ligue de pronos tant qu'il y reste une épreuve à pronostiquer
+(#1202, décisions du propriétaire des 23 et 29 nov. 2026, qui remplacent la fermeture au premier
+verrou de #780) : une épreuve pas encore verrouillée, ou une compétition sans épreuve annoncée
+(`private.league_has_event_to_predict`). Le nouveau ne compte que les épreuves verrouillées après
+son arrivée (#376). Plus rien à pronostiquer : `join_league` et `join_public_league` refusent
+(code FT032, `LEAGUE_NOTHING_LEFT`), « Découvrir » ne liste plus la ligue et la page d'invitation
 le dit avant tout bouton (`league_invite_status`, qui compte un code inconnu comme un code erroné,
-#155). La Ligue FrenchTrack reste ouverte à tous : c'est la seule où l'on entre en cours de route,
-et un membre n'y compte que les épreuves verrouillées après son arrivée (`countsInLeague`, #376) ;
+#155). Une ligue publique déjà lancée reste dans « Découvrir » avec « 🔥 Déjà lancée » et ses
+épreuves jouées (`locked_events`). Un membre qui part, ou que le créateur retire
+(`remove_league_member`, ou l'admin par `admin_remove_league_member`), garde sa ligne : la table
+est `league_memberships` (`left_at`, `removed`) et `league_members` est la vue des membres
+présents, si bien que le plafond, les notifications, les défis et le chambrage ne comptent que
+les présents. Au classement de la ligue, un membre parti garde sa place et les points des
+épreuves verrouillées avant son départ, avec la mention « a quitté la ligue » ou « retiré de la
+ligue » (`countsForMember`, `src/domain/league.ts`) ; il reste dans le classement final de la
+saison (trophées). Revenir reprend la même ligne : l'absence est gardée dans
+`league_member_absences` et ses épreuves ne comptent pas ; un membre parti de lui-même revient en
+un appui (`rejoin_league`), un membre retiré revient avec le code, que le créateur peut changer
+(`regenerate_league_code`). Un départ est un moment 🚪 du fil, sans notification push. La Ligue
+FrenchTrack reste ouverte à tous, même sans épreuve à venir ;
 un prono fait avant d'y entrer reste au général et à la compétition. L'accueil du joueur connecté
 part de sa prochaine action (#526) : `nextAction` et `leagueStanding` (`src/domain/home.ts`)
 choisissent la finale ouverte la plus proche du verrouillage, sinon la prochaine compétition, et la

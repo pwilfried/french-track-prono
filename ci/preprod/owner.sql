@@ -52,15 +52,13 @@ begin
         blocked_at = null,
         inactivity_warned_at = null;
 
-  -- The prediction leagues a player could join (as enter_league, #780): the official one always;
-  -- the others before the first event of one of their competitions is locked, under their cap
-  -- (200 public, 50 private).
+  -- The prediction leagues a player could join (as enter_league, #1202): the official one always;
+  -- the others while an event is still to predict, under their cap (200 public, 50 private). A
+  -- league the account left keeps its row (#1202): it is not joined again here.
   insert into league_members (league_id, user_id, role)
   select l.id, v_id, 'member' from leagues l
   where l.is_official
-     or (not exists (select 1 from league_competitions lc
-                     join events e on e.competition_id = lc.competition_id
-                     where lc.league_id = l.id and e.lock_at <= now())
+     or (private.league_has_event_to_predict(l.id)
          and (select count(*) from league_members m where m.league_id = l.id)
              < case when l.is_public then 200 else 50 end)
   on conflict do nothing;

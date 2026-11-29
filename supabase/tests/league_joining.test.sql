@@ -3,7 +3,7 @@
 -- The official league stays open to everyone.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(17);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('57a70000-0000-0000-0000-000000000001', 'creator-started@example.test'),
@@ -102,6 +102,18 @@ select is(league_invite_status((select code from priv)), 'nothing_left',
 select ok(not exists (select 1 from list_public_leagues() where league_id = (select league from pub)),
   'a public league with nothing left to predict leaves « Découvrir »');
 select is(league_invite_status('ZZZZZZ'), null, 'an unknown code has no status');
+
+-- A league without any competition yet stays open: its creator adds one.
+reset role;
+create temp table bare as
+  with l as (insert into leagues (name, owner_id)
+             values ('Sans compétition', '57a70000-0000-0000-0000-000000000001')
+             returning invite_code)
+  select invite_code as code from l;
+grant all on bare to authenticated;
+set local role authenticated;
+select is(league_invite_status((select code from bare)), 'open',
+  'a league without any competition yet stays open');
 
 -- A member who joins again is simply taken to the league.
 select act_as('57a70000-0000-0000-0000-000000000002');
