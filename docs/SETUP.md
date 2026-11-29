@@ -649,7 +649,9 @@ Le job pg_cron `manager-rounds` (chaque minute, posé par la migration
 `20261123100000_manager_rounds_cron.sql`, #1158) lance `private.close_manager_rounds()` : il ouvre
 les mercatos dont la date de début est passée et la cible atteinte, clôt les tours d'enchères du
 mercato French Track Manager dont l'heure est passée et attribue les athlètes (règles dans
-`supabase/migrations/20261111170000_manager_awards.sql`), puis clôt les mercatos à leur heure. Il
+`supabase/migrations/20261111170000_manager_awards.sql`), ouvre le tour suivant tant qu'un joueur
+est encore dans le mercato, puis clôt les mercatos à leur date limite, le début de la saison
+(`supabase/migrations/20261129110000_manager_open_ended_mercato.sql`, #1166). Il
 rejoue sans double attribution. Aucun workflow ni secret : la migration suffit, en préprod comme
 en prod. Pour le lancer à la main : `select private.close_manager_rounds();` dans l'éditeur SQL.
 
