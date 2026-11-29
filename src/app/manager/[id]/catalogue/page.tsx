@@ -326,14 +326,6 @@ export default async function CataloguePage({
           // Before the mercato: when it opens and who plays, no bid yet (#620).
           <MercatoBanner opensAt={league.mercato.startsAt} participants={league.participants} />
         )}
-        {drafted && mine !== "error" && (
-          <DraftPanel
-            leagueId={id}
-            draft={drafted}
-            budget={mine.budget - mine.spent}
-            stage="before"
-          />
-        )}
         {/* The recap by family stays on top while the player scrolls the list (#1168). */}
         {build && mine !== "error" && mine.mercatoOpen && !mine.mercatoDone && (
           <BidsRecapBar build={build} engaged={mine.spent + mine.reserved} budget={mine.budget} />
@@ -556,6 +548,16 @@ export default async function CataloguePage({
               </nav>
             )}
           </>
+        )}
+        {/* Under the catalogue, like the team card: the first athlete stays in view on a phone
+            (#497); each card says what it holds in the draft. */}
+        {drafted && mine !== "error" && (
+          <DraftPanel
+            leagueId={id}
+            draft={drafted}
+            budget={mine.budget - mine.spent}
+            stage="before"
+          />
         )}
         {/* Under the catalogue: the first athlete stays in view on a phone (#497). */}
         {build && team !== "error" && !team.mercatoClosed && mine !== "error" && (
