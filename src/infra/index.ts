@@ -153,3 +153,9 @@ export {
   type InMemoryWikidataSource,
 } from "./in-memory/wikidata-source";
 export { createWikidataSource } from "./wikidata/wikidata-source";
+export {
+  createInMemoryWikidataAthleteStore,
+  type InMemoryAthleteRecord,
+  type InMemoryWikidataAthleteStore,
+} from "./in-memory/wikidata-athlete-store";
+export { createSupabaseWikidataAthleteStore } from "./supabase/wikidata-athlete-store";

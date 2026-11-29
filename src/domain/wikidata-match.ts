@@ -96,7 +96,10 @@ export function iocCodeOf(country: WikidataEntity): string | null {
 }
 
 /** IOC codes of the athlete: of the sports countries, or of the citizenships when none has one. */
-function countryCodes(entity: WikidataEntity, iocCodes: ReadonlyMap<string, string>): string[] {
+export function countryCodesOf(
+  entity: WikidataEntity,
+  iocCodes: ReadonlyMap<string, string>,
+): string[] {
   const codes = (property: string) =>
     itemIds(entity, property)
       .map((id) => iocCodes.get(id))
@@ -129,7 +132,7 @@ function isPlausible(
     itemIds(entity, "P31").includes(HUMAN) &&
     (itemIds(entity, "P641").includes(ATHLETICS) ||
       itemIds(entity, "P106").includes(ATHLETICS_COMPETITOR)) &&
-    countryCodes(entity, iocCodes).includes(athlete.countryCode) &&
+    countryCodesOf(entity, iocCodes).includes(athlete.countryCode) &&
     !(sexes.length > 0 && sexes.every((sex) => sex === opposite))
   );
 }

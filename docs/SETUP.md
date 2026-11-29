@@ -717,6 +717,87 @@ autres sports et remet les noms en forme (`scripts/clubs/import.mjs`, règles da
 (mêmes secrets que les migrations). Un club = un SIREN : relancer ne crée pas de doublon.
 Les fichiers produits restent en artefact « clubs » pour vérification.
 
+## Import Wikidata
+
+Le workflow « Wikidata » (`.github/workflows/wikidata.yml`, script `scripts/wikidata/update.mjs`,
+#1193 ; livré dans `ci/workflows/wikidata.yml`, à déplacer dans `.github/workflows/` : l'app
+GitHub des agents ne peut pas pousser de workflow) met à jour les fiches athlètes depuis
+Wikidata chaque lundi à 4 h 37 UTC, en prod (règles : `docs/decisions/athletes-wikidata.md`).
+
+**Lancement manuel** : Actions → « Wikidata » → Run workflow, `target` = production ou preprod.
+En local, contre une base : `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/wikidata/update.mjs`.
+
+**Secrets** : ceux des migrations (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`) dans les
+environnements « production » et « preprod » ; la clé `service_role` est lue par l'API de gestion
+Supabase (ou `SUPABASE_SERVICE_ROLE_KEY` si l'environnement la donne). Elle ne quitte pas le
+runner. Sans projet, le script ne fait rien.
+
+**Ce que fait un passage** (cas d'usage `updateFromWikidata`, `src/application/wikidata-update.ts`) :
+
+- athlètes `unknown` : deux recherches (anglais puis français) ; un lien sûr est enregistré tout
+  seul, sinon l'athlète passe en `to_review` avec ses candidats (nom, description, date de
+  naissance, pays), à valider dans le back-office ;
+- athlètes `linked` (et ceux reliés dans le passage) : élément relu par lots de 50, date de
+  naissance, lien Wikipédia et PB mis à jour ;
+- athlètes `absent` ou `to_review` : pas cherchés ; un lien posé ne change jamais de lui-même ;
+- PB : un PB de Wikidata remplace un PR non vérifié de la même discipline (y compris les fiches
+  non vérifiées de la prod, qui passent en `source = 'wikidata'`), sauf un PR de nos résultats
+  meilleur que lui ; jamais un PR vérifié ; sans marque dans Wikidata, la ligne reste telle quelle ;
+- Wikidata est lu en série, une requête par seconde au plus, avec `maxlag=5` : le premier passage
+  sur toute la base peut durer plus d'une heure ;
+- échec (réseau, réponse inconnue) : rien n'est effacé, le run finit en rouge ;
+- résumé en fin de passage : reliés tout seuls, relus, à valider, absents, PB mis à jour.
+
+Contenu du workflow :
+
+```yaml
+name: Wikidata
+
+# To activate: move this file to .github/workflows/wikidata.yml (the agents' GitHub App may not
+# push workflows, #1193).
+# #1193: the weekly update of the athletes from Wikidata (scripts/wikidata/update.mjs, step 3 of
+# docs/decisions/athletes-wikidata.md): linked athletes read again (birth date, Wikipedia link,
+# PB), unknown ones searched (sure link saved on its own, else sent to the admin). Every Monday in
+# production, or by hand from the Actions tab, in production or in pre-production. A failure
+# (network, unknown answer) erases nothing and turns the run red.
+# Secrets of each environment ("production", "preprod"), as for the migrations:
+# SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF (the service_role key is read from them).
+on:
+  schedule:
+    - cron: "37 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Site
+        type: choice
+        options: [production, preprod]
+        default: production
+
+permissions:
+  contents: read
+
+jobs:
+  wikidata:
+    name: Update the athletes from Wikidata (${{ inputs.target || 'production' }})
+    runs-on: ubuntu-latest
+    # One request a second at most: the first run searches every athlete (two searches each).
+    timeout-minutes: 180
+    environment: ${{ inputs.target || 'production' }}
+    concurrency:
+      group: wikidata-${{ inputs.target || 'production' }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/wikidata/update.mjs
+```
+
 ## 5. Sécurité : à ne jamais committer
 
 - `.env.local` et tout fichier contenant des clés (déjà dans `.gitignore`)
