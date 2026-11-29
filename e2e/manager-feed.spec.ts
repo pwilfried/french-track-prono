@@ -53,6 +53,8 @@ test("the reveal of a mercato round tells « Mercato » in the feed of the Manag
        insert into manager_bids (league_id, user_id, athlete_id, amount)
        select '${leagueId}', id, '${athleteId}', 35 from profiles where pseudo = '${owner.pseudo}';
        select private.close_manager_rounds();`);
+  // Starts with an update, not a bare select: it also flushes the public cache, or the empty feed
+  // seen above would be served again in pre-production (#840).
 
   await page.goto(`/manager/${leagueId}?onglet=fil`);
   // One card per round and player, its athletes folded under it (#979).
