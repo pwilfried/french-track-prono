@@ -20,12 +20,7 @@ import { LeagueTabs } from "@/components/leagues/league-tabs";
 import { ShareInvite } from "@/components/leagues/share-invite";
 import { LeagueRulesSheet } from "@/components/manager/league-rules-sheet";
 import { MySeasonCard } from "@/components/manager/manager-home";
-import {
-  HEAD_STAGES,
-  MiniStandings,
-  SeasonCalendar,
-  SeasonHeadBlocks,
-} from "@/components/manager/season-head";
+import { HEAD_STAGES, SeasonHeadBlocks } from "@/components/manager/season-head";
 import { managerPhase } from "@/components/manager/manager-league-card";
 import { Bib } from "@/components/profile/bib";
 import { buttonVariants } from "@/components/ui/button";
@@ -39,6 +34,7 @@ import {
   seasonFormat,
 } from "@/domain/manager-league";
 import {
+  createSupabaseEventReader,
   createSupabaseManagerBids,
   createSupabaseManagerCatalogue,
   createSupabaseManagerDuelRepository,
@@ -204,16 +200,7 @@ export default async function ManagerLeaguePage({
                 message={messages.errors.MANAGER_SEASON_UNAVAILABLE}
               />
             ) : (
-              <>
-                <MySeasonCard season={season} now={now} />
-                {/* Live, bonus, end of season: their own blocks come with #1170. */}
-                {head?.standings && (
-                  <MiniStandings leagueId={league.id} standings={head.standings} />
-                )}
-                {head && head.stage !== "mercato" && head.calendar.length > 0 && (
-                  <SeasonCalendar calendar={head.calendar} />
-                )}
-              </>
+              <MySeasonCard season={season} now={now} />
             )}
             {!closed && (
               <div
@@ -332,8 +319,10 @@ export default async function ManagerLeaguePage({
               <ul className="flex flex-col gap-2">
                 {leagueScreens(league.id, {
                   open,
-                  // « Bilan du mercato » links to it already: one link only.
-                  over: closed && !stagedHead?.mercato,
+                  // « Bilan du mercato » and the end of the season link to it already: one link only.
+                  over: closed && !stagedHead?.mercato && !stagedHead?.end,
+                  // The end of the season links to the team already.
+                  team: !stagedHead?.end,
                   lastPoints: season === "error" ? null : season.lastPoints,
                 }).map((screen, i) => (
                   <li key={screen.href}>
@@ -414,12 +403,17 @@ export default async function ManagerLeaguePage({
  */
 function leagueScreens(
   leagueId: string,
-  { open, over, lastPoints }: { open: boolean; over: boolean; lastPoints: string | null },
+  {
+    open,
+    over,
+    team,
+    lastPoints,
+  }: { open: boolean; over: boolean; team: boolean; lastPoints: string | null },
 ): { href: string; label: string }[] {
   const base = `/manager/${leagueId}`;
   return [
     { href: `${base}/catalogue`, label: text.catalogueLink },
-    { href: `${base}/equipe`, label: messages.team.link },
+    ...(team ? [{ href: `${base}/equipe`, label: messages.team.link }] : []),
     { href: `${base}/alignement`, label: messages.lineup.link },
     ...(open
       ? [
@@ -460,6 +454,7 @@ async function seasonHead(
       bids: createSupabaseManagerBids(client),
       catalogue: createSupabaseManagerCatalogue(client),
       duels: createSupabaseManagerDuelRepository(client),
+      events: createSupabaseEventReader(client),
     }).execute({ leagueId, now: now.toISOString() });
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;

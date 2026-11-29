@@ -1445,6 +1445,44 @@ export const messages = {
     noBuy: "Aucun",
     spent: "Budget dépensé",
     spentValue: (spent: number, budget: number) => `${spent} sur ${credits(budget)}`,
+    /** « En direct » (#1170). */
+    liveBadge: "En direct",
+    liveScoreLabel: (mine: number, opponent: string, theirs: number) =>
+      `Toi ${mine}, ${opponent} ${theirs}`,
+    liveProgress: (done: number, total: number) =>
+      done <= 1
+        ? `${done} épreuve sur ${total} a ses résultats`
+        : `${done} épreuves sur ${total} ont leurs résultats`,
+    updatedAt: (iso: string) =>
+      `mis à jour à ${new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`,
+    refresh: "Actualiser",
+    refreshing: "Actualisation en cours…",
+    startersTitle: "Mes titulaires",
+    upcoming: (startsAt: string | null) =>
+      startsAt
+        ? `à venir · ${new Date(startsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`
+        : "à venir",
+    athletePlace: (place: number) => ordinal(place),
+    athleteStatus: (status: string) => statusWord(status),
+    enteredTag: "entré",
+    replaces: (starter: string) => `remplace ${starter}`,
+    noStarter: "Aucun titulaire aligné sur cette journée.",
+    matchSheet: "Voir la feuille de match",
+    /** « Fin de saison » on the league page (#1170). */
+    endRecord: (wins: number, draws: number, losses: number, points: number) =>
+      `${wins} V · ${draws} N · ${losses} D · ${pts(points)}`,
+    seeSeasonEnd: "Voir la fin de saison",
+    yourSeason: "Ta saison",
+    managerPoints: "Points Manager",
+    managerPointsValue: (n: number) => pts(n),
+    biggestWin: "Plus grosse victoire",
+    biggestWinValue: (mine: number, theirs: number, opponent: string, round: number) =>
+      `${mine} – ${theirs} contre ${opponent} (J${round})`,
+    noWin: "Aucune victoire",
+    bestBuy: "Meilleur achat",
+    bestBuyValue: (name: string, points: number, paid: number) =>
+      `${name} · ${pts(points)} pour ${credits(paid)}`,
+    noBestBuy: "Aucun",
   },
   /** A card of « Mes ligues Manager » (#774). */
   managerLeagueCard: {

@@ -95,3 +95,32 @@ export function standingGap(rows: readonly StandingRow[], userId: string): Stand
 
 /** The places won since the previous standings; negative when lost. */
 export const rankMove = (before: number, after: number) => before - after;
+
+/** The player's win by the widest margin, the first one on a tie; null without a win (#1170). */
+export function biggestWin<D extends { myScore: number; theirScore: number }>(
+  duels: readonly D[],
+): D | null {
+  let best: D | null = null;
+  for (const d of duels) {
+    const margin = d.myScore - d.theirScore;
+    if (margin > 0 && (!best || margin > best.myScore - best.theirScore)) best = d;
+  }
+  return best;
+}
+
+/**
+ * « Meilleur achat » (#1170): the athlete of the team who brought the most Manager points for each
+ * credit paid, more points first on the same value; an athlete got for nothing who scored beats
+ * any other. Null when nobody scored.
+ */
+export function bestBuy<B extends { paid: number; points: number }>(buys: readonly B[]): B | null {
+  const value = (b: B) => (b.paid > 0 ? b.points / b.paid : Infinity);
+  let best: B | null = null;
+  for (const b of buys) {
+    if (b.points <= 0) continue;
+    if (!best || value(b) > value(best) || (value(b) === value(best) && b.points > best.points)) {
+      best = b;
+    }
+  }
+  return best;
+}
