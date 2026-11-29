@@ -6,6 +6,7 @@ import { messages } from "@/app/messages.fr";
 import { Field } from "@/components/account/field";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Bib } from "@/components/profile/bib";
+import { buttonVariants } from "@/components/ui/button";
 import type { Bib as BibValue } from "@/domain/bib";
 import { LEAGUE_NAME_MAX } from "@/domain/league";
 import type { LeagueFamily } from "@/domain/league-families";
@@ -23,6 +24,9 @@ import {
   handOverLeagueAction,
   joinLeagueAction,
   leaveLeagueAction,
+  changeLeagueCodeAction,
+  rejoinLeagueAction,
+  removeLeagueMemberAction,
   type LeagueFormState,
 } from "@/app/ligues/actions";
 
@@ -151,8 +155,151 @@ export function JoinByLinkForm({ code }: { code: string }) {
   );
 }
 
-export function LeaveLeagueForm({ leagueId }: { leagueId: string }) {
+/** A red outline: the buttons that take someone out of a league (#1202). */
+const DANGER_OUTLINE = "border-accent-text text-accent-text";
+
+/**
+ * « Quitter la ligue » (#1202). With `confirm` (a member who keeps their place), a box under the
+ * button says what stays, with « Rester » and « Quitter »; without (the creator alone, whose league
+ * is deleted), the button leaves at once. `rank` and `points` are what « Mes ligues » tells after.
+ */
+export function LeaveLeagueForm({
+  leagueId,
+  confirm,
+}: {
+  leagueId: string;
+  confirm?: { leagueName: string; rank: number | null; points: number };
+}) {
   const [state, action] = useActionState<LeagueFormState, FormData>(leaveLeagueAction, {
+    value: leagueId,
+  });
+  const [asking, setAsking] = useState(false);
+  const error = state.error && (
+    <p role="alert" className="text-sm font-semibold text-accent-text">
+      {messages.errors[state.error]}
+    </p>
+  );
+  if (confirm && !asking) {
+    return (
+      <div className="flex flex-col gap-2">
+        {error}
+        <button
+          type="button"
+          onClick={() => setAsking(true)}
+          className={`${buttonVariants({ variant: "outline" })} ${DANGER_OUTLINE} w-full`}
+        >
+          {messages.leagues.leave}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form
+      action={action}
+      className={
+        confirm
+          ? "flex flex-col gap-3 rounded-2xl border border-accent-text p-3.5"
+          : "flex flex-col gap-2"
+      }
+    >
+      <input type="hidden" name="leagueId" value={leagueId} />
+      {confirm && (
+        <>
+          {confirm.rank !== null && <input type="hidden" name="rank" value={confirm.rank} />}
+          <input type="hidden" name="points" value={confirm.points} />
+          <p role="status" className="text-sm">
+            {messages.leagues.leaveConfirm(confirm.leagueName, confirm.points)}
+          </p>
+        </>
+      )}
+      {error}
+      {confirm ? (
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setAsking(false)}
+            className={buttonVariants({ variant: "muted" })}
+          >
+            {messages.leagues.stay}
+          </button>
+          <SubmitButton pendingLabel={messages.leagues.leaving}>
+            {messages.leagues.leaveSubmit}
+          </SubmitButton>
+        </div>
+      ) : (
+        <SubmitButton pendingLabel={messages.leagues.leaving} variant="muted">
+          {messages.leagues.leave}
+        </SubmitButton>
+      )}
+    </form>
+  );
+}
+
+/**
+ * « Retirer » on a member's line (#1202), for the creator: a box under the line says their points
+ * and place stay and a place frees up, with « Annuler » and « Retirer ».
+ */
+export function RemoveMemberForm({
+  leagueId,
+  userId,
+  pseudo,
+  points,
+}: {
+  leagueId: string;
+  userId: string;
+  pseudo: string;
+  points: number;
+}) {
+  const [state, action] = useActionState<LeagueFormState, FormData>(removeLeagueMemberAction, {
+    value: userId,
+  });
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        aria-label={messages.leagues.removeLabel(pseudo)}
+        className={`${buttonVariants({ variant: "outline" })} ${DANGER_OUTLINE} shrink-0 px-4 text-sm`}
+      >
+        {messages.leagues.remove}
+      </button>
+    );
+  }
+  return (
+    <form
+      action={action}
+      className="flex basis-full flex-col gap-3 rounded-2xl border border-accent-text p-3.5"
+    >
+      <input type="hidden" name="leagueId" value={leagueId} />
+      <input type="hidden" name="userId" value={userId} />
+      <p role="status" className="text-sm">
+        {messages.leagues.removeConfirm(pseudo, points)}
+      </p>
+      {state.error && (
+        <p role="alert" className="text-sm font-semibold text-accent-text">
+          {messages.errors[state.error]}
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => setAsking(false)}
+          className={buttonVariants({ variant: "muted" })}
+        >
+          {messages.leagues.removeCancel}
+        </button>
+        <SubmitButton pendingLabel={messages.leagues.removing}>
+          {messages.leagues.remove}
+        </SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** « Revenir dans la ligue » after leaving it (#1202). */
+export function RejoinLeagueForm({ leagueId }: { leagueId: string }) {
+  const [state, action] = useActionState<LeagueFormState, FormData>(rejoinLeagueAction, {
     value: leagueId,
   });
   return (
@@ -163,8 +310,29 @@ export function LeaveLeagueForm({ leagueId }: { leagueId: string }) {
           {messages.errors[state.error]}
         </p>
       )}
-      <SubmitButton pendingLabel={messages.leagues.leaving} variant="muted">
-        {messages.leagues.leave}
+      <SubmitButton pendingLabel={messages.leagues.comingBack} variant="outline">
+        {messages.leagues.comeBack}
+      </SubmitButton>
+    </form>
+  );
+}
+
+/** « Nouveau code » for the creator (#1202): the old code no longer lets anyone in. */
+export function ChangeLeagueCodeForm({ leagueId }: { leagueId: string }) {
+  const [state, action] = useActionState<LeagueFormState, FormData>(changeLeagueCodeAction, {
+    value: leagueId,
+  });
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="leagueId" value={leagueId} />
+      <p className="text-sm text-muted-foreground">{messages.leagues.newCodeNote}</p>
+      {state.error && (
+        <p role="alert" className="text-sm font-semibold text-accent-text">
+          {messages.errors[state.error]}
+        </p>
+      )}
+      <SubmitButton pendingLabel={messages.leagues.changingCode} variant="outline">
+        {messages.leagues.newCode}
       </SubmitButton>
     </form>
   );

@@ -13,7 +13,11 @@ import {
   joinLeague,
   leagueInvite,
   leaveLeague,
+  listLeftLeagues,
   listMyLeagues,
+  changeLeagueCode,
+  rejoinLeague,
+  removeLeagueMember,
   type League,
   type LeagueRepository,
 } from "./leagues";
@@ -61,6 +65,10 @@ function repository(overrides: Partial<LeagueRepository> = {}): LeagueRepository
     joinPublic: async (id) => ({ outcome: "joined", leagueId: id }),
     inviteStatus: async () => "open",
     report: async () => "reported",
+    removeMember: async () => "removed",
+    changeCode: async () => ({ outcome: "changed", code: "N3WC0D" }),
+    listLeft: async () => [],
+    rejoin: async (id) => ({ outcome: "joined", leagueId: id }),
     ...overrides,
   };
 }
@@ -172,7 +180,7 @@ describe("joinLeague", () => {
   it.each([
     ["unknown_code", "LEAGUE_CODE_UNKNOWN"],
     ["full", "LEAGUE_FULL"],
-    ["started", "LEAGUE_STARTED"],
+    ["nothing_left", "LEAGUE_NOTHING_LEFT"],
   ] as const)("turns %s into %s", async (outcome, code) => {
     const leagues = repository({ join: async () => ({ outcome }) });
 
@@ -352,27 +360,27 @@ describe("public leagues", () => {
   });
 });
 
-describe("a league that has started (#780)", () => {
-  it("refuses a newcomer who taps « Rejoindre » on a started public league with LEAGUE_STARTED", async () => {
-    // Given a public league whose first event is locked
-    const leagues = repository({ joinPublic: async () => ({ outcome: "started" }) });
+describe("a league with nothing left to predict (#1202)", () => {
+  it("refuses a newcomer who taps « Rejoindre » on a public league with nothing left to predict", async () => {
+    // Given a public league whose events are all locked
+    const leagues = repository({ joinPublic: async () => ({ outcome: "nothing_left" }) });
 
     // When a newcomer joins it, then they are refused
     expect(await codeOf(joinPublicLeague({ leagues }).execute({ leagueId: "x" }))).toBe(
-      "LEAGUE_STARTED",
+      "LEAGUE_NOTHING_LEFT",
     );
   });
 
-  it("tells the invite page whether the league is open, started or already the player's", async () => {
+  it("tells the invite page whether the league is open, closed or already the player's", async () => {
     let asked = "";
     const leagues = repository({
       inviteStatus: async (code) => {
         asked = code;
-        return "started";
+        return "nothing_left";
       },
     });
 
-    expect(await leagueInvite({ leagues }).execute({ code: "k7m 2qx" })).toBe("started");
+    expect(await leagueInvite({ leagues }).execute({ code: "k7m 2qx" })).toBe("nothing_left");
     expect(asked).toBe("K7M2QX");
   });
 
@@ -452,5 +460,65 @@ describe("addLeagueFamily (#613)", () => {
     expect(
       await codeOf(addLeagueFamily({ leagues }).execute({ leagueId: "l1", family: "throws" })),
     ).toBe(code);
+  });
+});
+
+describe("departures from a league (#1202)", () => {
+  it("lets the creator remove a member, and tells a player who is not the creator", async () => {
+    // given the creator and a member of the league
+    const asked: string[] = [];
+    const leagues = repository({
+      removeMember: async (leagueId, userId) => {
+        asked.push(`${leagueId}:${userId}`);
+        return "removed";
+      },
+    });
+    // when the creator removes Bob, then the repository is asked once
+    await removeLeagueMember({ leagues }).execute({ leagueId: "l1", userId: "bob" });
+    expect(asked).toEqual(["l1:bob"]);
+  });
+
+  it.each([
+    ["not_owner", "NOT_LEAGUE_OWNER"],
+    ["unknown_member", "LEAGUE_MEMBER_UNKNOWN"],
+    ["owner", "LEAGUE_OWNER_MUST_HAND_OVER"],
+  ] as const)("turns a removal answered %s into %s", async (outcome, code) => {
+    const leagues = repository({ removeMember: async () => outcome });
+
+    expect(
+      await codeOf(removeLeagueMember({ leagues }).execute({ leagueId: "l1", userId: "x" })),
+    ).toBe(code);
+  });
+
+  it("gives the creator a new invite code, and refuses anyone else", async () => {
+    expect(await changeLeagueCode({ leagues: repository() }).execute({ leagueId: "l1" })).toBe(
+      "N3WC0D",
+    );
+    const leagues = repository({ changeCode: async () => ({ outcome: "not_owner" }) });
+    expect(await codeOf(changeLeagueCode({ leagues }).execute({ leagueId: "l1" }))).toBe(
+      "NOT_LEAGUE_OWNER",
+    );
+  });
+
+  it("lists the leagues left, the latest first, and lets the player come back to one", async () => {
+    const leagues = repository({
+      listLeft: async () => [
+        { id: "a", name: "Avant", leftAt: "2026-11-10T10:00:00.000Z" },
+        { id: "b", name: "Hier", leftAt: "2026-11-28T10:00:00.000Z" },
+      ],
+    });
+
+    expect((await listLeftLeagues({ leagues }).execute()).map((l) => l.id)).toEqual(["b", "a"]);
+    expect(await rejoinLeague({ leagues }).execute({ leagueId: "a" })).toBe("a");
+  });
+
+  it.each([
+    ["unknown_code", "LEAGUE_NOT_FOUND"],
+    ["full", "LEAGUE_FULL"],
+    ["nothing_left", "LEAGUE_NOTHING_LEFT"],
+  ] as const)("refuses to come back when the league answers %s", async (outcome, code) => {
+    const leagues = repository({ rejoin: async () => ({ outcome }) });
+
+    expect(await codeOf(rejoinLeague({ leagues }).execute({ leagueId: "a" }))).toBe(code);
   });
 });

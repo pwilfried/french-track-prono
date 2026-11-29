@@ -1,3 +1,4 @@
+import type { MembershipPeriods } from "@/domain/league";
 import type { LeagueFamilyRule } from "@/domain/league-families";
 import {
   feedGroups,
@@ -24,7 +25,7 @@ export type MomentLeague = {
   competitionAddedAt?: Record<string, string>;
   families?: LeagueFamilyRule[];
   /** `countedEvents`: the predictions each member added to the league (#1068). */
-  members: { userId: string; joinedAt?: string; countedEvents?: string[] }[];
+  members: ({ userId: string; countedEvents?: string[] } & MembershipPeriods)[];
   /** The jokers played in the league (#1114), counted like in its ranking; absent: none. */
   jokerPlays?: LeagueJokerPlay[];
 };

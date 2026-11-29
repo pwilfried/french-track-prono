@@ -30,15 +30,20 @@ const familiesOf = (rules: LeagueFamilyRule[]) =>
  * Test double of the LeagueRepository port, with the rules of the database. One store shared by
  * every player; `session(player)` acts as that player. `competitions` tells which competitions
  * exist and whether they are finished (every competition is coming when it is not given);
- * "started": under way, its first event already locked, which closes its leagues (#780).
+ * "locked": under way, every event already locked, so nothing left to predict (#1202).
  */
 export function createInMemoryLeagueStore(
-  competitions?: Record<string, "coming" | "in_progress" | "started" | "finished">,
+  competitions?: Record<string, "coming" | "in_progress" | "locked" | "finished">,
 ) {
   const stateOf = (slug: string) => (competitions ? competitions[slug] : "coming");
-  /** Closed to newcomers once the first event of one of its competitions is locked (#780). */
-  const hasStarted = (league: Stored) =>
-    league.competitionSlugs.some((slug) => ["started", "finished"].includes(stateOf(slug) ?? ""));
+  /** Closed to newcomers once nothing is left to predict in its competitions (#1202). */
+  const nothingLeft = (league: Stored) =>
+    league.competitionSlugs.every((slug) => ["locked", "finished"].includes(stateOf(slug) ?? ""));
+  /** One locked event per competition under way or over, in this double. */
+  const lockedEvents = (league: Stored) =>
+    league.competitionSlugs.filter((slug) =>
+      ["in_progress", "locked", "finished"].includes(stateOf(slug) ?? ""),
+    ).length;
   const leagues = new Map<string, Stored>();
   const reports = new Map<string, Set<string>>();
   /** Wrong invite codes per player (#155): after 10, joining with a code is refused. */
@@ -46,9 +51,38 @@ export function createInMemoryLeagueStore(
   const profiles = new Map<string, LeagueMember>();
   /** When each player joined each league (`${leagueId}:${userId}`), for the league ranking. */
   const joinedAt = new Map<string, string>();
+  /** The members gone (#1202), by `${leagueId}:${userId}`: they keep their row. */
+  const gone = new Map<string, { leftAt: string; removed: boolean }>();
+  /** The absences of the members who came back, by `${leagueId}:${userId}`. */
+  const absences = new Map<string, { leftAt: string; backAt: string }[]>();
   const enter = (league: Stored, userId: string) => {
     league.members.push(userId);
-    joinedAt.set(`${league.id}:${userId}`, new Date().toISOString());
+    const key = `${league.id}:${userId}`;
+    const left = gone.get(key);
+    if (left) {
+      // Coming back takes the same row: the absence is kept, the arrival stays the first one.
+      absences.set(key, [
+        ...(absences.get(key) ?? []),
+        { leftAt: left.leftAt, backAt: new Date().toISOString() },
+      ]);
+      gone.delete(key);
+    } else {
+      joinedAt.set(key, new Date().toISOString());
+    }
+  };
+  const depart = (league: Stored, userId: string, removed: boolean) => {
+    league.members = league.members.filter((id) => id !== userId);
+    gone.set(`${league.id}:${userId}`, { leftAt: new Date().toISOString(), removed });
+  };
+  /** Joins with the rules of the database: an event to predict, then the cap. */
+  const admit = (league: Stored, me: string) => {
+    if (league.members.includes(me))
+      return { outcome: "already_member" as const, leagueId: league.id };
+    if (nothingLeft(league)) return { outcome: "nothing_left" as const };
+    if (league.members.length >= leagueCapacity(league.isPublic))
+      return { outcome: "full" as const };
+    enter(league, me);
+    return { outcome: "joined" as const, leagueId: league.id };
   };
   const newCode = () => {
     let code = "";
@@ -113,7 +147,7 @@ export function createInMemoryLeagueStore(
           const league = leagues.get(leagueId);
           if (!league || !league.members.includes(userId)) return "unknown";
           if (league.ownerId === userId) return "owner";
-          league.members = league.members.filter((id) => id !== userId);
+          depart(league, userId, true);
           return "done";
         },
         async rename(leagueId, name) {
@@ -168,12 +202,7 @@ export function createInMemoryLeagueStore(
             wrongCodes.set(me, (wrongCodes.get(me) ?? 0) + 1);
             return { outcome: "unknown_code" };
           }
-          if (league.members.includes(me))
-            return { outcome: "already_member", leagueId: league.id };
-          if (hasStarted(league)) return { outcome: "started" };
-          if (league.members.length >= leagueCapacity(league.isPublic)) return { outcome: "full" };
-          enter(league, me);
-          return { outcome: "joined", leagueId: league.id };
+          return admit(league, me);
         },
         async listMine() {
           return [...leagues.values()].filter((l) => l.members.includes(me)).map(view);
@@ -181,10 +210,23 @@ export function createInMemoryLeagueStore(
         async members(leagueId) {
           const league = leagues.get(leagueId);
           if (!league || !league.members.includes(me)) return null;
-          return league.members.map((id) => ({
-            ...profiles.get(id)!,
-            joinedAt: joinedAt.get(`${leagueId}:${id}`),
-          }));
+          const everyone = [
+            ...league.members,
+            ...[...gone.keys()]
+              .filter((key) => key.startsWith(`${leagueId}:`))
+              .map((key) => key.slice(leagueId.length + 1)),
+          ];
+          return everyone.map((id) => {
+            const key = `${leagueId}:${id}`;
+            const left = gone.get(key);
+            const past = absences.get(key);
+            return {
+              ...profiles.get(id)!,
+              joinedAt: joinedAt.get(key),
+              ...(left ? { leftAt: left.leftAt, ...(left.removed ? { removed: true } : {}) } : {}),
+              ...(past ? { absences: past.map((a) => ({ ...a })) } : {}),
+            };
+          });
         },
         async leave(leagueId) {
           const league = leagues.get(leagueId);
@@ -194,8 +236,39 @@ export function createInMemoryLeagueStore(
             leagues.delete(leagueId);
             return "left";
           }
-          league.members = league.members.filter((id) => id !== me);
+          if (league.members.includes(me)) depart(league, me, false);
           return "left";
+        },
+        async removeMember(leagueId, userId) {
+          const league = leagues.get(leagueId);
+          if (!league || league.ownerId !== me) return "not_owner";
+          if (userId === me) return "owner";
+          if (!league.members.includes(userId)) return "unknown_member";
+          depart(league, userId, true);
+          return "removed";
+        },
+        async changeCode(leagueId) {
+          const league = leagues.get(leagueId);
+          if (!league || league.ownerId !== me) return { outcome: "not_owner" };
+          league.inviteCode = newCode();
+          return { outcome: "changed", code: league.inviteCode };
+        },
+        async listLeft() {
+          return [...gone.entries()].flatMap(([key, left]) => {
+            const [leagueId, userId] = key.split(":");
+            const league = leagues.get(leagueId!);
+            return userId === me && league && !left.removed
+              ? [{ id: league.id, name: league.name, leftAt: left.leftAt }]
+              : [];
+          });
+        },
+        async rejoin(leagueId) {
+          const league = leagues.get(leagueId);
+          const left = gone.get(`${leagueId}:${me}`);
+          if (!league || (!league.members.includes(me) && (!left || left.removed))) {
+            return { outcome: "unknown_code" };
+          }
+          return admit(league, me);
         },
         async handOver(leagueId, newOwnerId) {
           const league = leagues.get(leagueId);
@@ -227,7 +300,7 @@ export function createInMemoryLeagueStore(
         },
         async listPublic() {
           return [...leagues.values()]
-            .filter((l) => l.isPublic && !hasStarted(l))
+            .filter((l) => l.isPublic && !nothingLeft(l))
             .map((l) => {
               const families = familiesOf(l.families).families?.map((f) => f.family);
               return {
@@ -237,17 +310,14 @@ export function createInMemoryLeagueStore(
                 competitionSlugs: [...l.competitionSlugs],
                 ...(families ? { families } : {}),
                 createdAt: l.createdAt,
+                lockedEvents: lockedEvents(l),
               };
             });
         },
         async joinPublic(leagueId) {
           const league = leagues.get(leagueId);
           if (!league?.isPublic) return { outcome: "unknown_code" };
-          if (league.members.includes(me)) return { outcome: "already_member", leagueId };
-          if (hasStarted(league)) return { outcome: "started" };
-          if (league.members.length >= leagueCapacity(true)) return { outcome: "full" };
-          enter(league, me);
-          return { outcome: "joined", leagueId };
+          return admit(league, me);
         },
         async inviteStatus(code) {
           if ((wrongCodes.get(me) ?? 0) >= 10) return "too_many";
@@ -257,7 +327,7 @@ export function createInMemoryLeagueStore(
             return "unknown";
           }
           if (league.members.includes(me)) return "member";
-          return hasStarted(league) ? "started" : "open";
+          return nothingLeft(league) ? "nothing_left" : "open";
         },
         async report(leagueId) {
           if (!leagues.get(leagueId)?.isPublic) return "unknown";

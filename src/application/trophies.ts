@@ -1,3 +1,4 @@
+import type { MembershipPeriods } from "@/domain/league";
 import type { LeagueFamilyRule } from "@/domain/league-families";
 import { PSEUDO_MAX_LENGTH } from "@/domain/profile";
 import {
@@ -30,7 +31,7 @@ export type TrophyLeague = {
   id: string;
   name: string;
   /** `countedEvents`: the predictions each member added to the league (#1068). */
-  members: { userId: string; joinedAt?: string; countedEvents?: string[] }[];
+  members: ({ userId: string; countedEvents?: string[] } & MembershipPeriods)[];
   /** Its competitions, with when each entered the league (#614; null: from the start). */
   competitions: (SeasonCompetition & { addedAt: string | null })[];
   families: LeagueFamilyRule[];

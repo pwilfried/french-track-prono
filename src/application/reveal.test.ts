@@ -41,6 +41,10 @@ const leagues = (
   members: async (leagueId) => (typeof members === "function" ? members(leagueId) : members),
   leave: async () => "left",
   handOver: async () => "done",
+  removeMember: async () => "removed",
+  changeCode: async () => ({ outcome: "not_owner" }),
+  listLeft: async () => [],
+  rejoin: async () => ({ outcome: "unknown_code" }),
 });
 const all = [prediction("z", "Zoé"), prediction("a", "ana"), prediction("b", "Bob")];
 

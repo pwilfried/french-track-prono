@@ -7,12 +7,14 @@ import { getMyLeagueJokers } from "@/application/league-jokers";
 import { getLeagueFeed } from "@/application/league-moments";
 import { getLeague } from "@/application/leagues";
 import { getMomentReactions } from "@/application/moment-reactions";
-import { getLeagueRanking } from "@/application/rankings";
+import { departureOf, getLeagueRanking } from "@/application/rankings";
 import { ErrorNotice } from "@/components/error-notice";
 import { Leaderboard } from "@/components/leaderboard/leaderboard";
 import {
   AddLeagueCompetitionForm,
+  ChangeLeagueCodeForm,
   LeaveLeagueForm,
+  RemoveMemberForm,
   ReportLeagueForm,
 } from "@/components/leagues/league-forms";
 import { FamilyBadge } from "@/components/leagues/family-badge";
@@ -157,7 +159,15 @@ export default async function LeaguePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ onglet?: string; nouvelle?: string; ajoutee?: string }>;
+  searchParams: Promise<{
+    onglet?: string;
+    nouvelle?: string;
+    ajoutee?: string;
+    /** The member the creator just removed (#1202). */
+    retire?: string;
+    /** « nouveau »: the creator just changed the invite code (#1202). */
+    code?: string;
+  }>;
 }) {
   const { id } = await params;
   // A league id is a UUID: anything else cannot be a league.
@@ -215,6 +225,12 @@ export default async function LeaguePage({
     .filter(Boolean)
     .join(" · ");
   const alone = league.memberCount <= 1;
+  // The members present first, then the ones gone, greyed (#1202).
+  const present = members.filter((m) => !m.leftAt);
+  const gone = members.filter((m) => m.leftAt);
+  const pointsOf = (userId: string) => ranking.find((r) => r.userId === userId)?.points ?? 0;
+  const myRow = ranking.find((r) => r.userId === ports.userId);
+  const removed = query.retire ? gone.find((m) => m.userId === query.retire) : undefined;
   // Not on « Inviter »: it is about the friends, not my predictions (#1069).
   const predict =
     tab === "inviter"
@@ -306,7 +322,7 @@ export default async function LeaguePage({
             {families.length > 0 && (
               <LeagueEventList events={events} title={messages.leagues.eventsTitle} leagueId={id} />
             )}
-            {!alone && (
+            {members.length > 1 && (
               <>
                 <Leaderboard rows={ranking} meId={ports.userId} retryHref={`/ligues/${id}`} />
                 <details className="group self-end text-right">
@@ -359,34 +375,79 @@ export default async function LeaguePage({
 
         {tab === "membres" && (
           <>
-            <ul className="flex flex-col">
-              {members.map((m) => (
-                <li
-                  key={m.userId}
-                  className="flex min-h-13 items-center gap-3 border-b border-border py-2"
-                >
-                  <Bib bib={m.bib} />
-                  <span className="min-w-0 flex-1 break-words font-bold">{m.pseudo}</span>
-                  {m.userId === league.ownerId && (
-                    <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-extrabold text-secondary-foreground">
-                      {messages.leagues.owner}
+            {removed && (
+              <p
+                role="status"
+                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+              >
+                {messages.leagues.removedDone(removed.pseudo)}
+              </p>
+            )}
+            <ul aria-label={messages.leagues.tabs.members} className="flex flex-col">
+              {[...present, ...gone].map((m) => {
+                const departure = departureOf(m);
+                return (
+                  <li
+                    key={m.userId}
+                    className={`flex min-h-13 flex-wrap items-center gap-3 border-b py-2 ${
+                      departure
+                        ? "border-dashed border-border text-muted-foreground"
+                        : "border-border"
+                    }`}
+                  >
+                    <Bib bib={m.bib} />
+                    <span className="min-w-0 flex-1 break-words font-bold">
+                      {m.pseudo}
+                      {departure && (
+                        <span className="block text-xs font-semibold">
+                          {messages.leagues.memberGone[departure]}
+                        </span>
+                      )}
                     </span>
-                  )}
-                </li>
-              ))}
+                    {m.userId === league.ownerId && (
+                      <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-extrabold text-secondary-foreground">
+                        {messages.leagues.owner}
+                      </span>
+                    )}
+                    {isOwner && !departure && m.userId !== ports.userId && (
+                      <RemoveMemberForm
+                        leagueId={id}
+                        userId={m.userId}
+                        pseudo={m.pseudo}
+                        points={pointsOf(m.userId)}
+                      />
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             <h2 className="pt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
               {messages.leagues.actions}
             </h2>
-            {isOwner && league.memberCount > 1 && (
-              <Link
-                href={`/ligues/${id}/confier`}
-                className={`${buttonVariants({ variant: "outline" })} w-full`}
-              >
-                {messages.leagues.handOver}
-              </Link>
+            {isOwner && league.memberCount > 1 ? (
+              <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border p-3.5">
+                <p className="text-sm">{messages.leagues.ownerStays}</p>
+                <Link
+                  href={`/ligues/${id}/confier`}
+                  className={`${buttonVariants({ variant: "outline" })} w-full`}
+                >
+                  {messages.leagues.handOver}
+                </Link>
+              </div>
+            ) : (
+              <LeaveLeagueForm
+                leagueId={id}
+                confirm={
+                  isOwner
+                    ? undefined
+                    : {
+                        leagueName: league.name,
+                        rank: myRow?.rank ?? null,
+                        points: myRow?.points ?? 0,
+                      }
+                }
+              />
             )}
-            <LeaveLeagueForm leagueId={id} />
             {league.isPublic && !isOwner && <ReportLeagueForm leagueId={id} name={league.name} />}
           </>
         )}
@@ -401,11 +462,20 @@ export default async function LeaguePage({
                 {messages.leagues.created}
               </p>
             )}
+            {query.code === "nouveau" && (
+              <p
+                role="status"
+                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+              >
+                {messages.leagues.codeChanged}
+              </p>
+            )}
             <ShareInvite
               code={league.inviteCode}
               leagueName={league.name}
               isPublic={league.isPublic}
             />
+            {isOwner && !league.isOfficial && <ChangeLeagueCodeForm leagueId={id} />}
           </>
         )}
       </div>

@@ -7,13 +7,15 @@ import type { LeagueFamilyRule } from "@/domain/league-families";
 import type { Animal } from "@/domain/band";
 import type { Metal, Trophy, TrophyKind } from "@/domain/trophies";
 
+import { periodsOf, type MemberPeriodsJson } from "./member-periods";
+
 type FactsJson = {
   witness_id: string | null;
   competitions: { slug: string; ends_on: string }[];
   leagues: {
     id: string;
     name: string;
-    members: { user_id: string; joined_at: string; counted?: string[] }[];
+    members: ({ user_id: string; joined_at: string; counted?: string[] } & MemberPeriodsJson)[];
     competitions: { slug: string; ends_on: string; added_at: string | null }[];
     families: { family: LeagueFamilyRule["family"]; added_at: string | null }[];
     jokers?: { user_id: string; event_id: string; kind: string }[];
@@ -48,6 +50,8 @@ const toFacts = (json: FactsJson): SeasonFacts => ({
       userId: m.user_id,
       joinedAt: iso(m.joined_at)!,
       countedEvents: m.counted ?? [],
+      // A member gone stays in the final ranking, with the points won before (#1202).
+      ...periodsOf(m),
     })),
     competitions: l.competitions.map((c) => ({
       slug: c.slug,

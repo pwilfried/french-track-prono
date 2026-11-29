@@ -170,6 +170,26 @@ export const Streak: Story = {
   },
 };
 
+/** A member left the league (#1202): their points stay. */
+export const MemberLeft: Story = {
+  args: { moment: { ...base, key: "member_left", kind: "member_left" } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(text.text.member_left("Flèche du Nord", false)),
+    ).toBeVisible();
+  },
+};
+
+/** A member removed by the creator (#1202). */
+export const MemberRemoved: Story = {
+  args: { moment: { ...base, key: "member_removed", kind: "member_left", removed: true } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(text.text.member_left("Flèche du Nord", true)),
+    ).toBeVisible();
+  },
+};
+
 /** A long pseudo and a long event name wrap on a phone, nothing overflows. */
 export const LongText: Story = {
   args: {

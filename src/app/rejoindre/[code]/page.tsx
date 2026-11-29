@@ -34,13 +34,13 @@ export default async function InviteLinkPage({ params }: { params: Promise<{ cod
               {messages.leagues.inviteNote}
             </p>
           </>
-        ) : status === "started" ? (
+        ) : status === "nothing_left" ? (
           <>
             <p role="alert" className="rounded-card bg-muted p-4 font-semibold text-accent-text">
-              {messages.errors.LEAGUE_STARTED}
+              {messages.errors.LEAGUE_NOTHING_LEFT}
             </p>
             <Link href="/ligues?onglet=decouvrir" className={`${buttonVariants()} w-full`}>
-              {messages.leagues.startedJoinPublic}
+              {messages.leagues.nothingLeftJoinPublic}
             </Link>
             <Link href="/ligues/creer" className={`${buttonVariants({ variant: "muted" })} w-full`}>
               {messages.leagues.create}

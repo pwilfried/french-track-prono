@@ -6,7 +6,6 @@ import type { LeagueMember, LeagueRepository } from "./leagues";
 import {
   getGeneralRanking,
   getClubRanking,
-  countsInLeague,
   getLeagueRanking,
   getTonightRanking,
   standingIn,
@@ -48,6 +47,10 @@ const leagues = (members: LeagueMember[] | null): LeagueRepository => ({
   members: async () => members,
   leave: async () => "left",
   handOver: async () => "done",
+  removeMember: async () => "removed",
+  changeCode: async () => ({ outcome: "not_owner" }),
+  listLeft: async () => [],
+  rejoin: async () => ({ outcome: "unknown_code" }),
 });
 const member = (userId: string): LeagueMember => ({
   userId,
@@ -453,10 +456,59 @@ describe("a league counts only the predictions made as a member (#376)", () => {
     ]);
   });
 
-  it("counts an event when a date is unknown", () => {
-    expect(countsInLeague(undefined, "2026-11-05T18:00:00.000Z")).toBe(true);
-    expect(countsInLeague("2026-11-10T00:00:00.000Z", undefined)).toBe(true);
-    expect(countsInLeague("2026-11-10T00:00:00.000Z", "2026-11-10T00:00:00.000Z")).toBe(true);
+  it("keeps a member who left at their place, with the points won before they left (#1202)", async () => {
+    // given Bob, who left the league on 10 Nov, and Cleo, removed by the creator on 10 Nov
+    const members = [
+      { ...member("ana"), joinedAt: "2026-11-01T00:00:00.000Z" },
+      {
+        ...member("bob"),
+        joinedAt: "2026-11-01T00:00:00.000Z",
+        leftAt: "2026-11-10T00:00:00.000Z",
+      },
+      {
+        ...member("cleo"),
+        joinedAt: "2026-11-01T00:00:00.000Z",
+        leftAt: "2026-11-10T00:00:00.000Z",
+        removed: true,
+      },
+    ];
+    // when they all scored on an event locked on 5 Nov and on one locked on 12 Nov
+    const lines = ["ana", "bob", "cleo"].flatMap((id) => [
+      at("2026-11-05T18:00:00.000Z", line(id, 10)),
+      at("2026-11-12T18:00:00.000Z", line(id, 5)),
+    ]);
+    const result = await getLeagueRanking({
+      ranking: ranking(lines),
+      leagues: leagues(members),
+    }).execute({ leagueId: "l", competitionSlugs: ["c"] });
+    // then Bob and Cleo keep the 10 points from before and say why they no longer score
+    expect(result.map((r) => [r.pseudo, r.points, r.departure])).toEqual([
+      ["ANA", 15, undefined],
+      ["BOB", 10, "left"],
+      ["CLEO", 10, "removed"],
+    ]);
+  });
+
+  it("leaves out the events locked while a member who came back was away (#1202)", async () => {
+    // given Bob away from 6 to 11 Nov
+    const members = [
+      {
+        ...member("bob"),
+        joinedAt: "2026-11-01T00:00:00.000Z",
+        absences: [{ leftAt: "2026-11-06T00:00:00.000Z", backAt: "2026-11-11T00:00:00.000Z" }],
+      },
+    ];
+    const lines = [
+      at("2026-11-05T18:00:00.000Z", line("bob", 10)),
+      at("2026-11-08T18:00:00.000Z", line("bob", 7)),
+      at("2026-11-12T18:00:00.000Z", line("bob", 5)),
+    ];
+    const result = await getLeagueRanking({
+      ranking: ranking(lines),
+      leagues: leagues(members),
+    }).execute({ leagueId: "l", competitionSlugs: ["c"] });
+    // then the 7 points of his absence do not count
+    expect(result.map((r) => [r.pseudo, r.points])).toEqual([["BOB", 15]]);
   });
 
   it("gives the same ranking whatever the order of the score lines", async () => {

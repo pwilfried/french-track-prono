@@ -1,7 +1,7 @@
 import { DEFAULT_BIB, type Bib } from "@/domain/bib";
 import { rankClubs, type RankedClub } from "@/domain/club-ranking";
 import type { DisciplineFamily } from "@/domain/discipline";
-import { countsSinceEntry } from "@/domain/league";
+import { countsForMember, countsSinceEntry, type MembershipPeriods } from "@/domain/league";
 import { countsForFamilies, type LeagueFamilyRule } from "@/domain/league-families";
 import {
   lastEvening,
@@ -18,7 +18,7 @@ import type { ScoreReason } from "@/domain/scoring";
 
 import { UseCaseError } from "./errors";
 import type { LeagueJokerRepository } from "./league-jokers";
-import type { LeagueRepository } from "./leagues";
+import type { LeagueMember, LeagueRepository } from "./leagues";
 
 export type RankingLine = {
   userId: string;
@@ -54,7 +54,19 @@ export type RankingRow = RankedPlayer & {
   bib: Bib;
   club: string | null;
   change: number | null;
+  /**
+   * A league member gone (#1202): « left » of their own accord, « removed » by the creator. They
+   * keep their place and the points won before; absent for a member present.
+   */
+  departure?: Departure;
 };
+
+/** Why a member is no longer in a league (#1202). */
+export type Departure = "left" | "removed";
+
+/** The departure of a member, if they are gone. */
+export const departureOf = (m: { leftAt?: string; removed?: boolean }): Departure | undefined =>
+  m.leftAt ? (m.removed ? "removed" : "left") : undefined;
 
 /**
  * How a ranking tells each player's move: since the ranking of the competitions `previousSlugs`
@@ -146,12 +158,12 @@ type LeaguePorts = {
 
 /**
  * The score lines of a league with its jokers, and a line at 0 for each member: a member without
- * points yet is ranked too. LEAGUE_NOT_FOUND when the player cannot see it.
+ * points yet is ranked too, and the members read. LEAGUE_NOT_FOUND when the player cannot see it.
  */
 async function leagueScoreLines(
   ports: LeaguePorts,
   input: LeagueScope & { competitionSlugs: string[] },
-): Promise<RankingLine[]> {
+): Promise<{ lines: RankingLine[]; members: LeagueMember[] }> {
   const [members, read, plays] = await Promise.all([
     ports.leagues.members(input.leagueId),
     linesOf(ports.ranking, input.competitionSlugs),
@@ -176,7 +188,7 @@ async function leagueScoreLines(
     eventId: "",
     eventStartsAt: "",
   }));
-  return [...zero, ...lines];
+  return { lines: [...zero, ...lines], members };
 }
 
 /** « Ce soir »: the evening shown and its ranking. */
@@ -208,10 +220,12 @@ export function getTonightRanking(ports: {
       league?: LeagueScope;
     }): Promise<Tonight> {
       const lines = input.league
-        ? await leagueScoreLines(
-            { ...ports, leagues: ports.leagues ?? noLeagues },
-            { ...input.league, competitionSlugs: input.competitionSlugs },
-          )
+        ? (
+            await leagueScoreLines(
+              { ...ports, leagues: ports.leagues ?? noLeagues },
+              { ...input.league, competitionSlugs: input.competitionSlugs },
+            )
+          ).lines
         : await linesOf(ports.ranking, input.competitionSlugs);
       const day = input.finalsToday
         ? input.today
@@ -266,12 +280,6 @@ export function getClubRanking(ports: { ranking: RankingRepository }) {
   };
 }
 
-/** True when the event locked after the member joined (or when either date is unknown). */
-export function countsInLeague(joinedAt: string | undefined, eventLockAt: string | undefined) {
-  if (!joinedAt || !eventLockAt) return true;
-  return Date.parse(eventLockAt) >= Date.parse(joinedAt);
-}
-
 /**
  * The members of a league, ranked on the league's competitions (their points add up) and, for a
  * league limited to families, on the events of those families only (#613); a member without
@@ -284,14 +292,20 @@ export function getLeagueRanking(ports: LeaguePorts) {
     async execute(
       input: LeagueScope & { competitionSlugs: string[] } & MovesInput,
     ): Promise<RankingRow[]> {
-      return rank(await leagueScoreLines(ports, input), input);
+      const { lines, members } = await leagueScoreLines(ports, input);
+      const departures = new Map(members.map((m) => [m.userId, departureOf(m)]));
+      return rank(lines, input).map((r) => {
+        const departure = departures.get(r.userId);
+        return departure ? { ...r, departure } : r;
+      });
     },
   };
 }
 
 /**
  * The score lines a league counts: its members' only, and only the predictions made as a member
- * (decision of 9 Nov 2026, #376): an event locked before the player joined stays out. Only the
+ * (decision of 9 Nov 2026, #376): an event locked before the player joined, after they left or
+ * while they were away stays out (#1202). Only the
  * predictions the player added to the league count (#1068). Only the
  * events locked after a competition entered the league count in it (#614), and, for a league
  * limited to families, the events of those families only (#613). Lines need their competition.
@@ -299,12 +313,12 @@ export function getLeagueRanking(ports: LeaguePorts) {
 export function leagueLines<T extends RankingLine>(
   lines: T[],
   league: {
-    members: { userId: string; joinedAt?: string; countedEvents?: string[] }[];
+    members: ({ userId: string; countedEvents?: string[] } & MembershipPeriods)[];
     families?: LeagueFamilyRule[];
     competitionAddedAt?: Record<string, string>;
   },
 ): T[] {
-  const joinedAt = new Map(league.members.map((m) => [m.userId, m.joinedAt]));
+  const periods = new Map(league.members.map((m) => [m.userId, m]));
   const counted = new Map(
     league.members.map((m) => [m.userId, m.countedEvents && new Set(m.countedEvents)]),
   );
@@ -312,8 +326,10 @@ export function leagueLines<T extends RankingLine>(
     .filter((l) =>
       countsSinceEntry(l.eventLockAt, league.competitionAddedAt?.[l.competitionSlug ?? ""]),
     )
-    .filter((l) => joinedAt.has(l.userId))
-    .filter((l) => countsInLeague(joinedAt.get(l.userId), l.eventLockAt))
+    .filter((l) => {
+      const member = periods.get(l.userId);
+      return member !== undefined && countsForMember(member, l.eventLockAt);
+    })
     .filter((l) => addedToLeague(counted.get(l.userId), l.eventId))
     .filter((l) =>
       countsForFamilies(league.families ?? [], {

@@ -35,6 +35,30 @@ export function countsSinceEntry(
   return Date.parse(eventLockAt) > Date.parse(enteredAt);
 }
 
+/**
+ * When a member was in a league (#376, #1202): their arrival, their departure if they left (or
+ * were removed), and the absences they came back from. Dates are ISO 8601.
+ */
+export type MembershipPeriods = {
+  joinedAt?: string;
+  leftAt?: string;
+  absences?: { leftAt: string; backAt: string }[];
+};
+
+/**
+ * True when an event counts in a league for a member: locked after they joined, before they left,
+ * and not while they were away (#1202). An unknown lock time or arrival counts.
+ */
+export function countsForMember(member: MembershipPeriods, eventLockAt: string | undefined) {
+  if (!eventLockAt) return true;
+  const at = Date.parse(eventLockAt);
+  if (member.joinedAt && at < Date.parse(member.joinedAt)) return false;
+  if (member.leftAt && at >= Date.parse(member.leftAt)) return false;
+  return !(member.absences ?? []).some(
+    (a) => at >= Date.parse(a.leftAt) && at < Date.parse(a.backAt),
+  );
+}
+
 /** What the creator of a league can do with its competitions (#550). */
 export type LeagueAddChoice = "nothing-coming" | "choices" | "all-added";
 

@@ -2,15 +2,21 @@ import Link from "next/link";
 
 import { UseCaseError } from "@/application/errors";
 import {
+  listLeftLeagues,
   listMyLeagues,
   listPublicLeagues,
   type League,
+  type LeftLeague,
   type PublicLeague,
 } from "@/application/leagues";
 import { getLeagueRanking, standingIn } from "@/application/rankings";
 import { ErrorNotice } from "@/components/error-notice";
 import { DiscoverLeagues } from "@/components/leagues/discover-leagues";
-import { JoinPublicLeagueForm, ReportLeagueForm } from "@/components/leagues/league-forms";
+import {
+  JoinPublicLeagueForm,
+  RejoinLeagueForm,
+  ReportLeagueForm,
+} from "@/components/leagues/league-forms";
 import { LeagueCard } from "@/components/leagues/league-card";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { OfficialLeague } from "@/components/leagues/official-league";
@@ -39,10 +45,17 @@ type Row = { league: League; standing: ReturnType<typeof standingIn> };
 export default async function LeaguesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ onglet?: string | string[] }>;
+  searchParams: Promise<{
+    onglet?: string | string[];
+    /** The league just left, with the place kept in it (#1202). */
+    quittee?: string | string[];
+    rang?: string | string[];
+    pts?: string | string[];
+  }>;
 }) {
-  const tab: Tab =
-    paramText((await searchParams).onglet) === "decouvrir" ? "decouvrir" : "mes-ligues";
+  const query = await searchParams;
+  const tab: Tab = paramText(query.onglet) === "decouvrir" ? "decouvrir" : "mes-ligues";
+  const leftId = tab === "mes-ligues" ? paramText(query.quittee) : undefined;
   const back = tab === "decouvrir" ? "/ligues?onglet=decouvrir" : "/ligues";
   if (!(await getCurrentUser())) {
     return (
@@ -59,11 +72,13 @@ export default async function LeaguesPage({
   let mine: League[] = [];
   let rows: Row[] = [];
   let publics: PublicLeague[] = [];
+  let left: LeftLeague[] = [];
   let failed = false;
   try {
-    [mine, publics] = await Promise.all([
+    [mine, publics, left] = await Promise.all([
       listMyLeagues(ports).execute(),
       tab === "decouvrir" ? listPublicLeagues(ports).execute() : Promise.resolve([]),
+      leftId ? listLeftLeagues(ports).execute() : Promise.resolve([]),
     ]);
     if (tab === "mes-ligues") {
       // One ranking per league: fine for the few leagues a player is in.
@@ -90,6 +105,13 @@ export default async function LeaguesPage({
   const today = currentDay();
   // The official league has its own block above the public ones while the player is not in it.
   const official = publics.find((l) => l.isOfficial);
+  // Just left (#1202): where the player stays in the ranking, and the way back.
+  const justLeft = left.find((l) => l.id === leftId);
+  const [leftRank, leftPoints] = [Number(paramText(query.rang)), Number(paramText(query.pts))];
+  const leftPlace =
+    Number.isInteger(leftRank) && leftRank > 0 && Number.isInteger(leftPoints)
+      ? text.leftPlace(leftRank, leftPoints)
+      : text.leftNoPlace;
   const others = publics.filter((l) => !l.isOfficial);
 
   const tabs: { id: Tab; label: string; href: string }[] = [
@@ -135,30 +157,46 @@ export default async function LeaguesPage({
               message={messages.errors.LEAGUES_UNAVAILABLE}
             />
           ) : tab === "mes-ligues" ? (
-            rows.length === 0 ? (
-              <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
-                <strong className="block text-foreground">{text.emptyTitle}</strong>
-                {text.emptyText}
-              </p>
-            ) : (
-              <ul aria-label={text.myLeagues} className="flex flex-col gap-2">
-                {rows.map(({ league, standing }) => (
-                  <li key={league.id}>
-                    <LeagueCard
-                      href={`/ligues/${league.id}`}
-                      name={league.name}
-                      memberCount={league.memberCount}
-                      summary={leagueSummary(league.competitionSlugs, competitions)}
-                      next={nextLeagueCompetition(league.competitionSlugs, competitions, today)}
-                      isPublic={league.isPublic}
-                      isOfficial={league.isOfficial}
-                      families={league.families?.map((f) => f.family)}
-                      standing={standing}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )
+            <>
+              {justLeft && (
+                <section
+                  role="status"
+                  className="flex flex-col gap-3 rounded-card border border-dashed border-border bg-muted p-4"
+                >
+                  <p className="text-sm">
+                    <strong className="block break-words text-foreground">
+                      {text.leftTitle(justLeft.name)}
+                    </strong>
+                    {leftPlace}
+                  </p>
+                  <RejoinLeagueForm leagueId={justLeft.id} />
+                </section>
+              )}
+              {rows.length === 0 ? (
+                <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
+                  <strong className="block text-foreground">{text.emptyTitle}</strong>
+                  {text.emptyText}
+                </p>
+              ) : (
+                <ul aria-label={text.myLeagues} className="flex flex-col gap-2">
+                  {rows.map(({ league, standing }) => (
+                    <li key={league.id}>
+                      <LeagueCard
+                        href={`/ligues/${league.id}`}
+                        name={league.name}
+                        memberCount={league.memberCount}
+                        summary={leagueSummary(league.competitionSlugs, competitions)}
+                        next={nextLeagueCompetition(league.competitionSlugs, competitions, today)}
+                        isPublic={league.isPublic}
+                        isOfficial={league.isOfficial}
+                        families={league.families?.map((f) => f.family)}
+                        standing={standing}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           ) : (
             <>
               {official && (
@@ -195,6 +233,7 @@ export default async function LeaguesPage({
                     memberCount: league.memberCount,
                     createdAt: league.createdAt,
                     families: league.families,
+                    lockedEvents: league.lockedEvents,
                     summary: leagueSummary(league.competitionSlugs, competitions),
                     actions: (
                       <>

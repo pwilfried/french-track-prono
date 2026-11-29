@@ -15,8 +15,8 @@ export function leagueRepositoryContract(
     comingCompetitionSlug: string;
     /** A finished competition, never offered to a league (#614). */
     finishedCompetitionSlug: string;
-    /** A competition under way whose first event is locked: its leagues are closed (#780). */
-    startedCompetitionSlug: string;
+    /** A competition under way, every event locked: nothing left to predict, closed (#1202). */
+    lockedCompetitionSlug: string;
   }>,
 ) {
   describe(`LeagueRepository contract: ${name}`, () => {
@@ -124,6 +124,7 @@ export function leagueRepositoryContract(
         memberCount: 1,
         competitionSlugs: [competitionSlug],
         createdAt: expect.any(String),
+        lockedEvents: expect.any(Number),
       });
       expect(Number.isNaN(Date.parse(listed.find((l) => l.id === pub.id)!.createdAt))).toBe(false);
       expect(listed.some((l) => l.id === priv.id)).toBe(false);
@@ -139,19 +140,19 @@ export function leagueRepositoryContract(
       expect(await friend.leagues.joinPublic(priv.id)).toEqual({ outcome: "unknown_code" });
     });
 
-    it("closes a league to newcomers once its first event is locked, not to its members (#780)", async () => {
-      const { newPlayer, startedCompetitionSlug } = await setup();
+    it("closes a league to newcomers once nothing is left to predict, not to its members (#1202)", async () => {
+      const { newPlayer, lockedCompetitionSlug } = await setup();
       const [owner, latecomer] = [await newPlayer(), await newPlayer()];
       const pub = await owner.leagues.create(
         `Partie ${crypto.randomUUID().slice(0, 8)}`,
-        [startedCompetitionSlug],
+        [lockedCompetitionSlug],
         true,
       );
-      const priv = await owner.leagues.create("Déjà partie", [startedCompetitionSlug], false);
+      const priv = await owner.leagues.create("Déjà partie", [lockedCompetitionSlug], false);
 
-      expect(await latecomer.leagues.inviteStatus(priv.inviteCode)).toBe("started");
-      expect(await latecomer.leagues.join(priv.inviteCode)).toEqual({ outcome: "started" });
-      expect(await latecomer.leagues.joinPublic(pub.id)).toEqual({ outcome: "started" });
+      expect(await latecomer.leagues.inviteStatus(priv.inviteCode)).toBe("nothing_left");
+      expect(await latecomer.leagues.join(priv.inviteCode)).toEqual({ outcome: "nothing_left" });
+      expect(await latecomer.leagues.joinPublic(pub.id)).toEqual({ outcome: "nothing_left" });
       expect((await latecomer.leagues.listPublic()).some((l) => l.id === pub.id)).toBe(false);
       expect(await latecomer.leagues.listMine()).toEqual([]);
 
@@ -288,6 +289,64 @@ export function leagueRepositoryContract(
         ownerId: friend.userId,
         memberCount: 1,
       });
+    });
+
+    it("keeps a member who leaves in the league, gone, and lets them come back (#1202)", async () => {
+      const { newPlayer, competitionSlug } = await setup();
+      const [owner, friend] = [await newPlayer(), await newPlayer()];
+      const league = await owner.leagues.create("Fidèles", [competitionSlug], false);
+      await friend.leagues.join(league.inviteCode);
+
+      expect(await friend.leagues.leave(league.id)).toBe("left");
+
+      expect(await friend.leagues.members(league.id)).toBeNull();
+      expect(await friend.leagues.listLeft()).toEqual([
+        { id: league.id, name: "Fidèles", leftAt: expect.any(String) },
+      ]);
+      const gone = (await owner.leagues.members(league.id))!.find(
+        (m) => m.userId === friend.userId,
+      );
+      expect(gone).toMatchObject({ leftAt: expect.any(String) });
+      expect(gone?.removed).toBeUndefined();
+      expect((await owner.leagues.listMine())[0]!.memberCount).toBe(1);
+
+      expect(await friend.leagues.rejoin(league.id)).toEqual({
+        outcome: "joined",
+        leagueId: league.id,
+      });
+      const back = (await owner.leagues.members(league.id))!.find(
+        (m) => m.userId === friend.userId,
+      );
+      expect(back?.leftAt).toBeUndefined();
+      expect(back?.absences).toHaveLength(1);
+      expect(await friend.leagues.listLeft()).toEqual([]);
+    });
+
+    it("lets the creator remove a member, who comes back with the new code only (#1202)", async () => {
+      const { newPlayer, competitionSlug } = await setup();
+      const [owner, friend] = [await newPlayer(), await newPlayer()];
+      const league = await owner.leagues.create("Tri", [competitionSlug], false);
+      await friend.leagues.join(league.inviteCode);
+
+      expect(await friend.leagues.removeMember(league.id, owner.userId)).toBe("not_owner");
+      expect(await owner.leagues.removeMember(league.id, owner.userId)).toBe("owner");
+      expect(await owner.leagues.removeMember(league.id, crypto.randomUUID())).toBe(
+        "unknown_member",
+      );
+      expect(await owner.leagues.removeMember(league.id, friend.userId)).toBe("removed");
+
+      expect(
+        (await owner.leagues.members(league.id))!.find((m) => m.userId === friend.userId),
+      ).toMatchObject({ leftAt: expect.any(String), removed: true });
+      expect(await friend.leagues.listLeft()).toEqual([]);
+      expect(await friend.leagues.rejoin(league.id)).toEqual({ outcome: "unknown_code" });
+
+      expect(await friend.leagues.changeCode(league.id)).toEqual({ outcome: "not_owner" });
+      const changed = await owner.leagues.changeCode(league.id);
+      expect(changed.outcome).toBe("changed");
+      expect(await friend.leagues.join(league.inviteCode)).toEqual({ outcome: "unknown_code" });
+      const code = changed.outcome === "changed" ? changed.code : "";
+      expect(await friend.leagues.join(code)).toEqual({ outcome: "joined", leagueId: league.id });
     });
 
     it("deletes the league when its owner leaves alone", async () => {

@@ -202,3 +202,23 @@ export const Error: Story = {
     await expect(within(canvasElement).getByRole("alert")).toHaveTextContent("classement");
   },
 };
+
+/** A league member gone keeps their place, greyed, with the reason, and a note under the list (#1202). */
+export const WithMembersGone: Story = {
+  args: {
+    rows: rows.map((r) =>
+      r.userId === "3"
+        ? { ...r, departure: "left" as const }
+        : r.userId === "5"
+          ? { ...r, departure: "removed" as const }
+          : r,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const items = canvas.getAllByRole("listitem");
+    await expect(items[2]).toHaveTextContent("🚪 a quitté la ligue · points gardés");
+    await expect(items[4]).toHaveTextContent("🚪 retiré de la ligue · points gardés");
+    await expect(canvas.getByText(/Un membre parti garde sa place/)).toBeVisible();
+  },
+};

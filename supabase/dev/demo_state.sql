@@ -54,7 +54,7 @@ where r.event_id = e.id
 -- Explicit wipe by the fixed demo id range so a rerun starts over.
 delete from score_events    where user_id::text like '00000000-0000-4000-9000-%';
 delete from predictions     where user_id::text like '00000000-0000-4000-9000-%';
-delete from league_members  where user_id::text like '00000000-0000-4000-9000-%';
+delete from league_memberships where user_id::text like '00000000-0000-4000-9000-%';
 delete from manager_members where user_id::text like '00000000-0000-4000-9000-%';
 delete from profiles        where id::text      like '00000000-0000-4000-9000-%';
 delete from auth.users      where email like 'demo-%@example.test';

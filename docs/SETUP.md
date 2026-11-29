@@ -526,7 +526,7 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   compte l'a déjà), rôle admin, sans mot de passe : connexion par le code reçu par e-mail. Il le
   rend membre de chaque ligue qu'un joueur pourrait encore rejoindre (#784), jamais d'une ligue
   que les règles d'entrée refuseraient : la Ligue FrenchTrack officielle, les ligues de pronos
-  dont aucune épreuve n'est verrouillée et qui ont de la place (#780), les ligues Manager au
+  où il reste une épreuve à pronostiquer et qui ont de la place (#1202), les ligues Manager au
   mercato pas ouvert et sous le nombre de joueurs prévu par leurs compétitions (#781). Il retire
   le compte des ligues Manager qu'un passage précédent avait fait déborder.
   `ci/preprod/load-sql.sh` le lance après le seed et le jeu de démo,
