@@ -4,14 +4,30 @@ import type {
   LeagueJokerPlay,
   LeagueJokerRepository,
 } from "@/application/league-jokers";
-import type { JokerGame } from "@/domain/league-jokers";
+import {
+  mirrorAllowed,
+  PREDICTION_JOKERS,
+  sabotageOutcomes,
+  type JokerGame,
+} from "@/domain/league-jokers";
 
 /** What the fake knows: the catalogue, the leagues of the players, the events and their predictions. */
 export type LeagueJokerWorld = {
   catalogue?: Record<JokerGame, CatalogueJoker[]>;
-  /** Each league with its members, its jokers and the events it counts. */
-  leagues: { id: string; members: string[]; jokers: string[]; events: string[] }[];
+  /**
+   * Each league with its members, its jokers, the events it counts and the points of its members
+   * (none: 0 each), which the mirror reads (#1247).
+   */
+  leagues: {
+    id: string;
+    members: string[];
+    jokers: string[];
+    events: string[];
+    points?: Record<string, number>;
+  }[];
   events: { id: string; lockAt: string }[];
+  /** The events whose points exist: the sabotages there are told (#1247). */
+  scored?: string[];
   /** The predictions added to a league, as `league:user:event`. */
   counted: string[];
   now?: () => Date;
@@ -20,22 +36,34 @@ export type LeagueJokerWorld = {
 /**
  * Test double of the LeagueJokerRepository port (#1090), with the rules of the database: once per
  * league, one per event, on a prediction added to the league (the spy too, #1121), until the
- * lock, never the spy taken back; the others see a joker once locked.
+ * lock, never the spy taken back; the others see a joker once locked, a sabotage once its event
+ * is scored; a sabotage aims at another member, a missed one goes back to the hand; the mirror is
+ * refused to the top 3 (#1247).
  * One store shared by every session, one session per player.
  */
 export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
   const now = world.now ?? (() => new Date());
   const catalogue: Record<JokerGame, CatalogueJoker[]> = world.catalogue ?? {
-    predictions: ["double", "all_or_nothing", "safety_net", "spy", "outsider"].map((joker) => ({
+    predictions: PREDICTION_JOKERS.map((joker) => ({
       joker,
       active: true,
     })),
     manager: [],
   };
   const plays: (LeagueJokerPlay & { leagueId: string })[] = [];
+  let order = 0;
   const open = (eventId: string) => {
     const event = world.events.find((e) => e.id === eventId);
     return !!event && Date.parse(event.lockAt) > now().getTime();
+  };
+  /** A sabotage of a locked event that missed: the target hit already, or gone. */
+  const missed = (play: LeagueJokerPlay & { leagueId: string }) => {
+    if (play.joker !== "sabotage" || open(play.eventId)) return false;
+    const members = world.leagues.find((l) => l.id === play.leagueId)?.members ?? [];
+    const onEvent = plays.filter((p) => p.leagueId === play.leagueId && p.eventId === play.eventId);
+    return !sabotageOutcomes(onEvent, (id) => members.includes(id)).find(
+      (o) => o.userId === play.userId,
+    )?.hit;
   };
 
   return {
@@ -65,27 +93,56 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
         async plays(leagueId) {
           if (!leagueOf(leagueId)) return [];
           return plays
-            .filter((p) => p.leagueId === leagueId && (p.userId === userId || !open(p.eventId)))
-            .map((p) => ({ userId: p.userId, eventId: p.eventId, joker: p.joker }));
+            .filter(
+              (p) =>
+                p.leagueId === leagueId &&
+                (p.userId === userId ||
+                  (!open(p.eventId) &&
+                    (p.joker !== "sabotage" || !!world.scored?.includes(p.eventId)))),
+            )
+            .map((p) => ({
+              userId: p.userId,
+              eventId: p.eventId,
+              joker: p.joker,
+              playedAt: p.playedAt,
+              ...(p.target ? { target: p.target } : {}),
+              ...(missed(p) ? { failed: true } : {}),
+            }));
         },
-        async play(leagueId, eventId, joker) {
+        async play(leagueId, eventId, joker, target) {
           const refused = check(leagueId, eventId);
           if (refused) return refused;
           const league = leagueOf(leagueId)!;
           const mine = plays.filter((p) => p.leagueId === leagueId && p.userId === userId);
           if (
             !league.jokers.includes(joker) ||
-            mine.some((p) => p.joker === joker && p.eventId !== eventId)
+            mine.some((p) => p.joker === joker && p.eventId !== eventId && !missed(p))
           ) {
             return "not_available";
           }
           const counted = world.counted.includes(`${leagueId}:${userId}:${eventId}`);
           if (!league.events.includes(eventId) || !counted) return "not_in_league";
+          const aimed = joker === "sabotage";
+          if (
+            aimed !== !!target ||
+            (aimed && (target === userId || !league.members.includes(target!)))
+          ) {
+            return "bad_target";
+          }
+          const points = league.members.map((id) => ({
+            userId: id,
+            points: league.points?.[id] ?? 0,
+          }));
+          if (joker === "mirror" && !mirrorAllowed(points, userId)) return "mirror_top";
           const onEvent = mine.find((p) => p.eventId === eventId);
-          if (onEvent?.joker === joker) return "done";
+          if (onEvent?.joker === joker && (onEvent.target ?? null) === (target ?? null)) {
+            return "done";
+          }
           if (onEvent?.joker === "spy") return "spy_spent";
           if (onEvent) plays.splice(plays.indexOf(onEvent), 1);
-          plays.push({ leagueId, userId, eventId, joker });
+          // Put down in order: the fake's clock is the order of the calls.
+          const playedAt = new Date(Date.UTC(2026, 0, 1) + order++ * 1000).toISOString();
+          plays.push({ leagueId, userId, eventId, joker, playedAt, ...(aimed ? { target } : {}) });
           return "done";
         },
         async remove(leagueId, eventId) {

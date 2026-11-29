@@ -13,7 +13,12 @@ import {
   totalsOf,
   type RankedPlayer,
 } from "@/domain/ranking";
-import { pointsWithJoker, type JokerPlay, type JokerPoints } from "@/domain/league-jokers";
+import {
+  leaguePoints,
+  type JokerMember,
+  type JokerPoints,
+  type LeaguePlay,
+} from "@/domain/league-jokers";
 import type { ScoreReason } from "@/domain/scoring";
 
 import { UseCaseError } from "./errors";
@@ -177,6 +182,7 @@ async function leagueScoreLines(
       competitionAddedAt: input.competitionAddedAt,
     }),
     plays,
+    members,
   );
   const zero = members.map((m) => ({
     userId: m.userId,
@@ -339,17 +345,16 @@ export function leagueLines<T extends RankingLine>(
     );
 }
 
-/** The lines of a league with the points of the joker played on each, if any (#1090). */
+/**
+ * The lines of a league with the points of its jokers (#1090): the joker played on each line, then
+ * the sabotages and the mirrors (#1247), which need the members of the league at each lock.
+ */
 export function withLeagueJokers<T extends RankingLine>(
   lines: T[],
-  plays: (JokerPlay & { userId: string })[],
+  plays: LeaguePlay[],
+  members?: readonly JokerMember[],
 ): T[] {
-  if (plays.length === 0) return lines;
-  const jokerOf = new Map(plays.map((p) => [`${p.userId}:${p.eventId}`, p.joker]));
-  return lines.map((l) => {
-    const joker = jokerOf.get(`${l.userId}:${l.eventId}`);
-    return joker ? { ...l, points: pointsWithJoker(l, joker) } : l;
-  });
+  return leaguePoints(lines, plays, members);
 }
 
 /**

@@ -2,7 +2,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { JokerOutcome, LeagueJokerRepository } from "@/application/league-jokers";
-import { isPredictionJoker } from "@/domain/league-jokers";
+import { isPredictionJoker, type LeaguePlay } from "@/domain/league-jokers";
+
+type PlayRow = {
+  user_id: string;
+  event_id: string;
+  kind: string;
+  target_id: string | null;
+  played_at: string;
+  missed: boolean;
+};
 
 /** What `play_league_joker` and `remove_league_joker` raise, as outcomes. */
 const OUTCOMES: Record<string, JokerOutcome> = {
@@ -10,6 +19,8 @@ const OUTCOMES: Record<string, JokerOutcome> = {
   FT045: "not_available",
   FT046: "spy_spent",
   FT047: "not_in_league",
+  FT048: "bad_target",
+  FT049: "mirror_top",
   "42501": "not_member",
   // An id that is not a uuid: no such league.
   "22P02": "not_member",
@@ -62,25 +73,31 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
     },
 
     async plays(leagueId) {
-      const { data, error } = await client
-        .from("league_joker_plays")
-        .select("user_id, event_id, kind")
-        .eq("league_id", leagueId)
-        .returns<{ user_id: string; event_id: string; kind: string }[]>();
+      const { data, error } = await client.rpc("league_joker_plays_of", { p_league: leagueId });
       if (error?.code === "22P02") return [];
       if (error) fail();
-      return data!.flatMap((row) =>
+      return (data as PlayRow[]).flatMap((row): LeaguePlay[] =>
         isPredictionJoker(row.kind)
-          ? [{ userId: row.user_id, eventId: row.event_id, joker: row.kind }]
+          ? [
+              {
+                userId: row.user_id,
+                eventId: row.event_id,
+                joker: row.kind,
+                playedAt: new Date(row.played_at).toISOString(),
+                ...(row.target_id ? { target: row.target_id } : {}),
+                ...(row.missed ? { failed: true } : {}),
+              },
+            ]
           : [],
       );
     },
 
-    async play(leagueId, eventId, joker) {
+    async play(leagueId, eventId, joker, target) {
       const { error } = await client.rpc("play_league_joker", {
         p_league: leagueId,
         p_event: eventId,
         p_kind: joker,
+        p_target: target ?? null,
       });
       return outcomeOf(error);
     },

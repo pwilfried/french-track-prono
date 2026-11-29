@@ -1,8 +1,11 @@
+import { countsForMember, type MembershipPeriods } from "./league";
+import { rankPlayers, totalsOf } from "./ranking";
 import {
   scorePrediction,
   type EventBets,
   type FlairContext,
   type OfficialLine,
+  type ScoreReason,
   type ScoringPrediction,
   type ScoringRules,
 } from "./scoring";
@@ -14,22 +17,32 @@ import {
  */
 export type JokerGame = "predictions" | "manager";
 
+/** The jokers that change the points of the prediction they are played on, on their own. */
+export const LINE_JOKERS = ["double", "all_or_nothing", "safety_net", "spy", "outsider"] as const;
+export type LineJoker = (typeof LINE_JOKERS)[number];
+
+/**
+ * The jokers that play on the other members of the league (#1247): « Sabotage » halves the points
+ * of a member on the event, « Miroir » takes the points of the leader. Computed in the league only.
+ */
+export const LEAGUE_EFFECT_JOKERS = ["sabotage", "mirror"] as const;
+
 /** The jokers of the prediction leagues, in the order they are shown. */
-export const PREDICTION_JOKERS = [
-  "double",
-  "all_or_nothing",
-  "safety_net",
-  "spy",
-  "outsider",
-] as const;
+export const PREDICTION_JOKERS = [...LINE_JOKERS, ...LEAGUE_EFFECT_JOKERS] as const;
 export type PredictionJoker = (typeof PREDICTION_JOKERS)[number];
+
+/** « Miroir »: the points of the leader, plus this. */
+export const MIRROR_BONUS = 5;
+
+/** « Miroir » is for the members outside the top 3 of the league when they play it. */
+export const MIRROR_TOP = 3;
 
 export function isPredictionJoker(value: unknown): value is PredictionJoker {
   return PREDICTION_JOKERS.includes(value as PredictionJoker);
 }
 
-/** The points of one prediction with each joker played on it: computed with the general points. */
-export type JokerPoints = Record<PredictionJoker, number>;
+/** The points of one prediction with each line joker played on it: computed with the general points. */
+export type JokerPoints = Record<LineJoker, number>;
 
 /**
  * What each joker would make of a prediction. « Double »: ×2. « Tout ou rien »: ×3 on a perfect
@@ -66,11 +79,22 @@ export function pointsWithJoker(
   joker: PredictionJoker | null | undefined,
 ): number {
   if (!joker) return line.points;
-  return line.jokers?.[joker] ?? line.points;
+  return (
+    (line.jokers as Partial<Record<PredictionJoker, number>> | undefined)?.[joker] ?? line.points
+  );
 }
 
 /** A joker played by a member of a league, on one event. */
-export type JokerPlay = { joker: PredictionJoker; eventId: string };
+export type JokerPlay = {
+  joker: PredictionJoker;
+  eventId: string;
+  /** « Sabotage »: the member aimed at. */
+  target?: string | null;
+  /** When it was put down, ISO 8601: the first sabotage on a member counts (#1247). */
+  playedAt?: string;
+  /** A sabotage that missed (its target was hit already, or gone at the lock): back in the hand. */
+  failed?: boolean;
+};
 
 /** Where a member stands with the jokers of a league, seen from one event. */
 export type JokerHand = {
@@ -80,6 +104,8 @@ export type JokerHand = {
   used: JokerPlay[];
   /** The joker played on this event, if any. */
   onEvent: PredictionJoker | null;
+  /** The member a sabotage on this event aims at (#1247). */
+  onEventTarget?: string | null;
   /** True when the joker on this event can still be changed or removed (before the lock, not the spy). */
   canChange: boolean;
 };
@@ -93,12 +119,133 @@ export function jokerHand(
   plays: readonly JokerPlay[],
   event?: { id: string; open: boolean },
 ): JokerHand {
-  const played = new Set(plays.map((p) => p.joker));
-  const onEvent = event ? (plays.find((p) => p.eventId === event.id)?.joker ?? null) : null;
+  const kept = plays.filter((p) => !p.failed);
+  const played = new Set(kept.map((p) => p.joker));
+  const here = event ? kept.find((p) => p.eventId === event.id) : undefined;
+  const onEvent = here?.joker ?? null;
   return {
     remaining: PREDICTION_JOKERS.filter((j) => leagueJokers.includes(j) && !played.has(j)),
-    used: PREDICTION_JOKERS.flatMap((j) => plays.filter((p) => p.joker === j)),
+    used: PREDICTION_JOKERS.flatMap((j) => kept.filter((p) => p.joker === j)),
     onEvent,
+    ...(here?.target ? { onEventTarget: here.target } : {}),
     canChange: Boolean(event?.open) && onEvent !== "spy",
   };
+}
+
+/**
+ * True when a member may play « Miroir » (#1247): at least three other members have more points
+ * than them in the league's ranking. The database checks the same rule when it is put down.
+ */
+export function mirrorAllowed(rows: { userId: string; points: number }[], userId: string) {
+  const mine = rows.find((r) => r.userId === userId)?.points ?? 0;
+  return rows.filter((r) => r.userId !== userId && r.points > mine).length >= MIRROR_TOP;
+}
+
+/** A joker played in a league, by one of its members. */
+export type LeaguePlay = JokerPlay & { userId: string };
+
+/** What became of a sabotage (#1247): it hit its target, or missed and goes back to the hand. */
+export type SabotageOutcome = LeaguePlay & { hit: boolean };
+
+/** Before the lock, a played-at missing sorts last: it was never compared in the database. */
+const byPlayedAt = (a: LeaguePlay, b: LeaguePlay) =>
+  (a.playedAt ?? "\uffff").localeCompare(b.playedAt ?? "\uffff") ||
+  (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0);
+
+/**
+ * The sabotages of one event in a league (#1247): a member takes one only, the first put down; the
+ * next ones on them miss. A sabotage on oneself, or on a member not in the league at the lock
+ * (`present`), misses too.
+ */
+export function sabotageOutcomes(
+  plays: readonly LeaguePlay[],
+  present: (userId: string) => boolean = () => true,
+): SabotageOutcome[] {
+  const hit = new Set<string>();
+  return plays
+    .filter((p) => p.joker === "sabotage")
+    .sort(byPlayedAt)
+    .map((p) => {
+      const ok = !!p.target && p.target !== p.userId && present(p.target) && !hit.has(p.target);
+      if (ok) hit.add(p.target!);
+      return { ...p, hit: ok };
+    });
+}
+
+/** « Sabotage »: the points halved, rounded up. */
+export const sabotaged = (points: number) => Math.ceil(points / 2);
+
+/** A score line as the league jokers need it. */
+type LeagueLine = {
+  userId: string;
+  pseudo: string;
+  eventId: string;
+  eventStartsAt: string;
+  eventLockAt?: string;
+  points: number;
+  reasons: ScoreReason[];
+  jokers?: Partial<JokerPoints>;
+};
+
+/** The member of a league as the jokers need them: when they were in it. */
+export type JokerMember = { userId: string } & MembershipPeriods;
+
+/**
+ * The points of a league's lines with its jokers (#1090, #1247). First the joker of each line on
+ * its own (Double, Filet…). Then, event after event in the order of their lock: the sabotages, each
+ * target hit once (points halved, rounded up); then « Miroir », the points of the leader of the
+ * league at the lock (its 1st on the events locked before, in the order of the league's ranking),
+ * after their own joker and a sabotage, plus 5, the player's own podium left out. A leader who
+ * played « Miroir » too lends the points before it. `members` tells who was in the league at the
+ * lock; absent: everyone.
+ */
+export function leaguePoints<T extends LeagueLine>(
+  lines: T[],
+  plays: readonly LeaguePlay[],
+  members?: readonly JokerMember[],
+): T[] {
+  if (plays.length === 0) return lines;
+  const key = (userId: string, eventId: string) => `${userId}:${eventId}`;
+  const jokerOf = new Map(plays.map((p) => [key(p.userId, p.eventId), p.joker]));
+  const out = lines.map((l) => {
+    const joker = jokerOf.get(key(l.userId, l.eventId));
+    return joker ? { ...l, points: pointsWithJoker(l, joker) } : l;
+  });
+  const effects = plays.filter((p) => p.joker === "sabotage" || p.joker === "mirror");
+  if (effects.length === 0) return out;
+
+  const lockOf = (l: LeagueLine) => Date.parse(l.eventLockAt ?? l.eventStartsAt);
+  const periods = members && new Map(members.map((m) => [m.userId, m]));
+  const pseudoOf = new Map(out.map((l) => [l.userId, l.pseudo]));
+  const events = [...new Map(out.map((l) => [l.eventId, lockOf(l)])).entries()].sort(
+    (a, b) => a[1] - b[1],
+  );
+  for (const [eventId, lockAt] of events) {
+    const onEvent = effects.filter((p) => p.eventId === eventId);
+    if (onEvent.length === 0) continue;
+    const at = (userId: string) =>
+      out.findIndex((l) => l.userId === userId && l.eventId === eventId);
+    const present = (userId: string) => {
+      const member = periods?.get(userId);
+      return periods ? !!member && countsForMember(member, new Date(lockAt).toISOString()) : true;
+    };
+    for (const s of sabotageOutcomes(onEvent, present)) {
+      const i = s.hit ? at(s.target!) : -1;
+      if (i >= 0) out[i] = { ...out[i], points: sabotaged(out[i].points) };
+    }
+    const mirrors = onEvent.filter((p) => p.joker === "mirror");
+    if (mirrors.length === 0) continue;
+    const before = out.filter((l) => l.eventId !== "" && lockOf(l) < lockAt);
+    const everyone = [...pseudoOf.keys()].map((userId) => ({ userId, points: 0, reasons: [] }));
+    const ranked = rankPlayers(totalsOf([...everyone, ...before], (id) => pseudoOf.get(id) ?? ""));
+    const lent = new Map(out.filter((l) => l.eventId === eventId).map((l) => [l.userId, l.points]));
+    for (const m of mirrors) {
+      const i = at(m.userId);
+      if (i < 0) continue;
+      const leader = ranked.find((r) => r.userId !== m.userId);
+      const points = (leader ? (lent.get(leader.userId) ?? 0) : 0) + MIRROR_BONUS;
+      out[i] = { ...out[i], points, reasons: [] };
+    }
+  }
+  return out;
 }

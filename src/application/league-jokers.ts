@@ -4,7 +4,7 @@ import {
   jokerHand,
   type JokerGame,
   type JokerHand,
-  type JokerPlay,
+  type LeaguePlay,
   type PredictionJoker,
 } from "@/domain/league-jokers";
 
@@ -15,11 +15,18 @@ import { UseCaseError } from "./errors";
 export type CatalogueJoker = { joker: string; active: boolean };
 
 /** A joker played in a league, by one of its members. */
-export type LeagueJokerPlay = JokerPlay & { userId: string };
+export type LeagueJokerPlay = LeaguePlay;
 
 /** Why playing or removing a joker did not happen, besides success. The database decides. */
 export type JokerOutcome =
-  "done" | "locked" | "not_available" | "spy_spent" | "not_in_league" | "not_member";
+  | "done"
+  | "locked"
+  | "not_available"
+  | "spy_spent"
+  | "not_in_league"
+  | "not_member"
+  | "bad_target"
+  | "mirror_top";
 
 /**
  * Port: the league jokers (#1090). The catalogue of each game, the jokers each league received,
@@ -36,10 +43,21 @@ export interface LeagueJokerRepository {
   ): Promise<"saved" | "not_admin" | "unknown">;
   /** The jokers a league received when it was created. */
   leagueJokers(leagueId: string): Promise<string[]>;
-  /** The jokers played in a league that the signed-in player may see: theirs, and the others' once locked. */
+  /**
+   * The jokers played in a league that the signed-in player may see: theirs, and the others' once
+   * locked, a sabotage once the points of its event exist (#1247). A sabotage that missed is marked.
+   */
   plays(leagueId: string): Promise<LeagueJokerPlay[]>;
-  /** Plays a joker on the signed-in player's prediction of the event; replaces the one on it. */
-  play(leagueId: string, eventId: string, joker: PredictionJoker): Promise<JokerOutcome>;
+  /**
+   * Plays a joker on the signed-in player's prediction of the event; replaces the one on it.
+   * `target`: the member a sabotage aims at.
+   */
+  play(
+    leagueId: string,
+    eventId: string,
+    joker: PredictionJoker,
+    target?: string | null,
+  ): Promise<JokerOutcome>;
   /** Takes back the joker of the event, before the lock (never the spy). */
   remove(leagueId: string, eventId: string): Promise<JokerOutcome>;
 }
@@ -50,6 +68,8 @@ const CODES = {
   spy_spent: "JOKER_SPY_SPENT",
   not_in_league: "JOKER_NOT_IN_LEAGUE",
   not_member: "LEAGUE_NOT_FOUND",
+  bad_target: "JOKER_BAD_TARGET",
+  mirror_top: "JOKER_MIRROR_TOP",
 } as const;
 
 const known = (jokers: string[]) => jokers.filter(isPredictionJoker);
@@ -143,7 +163,8 @@ export function getEventLeagueJokers(ports: {
 
 /**
  * Plays a joker on my prediction of the event in a league, or takes it back (`joker` null), until
- * the lock. Another joker on the event is replaced; the spy is never taken back.
+ * the lock. Another joker on the event is replaced; the spy is never taken back. A sabotage needs
+ * its `target`, another member of the league (#1247).
  */
 export function playLeagueJoker(ports: { jokers: Pick<LeagueJokerRepository, "play" | "remove"> }) {
   return {
@@ -151,9 +172,10 @@ export function playLeagueJoker(ports: { jokers: Pick<LeagueJokerRepository, "pl
       leagueId: string;
       eventId: string;
       joker: PredictionJoker | null;
+      target?: string | null;
     }): Promise<void> {
       const outcome = input.joker
-        ? await ports.jokers.play(input.leagueId, input.eventId, input.joker)
+        ? await ports.jokers.play(input.leagueId, input.eventId, input.joker, input.target ?? null)
         : await ports.jokers.remove(input.leagueId, input.eventId);
       if (outcome !== "done") throw new UseCaseError(CODES[outcome]);
     },

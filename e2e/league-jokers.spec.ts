@@ -84,6 +84,20 @@ test("a joker played on a podium of a league counts in that league only, and sho
       "true",
     );
 
+    // Sabotage and Mirror (#1247): the sabotage asks whom, among the other members; the mirror is
+    // greyed in the top 3 (two members). Dropping the question keeps the Double.
+    const sabotage = page.getByRole("button", { name: /Sabotage/ });
+    await sabotage.click();
+    await expect(page.getByText("💣 Qui tu sabotes ?", { exact: false })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Saboter / })).toHaveCount(1);
+    await page.getByRole("button", { name: "Laisser tomber" }).click();
+    await expect(page.getByText("💣 Qui tu sabotes ?", { exact: false })).toBeHidden();
+    await expect(page.getByRole("button", { name: /Miroir/ })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /Double/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
     // The event locks and its points are computed: 12 in general, 24 with the Double.
     sql(`update events set lock_at = now() - interval '1 second' where slug = '${tag}-100m'`);
     sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)

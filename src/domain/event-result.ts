@@ -1,4 +1,9 @@
-import { pointsWithJoker, type JokerPoints, type PredictionJoker } from "./league-jokers";
+import {
+  LINE_JOKERS,
+  pointsWithJoker,
+  type JokerPoints,
+  type PredictionJoker,
+} from "./league-jokers";
 import type { ScoreReason, ScoringRules } from "./scoring";
 
 /** The computed points of one prediction, as stored with their reasons and joker points (#1090). */
@@ -60,8 +65,12 @@ export function pointsBreakdown(
     if (points > 0) lines.push({ kind, points });
   }
   const total = pointsWithJoker(score, joker);
-  // The spy changes nothing to the points: no line for it.
-  const withJoker = joker && joker !== "spy" ? { joker, points: total - score.points } : null;
+  // The spy changes nothing to the points, the sabotage and the mirror play in the league only
+  // (#1247): no line for them.
+  const withJoker =
+    joker && joker !== "spy" && (LINE_JOKERS as readonly string[]).includes(joker)
+      ? { joker, points: total - score.points }
+      : null;
   return { lines, subtotal: score.points, joker: withJoker, total };
 }
 
