@@ -1,10 +1,5 @@
 import type { ManagerRuleSet } from "@/application/manager-rules";
-import {
-  MANAGER_BONUSES,
-  MANAGER_FAMILIES,
-  MERCATO_CLOSE_MODES,
-  type ManagerRules,
-} from "@/domain/manager-rules";
+import { MANAGER_BONUSES, MANAGER_FAMILIES, type ManagerRules } from "@/domain/manager-rules";
 
 import { formText } from "../../form-data";
 
@@ -44,7 +39,6 @@ export function parseManagerRulesForm(data: FormData): ManagerRuleSet {
       longRounds: num(data, "rounds.longRounds"),
       nextHours: num(data, "rounds.nextHours"),
     },
-    closeModes: MERCATO_CLOSE_MODES.filter((m) => data.get(`close.${m}`) === "on"),
     bonuses: Object.fromEntries(
       MANAGER_BONUSES.map((b) => [b, num(data, `bonus.${b}`)]),
     ) as ManagerRules["bonuses"],

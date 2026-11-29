@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import {
-  closeManagerMercato,
+  closeMyManagerMercato,
   finishManagerRound,
   placeManagerBid,
   withdrawManagerBid,
@@ -42,19 +42,20 @@ export async function managerBidAction(_: BidFormState, data: FormData): Promise
   return {};
 }
 
-/** The last participant who can still recruit closes the mercato of the league (#424). */
-export async function closeMercatoAction(_: BidFormState, data: FormData): Promise<BidFormState> {
+/** « J'ai fini mon mercato » (#1166): the player closes their own mercato. */
+export async function closeMyMercatoAction(_: BidFormState, data: FormData): Promise<BidFormState> {
   const leagueId = formText(data, "league");
   await managerPorts(`/manager/${leagueId}/catalogue`);
   const ports = { bids: createSupabaseManagerBids(await getSessionClient()) };
   try {
-    await closeManagerMercato(ports).execute({ leagueId });
+    await closeMyManagerMercato(ports).execute({ leagueId });
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
   }
+  revalidatePath(`/manager/${leagueId}`);
   revalidatePath(`/manager/${leagueId}/catalogue`);
-  // The bids under way became a last round: the mercato opens its reveal (#604).
+  // If they were the last one, the mercato ended: the catalogue opens the reveal (#604).
   redirect(`/manager/${leagueId}/catalogue`);
 }
 

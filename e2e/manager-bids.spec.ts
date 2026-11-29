@@ -62,7 +62,7 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await expect(ownerPage.getByRole("button", { name: "Enchérir" })).toHaveCount(0);
 
     sql(`update manager_leagues
-         set rules = rules || '{"budget": 100, "closeModes": ["last_bidder"]}',
+         set rules = rules || '{"budget": 100}',
          mercato_opened_at = now() - interval '1 minute' where name = '${league}'`);
 
     // Bids on two athletes; below the price or over the budget is refused.

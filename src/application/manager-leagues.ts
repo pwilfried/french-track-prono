@@ -7,7 +7,7 @@ import {
   fitsMembers,
   hasEnoughCompetitions,
   isRoundHours,
-  plannedMercatoEnd,
+  firstRoundEnd,
   seasonCompetitions,
   seasonFormat,
   type MercatoLaunch,
@@ -307,10 +307,10 @@ export function setManagerMercato(ports: OwnerPorts) {
 
 /**
  * How many competitions the season would count if the mercato opened at `start`: those whose
- * first event is at least 1 hour after its planned end (#644).
+ * first event is at least 1 hour after its first round (#644, #1166).
  */
 const countedCompetitions = (league: ManagerLeagueFile, start: string) =>
-  seasonCompetitions(league.competitions, plannedMercatoEnd(start, league.rules.rounds)).length;
+  seasonCompetitions(league.competitions, firstRoundEnd(start, league.rules.rounds)).length;
 
 /** Whether a mercato opening at `start` leaves the league enough competitions (#644). */
 export const seasonFits = (league: ManagerLeagueFile, start: string) =>
@@ -318,7 +318,7 @@ export const seasonFits = (league: ManagerLeagueFile, start: string) =>
 
 /**
  * The creator launches the mercato now, once every player it waits for is in and enough
- * competitions start after its planned end: round 1 opens.
+ * competitions start after its first round: round 1 opens.
  */
 export function launchManagerMercato(ports: OwnerPorts) {
   return {

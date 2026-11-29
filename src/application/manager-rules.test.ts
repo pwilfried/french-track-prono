@@ -12,7 +12,6 @@ const rules: ManagerRules = {
   lineup: { max: 8, perFamily: 2, bench: 4 },
   tablesDivisor: 10,
   rounds: { firstHours: 48, longRounds: 2, nextHours: 24 },
-  closeModes: ["scheduled"],
   bonuses: {
     first: 10,
     second: 6,

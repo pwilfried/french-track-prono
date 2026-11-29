@@ -42,7 +42,7 @@ test("two participants finish a mercato round: it closes at once and the next on
 
     // Round 1 opened a minute ago, for its planned 48 hours.
     sql(`update manager_leagues
-         set rules = rules || '{"budget": 100, "closeModes": ["last_bidder"]}',
+         set rules = rules || '{"budget": 100}',
          mercato_opened_at = now() - interval '1 minute' where name = '${league}'`);
     const id = sql(`select id from manager_leagues where name = '${league}'`);
     const catalogue = `/manager/${id}/catalogue?q=${tag}`;

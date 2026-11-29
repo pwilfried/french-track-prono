@@ -25,13 +25,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { utcToParis } from "@/domain/competition";
 import type { FeedGroup } from "@/domain/league-moments";
 import {
-  PLANNED_ROUNDS,
   mercatoCalendar,
+  mercatoDeadline,
   mercatoStatus,
   playersAwaited,
   seasonFormat,
 } from "@/domain/manager-league";
-import { roundHours } from "@/domain/manager-round";
 import {
   createSupabaseManagerFeedRepository,
   createSupabaseManagerLineups,
@@ -103,17 +102,29 @@ export default async function ManagerLeaguePage({
   const awaited = playersAwaited(mercatoLaunch(league));
   const isOwner = league.ownerId === ports.userId;
   const open = mercato.openedAt !== null;
-  const calendarStart = mercato.openedAt ?? mercato.startsAt;
+  // Before a start time is set, the calendar shows the length of the first round only.
+  const known = mercato.openedAt ?? mercato.startsAt;
+  const calendarStart = known ?? now.toISOString();
+  // The mercato ends at the latest when the season starts (#1166).
+  const deadline = mercatoDeadline(league.competitions, calendarStart, rules.rounds);
   // A round closed early, everyone done, moves the next ones (#1084).
-  const status = mercatoStatus(
-    mercato.openedAt,
-    rules.rounds,
-    now.toISOString(),
-    mercato.closedRounds,
-  );
-  const calendar = calendarStart
-    ? mercatoCalendar(calendarStart, rules.rounds, now.toISOString(), open, mercato.closedRounds)
-    : null;
+  const status = mercatoStatus({
+    openedAt: mercato.openedAt,
+    closedAt: mercato.closedAt,
+    rounds: rules.rounds,
+    now: now.toISOString(),
+    closed: mercato.closedRounds,
+    deadline,
+  });
+  const calendar = mercatoCalendar({
+    start: calendarStart,
+    rounds: rules.rounds,
+    now: now.toISOString(),
+    open,
+    over: status.phase === "over",
+    closed: mercato.closedRounds,
+    deadline,
+  });
   const format = seasonFormat(league.competitions.length);
   // The creator may add competitions still available until the mercato opens.
   const available =
@@ -237,34 +248,34 @@ export default async function ManagerLeaguePage({
                 aria-labelledby="calendar"
                 className="flex flex-col gap-1 rounded-card bg-muted p-4 text-sm"
               >
-                {calendar
-                  ? calendar.map((r) => (
-                      <li
-                        key={r.round}
-                        aria-current={r.state === "current" ? "step" : undefined}
-                        className={`flex flex-wrap items-baseline gap-x-1.5 ${r.state === "past" ? "text-muted-foreground" : ""}`}
+                {calendar.map((r) => (
+                  <li
+                    key={r.round}
+                    aria-current={r.state === "current" ? "step" : undefined}
+                    className={`flex flex-wrap items-baseline gap-x-1.5 ${r.state === "past" ? "text-muted-foreground" : ""}`}
+                  >
+                    <span className="font-semibold">{text.calendarRound(r.round, r.hours)}</span>
+                    {known && (
+                      <span className="text-muted-foreground">
+                        {text.calendarEnds(text.when(r.endsAt))}
+                      </span>
+                    )}
+                    {r.state !== "upcoming" && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-bold ${r.state === "current" ? "bg-success/15 text-success-text" : "bg-background text-muted-foreground"}`}
                       >
-                        <span className="font-semibold">
-                          {text.calendarRound(r.round, r.hours)}
-                        </span>
-                        <span className="text-muted-foreground">
-                          {text.calendarEnds(text.when(r.endsAt))}
-                        </span>
-                        {r.state !== "upcoming" && (
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-bold ${r.state === "current" ? "bg-success/15 text-success-text" : "bg-background text-muted-foreground"}`}
-                          >
-                            {r.state === "current" ? text.calendarCurrent : text.calendarPast}
-                          </span>
-                        )}
-                      </li>
-                    ))
-                  : Array.from({ length: PLANNED_ROUNDS }, (_, i) => i + 1).map((n) => (
-                      <li key={n} className="font-semibold">
-                        {text.calendarRound(n, roundHours(rules.rounds, n))}
-                      </li>
-                    ))}
+                        {r.state === "current" ? text.calendarCurrent : text.calendarPast}
+                      </span>
+                    )}
+                  </li>
+                ))}
               </ol>
+              {/* Before the launch, the creator reads it in the settings, for the start chosen. */}
+              {deadline && status.phase !== "over" && (open || !isOwner) && (
+                <p className="text-sm text-muted-foreground">
+                  {text.mercatoDeadline(text.when(deadline))}
+                </p>
+              )}
             </section>
 
             {isOwner && !open && !league.isPublic && (

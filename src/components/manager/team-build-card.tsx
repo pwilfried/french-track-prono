@@ -4,8 +4,11 @@ import { cn } from "@/lib/utils";
 
 const text = messages.catalogue.build;
 
-/** The sentence under the families: what is missing and what the credits left allow (#1037). */
-function buildSentence(build: TeamBuild, left: number): string {
+/**
+ * The sentence under the families: what is missing and what the credits left allow (#1037); also
+ * why a player cannot close their mercato yet (#1166).
+ */
+export function buildSentence(build: TeamBuild, left: number): string {
   const gaps = build.families
     .filter((f) => !f.done)
     .map((f) => ({

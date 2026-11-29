@@ -44,7 +44,7 @@ test("the reveal of a mercato round tells « Mercato » in the feed of the Manag
 
   // The owner bids, the first round closes: its reveal is told in the feed.
   sql(`update manager_leagues
-       set rules = rules || '{"budget": 100, "closeModes": ["last_bidder"]}',
+       set rules = rules || '{"budget": 100}',
            mercato_opened_at = now() - interval '49 hours' where id = '${leagueId}'`);
   sql(`insert into manager_bids (league_id, user_id, athlete_id, amount)
        select '${leagueId}', id, '${athleteId}', 35 from profiles where pseudo = '${owner.pseudo}'`);

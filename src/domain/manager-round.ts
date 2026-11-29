@@ -2,7 +2,8 @@ import type { ManagerRules } from "./manager-rules";
 
 /**
  * The bidding rounds of the mercato (v0.13, #423). Rounds follow each other from the opening of
- * the mercato: the first `longRounds` last `firstHours`, the next ones `nextHours`. At the close
+ * the mercato, with no limit until its deadline (#1166): the first `longRounds` last `firstHours`,
+ * the next ones `nextHours`. At the close
  * of a round each athlete bid on goes to the highest bid; a tie goes to the bid placed first at
  * that amount. The database does the same in private.close_manager_rounds().
  */
@@ -49,6 +50,13 @@ export function currentRound(
     if (ends > at) return { round, endsAt: new Date(ends).toISOString() };
   }
 }
+
+/**
+ * Whether the open round closes at once (#1084): every participant finished it, or closed their
+ * own mercato (#1166), who is no longer waited for. Same rule as finish_manager_round().
+ */
+export const everyoneFinished = (players: readonly { finished: boolean; done: boolean }[]) =>
+  players.every((p) => p.finished || p.done);
 
 /** A bid of any participant of the league, as the closing of a round reads it. */
 export type LeagueBid = { userId: string; athleteId: string; amount: number; bidAt: string };

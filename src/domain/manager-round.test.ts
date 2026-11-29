@@ -1,7 +1,14 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { awardBids, currentRound, roundEndsAt, roundHours, type LeagueBid } from "./manager-round";
+import {
+  awardBids,
+  currentRound,
+  everyoneFinished,
+  roundEndsAt,
+  roundHours,
+  type LeagueBid,
+} from "./manager-round";
 
 const rounds = { firstHours: 48, longRounds: 2, nextHours: 24 };
 
@@ -72,6 +79,32 @@ const bid = (userId: string, athleteId: string, amount: number, bidAt: string): 
   athleteId,
   amount,
   bidAt,
+});
+
+describe("everyoneFinished", () => {
+  it("closes the round once every participant finished it (#1084)", () => {
+    expect(
+      everyoneFinished([
+        { finished: true, done: false },
+        { finished: true, done: false },
+      ]),
+    ).toBe(true);
+    expect(
+      everyoneFinished([
+        { finished: true, done: false },
+        { finished: false, done: false },
+      ]),
+    ).toBe(false);
+  });
+
+  it("no longer waits for a participant who closed their own mercato (#1166)", () => {
+    expect(
+      everyoneFinished([
+        { finished: false, done: true },
+        { finished: true, done: false },
+      ]),
+    ).toBe(true);
+  });
 });
 
 describe("awardBids", () => {

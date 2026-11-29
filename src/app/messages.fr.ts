@@ -570,7 +570,7 @@ export const messages = {
     awaited: (n: number) => (n <= 1 ? "Encore 1 joueur attendu." : `Encore ${n} joueurs attendus.`),
     opensAt: (when: string) =>
       `Le mercato s'ouvrira le ${when} (heure de Paris) si tous les joueurs sont là ; sinon il attendra.`,
-    /** The status of an open mercato, from its planned rounds (#925). */
+    /** The status of an open mercato: its round under way (#925). */
     mercatoRound: (round: number, when: string) =>
       `Tour ${round} en cours jusqu'au ${when} (heure de Paris).`,
     mercatoOver: "Mercato terminé.",
@@ -622,6 +622,9 @@ export const messages = {
     nextRoundsLabel: "Tours suivants",
     hours: (n: number) => `${n} h`,
     calendarTitle: "Calendrier des tours",
+    /** The deadline of the mercato: the start of the season (#1166). */
+    mercatoDeadline: (when: string) =>
+      `Le mercato se termine au plus tard le ${when} (heure de Paris), au début de la saison. D'ici là, un nouveau tour s'ouvre à la fin de chaque tour, tant qu'un joueur n'a pas fini son mercato.`,
     calendarRound: (n: number, hours: number) => `Tour ${n} · ${hours} h`,
     calendarEnds: (when: string) => `jusqu'au ${when}`,
     calendarPast: "terminé",
@@ -875,10 +878,6 @@ export const messages = {
     justJoined: (pseudo: string) => `${pseudo} vient de rejoindre la ligue`,
     prepare: "Prépare tes choix : les enchères s'ouvrent au lancement.",
     mercatoOver: "Le mercato de cette ligue est clos : les équipes sont faites.",
-    lastBidder:
-      "Plus personne d'autre ne peut recruter : tu peux clore le mercato. Tes offres en cours seront traitées, puis le mercato sera clos pour tout le monde.",
-    closeMercato: "Clore le mercato",
-    closing: "Clôture…",
     /** « J'ai fini ce tour » (#1084): the round closes once every participant is done. */
     finishRound: "J'ai fini ce tour",
     finishRoundHint: "Fini avant l'heure ? Dis-le : le tour se clôt dès que tout le monde a fini.",
@@ -886,8 +885,19 @@ export const messages = {
       "Tu ne pourras plus enchérir ni changer tes offres pendant ce tour. Le tour se clôt quand tout le monde a fini, ou à l'heure prévue.",
     finishYes: "Oui, j'ai fini",
     finishing: "Envoi en cours…",
-    roundDone: (finished: number, members: number) =>
-      `Tour terminé, en attente des autres (${finished}/${members})`,
+    /** Who finished the round, apart from who finished their mercato (#1166). */
+    roundDone: (finished: number, closed: number, members: number) =>
+      `Tour terminé, en attente des autres (${finished + closed}/${members})${closed === 0 ? "" : closed === 1 ? " · 1 a fini son mercato" : ` · ${closed} ont fini leur mercato`}`,
+    /** « J'ai fini mon mercato » (#1166): only with a compliant team. */
+    closeMine: "J'ai fini mon mercato",
+    closeMineHint:
+      "Ton équipe te convient ? Termine ton mercato : on ne t'attend plus pour clore les tours.",
+    closeMineConfirm:
+      "Tu n'enchériras plus jusqu'au début de la saison. Tes offres en cours seront traitées à la fin du tour.",
+    closeMineYes: "Oui, j'ai fini mon mercato",
+    closeMineBlocked: (missing: string) => `Pas encore : ton équipe n'est pas conforme. ${missing}`,
+    mercatoDone:
+      "Ton mercato est terminé : voici ton équipe. Le mercato de la ligue se clôt quand tout le monde a fini, au plus tard au début de la saison.",
     myBid: (n: number) => `Mon offre : ${n} cr.`,
     bidLabel: (name: string) => `Mon offre sur ${name}, en crédits`,
     less: "Baisser mon offre d'un crédit",
@@ -2535,12 +2545,6 @@ export const messages = {
     firstHours: "Durée des premiers tours (heures)",
     longRounds: "Nombre de premiers tours",
     nextHours: "Durée des tours suivants (heures)",
-    closeModes: "Clôtures autorisées",
-    closeMode: {
-      budgets_spent: "Plus aucun budget",
-      last_bidder: "Choix du dernier enchérisseur",
-      scheduled: "Date programmée",
-    },
     points: "Points",
     tablesDivisor: "Diviseur des points des tables",
     bonuses: "Bonus sportifs (points)",
@@ -4086,8 +4090,9 @@ export const messages = {
     ATHLETE_TAKEN: "Cet athlète a déjà été recruté dans cette ligue.",
     ROUND_CLOSING:
       "Le tour d'enchères se termine : les offres rouvrent dans quelques minutes, avec le tour suivant (ou le mercato se clôt).",
-    MERCATO_NOT_LAST_BIDDER:
-      "Tu ne peux pas clore le mercato : un autre participant peut encore recruter.",
+    MERCATO_DONE: "Tu as fini ton mercato : tu n'enchéris plus jusqu'au début de la saison.",
+    TEAM_NOT_COMPLIANT:
+      "Ton équipe n'est pas encore conforme : complète les familles qui manquent avant de finir ton mercato.",
     ROUND_DONE: "Tu as fini ce tour : tes offres sont fixées jusqu'au tour suivant.",
     MANAGER_BIDS_UNAVAILABLE: "Tes offres n'ont pas pu être chargées ou enregistrées. Réessaie.",
     MERCATO_NOT_OVER:

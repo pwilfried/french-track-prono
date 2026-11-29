@@ -58,7 +58,7 @@ const mine: MyManagerBids = {
   budget: 100,
   mercatoOpen: true,
   mercatoClosed: false,
-  canClose: false,
+  mercatoDone: false,
   roundEndsAt: null,
   round: null,
   team: [{ athleteId: "a1", amount: 30, round: 1 }],

@@ -17,12 +17,15 @@ insert into athletes (id, slug, name, country_code, gender, manager_price) value
   ('a3d00000-0000-0000-0000-0000000000a1', 'tour-une', 'Tour Athlete Une', 'FRA', 'F', 10),
   ('a3d00000-0000-0000-0000-0000000000a2', 'tour-deux', 'Tour Athlete Deux', 'FRA', 'M', 20),
   ('a3d00000-0000-0000-0000-0000000000a3', 'tour-trois', 'Tour Athlete Trois', 'FRA', 'F', 10),
-  ('a3d00000-0000-0000-0000-0000000000a4', 'tour-quatre', 'Tour Athlete Quatre', 'FRA', 'M', 10);
+  ('a3d00000-0000-0000-0000-0000000000a4', 'tour-quatre', 'Tour Athlete Quatre', 'FRA', 'M', 10),
+  -- Nobody bids on it: the participants can still recruit, their mercato stays open (#1166).
+  ('a3d00000-0000-0000-0000-0000000000a5', 'tour-cinq', 'Tour Athlete Cinq', 'FRA', 'M', 10);
 insert into athlete_disciplines (athlete_id, discipline, is_primary) values
   ('a3d00000-0000-0000-0000-0000000000a1', '100 m', true),
   ('a3d00000-0000-0000-0000-0000000000a2', '100 m', true),
   ('a3d00000-0000-0000-0000-0000000000a3', '100 m', true),
-  ('a3d00000-0000-0000-0000-0000000000a4', '100 m', true);
+  ('a3d00000-0000-0000-0000-0000000000a4', '100 m', true),
+  ('a3d00000-0000-0000-0000-0000000000a5', '100 m', true);
 insert into manager_leagues (id, name, owner_id, rules, mercato_opened_at) values
   ('a3d00000-0000-0000-0000-0000000000f1', 'Tours', 'a3d00000-0000-0000-0000-000000000001',
    '{"budget": 100, "rounds": {"firstHours": 48, "longRounds": 2, "nextHours": 24}}',

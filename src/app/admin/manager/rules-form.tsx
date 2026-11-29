@@ -5,12 +5,7 @@ import { useActionState, type ReactNode } from "react";
 import type { ManagerRuleSet } from "@/application/manager-rules";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
-import {
-  MANAGER_BONUSES,
-  MANAGER_FAMILIES,
-  MERCATO_CLOSE_MODES,
-  type TeamQuota,
-} from "@/domain/manager-rules";
+import { MANAGER_BONUSES, MANAGER_FAMILIES, type TeamQuota } from "@/domain/manager-rules";
 
 import { saveManagerRulesAction, type ManagerRulesState } from "./actions";
 
@@ -143,18 +138,6 @@ export function ManagerRulesForm({
           name="rounds.nextHours"
           value={rules.rounds.nextHours}
         />
-        <p className="font-semibold">{text.closeModes}</p>
-        {MERCATO_CLOSE_MODES.map((mode) => (
-          <label key={mode} className="flex min-h-11 cursor-pointer items-center gap-3">
-            <input
-              type="checkbox"
-              name={`close.${mode}`}
-              defaultChecked={rules.closeModes.includes(mode)}
-              className="size-6 shrink-0 accent-primary"
-            />
-            {text.closeMode[mode]}
-          </label>
-        ))}
       </Section>
 
       <Section title={text.points}>

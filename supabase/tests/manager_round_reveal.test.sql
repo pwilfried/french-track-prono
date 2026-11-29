@@ -15,10 +15,13 @@ insert into profiles (id, pseudo, age_confirmed_at) values
   ('a6040000-0000-0000-0000-000000000003', 'Revele Trois', now());
 insert into athletes (id, slug, name, country_code, gender, manager_price) values
   ('a6040000-0000-0000-0000-0000000000a1', 'revele-une', 'Revele Athlete Une', 'FRA', 'F', 10),
-  ('a6040000-0000-0000-0000-0000000000a2', 'revele-deux', 'Revele Athlete Deux', 'FRA', 'M', 10);
+  ('a6040000-0000-0000-0000-0000000000a2', 'revele-deux', 'Revele Athlete Deux', 'FRA', 'M', 10),
+  -- Free after round 1: the mercato goes on (#1166).
+  ('a6040000-0000-0000-0000-0000000000a3', 'revele-trois', 'Revele Athlete Trois', 'FRA', 'F', 10);
 insert into athlete_disciplines (athlete_id, discipline, is_primary) values
   ('a6040000-0000-0000-0000-0000000000a1', '100 m', true),
-  ('a6040000-0000-0000-0000-0000000000a2', '100 m', true);
+  ('a6040000-0000-0000-0000-0000000000a2', '100 m', true),
+  ('a6040000-0000-0000-0000-0000000000a3', '100 m', true);
 insert into manager_leagues (id, name, owner_id, rules, mercato_opened_at) values
   ('a6040000-0000-0000-0000-0000000000f1', 'Revelation', 'a6040000-0000-0000-0000-000000000001',
    '{"budget": 100, "rounds": {"firstHours": 48, "longRounds": 2, "nextHours": 24}}',
@@ -56,13 +59,9 @@ update manager_leagues set mercato_opened_at = now() - interval '49 hours'
 where id = 'a6040000-0000-0000-0000-0000000000f1';
 select is(private.close_manager_rounds(), 1, 'the job closes round 1');
 
--- Round 2 is open, on a third athlete: one bids on it.
+-- Round 2 is open, on the third athlete: one bids on it.
 update manager_leagues set mercato_opened_at = now() - interval '1 hour'
 where id = 'a6040000-0000-0000-0000-0000000000f1';
-insert into athletes (id, slug, name, country_code, gender, manager_price) values
-  ('a6040000-0000-0000-0000-0000000000a3', 'revele-trois', 'Revele Athlete Trois', 'FRA', 'F', 10);
-insert into athlete_disciplines (athlete_id, discipline, is_primary) values
-  ('a6040000-0000-0000-0000-0000000000a3', '100 m', true);
 
 set local role authenticated;
 select pg_temp.bid(1, 3, 12);

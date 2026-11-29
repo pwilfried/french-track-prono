@@ -51,7 +51,6 @@ from (values (1, '100 m'), (2, '200 m'), (3, '400 m'), (4, '100 m'), (5, '800 m'
 create function pg_temp.rules(p_budget int, p_size int) returns jsonb language sql immutable as $$
   select jsonb_build_object('budget', p_budget, 'minTeamSize', p_size,
     'rounds', '{"firstHours": 48, "longRounds": 2, "nextHours": 24}'::jsonb,
-    'closeModes', '["last_bidder"]'::jsonb,
     'quotas', '[{"family": "sprint", "min": 1, "minPerSex": 0, "maxPerSex": 2},
                 {"family": "distance", "min": 0, "minPerSex": 0, "maxPerSex": 2},
                 {"family": "throws", "min": 0, "minPerSex": 0, "maxPerSex": 1}]'::jsonb)
