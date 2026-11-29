@@ -631,8 +631,9 @@ vérifié. Lecture de Wikidata (#1192) : port `WikidataSource` (fake en mémoire
 élément `src/domain/wikidata-athlete.ts` (table des disciplines Wikidata → les nôtres). Mise à
 jour hebdomadaire (#1193) : cas d'usage `updateFromWikidata`, port `WikidataAthleteStore` (fake
 en mémoire, adaptateur Supabase sur les fonctions `admin_wikidata_save_*`), script
-`scripts/wikidata/update.mjs`, workflow « Wikidata » (`docs/SETUP.md`, « Import Wikidata »). Le
-reste (back-office, fiche) n'est pas encore construit.
+`scripts/wikidata/update.mjs`, workflow « Wikidata » (`docs/SETUP.md`, « Import Wikidata »). Back-office
+(#1196, liste « À relier » de `/admin/athletes`) et fiche athlète (#1197, PB « Source : Wikidata »,
+lien Wikipédia ; la date de naissance n'est jamais affichée) sont construits.
 
 Disciplines (v0.9, issue #257) : la table `disciplines` porte, pour chaque discipline, sa famille,
 son unité (`time`, `distance`, `points`), le sens du classement et la tolérance du prono de
