@@ -755,7 +755,11 @@ il ne peut pas lire les clés, et ne doit pas. Elle ne quitte pas le runner ; sa
   meilleur que lui ; jamais un PR vérifié ; sans marque dans Wikidata, la ligne reste telle quelle ;
 - Wikidata est lu en série, une requête par seconde au plus, avec `maxlag=5` : le premier passage
   sur toute la base peut durer plus d'une heure ;
-- échec (réseau, réponse inconnue) : rien n'est effacé, le run finit en rouge ;
+- refus de Wikidata (`maxlag`, 429, 503) : on attend le `Retry-After`, sinon 5 s puis deux fois
+  plus à chaque essai, 6 essais au plus ;
+- échec (réseau, réponse inconnue) : rien n'est effacé, le run finit en rouge, et le log donne la
+  cause après `WIKIDATA_UNAVAILABLE` (statut HTTP, code d'erreur de l'API, `Retry-After`, message
+  réseau ; jamais de secret) ;
 - résumé en fin de passage : reliés tout seuls, relus, à valider, absents, PB mis à jour.
 
 Contenu du workflow :

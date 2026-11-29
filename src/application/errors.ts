@@ -192,8 +192,12 @@ export function onUnavailable(report: (code: ErrorCode) => void): void {
 }
 
 export class UseCaseError extends Error {
-  constructor(readonly code: ErrorCode) {
-    super(code);
+  /** `cause`: a short technical detail for the logs (never a secret nor personal data). */
+  constructor(
+    readonly code: ErrorCode,
+    options?: { cause?: string },
+  ) {
+    super(code, options);
     this.name = "UseCaseError";
     if (code.endsWith("_UNAVAILABLE")) reportUnavailable?.(code);
   }

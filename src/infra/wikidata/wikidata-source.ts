@@ -12,7 +12,7 @@ export const WIKIDATA_BATCH = 50;
 export const WIKIDATA_INTERVAL_MS = 1000;
 /** Wikidata answers "maxlag" when its servers lag more than this many seconds. */
 export const WIKIDATA_MAXLAG = 5;
-/** Tries of a request turned down for lag (or 429, 503) before giving up. */
+/** Tries of a request turned down for lag (or 429, 503) before giving up: about 2.5 min at most. */
 export const WIKIDATA_TRIES = 6;
 
 export type WikidataHttp = {
@@ -27,12 +27,23 @@ type Answer = {
   entities?: Record<string, WikidataEntity & { missing?: string }>;
 };
 
+const unavailable = (cause: string) => new UseCaseError("WIKIDATA_UNAVAILABLE", { cause });
+
+/** The message of a failed fetch, with its low-level cause (DNS, TLS, reset…) when there is one. */
+function networkMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const inner = error instanceof Error ? error.cause : undefined;
+  const detail = inner instanceof Error ? inner.message : undefined;
+  return detail ? `${message} (${detail})` : message;
+}
+
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * Adapter of the WikidataSource port on the Wikidata API (wbsearchentities, wbgetentities).
  * Requests go one after the other, at least a second apart, with maxlag=5: a lagged answer is
- * retried after the wait Wikidata asks for. A failure throws WIKIDATA_UNAVAILABLE.
+ * retried after the wait Wikidata asks for. A failure throws WIKIDATA_UNAVAILABLE, its cause
+ * (HTTP status, API error code, Retry-After or network message) kept for the logs.
  */
 export function createWikidataSource(http: WikidataHttp = {}): WikidataSource {
   const send = http.fetch ?? fetch;
@@ -59,21 +70,38 @@ export function createWikidataSource(http: WikidataHttp = {}): WikidataSource {
         response = await send(url, {
           headers: { "User-Agent": WIKIDATA_USER_AGENT, "Api-User-Agent": WIKIDATA_USER_AGENT },
         });
-      } catch {
-        throw new UseCaseError("WIKIDATA_UNAVAILABLE");
+      } catch (error) {
+        throw unavailable(`network: ${networkMessage(error)}`);
       }
-      const answer = response.ok ? ((await response.json()) as Answer) : null;
-      const busy =
-        answer?.error?.code === "maxlag" || response.status === 429 || response.status === 503;
+      let answer: Answer | null = null;
+      if (response.ok) {
+        try {
+          answer = (await response.json()) as Answer;
+        } catch {
+          throw unavailable(`HTTP ${response.status}, not JSON`);
+        }
+      }
+      const apiError = answer?.error?.code;
+      const busy = apiError === "maxlag" || response.status === 429 || response.status === 503;
+      const retryAfter = Number(response.headers.get("Retry-After"));
+      const waitFor = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null;
       if (busy && attempt < WIKIDATA_TRIES) {
-        const retryAfter = Number(response.headers.get("Retry-After"));
-        await sleep(
-          (Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : WIKIDATA_MAXLAG) * 1000,
-        );
+        // No Retry-After (a 429 or 503 of the Wikimedia servers): 5 s, then twice as long each time.
+        await sleep((waitFor ?? WIKIDATA_MAXLAG * 2 ** (attempt - 1)) * 1000);
         continue;
       }
-      const unknownId = answer?.error?.code === "no-such-entity";
-      if (!answer || (answer.error && !unknownId)) throw new UseCaseError("WIKIDATA_UNAVAILABLE");
+      if (!answer || (answer.error && apiError !== "no-such-entity")) {
+        throw unavailable(
+          [
+            `HTTP ${response.status}`,
+            apiError !== undefined ? `API error ${apiError}` : null,
+            waitFor !== null ? `Retry-After ${waitFor}` : null,
+            busy ? `after ${attempt} tries` : null,
+          ]
+            .filter((part) => part !== null)
+            .join(", "),
+        );
+      }
       return answer;
     }
   }
@@ -112,7 +140,7 @@ export function createWikidataSource(http: WikidataHttp = {}): WikidataSource {
           // An unknown id fails the whole batch: read the batch again without it.
           const unknown = answer.error?.id;
           if (unknown !== undefined) {
-            if (!batch.includes(unknown)) throw new UseCaseError("WIKIDATA_UNAVAILABLE");
+            if (!batch.includes(unknown)) throw unavailable("unknown id outside the batch");
             batch = batch.filter((id) => id !== unknown);
             continue;
           }
