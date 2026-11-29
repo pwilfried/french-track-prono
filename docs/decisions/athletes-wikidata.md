@@ -83,7 +83,7 @@ concorde pas (voir les pièges).
 | Donnée | On la prend | Affichage |
 |---|---|---|
 | Élément Wikidata (`Q…`) | oui, colonne `athletes.wikidata_id` (unique, facultative) | non (sert à relire) |
-| Date de naissance | oui | l'âge (« 26 ans »), en tête de fiche |
+| Date de naissance | oui | non (décision du 23 nov. 2026 : pas d'âge affiché) |
 | Disciplines (`P2416`) | oui, comme suggestion à l'admin quand l'athlète n'en a pas | non directement |
 | Record personnel (`P2415`) | oui, le meilleur par discipline, avec sa date et son lieu | PB de la fiche, « Source : Wikidata » |
 | Lien Wikipédia (`frwiki`, sinon `enwiki`) | oui | lien sortant « Wikipédia » |
@@ -136,11 +136,9 @@ Ce sont des lignes de `athlete_records` avec `verified = false`, mises à jour j
    (source `wikidata`).
 2. Les PB et SB qu'on peut recalculer depuis nos propres résultats (`results`) sont recalculés
    (vérifiés par l'admin, puisque c'est lui qui saisit les résultats).
-3. **Le reste est supprimé**, et la fiche montre « Pas encore de record » : ces marques ne
-   viennent ni de l'admin, ni de nos résultats, ni de Wikidata. Si elles viennent de World
-   Athletics, les garder reviendrait à constituer la base que ses conditions interdisent (3.1.1).
-   Avec 12 % de PB dans Wikidata, la plupart des fiches peu connues n'auront donc plus de PB
-   tant que l'admin ne l'a pas saisi.
+3. ~~Le reste est supprimé.~~ **Décision du propriétaire, 23 nov. 2026 : les marques non
+   vérifiées sont conservées** (`source` nulle) et mises à jour par Wikidata quand il a un PB ;
+   rien n'est supprimé.
 
 ## 9. Réalisation proposée (étape 2, une PR chacune)
 
@@ -156,12 +154,11 @@ Ce sont des lignes de `athlete_records` avec `verified = false`, mises à jour j
    le workflow doit être ajouté par le propriétaire (l'agent ne peut pas modifier
    `.github/workflows`).
 4. **Back-office** : liste « À relier » dans `/admin/athletes`, avec les candidats ; e2e.
-5. **Fiche athlète** : âge, PB de Wikidata avec « Source : Wikidata », lien Wikipédia ; story et
+5. **Fiche athlète** : PB de Wikidata avec « Source : Wikidata », lien Wikipédia ; story et
    e2e.
-6. **Nettoyage des 842 fiches** (section 8), une fois les précédentes en prod.
+6. ~~Nettoyage des 842 fiches~~ : abandonné (décision du 23 nov. 2026, section 8).
 
 ## Questions au propriétaire
 
-1. Supprimer les marques non vérifiées qui ne sont remplacées ni par Wikidata ni par nos
-   résultats (section 8) ?
-2. Afficher l'âge de l'athlète, tiré de sa date de naissance ?
+1. Supprimer les marques non vérifiées (section 8) ? **Non, on les garde** (23 nov. 2026).
+2. Afficher l'âge de l'athlète ? **Non** (23 nov. 2026).

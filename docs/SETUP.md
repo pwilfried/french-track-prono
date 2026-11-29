@@ -730,8 +730,8 @@ Les fichiers produits restent en artefact « clubs » pour vérification.
 ## Import Wikidata
 
 Le workflow « Wikidata » (`.github/workflows/wikidata.yml`, script `scripts/wikidata/update.mjs`,
-#1193 ; livré dans `ci/workflows/wikidata.yml`, à déplacer dans `.github/workflows/` : l'app
-GitHub des agents ne peut pas pousser de workflow) met à jour les fiches athlètes depuis
+#1193 ; ajouté à la main dans `.github/workflows/`, l'app GitHub des agents ne pouvant pas pousser
+de workflow : le contenu est donné plus bas) met à jour les fiches athlètes depuis
 Wikidata chaque lundi à 4 h 37 UTC, en prod (règles : `docs/decisions/athletes-wikidata.md`).
 
 **Lancement manuel** : Actions → « Wikidata » → Run workflow, `target` = production ou preprod.
@@ -763,8 +763,6 @@ Contenu du workflow :
 ```yaml
 name: Wikidata
 
-# To activate: move this file to .github/workflows/wikidata.yml (the agents' GitHub App may not
-# push workflows, #1193).
 # #1193: the weekly update of the athletes from Wikidata (scripts/wikidata/update.mjs, step 3 of
 # docs/decisions/athletes-wikidata.md): linked athletes read again (birth date, Wikipedia link,
 # PB), unknown ones searched (sure link saved on its own, else sent to the admin). Every Monday in
