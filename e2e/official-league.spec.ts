@@ -40,7 +40,7 @@ async function joinTheOfficialLeague(page: Page): Promise<void> {
   await expect(block).toContainText("Officielle");
   await expect(block).toContainText("Ouverte à tous");
   await block.getByRole("button", { name: "Rejoindre la Ligue FrenchTrack" }).click();
-  await page.waitForURL(/\/ligues\/[0-9a-f-]+$/);
+  await page.waitForURL(/\/ligues\/[0-9a-f-]+(\?bienvenue=1)?$/);
 
   // Once in, it is one of my leagues, with its badge, and the block is gone.
   await page.goto("/ligues");

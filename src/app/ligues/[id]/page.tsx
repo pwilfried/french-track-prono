@@ -32,6 +32,7 @@ import { Bib } from "@/components/profile/bib";
 import { buttonVariants } from "@/components/ui/button";
 import { isOpenToLeagues } from "@/domain/league";
 import { addableFamilies } from "@/domain/league-families";
+import { leagueProgress } from "@/domain/league-list";
 import { createSupabaseRevealRepository } from "@/infra";
 
 import { currentCompetitionDay, loadCompetitions } from "../../competition";
@@ -162,6 +163,8 @@ export default async function LeaguePage({
   searchParams: Promise<{
     onglet?: string;
     nouvelle?: string;
+    /** « 1 »: the player just joined (#1256). */
+    bienvenue?: string;
     ajoutee?: string;
     /** The member the creator just removed (#1202). */
     retire?: string;
@@ -242,6 +245,23 @@ export default async function LeaguePage({
           competitions: competitions.coming,
         });
 
+  // Just joined a league under way (#1256): where I stand and the event to predict next.
+  const progress = leagueProgress(events);
+  const next = progress.next;
+  const welcome =
+    progress.played > 0 && !gone.some((m) => m.userId === ports.userId)
+      ? {
+          text: next
+            ? messages.leagues.welcomeText(
+                myRow?.rank ?? present.length,
+                next.name,
+                messages.leagues.shortWhen(next.lockAt ?? next.startsAt),
+              )
+            : messages.leagues.welcomeTextNoEvent(myRow?.rank ?? present.length),
+          href: next?.slug ? `/epreuves/${next.slug}?ligue=${id}` : null,
+        }
+      : null;
+
   return (
     <main id="main" className="flex flex-1 flex-col">
       <LeagueHero
@@ -272,6 +292,24 @@ export default async function LeaguePage({
 
         {tab === "classement" && (
           <>
+            {query.bienvenue === "1" && welcome && (
+              <section
+                role="status"
+                className="flex flex-col gap-3 rounded-card border border-border bg-success/15 p-4 text-sm"
+              >
+                <p>
+                  <strong className="block break-words text-foreground">
+                    {messages.leagues.welcomeTitle}
+                  </strong>
+                  {welcome.text}
+                </p>
+                {welcome.href && (
+                  <Link href={welcome.href} className={buttonVariants()}>
+                    {messages.leagues.welcomePredict}
+                  </Link>
+                )}
+              </section>
+            )}
             {query.ajoutee === "1" && (
               <p
                 role="status"

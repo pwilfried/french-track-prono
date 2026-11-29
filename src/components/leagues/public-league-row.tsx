@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { LeagueFamily } from "@/domain/league-families";
+import type { LeagueProgress } from "@/domain/league-list";
 
 import { ChipStatus } from "@/components/ui/chip-status";
 
@@ -21,6 +22,7 @@ export function PublicLeagueRow({
   summary,
   families = [],
   lockedEvents = 0,
+  progress,
   children,
 }: {
   name: string;
@@ -30,6 +32,8 @@ export function PublicLeagueRow({
   families?: LeagueFamily[];
   /** Its events already locked (#1202): above 0, « Déjà lancée », a newcomer counts from the next. */
   lockedEvents?: number;
+  /** The events that count in the league (#1256): « N jouées sur M », and the next one. */
+  progress?: LeagueProgress;
   children?: ReactNode;
 }) {
   const fill = Math.min(100, Math.round((memberCount / maxMembers) * 100));
@@ -49,9 +53,20 @@ export function PublicLeagueRow({
           <>
             <span className="flex flex-wrap gap-1.5">
               <ChipStatus tone="hot">{text.started}</ChipStatus>
-              <ChipStatus tone="ghost">{text.eventsPlayed(lockedEvents)}</ChipStatus>
+              <ChipStatus tone="ghost">
+                {progress
+                  ? text.eventsPlayedOf(progress.played, progress.total)
+                  : text.eventsPlayed(lockedEvents)}
+              </ChipStatus>
             </span>
-            <span className="block text-xs text-muted-foreground">{text.countsFromNext}</span>
+            <span className="block break-words text-xs text-muted-foreground">
+              {progress?.next
+                ? text.countsFromNextEvent(
+                    progress.next.name,
+                    text.shortWhen(progress.next.startsAt),
+                  )
+                : text.countsFromNext}
+            </span>
           </>
         )}
         <span

@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { messages } from "@/app/messages.fr";
 import { PUBLIC_LEAGUE_MAX_MEMBERS } from "@/domain/league";
 import type { LeagueFamily } from "@/domain/league-families";
+import type { LeagueProgress } from "@/domain/league-list";
 import { SEARCH_MAX_LENGTH } from "@/domain/list-view";
 import {
   discoverLeagues,
@@ -27,6 +28,8 @@ export type DiscoverableRow = {
   summary: { count: number; start: string | null; end: string | null };
   /** Its events already locked (#1202). */
   lockedEvents?: number;
+  /** Played, in all and next, for the events of its families (#1256). */
+  progress?: LeagueProgress;
   /** Its join and report forms. */
   actions?: ReactNode;
 };
@@ -119,6 +122,7 @@ export function DiscoverLeagues({
                 summary={league.summary}
                 families={league.families}
                 lockedEvents={league.lockedEvents}
+                progress={league.progress}
               >
                 {league.actions}
               </PublicLeagueRow>

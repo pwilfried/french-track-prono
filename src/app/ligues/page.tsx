@@ -23,14 +23,15 @@ import { OfficialLeague } from "@/components/leagues/official-league";
 import { LeaguesDemo, VisitorTeaser } from "@/components/shell/visitor-teaser";
 import { buttonVariants } from "@/components/ui/button";
 import { ViewTabs } from "@/components/ui/view-tabs";
-import { publicLeaguesNotice } from "@/domain/league";
-import { leagueSummary, nextLeagueCompetition } from "@/domain/league-list";
+import { leagueCapacity, publicLeaguesNotice } from "@/domain/league";
+import type { LeagueFamily } from "@/domain/league-families";
+import { leagueProgress, leagueSummary, nextLeagueCompetition } from "@/domain/league-list";
 
 import { currentCompetitionDay, currentDay, loadCompetitions } from "../competition";
 import { messages } from "../messages.fr";
 import { paramText } from "../search-params";
 import { getCurrentUser } from "../session";
-import { leaguePorts } from "./data";
+import { leaguePorts, loadLeagueEvents } from "./data";
 
 const text = messages.leagues;
 type Tab = "mes-ligues" | "decouvrir";
@@ -113,6 +114,49 @@ export default async function LeaguesPage({
       ? text.leftPlace(leftRank, leftPoints)
       : text.leftNoPlace;
   const others = publics.filter((l) => !l.isOfficial);
+  // The events that count in each league (#1256): its families only. Read for the leagues of the
+  // tab shown, the started ones in « Découvrir »; null when they cannot be read.
+  const progressOf = async (
+    slugs: string[],
+    families: { family: LeagueFamily; addedAt: string | null }[],
+  ) => {
+    try {
+      return leagueProgress(await loadLeagueEvents({ competitionSlugs: slugs, families }));
+    } catch {
+      return undefined;
+    }
+  };
+  const mineProgress = new Map(
+    tab === "mes-ligues" && !failed
+      ? await Promise.all(
+          rows.map(
+            async ({ league }) =>
+              [
+                league.id,
+                await progressOf(league.competitionSlugs, league.families ?? []),
+              ] as const,
+          ),
+        )
+      : [],
+  );
+  const otherProgress = new Map(
+    tab === "decouvrir" && !failed
+      ? await Promise.all(
+          others
+            .filter((l) => (l.lockedEvents ?? 0) > 0)
+            .map(
+              async (l) =>
+                [
+                  l.id,
+                  await progressOf(
+                    l.competitionSlugs,
+                    (l.families ?? []).map((family) => ({ family, addedAt: null })),
+                  ),
+                ] as const,
+            ),
+        )
+      : [],
+  );
 
   const tabs: { id: Tab; label: string; href: string }[] = [
     { id: "mes-ligues", label: text.listTabs.mine(mine.length), href: "/ligues" },
@@ -191,6 +235,8 @@ export default async function LeaguesPage({
                         isOfficial={league.isOfficial}
                         families={league.families?.map((f) => f.family)}
                         standing={standing}
+                        progress={mineProgress.get(league.id)}
+                        capacity={league.isOfficial ? undefined : leagueCapacity(league.isPublic)}
                       />
                     </li>
                   ))}
@@ -234,6 +280,7 @@ export default async function LeaguesPage({
                     createdAt: league.createdAt,
                     families: league.families,
                     lockedEvents: league.lockedEvents,
+                    progress: otherProgress.get(league.id),
                     summary: leagueSummary(league.competitionSlugs, competitions),
                     actions: (
                       <>

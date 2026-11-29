@@ -58,6 +58,8 @@ export function LeagueCard({
   isOfficial = false,
   families = [],
   standing,
+  progress,
+  capacity,
 }: {
   href: string;
   name: string;
@@ -70,6 +72,10 @@ export function LeagueCard({
   /** The families it is limited to (#613); none: all events, no badge. */
   families?: LeagueFamily[];
   standing: { rank: number; change: number | null } | null;
+  /** « 2 épreuves jouées sur 14 » (#1256). */
+  progress?: { played: number; total: number };
+  /** With `progress`: « 7 / 50 membres présents ». */
+  capacity?: number;
 }) {
   return (
     <Link
@@ -87,6 +93,14 @@ export function LeagueCard({
           </span>
         )}
         <span className="block text-sm text-muted-foreground">{leagueSummaryText(summary)}</span>
+        {progress && capacity !== undefined && progress.total > 0 && (
+          <span className="block break-words text-sm text-muted-foreground">
+            {[
+              text.presentOf(memberCount, capacity),
+              text.eventsPlayedOf(progress.played, progress.total),
+            ].join(" · ")}
+          </span>
+        )}
         {next && (
           <span className="block break-words text-xs font-semibold text-foreground">
             {next.live

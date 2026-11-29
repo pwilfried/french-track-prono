@@ -33,7 +33,7 @@ test("two friends in the same league see the same ranking", async ({ browser }) 
   await bobPage.waitForURL(/\/ligues\/rejoindre$/);
   await bobPage.getByLabel("Code d'invitation").fill(code.toLowerCase());
   await bobPage.getByRole("button", { name: "Rejoindre la ligue" }).click();
-  await bobPage.waitForURL(leagueUrl);
+  await bobPage.waitForURL((url) => url.href.startsWith(leagueUrl));
 
   // Points as the admin would compute them: Anna 12 (perfect podium), Bob 3 (winner found).
   for (const [email, points, reasons] of [
@@ -111,7 +111,7 @@ test("a player alone in a league invites a friend, who joins by the link", async
   await signUp(friendPage, friend);
   await friendPage.waitForURL(new RegExp(`/rejoindre/${code}$`));
   await friendPage.getByRole("button", { name: "Rejoindre la ligue" }).click();
-  await friendPage.waitForURL(leagueUrl);
+  await friendPage.waitForURL((url) => url.href.startsWith(leagueUrl));
   await expect(friendPage.getByRole("heading", { level: 1 })).toHaveText("Les Seuls E2E");
 
   // No longer alone: the banner gives way to the ranking.
