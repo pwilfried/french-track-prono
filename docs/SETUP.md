@@ -98,7 +98,8 @@ npm run db:open-events
 Le script (`supabase/dev/open_events.sql`) décale tout le programme à partir de maintenant, dans le
 même ordre : la première épreuve est déjà verrouillée, les 27 autres sont ouvertes sur trois
 jours, et les résultats officiels sont retirés. Relance-le pour repartir de « maintenant ».
-`supabase db reset` remet le vrai programme. Ce script sert aux tests (en local, dans la CI des
+`supabase db reset` remet le vrai programme (en préprod : `ci/preprod/restore-ultimate.sql` puis
+`supabase/seed.sql`, voir « Préproduction »). Ce script sert aux tests (en local, dans la CI des
 PR et avant chaque passage e2e en préprod) : il n'est ni dans les migrations ni dans `seed.sql`.
 
 Une fois démarré, `supabase start` affiche les adresses utiles :
@@ -489,7 +490,16 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   code », dont le code vient aussi de `generateLink`. Un passage complet n'envoie donc plus qu'un
   e-mail (à vérifier dans les journaux Auth : pas de `user_confirmation_requested` en série). Avant la suite, `e2e/preprod-events.ts` lance `supabase/dev/open_events.sql` sur la
   préprod, comme `db:open-events` en local (#776) : l'Ultimate Championship y est déplacé à partir
-  de « maintenant », ses résultats officiels retirés. Les trois clubs inventés du seed sont écrits
+  de « maintenant », ses résultats officiels retirés. À la fin du passage, réussi ou non,
+  `e2e/teardown.ts` le remet dans son état réel (#1218) : `ci/preprod/restore-ultimate.sql` retire
+  ce que les tests y ont laissé (résultats, feuilles de résultats, points tirés de ces résultats),
+  puis `supabase/seed.sql`, rechargé, réécrit les dates du 11 au 13 sept. 2026, les statuts
+  « terminé » de la compétition et de ses épreuves (le seed les met à jour, il ne fait pas que les
+  créer) et les résultats officiels. Les données restent dans le seed seul ; les pronos ne sont pas
+  touchés (ceux des comptes de test partent avec eux, ceux des joueurs de démo restent). Les deux
+  scripts relancés donnent le même état (`src/infra/preprod-restore-ultimate.test.ts`). Un passage
+  coupé avant le teardown (délai du job dépassé) laisse la compétition ouverte jusqu'au passage
+  suivant ; le déploiement suivant remet déjà ses dates et statuts (seed). Les trois clubs inventés du seed sont écrits
   seulement s'ils manquent (le seed est rechargé à chaque déploiement) ; les copies des anciens
   chargements sont fusionnées dans la plus ancienne (`src/infra/seed-clubs.test.ts`).
   Les comptes admin de test sont des joueurs `e2e-…` passés admin en SQL. À la fin
