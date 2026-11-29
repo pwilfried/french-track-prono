@@ -1,9 +1,14 @@
 import { describe, it } from "vitest";
 
 import { sql } from "./contract/database";
+import { fakeTestPlays, playTestJokers } from "./contract/league-plays";
 import { signedInPlayer } from "./contract/test-player";
 import { trophyRepositoryContract } from "./contract/trophy-repository.contract";
-import { createInMemoryTrophyStore, createSupabaseTrophyRepository } from "./index";
+import {
+  createInMemoryTrophyStore,
+  createSupabaseLeagueJokerRepository,
+  createSupabaseTrophyRepository,
+} from "./index";
 
 trophyRepositoryContract("in-memory fake", async () => {
   const season = 2031;
@@ -25,6 +30,7 @@ trophyRepositoryContract("in-memory fake", async () => {
             ],
             competitions: [{ ...competition, addedAt: null }],
             families: [],
+            jokerPlays: fakeTestPlays("100m", "ana", "bob"),
           },
         ],
         manager: [],
@@ -42,6 +48,8 @@ trophyRepositoryContract("in-memory fake", async () => {
     player: store.session("ana"),
     mate: store.session("bob"),
     outsider: store.session("max"),
+    eventId: "100m",
+    rankingPlays: fakeTestPlays("100m", "ana", "bob"),
   };
 });
 
@@ -71,6 +79,11 @@ if (url && key) {
          values ('${leagueId}', '${player.userId}', 'owner'), ('${leagueId}', '${mate.userId}', 'member')`);
     sql(`insert into league_competitions (league_id, competition_id)
          values ('${leagueId}', '${competitionId}')`);
+    const eventId =
+      sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+      values ('${competitionId}', '100m-${tag}', '100 m', 'F', '${season}-07-10 18:00+00',
+              '${season}-07-10 17:00+00') returning id`);
+    playTestJokers(leagueId, eventId, player.userId, mate.userId);
     const playerPseudo = sql(`select pseudo from profiles where id = '${player.userId}'`);
     return {
       season,
@@ -83,6 +96,8 @@ if (url && key) {
       player: createSupabaseTrophyRepository(player.client),
       mate: createSupabaseTrophyRepository(mate.client),
       outsider: createSupabaseTrophyRepository(outsider.client),
+      eventId,
+      rankingPlays: await createSupabaseLeagueJokerRepository(admin.client).plays(leagueId),
     };
   });
 } else {

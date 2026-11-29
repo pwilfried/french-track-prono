@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 
+import type { LeagueJokerPlay } from "@/application/league-jokers";
 import type { LeagueMomentRepository } from "@/application/league-moments";
+
+import { expectRankingPlays } from "./league-plays";
 
 /**
  * A league counting the competition `competitionSlug`, with its members `memberId` and `otherId`;
  * an event of it (`eventId`, a women's 100 m). `admin` acts as an admin, `member` and `other` as
- * the members, `outsider` as a player outside the league.
+ * the members, `outsider` as a player outside the league. On the event, `memberId` sabotaged
+ * `otherId` and `otherId` played a chrono; `rankingPlays` are those jokers as the league's ranking
+ * reads them (#1271).
  */
 export type LeagueMomentWorld = {
   admin: LeagueMomentRepository;
@@ -20,6 +25,7 @@ export type LeagueMomentWorld = {
   otherId: string;
   otherPseudo: string;
   eventId: string;
+  rankingPlays: LeagueJokerPlay[];
 };
 
 /** Contract of the LeagueMomentRepository port, run against the in-memory fake AND Supabase. */
@@ -41,6 +47,16 @@ export function leagueMomentContract(name: string, world: () => Promise<LeagueMo
       );
       expect(league?.competitionSlugs).toContain(w.competitionSlug);
       expect(league?.members.map((m) => m.userId)).toContain(w.memberId);
+    });
+
+    it("gives the jokers of a league as its ranking reads them: target, mark and all (#1271)", async () => {
+      const w = await world();
+      const leagues = await w.admin.leaguesOf(w.competitionSlug);
+      const league = (leagues as Exclude<typeof leagues, "not_admin">).find(
+        (l) => l.id === w.leagueId,
+      );
+
+      expectRankingPlays(league?.jokerPlays, w);
     });
 
     it("publishes a fact once, and the member reads it in the feed", async () => {

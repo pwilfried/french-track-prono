@@ -2,8 +2,13 @@ import { describe, it } from "vitest";
 
 import { createTestEvent, sql } from "./contract/database";
 import { leagueMomentContract } from "./contract/league-moment.contract";
+import { fakeTestPlays, playTestJokers } from "./contract/league-plays";
 import { signedInPlayer } from "./contract/test-player";
-import { createInMemoryLeagueMomentStore, createSupabaseLeagueMomentRepository } from "./index";
+import {
+  createInMemoryLeagueMomentStore,
+  createSupabaseLeagueJokerRepository,
+  createSupabaseLeagueMomentRepository,
+} from "./index";
 
 leagueMomentContract("in-memory fake", async () => {
   const store = createInMemoryLeagueMomentStore({
@@ -12,6 +17,7 @@ leagueMomentContract("in-memory fake", async () => {
         id: "friends",
         competitionSlugs: ["meeting"],
         members: [{ userId: "ana" }, { userId: "bob" }],
+        jokerPlays: fakeTestPlays("100m", "ana", "bob"),
       },
     ],
     pseudos: { ana: "Ana", bob: "Bob" },
@@ -37,6 +43,7 @@ leagueMomentContract("in-memory fake", async () => {
     otherId: "bob",
     otherPseudo: "Bob",
     eventId: "100m",
+    rankingPlays: fakeTestPlays("100m", "ana", "bob"),
   };
 });
 
@@ -65,6 +72,7 @@ if (url && key) {
         select l.id, c.id from l, competitions c where c.slug = '${competitionSlug}'
       )
       select id from l`).trim();
+    playTestJokers(leagueId, eventId, member.userId, other.userId);
     return {
       admin: createSupabaseLeagueMomentRepository(admin.client),
       member: createSupabaseLeagueMomentRepository(member.client),
@@ -80,6 +88,7 @@ if (url && key) {
       otherId: other.userId,
       otherPseudo: sql(`select pseudo from profiles where id = '${other.userId}'`).trim(),
       eventId,
+      rankingPlays: await createSupabaseLeagueJokerRepository(admin.client).plays(leagueId),
     };
   });
 } else {
