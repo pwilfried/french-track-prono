@@ -1879,6 +1879,7 @@ export const messages = {
         trophy: "Trophée",
         member_left: "Départ",
         personal_best: "Record perso",
+        express_transfer: "Transfert express",
       },
       emoji: {
         perfect_podium: "🎯",
@@ -1890,6 +1891,7 @@ export const messages = {
         trophy: "🏆",
         member_left: "🚪",
         personal_best: "🔥",
+        express_transfer: "🔄",
       },
       /** The emoji of a trophy moment, by trophy (#1134); the medals of a podium. */
       trophyEmoji: { league: "🏆", manager: "🏆", chrono: "⏱️", record: "📜" },
@@ -1918,6 +1920,9 @@ export const messages = {
         /** « Record perso » (#1250): the starter beat their record, their points doubled. */
         personal_best: (pseudo: string, athlete: string | null) =>
           `${athlete ?? "Un titulaire"} bat son record perso : points × 2 pour ${pseudo} 🔥`,
+        /** « Transfert express » (#1249): the athlete signed, and the one let go. */
+        express_transfer: (pseudo: string, athlete: string | null, released: string | null) =>
+          `🔄 ${athlete ?? "Un athlète"} signe chez ${pseudo} en Transfert express${released ? ` à la place de ${released}` : ""}.`,
         /**
          * A trophy (#1134): the final podium, medals after the pseudos, then the winner's
          * statuette (« Guépard d'or »); a Chrono figé or a Record de ligue with its points.
@@ -2566,6 +2571,8 @@ export const messages = {
       coaching: "Coaching",
       home_advantage: "Avantage terrain",
       personal_best: "Record perso",
+      scout: "Scout",
+      express_transfer: "Transfert express",
     },
     emoji: {
       captain: "🎖️",
@@ -2574,6 +2581,8 @@ export const messages = {
       coaching: "📋",
       home_advantage: "🏟️",
       personal_best: "🔥",
+      scout: "🔭",
+      express_transfer: "🔄",
     },
     explain: {
       captain:
@@ -2586,6 +2595,10 @@ export const messages = {
       home_advantage: "+5 % du total de la journée. À domicile seulement.",
       personal_best:
         "Un titulaire bat son record perso dans son épreuve : ses points × 2. Record égalé : rien. Le record est celui de sa fiche, figé avec la carte.",
+      scout:
+        "Avant le verrou, vois l'alignement de ton adversaire : ses titulaires par famille et s'il a posé un capitaine. Pas ses autres jokers. Il est prévenu, et peut encore tout changer.",
+      express_transfer:
+        "Hors mercato, échange un athlète de ton équipe contre un athlète libre : tu récupères son prix d'achat, tu paies le prix du nouveau. Pas pendant une confrontation en cours.",
     },
     /** The family of an athlete, on the chips of a target. */
     familyEmoji: { sprint: "💨", distance: "🫁", jumps: "🦘", throws: "💪" },
@@ -2634,6 +2647,20 @@ export const messages = {
     coachSending: "En cours…",
     coachDone: (inName: string, outName: string) => `✅ ${inName} remplace ${outName}`,
     coachNone: "Aucun athlète non aligné de la même famille.",
+    /** « Scout » (#1249): put down before the lock, it stays. */
+    scoutWarn:
+      "Une fois lancé, le Scout reste sur cette journée : pas d'autre carte. Ton adversaire est prévenu tout de suite.",
+    scoutSend: "🔭 Lancer le Scout",
+    scoutSending: "Espionnage en cours…",
+    scoutTitle: (opponent: string) => `🔭 L'alignement de ${opponent}, à l'instant`,
+    scoutCount: (count: number) => `${count} titulaire${count > 1 ? "s" : ""}`,
+    scoutNoLineup: "Pas encore d'alignement validé chez lui. Repasse plus tard.",
+    scoutCaptain: (down: boolean) => (down ? "🎖️ Capitaine posé" : "Pas de capitaine posé"),
+    scoutNow: "C'est l'état à l'instant : il peut encore tout changer jusqu'au verrou.",
+    familyName: { sprint: "Sprint", distance: "Demi-fond", jumps: "Sauts", throws: "Lancers" },
+    /** « Transfert express » on the hand of a matchday: played from the team page. */
+    transferElsewhere: { emoji: "👕", label: "Mon équipe" },
+    transferLink: "🔄 Ton Transfert express se joue depuis Mon équipe",
     /** In « Mes points » and the head-to-head: what each joker did. */
     effectsTitle: "Jokers",
     effect: (joker: string, by: "me" | "opponent", athlete: string | null) =>
@@ -2647,6 +2674,30 @@ export const messages = {
       `Jokers : ${points > 0 ? "+" : ""}${pts(points)}, compris dans le total.`,
     /** The jokers of a Manager league being created, read only. */
     createText: "Chaque joueur reçoit ces jokers, à jouer chacun une fois dans la saison.",
+  },
+  /** « Transfert express » on the team page (#1249). */
+  expressTransfer: {
+    title: "🔄 Transfert express · 1 par saison",
+    hint: "Échange un athlète de ton équipe contre un athlète libre de la ligue.",
+    closed:
+      "Pas de transfert pendant une confrontation en cours : reviens une fois ses résultats tombés.",
+    pickOut: "1. Qui libères-tu ?",
+    pickIn: "2. Qui recrutes-tu ?",
+    pickOutFirst: "Choisis d'abord l'athlète que tu libères.",
+    noneFree: "Aucun athlète libre de la même famille.",
+    free: (name: string, price: number) => `${name} · ${price} cr.`,
+    out: (name: string) => `Tu libères ${name}`,
+    outGain: (price: number) => `+ ${price} cr. rendus`,
+    in: (name: string) => `Tu recrutes ${name} (libre)`,
+    inCost: (price: number) => `− ${price} cr.`,
+    after: (spent: number, budget: number, ok: boolean) =>
+      `Budget après : ${spent} cr. sur ${budget}${ok ? " · équipe toujours complète ✅" : ""}`,
+    sign: "✍️ Signer",
+    signing: "Signature en cours…",
+    later: "Pas maintenant",
+    done: (name: string) => `🔄 ${name} signe chez toi ! Plus de Transfert express cette saison.`,
+    used: (inName: string, outName: string) =>
+      `🔄 Transfert express joué : ${inName} a remplacé ${outName}. Plus de Transfert express cette saison.`,
   },
   leagueJokers: {
     name: {
@@ -4393,6 +4444,13 @@ export const messages = {
     MANAGER_JOKER_BAD_TARGET: "Ce choix ne va pas avec ce joker. Choisis un autre athlète.",
     MANAGER_JOKER_NO_COACHING:
       "Le coaching n'est plus possible : il sert une fois, avant le départ de l'épreuve.",
+    MANAGER_SCOUT_FINAL: "Le Scout est posé sur cette journée : il y reste, pas d'autre carte.",
+    MANAGER_TRANSFER_CLOSED:
+      "Pas de Transfert express maintenant : attends la fin du mercato, ou les résultats de la confrontation en cours.",
+    MANAGER_TRANSFER_OVER_BUDGET:
+      "Ce transfert dépasserait ton budget : choisis un athlète moins cher.",
+    MANAGER_TRANSFER_NOT_COMPLIANT:
+      "Ton équipe ne serait plus conforme : recrute un athlète de la même famille (et du même sexe si besoin).",
     DELETION_NOT_CONFIRMED: "Coche la case pour confirmer la suppression.",
     START_LIST_INVALID: "Choisis entre 1 et 24 athlètes, chacun une seule fois.",
     START_LIST_IN_USE:

@@ -32,6 +32,11 @@ type FeedFacts = {
     athlete_id: string;
     athlete: string;
   })[];
+  transfers?: (Player & {
+    signed_at: string;
+    athlete: string | null;
+    released: string | null;
+  })[];
 };
 
 const iso = (value: string) => new Date(value).toISOString();
@@ -78,6 +83,14 @@ export function createSupabaseManagerFeedRepository(client: SupabaseClient): Man
           bib: bibOf(r.bib_number, r.bib_color),
           ...(r.competition_name ? { competitionName: r.competition_name } : {}),
           scoredAt: iso(r.scored_at),
+        })),
+        transfers: (facts.transfers ?? []).map((t) => ({
+          userId: t.user_id,
+          pseudo: t.pseudo,
+          bib: bibOf(t.bib_number, t.bib_color),
+          athlete: t.athlete,
+          released: t.released,
+          signedAt: iso(t.signed_at),
         })),
       } satisfies ManagerFacts;
     },

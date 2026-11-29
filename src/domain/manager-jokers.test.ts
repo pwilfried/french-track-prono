@@ -2,12 +2,16 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
+  expressTransferCheck,
   isManagerJoker,
   lineupWithJoker,
   MANAGER_JOKERS,
   managerDuelJokers,
   managerJokerHand,
+  NEW_MANAGER_JOKERS,
+  scoutReport,
   type ManagerJokerPlay,
+  type TransferAthlete,
 } from "./manager-jokers";
 import type { AthleteScore, ManagerCompetitionScore, ScoringLineup } from "./manager-score";
 
@@ -57,7 +61,11 @@ describe("the catalogue of the Manager jokers", () => {
       "coaching",
       "home_advantage",
       "personal_best",
+      "scout",
+      "express_transfer",
     ]);
+    expect(NEW_MANAGER_JOKERS).toEqual(["personal_best", "scout", "express_transfer"]);
+    expect(isManagerJoker("scout")).toBe(true);
     expect(isManagerJoker("captain")).toBe(true);
     expect(isManagerJoker("double")).toBe(false);
   });
@@ -371,5 +379,109 @@ describe("managerJokerHand", () => {
       ],
       onMatchday: "false_start",
     });
+  });
+});
+
+describe("Scout (#1249)", () => {
+  it("changes no points and tells no effect", () => {
+    const home = { score: score(line("a", 60)), play: { kind: "scout", athleteId: null } as const };
+    const away = { score: score(line("b", 40)), play: null };
+    const { home: h } = managerDuelJokers(home, away);
+    expect(h).toEqual({ total: 60, jokers: 0, effects: [] });
+  });
+
+  it("counts the opponent's starters by family and tells whether a captain is put down", () => {
+    const report = scoutReport(
+      [
+        { athleteId: "a", name: "A", family: "sprint" },
+        { athleteId: "b", name: "B", family: "sprint" },
+        { athleteId: "c", name: "C", family: "throws" },
+        { athleteId: "d", name: "D", family: null },
+      ],
+      true,
+    );
+    expect(report.byFamily).toEqual({ sprint: 2, distance: 0, jumps: 0, throws: 1 });
+    expect(report.captain).toBe(true);
+    expect(report.starters.map((s) => s.name)).toEqual(["A", "B", "C", "D"]);
+  });
+});
+
+describe("managerJokerHand with « Transfert express » (#1249)", () => {
+  it("counts the transfer as played, never as the card of a matchday", () => {
+    const hand = managerJokerHand(
+      ["captain", "express_transfer"],
+      [{ kind: "express_transfer", competitionId: null }],
+      undefined,
+    );
+    expect(hand).toEqual({
+      remaining: ["captain"],
+      used: [{ kind: "express_transfer", competitionId: null }],
+      onMatchday: null,
+    });
+  });
+});
+
+describe("expressTransferCheck (#1249)", () => {
+  // Two families of two athletes each, one of each sex; the budget is 100.
+  const rules = {
+    budget: 100,
+    minTeamSize: 4,
+    quotas: [
+      { family: "sprint", min: 2, minPerSex: 1, maxPerSex: 2 },
+      { family: "throws", min: 2, minPerSex: 1, maxPerSex: 2 },
+    ],
+  } as const;
+  const athlete = (
+    athleteId: string,
+    sex: "F" | "M",
+    family: TransferAthlete["family"],
+    price: number,
+  ): TransferAthlete => ({ athleteId, sex, family, price });
+  const team = [
+    athlete("s1", "F", "sprint", 30),
+    athlete("s2", "M", "hurdles", 20),
+    athlete("t1", "F", "throws", 20),
+    athlete("t2", "M", "throws", 20),
+  ];
+  const check = (outId: string, incoming: TransferAthlete) =>
+    expressTransferCheck({ ...rules, quotas: [...rules.quotas] }, team, outId, incoming);
+
+  it("gives back the price paid and charges the price of the athlete signed", () => {
+    expect(check("s1", athlete("s3", "F", "sprint", 40))).toEqual({
+      budgetAfter: 100,
+      problem: null,
+    });
+    expect(check("s1", athlete("s3", "F", "sprint", 10))).toEqual({
+      budgetAfter: 70,
+      problem: null,
+    });
+  });
+
+  it("refuses a transfer over the budget", () => {
+    expect(check("s1", athlete("s3", "F", "sprint", 41))).toEqual({
+      budgetAfter: 101,
+      problem: "over_budget",
+    });
+  });
+
+  it("refuses a transfer that breaks the composition of a family", () => {
+    // A thrower for a sprinter: sprint falls under its minimum.
+    expect(check("s1", athlete("t3", "F", "throws", 10)).problem).toBe("team_not_compliant");
+    // A man for the only woman of the sprint.
+    expect(check("s1", athlete("s3", "M", "sprint", 10)).problem).toBe("team_not_compliant");
+  });
+
+  it("lets a team already short of its quotas swap within the same family and sex only", () => {
+    const short = team.slice(0, 3); // one thrower: throws under its minimum
+    const swap = (outId: string, incoming: TransferAthlete) =>
+      expressTransferCheck({ ...rules, quotas: [...rules.quotas] }, short, outId, incoming);
+    expect(swap("s1", athlete("s3", "F", "sprint", 10)).problem).toBeNull();
+    expect(swap("s1", athlete("s3", "M", "sprint", 10)).problem).toBe("team_not_compliant");
+    expect(swap("s1", athlete("t3", "F", "throws", 10)).problem).toBe("team_not_compliant");
+  });
+
+  it("refuses to let go an athlete outside the team, or to sign one already in it", () => {
+    expect(check("x", athlete("s3", "F", "sprint", 10)).problem).toBe("bad_target");
+    expect(check("s1", athlete("s2", "M", "sprint", 10)).problem).toBe("bad_target");
   });
 });

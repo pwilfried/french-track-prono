@@ -117,6 +117,31 @@ describe("getMyManagerTeam", () => {
     expect(team.unmet).toEqual([{ family: "throws", sex: null }]);
   });
 
+  it("lists the athletes still free, whom a « Transfert express » may sign (#1249)", async () => {
+    // Given Zoé is in the team and two athletes are still free in the league
+    const withFree: ManagerCatalogueRepository = {
+      list: async () => [
+        athlete("a1", "Zoé Fictive", "sprint"),
+        { ...athlete("f2", "Lou Libre", "sprint"), available: true, price: 12 },
+        { ...athlete("f1", "Eva Libre", "throws"), available: true },
+      ],
+    };
+
+    // When the player opens their team
+    const team = await getMyManagerTeam({
+      managerLeagues: leagues(true),
+      bids: bids(closed([{ athleteId: "a1", amount: 30, round: 1 }])),
+      catalogue: withFree,
+    }).execute({ leagueId: "l1" });
+
+    // Then they see the free athletes by name, with their price, and the quotas of the league
+    expect(team.free).toEqual([
+      { athleteId: "f1", name: "Eva Libre", sex: "F", family: "throws", price: 5 },
+      { athleteId: "f2", name: "Lou Libre", sex: "F", family: "sprint", price: 12 },
+    ]);
+    expect(team.quotas).toEqual(rules.quotas);
+  });
+
   it("refuses a league the player is not in", async () => {
     await expect(
       getMyManagerTeam({

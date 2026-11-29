@@ -8,7 +8,8 @@ import type { ManagerJokerRepository } from "@/application/manager-jokers";
  * `away` (Anna away), `bonus` (no head-to-head), all open; `locked` (Anna at home), whose lineup
  * locked with Anna's first athlete only on the sheet and « Coaching » chosen before the lock. On
  * `open`, Anna lines up her first two athletes; only the first has a personal best (11.02 s, 100 m).
- * Cleo is not in the league.
+ * Since `locked` is not scored yet, a head-to-head runs: no « Transfert express » now. Cleo is not
+ * in the league.
  */
 export type ManagerJokerContractWorld = {
   leagueId: string;
@@ -36,10 +37,12 @@ export function managerJokerContract(
       expect((await w.anna.leagueJokers(w.leagueId)).sort()).toEqual([
         "captain",
         "coaching",
+        "express_transfer",
         "extended_bench",
         "false_start",
         "home_advantage",
         "personal_best",
+        "scout",
       ]);
       expect(await w.cleo.leagueJokers(w.leagueId)).toEqual([]);
     });
@@ -147,6 +150,41 @@ export function managerJokerContract(
         }),
       ]);
       expect(await w.cleo.starterRecords(w.leagueId, w.open)).toEqual([]);
+    });
+
+    it("shows the opponent's lineup only with « Scout » down, which then stays (#1249)", async () => {
+      const w = await world();
+      const [first, second] = w.annaTeam;
+
+      expect(await w.bob.scout(w.leagueId, w.open)).toBe("not_available");
+      expect(await w.bob.play(w.leagueId, w.open, "scout", first!)).toBe("bad_target");
+      expect(await w.bob.play(w.leagueId, w.open, "scout", null)).toBe("done");
+      const seen = await w.bob.scout(w.leagueId, w.open);
+      expect(seen).not.toBe("not_available");
+      if (seen === "not_available") return;
+      expect(seen.starters.map((s) => s.athleteId).sort()).toEqual([first, second].sort());
+      expect(seen.captain).toBe(false);
+
+      await w.anna.play(w.leagueId, w.open, "captain", first!);
+      expect(await w.bob.scout(w.leagueId, w.open)).toMatchObject({ captain: true });
+
+      expect(await w.bob.play(w.leagueId, w.open, "false_start", first!)).toBe("scout_final");
+      expect(await w.bob.remove(w.leagueId, w.open)).toBe("scout_final");
+      expect(await w.cleo.scout(w.leagueId, w.open)).toBe("not_available");
+    });
+
+    it("tells where « Transfert express » stands, refused while a head-to-head runs (#1249)", async () => {
+      const w = await world();
+      expect(await w.anna.transferState(w.leagueId)).toEqual({
+        inLeague: true,
+        used: null,
+        open: false,
+      });
+      expect(await w.anna.transfer(w.leagueId, w.annaTeam[0]!, w.bobTeam[0]!)).toBe(
+        "transfer_closed",
+      );
+      expect(await w.anna.play(w.leagueId, w.open, "express_transfer", null)).toBe("bad_target");
+      expect(await w.cleo.transferState(w.leagueId)).toBe("not_member");
     });
 
     it("lets no player outside the league play", async () => {

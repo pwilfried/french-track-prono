@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import { UseCaseError } from "./errors";
 import {
   coachManagerLineup,
+  getExpressTransfer,
   getMyManagerJokers,
   playManagerJoker,
   removeManagerJoker,
+  signExpressTransfer,
+  type ExpressTransferState,
   type JokerDuel,
   type ManagerJokerOutcome,
   type ManagerJokerPlayRow,
@@ -20,6 +23,8 @@ const JOKERS = [
   "coaching",
   "home_advantage",
   "personal_best",
+  "scout",
+  "express_transfer",
 ];
 
 const row = (over: Partial<ManagerJokerPlayRow>): ManagerJokerPlayRow => ({
@@ -40,6 +45,7 @@ function jokersOf(
     duel?: JokerDuel | null | "not_member";
     outcome?: ManagerJokerOutcome;
     records?: StarterRecord[];
+    transfer?: ExpressTransferState | "not_member";
   } = {},
 ) {
   const calls: unknown[][] = [];
@@ -57,6 +63,18 @@ function jokersOf(
     play: async (...args) => (calls.push(["play", ...args]), outcome),
     remove: async (...args) => (calls.push(["remove", ...args]), outcome),
     coach: async (...args) => (calls.push(["coach", ...args]), outcome),
+    scout: async (...args) => (
+      calls.push(["scout", ...args]),
+      {
+        starters: [
+          { athleteId: "m1", name: "Mia Fictive", family: "sprint" },
+          { athleteId: "m2", name: "Max Fictif", family: "throws" },
+        ],
+        captain: true,
+      }
+    ),
+    transferState: async () => options.transfer ?? { inLeague: true, used: null, open: true },
+    transfer: async (...args) => (calls.push(["transfer", ...args]), outcome),
   };
   return { ports: { jokers, userId: "zoe" }, calls };
 }
@@ -77,7 +95,14 @@ describe("the Manager jokers of a matchday", () => {
     // Max's joker, which the database only shows once locked
     expect(seen.mine).toMatchObject({ kind: "captain", athleteId: "z1" });
     expect(seen.hand).toMatchObject({
-      remaining: ["extended_bench", "coaching", "home_advantage", "personal_best"],
+      remaining: [
+        "extended_bench",
+        "coaching",
+        "home_advantage",
+        "personal_best",
+        "scout",
+        "express_transfer",
+      ],
       onMatchday: "captain",
     });
     expect(seen.opponent).toMatchObject({ userId: "max", kind: "home_advantage" });
@@ -156,6 +181,11 @@ describe("the Manager jokers of a matchday", () => {
     ["bad_target", "MANAGER_JOKER_BAD_TARGET"],
     ["no_coaching", "MANAGER_JOKER_NO_COACHING"],
     ["not_member", "LEAGUE_NOT_FOUND"],
+    ["scout_final", "MANAGER_SCOUT_FINAL"],
+    ["transfer_closed", "MANAGER_TRANSFER_CLOSED"],
+    ["over_budget", "MANAGER_TRANSFER_OVER_BUDGET"],
+    ["team_not_compliant", "MANAGER_TRANSFER_NOT_COMPLIANT"],
+    ["athlete_taken", "ATHLETE_TAKEN"],
   ] as const)("turns the refusal « %s » into the code %s", async (outcome, code) => {
     const { ports } = jokersOf([], { outcome });
     await expect(
@@ -166,5 +196,62 @@ describe("the Manager jokers of a matchday", () => {
         athleteId: null,
       }),
     ).rejects.toEqual(new UseCaseError(code));
+  });
+});
+
+describe("« Scout » and « Transfert express » (#1249)", () => {
+  it("shows the opponent's lineup of now by family, once Zoé put « Scout » down on the matchday", async () => {
+    // Given Zoé put « Scout » down on c1
+    const { ports } = jokersOf([row({ kind: "scout", athleteId: null })]);
+
+    // When she opens her lineup of c1
+    const seen = await getMyManagerJokers(ports).execute({ leagueId: "L", competitionId: "c1" });
+
+    // Then she sees Max's starters, by family, and that his captain is down
+    expect(seen.scouted).toEqual({
+      starters: [
+        { athleteId: "m1", name: "Mia Fictive", family: "sprint" },
+        { athleteId: "m2", name: "Max Fictif", family: "throws" },
+      ],
+      byFamily: { sprint: 1, distance: 0, jumps: 0, throws: 1 },
+      captain: true,
+    });
+  });
+
+  it("reads nothing of the opponent without « Scout » on the matchday", async () => {
+    const { ports, calls } = jokersOf([
+      row({ competitionId: "c2", kind: "scout", athleteId: null }),
+    ]);
+    const seen = await getMyManagerJokers(ports).execute({ leagueId: "L", competitionId: "c1" });
+    expect(seen.scouted).toBeNull();
+    expect(calls.some((c) => c[0] === "scout")).toBe(false);
+  });
+
+  it("counts « Transfert express » as played in the hand, on no matchday", async () => {
+    const { ports } = jokersOf([], {
+      transfer: { inLeague: true, used: { outId: "z1", inId: "f1" }, open: true },
+    });
+    const seen = await getMyManagerJokers(ports).execute({ leagueId: "L", competitionId: "c1" });
+    expect(seen.hand.remaining).not.toContain("express_transfer");
+    expect(seen.hand.used).toEqual([{ kind: "express_transfer", competitionId: null }]);
+    expect(seen.hand.onMatchday).toBeNull();
+  });
+
+  it("signs a transfer through the database, and tells where the card stands", async () => {
+    const { ports, calls } = jokersOf([]);
+    await signExpressTransfer(ports).execute({ leagueId: "L", outId: "z1", inId: "f1" });
+    expect(calls).toEqual([["transfer", "L", "z1", "f1"]]);
+    expect(await getExpressTransfer(ports).execute({ leagueId: "L" })).toEqual({
+      inLeague: true,
+      used: null,
+      open: true,
+    });
+  });
+
+  it("tells a player outside the league asking for the transfer", async () => {
+    const { ports } = jokersOf([], { transfer: "not_member" });
+    await expect(getExpressTransfer(ports).execute({ leagueId: "L" })).rejects.toEqual(
+      new UseCaseError("LEAGUE_NOT_FOUND"),
+    );
   });
 });
