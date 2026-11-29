@@ -1,14 +1,13 @@
 name: Trophies
 
-# To activate: move this file to .github/workflows/trophies.yml (the agents' GitHub App may not
-# push workflows, #1134).
 # #1134: draws the trophies of the current season every day (and, in January, of the one just
 # over), then announces the new ones in the league feeds and by notification; running it again
 # adds nothing and announces nothing again (scripts/award-trophies.mjs). Every morning, in
 # production and in pre-production, or by hand from the Actions tab. The « Attribuer les
 # trophées » button of the back-office stays, to run it again by hand.
-# Secrets of each environment ("production", "preprod"), as for the migrations:
-# SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF (the service_role key is read from them).
+# Secrets of each environment ("production", "preprod"): SUPABASE_SERVICE_ROLE_KEY (the
+# service_role key of the project) and SUPABASE_PROJECT_REF (as for the migrations). The
+# management token is not used: it cannot read the keys, and should not (#1269).
 on:
   schedule:
     # 05:23 UTC: after 6 am in Paris, when the competition day of yesterday is over.
@@ -37,9 +36,16 @@ jobs:
     concurrency:
       group: trophies-${{ matrix.target }}
     env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
     steps:
+      # Without the key the script would only say "nothing to do": a missing secret must fail.
+      - name: Check the secrets
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$SUPABASE_PROJECT_REF" ]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY or SUPABASE_PROJECT_REF is missing in this environment (docs/SETUP.md)."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

@@ -642,16 +642,14 @@ personne n'est prévenu, donc personne n'est supprimé.
 ## Trophées (chaque matin)
 
 Le workflow « Trophies » (`.github/workflows/trophies.yml`, script `scripts/award-trophies.mjs`,
-#1134 ; livré dans `ci/workflows/trophies.yml`, à déplacer dans `.github/workflows/` : l'app
-GitHub des agents ne peut pas pousser de workflow) attribue chaque matin à 5 h 23 UTC les trophées de la saison en cours et, en janvier, ceux
+#1134, activé par #1269) attribue chaque matin à 5 h 23 UTC les trophées de la saison en cours et, en janvier, ceux
 de la saison qui vient de finir (top 10 du général), en prod puis en préprod (ou à la main, onglet
 Actions → Run workflow, en choisissant le site). Il lance le même calcul que le bouton
 « Attribuer les trophées » de `/admin/trophees`, qui reste pour une relance à la main. Les
 nouveaux trophées sont annoncés dans le fil de leur ligue et par notification (famille « Ma
-ligue ») ; relancer n'ajoute rien et n'annonce rien de plus. Secrets : ceux des migrations
-(`SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`) dans les environnements « production » et
-« preprod » ; la clé `service_role` est lue par l'API de gestion Supabase (ou
-`SUPABASE_SERVICE_ROLE_KEY` si l'environnement la donne). Sans projet, le script ne fait rien.
+ligue ») ; relancer n'ajoute rien et n'annonce rien de plus. Secrets :
+`SUPABASE_SERVICE_ROLE_KEY` et `SUPABASE_PROJECT_REF` dans les environnements « production » et
+« preprod », comme pour Wikidata (#1269) ; sans eux, le workflow échoue.
 
 ## Tours d'enchères du Manager
 
@@ -737,10 +735,12 @@ Wikidata chaque lundi à 4 h 37 UTC, en prod (règles : `docs/decisions/athletes
 **Lancement manuel** : Actions → « Wikidata » → Run workflow, `target` = production ou preprod.
 En local, contre une base : `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/wikidata/update.mjs`.
 
-**Secrets** : ceux des migrations (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`) dans les
-environnements « production » et « preprod » ; la clé `service_role` est lue par l'API de gestion
-Supabase (ou `SUPABASE_SERVICE_ROLE_KEY` si l'environnement la donne). Elle ne quitte pas le
-runner. Sans projet, le script ne fait rien.
+**Secrets** (environnements GitHub « production » et « preprod », #1269) :
+`SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API Keys → clé `service_role` ou
+« secret » du projet ; GitHub → Settings → Environments → l'environnement → Add environment
+secret) et `SUPABASE_PROJECT_REF` (celui des migrations). Le jeton de gestion n'est pas utilisé :
+il ne peut pas lire les clés, et ne doit pas. Elle ne quitte pas le runner ; sans elle, le workflow
+échoue (étape « Check the secrets »).
 
 **Ce que fait un passage** (cas d'usage `updateFromWikidata`, `src/application/wikidata-update.ts`) :
 
@@ -768,8 +768,9 @@ name: Wikidata
 # PB), unknown ones searched (sure link saved on its own, else sent to the admin). Every Monday in
 # production, or by hand from the Actions tab, in production or in pre-production. A failure
 # (network, unknown answer) erases nothing and turns the run red.
-# Secrets of each environment ("production", "preprod"), as for the migrations:
-# SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF (the service_role key is read from them).
+# Secrets of each environment ("production", "preprod"): SUPABASE_SERVICE_ROLE_KEY (the
+# service_role key of the project) and SUPABASE_PROJECT_REF (as for the migrations). The
+# management token is not used: it cannot read the keys, and should not (#1269).
 on:
   schedule:
     - cron: "37 4 * * 1"
@@ -794,9 +795,16 @@ jobs:
     concurrency:
       group: wikidata-${{ inputs.target || 'production' }}
     env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
     steps:
+      # Without the key the script would only say "nothing to do": a missing secret must fail.
+      - name: Check the secrets
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$SUPABASE_PROJECT_REF" ]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY or SUPABASE_PROJECT_REF is missing in this environment (docs/SETUP.md)."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
