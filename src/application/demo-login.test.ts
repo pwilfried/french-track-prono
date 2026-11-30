@@ -33,6 +33,7 @@ function fakeDemo(): DemoAccounts & { issued: string[] } {
 const profiles = (admins: string[]): ProfileRepository => ({
   find: async () => null,
   create: async () => "created",
+  findPseudos: async () => new Map(),
   isAdmin: async (userId) => admins.includes(userId),
   update: async () => "updated",
   deleteMine: async () => {},

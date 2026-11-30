@@ -22,6 +22,18 @@ const summary = (row: AthleteRow): AthleteSummary => ({
   gender: row.gender,
 });
 
+const listItem = (
+  row: AthleteRow & {
+    manager_price: number | null;
+    athlete_disciplines: { discipline: string; is_primary: boolean }[];
+  },
+) => ({
+  ...summary(row),
+  disciplines: row.athlete_disciplines.map((d) => d.discipline),
+  mainDiscipline: row.athlete_disciplines.find((d) => d.is_primary)?.discipline ?? null,
+  managerPrice: row.manager_price,
+});
+
 /** The client must carry the admin's session: the functions refuse anyone else. */
 export function createSupabaseAthleteAdminRepository(client: SupabaseClient): AthleteAdminRepository {
   const call = async (fn: string, args: Record<string, unknown>) => {
@@ -48,12 +60,53 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
           >(),
       );
       if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
-      return data.map((row) => ({
-        ...summary(row),
-        disciplines: row.athlete_disciplines.map((d) => d.discipline),
-        mainDiscipline: row.athlete_disciplines.find((d) => d.is_primary)?.discipline ?? null,
-        managerPrice: row.manager_price,
-      }));
+      return data.map(listItem);
+    },
+
+    async search(input) {
+      const { data: found, error } = await client
+        .rpc("search_athletes", {
+          p_query: input.query,
+          p_discipline: input.discipline ?? null,
+          p_gender: input.gender ?? null,
+          p_country: input.country?.trim() || null,
+          p_limit: input.limit,
+        })
+        .select("athlete_id, total");
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      const hits = (found ?? []) as unknown as { athlete_id: string; total: number }[];
+      if (hits.length === 0) return { items: [], total: 0 };
+      const { data, error: readError } = await client
+        .from("athletes")
+        .select(
+          "id, slug, name, country_code, gender, manager_price, athlete_disciplines(discipline, is_primary)",
+        )
+        .in(
+          "id",
+          hits.map((h) => h.athlete_id),
+        )
+        .returns<
+          (AthleteRow & {
+            manager_price: number | null;
+            athlete_disciplines: { discipline: string; is_primary: boolean }[];
+          })[]
+        >();
+      if (readError) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      const rows = new Map(data.map((row) => [row.id, row]));
+      return {
+        // The database ranked them: keep its order.
+        items: hits.flatMap((h) => {
+          const row = rows.get(h.athlete_id);
+          return row ? [listItem(row)] : [];
+        }),
+        total: Number(hits[0]!.total),
+      };
+    },
+
+    async countries() {
+      const { data, error } = await client.rpc("athlete_countries").select("country_code");
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return ((data ?? []) as unknown as { country_code: string }[]).map((row) => row.country_code.trim()).sort();
     },
 
     async find(slug) {

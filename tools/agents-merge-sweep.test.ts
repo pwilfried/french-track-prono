@@ -36,11 +36,14 @@ function sweep(
     milestones = "",
     files = [],
     onMain = "",
+    comments = "",
   }: {
     milestone?: { title: string } | null;
     milestones?: string;
     files?: { path: string }[];
     onMain?: string;
+    /** Bodies of the PR's comments, oldest first. */
+    comments?: string;
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "agents-sweep-"));
@@ -66,6 +69,7 @@ function sweep(
   writeFileSync(join(dir, "job.log"), log);
   writeFileSync(join(dir, "milestones.txt"), milestones);
   writeFileSync(join(dir, "main.txt"), onMain);
+  writeFileSync(join(dir, "comments.txt"), comments);
   writeFileSync(
     join(dir, "gh"),
     `#!/usr/bin/env bash
@@ -75,6 +79,7 @@ case "$*" in
   *milestones*) cat "${dir}/milestones.txt" ;;
   *contents/supabase/migrations*) cat "${dir}/main.txt" ;;
   *"run view"*) cat "${dir}/job.log" ;;
+  *"issues/70/comments"*) cat "${dir}/comments.txt" ;;
   *"labels=agent:waiting-quota"*) echo 694 ;;
   *"issues/694 "*) echo false ;;
 esac
@@ -187,4 +192,37 @@ it("merges a PR whose new migration comes after main's last one (#1095)", () => 
   });
   expect(out).not.toContain("agents:migration");
   expect(out).toContain("Merging #70");
+});
+
+it("sends a red PR of a later version back to Claude while it waits for the tag", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", "AssertionError: expected 2 to be 3", {
+    milestone: { title: "v0.21 Next" },
+    milestones: v20,
+  });
+  expect(out).toContain("agents:fix sha=abcdef1");
+  expect(out).not.toContain("Merging #70");
+});
+
+it("sends a conflicting PR of a later version back to Claude while it waits for the tag", () => {
+  const out = sweep("CONFLICTING", [green], "workflow_run", "", {
+    milestone: { title: "v0.21 Next" },
+    milestones: v20,
+  });
+  expect(out).toContain("agents:conflict sha=abcdef1");
+});
+
+it("asks the owner when Claude pushed nothing after a red check was sent back", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", "AssertionError: expected 2 to be 3", {
+    comments:
+      "@claude Les checks ont échoué <!-- agents:fix sha=abcdef1 -->\n**Claude finished the task**",
+  });
+  expect(out).toContain("agents:stuck sha=abcdef1");
+  expect(out).toContain("agent:needs-answer");
+});
+
+it("waits while Claude is still on a red check it was sent", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", "AssertionError: expected 2 to be 3", {
+    comments: "@claude Les checks ont échoué <!-- agents:fix sha=abcdef1 -->",
+  });
+  expect(out).not.toContain("agents:stuck");
 });

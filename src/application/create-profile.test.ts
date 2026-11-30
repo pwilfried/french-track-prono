@@ -12,6 +12,9 @@ function fakeProfiles(): ProfileRepository {
     async find(userId) {
       return all.get(userId) ?? null;
     },
+    async findPseudos() {
+      return new Map();
+    },
     async isAdmin() {
       return false;
     },

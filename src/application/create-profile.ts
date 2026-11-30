@@ -10,6 +10,8 @@ export interface ProfileRepository {
   find(userId: string): Promise<Profile | null>;
   /** True for an admin (designated from SQL only); false for a player or an unknown user. */
   isAdmin(userId: string): Promise<boolean>;
+  /** The pseudos of several players in one read; a player without profile is absent from the map. */
+  findPseudos(userIds: string[]): Promise<Map<string, string>>;
   /** Saves a new profile. Returns why it could not, instead of throwing, for the two expected cases. */
   create(profile: Profile): Promise<"created" | "pseudo_taken" | "profile_exists">;
   /** Changes the signed-in player's pseudo and bib (#341, #537). */

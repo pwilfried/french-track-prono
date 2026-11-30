@@ -52,6 +52,8 @@ function repository(isAdmin = true) {
         managerPrice: null,
       },
     ],
+    search: async () => ({ items: [], total: 0 }),
+    countries: async () => [],
     find: async (slug) =>
       slug === "a"
         ? {
