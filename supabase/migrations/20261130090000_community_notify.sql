@@ -15,7 +15,7 @@ alter table reminder_log drop constraint reminder_log_kind_check;
 alter table reminder_log add constraint reminder_log_kind_check
   check (kind in ('forgotten', 'recap', 'mercato_round', 'lineup', 'duel_over',
                   'moment_reaction', 'trash_talk', 'mercato_reveal', 'trophy', 'scout',
-                  'sabotaged', 'community'));
+                  'sabotaged', 'admin_alert', 'community'));
 
 drop function admin_publish_announcement(text, text, text, text);
 create function admin_publish_announcement(p_kind text, p_title text, p_subtitle text,
@@ -127,7 +127,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function private.community_due(timestamptz) from public, anon, authenticated;
 
--- As in 20261129180000_league_jokers_feed_and_alert.sql, with the community news.
+-- As in 20261129180000_league_jokers_feed_and_alert.sql, with the admin alert (20261130070000_admin_final_alert.sql) and the community news.
 create or replace function private.reminder_due(p_now timestamptz default now())
 returns table (user_id uuid, kind text, evening text, ref text, payload jsonb, devices jsonb)
 language sql stable security definer set search_path = public as $$
@@ -150,6 +150,8 @@ language sql stable security definer set search_path = public as $$
         select * from private.scout_due(p_now)
         union all
         select * from private.sabotaged_due(p_now)
+        union all
+        select * from private.admin_alert_due(p_now)
         union all
         select * from private.community_due(p_now)) m
   order by 1, 2, 3, 4
