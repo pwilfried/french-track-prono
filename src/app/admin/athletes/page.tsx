@@ -16,6 +16,7 @@ import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
 import { applySuggestedPricesAction, createAthleteAction } from "./actions";
+import { PasteAthletes } from "./paste-athletes";
 import { AthletesToLink } from "./to-link";
 
 /** Athletes listed at once: the search and the paging happen in the database. */
@@ -35,6 +36,7 @@ export default async function AdminAthletesPage({
     enregistre?: string;
     prix?: string;
     sans?: string;
+    supprime?: string;
   }>;
 }) {
   const { client } = await adminOnly();
@@ -91,6 +93,14 @@ export default async function AdminAthletesPage({
           {messages.adminAthletes.saved}
         </p>
       )}
+      {search.supprime && !error && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminAthletes.deletion.deleted}
+        </p>
+      )}
       <AthletesToLink athletes={toLink} />
       {taken !== null && (
         <div role="status" className="rounded-2xl bg-muted px-3.5 py-3 text-sm">
@@ -118,6 +128,12 @@ export default async function AdminAthletesPage({
             {messages.adminAthletes.takeAllPricesConfirm}
           </SubmitButton>
         </form>
+      </details>
+      <details className="rounded-card border border-border bg-card p-3.5">
+        <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+          {messages.adminAthletes.paste.title}
+        </summary>
+        <PasteAthletes />
       </details>
       <details className="rounded-card border border-border bg-card p-3.5" open={!!error}>
         <summary className="flex min-h-11 cursor-pointer items-center font-bold">
