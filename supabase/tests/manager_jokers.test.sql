@@ -7,7 +7,7 @@
 --   c2: the 100 m starts in 2 hours, the 200 m started 30 minutes ago.
 -- Rolled back at the end.
 begin;
-select plan(26);
+select plan(27);
 
 insert into auth.users (id, email) values
   ('d0e20000-0000-0000-0000-000000000001', 'one@example.test'),
@@ -207,6 +207,16 @@ select throws_ok(
            values (%L, %L, %L, true, 100, 80, 10, 0, 5)$$,
          pg_temp.league(), pg_temp.competition(2), pg_temp.player(1)),
   '23514', null, 'a stored score is the sum of its parts, the jokers included');
+
+-- The catalogue decides what a new league receives (#1361): a joker turned off is not given.
+reset role;
+update jokers set active = false where game = 'manager' and kind = 'scout';
+insert into manager_leagues (id, name, owner_id, rules, competition_ids)
+values ('d0e20000-0000-0000-0000-0000000000f2', 'Sans scout', pg_temp.player(1), '{}',
+        array[pg_temp.competition(1)]);
+select is((select count(*)::int from manager_league_jokers
+           where league_id = 'd0e20000-0000-0000-0000-0000000000f2' and kind = 'scout'), 0,
+  'a Manager joker turned off is not given to a new league');
 
 select * from finish();
 rollback;

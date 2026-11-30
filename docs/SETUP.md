@@ -515,9 +515,11 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   invente un nouveau nom l'ajoute au script, sinon la CI est rouge. Le même script tourne aussi
   au début de chaque passage sur la préprod (`e2e/fresh-start.ts`, #1361) : un passage coupé avant
   son teardown ne gêne pas le suivant. Les passages se suivent (groupe de concurrence `preprod`),
-  donc rien de ce qui reste au début n'appartient à un passage en cours. Ce début de suite remet
-  aussi tous les jokers actifs (un joker coupé au back-office de la préprod avait fait échouer
-  #1334). Le SQL des tests refuse tout autre projet que celui de la préprod
+  donc rien de ce qui reste au début n'appartient à un passage en cours. Aucun test ne dépend d'un
+  réglage global du back-office, et aucun ne le change : un joker coupé par l'admin reste coupé,
+  chaque test donne lui-même toutes les cartes à sa ligue (`giveEveryJoker`,
+  `src/infra/contract/database.ts` ; un joker coupé sur la préprod avait fait échouer #1334). Le
+  réglage lui-même (un joker coupé n'est pas donné aux nouvelles ligues) est couvert par pgTAP. Le SQL des tests refuse tout autre projet que celui de la préprod
   (`preprodProjectRef`, `src/infra/contract/database.ts`) : jamais la prod. Chaque test Manager
   crée sa propre saison de 10 compétitions dans le futur (« Saison Manager <tag> 1…10 »,
   `e2e/manager-season.ts`) et la supprime à la fin, réussi ou non, avec les ligues Manager créées

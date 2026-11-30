@@ -283,6 +283,18 @@ export function joinTestLeague(userId: string, competitionSlug: string): void {
 }
 
 /**
+ * Gives a test league every joker of its game (#1361): the end-to-end tests hold whatever the
+ * back-office switched off. The catalogue's `active` setting is neither read nor changed: it only
+ * decides what a new league receives (pgTAP, supabase/tests/*_jokers.test.sql).
+ */
+export function giveEveryJoker(game: "predictions" | "manager", leagueId: string): void {
+  const table = game === "manager" ? "manager_league_jokers" : "league_jokers";
+  sql(`insert into ${table} (league_id, kind)
+       select '${leagueId}', kind from jokers where game = '${game}'
+       on conflict do nothing`);
+}
+
+/**
  * The season competitions the Manager contract tests share (local Supabase only): invented, far
  * ahead, never finished. The end-to-end tests make their own instead (e2e/manager-season.ts, #1361).
  */
