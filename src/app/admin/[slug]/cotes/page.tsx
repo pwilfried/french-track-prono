@@ -49,7 +49,7 @@ export default async function OddsPage({
 
   if (loaded === "error") {
     return (
-      <AdminShell title={messages.odds.title} back={back}>
+      <AdminShell title={messages.odds.title} back={back} section="results">
         <ErrorNotice
           retryHref={`/admin/${slug}/cotes`}
           message={messages.errors.ODDS_UNAVAILABLE}
@@ -65,6 +65,7 @@ export default async function OddsPage({
     <AdminShell
       title={messages.odds.titleOf(messages.events.name(event.discipline, event.gender))}
       back={back}
+      section="results"
     >
       <p className="-mt-2 text-sm text-muted-foreground">{messages.odds.intro}</p>
       <p className="rounded-2xl bg-gold-soft px-3.5 py-3 text-sm font-semibold text-gold-ink">
