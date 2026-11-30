@@ -755,4 +755,8 @@ left join lateral (
 group by l.league_id, l.competition_id, l.user_id, pp.points
 on conflict do nothing;
 
+-- #1284: no admin alert of a final without start list or odds in pre-production (the demo
+-- competitions lack them on purpose); the test mode (#977) still shows one.
+update private.push_settings set admin_alerts = false;
+
 commit;
