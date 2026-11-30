@@ -42,6 +42,16 @@ export type ScoreLine = {
   winnerMark?: number;
 };
 
+/** One event of a competition, as the recomputation of the whole competition reads it (#1215). */
+export type CompetitionScoringEvent = {
+  eventId: string;
+  /** Players predict finals only. */
+  final: boolean;
+  /** ISO 8601, UTC. */
+  startsAt: string;
+  withResult: boolean;
+};
+
 /** Port: points. Real adapter = Supabase (the admin's own session), fake = in memory. */
 export interface PointsRepository {
   /** Null when the event does not exist. */
@@ -50,6 +60,8 @@ export interface PointsRepository {
   findEventScores(eventId: string): Promise<ScoreLine[]>;
   /** Where the back-office stands in a competition: events with a result, events with points. */
   progress(competitionSlug: string): Promise<{ withResult: string[]; scored: string[] }>;
+  /** Every event of a competition, in any order; empty for an unknown competition (#1215). */
+  competitionEvents(competitionSlug: string): Promise<CompetitionScoringEvent[]>;
   /** The player's own score lines for the events of a competition. */
   listMine(userId: string, competitionSlug: string): Promise<(ScoreLine & { eventId: string })[]>;
   /** Replaces all the score lines of an event, in one go. */
