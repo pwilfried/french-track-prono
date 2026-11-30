@@ -1,5 +1,7 @@
 -- What a run of the end-to-end tests leaves in pre-production (#695), deleted at the end of each
--- run, failed or not (e2e/teardown.ts, then preprod.yml or daily.yml again). The demo set and
+-- run, failed or not (e2e/teardown.ts, then preprod-e2e.yml again), and at the start of each run
+-- on pre-production, should an earlier one have stopped before its teardown (e2e/fresh-start.ts,
+-- #1361). The demo set and
 -- the public seed never use these names. Locally and in the CI of each PR, the teardown then
 -- checks that nothing the run made is left (e2e/leftovers.ts, #947): a name a test starts using
 -- goes here too.
