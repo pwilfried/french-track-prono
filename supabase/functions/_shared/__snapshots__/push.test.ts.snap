@@ -31,6 +31,7 @@ exports[`testNotifications > gives one example of every case, chambrage and merc
   "🏆🎉 Guépard d'or ! | 1er au classement final. Tour d'honneur 🏟️ Les Lièvres",
   "🔥⏱️ Soirée de feu ! | 84 pts en une soirée, le chrono est figé 🧊 Les Lièvres",
   "📣📅 Programme en ligne ! | Meeting de démo : chambre d'appel ouverte pour tes podiums 🎯",
+  "😬📋 800 m H : rien n'est prêt | Meeting de démo : ni liste de départ ni cotes, verrouillage dans 20 h 🛠️",
   "🔔✅ Test réussi | Les notifications French Track Prono marchent sur cet appareil 📱",
 ]
 `;
