@@ -1,13 +1,9 @@
-import { eventPhase } from "@/domain/countdown";
-
 import type { ClubAdminRepository } from "./club-admin";
-import type { PointsRepository } from "./compute-event-points";
 import type { LeagueModerationRepository } from "./league-moderation";
-import type { EventReader } from "./list-events";
+import type { ResultBacklogReader } from "./result-backlog";
 
 export type AdminTodoPorts = {
-  events: EventReader;
-  points: Pick<PointsRepository, "progress">;
+  backlog: ResultBacklogReader;
   clubs: ClubAdminRepository;
   moderation: LeagueModerationRepository;
 };
@@ -24,23 +20,17 @@ async function orNull<T>(read: () => Promise<T | "not_admin">, count: (value: T)
   }
 }
 
-/** The counters of the back-office menu: results to enter, clubs to validate, reported leagues. */
+/**
+ * The counters of the back-office menu: results to enter (every competition, #1208), clubs to
+ * validate, reported leagues.
+ */
 export function getAdminTodo(ports: AdminTodoPorts) {
   return {
-    async execute(input: { competitionSlug: string; now: Date }): Promise<AdminTodo> {
+    async execute(input: { now: Date }): Promise<AdminTodo> {
       const [results, clubs, leagues] = await Promise.all([
         orNull(
-          async () => {
-            const [events, progress] = await Promise.all([
-              ports.events.listByCompetition(input.competitionSlug),
-              ports.points.progress(input.competitionSlug),
-            ]);
-            return { events, withResult: new Set(progress.withResult) };
-          },
-          ({ events, withResult }) =>
-            events.filter(
-              (e) => eventPhase(input.now, e.lockAt) === "locked" && !withResult.has(e.id),
-            ).length,
+          () => ports.backlog.listWithoutResult(input.now),
+          (list) => list.length,
         ),
         orNull(
           () => ports.clubs.list("", true),
