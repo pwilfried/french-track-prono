@@ -3,6 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import {
+  deleteAthlete,
+  importAthletes,
+  mergeAthlete,
+  previewAthleteImport,
+} from "@/application/athlete-cleanup";
 import { listDisciplines } from "@/application/disciplines";
 import {
   createAthlete,
@@ -14,10 +20,11 @@ import {
   setAthletePrice,
   unlinkAthleteFromWikidata,
 } from "@/application/edit-athlete";
-import { UseCaseError } from "@/application/errors";
+import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { applySuggestedPrices } from "@/application/list-athletes";
 import { getManagerRules } from "@/application/manager-rules";
 import { setAthleteRecord } from "@/application/set-athlete-record";
+import type { AthleteImportLine } from "@/domain/athlete-import";
 import {
   createSupabaseAthleteAdminRepository,
   createSupabaseDisciplineRepository,
@@ -195,6 +202,101 @@ export async function applySuggestedPricesAction() {
     if (!(error instanceof UseCaseError)) throw error;
     target = `/admin/athletes?erreur=${error.code}`;
   }
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+/** Longest paste read: 500 lines of athletes fit with room to spare. */
+const MAX_PASTE = 100_000;
+
+type Outcome<T> = T | { error: ErrorCode };
+
+async function pasteRun<T>(
+  run: (ports: {
+    client: Awaited<ReturnType<typeof adminOnly>>["client"];
+    disciplines: Awaited<ReturnType<ReturnType<typeof listDisciplines>["execute"]>>;
+  }) => Promise<T>,
+): Promise<Outcome<T>> {
+  const { client } = await adminOnly();
+  try {
+    const disciplines = await listDisciplines({
+      disciplines: createSupabaseDisciplineRepository(client),
+    }).execute();
+    return await run({ client, disciplines });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    return { error: error.code };
+  }
+}
+
+/** The report of a pasted list of athletes (#1214): nothing is created yet. */
+export async function previewAthletesAction(
+  text: string,
+): Promise<Outcome<{ lines: AthleteImportLine[] }>> {
+  return pasteRun(async ({ client, disciplines }) => ({
+    lines: await previewAthleteImport({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    }).execute({ text: String(text).slice(0, MAX_PASTE), disciplines }),
+  }));
+}
+
+/** Creates the lines of the paste the admin kept; the paste is checked again first. */
+export async function importAthletesAction(
+  text: string,
+  create: number[],
+): Promise<Outcome<{ created: number }>> {
+  const outcome = await pasteRun(async ({ client, disciplines }) => ({
+    created: await importAthletes({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    }).execute({
+      text: String(text).slice(0, MAX_PASTE),
+      create: Array.isArray(create) ? create.filter(Number.isInteger).slice(0, 500) : [],
+      disciplines,
+    }),
+  }));
+  if ("created" in outcome) {
+    revalidatePath("/admin/athletes");
+    publicDataChanged("athlete");
+  }
+  return outcome;
+}
+
+/** Merges the athlete of the page into the one kept, then opens the athlete kept. */
+export async function mergeAthleteAction(data: FormData) {
+  const { client } = await adminOnly();
+  const slug = formText(data, "slug");
+  let target: string;
+  try {
+    const kept = await mergeAthlete({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    }).execute({ fromId: formText(data, "athleteId"), intoId: formText(data, "intoId") });
+    publicDataChanged("athlete");
+    revalidatePath(`/athletes/${kept}`);
+    target = `/admin/athletes/${kept}?fusionne=1`;
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes/${slug}?erreur=${error.code}`;
+  }
+  revalidatePath(`/athletes/${slug}`);
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+/** Deletes an athlete never used, then comes back to the list. */
+export async function deleteAthleteAction(data: FormData) {
+  const { client } = await adminOnly();
+  const slug = formText(data, "slug");
+  let target = "/admin/athletes?supprime=1";
+  try {
+    await deleteAthlete({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
+      athleteId: formText(data, "athleteId"),
+    });
+    publicDataChanged("athlete");
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes/${slug}?erreur=${error.code}`;
+  }
+  revalidatePath(`/athletes/${slug}`);
   revalidatePath("/admin/athletes");
   redirect(target);
 }

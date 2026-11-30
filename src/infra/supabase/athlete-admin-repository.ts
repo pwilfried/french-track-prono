@@ -2,7 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type {
   AthleteAdminRepository,
+  AthleteMergeConflict,
   AthleteSummary,
+  AthleteUse,
   WikidataStatus,
 } from "@/application/edit-athlete";
 import { UseCaseError } from "@/application/errors";
@@ -222,6 +224,73 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         p_condition: profile.condition,
         p_presence: profile.presence,
       }),
+
+    async importMany(drafts) {
+      const { data, error } = await client.rpc("admin_import_athletes", {
+        p_athletes: drafts.map((d) => ({
+          name: d.name,
+          country: d.countryCode,
+          gender: d.gender,
+          slug: d.slug,
+          disciplines: d.disciplines.map((x) => ({ discipline: x.discipline, primary: x.isPrimary })),
+          records: d.records,
+        })),
+      });
+      if (error?.code === "42501") return "not_admin";
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE", { cause: error.code });
+      return data as number;
+    },
+    async uses(athleteId) {
+      const { data, error } = await client.rpc("admin_athlete_uses", { p_athlete: athleteId });
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE", { cause: error.code });
+      return (data ?? []) as AthleteUse[];
+    },
+    async remove(athleteId) {
+      const { error } = await client.rpc("admin_delete_athlete", { p_athlete: athleteId });
+      if (!error) return "saved";
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "P0002") return "unknown";
+      if (error.code === "23503") return "in_use";
+      throw new UseCaseError("ATHLETES_UNAVAILABLE", { cause: error.code });
+    },
+    async mergeConflicts(fromId, intoId) {
+      const { data, error } = await client.rpc("admin_athlete_merge_conflicts", {
+        p_from: fromId,
+        p_into: intoId,
+      });
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE", { cause: error.code });
+      return (
+        (data ?? []) as {
+          kind: "event" | "manager";
+          competition: string | null;
+          discipline: string | null;
+          gender: EventGender | null;
+          league: string | null;
+        }[]
+      ).map(
+        (row): AthleteMergeConflict =>
+          row.kind === "event"
+            ? {
+                kind: "event",
+                competition: row.competition ?? "",
+                discipline: row.discipline ?? "",
+                gender: row.gender ?? "X",
+              }
+            : { kind: "manager", league: row.league ?? "" },
+      );
+    },
+    async merge(fromId, intoId) {
+      const { data, error } = await client.rpc("admin_merge_athlete", {
+        p_from: fromId,
+        p_into: intoId,
+      });
+      if (!error) return { slug: data as string };
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "22023") return "same";
+      if (error.code === "P0002") return "unknown";
+      if (error.code === "23503") return "conflict";
+      throw new UseCaseError("ATHLETES_UNAVAILABLE", { cause: error.code });
+    },
 
     async create(fields) {
       const created = await client.rpc("create_athlete", {

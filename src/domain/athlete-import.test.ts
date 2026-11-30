@@ -1,0 +1,157 @@
+import { describe, expect, it } from "vitest";
+
+import { athleteImportReport, parseAthletesCsv, type AthleteImportRow } from "./athlete-import";
+import type { Discipline } from "./discipline";
+
+const discipline = (name: string, unit: Discipline["unit"]): Discipline => ({
+  name,
+  family: unit === "time" ? "sprint" : "horizontal_jumps",
+  unit,
+  lowerIsBetter: unit === "time",
+  tolerance: 0.1,
+});
+const disciplines = [
+  discipline("100 m", "time"),
+  discipline("200 m", "time"),
+  discipline("Saut en longueur", "distance"),
+];
+
+const row = (fields: Partial<AthleteImportRow>): AthleteImportRow => ({
+  name: "Zélie Inventée",
+  countryCode: "FRA",
+  gender: "F",
+  mainDiscipline: "100 m",
+  otherDisciplines: [],
+  pb: "",
+  sb: "",
+  ...fields,
+});
+
+describe("parseAthletesCsv", () => {
+  it("reads a header in any order, with semicolons, and splits the other disciplines", () => {
+    expect(
+      parseAthletesCsv(
+        "Pays;Nom;Sexe;Discipline;Autres disciplines;PB;SB\nFRA;Zélie Inventée;F;100 m;200 m | Saut en longueur;11.02;11.10",
+      ),
+    ).toEqual({
+      rows: [row({ otherDisciplines: ["200 m", "Saut en longueur"], pb: "11.02", sb: "11.10" })],
+    });
+  });
+
+  it("reads the columns in the documented order without a header, with tabs", () => {
+    expect(parseAthletesCsv("Zélie Inventée\tFRA\tF\t100 m\t\t11.02")).toEqual({
+      rows: [row({ pb: "11.02" })],
+    });
+  });
+
+  it("detects commas and skips blank lines", () => {
+    expect(parseAthletesCsv("Zélie Inventée,fra,f,100 m\n\n")).toEqual({
+      rows: [row({ countryCode: "FRA", gender: "f" })],
+    });
+  });
+
+  it("explains an empty paste and a paste too long", () => {
+    expect(parseAthletesCsv("  \n ")).toEqual({ error: "CSV_EMPTY" });
+    expect(parseAthletesCsv("Nom;Pays\n")).toEqual({ error: "CSV_EMPTY" });
+    const long = Array.from({ length: 501 }, (_, i) => `Athlete ${i};FRA;F;100 m`).join("\n");
+    expect(parseAthletesCsv(long)).toEqual({ error: "CSV_TOO_LONG" });
+  });
+});
+
+describe("athleteImportReport", () => {
+  const known = [
+    { athleteId: "1", slug: "zelie-inventee", name: "Zélie Inventée", countryCode: "FRA" },
+    { athleteId: "2", slug: "nora-fictive", name: "Nora Fictive", countryCode: "BEL" },
+  ];
+
+  it("creates an unknown athlete with their disciplines and marks", () => {
+    const [line] = athleteImportReport(
+      [
+        row({
+          name: "  Léa   Nouvelle ",
+          gender: "femme",
+          mainDiscipline: "100 M",
+          otherDisciplines: ["saut en longueur"],
+          pb: "11,02",
+          sb: "11.10",
+        }),
+      ],
+      known,
+      disciplines,
+    );
+
+    expect(line).toEqual({
+      row: expect.anything(),
+      status: "new",
+      draft: {
+        name: "Léa Nouvelle",
+        countryCode: "FRA",
+        gender: "F",
+        slug: "lea-nouvelle",
+        disciplines: [
+          { discipline: "100 m", isPrimary: true },
+          { discipline: "Saut en longueur", isPrimary: false },
+        ],
+        records: [
+          { discipline: "100 m", kind: "pr", mark: "11,02", value: 11.02 },
+          { discipline: "100 m", kind: "sb", mark: "11.10", value: 11.1 },
+        ],
+      },
+    });
+  });
+
+  it("says an athlete of the same country within three edits is already known", () => {
+    const [exact, misspelt] = athleteImportReport(
+      [row({ name: "INVENTEE Zélie" }), row({ name: "Zelie Inventé" })],
+      known,
+      disciplines,
+    );
+
+    expect(exact).toMatchObject({ status: "known", athlete: { athleteId: "1" } });
+    expect(misspelt).toMatchObject({ status: "known", athlete: { athleteId: "1" } });
+  });
+
+  it("asks to confirm a close name from another country, or a line repeated in the paste", () => {
+    const [otherCountry, first, repeated] = athleteImportReport(
+      [
+        row({ name: "Nora Fictive", countryCode: "FRA" }),
+        row({ name: "Ana Neuve" }),
+        row({ name: "Ana Neuves" }),
+      ],
+      known,
+      disciplines,
+    );
+
+    expect(otherCountry).toMatchObject({ status: "to_confirm", athlete: { athleteId: "2" } });
+    expect(first).toMatchObject({ status: "new" });
+    expect(repeated).toMatchObject({ status: "to_confirm", athlete: null });
+  });
+
+  it("explains each invalid line", () => {
+    const report = athleteImportReport(
+      [
+        row({ name: "" }),
+        row({ name: "x".repeat(81) }),
+        row({ countryCode: "FR" }),
+        row({ gender: "?" }),
+        row({ mainDiscipline: "" }),
+        row({ mainDiscipline: "Lancer de tong" }),
+        row({ otherDisciplines: ["Lancer de tong"] }),
+        row({ pb: "vite" }),
+      ],
+      known,
+      disciplines,
+    );
+
+    expect(report.map((l) => (l.status === "invalid" ? l.problem : l.status))).toEqual([
+      "NAME_MISSING",
+      "NAME_TOO_LONG",
+      "COUNTRY_INVALID",
+      "GENDER_INVALID",
+      "DISCIPLINE_MISSING",
+      "DISCIPLINE_UNKNOWN",
+      "DISCIPLINE_UNKNOWN",
+      "MARK_INVALID",
+    ]);
+  });
+});

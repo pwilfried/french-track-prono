@@ -92,6 +92,11 @@ function repository(isAdmin = true) {
     },
     unlinkWikidata: (...args) => write("unlinkWikidata", ...args),
     markAbsentFromWikidata: (...args) => write("markAbsentFromWikidata", ...args),
+    importMany: async () => 0,
+    uses: async () => [],
+    remove: (...args) => write("remove", ...args),
+    mergeConflicts: async () => [],
+    merge: async () => ({ slug: "a" }),
   };
   return { athletes, calls };
 }
