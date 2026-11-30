@@ -16,7 +16,8 @@ export type AdminActionKind =
   | "set_manager_rules"
   | "set_performances"
   | "run_manager_scoring"
-  | "lock_event";
+  | "lock_event"
+  | "reopen_event";
 
 /** One line of the admin log. */
 export type AdminAction = {

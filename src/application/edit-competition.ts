@@ -10,7 +10,7 @@ import { ROUNDS, type Round } from "@/domain/rounds";
 
 import { UseCaseError } from "./errors";
 
-type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions";
+type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_result";
 
 export type CompetitionFields = {
   name: string;
@@ -29,9 +29,13 @@ export type CompetitionFields = {
 export interface CompetitionEditRepository {
   update(slug: string, fields: CompetitionFields): Promise<"saved" | "not_admin" | "unknown">;
   remove(slug: string): Promise<Outcome>;
+  /**
+   * An event already locked keeps its lock unless `reopen` (#1207); an event with a result never
+   * gets a lock after now (`has_result`).
+   */
   updateEvent(
     eventSlug: string,
-    change: { round: Round; startsAt: string; lockAt: string },
+    change: { round: Round; startsAt: string; lockAt: string; reopen: boolean },
   ): Promise<Outcome>;
   removeEvent(eventSlug: string): Promise<Outcome>;
   /**
@@ -45,6 +49,7 @@ function check(outcome: Outcome, notFound: "COMPETITION_NOT_FOUND" | "EVENT_NOT_
   if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
   if (outcome === "unknown") throw new UseCaseError(notFound);
   if (outcome === "has_predictions") throw new UseCaseError("HAS_PREDICTIONS");
+  if (outcome === "has_result") throw new UseCaseError("EVENT_HAS_RESULT");
 }
 
 /**
@@ -105,7 +110,8 @@ export function deleteCompetition(ports: { competitions: CompetitionEditReposito
 
 /**
  * The admin moves an event (time typed in Paris time, predictions locked `lockMinutes` before)
- * or changes its round, as long as nobody predicted it.
+ * or changes its round, as long as nobody predicted it. An event already locked stays locked
+ * unless `reopen` (« Rouvrir les pronos », #1207); one with a result is never reopened.
  */
 export function editCompetitionEvent(ports: { competitions: CompetitionEditRepository }) {
   return {
@@ -114,6 +120,7 @@ export function editCompetitionEvent(ports: { competitions: CompetitionEditRepos
       round: string;
       localStart: string;
       lockMinutes: number;
+      reopen?: boolean;
     }): Promise<void> {
       if (
         !ROUNDS.includes(input.round as Round) ||
@@ -129,6 +136,7 @@ export function editCompetitionEvent(ports: { competitions: CompetitionEditRepos
           round: input.round as Round,
           startsAt,
           lockAt: new Date(Date.parse(startsAt) - input.lockMinutes * 60000).toISOString(),
+          reopen: input.reopen === true,
         }),
         "EVENT_NOT_FOUND",
       );

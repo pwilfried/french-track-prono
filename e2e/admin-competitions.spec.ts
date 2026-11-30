@@ -99,3 +99,61 @@ test("an admin creates a French competition, an event and its entered athletes, 
 
   sql(`delete from competitions where slug = '${slug}'`);
 });
+
+test("correcting the time of a locked event keeps it locked unless the admin reopens it, never once its result is in", async ({
+  page,
+}) => {
+  const tag = `${Date.now() % 1000000}`;
+  const competition = `test-relock-${tag}`;
+  const event = `${competition}-f-100m`;
+  sql(`with c as (
+      insert into competitions (slug, name, starts_on, ends_on)
+      values ('${competition}', 'Test relock ${tag}', '2099-06-25', '2099-06-25') returning id
+    )
+    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+    select id, '${event}', '100 m', 'F', timestamp '2099-06-25 20:35' at time zone 'Europe/Paris',
+      now() - interval '1 hour' from c`);
+  const player = newPlayer("relock");
+  await page.goto(`/epreuves/${event}`);
+  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await signUp(page, player);
+  await page.waitForURL(new RegExp(`/epreuves/${event}$`));
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+  );
+  const saved = page.locator('main:not([aria-busy="true"])').getByRole("status");
+  const isLocked = () => sql(`select lock_at <= now() from events where slug = '${event}'`);
+
+  // The time moves, the lock stays where it was (#1207).
+  await page.goto(`/admin/${event}`);
+  await page.getByText("Modifier l'épreuve").click();
+  await expect(page.getByText(/^Verrouillée depuis le /)).toBeVisible();
+  await expect(page.getByLabel("Verrouillage")).toBeHidden();
+  await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-25T20:45");
+  await page.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
+  await expect(saved).toContainText("Enregistré");
+  expect(isLocked()).toBe("t");
+
+  // Reopening is a choice.
+  await page.getByText("Modifier l'épreuve").click();
+  await page.getByLabel("Rouvrir les pronos").check();
+  await page.getByLabel("Verrouillage").selectOption("15");
+  await page.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
+  await expect(saved).toContainText("Enregistré");
+  expect(isLocked()).toBe("f");
+
+  // Once its result is in, the event cannot reopen.
+  sql(`update events set lock_at = now() - interval '1 hour' where slug = '${event}'`);
+  sql(`insert into entries (event_id, athlete_id)
+    select e.id, a.id from events e, (select id from athletes order by id limit 1) a
+    where e.slug = '${event}'`);
+  sql(`insert into results (event_id, athlete_id, rank)
+    select event_id, athlete_id, 1 from entries
+    where event_id = (select id from events where slug = '${event}')`);
+  await page.goto(`/admin/${event}`);
+  await page.getByText("Modifier l'épreuve").click();
+  await expect(page.getByText("Résultat saisi : les pronos ne rouvrent plus.")).toBeVisible();
+  await expect(page.getByLabel("Rouvrir les pronos")).toHaveCount(0);
+
+  sql(`delete from competitions where slug = '${competition}'`);
+});

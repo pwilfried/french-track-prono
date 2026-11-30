@@ -187,7 +187,7 @@ export default async function AdminEventPage({
           <div className="mt-3 flex flex-col gap-3">
             <ActionNotice saved={!!search.enregistre} error={notice} />
             {next !== undefined && <NextToEnter next={next} />}
-            <EventEdit event={event} />
+            <EventEdit event={event} locked={locked} hasResult={hasResult} />
           </div>
           {hasResult && (
             <div className="mt-4 rounded-card border border-border bg-card p-4">

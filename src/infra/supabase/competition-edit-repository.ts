@@ -3,14 +3,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CompetitionEditRepository } from "@/application/edit-competition";
 import { UseCaseError } from "@/application/errors";
 
-type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions";
+type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_result";
 
-/** 42501 not admin, FT004 unknown, FT008 already predicted (see the edit_competitions migration). */
+/**
+ * 42501 not admin, FT004 unknown, FT008 already predicted (see the edit_competitions migration),
+ * FT061 a lock after now on an event with a result (event_edit_keeps_lock, #1207).
+ */
 function outcomeOf(error: { code?: string } | null): Outcome {
   if (!error) return "saved";
   if (error.code === "42501") return "not_admin";
   if (error.code === "FT004") return "unknown";
   if (error.code === "FT008") return "has_predictions";
+  if (error.code === "FT061") return "has_result";
   throw new UseCaseError("COMPETITIONS_UNAVAILABLE");
 }
 
@@ -31,7 +35,7 @@ export function createSupabaseCompetitionEditRepository(
         p_ends_on: f.endsOn,
       });
       const outcome = outcomeOf(error);
-      return outcome === "has_predictions" ? "saved" : outcome;
+      return outcome === "has_predictions" || outcome === "has_result" ? "saved" : outcome;
     },
     async remove(slug) {
       const { error } = await client.rpc("admin_delete_competition", { p_slug: slug });
@@ -43,6 +47,7 @@ export function createSupabaseCompetitionEditRepository(
         p_round: change.round,
         p_starts_at: change.startsAt,
         p_lock_at: change.lockAt,
+        p_reopen: change.reopen,
       });
       return outcomeOf(error);
     },
@@ -52,7 +57,7 @@ export function createSupabaseCompetitionEditRepository(
         p_days: days,
       });
       const outcome = outcomeOf(error);
-      return outcome === "has_predictions" ? "saved" : outcome;
+      return outcome === "has_predictions" || outcome === "has_result" ? "saved" : outcome;
     },
     async removeEvent(eventSlug) {
       const { error } = await client.rpc("admin_delete_event", { p_slug: eventSlug });
