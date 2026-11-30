@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { flagOf } from "@/domain/flag";
-import { firstInvalidOdds } from "@/domain/odds";
+import { firstInvalidOdds, type EventOdds } from "@/domain/odds";
 import { OTHER_ATHLETE } from "@/domain/podium-draft";
 
 import { saveOddsAction, type AdminActionState } from "../actions";
@@ -17,33 +17,49 @@ type Athlete = {
   pr: string | null;
   sb: string | null;
 };
-type Row = Athlete & { odds: string };
+/** `suggested`: the odds come from the suggestion (#1212) and the admin has not changed them. */
+type Row = Athlete & { odds: string; suggested: boolean };
 
 const oddsField = (wrong: boolean) =>
   `min-h-11 w-full rounded-[10px] border-2 bg-background px-2 text-right font-mono text-[15px] font-bold ${
     wrong ? "border-primary" : "border-border"
   }`;
 
-/** The admin picks athletes of the start list (as many as he wants) and types each one's odds, plus another athlete's. */
+/**
+ * The admin picks athletes of the start list (as many as he wants) and types each one's odds, plus
+ * another athlete's. Without saved odds, the suggested ones fill the form (#1212); saved odds are
+ * never replaced by a suggestion.
+ */
 export function OddsForm({
   eventId,
   slug,
   startList,
   initial,
+  suggestion,
 }: {
   eventId: string;
   slug: string;
   startList: Athlete[];
-  initial: { proposed: { athleteId: string; odds: number }[]; other: number } | null;
+  initial: EventOdds | null;
+  suggestion: EventOdds | null;
 }) {
   const [state, action] = useActionState<AdminActionState, FormData>(saveOddsAction, {});
+  const start = initial ?? suggestion;
   const [rows, setRows] = useState<Row[]>(
-    (initial?.proposed ?? []).flatMap((p) => {
+    (start?.proposed ?? []).flatMap((p) => {
       const athlete = startList.find((a) => a.athleteId === p.athleteId);
-      return athlete ? [{ ...athlete, odds: String(p.odds) }] : [];
+      return athlete ? [{ ...athlete, odds: String(p.odds), suggested: !initial }] : [];
     }),
   );
-  const [other, setOther] = useState(initial ? String(initial.other) : "");
+  const [other, setOther] = useState(start ? String(start.other) : "");
+  const [otherSuggested, setOtherSuggested] = useState(!initial && !!suggestion);
+  const suggestedOf = (athleteId: string) =>
+    suggestion?.proposed.find((p) => p.athleteId === athleteId)?.odds;
+  const suggestedMark = (
+    <span className="block text-[11px] font-semibold text-muted-foreground">
+      {messages.odds.suggested}
+    </span>
+  );
   const rest = startList.filter((a) => !rows.some((r) => r.athleteId === a.athleteId));
   // The line found wrong at the last try (athlete id or OTHER_ATHLETE), checked before sending.
   const [wrong, setWrong] = useState<string | null>(null);
@@ -114,6 +130,7 @@ export function OddsForm({
             >
               <span className="min-w-0 break-words text-sm font-bold">
                 {r.name} <span className="font-medium text-muted-foreground">{r.countryCode}</span>
+                {r.suggested && suggestedMark}
               </span>
               {marks(r)}
               <input
@@ -122,7 +139,9 @@ export function OddsForm({
                 onChange={(e) =>
                   setRows(
                     rows.map((o) =>
-                      o.athleteId === r.athleteId ? { ...o, odds: e.target.value } : o,
+                      o.athleteId === r.athleteId
+                        ? { ...o, odds: e.target.value, suggested: false }
+                        : o,
                     ),
                   )
                 }
@@ -141,13 +160,19 @@ export function OddsForm({
             </li>
           ))}
           <li className="grid min-h-14 grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_4.75rem_2.75rem] items-center gap-1.5 rounded-2xl border border-brand-soft bg-brand-soft py-1.5 pl-2.5 text-brand-ink">
-            <span className="text-sm font-bold">{messages.odds.other}</span>
+            <span className="text-sm font-bold">
+              {messages.odds.other}
+              {otherSuggested && suggestedMark}
+            </span>
             <span />
             <span />
             <input
               aria-label={messages.odds.otherOdds}
               value={other}
-              onChange={(e) => setOther(e.target.value)}
+              onChange={(e) => {
+                setOther(e.target.value);
+                setOtherSuggested(false);
+              }}
               inputMode="decimal"
               aria-invalid={wrong === OTHER_ATHLETE || undefined}
               className={oddsField(wrong === OTHER_ATHLETE)}
@@ -187,7 +212,17 @@ export function OddsForm({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setRows([...rows, { ...a, odds: "" }])}
+                  onClick={() => {
+                    const odds = suggestedOf(a.athleteId);
+                    setRows([
+                      ...rows,
+                      {
+                        ...a,
+                        odds: odds === undefined ? "" : String(odds),
+                        suggested: odds !== undefined,
+                      },
+                    ]);
+                  }}
                   className="min-h-11 rounded-full bg-brand-soft px-3.5 text-[13px] font-bold text-brand-ink"
                 >
                   {messages.odds.propose}

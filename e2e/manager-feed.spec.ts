@@ -1,13 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { chooseSeason, createLeague, seasonReady, spareAthlete } from "./manager-season";
+import { chooseSeason, createLeague, test, spareAthlete } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
 test("the reveal of a mercato round tells « Mercato » in the feed of the Manager league", async ({
   page,
+  season,
 }) => {
-  seasonReady();
   const tag = `${Date.now() % 1000000}`;
   const league = `Fil Manager ${tag}`;
   const athlete = `Athlète Fil ${tag}`;
@@ -24,7 +24,7 @@ test("the reveal of a mercato round tells « Mercato » in the feed of the Manag
   await signUp(page, owner);
   await page.waitForURL(/\/manager\/creer$/);
   await page.getByLabel("Nom de la ligue").fill(league);
-  await chooseSeason(page);
+  await chooseSeason(page, season);
   await createLeague(page);
   const leagueId = sql(`select id from manager_leagues where name = '${league}'`);
   const rival = sql(`with u as (

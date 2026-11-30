@@ -84,6 +84,24 @@ export function onPreprod(): boolean {
   return Boolean(process.env.E2E_BASE_URL);
 }
 
+/** The pre-production Supabase project (preprod-e2e.yml, ci/preprod/owner.sh). */
+export const PREPROD_PROJECT_REF = "flezuosnpafwcnoubdiu";
+
+/**
+ * The project the SQL of the end-to-end tests goes to on pre-production: the tests make and delete
+ * data (#1361), so any project but the pre-production one is refused, production first.
+ */
+export function preprodProjectRef(env: Record<string, string | undefined> = process.env): string {
+  const ref = env.SUPABASE_PROJECT_REF;
+  if (!env.SUPABASE_ACCESS_TOKEN || !ref) {
+    throw new Error("SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF are needed");
+  }
+  if (ref !== PREPROD_PROJECT_REF) {
+    throw new Error(`${ref} is not the pre-production project: no test SQL there`);
+  }
+  return ref;
+}
+
 /**
  * An answer of the Supabase Management API worth sending the query again: a gateway error (502,
  * 503, 504: the API did not reach the database, #871; 544 « Failed to retrieve project », #1051),
@@ -106,9 +124,7 @@ export function isTransientPreprodError(status: number, body: string): boolean {
  * Prints the first column of the first row the way psql -tA does (t/f for booleans).
  */
 function sqlOnPreprod(statement: string): string {
-  const token = process.env.SUPABASE_ACCESS_TOKEN;
-  const ref = process.env.SUPABASE_PROJECT_REF;
-  if (!token || !ref) throw new Error("SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF are needed");
+  preprodProjectRef();
   // A passing error of the API (see isTransientPreprodError) sends the request again, up to 6 times
   // in all (#871, #888); a request hanging more than 20 s is cut and sent again (#1181). Any other error stops at once.
   const script = `
@@ -266,13 +282,28 @@ export function joinTestLeague(userId: string, competitionSlug: string): void {
     select l.id, c.id from l, competitions c where c.slug = '${competitionSlug}'`);
 }
 
-/** The season competitions the Manager tests share: invented, far ahead, never finished. */
-export const MANAGER_SEASON_NAME = "Saison Manager";
+/**
+ * Gives a test league every joker of its game (#1361): the end-to-end tests hold whatever the
+ * back-office switched off. The catalogue's `active` setting is neither read nor changed: it only
+ * decides what a new league receives (pgTAP, supabase/tests/*_jokers.test.sql).
+ */
+export function giveEveryJoker(game: "predictions" | "manager", leagueId: string): void {
+  const table = game === "manager" ? "manager_league_jokers" : "league_jokers";
+  sql(`insert into ${table} (league_id, kind)
+       select '${leagueId}', kind from jokers where game = '${game}'
+       on conflict do nothing`);
+}
+
+/**
+ * The season competitions the Manager contract tests share (local Supabase only): invented, far
+ * ahead, never finished. The end-to-end tests make their own instead (e2e/manager-season.ts, #1361).
+ */
+const MANAGER_SEASON_NAME = "Saison Manager";
 
 /**
  * The ids of `count` competitions a Manager league can be created with (#644), first one first:
- * eligible (manager_competitions) and not finished, at least 6 for a league. Shared by every test
- * and made eligible again at each call: the Manager rule tests replace the eligible list for a
+ * eligible (manager_competitions) and not finished, at least 6 for a league. Shared by every
+ * contract test and made eligible again at each call: the Manager rule tests replace the eligible list for a
  * while. Their names are « Saison Manager 1 » to « Saison Manager 10 »; the first one is in Oslo,
  * of level « continental-tour-gold » (the picker reads both, #663).
  */

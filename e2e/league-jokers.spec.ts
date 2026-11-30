@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { sql } from "../src/infra/contract/database";
+import { giveEveryJoker, sql } from "../src/infra/contract/database";
 import { addFriendTo, newPlayer, signUp } from "./players";
 
 test("a joker played on a podium of a league counts in that league only, and shows in « Mes jokers » (#1090)", async ({
@@ -36,6 +36,8 @@ test("a joker played on a podium of a league counts in that league only, and sho
       c as (insert into league_competitions (league_id, competition_id)
             select l.id, c.id from l, competitions c where c.slug = '${tag}')
       select id from l`);
+  // Its own hand of cards, whatever the back-office switched off (#1361).
+  giveEveryJoker("predictions", leagueId);
   const friend = addFriendTo(`/ligues/${leagueId}`, tag);
 
   try {

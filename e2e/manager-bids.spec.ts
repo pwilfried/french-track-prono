@@ -1,15 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { chooseSeason, createLeague, ONE_ATHLETE_TEAM, seasonReady } from "./manager-season";
+import { chooseSeason, createLeague, ONE_ATHLETE_TEAM, test } from "./manager-season";
 import { skipFirstMercatoGuide } from "./first-mercato";
 import { newPlayer, signUp } from "./players";
 
 test("a participant bids secretly within the budget, changes and withdraws a bid", async ({
   browser,
+  season,
 }) => {
   test.slow();
-  seasonReady();
   const tag = `${Date.now() % 1000000}`;
   const league = `Enchères ${tag}`;
   const first = `Enchère Une ${tag}`;
@@ -40,7 +40,7 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await signUp(ownerPage, owner);
     await ownerPage.waitForURL(/\/manager\/creer$/);
     await ownerPage.getByLabel("Nom de la ligue").fill(league);
-    await chooseSeason(ownerPage);
+    await chooseSeason(ownerPage, season);
     await createLeague(ownerPage);
     await expect(ownerPage.getByRole("heading", { level: 1 })).toHaveText(league);
     const code = sql(`select invite_code from manager_leagues where name = '${league}'`);

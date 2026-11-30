@@ -1,18 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
-import { chooseSeason, createLeague, seasonReady } from "./manager-season";
+import { chooseSeason, createLeague, test } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
 test("a new player sees the guide of the first mercato once, then on demand (#1037)", async ({
   page,
+  season,
 }) => {
-  seasonReady();
   const tag = `${Date.now() % 1000000}`;
   await page.goto("/manager/creer");
   await signUp(page, newPlayer("mgr-first"));
   await page.waitForURL(/\/manager\/creer$/);
   await page.getByLabel("Nom de la ligue").fill(`Premier mercato ${tag}`);
-  await chooseSeason(page);
+  await chooseSeason(page, season);
   await createLeague(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("link", { name: "Catalogue du mercato" }).click();
