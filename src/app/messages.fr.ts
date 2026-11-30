@@ -2951,6 +2951,14 @@ export const messages = {
     save: "Enregistrer",
     saving: "…",
     saved: "Enregistré.",
+    impactTitle: "Avant de changer une valeur",
+    impactScored: (n: number, competition: string) =>
+      n <= 1
+        ? `${n} finale de ${competition} déjà calculée gardera l'ancien barème.`
+        : `${n} finales de ${competition} déjà calculées garderont l'ancien barème.`,
+    impactRunning: (competition: string) =>
+      `${competition} est en cours : ses finales calculées ensuite prendront le nouveau barème.`,
+    impactRecompute: (competition: string) => `Recalculer ${competition}`,
   },
   managerRules: {
     title: "Règles Manager",
@@ -3392,6 +3400,16 @@ export const messages = {
     managerCompute: "Recalculer les points Manager",
     managerComputed: (n: number) =>
       `✓ Points Manager recalculés : ${n} ${n <= 1 ? "participant" : "participants"}.`,
+    recomputeTitle: "Tous les points",
+    recomputeHint:
+      "Après un changement de barème : recalcule les pronos de chaque finale qui a un résultat, dans l'ordre des horaires, puis les points Manager. Sans changement de barème, les points restent les mêmes.",
+    recomputeOpen: "Recalculer tous les points",
+    recomputeConfirm:
+      "Les classements de la compétition changent avec les nouveaux points. Recalculer ?",
+    recomputeSubmit: "Oui, tout recalculer",
+    recomputing: "Recalcul en cours…",
+    recomputed: (n: number) =>
+      `✓ ${n} ${n <= 1 ? "finale recalculée" : "finales recalculées"}, points Manager compris.`,
     oddsHint:
       "Cote les finales ouvertes qui ont une liste de départ et pas encore de cotes, d'après les SB (à défaut les PB) des engagés. Les finales déjà cotées ou verrouillées ne changent pas.",
     oddsApply: "Appliquer les cotes suggérées",

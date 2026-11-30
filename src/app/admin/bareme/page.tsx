@@ -1,8 +1,16 @@
+import Link from "next/link";
+
 import { UseCaseError } from "@/application/errors";
+import { scaleChangeImpact, type ScaleImpact } from "@/application/scale-change-impact";
 import { listScoringRules, type ScoringRule } from "@/application/scoring-rules";
 import { ErrorNotice } from "@/components/error-notice";
-import { createSupabaseScoringRuleRepository } from "@/infra";
+import {
+  createSupabaseCompetitionAdminRepository,
+  createSupabasePointsRepository,
+  createSupabaseScoringRuleRepository,
+} from "@/infra";
 
+import { currentDay } from "../../competition";
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
@@ -27,10 +35,47 @@ export default async function ScalePage() {
     if (!(error instanceof UseCaseError)) throw error;
     rules = "error";
   }
+  // The warning is a help: unavailable, the scale is still shown.
+  let impact: ScaleImpact[] = [];
+  try {
+    impact = await scaleChangeImpact({
+      competitions: createSupabaseCompetitionAdminRepository(client),
+      points: createSupabasePointsRepository(client),
+    }).execute({ today: currentDay() });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+  }
 
   return (
     <AdminShell title={messages.scale.title} section="scale">
       <p className="text-sm text-muted-foreground">{messages.scale.subtitle}</p>
+      {rules !== "error" && impact.length > 0 && (
+        <section
+          aria-labelledby="scale-impact"
+          className="flex flex-col gap-2 rounded-card border-2 border-primary bg-card p-3.5"
+        >
+          <h2 id="scale-impact" className="font-bold">
+            {messages.scale.impactTitle}
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {impact.map((c) => (
+              <li key={c.slug} className="flex flex-col gap-1 text-sm">
+                <span>
+                  {c.scored > 0
+                    ? messages.scale.impactScored(c.scored, c.name)
+                    : messages.scale.impactRunning(c.name)}
+                </span>
+                <Link
+                  href={`/admin/competitions/${c.slug}#recalcul`}
+                  className="flex min-h-11 items-center font-semibold underline"
+                >
+                  {messages.scale.impactRecompute(c.name)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {rules === "error" ? (
         <ErrorNotice
           retryHref="/admin/bareme"

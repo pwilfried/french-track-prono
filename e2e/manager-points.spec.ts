@@ -96,6 +96,16 @@ test("the admin recomputes the Manager points and the participant reads them, su
          where action = 'run_manager_scoring' and admin_id = '${adminId}'`),
   ).toBe("1");
 
+  // « Recalculer tous les points » (#1215), after a confirmation: no final has a podium here, the
+  // Manager is computed again and its scores stay the same.
+  await page.getByText("Recalculer tous les points").click();
+  await page.getByRole("button", { name: "Oui, tout recalculer" }).click();
+  await expect(page.getByText("✓ 0 finale recalculée, points Manager compris.")).toBeVisible();
+  expect(
+    sql(`select count(*) from admin_actions
+         where action = 'run_manager_scoring' and admin_id = '${adminId}'`),
+  ).toBe("2");
+
   // « Mes points »: its three figures (the tables divided by 10, the bonuses, the total), then the
   // athletes who counted from the strongest: Charlie came in for Bravo, who sits on the bench.
   const alphaTable = worldAthleticsPoints("100 m", "F", 10.9)!;

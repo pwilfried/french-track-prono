@@ -111,6 +111,20 @@ export function pointsRepositoryContract(name: string, world: () => Promise<Poin
       });
     });
 
+    it("lists the events of the competition: final, start time and result", async () => {
+      const w = await world();
+
+      const events = await w.admin.competitionEvents(w.competitionSlug);
+
+      expect(events.find((e) => e.eventId === w.eventId)).toEqual({
+        eventId: w.eventId,
+        final: true,
+        startsAt: expect.stringMatching(/Z$/),
+        withResult: true,
+      });
+      expect(await w.admin.competitionEvents("another-competition")).toEqual([]);
+    });
+
     it("refuses a player who is not admin and keeps the points", async () => {
       const w = await world();
       const lines: ScoreLine[] = [{ userId: w.playerId, points: 3, reasons: [] }];
