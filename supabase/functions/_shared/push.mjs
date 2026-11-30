@@ -8,7 +8,7 @@
 // supabase/migrations/20261123110000_trophy_announcements.sql, « Scout » (#1249):
 // supabase/migrations/20261129170000_manager_scout_express_transfer.sql, « Sabotage » (#1262):
 // supabase/migrations/20261129180000_league_jokers_feed_and_alert.sql, the admin alert of a final
-// without start list or odds (#1284): supabase/migrations/20261130060000_admin_final_alert.sql,
+// without start list or odds (#1284): supabase/migrations/20261130070000_admin_final_alert.sql,
 // and for the programme of a
 // competition (#659): supabase/migrations/20261113120000_program_alerts.sql.
 // Plain JavaScript with no import, so that Deno and Node both load it.
