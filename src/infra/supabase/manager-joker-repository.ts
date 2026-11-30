@@ -63,11 +63,13 @@ type TransferStateRow = {
 export function createSupabaseManagerJokerRepository(
   client: SupabaseClient,
 ): ManagerJokerRepository {
-  const fail = (): never => {
-    throw new UseCaseError("JOKERS_UNAVAILABLE");
+  const fail = (error: { code: string; message?: string }): never => {
+    throw new UseCaseError("JOKERS_UNAVAILABLE", {
+      cause: `${error.code} ${error.message ?? ""}`.trim().slice(0, 200),
+    });
   };
-  const outcomeOf = (error: { code: string } | null): ManagerJokerOutcome =>
-    !error ? "done" : (OUTCOMES[error.code] ?? fail());
+  const outcomeOf = (error: { code: string; message?: string } | null): ManagerJokerOutcome =>
+    !error ? "done" : (OUTCOMES[error.code] ?? fail(error));
 
   return {
     async leagueJokers(leagueId) {
@@ -77,7 +79,7 @@ export function createSupabaseManagerJokerRepository(
         .eq("league_id", leagueId)
         .returns<{ kind: string }[]>();
       if (error?.code === "22P02") return [];
-      if (error) fail();
+      if (error) fail(error);
       return data!.map((row) => row.kind);
     },
 
@@ -90,7 +92,7 @@ export function createSupabaseManagerJokerRepository(
         .eq("league_id", leagueId)
         .returns<PlayRow[]>();
       if (error?.code === "22P02") return [];
-      if (error) fail();
+      if (error) fail(error);
       return data!.flatMap((row) =>
         isManagerJoker(row.kind)
           ? [
@@ -115,7 +117,7 @@ export function createSupabaseManagerJokerRepository(
         p_competition: competitionId,
       });
       if (error?.code === "42501" || error?.code === "22P02") return "not_member";
-      if (error) fail();
+      if (error) fail(error);
       const row = data as {
         home: boolean;
         opponent_id: string;
@@ -136,7 +138,7 @@ export function createSupabaseManagerJokerRepository(
         p_competition: competitionId,
       });
       if (error?.code === "42501" || error?.code === "22P02") return [];
-      if (error) fail();
+      if (error) fail(error);
       return ((data ?? []) as StarterRecordRow[]).map((row) => ({
         athleteId: row.athlete_id,
         discipline: row.discipline,
@@ -181,7 +183,7 @@ export function createSupabaseManagerJokerRepository(
         p_competition: competitionId,
       });
       if (error && ["FT045", "42501", "22P02"].includes(error.code)) return "not_available";
-      if (error) fail();
+      if (error) fail(error);
       const row = data as ScoutRow;
       return {
         starters: row.starters.map((s) => ({
@@ -198,7 +200,7 @@ export function createSupabaseManagerJokerRepository(
         p_league: leagueId,
       });
       if (error?.code === "42501" || error?.code === "22P02") return "not_member";
-      if (error) fail();
+      if (error) fail(error);
       const row = data as TransferStateRow;
       return {
         inLeague: row.in_league,
