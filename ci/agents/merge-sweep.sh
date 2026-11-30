@@ -15,6 +15,8 @@ here=$(dirname "$0")
 has_pat || echo "::warning::No AGENTS_PAT secret: PRs get no CI, merges start nothing."
 
 seen() { comments_of "$1" | grep -qF "$2"; }
+# The body of a PR's latest comment (its first 100 comments: enough for a PR of the agents).
+last_comment() { as_bot gh api "repos/$repo/issues/$1/comments?per_page=100" --jq 'last.body // ""'; }
 count() { comments_of "$1" | grep -cF "$2" || true; }
 
 failed_logs() { # last lines of each failed job of a PR's checks, at most 2 jobs
@@ -48,7 +50,16 @@ check_state() {
 
 send_back_red() { # $1 number, $2 PR JSON
   local n=$1 sha mark; sha=$(jq -r '.headRefOid[0:7]' <<< "$2"); mark="<!-- agents:fix sha=$sha -->"
-  seen "$n" "$mark" && return 0
+  if seen "$n" "$mark"; then
+    # Claude answered without pushing (it judged the failure foreign to the PR, 30 Nov 2026): the
+    # PR would stay red forever in silence, so the owners are asked once for this commit.
+    local stuck="<!-- agents:stuck sha=$sha -->"
+    if ! seen "$n" "$stuck" && last_comment "$n" | grep -qF "Claude finished"; then
+      ask_owner "$n" "Claude n'a rien poussé après l'échec des checks sur $sha (voir sa réponse ci-dessus) : la PR reste rouge. Relance le job si le test est instable, ou réponds \`@claude …\`.
+$stuck"
+    fi
+    return 0
+  fi
   local logs rerun="<!-- agents:rerun sha=$sha -->"
   logs=$(failed_logs "$2")
   # The tool's fault (#1012): rerun the failed jobs once, Claude has nothing to fix. A second
@@ -96,6 +107,17 @@ if [ -n "$current" ]; then
       add_label "$n" agent:held
       comment as_bot "$n" "En attente : cette PR est de **$m**, elle sera fusionnée après la mise en prod de **$current** (une version n'embarque que son milestone, #1062)."
     done
+  # A waiting PR is repaired while it waits (30 Nov 2026): red or conflicting, it goes back to
+  # Claude now rather than after the tag, so it is green when its turn comes. Never merged here.
+  while read -r -u 4 pr; do
+    [ -n "$pr" ] || continue
+    n=$(jq -r .number <<< "$pr")
+    case $(jq -r .mergeable <<< "$pr") in
+      CONFLICTING) send_back_conflict "$n" "$(jq -r '.headRefOid[0:7]' <<< "$pr")"; continue ;;
+    esac
+    [ "$(check_state "$pr")" = red ] && send_back_red "$n" "$pr"
+  done 4< <(jq -c --arg m "$current" "$claude_prs"' | .[] | select(.milestone != null and .milestone.title != $m)
+      | select([.labels[].name] | any(. == "agent:needs-answer" or . == "agent:working-claude") | not)' <<< "$prs")
 fi
 
 # Migrations (#1095, #1124): a new migration must come after every migration of main, or Supabase

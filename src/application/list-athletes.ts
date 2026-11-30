@@ -5,16 +5,35 @@ import {
   type PriceSuggestion,
 } from "@/domain/manager-price";
 
-import type { AthleteAdminRepository, AthleteFile, AthleteListItem } from "./edit-athlete";
+import type {
+  AthleteAdminRepository,
+  AthleteFile,
+  AthleteListItem,
+  AthleteSearch,
+} from "./edit-athlete";
 import { UseCaseError } from "./errors";
 
-/** Every athlete for the back-office, by name. */
+/** Every athlete, by name: for the bulk jobs only, the pages read one page with searchAthletesPage. */
 export function listAthletes(ports: { athletes: AthleteAdminRepository }) {
   return {
     async execute(): Promise<AthleteListItem[]> {
       return (await ports.athletes.list()).sort((a, b) => a.name.localeCompare(b.name));
     },
   };
+}
+
+/** One page of athletes for the back-office: the best matches, and how many there are in all. */
+export function searchAthletesPage(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: AthleteSearch): Promise<{ items: AthleteListItem[]; total: number }> {
+      return ports.athletes.search(input);
+    },
+  };
+}
+
+/** The countries to choose from in the athlete filters. */
+export function listAthleteCountries(ports: { athletes: AthleteAdminRepository }) {
+  return { execute: () => ports.athletes.countries() };
 }
 
 /** One athlete for the back-office, main discipline first. */
