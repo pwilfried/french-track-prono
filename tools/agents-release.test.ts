@@ -29,7 +29,16 @@ function release({
   go,
   description,
   sameCommit,
-}: { runs?: string[]; e2e?: Pass[]; go?: Go; description?: string; sameCommit?: boolean } = {}) {
+  launch,
+}: {
+  runs?: string[];
+  e2e?: Pass[];
+  go?: Go;
+  description?: string;
+  sameCommit?: boolean;
+  /** Open issues of the launch checklist (#1358): none by default. */
+  launch?: number[];
+} = {}) {
   // By default the owner has given the go on the commit of the first green pass.
   const passed = (e2e ?? [{}]).filter((pass) => (pass.state ?? "success") === "success").at(-1);
   const goes =
@@ -91,6 +100,9 @@ function release({
       description: description ?? "It works when the league is themed.",
     },
     "repos/owner/repo/issues?state=all&labels=release-go&per_page=100": goes,
+    "repos/owner/repo/issues?state=open&labels=launch-checklist&per_page=100": (launch ?? []).map(
+      (number) => ({ number }),
+    ),
   };
   writeFileSync(join(dir, "api.json"), JSON.stringify(api));
   writeFileSync(
@@ -249,4 +261,15 @@ it("keeps waiting for the go when the description gives none", () => {
 it("tags a version on the same commit as the previous tag (#1223)", () => {
   const out = release({ go: { state: "completed" }, sameCommit: true });
   expect(out).toContain("v0.17.0 tagged");
+});
+
+it("reminds the owner of the open launch checklist in the go issue (#1358)", () => {
+  const out = release({ go: null, launch: [1358] });
+  expect(out).toContain("Avant d'ouvrir la prod aux joueurs");
+  expect(out).toContain("#1358");
+});
+
+it("says nothing about the launch once its checklist is closed", () => {
+  const out = release({ go: null });
+  expect(out).not.toContain("Avant d'ouvrir la prod aux joueurs");
 });
