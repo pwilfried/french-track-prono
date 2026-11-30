@@ -156,6 +156,39 @@ export function addCompetitionEvent(ports: { competitions: CompetitionAdminRepos
   };
 }
 
+/**
+ * The admin adds the events of a pasted timetable (#1209), each with the same lock delay. Every
+ * line is checked first: one invalid line adds nothing.
+ */
+export function addCompetitionEvents(ports: { competitions: CompetitionAdminRepository }) {
+  const one = addCompetitionEvent(ports);
+  return {
+    async execute(input: {
+      competition: string;
+      events: { discipline: string; gender: string; round: string; localStart: string }[];
+      lockMinutes: number;
+    }): Promise<number> {
+      if (input.events.length === 0 || input.events.length > 200) {
+        throw new UseCaseError("EVENT_INVALID");
+      }
+      for (const e of input.events) {
+        if (
+          !e.discipline ||
+          !["F", "M", "X"].includes(e.gender) ||
+          !ROUNDS.includes(e.round as Round) ||
+          !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(e.localStart)
+        ) {
+          throw new UseCaseError("EVENT_INVALID");
+        }
+      }
+      for (const e of input.events) {
+        await one.execute({ competition: input.competition, lockMinutes: input.lockMinutes, ...e });
+      }
+      return input.events.length;
+    },
+  };
+}
+
 /** The admin enters an athlete in a competition, or withdraws them. */
 export function setCompetitionAthlete(ports: { competitions: CompetitionAdminRepository }) {
   return {

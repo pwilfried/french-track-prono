@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addCompetitionEvent,
+  addCompetitionEvents,
   createCompetition,
   setCompetitionAthlete,
   type CompetitionAdminRepository,
@@ -252,6 +253,33 @@ describe("competitions in the back-office", () => {
         localStart: "2027-06-25T20:35",
       }),
     ).rejects.toEqual(new UseCaseError("COMPETITION_NOT_FOUND"));
+  });
+
+  it("adds every event of a timetable with the same lock, or none when one line is invalid", async () => {
+    const { competitions, calls } = repository();
+    const events = [
+      { discipline: "100 m", gender: "F", round: "final", localStart: "2027-06-25T20:35" },
+      { discipline: "Javelot", gender: "M", round: "series", localStart: "2027-06-25T10:00" },
+    ];
+
+    await expect(
+      addCompetitionEvents({ competitions }).execute({
+        competition: "soon",
+        events,
+        lockMinutes: 5,
+      }),
+    ).resolves.toBe(2);
+    expect(calls).toHaveLength(2);
+
+    const other = repository();
+    await expect(
+      addCompetitionEvents(other).execute({
+        competition: "soon",
+        events: [...events, { ...events[0]!, localStart: "" }],
+        lockMinutes: 5,
+      }),
+    ).rejects.toEqual(new UseCaseError("EVENT_INVALID"));
+    expect(other.calls).toHaveLength(0);
   });
 
   it("enters an athlete, and refuses to withdraw one already on a start list", async () => {
