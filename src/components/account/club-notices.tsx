@@ -5,7 +5,10 @@ import { SubmitButton } from "@/components/account/submit-button";
 
 const text = messages.clubNotices;
 
-/** What the admin did to the player's club, shown until the player closes it (#372). */
+/**
+ * What the admin did to the player's club (#372) or pseudo (#1213), shown until the player closes
+ * it.
+ */
 export function ClubNotices({ notices }: { notices: ClubNotice[] }) {
   if (notices.length === 0) return null;
   return (
@@ -17,7 +20,7 @@ export function ClubNotices({ notices }: { notices: ClubNotice[] }) {
           className="flex items-center gap-3 rounded-card border border-border bg-card p-3.5"
         >
           <span aria-hidden className="text-xl">
-            {notice.kind === "removed" ? "ℹ️" : "✅"}
+            {notice.kind === "removed" || notice.kind === "pseudo_renamed" ? "ℹ️" : "✅"}
           </span>
           <p className="min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere]">
             {notice.kind === "validated"
@@ -26,7 +29,9 @@ export function ClubNotices({ notices }: { notices: ClubNotice[] }) {
                 ? text.renamed(notice.clubName, notice.newName ?? "")
                 : notice.kind === "merged"
                   ? text.merged(notice.clubName, notice.newName ?? "")
-                  : text.removed(notice.clubName)}
+                  : notice.kind === "pseudo_renamed"
+                    ? text.pseudoRenamed(notice.newName ?? "")
+                    : text.removed(notice.clubName)}
           </p>
           <form action={dismissClubNoticeAction}>
             <input type="hidden" name="id" value={notice.id} />

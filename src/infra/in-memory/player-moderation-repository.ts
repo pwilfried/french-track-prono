@@ -62,6 +62,17 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
           all.delete(id);
           return "done";
         },
+        async rename(id, pseudo) {
+          if (!isAdmin) return "not_admin";
+          const player = target(id);
+          if (!player) return "unknown";
+          const taken = [...all.values()].some(
+            (p) => p.id !== id && p.pseudo.toLowerCase() === pseudo.toLowerCase(),
+          );
+          if (taken) return "pseudo_taken";
+          player.pseudo = pseudo;
+          return "done";
+        },
       };
     },
   };

@@ -21,3 +21,11 @@ export function validatePseudo(input: string): PseudoResult {
   if (isBannedName(pseudo)) return { ok: false, code: "PSEUDO_BANNED" };
   return { ok: true, pseudo };
 }
+
+/**
+ * The pseudo the back-office offers to replace an offensive one (#1213): « Joueur » and four
+ * digits. `random` is in [0, 1).
+ */
+export function suggestedPseudo(random: () => number = Math.random): string {
+  return `Joueur${1000 + Math.floor(random() * 9000)}`;
+}

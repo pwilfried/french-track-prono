@@ -187,6 +187,8 @@ export const messages = {
       `Le club « ${club} » a été retiré de la liste. Choisis ton club dans ton profil.`,
     merged: (club: string, name: string) =>
       `Ton club « ${club} » existait déjà : tu es maintenant au club « ${name} ».`,
+    pseudoRenamed: (pseudo: string) =>
+      `Ton pseudo ne respectait pas les règles : tu t'appelles maintenant « ${pseudo} ». Tu peux le changer dans ton profil.`,
     dismiss: "OK",
     dismissing: "En cours…",
   },
@@ -4347,6 +4349,70 @@ export const messages = {
     removeMemberBody: "Il pourra la rejoindre à nouveau s'il a le code ou si elle est publique.",
     removeMemberSubmit: "Retirer",
     memberRemoved: "Membre retiré.",
+    /** The two games, in the URL (#1213). */
+    tabsLabel: "Jeu",
+    tabs: { predictions: "🎯 Pronos", manager: "🏃 Manager" },
+  },
+  /** The Manager tab of the back-office « Ligues » (#1213). */
+  adminManagerLeagues: {
+    summary: (total: number, mercato: number, season: number) =>
+      `${total} ${total <= 1 ? "ligue" : "ligues"} · ${mercato} en mercato · ${season} en saison`,
+    listLabel: "Ligues Manager",
+    searchLabel: "Chercher une ligue Manager",
+    searchPlaceholder: "Nom de la ligue ou créateur",
+    filter: {
+      all: "Toutes",
+      waiting: "En attente",
+      mercato: "Mercato",
+      season: "En saison",
+      over: "Terminées",
+    },
+    column: {
+      name: "Ligue",
+      owner: "Créateur",
+      members: "Participants",
+      state: "État",
+      created: "Créée le",
+    },
+    noOwner: "Compte supprimé",
+    members: (n: number) => `${n} ${n <= 1 ? "participant" : "participants"}`,
+    state: {
+      waiting: "Mercato pas ouvert",
+      mercato: (round: number, endsAt: string) => `Mercato · tour ${round}, clôture ${endsAt}`,
+      season: "Saison en cours",
+      over: (date: string) => `Terminée le ${date}`,
+    },
+    created: (date: string, owner: string) => `Créée par ${owner} le ${date}`,
+    competitions: "Compétitions",
+    noCompetition: "Aucune compétition.",
+    renameLabel: "Nouveau nom",
+    rename: "Renommer…",
+    renameTitle: (from: string, to: string) => `Renommer « ${from} » en « ${to} » ?`,
+    renameBody: "Les participants voient le nouveau nom tout de suite.",
+    renameSubmit: "Renommer",
+    renamed: "Ligue renommée.",
+    membersTitle: "Participants",
+    membersLoading: "Chargement des participants…",
+    noMember: "Aucun participant.",
+    owner: "Créateur",
+    team: (n: number) => `${n} ${n <= 1 ? "athlète" : "athlètes"}`,
+    budget: (n: number) => `Reste ${credits(n)}`,
+    removeMember: (pseudo: string) => `Retirer ${pseudo}`,
+    removeMemberTitle: (pseudo: string) => `Retirer ${pseudo} de la ligue ?`,
+    removeMemberBody:
+      "Ses enchères, ses athlètes, ses compositions et ses jokers partent avec lui. Un face-à-face déjà tiré contre lui se joue contre une équipe vide.",
+    removeMemberSubmit: "Retirer",
+    memberRemoved: "Participant retiré.",
+    remove: "Supprimer…",
+    removeMany: "Supprimer",
+    removeTitle: (count: number, name?: string) =>
+      name
+        ? `Supprimer la ligue « ${name} » ?`
+        : `Supprimer ${count <= 1 ? "cette ligue" : `ces ${count} ligues`} ?`,
+    removeBody:
+      "Participants, équipes, enchères, calendrier, scores et palmarès partent avec elle. C'est définitif.",
+    removeSubmit: "Supprimer",
+    removedCount: (n: number) => (n <= 1 ? "Ligue supprimée." : `${n} ligues supprimées.`),
   },
   adminClubs: {
     title: "Clubs",
@@ -4481,7 +4547,16 @@ export const messages = {
     removeBody: "Pronos, points et ligues créées partent avec le compte. C'est définitif.",
     removeSubmit: "Supprimer",
     removedCount: (n: number) => (n <= 1 ? "Compte supprimé." : `${n} comptes supprimés.`),
-    adminNote: "Un admin ne se bloque ni ne se supprime.",
+    adminNote: "Un admin ne se bloque, ne se renomme ni ne se supprime.",
+    renameTitle: "Pseudo",
+    renameLabel: "Nouveau pseudo",
+    renameHint: "Mêmes règles qu'à l'inscription. Le joueur en est prévenu dans l'appli.",
+    rename: "Renommer…",
+    renameConfirmTitle: (from: string, to: string) => `Renommer ${from} en ${to} ?`,
+    renameConfirmBody:
+      "Le nouveau pseudo s'affiche partout, classements compris. Le joueur voit un message à sa prochaine visite.",
+    renameSubmit: "Renommer",
+    renamed: "Pseudo changé.",
     today: "Aujourd'hui",
     yesterday: "Hier",
     daysAgo: (n: number) => `Il y a ${n} j`,

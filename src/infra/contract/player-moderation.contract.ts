@@ -89,10 +89,22 @@ export function playerModerationContract(
       expect(await w.admin.remove(id)).toBe("unknown");
     });
 
-    it("never blocks nor deletes an admin", async () => {
+    it("renames a player, never to a pseudo already taken whatever the case", async () => {
+      const w = await world();
+      const t = tag();
+      const id = await w.newPlayer(`Choquant ${t}`);
+      await w.newPlayer(`Pris ${t}`);
+
+      expect(await w.admin.rename(id, `pris ${t}`)).toBe("pseudo_taken");
+      expect(await w.admin.rename(id, `Propre ${t}`)).toBe("done");
+      expect(await byId(w.admin, id)).toMatchObject({ id, pseudo: `Propre ${t}` });
+    });
+
+    it("never blocks, deletes nor renames an admin", async () => {
       const w = await world();
       expect(await w.admin.setBlocked(w.adminId, true)).toBe("unknown");
       expect(await w.admin.remove(w.adminId)).toBe("unknown");
+      expect(await w.admin.rename(w.adminId, `Admin ${tag()}`)).toBe("unknown");
     });
 
     it("refuses a player who is not admin", async () => {
@@ -102,6 +114,7 @@ export function playerModerationContract(
       expect(await w.notAdmin.leaguesOf(id)).toBe("not_admin");
       expect(await w.notAdmin.setBlocked(id, true)).toBe("not_admin");
       expect(await w.notAdmin.remove(id)).toBe("not_admin");
+      expect(await w.notAdmin.rename(id, `Pirate ${tag()}`)).toBe("not_admin");
     });
   });
 }

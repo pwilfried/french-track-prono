@@ -1,4 +1,5 @@
 import type { Bib } from "@/domain/bib";
+import { validatePseudo } from "@/domain/profile";
 
 import { UseCaseError } from "./errors";
 
@@ -43,6 +44,11 @@ export interface PlayerModerationRepository {
   setBlocked(playerId: string, blocked: boolean): Promise<"done" | "not_admin" | "unknown">;
   /** Deletes the account as if the player did it. */
   remove(playerId: string): Promise<"done" | "not_admin" | "unknown">;
+  /** Gives the player a new pseudo; they are told once in the app (#1213). */
+  rename(
+    playerId: string,
+    pseudo: string,
+  ): Promise<"done" | "not_admin" | "unknown" | "pseudo_taken">;
 }
 
 type Ports = { players: PlayerModerationRepository };
@@ -92,6 +98,19 @@ export function deletePlayer(ports: Ports) {
   return {
     async execute(input: { playerId: string }): Promise<void> {
       check(await ports.players.remove(input.playerId));
+    },
+  };
+}
+
+/** Replaces an offensive pseudo (#1213), with the rules of the sign-up, uniqueness included. */
+export function renamePlayer(ports: Ports) {
+  return {
+    async execute(input: { playerId: string; pseudo: string }): Promise<void> {
+      const pseudo = validatePseudo(input.pseudo);
+      if (!pseudo.ok) throw new UseCaseError(pseudo.code);
+      const outcome = await ports.players.rename(input.playerId, pseudo.pseudo);
+      if (outcome === "pseudo_taken") throw new UseCaseError("PSEUDO_TAKEN");
+      check(outcome);
     },
   };
 }

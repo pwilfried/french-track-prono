@@ -491,6 +491,17 @@ depuis le back-office (Ligues, action journalisée `moderate_league`, #321). Dep
 le back-office liste toutes les ligues (`admin_list_leagues()`), efface des signalements infondés
 (`admin_dismiss_league_reports()`), lit les membres avec leur rang (`admin_league_members()`, même
 règle que `countsInLeague`) et retire un membre (`admin_remove_league_member()`, jamais le créateur).
+Depuis #1213, la page Ligues a deux onglets dans l'URL (🎯 Pronos, 🏃 Manager : `?jeu=manager`).
+L'onglet Manager liste les ligues Manager avec leur état (mercato : tour en cours et clôture ;
+saison ; terminée : `admin_list_manager_leagues()`), leurs participants (taille d'équipe, budget
+restant : `admin_manager_league_members()`) ; l'admin renomme (`admin_rename_manager_league()`),
+retire un participant (`admin_remove_manager_member()`, jamais le créateur) ou supprime la ligue
+(`admin_delete_manager_league()`, tout part en cascade), journalisé `moderate_league` avec
+`game = 'manager'`. La pastille « Ligues » du menu additionne ligues signalées et réactions ou
+messages signalés des fils (`getAdminTodo`). Dans la fiche d'un joueur, l'admin remplace un pseudo
+choquant (`admin_rename_player()`, mêmes règles qu'à l'inscription, « Joueur1234 » proposé,
+journalisé `moderate_player`) ; le joueur en est prévenu une fois à l'accueil (`club_notices`,
+type `pseudo_renamed`).
 Ligues thématiques (v0.17, #613) : à la création, une ligue compte « Toutes les épreuves » (par
 défaut) ou une ou plusieurs familles parmi huit (sprint, haies, demi-fond, fond, sauts, lancers,
 épreuves combinées, relais ; les sauts réunissent les deux familles de sauts de `disciplines`),

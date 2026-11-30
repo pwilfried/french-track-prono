@@ -85,5 +85,16 @@ export function createSupabasePlayerModerationRepository(
       const { error } = await client.rpc("admin_delete_player", { p_user: playerId });
       return outcomeOf(error);
     },
+
+    async rename(playerId, pseudo) {
+      const { error } = await client.rpc("admin_rename_player", {
+        p_user: playerId,
+        p_pseudo: pseudo,
+      });
+      if (error?.code === "23505") return "pseudo_taken";
+      if (error?.code === "FT013") throw new UseCaseError("PSEUDO_BANNED");
+      if (error?.code === "22023") throw new UseCaseError("PSEUDO_INVALID");
+      return outcomeOf(error);
+    },
   };
 }

@@ -1,7 +1,10 @@
-/** What the admin did to the club a player chose (#372). */
+/**
+ * What the admin did to the club a player chose (#372), or to their pseudo (#1213: `clubName` is
+ * then the old pseudo, `newName` the new one).
+ */
 export type ClubNotice = {
   id: string;
-  kind: "validated" | "renamed" | "removed" | "merged";
+  kind: "validated" | "renamed" | "removed" | "merged" | "pseudo_renamed";
   clubName: string;
   newName: string | null;
 };

@@ -13,6 +13,7 @@ import {
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
   createSupabaseLeagueModerationRepository,
+  createSupabaseMomentReactionRepository,
   createSupabasePlayerModerationRepository,
   createSupabaseProfileRepository,
   createSupabaseReadinessReader,
@@ -51,6 +52,7 @@ export default async function AdminDashboardPage() {
         backlog: createSupabaseResultBacklog(createPublicSupabaseClient()),
         clubs: createSupabaseClubAdminRepository(client),
         moderation: createSupabaseLeagueModerationRepository(client),
+        feedReports: createSupabaseMomentReactionRepository(client),
       }).execute({ now }),
     ),
     orNull<CompetitionReadiness>(() =>

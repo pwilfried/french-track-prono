@@ -5,6 +5,7 @@ import {
   createPublicSupabaseClient,
   createSupabaseClubAdminRepository,
   createSupabaseLeagueModerationRepository,
+  createSupabaseMomentReactionRepository,
   createSupabaseResultBacklog,
 } from "@/infra";
 import { cn } from "@/lib/utils";
@@ -174,6 +175,7 @@ export async function AdminMenuWithTodo({ section }: { section: AdminSection }) 
       backlog: createSupabaseResultBacklog(createPublicSupabaseClient()),
       clubs: createSupabaseClubAdminRepository(client),
       moderation: createSupabaseLeagueModerationRepository(client),
+      feedReports: createSupabaseMomentReactionRepository(client),
     }).execute({ now: new Date() });
   } catch (error) {
     // The menu still works without its counters.
