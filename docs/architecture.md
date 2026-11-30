@@ -914,6 +914,14 @@ valeurs par défaut), écrite seulement par `save_reminder_settings()` ; ce qui 
 dans `reminder_log` (joueur, type, soirée, et pour le Manager la ligue et son tour ou sa
 compétition), jamais deux fois. Rien pour un joueur bloqué.
 
+Alerte admin (#1284) : quand une finale se verrouille dans les 24 h sans liste de départ, ou sans
+cote si sa compétition joue avec des cotes, les appareils des admins reçoivent une notification
+qui ouvre `/admin/<épreuve>/depart` (ou `/cotes`). Une seule par épreuve
+(`private.admin_alert_due()`, notée dans `reminder_log` sous `admin_alert`, réf. l'épreuve), même
+pour un admin abonné après coup ; heures calmes respectées. Coupée en préprod
+(`private.push_settings.admin_alerts`, mis à faux par `supabase/preprod/demo.sql`) ; le mode test
+(#977) en montre un exemple.
+
 « Me prévenir à la publication » (#659) : sur une compétition sans programme, le joueur connecté
 s'abonne (`program_alerts`, écrite seulement par `turn_on_program_alert()` et
 `turn_off_program_alert()`, chacun ne lit que ses lignes). Dès que la compétition a sa première

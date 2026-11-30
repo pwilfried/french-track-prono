@@ -144,6 +144,21 @@ const WORST: Due[] = [
   },
   // #1262: « Sabotage », with the longest event and league.
   { kind: "sabotaged", evening: "e", ref: "l1:e1:u1", payload: { ...league, event: finalOf } },
+  // #1284: the admin alert, in its three cases, with the longest event and competition.
+  ...[
+    { no_start_list: true, no_odds: true },
+    { no_start_list: true, no_odds: false },
+    { no_start_list: false, no_odds: true },
+  ].map((missing) => ({
+    kind: "admin_alert",
+    evening: "e",
+    ref: "e1",
+    payload: {
+      ...missing,
+      competition_name: "Championnats d'Europe en salle 2027",
+      event: { ...finalOf, lock_at: at(23 * 60 + 59) },
+    },
+  })),
   // #1134: every trophy, in every metal, with the longest statuette and points.
   ...[
     ...(["gold", "silver", "bronze"] as const).flatMap((metal) => [
@@ -223,6 +238,38 @@ const texts = (due: Due) =>
   notificationVariants(due, now).variants.map((v: { title: string; body: string }) => `${v.title} | ${v.body}`);
 
 describe("what each notification says (#1093)", () => {
+  it("tells the admins what a final locking within 24 hours misses, and opens its page (#1284)", () => {
+    const due = (missing: object) => ({
+      kind: "admin_alert",
+      evening: "e",
+      ref: "e1",
+      payload: {
+        no_start_list: false,
+        no_odds: false,
+        ...missing,
+        competition_name: "Meeting de Paris",
+        event: { slug: "100m-f", discipline: "100 m", gender: "F", lock_at: at(20 * 60) },
+      },
+    });
+    const both = due({ no_start_list: true, no_odds: true });
+    expect(notificationOf(both, now)).toMatchObject({ url: "/admin/100m-f/depart", tag: "admin_alert-e1" });
+    expect(notificationOf(due({ no_start_list: true }), now).url).toBe("/admin/100m-f/depart");
+    expect(notificationOf(due({ no_odds: true }), now).url).toBe("/admin/100m-f/cotes");
+    expect(texts(both)[0]).toBe(
+      "🚨📋 Ni partants ni cotes ! | 100 m F, Meeting de Paris : verrouillage dans 20 h. Liste et cotes à poser 🛠️",
+    );
+    for (const t of texts(both)) expect(t).toMatch(/liste.*cotes|partants.*cotes/i);
+    for (const t of texts(due({ no_start_list: true }))) {
+      expect(t).toMatch(/liste de départ|partants/);
+      expect(t).not.toContain("cotes");
+    }
+    for (const t of texts(due({ no_odds: true }))) {
+      expect(t).toContain("cotes");
+      expect(t).not.toMatch(/liste|partants/);
+    }
+    for (const t of texts(both)) expect(t).toMatch(/100 m F.*20 h|20 h.*100 m F/);
+  });
+
   it("tells the target of a sabotage the event and the league, never the saboteur (#1262)", () => {
     const due = {
       kind: "sabotaged",
