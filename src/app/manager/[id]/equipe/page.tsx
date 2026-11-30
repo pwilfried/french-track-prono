@@ -55,7 +55,10 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
         .execute({ leagueId: id })
         .catch((error: unknown) => {
           // Without the card's state, the team still shows; the panel does not.
-          if (error instanceof UseCaseError && error.code === "JOKERS_UNAVAILABLE") return null;
+          if (error instanceof UseCaseError && error.code === "JOKERS_UNAVAILABLE") {
+            console.error("express transfer state unavailable:", error.cause);
+            return null;
+          }
           throw error;
         }),
     ]);
