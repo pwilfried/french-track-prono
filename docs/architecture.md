@@ -790,7 +790,19 @@ vérifie toutes les lignes (200 au plus) puis ajoute les épreuves avec le même
 et une ligne invalide n'ajoute rien (`EVENT_INVALID`). Lectures groupées (#1210) : la page lit les
 pseudos en une requête (`ProfileRepository`) et cherche les athlètes dans la base (`search_athletes()`,
 `searchAthletesPage`, une page à la fois) au lieu de tout charger ; `listAthletes` ne sert plus qu'aux
-traitements en lot. Il voit la liste de tous les joueurs (v0.11, #382 :
+traitements en lot. Athlètes en bloc (v0.36, #1214) : `parseAthletesCsv` et `athleteImportReport`
+(`src/domain/athlete-import.ts`, 500 lignes au plus) lisent une liste collée et rangent chaque ligne (à créer, déjà
+connu, à confirmer, invalide) ; `previewAthleteImport` ne crée rien, `importAthletes` relit le collage contre les
+athlètes du moment et crée les lignes retenues en un enregistrement (`importMany`, disciplines et marques non
+vérifiées). `mergeAthlete` (`admin_merge_athlete()`) fait passer un doublon sur l'athlète gardé, refusé s'ils sont dans
+la même épreuve ou la même équipe Manager (`mergeConflicts`, `ATHLETE_MERGE_CONFLICT`) ; `admin_delete_athlete()` ne
+supprime qu'une fiche utilisée nulle part. Recalcul d'une compétition (v0.36, #1215) : changer le barème ne
+recalcule rien ; `scaleChangeImpact` prévient l'admin des compétitions de la saison déjà notées ou en cours, et
+« Recalculer tous les points » (`recomputeCompetition`) rejoue `computeEventPoints` finale par finale dans l'ordre du
+programme, puis les scores Manager et les moments une fois ; relancer ne change rien. Annonces et sondages (v0.36,
+#1216) : « Prévenir les joueurs » (décoché par défaut) envoie une seule notification push, famille « FrenchTrack »
+(`reminder_settings.frenchtrack`, active par défaut), par annonce ou sondage, via le cron ; l'admin lit les
+résultats de chaque sondage (`listPollResults`, ouverts puis les 10 derniers terminés). Il voit la liste de tous les joueurs (v0.11, #382 :
 `admin_list_players()`, points, pronos, ligues, dernière activité, signalements reçus, jamais
 l'e-mail ; `admin_player_leagues()` donne le rang dans chaque ligue), bloque (`profiles.blocked_at` : plus de prono ni de ligue,
 FT014, et ses lignes ne sont plus lues par les autres joueurs) ou supprime un joueur
@@ -1041,6 +1053,7 @@ Chaque version livre quelque chose d'utilisable et devient un milestone GitHub.
 | v0.33 Départs de ligue | Un membre qui part ou que le créateur ou l'admin retire garde sa ligne et les points des épreuves verrouillées avant son départ (#1257), « Découvrir » montre les épreuves jouées et la prochaine d'une ligue lancée, avec un accueil à l'arrivée (#1256) | …un joueur quitte une ligue sans perdre sa place au classement, y revient, et le créateur peut retirer un membre |
 | v0.34 Nouveaux jokers | Jokers de ligue Sabotage, Miroir, Chrono et Cocorico (#1247, #1248), jokers Manager Record perso, Scout et Transfert express (#1249, #1250), Sabotage et Miroir racontés par une notification Chambrage, le fil et les moments (#1262, #1271) ; ordre de calcul : jokers, Sabotages, puis Miroirs | …un joueur pose un Sabotage, un Miroir, un Chrono ou un Cocorico sur une épreuve, un manager joue Record perso, Scout ou Transfert express, et chaque effet est compté et raconté dans la ligue |
 | v0.35 Back-office | Résultats à saisir sur toutes les compétitions, par soirée, saisie enchaînée (#1208), programme collé qui crée toutes les épreuves (#1209), épreuve modifiée qui reste verrouillée (#1207), lectures groupées des pseudos et recherche d'athlètes en base (#1210), cotes suggérées bornées de 1,3 à 8 (#1212) | …l'admin voit tout ce qui est à saisir, enchaîne les résultats d'une soirée, crée une compétition en collant son programme, corrige un horaire sans rouvrir les pronos et applique des cotes suggérées |
+| v0.36 Modération et données | Ligues Manager modérées par l'admin (renommer, retirer un participant, supprimer), signalements du fil comptés dans le menu, pseudo choquant remplacé (#1213) ; athlètes collés en bloc, fusion des doublons, suppression d'une fiche inutilisée (#1214) ; recalcul d'une compétition après un changement de barème (#1215) ; notification d'une annonce ou d'un sondage et résultats des sondages (#1216) | …l'admin modère les ligues Manager et les pseudos, charge des athlètes en les collant, fusionne un doublon, recalcule les points d'une compétition après un nouveau barème et prévient les joueurs d'une annonce |
 | Plus tard | Carte « Mon podium du 100 m », questions bonus, connexion Google / Apple | à planifier |
 
 ## Cas de test du cœur
