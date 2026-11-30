@@ -79,3 +79,41 @@ test("the admin blocks a player, who leaves the general ranking, then unblocks t
   sql(`delete from auth.users where email = 'e2e-mod-${tag}@example.test'`);
   sql(`delete from competitions where slug = 'e2e-mod-${tag}'`);
 });
+
+test("the admin renames an offensive pseudo and the player is told on the home page", async ({
+  page,
+  browser,
+}) => {
+  const admin = newPlayer("ren");
+  await page.goto("/connexion?next=/admin/joueurs");
+  await signUp(page, admin);
+  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  const target = newPlayer("rude");
+  const targetPage = await (await browser.newContext()).newPage();
+  await targetPage.goto("/connexion?next=/");
+  await signUp(targetPage, target);
+  const clean = `Propre ${Date.now().toString(36)}`;
+
+  await page.goto("/admin/joueurs");
+  await page.getByLabel("Chercher un joueur").fill(target.pseudo);
+  const list = page.getByRole("list", { name: "Joueurs" });
+  const row = list.getByRole("listitem").filter({ hasText: target.pseudo });
+  await row.getByRole("button", { name: `Ouvrir ${target.pseudo}` }).click();
+  const sheet = page.getByRole("complementary", { name: target.pseudo });
+  // A pseudo is offered; the admin types another one, then confirms.
+  await expect(sheet.getByLabel("Nouveau pseudo")).toHaveValue(/^Joueur\d{4}$/);
+  await sheet.getByLabel("Nouveau pseudo").fill(clean);
+  await sheet.getByRole("button", { name: "Renommer…" }).click();
+  await page
+    .getByRole("dialog", { name: `Renommer ${target.pseudo} en ${clean} ?` })
+    .getByRole("button", { name: "Renommer" })
+    .click();
+  await expect(page.getByRole("status").filter({ hasText: "Pseudo changé." })).toBeVisible();
+
+  await targetPage.goto("/");
+  await expect(targetPage.getByText(`tu t'appelles maintenant « ${clean} »`)).toBeVisible();
+  expect(
+    sql(`select payload->>'renamed_to' from admin_actions
+         where action = 'moderate_player' and payload->>'pseudo' = '${target.pseudo}'`),
+  ).toBe(clean);
+});

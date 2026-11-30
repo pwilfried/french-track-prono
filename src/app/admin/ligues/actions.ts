@@ -11,9 +11,17 @@ import {
   renameReportedLeague,
   type AdminLeagueMember,
 } from "@/application/league-moderation";
+import {
+  deleteManagerLeague,
+  getManagerLeagueMembers,
+  removeManagerMember,
+  renameManagerLeague,
+  type AdminManagerMember,
+} from "@/application/manager-league-moderation";
 import { dismissMomentReports, hideMomentReaction } from "@/application/moment-reactions";
 import {
   createSupabaseLeagueModerationRepository,
+  createSupabaseManagerLeagueModerationRepository,
   createSupabaseMomentReactionRepository,
 } from "@/infra";
 
@@ -112,4 +120,56 @@ export async function dismissMomentReportsAction(reactionId: string): Promise<Le
     }).execute({ reactionId });
     return 1;
   });
+}
+
+async function manager() {
+  const { client } = await adminOnly();
+  return createSupabaseManagerLeagueModerationRepository(client);
+}
+
+/** Renames a Manager league (#1213), confirmed in the page's window before this runs. */
+export async function renameManagerLeagueAction(
+  leagueId: string,
+  name: string,
+): Promise<LeagueListResult> {
+  const repository = await manager();
+  return run(async () => {
+    await renameManagerLeague({ manager: repository }).execute({ leagueId, name });
+    return 1;
+  });
+}
+
+/** Deletion is confirmed in the page's confirmation window before this runs. */
+export async function deleteManagerLeaguesAction(ids: string[]): Promise<LeagueListResult> {
+  const repository = await manager();
+  return run(async () => {
+    for (const leagueId of ids)
+      await deleteManagerLeague({ manager: repository }).execute({ leagueId });
+    return ids.length;
+  });
+}
+
+export async function removeManagerMemberAction(
+  leagueId: string,
+  userId: string,
+): Promise<LeagueListResult> {
+  const repository = await manager();
+  return run(async () => {
+    await removeManagerMember({ manager: repository }).execute({ leagueId, userId });
+    return 1;
+  });
+}
+
+/** The participants of a Manager league, read when the admin opens its sheet. */
+export async function managerMembersAction(
+  leagueId: string,
+): Promise<{ members?: AdminManagerMember[]; error?: ErrorCode }> {
+  try {
+    return {
+      members: await getManagerLeagueMembers({ manager: await manager() }).execute({ leagueId }),
+    };
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
 }

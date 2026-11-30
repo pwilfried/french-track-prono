@@ -5,6 +5,7 @@ import {
   deletePlayer,
   getPlayerLeagues,
   listAdminPlayers,
+  renamePlayer,
   setPlayerBlocked,
   type ModeratedPlayer,
   type PlayerModerationRepository,
@@ -56,6 +57,15 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & { all: Modera
       all.splice(index, 1);
       return "done";
     },
+    async rename(id, pseudo) {
+      if (!isAdmin) return "not_admin";
+      const player = find(id);
+      if (!player) return "unknown";
+      if (all.some((p) => p.id !== id && p.pseudo.toLowerCase() === pseudo.toLowerCase()))
+        return "pseudo_taken";
+      player.pseudo = pseudo;
+      return "done";
+    },
   };
 }
 
@@ -102,6 +112,33 @@ describe("the admin moderates players", () => {
     ).rejects.toEqual(new UseCaseError("PLAYER_UNKNOWN"));
   });
 
+  it("renames an offensive pseudo, cleaned as at the sign-up", async () => {
+    // given Gazelle's pseudo shocks the other players
+    const players = fakePlayers();
+    // when the admin gives her the suggested pseudo, with stray spaces
+    await renamePlayer({ players }).execute({ playerId: "p1", pseudo: "  Joueur1234 " });
+    // then she shows under it
+    expect(players.all[0]!.pseudo).toBe("Joueur1234");
+  });
+
+  it.each([
+    ["x", "PSEUDO_INVALID"],
+    ["Pas de <balise>", "PSEUDO_INVALID"],
+    ["guépard", "PSEUDO_TAKEN"],
+  ])("refuses to rename a player to %j with %s", async (pseudo, code) => {
+    const players = fakePlayers();
+    await expect(renamePlayer({ players }).execute({ playerId: "p1", pseudo })).rejects.toEqual(
+      new UseCaseError(code as "PSEUDO_INVALID"),
+    );
+    expect(players.all[0]!.pseudo).toBe("Gazelle");
+  });
+
+  it("says when the player to rename is gone", async () => {
+    await expect(
+      renamePlayer({ players: fakePlayers() }).execute({ playerId: "x", pseudo: "Joueur1234" }),
+    ).rejects.toEqual(new UseCaseError("PLAYER_UNKNOWN"));
+  });
+
   it("refuses a player who is not admin", async () => {
     const players = fakePlayers(false);
     await expect(listAdminPlayers({ players }).execute()).rejects.toEqual(
@@ -109,6 +146,9 @@ describe("the admin moderates players", () => {
     );
     await expect(
       setPlayerBlocked({ players }).execute({ playerId: "p1", blocked: true }),
+    ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
+    await expect(
+      renamePlayer({ players }).execute({ playerId: "p1", pseudo: "Joueur1234" }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
   });
 });

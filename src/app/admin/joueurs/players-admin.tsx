@@ -11,10 +11,12 @@ import {
   type ListColumn,
   type ListFeedback,
 } from "@/components/admin/admin-list";
+import { PSEUDO_MAX_LENGTH, suggestedPseudo } from "@/domain/profile";
 
 import {
   deletePlayersAction,
   playerLeaguesAction,
+  renamePlayerAction,
   setBlockedAction,
   type PlayerListResult,
 } from "./actions";
@@ -39,6 +41,9 @@ const feedback = (
         message: message(result.count ?? 0),
         undo: undo ? async () => void (await undo()) : undefined,
       };
+
+const field =
+  "min-h-11 min-w-0 rounded-xl border-2 border-border bg-background px-2.5 text-base focus-visible:border-primary focus-visible:outline-none";
 
 const columns: ListColumn<PlayerRow>[] = [
   {
@@ -98,7 +103,10 @@ const columns: ListColumn<PlayerRow>[] = [
   },
 ];
 
-/** The back-office list of players (#382): filters, the player's sheet, block and delete. */
+/**
+ * The back-office list of players (#382): filters, the player's sheet, block, rename (#1213) and
+ * delete.
+ */
 export function PlayersAdmin({ players }: { players: PlayerRow[] }) {
   const clubs = [...new Set(players.map((p) => p.club).filter((c): c is string => !!c))].sort(
     (a, b) => a.localeCompare(b, "fr"),
@@ -165,6 +173,8 @@ export function PlayersAdmin({ players }: { players: PlayerRow[] }) {
 
 function PlayerSheet({ player, context }: { player: PlayerRow; context: DetailContext }) {
   const [leagues, setLeagues] = useState<PlayerLeague[] | "loading" | "error">("loading");
+  // Opened on a click: the random suggestion never meets a server render.
+  const [pseudo, setPseudo] = useState(suggestedPseudo);
   useEffect(() => {
     let live = true;
     void playerLeaguesAction(player.id).then((result) => {
@@ -231,6 +241,45 @@ function PlayerSheet({ player, context }: { player: PlayerRow; context: DetailCo
         </h3>
         <p className="text-sm">{text.reports(player.reports)}</p>
       </section>
+      {!player.isAdmin && (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            context.confirm(
+              {
+                title: text.renameConfirmTitle(player.pseudo, pseudo.trim()),
+                body: text.renameConfirmBody,
+                submit: text.renameSubmit,
+              },
+              async () => feedback(await renamePlayerAction(player.id, pseudo), () => text.renamed),
+            );
+          }}
+        >
+          <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            {text.renameTitle}
+          </h3>
+          <label className="flex flex-col gap-1 text-sm font-bold">
+            {text.renameLabel}
+            <input
+              name="pseudo"
+              value={pseudo}
+              onChange={(event) => setPseudo(event.target.value)}
+              maxLength={PSEUDO_MAX_LENGTH}
+              required
+              autoComplete="off"
+              className={field}
+            />
+          </label>
+          <p className="text-xs text-muted-foreground">{text.renameHint}</p>
+          <button
+            type="submit"
+            className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-border px-4 font-bold"
+          >
+            {text.rename}
+          </button>
+        </form>
+      )}
       {player.isAdmin ? (
         <p className="text-sm text-muted-foreground">{text.adminNote}</p>
       ) : (

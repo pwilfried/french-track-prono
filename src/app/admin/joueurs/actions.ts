@@ -6,6 +6,7 @@ import { UseCaseError, type ErrorCode } from "@/application/errors";
 import {
   deletePlayer,
   getPlayerLeagues,
+  renamePlayer,
   setPlayerBlocked,
   type PlayerLeague,
 } from "@/application/player-moderation";
@@ -49,6 +50,18 @@ export async function deletePlayersAction(ids: string[]): Promise<PlayerListResu
   return run(async () => {
     for (const playerId of ids) await deletePlayer({ players: repository }).execute({ playerId });
     return ids.length;
+  });
+}
+
+/** Replaces an offensive pseudo (#1213), confirmed in the page's window before this runs. */
+export async function renamePlayerAction(
+  playerId: string,
+  pseudo: string,
+): Promise<PlayerListResult> {
+  const repository = await players();
+  return run(async () => {
+    await renamePlayer({ players: repository }).execute({ playerId, pseudo });
+    return 1;
   });
 }
 

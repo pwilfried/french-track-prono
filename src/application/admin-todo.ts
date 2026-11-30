@@ -1,11 +1,14 @@
 import type { ClubAdminRepository } from "./club-admin";
 import type { LeagueModerationRepository } from "./league-moderation";
+import type { MomentReactionRepository } from "./moment-reactions";
 import type { ResultBacklogReader } from "./result-backlog";
 
 export type AdminTodoPorts = {
   backlog: ResultBacklogReader;
   clubs: ClubAdminRepository;
   moderation: LeagueModerationRepository;
+  /** The reported reactions and messages of the feeds (#672). */
+  feedReports: Pick<MomentReactionRepository, "reports">;
 };
 
 /** What waits for the admin in each section; null when that section could not be read. */
@@ -22,12 +25,12 @@ async function orNull<T>(read: () => Promise<T | "not_admin">, count: (value: T)
 
 /**
  * The counters of the back-office menu: results to enter (every competition, #1208), clubs to
- * validate, reported leagues.
+ * validate, reported leagues plus reported reactions and messages of the feeds (#1213).
  */
 export function getAdminTodo(ports: AdminTodoPorts) {
   return {
     async execute(input: { now: Date }): Promise<AdminTodo> {
-      const [results, clubs, leagues] = await Promise.all([
+      const [results, clubs, reportedLeagues, feedReports] = await Promise.all([
         orNull(
           () => ports.backlog.listWithoutResult(input.now),
           (list) => list.length,
@@ -40,7 +43,16 @@ export function getAdminTodo(ports: AdminTodoPorts) {
           () => ports.moderation.list(),
           (list) => list.filter((league) => league.reportCount > 0).length,
         ),
+        orNull(
+          () => ports.feedReports.reports(),
+          (list) => list.length,
+        ),
       ]);
+      // One side unreadable: the other still counts; both unreadable: no counter.
+      const leagues =
+        reportedLeagues === null && feedReports === null
+          ? null
+          : (reportedLeagues ?? 0) + (feedReports ?? 0);
       return { results, clubs, leagues };
     },
   };

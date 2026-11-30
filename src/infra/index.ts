@@ -49,6 +49,8 @@ export { createSupabaseTrophyRepository } from "./supabase/trophy-repository";
 export { createInMemoryLeagueStore } from "./in-memory/league-repository";
 export { createSupabaseLeagueRepository } from "./supabase/league-repository";
 export { createSupabaseLeagueModerationRepository } from "./supabase/league-moderation-repository";
+export { createInMemoryManagerModerationStore } from "./in-memory/manager-league-moderation-repository";
+export { createSupabaseManagerLeagueModerationRepository } from "./supabase/manager-league-moderation-repository";
 export { createInMemoryRankingRepository } from "./in-memory/ranking-repository";
 export { createSupabaseRankingRepository } from "./supabase/ranking-repository";
 export { createInMemoryPointsStore } from "./in-memory/points-repository";
