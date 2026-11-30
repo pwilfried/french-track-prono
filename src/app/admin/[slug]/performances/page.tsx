@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { getPerformanceSheet } from "@/application/enter-performances";
@@ -9,7 +8,7 @@ import { eventPhase } from "@/domain/countdown";
 import { createPublicSupabaseClient, createSupabaseEventReader } from "@/infra";
 
 import { messages } from "../../../messages.fr";
-import { AdminBand } from "../../competitions/admin-shell";
+import { AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
 import { LockWarning } from "../lock-warning";
 import { sheetPorts } from "../sheet-ports";
@@ -74,51 +73,37 @@ export default async function PerformancesPage({ params }: { params: Promise<{ s
   }
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <AdminBand />
-      <header className="px-4 pt-4">
-        <div className="mx-auto max-w-md">
-          <Link
-            href={`/admin/${slug}`}
-            className="inline-flex min-h-11 items-center font-semibold text-brand dark:text-secondary"
-          >
-            ‹ {t.back}
-          </Link>
-          <h1 className="mt-1 font-display text-3xl font-extrabold leading-none">{t.title}</h1>
-          {loaded !== "error" && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              {messages.events.name(loaded.event.discipline, loaded.event.gender)}
-            </p>
-          )}
-          <p className="mt-2 text-sm">{t.intro}</p>
-        </div>
-      </header>
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 py-5">
-        {loaded === "error" ? (
-          <div className="px-4">
-            <ErrorNotice
-              retryHref={`/admin/${slug}/performances`}
-              message={messages.errors.PERFORMANCES_UNAVAILABLE}
-            />
-          </div>
-        ) : (
-          <>
-            {eventPhase(new Date(), loaded.event.lockAt) !== "locked" && (
-              <div className="px-4">
-                <LockWarning />
-              </div>
-            )}
-            <PerformanceForm
-              eventId={loaded.event.id}
-              slug={slug}
-              manager={loaded.sheet.manager}
-              unit={loaded.event.markUnit ?? "time"}
-              family={loaded.event.markFamily}
-              initial={rows}
-            />
-          </>
+    <AdminShell title={t.title} back={{ href: `/admin/${slug}`, label: t.back }} section="results">
+      <div className="-mt-3">
+        {loaded !== "error" && (
+          <p className="text-sm text-muted-foreground">
+            {messages.events.name(loaded.event.discipline, loaded.event.gender)}
+          </p>
         )}
+        <p className="mt-2 text-sm">{t.intro}</p>
       </div>
-    </main>
+      {loaded === "error" ? (
+        <ErrorNotice
+          retryHref={`/admin/${slug}/performances`}
+          message={messages.errors.PERFORMANCES_UNAVAILABLE}
+        />
+      ) : (
+        <div className="-mx-4 flex flex-col gap-4 pb-5">
+          {eventPhase(new Date(), loaded.event.lockAt) !== "locked" && (
+            <div className="px-4">
+              <LockWarning />
+            </div>
+          )}
+          <PerformanceForm
+            eventId={loaded.event.id}
+            slug={slug}
+            manager={loaded.sheet.manager}
+            unit={loaded.event.markUnit ?? "time"}
+            family={loaded.event.markFamily}
+            initial={rows}
+          />
+        </div>
+      )}
+    </AdminShell>
   );
 }

@@ -7,6 +7,7 @@ import { getCompetitionFile } from "@/application/list-competitions";
 import { listAthletes } from "@/application/list-athletes";
 import { ErrorNotice } from "@/components/error-notice";
 import { VenueChip } from "@/components/events/venue-chip";
+import { finalsWithoutChallenge } from "@/domain/admin-backlog";
 import { TIME_ZONE } from "@/domain/competition";
 import { flagOf } from "@/domain/flag";
 import { ROUNDS } from "@/domain/rounds";
@@ -15,6 +16,7 @@ import {
   createSupabaseAthleteAdminRepository,
   createSupabaseCompetitionAdminRepository,
   createSupabaseDisciplineRepository,
+  createSupabaseFrenchTrackRepository,
 } from "@/infra";
 
 import { messages } from "../../../messages.fr";
@@ -37,7 +39,15 @@ async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>[
       listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
       listAthletes({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
     ]);
-    return { file, disciplines, athletes };
+    // « Battez FrenchTrack » challenges are read by season (#1208).
+    const frenchTrack = createSupabaseFrenchTrackRepository(client);
+    const years = [...new Set([file.startsOn, file.endsOn].map((d) => Number(d.slice(0, 4))))];
+    const challenged = new Set(
+      (await Promise.all(years.map((year) => frenchTrack.challenges(year))))
+        .flat()
+        .map((c) => c.slug),
+    );
+    return { file, disciplines, athletes, challenged };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "COMPETITION_NOT_FOUND") notFound();
@@ -58,12 +68,14 @@ export default async function AdminCompetitionPage({
     enregistre?: string;
     erreur?: string;
     manager?: string;
+    defi?: string;
   }>;
 }) {
   const { client } = await adminOnly();
   const { slug } = await params;
   const search = await searchParams;
   const athletesTab = search.onglet === "engages";
+  const withoutChallenge = search.defi === "sans";
   const q = (search.q ?? "").slice(0, 60);
   const error =
     search.erreur && search.erreur in messages.errors
@@ -94,7 +106,13 @@ export default async function AdminCompetitionPage({
       </AdminShell>
     );
   }
-  const { file } = loaded;
+  const { file, challenged } = loaded;
+  const shownEvents = withoutChallenge
+    ? finalsWithoutChallenge(
+        file.eventList.map((e) => ({ ...e, id: e.slug })),
+        challenged,
+      )
+    : file.eventList;
   const enteredIds = new Set(file.athletes.map((a) => a.athleteId));
   const matches = q
     ? searchAthletes(loaded.athletes, q)
@@ -149,13 +167,44 @@ export default async function AdminCompetitionPage({
 
       {!athletesTab ? (
         <>
-          {file.eventList.length === 0 ? (
+          {file.eventList.length > 0 && (
+            <nav aria-label={messages.admin.filters} className="flex flex-wrap gap-2">
+              {[
+                {
+                  on: !withoutChallenge,
+                  href: `/admin/competitions/${slug}`,
+                  label: messages.adminCompetitions.allEvents,
+                },
+                {
+                  on: withoutChallenge,
+                  href: `/admin/competitions/${slug}?defi=sans`,
+                  label: messages.adminCompetitions.withoutChallenge,
+                },
+              ].map((f) => (
+                <Link
+                  key={f.href}
+                  href={f.href}
+                  aria-current={f.on ? "page" : undefined}
+                  className={
+                    f.on
+                      ? "inline-flex min-h-11 items-center rounded-full bg-brand px-4 font-semibold text-brand-foreground dark:bg-secondary dark:text-secondary-foreground"
+                      : "inline-flex min-h-11 items-center rounded-full border border-border bg-background px-4 font-semibold text-foreground"
+                  }
+                >
+                  {f.label}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {shownEvents.length === 0 ? (
             <p className="rounded-card bg-muted p-4 text-sm">
-              {messages.adminCompetitions.noEvent}
+              {file.eventList.length === 0
+                ? messages.adminCompetitions.noEvent
+                : messages.admin.empty}
             </p>
           ) : (
             <ul aria-label={messages.adminCompetitions.events} className="flex flex-col gap-2">
-              {file.eventList.map((e) => (
+              {shownEvents.map((e) => (
                 <li key={e.slug}>
                   <Link
                     href={`/admin/${e.slug}`}
@@ -171,6 +220,11 @@ export default async function AdminCompetitionPage({
                         {messages.adminCompetitions.entries(e.entries)}
                       </span>
                     </span>
+                    {e.round === "final" && challenged.has(e.slug) && (
+                      <span className="shrink-0 rounded-full bg-nuit px-2.5 py-1 text-xs font-bold text-white">
+                        {messages.adminCompetitions.challenge}
+                      </span>
+                    )}
                     {e.round !== "final" &&
                       !file.eventList.some(
                         (f) =>

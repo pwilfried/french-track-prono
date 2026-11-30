@@ -2220,6 +2220,13 @@ export const messages = {
       scored: "Points calculés",
     },
     empty: "Aucune épreuve dans cet état.",
+    backlogSubtitle: (count: number) =>
+      `Toutes compétitions · ${count} ${count <= 1 ? "épreuve sans résultat" : "épreuves sans résultat"}`,
+    evening: (day: string) => `Soirée du ${day}`,
+    next: "Épreuve suivante à saisir ›",
+    allDone: "Tout est saisi 🎉",
+    oddsMissing: "Finales ouvertes sans cote",
+    allOpen: "Toutes les épreuves ouvertes",
     lockedOnly:
       "Une épreuve encore ouverte se verrouille quand on enregistre son résultat : les pronos se ferment et se dévoilent.",
     lockOnSave:
@@ -3123,10 +3130,12 @@ export const messages = {
       odds: "Finales sans cotes",
       clubs: "Clubs à valider",
       leagues: "Ligues signalées",
+      challenges: "Défis à poser",
     },
     tileHint: {
-      results: (competition: string) => competition,
+      results: "Toutes compétitions",
       odds: "Ouvertes aux pronos",
+      challenges: "Prochaine soirée",
       clubs: "Saisis par les joueurs",
       leagues: "Par les joueurs",
     },
@@ -3192,6 +3201,9 @@ export const messages = {
     deleteEvent: "Supprimer l'épreuve",
     deleteEventHint: "Possible tant que personne n'a pronostiqué cette épreuve.",
     needsFinal: "Pas de prono : ajoute la finale",
+    challenge: "🌙 Défi",
+    withoutChallenge: "Finales sans défi",
+    allEvents: "Toutes les épreuves",
     title: "Compétitions",
     subtitle: "La prochaine par date est mise en avant sur l'accueil.",
     sections: "Sections du back-office",
