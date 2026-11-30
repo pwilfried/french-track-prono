@@ -28,6 +28,14 @@ Pourquoi : chaque lecture coûte sur la limite hebdomadaire du plan Claude (#101
   fichier de messages de l'interface.
 - Pas d'argent, pas de photos d'athlètes, pas de chat libre (voir non-objectifs).
 
+## Before the launch
+
+La prod n'a pas encore de joueurs. Les points de sécurité et de conformité à régler avant de
+l'ouvrir au public vivent dans les issues ouvertes au label `launch-checklist` (#1358, décision du
+propriétaire du 30 nov. 2026). Tout agent ou session qui voit venir le lancement (ouverture au
+public, annonce, invitations de joueurs réels) relit ces issues et dit au propriétaire ce qui n'est
+pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`ci/agents/release.sh`).
+
 ## Git and PRs
 
 - **Jamais de push sur `main`.** Tout passe par une branche et une pull request. Le hook
