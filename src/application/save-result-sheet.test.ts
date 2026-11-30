@@ -98,6 +98,7 @@ function world(options: { predictions?: Pick[]; participants?: ScoringParticipan
       }),
       findEventScores: async (eventId) => eventScores.get(eventId) ?? [],
       progress: async () => ({ withResult: [], scored: [] }),
+      competitionEvents: async () => [],
       listMine: async () => [],
       replaceEventScores: async (eventId, lines) => {
         if (!isAdmin) return "not_admin";

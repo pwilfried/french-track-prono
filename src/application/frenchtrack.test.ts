@@ -191,6 +191,7 @@ describe("computeEventPoints on a challenge", () => {
       }),
       findEventScores: async () => [],
       progress: async () => ({ withResult: [], scored: [] }),
+      competitionEvents: async () => [],
       listMine: async () => [],
       replaceEventScores: async () => "saved",
     };

@@ -25,6 +25,7 @@ import {
   addEventAction,
   applySuggestedOddsAction,
   computeManagerScoresAction,
+  recomputeCompetitionAction,
   setAthleteAction,
 } from "../actions";
 import { ActionNotice, AdminShell } from "../admin-shell";
@@ -86,6 +87,7 @@ export default async function AdminCompetitionPage({
     enregistre?: string;
     erreur?: string;
     manager?: string;
+    recalcul?: string;
     cotes?: string;
     "sans-marque"?: string;
     defi?: string;
@@ -161,6 +163,14 @@ export default async function AdminCompetitionPage({
           className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
         >
           {messages.adminCompetitions.managerComputed(Number(search.manager) || 0)}
+        </p>
+      )}
+      {search.recalcul !== undefined && !error && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminCompetitions.recomputed(Number(search.recalcul) || 0)}
         </p>
       )}
       {search.cotes !== undefined && !error && (
@@ -368,6 +378,32 @@ export default async function AdminCompetitionPage({
               </SubmitButton>
             </form>
           </details>
+          <section
+            id="recalcul"
+            aria-labelledby="all-points"
+            className="flex scroll-mt-4 flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+          >
+            <h2 id="all-points" className="font-bold">
+              {messages.adminCompetitions.recomputeTitle}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {messages.adminCompetitions.recomputeHint}
+            </p>
+            <details>
+              <summary className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border-2 border-border font-bold">
+                {messages.adminCompetitions.recomputeOpen}
+              </summary>
+              <form action={recomputeCompetitionAction} className="flex flex-col gap-2 pt-2">
+                <input type="hidden" name="competition" value={slug} />
+                <p className="text-sm font-semibold">
+                  {messages.adminCompetitions.recomputeConfirm}
+                </p>
+                <SubmitButton pendingLabel={messages.adminCompetitions.recomputing}>
+                  {messages.adminCompetitions.recomputeSubmit}
+                </SubmitButton>
+              </form>
+            </details>
+          </section>
           <section
             aria-labelledby="manager-points"
             className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
