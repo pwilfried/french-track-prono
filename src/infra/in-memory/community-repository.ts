@@ -14,10 +14,13 @@ type StoredPoll = {
  */
 export function createInMemoryCommunityStore(world: { now?: () => Date } = {}): {
   as(viewerId: string, options?: { admin?: boolean }): CommunityRepository;
+  /** The ids of the announcements and polls published with « Prévenir les joueurs » (#1216). */
+  notified(): string[];
 } {
   const now = world.now ?? (() => new Date());
   const announcements: { announcement: Announcement; order: number }[] = [];
   const polls: StoredPoll[] = [];
+  const notified: string[] = [];
   let order = 0;
   let ids = 0;
 
@@ -44,6 +47,25 @@ export function createInMemoryCommunityStore(world: { now?: () => Date } = {}): 
         });
     },
 
+    async adminPolls(closedLimit) {
+      if (!options.admin) return "not_admin";
+      const all = [...polls].sort((a, b) => b.createdAt - a.createdAt);
+      const isClosed = (p: StoredPoll) => Date.parse(p.poll.closesAt) <= now().getTime();
+      const lastClosed = all
+        .filter(isClosed)
+        .sort((a, b) => Date.parse(b.poll.closesAt) - Date.parse(a.poll.closesAt))
+        .slice(0, closedLimit);
+      return all
+        .filter((p) => !isClosed(p) || lastClosed.includes(p))
+        .map(({ ballots, poll }) => ({
+          ...poll,
+          myChoice: null,
+          votes: poll.options.map(
+            (_o, i) => [...ballots.values()].filter((choice) => choice === i).length,
+          ),
+        }));
+    },
+
     async vote(pollId, choice) {
       const stored = polls.find((p) => p.poll.id === pollId);
       if (!stored) return "not_found";
@@ -54,9 +76,10 @@ export function createInMemoryCommunityStore(world: { now?: () => Date } = {}): 
       return "voted";
     },
 
-    async publishAnnouncement(announcement) {
+    async publishAnnouncement(announcement, notify) {
       if (!options.admin) return "not_admin";
       const id = `announcement-${++ids}`;
+      if (notify) notified.push(id);
       announcements.push({
         announcement: { ...announcement, id, publishedAt: now().toISOString() },
         order: ++order,
@@ -71,9 +94,10 @@ export function createInMemoryCommunityStore(world: { now?: () => Date } = {}): 
       return "removed";
     },
 
-    async createPoll(poll) {
+    async createPoll(poll, notify) {
       if (!options.admin) return "not_admin";
       const id = `poll-${++ids}`;
+      if (notify) notified.push(id);
       polls.push({ poll: { ...poll, id }, createdAt: ++order, ballots: new Map() });
       return id;
     },
@@ -86,5 +110,5 @@ export function createInMemoryCommunityStore(world: { now?: () => Date } = {}): 
     },
   });
 
-  return { as };
+  return { as, notified: () => [...notified] };
 }

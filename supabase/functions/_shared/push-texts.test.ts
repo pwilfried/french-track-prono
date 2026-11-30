@@ -159,6 +159,19 @@ const WORST: Due[] = [
       event: { ...finalOf, lock_at: at(23 * 60 + 59) },
     },
   })),
+  // #1216: an announcement and a poll, with the longest title (60) and question (120).
+  {
+    kind: "community",
+    evening: "e",
+    ref: "announcement:a1",
+    payload: { what: "announcement", title: "T".repeat(60), link: "/communaute" },
+  },
+  {
+    kind: "community",
+    evening: "e",
+    ref: "poll:p1",
+    payload: { what: "poll", title: "Q".repeat(120), link: "/communaute" },
+  },
   // #1134: every trophy, in every metal, with the longest statuette and points.
   ...[
     ...(["gold", "silver", "bronze"] as const).flatMap((metal) => [
