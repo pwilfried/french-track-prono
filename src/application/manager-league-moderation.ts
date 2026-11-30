@@ -8,7 +8,7 @@ import { UseCaseError } from "./errors";
  * Where a Manager league stands (#1213): its mercato not open yet, the mercato (the round under
  * way and when it closes), the season, or over.
  */
-export type AdminManagerLeagueState =
+type AdminManagerLeagueState =
   | { kind: "waiting" }
   | { kind: "mercato"; round: number; roundEndsAt: string }
   | { kind: "season" }
@@ -42,7 +42,7 @@ export type AdminManagerMember = {
 };
 
 /** The dates the database gives about a league, all ISO 8601 or null. */
-export type ManagerLeagueDates = {
+type ManagerLeagueDates = {
   mercatoOpenedAt: string | null;
   mercatoClosedAt: string | null;
   openRound: number | null;

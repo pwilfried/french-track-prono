@@ -107,4 +107,8 @@ et propose l'épreuve suivante après chaque saisie. L'admin crée les épreuves
 son programme ; chaque ligne est vérifiée avant l'ajout. Corriger l'horaire d'une épreuve verrouillée
 la laisse verrouillée (sauf « Rouvrir les pronos »). Les cotes sont suggérées d'après les meilleures
 performances de la saison, bornées de 1,3 à 8 ; l'admin garde le dernier mot. Détails : `docs/architecture.md`.
+Back-office (v0.36) : l'admin modère les ligues Manager (renommer, retirer un participant, supprimer) et
+remplace un pseudo choquant ; il colle une liste d'athlètes (aperçu avant création), fusionne un doublon ou
+supprime une fiche inutilisée ; après un changement de barème il recalcule les points d'une compétition ;
+une annonce ou un sondage peut prévenir les joueurs par une notification, et il lit les résultats des sondages.
 Plus tard : import depuis une source d'athlétisme (à étudier : licence, fiabilité, coût).

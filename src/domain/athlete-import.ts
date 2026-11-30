@@ -12,9 +12,9 @@ import {
 } from "./start-list-import";
 
 /** Most athletes in one paste: the database creates them in one transaction. */
-export const MAX_ATHLETE_IMPORT = 500;
+const MAX_ATHLETE_IMPORT = 500;
 /** Longest athlete name. */
-export const MAX_ATHLETE_NAME = 80;
+const MAX_ATHLETE_NAME = 80;
 
 /** One line of a pasted list of athletes, as typed. */
 export type AthleteImportRow = {
@@ -27,8 +27,7 @@ export type AthleteImportRow = {
   sb: string;
 };
 
-export type AthleteImportParse =
-  { rows: AthleteImportRow[] } | { error: "CSV_EMPTY" | "CSV_TOO_LONG" };
+type AthleteImportParse = { rows: AthleteImportRow[] } | { error: "CSV_EMPTY" | "CSV_TOO_LONG" };
 
 /** An athlete to create, checked: disciplines and marks in the names of the app. */
 export type AthleteDraft = {
@@ -40,7 +39,7 @@ export type AthleteDraft = {
   records: { discipline: string; kind: "pr" | "sb"; mark: string; value: number }[];
 };
 
-export type AthleteImportProblem =
+type AthleteImportProblem =
   | "NAME_MISSING"
   | "NAME_TOO_LONG"
   | "COUNTRY_INVALID"
