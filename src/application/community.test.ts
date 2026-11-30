@@ -7,6 +7,7 @@ import { DEFAULT_RULES } from "@/domain/scoring";
 import {
   createPoll,
   getCommunity,
+  listPollResults,
   publishAnnouncement,
   voteInPoll,
   type CommunityRepository,
@@ -37,16 +38,20 @@ function fakeCommunity(world: {
   vote?: VoteOutcome;
 }) {
   const published: unknown[] = [];
+  const notified: string[] = [];
   const repository: CommunityRepository = {
     announcements: async () => world.announcements ?? [],
     polls: async () => world.polls ?? [],
     vote: async () => world.vote ?? "voted",
-    publishAnnouncement: async (a) => (world.admin ? (published.push(a), "a1") : "not_admin"),
+    adminPolls: async () => (world.admin ? (world.polls ?? []) : "not_admin"),
+    publishAnnouncement: async (a, notify) =>
+      world.admin ? (published.push(a), notify && notified.push("a1"), "a1") : "not_admin",
     removeAnnouncement: async () => (world.admin ? "removed" : "not_admin"),
-    createPoll: async (p) => (world.admin ? (published.push(p), "p1") : "not_admin"),
+    createPoll: async (p, notify) =>
+      world.admin ? (published.push(p), notify && notified.push("p1"), "p1") : "not_admin",
     removePoll: async () => (world.admin ? "removed" : "not_admin"),
   };
-  return { repository, published };
+  return { repository, published, notified };
 }
 
 const noChallenge = { challenges: async () => [] };
@@ -279,6 +284,54 @@ describe("publishing", () => {
         closesAt: "2026-11-16T12:00:00.000Z",
       },
     ]);
+  });
+});
+
+describe("telling the players (#1216)", () => {
+  const announcement = { kind: "schedule", title: "Programme", subtitle: "", link: "" };
+  const poll = { question: "Qui ?", options: ["A", "B"], closesAt: "2026-11-16T12:00:00.000Z" };
+
+  it("tells nobody unless « Prévenir les joueurs » is ticked", async () => {
+    const { repository, notified } = fakeCommunity({ admin: true });
+    await publishAnnouncement({ community: repository }).execute(announcement);
+    await createPoll({ community: repository, now: () => NOW }).execute(poll);
+    expect(notified).toEqual([]);
+  });
+
+  it("asks for one notification per announcement or poll when ticked", async () => {
+    const { repository, notified } = fakeCommunity({ admin: true });
+    await publishAnnouncement({ community: repository }).execute({ ...announcement, notify: true });
+    await createPoll({ community: repository, now: () => NOW }).execute({ ...poll, notify: true });
+    expect(notified).toEqual(["a1", "p1"]);
+  });
+});
+
+describe("poll results of the back-office (#1216)", () => {
+  const at = (id: string, closesAt: string): Poll => ({
+    id,
+    question: id,
+    options: ["A", "B"],
+    closesAt,
+    myChoice: null,
+    votes: [1, 3],
+  });
+
+  it("lists the open polls, then the last 10 closed ones, latest closing first", async () => {
+    const closed = Array.from({ length: 12 }, (_, i) =>
+      at(`closed${i}`, new Date(NOW.getTime() - (i + 1) * 86400000).toISOString()),
+    );
+    const open = at("open", "2026-11-20T12:00:00.000Z");
+    const { repository } = fakeCommunity({ admin: true, polls: [open, ...closed] });
+    const result = await listPollResults({ community: repository, now: () => NOW }).execute();
+    expect(result.open).toEqual([open]);
+    expect(result.closed.map((p) => p.id)).toEqual(closed.slice(0, 10).map((p) => p.id));
+  });
+
+  it("refuses a player who is not an admin", async () => {
+    const { repository } = fakeCommunity({ admin: false });
+    await expect(
+      listPollResults({ community: repository, now: () => NOW }).execute(),
+    ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
   });
 });
 

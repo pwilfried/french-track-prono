@@ -673,6 +673,38 @@ function sabotagedOf(p, tag) {
 }
 
 /**
+ * An announcement or a poll the admin chose to tell the players about (#1216), family
+ * « FrenchTrack »: its title (the question of a poll), a link to the community page.
+ * @param {{ what: "announcement" | "poll", title: string, link?: string }} p
+ * @param {string} tag
+ * @returns {Variants}
+ */
+function communityOf(p, tag) {
+  const t = name(p.title);
+  const url = p.link || "/communaute";
+  if (p.what === "poll") {
+    return {
+      url,
+      tag,
+      variants: [
+        text(title`🗳️👀 Un sondage t'attend`, body`${t} Ton avis compte 🏃`),
+        text(title`🗳️🏃 Vote pour le sondage !`, body`${t} Deux secondes pour répondre 👀`),
+        text(title`🗳️📣 Le podcast te demande`, body`${t} Réponds avant la clôture 🏃`),
+      ],
+    };
+  }
+  return {
+    url,
+    tag,
+    variants: [
+      text(title`📢🏃 Du neuf chez FrenchTrack`, body`${t} À lire dans la communauté 👀`),
+      text(title`📢👀 FrenchTrack a du neuf !`, body`${t} Viens voir ça 🏃`),
+      text(title`📢🎙️ Une annonce FrenchTrack`, body`${t} Tout est dans la communauté 👀`),
+    ],
+  };
+}
+
+/**
  * Every variant of a notification due, with its link and tag.
  * @param {{ kind: string, evening: string, ref?: string, payload: any }} due
  * @param {number} [now]
@@ -700,6 +732,8 @@ export function notificationVariants(due, now = Date.now()) {
       return scoutOf(p, tag);
     case "sabotaged":
       return sabotagedOf(p, tag);
+    case "community":
+      return communityOf(p, tag);
     case "forgotten":
       return forgottenOf(p, due.evening, now);
     default:

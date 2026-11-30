@@ -71,6 +71,13 @@ export function AnnouncementForm() {
           className={field}
         />
       </label>
+      <label className="flex min-h-11 items-start gap-3 text-sm">
+        <input type="checkbox" name="notify" className="mt-1 size-5 shrink-0" />
+        <span>
+          <span className="block font-semibold">{text.notify}</span>
+          <span className="block text-muted-foreground">{text.notifyHint}</span>
+        </span>
+      </label>
       <SubmitButton pendingLabel={text.publishing}>{text.publish}</SubmitButton>
       <Outcome state={state} done={text.published} />
     </form>
@@ -100,6 +107,13 @@ export function PollForm() {
       <label className={label}>
         {text.closesAt}
         <input type="datetime-local" name="closesAt" required className={field} />
+      </label>
+      <label className="flex min-h-11 items-start gap-3 text-sm">
+        <input type="checkbox" name="notify" className="mt-1 size-5 shrink-0" />
+        <span>
+          <span className="block font-semibold">{text.notify}</span>
+          <span className="block text-muted-foreground">{text.notifyHint}</span>
+        </span>
       </label>
       <SubmitButton pendingLabel={text.creating}>{text.create}</SubmitButton>
       <Outcome state={state} done={text.created} />

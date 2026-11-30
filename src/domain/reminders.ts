@@ -16,8 +16,8 @@ export type ReminderFamily = (typeof REMINDER_FAMILIES)[number];
 
 /**
  * The families shown today. « Ma ligue » sends the reactions push (#672, #903), « Chambrage » the
- * trash talk of an evening in a league (#1093); « FrenchTrack » stays hidden until a notification
- * uses it.
+ * trash talk of an evening in a league (#1093), « FrenchTrack » the announcements and polls the
+ * admin chose to tell the players about (#1216).
  */
 export const SHOWN_REMINDER_FAMILIES: readonly ReminderFamily[] = [
   "forgotten",
@@ -25,6 +25,7 @@ export const SHOWN_REMINDER_FAMILIES: readonly ReminderFamily[] = [
   "manager",
   "league",
   "trashTalk",
+  "frenchtrack",
 ];
 
 /** How long before a lock « Pronos oubliés » may be sent, in minutes. */
