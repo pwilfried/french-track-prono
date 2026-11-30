@@ -771,7 +771,15 @@ compétition via `ReadinessReader`, dernières actions, « Défis à poser » de
 Les résultats à saisir comptent toutes les compétitions, même finies (#1208) : `ResultBacklogReader`
 lit en une requête les épreuves verrouillées sans résultat (`status <> 'finished'`, tenu par le
 trigger `results_sync_event_status`) ; la page Résultats les range par soirée (`competitionDay`), et
-après une feuille enregistrée l'épreuve propose la suivante (même soirée d'abord). Il voit la liste de tous les joueurs (v0.11, #382 :
+après une feuille enregistrée l'épreuve propose la suivante (même soirée d'abord). Programme collé
+(#1209) : sur la page d'une compétition, l'admin colle son programme (une épreuve par ligne : heure, discipline,
+sexe, tour) ; `parseTimetable` et `timetableReport` (`src/domain/timetable-import.ts`) le lisent et signalent chaque ligne
+(discipline inconnue, heure invalide, sexe inconnu, doublon) avant tout ajout ; `addCompetitionEvents`
+vérifie toutes les lignes (200 au plus) puis ajoute les épreuves avec le même délai de verrouillage,
+et une ligne invalide n'ajoute rien (`EVENT_INVALID`). Lectures groupées (#1210) : la page lit les
+pseudos en une requête (`ProfileRepository`) et cherche les athlètes dans la base (`search_athletes()`,
+`searchAthletesPage`, une page à la fois) au lieu de tout charger ; `listAthletes` ne sert plus qu'aux
+traitements en lot. Il voit la liste de tous les joueurs (v0.11, #382 :
 `admin_list_players()`, points, pronos, ligues, dernière activité, signalements reçus, jamais
 l'e-mail ; `admin_player_leagues()` donne le rang dans chaque ligue), bloque (`profiles.blocked_at` : plus de prono ni de ligue,
 FT014, et ses lignes ne sont plus lues par les autres joueurs) ou supprime un joueur
@@ -1021,6 +1029,7 @@ Chaque version livre quelque chose d'utilisable et devient un milestone GitHub.
 | v0.31 Recette Manager | Mercato en tours sans limite jusqu'au début de la saison, chaque joueur clôturant le sien (#1166), complément qui rend toute équipe conforme (#1165), brouillon d'enchères avant l'ouverture (#1167), guide par famille et sexe et qui a fini le tour (#1168), bon bloc de la page de ligue à chaque étape de la saison et en direct (#1169, #1170) | …un joueur prépare ses enchères avant l'ouverture, suit le mercato tour après tour jusqu'à avoir fini le sien, et la page de sa ligue montre toujours l'étape de la saison |
 | v0.33 Départs de ligue | Un membre qui part ou que le créateur ou l'admin retire garde sa ligne et les points des épreuves verrouillées avant son départ (#1257), « Découvrir » montre les épreuves jouées et la prochaine d'une ligue lancée, avec un accueil à l'arrivée (#1256) | …un joueur quitte une ligue sans perdre sa place au classement, y revient, et le créateur peut retirer un membre |
 | v0.34 Nouveaux jokers | Jokers de ligue Sabotage, Miroir, Chrono et Cocorico (#1247, #1248), jokers Manager Record perso, Scout et Transfert express (#1249, #1250), Sabotage et Miroir racontés par une notification Chambrage, le fil et les moments (#1262, #1271) ; ordre de calcul : jokers, Sabotages, puis Miroirs | …un joueur pose un Sabotage, un Miroir, un Chrono ou un Cocorico sur une épreuve, un manager joue Record perso, Scout ou Transfert express, et chaque effet est compté et raconté dans la ligue |
+| v0.35 Back-office | Résultats à saisir sur toutes les compétitions, par soirée, saisie enchaînée (#1208), programme collé qui crée toutes les épreuves (#1209), épreuve modifiée qui reste verrouillée (#1207), lectures groupées des pseudos et recherche d'athlètes en base (#1210), cotes suggérées bornées de 1,3 à 8 (#1212) | …l'admin voit tout ce qui est à saisir, enchaîne les résultats d'une soirée, crée une compétition en collant son programme, corrige un horaire sans rouvrir les pronos et applique des cotes suggérées |
 | Plus tard | Carte « Mon podium du 100 m », questions bonus, connexion Google / Apple | à planifier |
 
 ## Cas de test du cœur

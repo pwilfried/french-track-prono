@@ -101,4 +101,10 @@ Principes :
 ## 6. Sources de données (à décider)
 
 V1 : saisie manuelle des listes de départ et des résultats via un petit back-office.
+
+Back-office (v0.35) : « À faire » compte les résultats à saisir sur toutes les compétitions, par soirée,
+et propose l'épreuve suivante après chaque saisie. L'admin crée les épreuves d'une compétition en collant
+son programme ; chaque ligne est vérifiée avant l'ajout. Corriger l'horaire d'une épreuve verrouillée
+la laisse verrouillée (sauf « Rouvrir les pronos »). Les cotes sont suggérées d'après les meilleures
+performances de la saison, bornées de 1,3 à 8 ; l'admin garde le dernier mot. Détails : `docs/architecture.md`.
 Plus tard : import depuis une source d'athlétisme (à étudier : licence, fiabilité, coût).
