@@ -180,6 +180,8 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   comptant comme en cours dès qu'elle ajoute un fichier dans `supabase/migrations/`, label ou non (#1095) ;
   les issues `zone:db` de la version d'avance attendent le tag de la précédente (décision du
   propriétaire du 30 nov. 2026).
+  Une nouvelle migration prend l'heure UTC réelle de sa création (`date -u +%Y%m%d%H%M%S`),
+  jamais une heure ronde « suivante » : trois PR du 30 nov. 2026 ont pris `20261130110000`.
 - Rouge : renvoyée à Claude 2 fois, puis au propriétaire ; si l'échec vient
   de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. En
   conflit : renvoyée à Claude 3 fois, puis au propriétaire (#1012).
