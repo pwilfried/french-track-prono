@@ -5,6 +5,7 @@ import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getCompetitionFile } from "@/application/list-competitions";
 import { listAthletes } from "@/application/list-athletes";
+import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
 import { VenueChip } from "@/components/events/venue-chip";
 import { finalsWithoutChallenge } from "@/domain/admin-backlog";
@@ -21,7 +22,12 @@ import {
 
 import { messages } from "../../../messages.fr";
 import { adminOnly } from "../../guard";
-import { addEventAction, computeManagerScoresAction, setAthleteAction } from "../actions";
+import {
+  addEventAction,
+  computeManagerScoresAction,
+  recomputeCompetitionAction,
+  setAthleteAction,
+} from "../actions";
 import { ActionNotice, AdminShell } from "../admin-shell";
 
 const field = "min-h-12 w-full rounded-xl border-2 border-border bg-card px-3 text-base";
@@ -68,6 +74,7 @@ export default async function AdminCompetitionPage({
     enregistre?: string;
     erreur?: string;
     manager?: string;
+    recalcul?: string;
     defi?: string;
   }>;
 }) {
@@ -143,6 +150,14 @@ export default async function AdminCompetitionPage({
           className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
         >
           {messages.adminCompetitions.managerComputed(Number(search.manager) || 0)}
+        </p>
+      )}
+      {search.recalcul !== undefined && !error && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminCompetitions.recomputed(Number(search.recalcul) || 0)}
         </p>
       )}
       <nav
@@ -313,6 +328,32 @@ export default async function AdminCompetitionPage({
               </button>
             </form>
           </details>
+          <section
+            id="recalcul"
+            aria-labelledby="all-points"
+            className="flex scroll-mt-4 flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+          >
+            <h2 id="all-points" className="font-bold">
+              {messages.adminCompetitions.recomputeTitle}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {messages.adminCompetitions.recomputeHint}
+            </p>
+            <details>
+              <summary className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border-2 border-border font-bold">
+                {messages.adminCompetitions.recomputeOpen}
+              </summary>
+              <form action={recomputeCompetitionAction} className="flex flex-col gap-2 pt-2">
+                <input type="hidden" name="competition" value={slug} />
+                <p className="text-sm font-semibold">
+                  {messages.adminCompetitions.recomputeConfirm}
+                </p>
+                <SubmitButton pendingLabel={messages.adminCompetitions.recomputing}>
+                  {messages.adminCompetitions.recomputeSubmit}
+                </SubmitButton>
+              </form>
+            </details>
+          </section>
           <section
             aria-labelledby="manager-points"
             className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"

@@ -7,6 +7,7 @@ function repository(lines: (ScoreLine & { eventId: string })[]): PointsRepositor
   return {
     loadEvent: async () => null,
     progress: async () => ({ withResult: [], scored: [] }),
+    competitionEvents: async () => [],
     findEventScores: async () => [],
     replaceEventScores: async () => "saved",
     listMine: async (userId) => lines.filter((l) => l.userId === userId),

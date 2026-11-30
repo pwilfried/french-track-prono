@@ -16,6 +16,7 @@ import {
 } from "@/application/edit-competition";
 import { UseCaseError } from "@/application/errors";
 import { computeManagerScores } from "@/application/manager-scores";
+import { recomputeCompetition } from "@/application/recompute-competition";
 import {
   createSupabaseCompetitionAdminRepository,
   createSupabaseCompetitionEditRepository,
@@ -25,6 +26,7 @@ import {
 import { formText } from "../../form-data";
 import { publicDataChanged } from "../../public-data";
 import type { PublicChange } from "../../public-cache";
+import { sheetPorts } from "../[slug]/sheet-ports";
 import { adminOnly } from "../guard";
 
 type Client = Awaited<ReturnType<typeof adminOnly>>["client"];
@@ -167,5 +169,19 @@ export async function computeManagerScoresAction(data: FormData) {
       scores: createSupabaseManagerScoreRepository(client),
     }).execute({ competitionSlug: competition });
     return `/admin/competitions/${competition}?manager=${lines.length}`;
+  });
+}
+
+/**
+ * « Recalculer tous les points » (#1215): every final with a result, then the Manager, with the
+ * scale of today. Asked for by the admin after a change of the scale, never run on its own.
+ */
+export async function recomputeCompetitionAction(data: FormData) {
+  const competition = formText(data, "competition");
+  await change(`/admin/competitions/${competition}`, "result", async (client) => {
+    const { finals } = await recomputeCompetition(sheetPorts(client)).execute({
+      competitionSlug: competition,
+    });
+    return `/admin/competitions/${competition}?recalcul=${finals}`;
   });
 }

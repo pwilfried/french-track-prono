@@ -46,6 +46,26 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
   const fail = (): never => {
     throw new UseCaseError("POINTS_UNAVAILABLE");
   };
+  // `results` only references `entries`, so the competition's events are read first.
+  const eventsOf = async (competitionSlug: string) => {
+    const { data, error } = await client
+      .from("events")
+      .select("id, round, starts_at, competitions!inner(slug)")
+      .eq("competitions.slug", competitionSlug)
+      .returns<{ id: string; round: string; starts_at: string }[]>();
+    if (error) fail();
+    return data!;
+  };
+  /** The events among `ids` with a result. */
+  const withResult = async (ids: string[]) => {
+    const { data, error } = await client
+      .from("results")
+      .select("event_id")
+      .in("event_id", ids)
+      .returns<{ event_id: string }[]>();
+    if (error) fail();
+    return new Set(data!.map((r) => r.event_id));
+  };
 
   return {
     async loadEvent(eventId) {
@@ -150,17 +170,11 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
     },
 
     async progress(competitionSlug) {
-      // `results` only references `entries`, so the competition's events are read first.
-      const events = await client
-        .from("events")
-        .select("id, competitions!inner(slug)")
-        .eq("competitions.slug", competitionSlug)
-        .returns<{ id: string }[]>();
-      if (events.error) fail();
-      const ids = events.data!.map((e) => e.id);
+      const events = await eventsOf(competitionSlug);
+      const ids = events.map((e) => e.id);
       if (ids.length === 0) return { withResult: [], scored: [] };
       const [results, scores] = await Promise.all([
-        client.from("results").select("event_id").in("event_id", ids).returns<{ event_id: string }[]>(),
+        withResult(ids),
         client
           .from("score_events")
           .select("event_id")
@@ -168,9 +182,20 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
           .in("event_id", ids)
           .returns<{ event_id: string }[]>(),
       ]);
-      if (results.error || scores.error) fail();
-      const unique = (rows: { event_id: string }[]) => [...new Set(rows.map((r) => r.event_id))];
-      return { withResult: unique(results.data!), scored: unique(scores.data!) };
+      if (scores.error) fail();
+      return { withResult: [...results], scored: [...new Set(scores.data!.map((r) => r.event_id))] };
+    },
+
+    async competitionEvents(competitionSlug) {
+      const events = await eventsOf(competitionSlug);
+      if (events.length === 0) return [];
+      const results = await withResult(events.map((e) => e.id));
+      return events.map((e) => ({
+        eventId: e.id,
+        final: e.round === "final",
+        startsAt: new Date(e.starts_at).toISOString(),
+        withResult: results.has(e.id),
+      }));
     },
 
     async listMine(userId, competitionSlug) {
