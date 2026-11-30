@@ -417,7 +417,8 @@ reste est relu à chaque page, comme avant.
   chaque **épreuve**. Changer les dates de la compétition ne les déplace que si l'admin laisse
   cochée « Décaler aussi les épreuves » (cochée par défaut, décision du propriétaire du 22 nov.
   2026) : chaque épreuve avance ou recule d'autant de jours que le début, à la même heure de Paris,
-  verrouillage compris (`admin_shift_competition_events`).
+  verrouillage compris (`admin_shift_competition_events`). Une épreuve déjà verrouillée garde son
+  verrouillage, et une épreuve qui a un résultat n'est jamais déverrouillée (#1282).
 - Jamais en cache : une épreuve seule (`findBySlug` : sa liste de départ, ses résultats, son
   verrouillage), les pronos, les points du joueur, les ligues et leurs membres, le profil, le
   Manager, et tout ce qui dépend du joueur. Le refus d'un prono après le verrouillage reste décidé
