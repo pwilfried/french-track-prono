@@ -1,13 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { chooseSeason, createLeague, seasonReady } from "./manager-season";
+import { chooseSeason, createLeague, test } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
 test("a participant lines up their team before a competition and can no longer change it once it has started", async ({
   page,
+  season,
 }) => {
-  seasonReady();
   const tag = `${Date.now() % 1000000}`;
   const league = `Alignement ${tag}`;
   const meeting = `Meeting Alignement ${tag}`;
@@ -51,7 +51,7 @@ test("a participant lines up their team before a competition and can no longer c
   await signUp(page, owner);
   await page.waitForURL(/\/manager\/creer$/);
   await page.getByLabel("Nom de la ligue").fill(league);
-  await chooseSeason(page);
+  await chooseSeason(page, season);
   await createLeague(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(league);
   const id = sql(`select id from manager_leagues where name = '${league}'`);
@@ -161,11 +161,11 @@ test("a participant lines up their team before a competition and can no longer c
 
 test("a participant fills the match sheet: eight starters, four ordered substitutes and a tactical threshold, kept after a reload", async ({
   page,
+  season,
 }) => {
   // About fifty round trips (sign-up, a dozen athletes, eight places, the bench): on the slow
   // pre-production base this brushed the 120 s limit (#1065).
   test.slow();
-  seasonReady();
   const tag = `${Date.now() % 1000000}`;
   const league = `Feuille ${tag}`;
   const meeting = `Meeting Feuille ${tag}`;
@@ -208,7 +208,7 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   await signUp(page, owner);
   await page.waitForURL(/\/manager\/creer$/);
   await page.getByLabel("Nom de la ligue").fill(league);
-  await chooseSeason(page);
+  await chooseSeason(page, season);
   await createLeague(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(league);
   const id = sql(`select id from manager_leagues where name = '${league}'`);

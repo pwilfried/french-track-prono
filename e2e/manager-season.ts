@@ -1,30 +1,78 @@
-import type { Page } from "@playwright/test";
+import { test as base, type Page } from "@playwright/test";
 
-import {
-  MANAGER_SEASON_NAME,
-  managerSeasonCompetitions,
-  sql,
-} from "../src/infra/contract/database";
+import { sql } from "../src/infra/contract/database";
 
 /**
- * Makes the shared season competitions available (SQL): a Manager league is created on at least
- * 6 of them (#644). Call it before the creation page loads: it lists them.
+ * The season competitions of one test (#1361): its own, far ahead, never shared. A Manager league
+ * is created on at least 6 of them (#644). On pre-production, whose database is never reset,
+ * shared ones stayed from a pass to the next one, moved into the past by a test, then shown to the
+ * players (#1339).
  */
-export function seasonReady(): void {
-  managerSeasonCompetitions(10);
+export interface Season {
+  /** « Saison Manager <tag> »: the competitions are « <name> 1 » to « <name> 10 ». */
+  name: string;
+  /** Their ids, first one first. */
+  ids: string[];
 }
 
 /**
- * Ticks the first `count` season competitions on the creation page (« Saison Manager 1 » …). The
- * picker opens the first two months only: a search opens them all (#663), then is cleared.
+ * Creates the 10 competitions of a season, eligible for the Manager (SQL), one week apart from 60
+ * days ahead: in the future whatever the day of the run. Their slugs start with « test- », which
+ * ci/preprod/cleanup-e2e.sql deletes, should a run stop before the test's own clean-up.
  */
-export async function chooseSeason(page: Page, count = 6): Promise<void> {
+export function createSeason(): Season {
+  const tag = Date.now().toString(36);
+  const name = `Saison Manager ${tag}`;
+  const ids = sql(`
+    with c as (
+      insert into competitions (slug, name, starts_on, ends_on)
+      select 'test-mseason-${tag}-' || n, '${name} ' || n,
+             current_date + 53 + 7 * n, current_date + 53 + 7 * n
+      from generate_series(1, 10) n
+      returning id, starts_on
+    ), e as (
+      insert into manager_competitions (competition_id) select id from c
+    )
+    select string_agg(id::text, ',' order by starts_on) from c`).split(",");
+  return { name, ids };
+}
+
+/**
+ * Deletes a season (SQL): the Manager leagues created on it, then its competitions, with their
+ * events and their eligibility.
+ */
+export function deleteSeason(season: Season): void {
+  const ids = `array['${season.ids.join("','")}']::uuid[]`;
+  sql(`delete from manager_leagues where competition_ids && ${ids}`);
+  sql(`delete from competitions where id = any(${ids})`);
+}
+
+/**
+ * The Playwright test with a `season` of its own (createSeason), made before the test and deleted
+ * after it, failed or not. Made before the creation page loads: it lists them.
+ */
+export const test = base.extend<{ season: Season }>({
+  // `provide`, not `use`: the React hooks rule would take it for a hook.
+  season: async ({}, provide) => {
+    const season = createSeason();
+    try {
+      await provide(season);
+    } finally {
+      deleteSeason(season);
+    }
+  },
+});
+
+/**
+ * Ticks the first `count` competitions of the season on the creation page (« Saison Manager <tag>
+ * 1 » …). The picker opens the first two months only: a search opens them all (#663), then is
+ * cleared.
+ */
+export async function chooseSeason(page: Page, season: Season, count = 6): Promise<void> {
   const search = page.getByRole("searchbox", { name: "Rechercher une compétition" });
-  await search.fill(MANAGER_SEASON_NAME);
+  await search.fill(season.name);
   for (let n = 1; n <= count; n += 1) {
-    await page
-      .getByRole("checkbox", { name: new RegExp(`^${MANAGER_SEASON_NAME} ${n} ·`) })
-      .check();
+    await page.getByRole("checkbox", { name: new RegExp(`^${season.name} ${n} ·`) }).check();
   }
   await search.fill("");
 }

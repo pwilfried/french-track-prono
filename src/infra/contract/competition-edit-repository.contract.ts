@@ -62,6 +62,7 @@ export function competitionEditRepositoryContract(
           round: "final",
           startsAt: "2099-06-11T18:35:00.000Z",
           lockAt: "2099-06-11T18:30:00.000Z",
+          reopen: false,
         }),
       ).toBe("saved");
 
@@ -102,7 +103,11 @@ export function competitionEditRepositoryContract(
       const w = await world();
       const { slug, free, predicted } = await setUp(w);
       await w.predict(predicted);
-      const move = { startsAt: "2099-06-10T18:35:00.000Z", lockAt: "2099-06-10T18:30:00.000Z" };
+      const move = {
+        startsAt: "2099-06-10T18:35:00.000Z",
+        lockAt: "2099-06-10T18:30:00.000Z",
+        reopen: false,
+      };
 
       expect(await w.player.removeEvent(free)).toBe("not_admin");
       expect(await w.admin.updateEvent(predicted, { round: "semi", ...move })).toBe(
