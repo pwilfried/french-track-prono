@@ -23,6 +23,46 @@ export function athleteAdminRepositoryContract(
       expect(await w.admin.find("no-such-athlete")).toBeNull();
     });
 
+    it("searches athletes in the database: by name without accents, by filter, with a total and a limit", async () => {
+      const w = await world();
+      await w.admin.update(w.athleteId, {
+        name: "Zéphyrine Quérel",
+        countryCode: "FRA",
+        gender: "F",
+      });
+      await w.admin.setDiscipline(w.athleteId, "100 m", true);
+
+      const byName = await w.admin.search({ query: "QUEREL", limit: 10 });
+      expect(byName.items.map((a) => a.slug)).toContain(w.slug);
+      expect(byName.total).toBe(byName.items.length);
+
+      const filtered = await w.admin.search({
+        query: "zephyrine",
+        discipline: "100 m",
+        gender: "F",
+        country: "fra",
+        limit: 10,
+      });
+      expect(filtered.items.map((a) => a.slug)).toEqual([w.slug]);
+      expect(filtered.items[0]).toMatchObject({ mainDiscipline: "100 m", disciplines: ["100 m"] });
+
+      expect((await w.admin.search({ query: "zephyrine", gender: "M", limit: 10 })).total).toBe(0);
+      const capped = await w.admin.search({ query: "", limit: 1 });
+      expect(capped.items).toHaveLength(1);
+      expect(capped.total).toBeGreaterThanOrEqual(1);
+    });
+
+    it("lists the countries of the athletes, each once", async () => {
+      const w = await world();
+
+      await w.admin.update(w.athleteId, { name: "Pays Test", countryCode: "FRA", gender: "F" });
+
+      const countries = await w.admin.countries();
+
+      expect(countries).toContain("FRA");
+      expect(new Set(countries).size).toBe(countries.length);
+    });
+
     it("lets an admin edit the athlete, a main discipline, a PR and an SB, and remove the SB", async () => {
       const w = await world();
 
@@ -179,6 +219,83 @@ export function athleteAdminRepositoryContract(
         countryCode: "FRA",
         gender: "F",
       });
+    });
+
+    it("lets an admin import athletes with their disciplines and marks, not a player", async () => {
+      const w = await world();
+      const slug = `importee-${crypto.randomUUID().slice(0, 8)}`;
+      const draft = {
+        name: "Importée Test",
+        countryCode: "FRA",
+        gender: "F" as const,
+        slug,
+        disciplines: [
+          { discipline: "100 m", isPrimary: true },
+          { discipline: "200 m", isPrimary: false },
+        ],
+        records: [{ discipline: "100 m", kind: "pr" as const, mark: "11.20", value: 11.2 }],
+      };
+
+      expect(await w.player.importMany([draft])).toBe("not_admin");
+      expect(await w.admin.importMany([draft])).toBe(1);
+
+      const file = await w.admin.find(slug);
+      expect(file).toMatchObject({ name: "Importée Test", countryCode: "FRA", gender: "F" });
+      expect(file?.disciplines).toEqual(
+        expect.arrayContaining([
+          { discipline: "100 m", isPrimary: true },
+          { discipline: "200 m", isPrimary: false },
+        ]),
+      );
+      expect(file?.records).toEqual([
+        { discipline: "100 m", kind: "pr", mark: "11.20", date: null, meeting: null },
+      ]);
+    });
+
+    it("deletes an athlete never used, for an admin only", async () => {
+      const w = await world();
+
+      expect(await w.admin.uses(w.athleteId)).toEqual([]);
+      expect(await w.player.remove(w.athleteId)).toBe("not_admin");
+      expect(await w.admin.remove(w.athleteId)).toBe("saved");
+      expect(await w.admin.find(w.slug)).toBeNull();
+      expect(await w.admin.remove(w.athleteId)).toBe("unknown");
+    });
+
+    it("merges a duplicate into the athlete kept, with its disciplines and records", async () => {
+      const w = await world();
+      const created = await w.admin.create({
+        name: "Doublon Test",
+        countryCode: "USA",
+        gender: "F",
+        slug: `doublon-${crypto.randomUUID().slice(0, 8)}`,
+      });
+      const duplicate = created as { athleteId: string; slug: string };
+      await w.admin.setDiscipline(duplicate.athleteId, "400 m", true);
+      await w.admin.setRecord(duplicate.athleteId, {
+        discipline: "400 m",
+        kind: "pr",
+        mark: "50.10",
+        value: 50.1,
+        date: null,
+      });
+
+      expect(await w.admin.mergeConflicts(duplicate.athleteId, w.athleteId)).toEqual([]);
+      expect(await w.player.merge(duplicate.athleteId, w.athleteId)).toBe("not_admin");
+      expect(await w.admin.merge(w.athleteId, w.athleteId)).toBe("same");
+      expect(await w.admin.merge(duplicate.athleteId, w.athleteId)).toEqual({ slug: w.slug });
+
+      expect(await w.admin.find(duplicate.slug)).toBeNull();
+      const kept = await w.admin.find(w.slug);
+      expect(kept?.disciplines.map((d) => d.discipline)).toContain("400 m");
+      expect(kept?.records).toContainEqual({
+        discipline: "400 m",
+        kind: "pr",
+        mark: "50.10",
+        date: null,
+        meeting: null,
+      });
+      expect(await w.admin.merge(duplicate.athleteId, w.athleteId)).toBe("unknown");
     });
   });
 }

@@ -3,13 +3,12 @@ import Link from "next/link";
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { listAthletesToReview } from "@/application/edit-athlete";
-import { listAthletes } from "@/application/list-athletes";
+import { listAthleteCountries, searchAthletesPage } from "@/application/list-athletes";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
 import { ChipStatus } from "@/components/ui/chip-status";
 import { flagOf } from "@/domain/flag";
 import { missesCatalogueForMainDiscipline } from "@/domain/manager-catalogue";
-import { filterAthletes, searchAthletes, type AthleteFilter } from "@/domain/start-list";
 import type { Discipline } from "@/domain/discipline";
 import { createSupabaseAthleteAdminRepository, createSupabaseDisciplineRepository } from "@/infra";
 
@@ -17,7 +16,11 @@ import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
 import { applySuggestedPricesAction, createAthleteAction } from "./actions";
+import { PasteAthletes } from "./paste-athletes";
 import { AthletesToLink } from "./to-link";
+
+/** Athletes listed at once: the search and the paging happen in the database. */
+const ATHLETES_SHOWN = 50;
 
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-2.5 text-base";
 
@@ -33,12 +36,13 @@ export default async function AdminAthletesPage({
     enregistre?: string;
     prix?: string;
     sans?: string;
+    supprime?: string;
   }>;
 }) {
   const { client } = await adminOnly();
   const search = await searchParams;
   const q = (search.q ?? "").slice(0, 60);
-  const filter: AthleteFilter = {
+  const filter: { discipline?: string; gender?: "F" | "M"; country?: string } = {
     discipline: search.discipline || undefined,
     gender: search.sexe === "F" || search.sexe === "M" ? search.sexe : undefined,
     country: search.pays?.slice(0, 3) || undefined,
@@ -49,23 +53,27 @@ export default async function AdminAthletesPage({
       : null;
   const taken = search.prix && /^\d{1,5}$/.test(search.prix) ? Number(search.prix) : null;
   const skippedNames = taken === null || !search.sans ? [] : search.sans.split("|").slice(0, 200);
-  let athletes;
+  let page: Awaited<ReturnType<ReturnType<typeof searchAthletesPage>["execute"]>> | "error";
+  let countries: string[] = [];
   let toLink: Awaited<ReturnType<ReturnType<typeof listAthletesToReview>["execute"]>> = [];
   let disciplines: Discipline[] = [];
   try {
-    [athletes, disciplines, toLink] = await Promise.all([
-      listAthletes({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
+    [page, countries, disciplines, toLink] = await Promise.all([
+      searchAthletesPage({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
+        query: q,
+        ...filter,
+        limit: ATHLETES_SHOWN,
+      }),
+      listAthleteCountries({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
       listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
       listAthletesToReview({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
     ]);
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
-    athletes = "error" as const;
+    page = "error" as const;
   }
-  const matching = athletes === "error" ? [] : searchAthletes(filterAthletes(athletes, filter), q);
-  const shown = matching.slice(0, 50);
-  const countries =
-    athletes === "error" ? [] : [...new Set(athletes.map((a) => a.countryCode.trim()))].sort();
+  const shown = page === "error" ? [] : page.items;
+  const total = page === "error" ? 0 : page.total;
 
   return (
     <AdminShell title={messages.adminAthletes.title} section="athletes">
@@ -83,6 +91,14 @@ export default async function AdminAthletesPage({
           className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
         >
           {messages.adminAthletes.saved}
+        </p>
+      )}
+      {search.supprime && !error && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminAthletes.deletion.deleted}
         </p>
       )}
       <AthletesToLink athletes={toLink} />
@@ -112,6 +128,12 @@ export default async function AdminAthletesPage({
             {messages.adminAthletes.takeAllPricesConfirm}
           </SubmitButton>
         </form>
+      </details>
+      <details className="rounded-card border border-border bg-card p-3.5">
+        <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+          {messages.adminAthletes.paste.title}
+        </summary>
+        <PasteAthletes />
       </details>
       <details className="rounded-card border border-border bg-card p-3.5" open={!!error}>
         <summary className="flex min-h-11 cursor-pointer items-center font-bold">
@@ -216,11 +238,9 @@ export default async function AdminAthletesPage({
             </select>
           </label>
         </div>
-        <p className="text-sm text-muted-foreground">
-          {messages.adminAthletes.found(matching.length)}
-        </p>
+        <p className="text-sm text-muted-foreground">{messages.adminAthletes.found(total)}</p>
       </form>
-      {athletes === "error" ? (
+      {page === "error" ? (
         <ErrorNotice retryHref="/admin/athletes" message={messages.errors.ATHLETES_UNAVAILABLE} />
       ) : shown.length === 0 ? (
         <p className="rounded-card bg-muted p-4">{messages.startList.noMatch}</p>

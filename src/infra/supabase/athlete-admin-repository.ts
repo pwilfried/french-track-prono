@@ -2,7 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type {
   AthleteAdminRepository,
+  AthleteMergeConflict,
   AthleteSummary,
+  AthleteUse,
   WikidataStatus,
 } from "@/application/edit-athlete";
 import { UseCaseError } from "@/application/errors";
@@ -20,6 +22,18 @@ const summary = (row: AthleteRow): AthleteSummary => ({
   name: row.name,
   countryCode: row.country_code,
   gender: row.gender,
+});
+
+const listItem = (
+  row: AthleteRow & {
+    manager_price: number | null;
+    athlete_disciplines: { discipline: string; is_primary: boolean }[];
+  },
+) => ({
+  ...summary(row),
+  disciplines: row.athlete_disciplines.map((d) => d.discipline),
+  mainDiscipline: row.athlete_disciplines.find((d) => d.is_primary)?.discipline ?? null,
+  managerPrice: row.manager_price,
 });
 
 /** The client must carry the admin's session: the functions refuse anyone else. */
@@ -48,12 +62,53 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
           >(),
       );
       if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
-      return data.map((row) => ({
-        ...summary(row),
-        disciplines: row.athlete_disciplines.map((d) => d.discipline),
-        mainDiscipline: row.athlete_disciplines.find((d) => d.is_primary)?.discipline ?? null,
-        managerPrice: row.manager_price,
-      }));
+      return data.map(listItem);
+    },
+
+    async search(input) {
+      const { data: found, error } = await client
+        .rpc("search_athletes", {
+          p_query: input.query,
+          p_discipline: input.discipline ?? null,
+          p_gender: input.gender ?? null,
+          p_country: input.country?.trim() || null,
+          p_limit: input.limit,
+        })
+        .select("athlete_id, total");
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      const hits = (found ?? []) as unknown as { athlete_id: string; total: number }[];
+      if (hits.length === 0) return { items: [], total: 0 };
+      const { data, error: readError } = await client
+        .from("athletes")
+        .select(
+          "id, slug, name, country_code, gender, manager_price, athlete_disciplines(discipline, is_primary)",
+        )
+        .in(
+          "id",
+          hits.map((h) => h.athlete_id),
+        )
+        .returns<
+          (AthleteRow & {
+            manager_price: number | null;
+            athlete_disciplines: { discipline: string; is_primary: boolean }[];
+          })[]
+        >();
+      if (readError) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      const rows = new Map(data.map((row) => [row.id, row]));
+      return {
+        // The database ranked them: keep its order.
+        items: hits.flatMap((h) => {
+          const row = rows.get(h.athlete_id);
+          return row ? [listItem(row)] : [];
+        }),
+        total: Number(hits[0]!.total),
+      };
+    },
+
+    async countries() {
+      const { data, error } = await client.rpc("athlete_countries").select("country_code");
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return ((data ?? []) as unknown as { country_code: string }[]).map((row) => row.country_code.trim()).sort();
     },
 
     async find(slug) {
@@ -169,6 +224,73 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         p_condition: profile.condition,
         p_presence: profile.presence,
       }),
+
+    async importMany(drafts) {
+      const { data, error } = await client.rpc("admin_import_athletes", {
+        p_athletes: drafts.map((d) => ({
+          name: d.name,
+          country: d.countryCode,
+          gender: d.gender,
+          slug: d.slug,
+          disciplines: d.disciplines.map((x) => ({ discipline: x.discipline, primary: x.isPrimary })),
+          records: d.records,
+        })),
+      });
+      if (error?.code === "42501") return "not_admin";
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE", { cause: error.code });
+      return data as number;
+    },
+    async uses(athleteId) {
+      const { data, error } = await client.rpc("admin_athlete_uses", { p_athlete: athleteId });
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE", { cause: error.code });
+      return (data ?? []) as AthleteUse[];
+    },
+    async remove(athleteId) {
+      const { error } = await client.rpc("admin_delete_athlete", { p_athlete: athleteId });
+      if (!error) return "saved";
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "P0002") return "unknown";
+      if (error.code === "23503") return "in_use";
+      throw new UseCaseError("ATHLETES_UNAVAILABLE", { cause: error.code });
+    },
+    async mergeConflicts(fromId, intoId) {
+      const { data, error } = await client.rpc("admin_athlete_merge_conflicts", {
+        p_from: fromId,
+        p_into: intoId,
+      });
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE", { cause: error.code });
+      return (
+        (data ?? []) as {
+          kind: "event" | "manager";
+          competition: string | null;
+          discipline: string | null;
+          gender: EventGender | null;
+          league: string | null;
+        }[]
+      ).map(
+        (row): AthleteMergeConflict =>
+          row.kind === "event"
+            ? {
+                kind: "event",
+                competition: row.competition ?? "",
+                discipline: row.discipline ?? "",
+                gender: row.gender ?? "X",
+              }
+            : { kind: "manager", league: row.league ?? "" },
+      );
+    },
+    async merge(fromId, intoId) {
+      const { data, error } = await client.rpc("admin_merge_athlete", {
+        p_from: fromId,
+        p_into: intoId,
+      });
+      if (!error) return { slug: data as string };
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "22023") return "same";
+      if (error.code === "P0002") return "unknown";
+      if (error.code === "23503") return "conflict";
+      throw new UseCaseError("ATHLETES_UNAVAILABLE", { cause: error.code });
+    },
 
     async create(fields) {
       const created = await client.rpc("create_athlete", {

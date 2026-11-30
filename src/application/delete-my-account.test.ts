@@ -15,6 +15,7 @@ function profiles(): ProfileRepository {
   const byUser = new Map([[anna.userId, anna]]);
   return {
     find: async (userId) => byUser.get(userId) ?? null,
+    findPseudos: async () => new Map(),
     isAdmin: async () => false,
     create: async () => "created",
     update: async () => "updated",

@@ -155,3 +155,69 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
     park(parked, "to_review");
   }
 });
+
+test("an admin pastes athletes, merges a duplicate into the athlete kept and deletes one never used", async ({
+  page,
+}) => {
+  // A failed run leaves its athletes behind (pre-production is never reset, #819).
+  sql(`delete from athletes where slug like 'collee-%'`);
+  const tag = `${Date.now() % 1000000}`;
+  const kept = { name: `Collée Gardée ${tag}`, slug: `collee-gardee-${tag}` };
+  sql(`insert into athletes (slug, name, country_code, gender)
+    values ('${kept.slug}', '${kept.name}', 'FRA', 'F')`);
+  const player = newPlayer("paste");
+  await page.goto("/epreuves/f-100m");
+  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await signUp(page, player);
+  await page.waitForURL(/\/epreuves\/f-100m$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+  );
+
+  // The paste: one athlete already known, two to create.
+  await page.goto("/admin/athletes");
+  await page.getByText("Coller des athlètes").click();
+  await page
+    .getByLabel("Colle la liste des athlètes")
+    .fill(
+      [
+        "Nom;Pays;Sexe;Discipline;PB",
+        `${kept.name};FRA;F;100 m;11.20`,
+        `Collée Doublon ${tag};FRA;F;100 m;11.30`,
+        `Collée Seule ${tag};FRA;F;100 m;`,
+      ].join("\n"),
+    );
+  await page.getByRole("button", { name: "Analyser" }).click();
+  await expect(
+    page.getByText("2 à créer · 1 déjà connu · 0 à confirmer · 0 ligne invalide"),
+  ).toBeVisible();
+  const report = page.getByRole("list", { name: "Aperçu de l'import" });
+  await expect(report).toContainText(`Déjà là : ${kept.name} · FRA`);
+  await page.getByRole("button", { name: "Créer 2 athlètes" }).click();
+  await expect(page.getByText("✓ 2 athlètes créés.")).toBeVisible();
+
+  // The duplicate merges into the athlete kept: its PB goes with it.
+  await page.goto(`/admin/athletes/collee-doublon-${tag}`);
+  await page.getByRole("searchbox", { name: "Nom de l'athlète à garder" }).fill(kept.name);
+  await page.getByRole("button", { name: "Chercher" }).click();
+  await page.getByRole("link", { name: `Garder ${kept.name} · FRA` }).click();
+  await expect(
+    page.getByText(`Fusionner Collée Doublon ${tag} · FRA dans ${kept.name} · FRA ?`),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Fusionner", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/athletes/${kept.slug}\\?fusionne=1$`));
+  await expect(page.locator("main").getByRole("status")).toHaveText("✓ Athlètes fusionnés.");
+  await expect(page.getByLabel("PB au 100 m")).toHaveValue("11.30");
+  expect(sql(`select count(*) from athletes where slug = 'collee-doublon-${tag}'`).trim()).toBe(
+    "0",
+  );
+
+  // The athlete never used is deleted.
+  await page.goto(`/admin/athletes/collee-seule-${tag}`);
+  await page.getByText("Supprimer cette fiche…").click();
+  await page.getByRole("button", { name: "Oui, supprimer la fiche" }).click();
+  await expect(page).toHaveURL(/\/admin\/athletes\?supprime=1$/);
+  await expect(page.getByText("✓ Athlète supprimé.")).toBeVisible();
+
+  sql(`delete from athletes where slug like 'collee-%'`);
+});
