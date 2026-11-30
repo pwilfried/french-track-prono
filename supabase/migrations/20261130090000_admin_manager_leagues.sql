@@ -36,7 +36,8 @@ end $$;
 revoke execute on function admin_list_manager_leagues() from public, anon;
 grant execute on function admin_list_manager_leagues() to authenticated;
 
--- The participants of a Manager league, the earliest to join first.
+-- The participants of a Manager league: the creator first (they may share its join time),
+-- then the earliest to join.
 create function admin_manager_league_members(p_league uuid)
 returns table (user_id uuid, pseudo text, bib_number smallint, bib_color text, is_owner boolean,
                joined_at timestamptz, team_size bigint, budget_left int)
@@ -55,7 +56,7 @@ begin
   join manager_leagues l on l.id = m.league_id
   join profiles p on p.id = m.user_id
   where m.league_id = p_league
-  order by m.joined_at, p.pseudo;
+  order by l.owner_id = m.user_id desc, m.joined_at, p.pseudo;
 end $$;
 revoke execute on function admin_manager_league_members(uuid) from public, anon;
 grant execute on function admin_manager_league_members(uuid) to authenticated;
