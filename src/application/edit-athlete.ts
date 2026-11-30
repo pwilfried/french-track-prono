@@ -1,4 +1,5 @@
 import type { AthleteRecord } from "@/domain/athlete";
+import type { AthleteDraft } from "@/domain/athlete-import";
 import type { EventGender } from "@/domain/event";
 import {
   ATHLETE_CONDITIONS,
@@ -69,6 +70,14 @@ export type AthleteSearch = {
 
 type Write = Promise<"saved" | "not_admin">;
 
+/** What keeps an athlete from being deleted (#1214). */
+export type AthleteUse = "entries" | "performances" | "predictions" | "manager";
+
+/** Where a merge would put the same athlete twice: one event, or one Manager league. */
+export type AthleteMergeConflict =
+  | { kind: "event"; competition: string; discipline: string; gender: EventGender }
+  | { kind: "manager"; league: string };
+
 /** Port: athletes in the back-office. Real adapter = Supabase (admin session), fake = in memory. */
 export interface AthleteAdminRepository {
   /** Every athlete, in any order. */
@@ -120,6 +129,22 @@ export interface AthleteAdminRepository {
   unlinkWikidata(athleteId: string): Write;
   /** Says the athlete has no item: never searched again. */
   markAbsentFromWikidata(athleteId: string): Write;
+  /** Creates the athletes of a pasted list in one go (#1214); returns how many. */
+  importMany(drafts: AthleteDraft[]): Promise<number | "not_admin">;
+  /** What the athlete is used in; empty when they can be deleted. */
+  uses(athleteId: string): Promise<AthleteUse[]>;
+  /** Deletes an athlete never used. */
+  remove(athleteId: string): Promise<"saved" | "not_admin" | "unknown" | "in_use">;
+  /** Where merging `fromId` into `intoId` would put the same athlete twice. */
+  mergeConflicts(fromId: string, intoId: string): Promise<AthleteMergeConflict[]>;
+  /**
+   * Moves everything of `fromId` to `intoId`, then deletes `fromId`, in one transaction; returns
+   * the slug kept.
+   */
+  merge(
+    fromId: string,
+    intoId: string,
+  ): Promise<{ slug: string } | "not_admin" | "unknown" | "same" | "conflict">;
 }
 
 const allowed = async (write: Write) => {

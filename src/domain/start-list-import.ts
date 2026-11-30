@@ -14,13 +14,27 @@ export type ImportLine =
 /** Largest number of edits for two names to be "the same athlete, misspelt". */
 export const MAX_DISTANCE = 3;
 
+/** The header cells that name the athletes' column. */
+export const NAME_HEADERS = ["nom", "name", "athlete", "athlète", "athletes"];
+/** The header cells that name the country column. */
+export const COUNTRY_HEADERS = [
+  "pays",
+  "country",
+  "nat",
+  "nation",
+  "ctry",
+  "nationalite",
+  "nationalité",
+];
+
 const HEADERS = {
-  name: ["nom", "name", "athlete", "athlète", "athletes"],
-  country: ["pays", "country", "nat", "nation", "ctry", "nationalite", "nationalité"],
+  name: NAME_HEADERS,
+  country: COUNTRY_HEADERS,
   seasonBest: ["sb", "mps", "perf", "season best", "meilleure", "marque"],
 };
 
-const plain = (text: string) =>
+/** A text compared regardless of accents, case and surrounding spaces. */
+export const plain = (text: string) =>
   text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
@@ -31,20 +45,28 @@ const isCountry = (cell: string) => /^[A-Z]{3}$/.test(cell);
 const isMark = (cell: string) => /^\d+([.:,]\d+)*$/.test(cell);
 
 /**
- * Reads a start list pasted from a spreadsheet or a results page: comma, semicolon or tab
- * separated, with or without a header row, columns in any order. Without a header, a three-letter
- * code is the country, a number is the season best and the first other text is the name.
+ * The cells of a pasted table, blank lines left out. The first line tells the separator: a tab,
+ * otherwise the more frequent of semicolon and comma.
  */
-export function parseStartListCsv(text: string): ImportParse {
+export function readTable(text: string): string[][] {
   const lines = text.split(/\r?\n/).filter((line) => line.trim() !== "");
-  if (lines.length === 0) return { error: "CSV_EMPTY" };
-  const first = lines[0]!;
+  const first = lines[0] ?? "";
   const separator = first.includes("\t")
     ? "\t"
     : (first.match(/;/g)?.length ?? 0) >= (first.match(/,/g)?.length ?? 0)
       ? ";"
       : ",";
-  const table = lines.map((line) => line.split(separator).map((cell) => cell.trim()));
+  return lines.map((line) => line.split(separator).map((cell) => cell.trim()));
+}
+
+/**
+ * Reads a start list pasted from a spreadsheet or a results page: comma, semicolon or tab
+ * separated, with or without a header row, columns in any order. Without a header, a three-letter
+ * code is the country, a number is the season best and the first other text is the name.
+ */
+export function parseStartListCsv(text: string): ImportParse {
+  const table = readTable(text);
+  if (table.length === 0) return { error: "CSV_EMPTY" };
 
   const header = table[0]!.map(plain);
   const find = (keys: string[]) => header.findIndex((cell) => keys.includes(cell));

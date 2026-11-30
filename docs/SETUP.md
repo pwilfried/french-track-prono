@@ -220,7 +220,15 @@ npm run db:load-euro
 Puis `COMPETITION_SLUG=european-championships-2026` dans `.env.local` et relance `npm run dev`.
 Pour simuler la fin des épreuves, `npm run db:euro-results` charge les résultats officiels (ou
 saisis-les dans `/admin`). Les sources sont citées en tête des fichiers `supabase/data/`.
-En production, le même fichier se charge une fois dans l'éditeur SQL de Supabase.
+Ce fichier SQL sert à la préprod de démo. En production, les athlètes ne se chargent plus par un
+fichier collé dans l'éditeur SQL de Supabase (#1214) : dans le back-office, « Athlètes » →
+« Coller des athlètes » lit une liste (nom, pays, sexe, discipline principale, autres disciplines
+séparées par « | », PB, SB ; en-tête facultatif ; virgule, point-virgule ou tabulation ; 500
+lignes au plus), montre l'aperçu (à créer, déjà connu, à confirmer, ligne invalide) et crée en un
+seul enregistrement les lignes retenues, avec leurs disciplines et leurs marques (non vérifiées).
+Sur la fiche d'un athlète, « Fusionner avec… » fait passer un doublon sur l'athlète gardé (refusé
+s'ils sont dans la même épreuve ou la même équipe Manager), et « Supprimer l'athlète » n'est
+proposé que pour une fiche utilisée nulle part.
 
 ### Choisir la compétition affichée
 

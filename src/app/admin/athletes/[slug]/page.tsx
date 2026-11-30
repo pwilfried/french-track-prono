@@ -27,6 +27,7 @@ import {
   unlinkWikidataAction,
 } from "../actions";
 import { wikidataUrl } from "../to-link";
+import { AthleteCleanup } from "./cleanup";
 
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-2.5 text-base";
 const button = "min-h-11 rounded-full px-4 text-sm font-bold";
@@ -61,11 +62,17 @@ export default async function AdminAthletePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ enregistre?: string; erreur?: string }>;
+  searchParams: Promise<{
+    enregistre?: string;
+    erreur?: string;
+    fusion?: string;
+    garder?: string;
+    fusionne?: string;
+  }>;
 }) {
   const { client } = await adminOnly();
   const { slug } = await params;
-  const { enregistre, erreur } = await searchParams;
+  const { enregistre, erreur, fusion, garder, fusionne } = await searchParams;
   const error = erreur && erreur in messages.errors ? messages.errors[erreur as ErrorCode] : null;
   const loaded = await load(slug, client);
 
@@ -97,12 +104,12 @@ export default async function AdminAthletePage({
                 {error}
               </p>
             )}
-            {enregistre && !error && (
+            {(enregistre || fusionne) && !error && (
               <p
                 role="status"
                 className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
               >
-                {messages.adminAthletes.saved}
+                {fusionne ? messages.adminAthletes.merge.merged : messages.adminAthletes.saved}
               </p>
             )}
 
@@ -419,6 +426,14 @@ export default async function AdminAthletePage({
                 </button>
               </form>
             </section>
+
+            <AthleteCleanup
+              client={client}
+              file={loaded.file}
+              slug={slug}
+              query={(fusion ?? "").slice(0, 60)}
+              keepSlug={(garder ?? "").slice(0, 120)}
+            />
           </>
         )}
       </div>
