@@ -19,7 +19,7 @@ here=$(dirname "$0")
 . "$here/lib.sh"
 
 issues_state=$(as_bot gh issue list -R "$repo" --state open --limit 200 --json number,labels,milestone)
-open_prs=$(as_bot gh pr list -R "$repo" --state open --limit 50 --json number,labels,body)
+open_prs=$(as_bot gh pr list -R "$repo" --state open --limit 50 --json number,labels,body,files)
 if jq -e '[.[] | select([.labels[].name] | index("agent:waiting-quota"))] | length > 0' <<< "$issues_state" >/dev/null; then
   echo "An issue waits for Claude's quota: nothing started."; exit 0
 fi
@@ -64,7 +64,9 @@ features=$(count feature) plans=$(count plan) refactors=$(count refactor)
 # another one is with Claude or in an open PR (one waiting for a later tag aside).
 db_busy=$( { jq '[.[] | select([.labels[].name] | index("zone:db"))
                | select([.labels[].name] | any(. == "agent:claude" or . == "agent:working-claude"))] | length' <<< "$issues_state"
-             jq '[.[] | select([.labels[].name] | index("zone:db")) | select([.labels[].name] | index("agent:held") | not)] | length' <<< "$open_prs"
+             # By its files too (30 Nov 2026): a PR without the label can still add a migration (#1288).
+             jq '[.[] | select(([.labels[].name] | index("zone:db")) or any((.files // [])[]; .path | startswith("supabase/migrations/")))
+               | select([.labels[].name] | index("agent:held") | not)] | length' <<< "$open_prs"
            } | awk '{ s += $1 } END { print s + 0 }')
 
 picks=()
@@ -88,6 +90,11 @@ while read -r i; do
   done
   [ -z "$open_blocker" ] || { echo "#$n: blocked by #$open_blocker"; continue; }
   if jq -e '[.labels[].name] | index("zone:db")' <<< "$i" >/dev/null; then
+    # The database of the next version waits for the tag (30 Nov 2026): its migrations, written
+    # while the version before is still merging, took the same numbers and were written again.
+    if [ -n "${release:-}" ] && [ "$current" != "$release" ]; then
+      echo "#$n: waits for the tag of $release (zone:db of the next version)"; continue
+    fi
     [ "$db_busy" -eq 0 ] || { echo "#$n: waits for the migration in progress (zone:db)"; continue; }
     db_busy=1
   fi
