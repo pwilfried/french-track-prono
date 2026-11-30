@@ -58,12 +58,28 @@ export type AthleteFile = AthleteSummary & {
   suggestedDisciplines: string[];
 };
 
+/** What the back-office asks of the athlete list: filters, a name search and a page size. */
+export type AthleteSearch = {
+  query: string;
+  discipline?: string;
+  gender?: EventGender;
+  country?: string;
+  limit: number;
+};
+
 type Write = Promise<"saved" | "not_admin">;
 
 /** Port: athletes in the back-office. Real adapter = Supabase (admin session), fake = in memory. */
 export interface AthleteAdminRepository {
   /** Every athlete, in any order. */
   list(): Promise<AthleteListItem[]>;
+  /**
+   * The first `limit` athletes that match, best name match first (see searchAthletes), and how many
+   * match in all. The search runs in the database: nobody loads every athlete to filter them.
+   */
+  search(input: AthleteSearch): Promise<{ items: AthleteListItem[]; total: number }>;
+  /** The countries of the athletes, each once, sorted. */
+  countries(): Promise<string[]>;
   /** One athlete with disciplines and records; null if unknown. */
   find(slug: string): Promise<AthleteFile | null>;
   update(

@@ -33,6 +33,22 @@ export function createSupabaseProfileRepository(client: SupabaseClient): Profile
       } satisfies Profile;
     },
 
+    // Pseudo is a public column: one `in` read, in chunks to keep the URL short.
+    async findPseudos(userIds) {
+      const pseudos = new Map<string, string>();
+      const ids = [...new Set(userIds)];
+      for (let i = 0; i < ids.length; i += 100) {
+        const { data, error } = await client
+          .from("profiles")
+          .select("id, pseudo")
+          .in("id", ids.slice(i, i + 100))
+          .returns<{ id: string; pseudo: string }[]>();
+        if (error) throw new UseCaseError("PROFILE_UNAVAILABLE");
+        for (const row of data) pseudos.set(row.id, row.pseudo);
+      }
+      return pseudos;
+    },
+
     async isAdmin(userId) {
       const { data, error } = await client
         .rpc("read_profile", { p_user: userId })

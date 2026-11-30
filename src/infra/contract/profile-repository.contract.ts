@@ -42,6 +42,26 @@ export function profileRepositoryContract(name: string, newPlayer: () => Promise
       expect(await player.profiles.find(player.userId)).toEqual(profile);
     });
 
+    it("finds the pseudos of several players in one read, and skips the unknown", async () => {
+      const first = await newPlayer();
+      const second = await newPlayer();
+      const stranger = await newPlayer();
+      const a = profileOf(first);
+      const b = profileOf(second);
+      await first.profiles.create(a);
+      await second.profiles.create(b);
+
+      const found = await first.profiles.findPseudos([
+        first.userId,
+        second.userId,
+        stranger.userId,
+      ]);
+
+      expect(found.get(first.userId)).toBe(a.pseudo);
+      expect(found.get(second.userId)).toBe(b.pseudo);
+      expect(found.has(stranger.userId)).toBe(false);
+    });
+
     it("refuses a pseudo taken by another player, whatever the case", async () => {
       const first = await newPlayer();
       const second = await newPlayer();

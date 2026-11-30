@@ -4,6 +4,8 @@ import type {
   WikidataCandidate,
 } from "@/application/edit-athlete";
 
+import { filterAthletes, searchAthletes } from "@/domain/start-list";
+
 /** Test double of the AthleteAdminRepository port: one store, a session per player. */
 export function createInMemoryAthleteAdminStore(
   athletes: AthleteFile[],
@@ -21,6 +23,17 @@ export function createInMemoryAthleteAdminStore(
     if (!found) throw new Error(`unknown athlete ${id}`);
     return found;
   };
+  const items = () =>
+    stored.map(({ athleteId, slug, name, countryCode, gender, disciplines, managerPrice }) => ({
+      athleteId,
+      slug,
+      name,
+      countryCode,
+      gender,
+      disciplines: disciplines.map((d) => d.discipline),
+      mainDiscipline: disciplines.find((d) => d.isPrimary)?.discipline ?? null,
+      managerPrice,
+    }));
   return {
     session(options: { isAdmin: boolean }): AthleteAdminRepository {
       const guard = async (write: () => void) => {
@@ -30,18 +43,21 @@ export function createInMemoryAthleteAdminStore(
       };
       return {
         async list() {
-          return stored.map(
-            ({ athleteId, slug, name, countryCode, gender, disciplines, managerPrice }) => ({
-              athleteId,
-              slug,
-              name,
-              countryCode,
-              gender,
-              disciplines: disciplines.map((d) => d.discipline),
-              mainDiscipline: disciplines.find((d) => d.isPrimary)?.discipline ?? null,
-              managerPrice,
-            }),
+          return items();
+        },
+        async search(input) {
+          const all = items();
+          const matching = searchAthletes(
+            filterAthletes(
+              [...all].sort((a, b) => a.name.localeCompare(b.name)),
+              input,
+            ),
+            input.query,
           );
+          return { items: matching.slice(0, input.limit), total: matching.length };
+        },
+        async countries() {
+          return [...new Set(stored.map((a) => a.countryCode.trim()))].sort();
         },
         async find(slug) {
           const found = stored.find((a) => a.slug === slug);

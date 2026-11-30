@@ -23,6 +23,46 @@ export function athleteAdminRepositoryContract(
       expect(await w.admin.find("no-such-athlete")).toBeNull();
     });
 
+    it("searches athletes in the database: by name without accents, by filter, with a total and a limit", async () => {
+      const w = await world();
+      await w.admin.update(w.athleteId, {
+        name: "Zéphyrine Quérel",
+        countryCode: "FRA",
+        gender: "F",
+      });
+      await w.admin.setDiscipline(w.athleteId, "100 m", true);
+
+      const byName = await w.admin.search({ query: "QUEREL", limit: 10 });
+      expect(byName.items.map((a) => a.slug)).toContain(w.slug);
+      expect(byName.total).toBe(byName.items.length);
+
+      const filtered = await w.admin.search({
+        query: "zephyrine",
+        discipline: "100 m",
+        gender: "F",
+        country: "fra",
+        limit: 10,
+      });
+      expect(filtered.items.map((a) => a.slug)).toEqual([w.slug]);
+      expect(filtered.items[0]).toMatchObject({ mainDiscipline: "100 m", disciplines: ["100 m"] });
+
+      expect((await w.admin.search({ query: "zephyrine", gender: "M", limit: 10 })).total).toBe(0);
+      const capped = await w.admin.search({ query: "", limit: 1 });
+      expect(capped.items).toHaveLength(1);
+      expect(capped.total).toBeGreaterThanOrEqual(1);
+    });
+
+    it("lists the countries of the athletes, each once", async () => {
+      const w = await world();
+
+      await w.admin.update(w.athleteId, { name: "Pays Test", countryCode: "FRA", gender: "F" });
+
+      const countries = await w.admin.countries();
+
+      expect(countries).toContain("FRA");
+      expect(new Set(countries).size).toBe(countries.length);
+    });
+
     it("lets an admin edit the athlete, a main discipline, a PR and an SB, and remove the SB", async () => {
       const w = await world();
 
