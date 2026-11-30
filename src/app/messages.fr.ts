@@ -3308,6 +3308,15 @@ export const messages = {
     managerCompute: "Recalculer les points Manager",
     managerComputed: (n: number) =>
       `✓ Points Manager recalculés : ${n} ${n <= 1 ? "participant" : "participants"}.`,
+    oddsHint:
+      "Cote les finales ouvertes qui ont une liste de départ et pas encore de cotes, d'après les SB (à défaut les PB) des engagés. Les finales déjà cotées ou verrouillées ne changent pas.",
+    oddsApply: "Appliquer les cotes suggérées",
+    oddsConfirm: "Oui, appliquer les cotes",
+    oddsApplying: "Application en cours…",
+    oddsApplied: (priced: number, withoutMark: number) =>
+      `✓ ${priced} ${priced <= 1 ? "finale cotée" : "finales cotées"}${
+        withoutMark > 0 ? `, ${withoutMark} sans marque à compléter` : ""
+      }.`,
   },
   odds: {
     link: "Cotes",
@@ -3332,6 +3341,9 @@ export const messages = {
     count: (n: number) => (n <= 1 ? `${n} proposé` : `${n} proposés`),
     invalid: (name: string) => `La cote de « ${name} » doit être un nombre positif (ex. 1,80).`,
     save: "Enregistrer les cotes",
+    suggested: "suggérée",
+    suggestedNotice:
+      "Cotes suggérées d'après les SB (à défaut les PB) : vérifie-les, corrige si besoin, puis enregistre.",
   },
   challenge: {
     title: "Battez FrenchTrack",
