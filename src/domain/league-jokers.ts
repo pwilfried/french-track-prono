@@ -55,7 +55,7 @@ export type PredictionJoker = (typeof PREDICTION_JOKERS)[number];
 export const NEW_JOKERS: readonly PredictionJoker[] = ["sabotage", "mirror", "chrono", "cocorico"];
 
 /** « Chrono » (#1248): the winner's mark within the margin of the family earns this. */
-export const CHRONO_BONUS = 15;
+const CHRONO_BONUS = 15;
 
 /**
  * The margin of « Chrono », in the unit of the family (#1248): ±0.10 s up to the 400 m (hurdles
@@ -78,7 +78,7 @@ export function chronoMargin(family: DisciplineFamily): number {
 }
 
 /** True when the mark put down is within the margin of the winner's: no winner's mark, no bonus. */
-export function chronoHit(
+function chronoHit(
   mark: number | null | undefined,
   winnerMark: number | null | undefined,
   family: DisciplineFamily | undefined,

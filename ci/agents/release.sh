@@ -143,6 +143,14 @@ go=$(as_bot gh api --paginate "repos/$repo/issues?state=all&labels=release-go&pe
     | \"\(.number)|\(.state)|\(.state_reason)|\((.body | capture(\"release-sha:(?<s>[^ >]+)\").s) // \"\")\"" |
   head -1 || true)
 if [ -z "$go" ]; then
+  # The production has no players yet (owner's decision of 30 Nov 2026, #1358): while an issue of
+  # the launch checklist is open, every go reminds the owner of it.
+  launch=$(as_bot gh api "repos/$repo/issues?state=open&labels=launch-checklist&per_page=100" \
+    --jq '[.[] | "#\(.number)"] | join(", ")' 2>/dev/null || true)
+  launch_note=""
+  [ -n "$launch" ] && launch_note="
+⚠️ **Avant d'ouvrir la prod aux joueurs** : $launch reste ouverte (sécurité et conformité). Ce go met la version en prod, il ne vaut pas lancement.
+"
   as_bot gh issue create -R "$repo" --label needs-human --label release-go --title "Go prod $tag" \
     --body "$mention_owners $tag est prête en préprod (https://french-track-preprod.vercel.app) : suite e2e verte sur ${sha:0:7}.
 
@@ -155,7 +163,7 @@ $criterion
 - **Go** : ferme cette issue (« Close as completed ») : tag $tag sur ${sha:0:7}, puis migrations et déploiement en prod.
 - **Pas maintenant** : laisse-la ouverte. Une case qui ne va pas : ouvre une issue de correction ; la version attendra.
 - **Jamais** : ferme-la comme « not planned ».
-
+$launch_note
 $marker
 <!-- release-sha:$sha -->" >/dev/null
   echo "$version is ready in pre-production on ${sha:0:7}: waiting for the owner's go."
