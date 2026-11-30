@@ -15,7 +15,12 @@ function next(
     prs = [],
     milestones = [],
   }: {
-    prs?: { number: number; labels: { name: string }[]; body: string }[];
+    prs?: {
+      number: number;
+      labels: { name: string }[];
+      body: string;
+      files?: { path: string }[];
+    }[];
     milestones?: { title: string; open_issues: number; closed_issues: number }[];
   } = {},
 ) {
@@ -165,4 +170,36 @@ it("starts nothing two versions ahead of the version waiting for its tag (#1062)
   });
   expect(out).toContain("more than one version ahead of v0.12 Done");
   expect(out).not.toContain("Next:");
+});
+
+it("starts no zone:db issue while a PR without the label adds a migration", () => {
+  const out = next([{ number: 77, labels: label("feature", "p1", "zone:db") }], {
+    prs: [
+      {
+        number: 82,
+        labels: label("feature"),
+        body: "Closes #67",
+        files: [{ path: "supabase/migrations/20261130090000_search.sql" }],
+      },
+    ],
+  });
+  expect(out).toContain("#77: waits for the migration in progress");
+  expect(out).not.toContain("Next: #77");
+});
+
+it("starts the database work of the next version only after the tag of the one before", () => {
+  const out = next(
+    [
+      { number: 78, labels: label("feature", "p1", "zone:db") },
+      { number: 79, labels: label("feature", "p2") },
+    ],
+    {
+      milestones: [
+        { title: "v0.13 Done", open_issues: 0, closed_issues: 4 },
+        { title: "v0.13.1 Test", open_issues: 2, closed_issues: 0 },
+      ],
+    },
+  );
+  expect(out).toContain("#78: waits for the tag of v0.13 Done");
+  expect(out).toContain("Next: #79");
 });

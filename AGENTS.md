@@ -176,7 +176,10 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
 - PR verte : fusionnée si elle est de la version à taguer (le plus petit milestone ouvert) ou
   sans milestone ; une PR d'une version suivante attend le tag avec `agent:held` (#1062), et la
   chaîne ne travaille pas à plus d'une version d'avance. Une nouvelle migration doit venir après
-  la dernière de `main`, sinon la PR repart à Claude ; une seule issue `zone:db` à la fois (#1095).
+  la dernière de `main`, sinon la PR repart à Claude ; une seule issue `zone:db` à la fois, une PR
+  comptant comme en cours dès qu'elle ajoute un fichier dans `supabase/migrations/`, label ou non (#1095) ;
+  les issues `zone:db` de la version d'avance attendent le tag de la précédente (décision du
+  propriétaire du 30 nov. 2026).
 - Rouge : renvoyée à Claude 2 fois, puis au propriétaire ; si l'échec vient
   de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. En
   conflit : renvoyée à Claude 3 fois, puis au propriétaire (#1012).
