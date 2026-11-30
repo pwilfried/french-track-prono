@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CommunityRepository } from "@/application/community";
+import type { Poll } from "@/domain/community";
 
 /** `admin` acts as an admin; `voter` and `other` as two players. */
 export type CommunityWorld = {
@@ -17,12 +18,15 @@ export function communityContract(name: string, world: () => Promise<CommunityWo
     it("publishes an announcement a player reads, until the admin removes it", async () => {
       const w = await world();
       const title = `Épisode ${crypto.randomUUID().slice(0, 8)}`;
-      const id = await w.admin.publishAnnouncement({
-        kind: "episode",
-        title,
-        subtitle: "Les finales",
-        link: "https://example.test/episode",
-      });
+      const id = await w.admin.publishAnnouncement(
+        {
+          kind: "episode",
+          title,
+          subtitle: "Les finales",
+          link: "https://example.test/episode",
+        },
+        false,
+      );
       expect(id).not.toBe("not_admin");
       expect((await w.voter.announcements()).find((a) => a.id === id)).toMatchObject({
         kind: "episode",
@@ -37,11 +41,14 @@ export function communityContract(name: string, world: () => Promise<CommunityWo
 
     it("takes one vote per player and shows the results only after it", async () => {
       const w = await world();
-      const id = (await w.admin.createPoll({
-        question: "Qui gagne ?",
-        options: ["Alpha", "Bravo"],
-        closesAt: tomorrow(),
-      })) as string;
+      const id = (await w.admin.createPoll(
+        {
+          question: "Qui gagne ?",
+          options: ["Alpha", "Bravo"],
+          closesAt: tomorrow(),
+        },
+        false,
+      )) as string;
       const pollOf = async (repository: CommunityRepository) =>
         (await repository.polls()).find((p) => p.id === id);
 
@@ -60,16 +67,45 @@ export function communityContract(name: string, world: () => Promise<CommunityWo
     it("refuses a player who is not an admin", async () => {
       const w = await world();
       expect(
-        await w.voter.publishAnnouncement({
-          kind: "schedule",
-          title: "Programme",
-          subtitle: null,
-          link: null,
-        }),
+        await w.voter.publishAnnouncement(
+          {
+            kind: "schedule",
+            title: "Programme",
+            subtitle: null,
+            link: null,
+          },
+          true,
+        ),
       ).toBe("not_admin");
       expect(
-        await w.voter.createPoll({ question: "Qui ?", options: ["A", "B"], closesAt: tomorrow() }),
+        await w.voter.createPoll(
+          { question: "Qui ?", options: ["A", "B"], closesAt: tomorrow() },
+          true,
+        ),
       ).toBe("not_admin");
+      expect(await w.voter.adminPolls(10)).toBe("not_admin");
+    });
+
+    it("gives the admin the votes of every poll, whoever voted (#1216)", async () => {
+      const w = await world();
+      const id = (await w.admin.createPoll(
+        {
+          question: "Qui gagne ?",
+          options: ["Alpha", "Bravo", "Charlie"],
+          closesAt: tomorrow(),
+        },
+        false,
+      )) as string;
+      await w.voter.vote(id, 2);
+      await w.other.vote(id, 2);
+
+      const polls = await w.admin.adminPolls(10);
+      expect(polls).not.toBe("not_admin");
+      expect((polls as Poll[]).find((p) => p.id === id)).toMatchObject({
+        question: "Qui gagne ?",
+        votes: [0, 0, 2],
+      });
+      await w.admin.removePoll(id);
     });
   });
 }

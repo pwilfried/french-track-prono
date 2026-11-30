@@ -48,7 +48,7 @@ describe("reminder settings", () => {
     });
   });
 
-  it("reads the form: a shown family not ticked is off, a hidden one keeps its value", () => {
+  it("reads the form: a family not ticked is off", () => {
     const current = settings({
       families: { ...DEFAULT_REMINDER_SETTINGS.families, frenchtrack: false },
     });
@@ -72,9 +72,9 @@ describe("reminder settings", () => {
     });
   });
 
-  it("shows « Ma ligue », which sends the reactions push, but keeps « FrenchTrack » hidden", () => {
+  it("shows « Ma ligue » and « FrenchTrack », which send pushes", () => {
     expect(SHOWN_REMINDER_FAMILIES).toContain("league");
-    expect(SHOWN_REMINDER_FAMILIES).not.toContain("frenchtrack");
+    expect(SHOWN_REMINDER_FAMILIES).toContain("frenchtrack");
   });
 
   it("shows « Chambrage », on by default (#1093)", () => {
@@ -87,7 +87,6 @@ describe("reminder settings", () => {
     { lead: "60", quietFrom: "24", quietTo: "8", families: [] },
     { lead: "60", quietFrom: "23", quietTo: "", families: [] },
     { lead: "60", quietFrom: "7.5", quietTo: "8", families: [] },
-    { lead: "60", quietFrom: "23", quietTo: "8", families: ["frenchtrack"] },
     { lead: "60", quietFrom: "23", quietTo: "8", families: ["spam"] },
   ])("refuses an implausible value: %o", (input) => {
     expect(parseReminderSettings(input)).toBeNull();

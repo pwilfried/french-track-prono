@@ -51,7 +51,7 @@ describe("reminder settings (#681)", () => {
         manager: false,
         league: false,
         trashTalk: false,
-        frenchtrack: true,
+        frenchtrack: false,
       },
       leadMinutes: 180,
       quietFrom: 22,
@@ -65,13 +65,13 @@ describe("reminder settings (#681)", () => {
 
     // When they switch off « Ma ligue » only
     await saveReminderSettings(store).execute({
-      families: ["forgotten", "eveningResults", "manager", "trashTalk"],
+      families: ["forgotten", "eveningResults", "manager", "trashTalk", "frenchtrack"],
       lead: "60",
       quietFrom: "23",
       quietTo: "8",
     });
 
-    // Then « Ma ligue » is off (the cron reads it for reactions), « FrenchTrack » keeps its value
+    // Then « Ma ligue » is off (the cron reads it for reactions), « FrenchTrack » stays on
     expect(store.saved()?.families).toEqual({
       ...DEFAULT_REMINDER_SETTINGS.families,
       league: false,
@@ -84,7 +84,7 @@ describe("reminder settings (#681)", () => {
 
     // When they switch off « Chambrage » only
     await saveReminderSettings(store).execute({
-      families: ["forgotten", "eveningResults", "manager", "league"],
+      families: ["forgotten", "eveningResults", "manager", "league", "frenchtrack"],
       lead: "60",
       quietFrom: "23",
       quietTo: "8",

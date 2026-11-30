@@ -23,7 +23,7 @@ test("a player sets their reminders, reloads, and finds them again", async ({ pa
   await expect(page.getByRole("switch", { name: text.family.league.label })).toBeChecked();
   const trashTalk = page.getByRole("switch", { name: text.family.trashTalk.label });
   await expect(trashTalk).toBeChecked();
-  await expect(page.getByRole("switch")).toHaveCount(5);
+  await expect(page.getByRole("switch")).toHaveCount(6);
   const quietFrom = page.getByRole("combobox", { name: text.quietFrom, exact: true });
   const quietTo = page.getByRole("combobox", { name: text.quietTo, exact: true });
   await expect(page.getByRole("radio", { name: "1 h" })).toBeChecked();

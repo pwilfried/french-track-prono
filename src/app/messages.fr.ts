@@ -2375,6 +2375,14 @@ export const messages = {
     removing: "Retrait…",
     removeLabel: (title: string) => `Retirer « ${title} »`,
     pollSummary: (votes: number) => (votes <= 1 ? `${votes} vote` : `${votes} votes`),
+    notify: "Prévenir les joueurs",
+    notifyHint:
+      "Une notification part, une seule, aux joueurs qui ont gardé « FrenchTrack » allumé dans leurs rappels.",
+    openPolls: "Sondages en cours",
+    closedPolls: "Terminés",
+    announcementsList: "Annonces",
+    pollResult: (option: string, percent: number, votes: number) =>
+      `${option} : ${percent} %, ${votes <= 1 ? `${votes} vote` : `${votes} votes`}`,
   },
   adminTrophies: {
     title: "Trophées",

@@ -47,6 +47,7 @@ export async function publishAnnouncementAction(
       title: formText(data, "title"),
       subtitle: formText(data, "subtitle"),
       link: formText(data, "link"),
+      notify: data.get("notify") === "on",
     }),
   );
 }
@@ -69,6 +70,7 @@ export async function createPollAction(
       question: formText(data, "question"),
       options: Array.from({ length: POLL_OPTIONS_MAX }, (_o, i) => formText(data, `option${i}`)),
       closesAt,
+      notify: data.get("notify") === "on",
     }),
   );
 }
