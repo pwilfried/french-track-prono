@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import type { EventSummary } from "@/domain/event";
+import { eventPhase } from "@/domain/countdown";
 
 import { getAdminTodo, type AdminTodoPorts } from "./admin-todo";
+import type { BacklogEvent } from "./result-backlog";
 import type { AdminClub } from "./club-admin";
 import type { AdminLeague } from "./league-moderation";
 
 const NOW = new Date("2026-08-10T12:00:00Z");
 
-function event(id: string, lockAt: string): EventSummary {
+function event(id: string, lockAt: string, competitionSlug = "uc-2026"): BacklogEvent {
   return {
     id,
     slug: id,
@@ -19,6 +20,8 @@ function event(id: string, lockAt: string): EventSummary {
     isFeatured: false,
     status: "upcoming",
     round: "final",
+    competitionSlug,
+    competitionName: competitionSlug,
   };
 }
 
@@ -45,17 +48,20 @@ const league = (id: string, reportCount: number): AdminLeague => ({
   competitions: [],
 });
 
+/** Two competitions: one already over with a result left, one going on (results entered left out). */
+const backlog: AdminTodoPorts["backlog"] = {
+  async listWithoutResult(now) {
+    return [
+      event("locked-no-result", "2026-08-10T10:00:00Z"),
+      event("open", "2026-08-11T10:00:00Z"),
+      event("finished-meeting", "2026-08-01T19:00:00Z", "past-meeting"),
+    ].filter((e) => eventPhase(now, e.lockAt) === "locked");
+  },
+};
+
 function ports(overrides: Partial<AdminTodoPorts> = {}): AdminTodoPorts {
   return {
-    events: {
-      listByCompetition: async () => [
-        event("locked-no-result", "2026-08-10T10:00:00Z"),
-        event("locked-with-result", "2026-08-10T09:00:00Z"),
-        event("open", "2026-08-11T10:00:00Z"),
-      ],
-      findBySlug: async () => null,
-    },
-    points: { progress: async () => ({ withResult: ["locked-with-result"], scored: [] }) },
+    backlog,
     clubs: {
       list: async (_query, pendingOnly) =>
         [club("a", false), club("b", false), club("c", true)].filter(
@@ -79,12 +85,12 @@ function ports(overrides: Partial<AdminTodoPorts> = {}): AdminTodoPorts {
 }
 
 describe("admin to-do counters", () => {
-  it("counts locked events without a result, clubs to validate and reported leagues", async () => {
-    // given an admin with work waiting in each section
+  it("counts locked events without a result of every competition, clubs to validate and reported leagues", async () => {
+    // given an admin with work waiting in each section, and a result left on a finished meeting
     // when the counters are read
-    const todo = await getAdminTodo(ports()).execute({ competitionSlug: "uc-2026", now: NOW });
+    const todo = await getAdminTodo(ports()).execute({ now: NOW });
     // then each section gets its count
-    expect(todo).toEqual({ results: 1, clubs: 2, leagues: 1 });
+    expect(todo).toEqual({ results: 2, clubs: 2, leagues: 1 });
   });
 
   it("leaves a counter out when its section cannot be read", async () => {
@@ -109,8 +115,8 @@ describe("admin to-do counters", () => {
           merge: async () => "unknown",
         },
       }),
-    ).execute({ competitionSlug: "uc-2026", now: NOW });
+    ).execute({ now: NOW });
     // then the other counters still show
-    expect(todo).toEqual({ results: 1, clubs: null, leagues: null });
+    expect(todo).toEqual({ results: 2, clubs: null, leagues: null });
   });
 });

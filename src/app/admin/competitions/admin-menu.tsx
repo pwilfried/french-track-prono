@@ -4,13 +4,11 @@ import { getAdminTodo, type AdminTodo } from "@/application/admin-todo";
 import {
   createPublicSupabaseClient,
   createSupabaseClubAdminRepository,
-  createSupabaseEventReader,
   createSupabaseLeagueModerationRepository,
-  createSupabasePointsRepository,
+  createSupabaseResultBacklog,
 } from "@/infra";
 import { cn } from "@/lib/utils";
 
-import { currentCompetition } from "../../competition";
 import { demoLoginEnabled } from "../../demo-login";
 import { messages } from "../../messages.fr";
 import { getSessionClient } from "../../session";
@@ -172,13 +170,11 @@ export async function AdminMenuWithTodo({ section }: { section: AdminSection }) 
   let todo: AdminTodo | null = null;
   try {
     const client = await getSessionClient();
-    const competition = await currentCompetition();
     todo = await getAdminTodo({
-      events: createSupabaseEventReader(createPublicSupabaseClient()),
-      points: createSupabasePointsRepository(client),
+      backlog: createSupabaseResultBacklog(createPublicSupabaseClient()),
       clubs: createSupabaseClubAdminRepository(client),
       moderation: createSupabaseLeagueModerationRepository(client),
-    }).execute({ competitionSlug: competition.slug, now: new Date() });
+    }).execute({ now: new Date() });
   } catch (error) {
     // The menu still works without its counters.
     reportError(error, "admin-menu");

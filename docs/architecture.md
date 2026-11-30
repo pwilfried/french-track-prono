@@ -766,7 +766,11 @@ propriétaire. L'e-mail de connexion se change avec un code envoyé sur la nouve
 ou sur la page demandée (`next`, même une page `/admin`) : décision du 11 novembre 2026 (#477),
 qui remplace celle du 8 novembre (l'admin arrivait sur le back-office). Le back-office a un
 tableau de bord (`/admin/tableau-de-bord`, v0.11 #379, lien « Back-office » de l'en-tête : choses à faire, joueurs, préparation de la prochaine
-compétition via `ReadinessReader`, dernières actions). Il voit la liste de tous les joueurs (v0.11, #382 :
+compétition via `ReadinessReader`, dernières actions, « Défis à poser » de la prochaine soirée, #1208).
+Les résultats à saisir comptent toutes les compétitions, même finies (#1208) : `ResultBacklogReader`
+lit en une requête les épreuves verrouillées sans résultat (`status <> 'finished'`, tenu par le
+trigger `results_sync_event_status`) ; la page Résultats les range par soirée (`competitionDay`), et
+après une feuille enregistrée l'épreuve propose la suivante (même soirée d'abord). Il voit la liste de tous les joueurs (v0.11, #382 :
 `admin_list_players()`, points, pronos, ligues, dernière activité, signalements reçus, jamais
 l'e-mail ; `admin_player_leagues()` donne le rang dans chaque ligue), bloque (`profiles.blocked_at` : plus de prono ni de ligue,
 FT014, et ses lignes ne sont plus lues par les autres joueurs) ou supprime un joueur
