@@ -87,7 +87,7 @@ export function EventEdit({
                     <input type="checkbox" name="reopen" value="1" className="size-5" />
                     {t.reopen}
                   </label>
-                  <div className="hidden flex-col gap-3 group-has-[:checked]:flex">
+                  <div className="hidden flex-col gap-3 group-has-[input:checked]:flex">
                     <p className="-mt-1.5 text-sm text-muted-foreground">{t.reopenHint}</p>
                     <LockSelect defaultValue={LOCKS.includes(lock) ? lock : 0} />
                   </div>
