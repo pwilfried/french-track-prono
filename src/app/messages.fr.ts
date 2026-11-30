@@ -2467,6 +2467,7 @@ export const messages = {
       set_performances: "Feuille de résultats saisie",
       run_manager_scoring: "Points Manager calculés",
       lock_event: "Épreuve verrouillée par le résultat",
+      reopen_event: "Pronos rouverts",
     },
     noEvent: "Épreuve supprimée",
     size: (
@@ -2486,34 +2487,37 @@ export const messages = {
         | "set_manager_rules"
         | "set_performances"
         | "run_manager_scoring"
-        | "lock_event",
+        | "lock_event"
+        | "reopen_event",
       n: number,
     ) =>
       kind === "lock_event"
         ? "verrou avancé"
-        : kind === "set_rule" || kind === "set_manager_rules"
-          ? "barème"
-          : kind === "moderate_league"
-            ? "ligue publique"
-            : kind === "moderate_player"
-              ? "compte joueur"
-              : kind === "create_discipline"
-                ? "discipline"
-                : kind === "moderate_club"
-                  ? "club"
-                  : kind === "set_tolerance"
-                    ? "barème"
-                    : kind === "edit_athlete"
-                      ? "fiche athlète"
-                      : kind === "edit_competition"
-                        ? "compétition"
-                        : kind === "set_odds"
-                          ? `${n} cotes`
-                          : kind === "run_scoring" || kind === "run_manager_scoring"
-                            ? playersCount(n)
-                            : kind === "set_results"
-                              ? `${n} ${n <= 1 ? "ligne" : "lignes"}`
-                              : athletesCount(n),
+        : kind === "reopen_event"
+          ? "verrou repoussé"
+          : kind === "set_rule" || kind === "set_manager_rules"
+            ? "barème"
+            : kind === "moderate_league"
+              ? "ligue publique"
+              : kind === "moderate_player"
+                ? "compte joueur"
+                : kind === "create_discipline"
+                  ? "discipline"
+                  : kind === "moderate_club"
+                    ? "club"
+                    : kind === "set_tolerance"
+                      ? "barème"
+                      : kind === "edit_athlete"
+                        ? "fiche athlète"
+                        : kind === "edit_competition"
+                          ? "compétition"
+                          : kind === "set_odds"
+                            ? `${n} cotes`
+                            : kind === "run_scoring" || kind === "run_manager_scoring"
+                              ? playersCount(n)
+                              : kind === "set_results"
+                                ? `${n} ${n <= 1 ? "ligne" : "lignes"}`
+                                : athletesCount(n),
     by: (pseudo: string | null) => (pseudo ? `par ${pseudo}` : "par un compte supprimé"),
   },
   import: {
@@ -3201,7 +3205,7 @@ export const messages = {
     editEvent: "Modifier l'épreuve",
     editEventSubmit: "Enregistrer l'épreuve",
     editEventHint:
-      "L'horaire et le verrouillage se changent à tout moment ; le tour, seulement tant que personne n'a pronostiqué.",
+      "L'horaire se change à tout moment, le verrouillage tant que l'épreuve n'est pas verrouillée ; le tour, seulement tant que personne n'a pronostiqué.",
     deleteEvent: "Supprimer l'épreuve",
     deleteEventHint: "Possible tant que personne n'a pronostiqué cette épreuve.",
     needsFinal: "Pas de prono : ajoute la finale",
@@ -3282,7 +3286,41 @@ export const messages = {
     timeHint: "Horaires en heure de Paris, quel que soit le pays de la compétition.",
     lock: "Verrouillage",
     lockBefore: (m: number) => (m === 0 ? "Au départ" : `${m} min avant`),
+    /** An event already locked, in place of the lock list (#1207): « Verrouillée depuis le 5 juin à 20:30 ». */
+    lockedSince: (iso: string) =>
+      `Verrouillée depuis le ${new Date(iso).toLocaleString("fr-FR", {
+        day: "numeric",
+        month: "long",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Europe/Paris",
+      })}`,
+    reopen: "Rouvrir les pronos",
+    reopenHint:
+      "Les joueurs pourront de nouveau pronostiquer jusqu'au nouveau verrouillage. Noté dans l'historique.",
+    resultLocked: "Résultat saisi : les pronos ne rouvrent plus.",
     addEventSubmit: "Ajouter l'épreuve",
+    timetable: {
+      title: "Coller le programme",
+      paste: "Programme (une épreuve par ligne)",
+      placeholder: "25/06/2027\t20:35\t100 m\tFemmes\tFinale",
+      hint: "Heure de Paris, discipline, catégorie (Femmes, Hommes, Mixte), tour (séries, demi, finale ; finale si absent). Copie les lignes depuis un tableur.",
+      analyse: "Analyser le programme",
+      empty: "Rien à lire : colle au moins une ligne.",
+      summary: (ok: number, fix: number) =>
+        `${ok} épreuve${ok > 1 ? "s" : ""} reconnue${ok > 1 ? "s" : ""}, ${fix} à corriger`,
+      report: "Épreuves du programme",
+      chooseDiscipline: "Choisir la discipline",
+      problems: {
+        UNKNOWN_DISCIPLINE: "Discipline inconnue : choisis-en une.",
+        INVALID_TIME: "Horaire invalide : ligne ignorée.",
+        UNKNOWN_GENDER: "Catégorie inconnue : ligne ignorée.",
+        DUPLICATE: "Cette épreuve existe déjà : ligne ignorée.",
+      },
+      submit: (n: number) => `Créer ${n} épreuve${n > 1 ? "s" : ""}`,
+      none: "Aucune épreuve à créer.",
+      submitting: "Création en cours…",
+    },
     enter: "Engager",
     enterHint:
       "Les listes de départ se choisissent parmi les engagés (tous les athlètes de la discipline si aucun engagé ne la court). Un athlète absent ?",
@@ -3305,6 +3343,15 @@ export const messages = {
     recomputing: "Recalcul en cours…",
     recomputed: (n: number) =>
       `✓ ${n} ${n <= 1 ? "finale recalculée" : "finales recalculées"}, points Manager compris.`,
+    oddsHint:
+      "Cote les finales ouvertes qui ont une liste de départ et pas encore de cotes, d'après les SB (à défaut les PB) des engagés. Les finales déjà cotées ou verrouillées ne changent pas.",
+    oddsApply: "Appliquer les cotes suggérées",
+    oddsConfirm: "Oui, appliquer les cotes",
+    oddsApplying: "Application en cours…",
+    oddsApplied: (priced: number, withoutMark: number) =>
+      `✓ ${priced} ${priced <= 1 ? "finale cotée" : "finales cotées"}${
+        withoutMark > 0 ? `, ${withoutMark} sans marque à compléter` : ""
+      }.`,
   },
   odds: {
     link: "Cotes",
@@ -3329,6 +3376,9 @@ export const messages = {
     count: (n: number) => (n <= 1 ? `${n} proposé` : `${n} proposés`),
     invalid: (name: string) => `La cote de « ${name} » doit être un nombre positif (ex. 1,80).`,
     save: "Enregistrer les cotes",
+    suggested: "suggérée",
+    suggestedNotice:
+      "Cotes suggérées d'après les SB (à défaut les PB) : vérifie-les, corrige si besoin, puis enregistre.",
   },
   challenge: {
     title: "Battez FrenchTrack",
@@ -4532,6 +4582,8 @@ export const messages = {
     COMPETITIONS_UNAVAILABLE: "Les compétitions n'ont pas pu être chargées. Réessaie.",
     HAS_PREDICTIONS:
       "Des joueurs ont déjà pronostiqué : on ne peut plus supprimer, ni changer le tour d'une épreuve.",
+    EVENT_HAS_RESULT:
+      "Le résultat de cette épreuve est saisi : ses pronos ne peuvent plus rouvrir. L'horaire se corrige, le verrouillage reste.",
     EVENT_INVALID: "Il faut une discipline, une catégorie, un tour, un horaire et un verrouillage.",
     ATHLETE_ON_START_LIST:
       "Cet athlète est sur une liste de départ de la compétition : retire-le d'abord.",

@@ -27,6 +27,11 @@ function diamondLeague(): number {
   return added;
 }
 
+// Its meetings go at the end of the test, failed or not (#1361): none left for the next pass.
+test.afterEach(() => {
+  sql(`delete from competitions where slug like 'test-picker-dl-%'`);
+});
+
 test("a quick selection ticks the Diamond League and the season format follows", async ({
   page,
 }) => {

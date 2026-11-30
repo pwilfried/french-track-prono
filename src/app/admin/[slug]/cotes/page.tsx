@@ -1,12 +1,15 @@
 import { notFound } from "next/navigation";
 
+import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
 import { getEventOdds } from "@/application/set-event-odds";
+import { eventOddsSuggestion } from "@/application/suggest-odds";
 import { ErrorNotice } from "@/components/error-notice";
 import { tidyMark } from "@/domain/discipline";
 import {
   createPublicSupabaseClient,
+  createSupabaseDisciplineRepository,
   createSupabaseEventReader,
   createSupabaseOddsRepository,
 } from "@/infra";
@@ -21,10 +24,13 @@ async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>[
     const event = await getEvent({
       events: createSupabaseEventReader(createPublicSupabaseClient()),
     }).execute({ competitionSlug: null, eventSlug: slug });
-    const page = await getEventOdds({ odds: createSupabaseOddsRepository(client) }).execute({
-      eventId: event.id,
-    });
-    return { event, ...page };
+    const [page, disciplines] = await Promise.all([
+      getEventOdds({ odds: createSupabaseOddsRepository(client) }).execute({ eventId: event.id }),
+      listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
+    ]);
+    // Suggested odds (#1212): they fill an empty form, never replace saved odds.
+    const { odds: suggestion } = eventOddsSuggestion({ event, marks: page.marks, disciplines });
+    return { event, ...page, suggestion };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "EVENT_NOT_FOUND") notFound();
@@ -57,7 +63,7 @@ export default async function OddsPage({
       </AdminShell>
     );
   }
-  const { event, odds, marks } = loaded;
+  const { event, odds, marks, suggestion } = loaded;
   // PR and SB written alike, whatever way they were typed ("11,4" → "11.40").
   const tidy = (mark: string | null) =>
     mark && event.markUnit ? tidyMark(mark, event.markUnit) : mark;
@@ -72,11 +78,17 @@ export default async function OddsPage({
         {messages.odds.notice}
       </p>
       <ActionNotice saved={!!enregistre} error={null} />
+      {!odds && suggestion && (
+        <p className="rounded-2xl bg-brand-soft px-3.5 py-3 text-sm font-semibold text-brand-ink">
+          {messages.odds.suggestedNotice}
+        </p>
+      )}
       <div className="-mx-4">
         <OddsForm
           eventId={event.id}
           slug={slug}
           initial={odds}
+          suggestion={suggestion}
           startList={event.entries.map((e) => ({
             athleteId: e.athleteId,
             name: e.name,

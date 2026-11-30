@@ -24,11 +24,13 @@ import { messages } from "../../../messages.fr";
 import { adminOnly } from "../../guard";
 import {
   addEventAction,
+  applySuggestedOddsAction,
   computeManagerScoresAction,
   recomputeCompetitionAction,
   setAthleteAction,
 } from "../actions";
 import { ActionNotice, AdminShell } from "../admin-shell";
+import { TimetableForm } from "./timetable-form";
 
 const field = "min-h-12 w-full rounded-xl border-2 border-border bg-card px-3 text-base";
 const tab = (on: boolean) =>
@@ -75,6 +77,8 @@ export default async function AdminCompetitionPage({
     erreur?: string;
     manager?: string;
     recalcul?: string;
+    cotes?: string;
+    "sans-marque"?: string;
     defi?: string;
   }>;
 }) {
@@ -158,6 +162,17 @@ export default async function AdminCompetitionPage({
           className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
         >
           {messages.adminCompetitions.recomputed(Number(search.recalcul) || 0)}
+        </p>
+      )}
+      {search.cotes !== undefined && !error && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminCompetitions.oddsApplied(
+            Number(search.cotes) || 0,
+            Number(search["sans-marque"]) || 0,
+          )}
         </p>
       )}
       <nav
@@ -326,6 +341,32 @@ export default async function AdminCompetitionPage({
               >
                 {messages.adminCompetitions.addEventSubmit}
               </button>
+            </form>
+          </details>
+          <details className="rounded-card border-2 border-dashed border-border p-3.5">
+            <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+              {messages.adminCompetitions.timetable.title}
+            </summary>
+            <TimetableForm
+              competition={slug}
+              year={file.startsOn.slice(0, 4)}
+              disciplines={loaded.disciplines.map((d) => d.name)}
+              existingSlugs={file.eventList.map((e) => e.slug)}
+            />
+          </details>
+          <details className="rounded-card border border-border bg-card p-3.5">
+            <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+              {messages.adminCompetitions.oddsApply}
+            </summary>
+            <form action={applySuggestedOddsAction} className="mt-2 flex flex-col gap-3">
+              <input type="hidden" name="competition" value={slug} />
+              <p className="text-sm text-muted-foreground">{messages.adminCompetitions.oddsHint}</p>
+              <SubmitButton
+                pendingLabel={messages.adminCompetitions.oddsApplying}
+                className="min-h-11 rounded-full bg-primary px-4 font-bold text-primary-foreground"
+              >
+                {messages.adminCompetitions.oddsConfirm}
+              </SubmitButton>
             </form>
           </details>
           <section

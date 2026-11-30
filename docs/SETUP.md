@@ -512,8 +512,20 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   de démo et le seed n'utilisent jamais ces noms. En local et dans la CI de chaque PR, le teardown
   vérifie ensuite qu'aucun compte, compétition, ligue, ligue Manager, athlète, club, discipline,
   sondage, épisode ou fait créé pendant le passage ne reste (`e2e/leftovers.ts`) : un test qui
-  invente un nouveau nom l'ajoute au script, sinon la CI est rouge. Pendant un passage (40 min
-  environ), ces objets restent visibles des joueurs de préprod. Un test en échec ouvre une issue `bug` qui mentionne le propriétaire
+  invente un nouveau nom l'ajoute au script, sinon la CI est rouge. Le même script tourne aussi
+  au début de chaque passage sur la préprod (`e2e/fresh-start.ts`, #1361) : un passage coupé avant
+  son teardown ne gêne pas le suivant. Les passages se suivent (groupe de concurrence `preprod`),
+  donc rien de ce qui reste au début n'appartient à un passage en cours. Aucun test ne dépend d'un
+  réglage global du back-office, et aucun ne le change : un joker coupé par l'admin reste coupé,
+  chaque test donne lui-même toutes les cartes à sa ligue (`giveEveryJoker`,
+  `src/infra/contract/database.ts` ; un joker coupé sur la préprod avait fait échouer #1334). Le
+  réglage lui-même (un joker coupé n'est pas donné aux nouvelles ligues) est couvert par pgTAP. Le SQL des tests refuse tout autre projet que celui de la préprod
+  (`preprodProjectRef`, `src/infra/contract/database.ts`) : jamais la prod. Chaque test Manager
+  crée sa propre saison de 10 compétitions dans le futur (« Saison Manager <tag> 1…10 »,
+  `e2e/manager-season.ts`) et la supprime à la fin, réussi ou non, avec les ligues Manager créées
+  dessus : plus de compétition partagée d'un test ou d'un passage à l'autre. Pendant un passage
+  (40 min environ), les objets d'un test en cours restent visibles des joueurs de préprod (les
+  cacher : #1339). Un test en échec ouvre une issue `bug` qui mentionne le propriétaire
   (`ci/preprod/regression-report.sh`, décision du propriétaire pour #695 : une issue seulement
   quand c'est rouge) ; rien n'est signalé quand tout passe. Une suite d'avant tag rouge fait
   attendre le tag jusqu'au commit suivant. Tant que les secrets e2e ci-dessous

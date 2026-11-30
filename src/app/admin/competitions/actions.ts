@@ -5,9 +5,11 @@ import { redirect } from "next/navigation";
 
 import {
   addCompetitionEvent,
+  addCompetitionEvents,
   createCompetition,
   setCompetitionAthlete,
 } from "@/application/create-competition";
+import { listDisciplines } from "@/application/disciplines";
 import {
   deleteCompetition,
   deleteCompetitionEvent,
@@ -17,10 +19,16 @@ import {
 import { UseCaseError } from "@/application/errors";
 import { computeManagerScores } from "@/application/manager-scores";
 import { recomputeCompetition } from "@/application/recompute-competition";
+import { applySuggestedOdds } from "@/application/suggest-odds";
 import {
+  createPublicSupabaseClient,
   createSupabaseCompetitionAdminRepository,
   createSupabaseCompetitionEditRepository,
+  createSupabaseDisciplineRepository,
+  createSupabaseEventReader,
   createSupabaseManagerScoreRepository,
+  createSupabaseOddsRepository,
+  createSupabaseReadinessReader,
 } from "@/infra";
 
 import { formText } from "../../form-data";
@@ -87,6 +95,23 @@ export async function addEventAction(data: FormData) {
   });
 }
 
+export async function addTimetableAction(data: FormData) {
+  const competition = formText(data, "competition");
+  await change(`/admin/competitions/${competition}`, "event", async (client) => {
+    let events: { discipline: string; gender: string; round: string; localStart: string }[];
+    try {
+      events = JSON.parse(formText(data, "events"));
+      if (!Array.isArray(events)) throw new Error("not a list");
+    } catch {
+      throw new UseCaseError("EVENT_INVALID");
+    }
+    await addCompetitionEvents({
+      competitions: createSupabaseCompetitionAdminRepository(client),
+    }).execute({ competition, events, lockMinutes: Number(formText(data, "lockMinutes")) });
+    return `/admin/competitions/${competition}?enregistre=1`;
+  });
+}
+
 export async function setAthleteAction(data: FormData) {
   const competition = formText(data, "competition");
   const back = `/admin/competitions/${competition}?onglet=engages`;
@@ -143,7 +168,9 @@ export async function editEventAction(data: FormData) {
       eventSlug,
       round: formText(data, "round"),
       localStart: formText(data, "localStart"),
-      lockMinutes: Number(formText(data, "lockMinutes")),
+      // A locked event sends no lock list unless it is reopened (#1207).
+      lockMinutes: Number(formText(data, "lockMinutes") || 0),
+      reopen: formText(data, "reopen") === "1",
     });
     revalidatePath(`/admin/${eventSlug}`);
     return `/admin/${eventSlug}?enregistre=1`;
@@ -183,5 +210,25 @@ export async function recomputeCompetitionAction(data: FormData) {
       competitionSlug: competition,
     });
     return `/admin/competitions/${competition}?recalcul=${finals}`;
+  });
+}
+
+/**
+ * Applies the suggested odds to the open finals of a competition that have a start list and no
+ * odds (#1212), then comes back with the count. Each final saved is in the admin history.
+ */
+export async function applySuggestedOddsAction(data: FormData) {
+  const competition = formText(data, "competition");
+  await change(`/admin/competitions/${competition}`, "odds", async (client) => {
+    const publicClient = createPublicSupabaseClient();
+    const disciplines = await listDisciplines({
+      disciplines: createSupabaseDisciplineRepository(client),
+    }).execute();
+    const { priced, withoutMark } = await applySuggestedOdds({
+      events: createSupabaseEventReader(publicClient),
+      readiness: createSupabaseReadinessReader(publicClient),
+      odds: createSupabaseOddsRepository(client),
+    }).execute({ competitionSlug: competition, disciplines, now: new Date() });
+    return `/admin/competitions/${competition}?cotes=${priced}&sans-marque=${withoutMark}`;
   });
 }

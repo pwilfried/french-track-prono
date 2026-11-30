@@ -1,21 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
 import { skipFirstMercatoGuide } from "./first-mercato";
-import {
-  chooseSeason,
-  createLeague,
-  ONE_ATHLETE_TEAM,
-  seasonReady,
-  spareAthlete,
-} from "./manager-season";
+import { chooseSeason, createLeague, ONE_ATHLETE_TEAM, test, spareAthlete } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
 test("each player closes their own mercato: the last one to close it starts the season (#1166)", async ({
   browser,
+  season,
 }) => {
   test.slow();
-  seasonReady();
   const tag = `${Date.now() % 1000000}`;
   const league = `Chacun son mercato ${tag}`;
   const names = [`Clôture Une ${tag}`, `Clôture Deux ${tag}`, `Clôture Trois ${tag}`];
@@ -61,7 +55,7 @@ test("each player closes their own mercato: the last one to close it starts the 
     await signUp(ownerPage, owner);
     await ownerPage.waitForURL(/\/manager\/creer$/);
     await ownerPage.getByLabel("Nom de la ligue").fill(league);
-    await chooseSeason(ownerPage);
+    await chooseSeason(ownerPage, season);
     await createLeague(ownerPage);
     await expect(ownerPage.getByRole("heading", { level: 1 })).toHaveText(league);
     const code = sql(`select invite_code from manager_leagues where name = '${league}'`);
