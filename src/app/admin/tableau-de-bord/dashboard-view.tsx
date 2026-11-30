@@ -152,19 +152,29 @@ export function DashboardView({
         >
           {text.todo}
         </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <Tile
             href="/admin?etat=todo"
             count={todo?.results ?? null}
             label={text.tiles.results}
-            hint={text.tileHint.results(competition.name)}
+            hint={text.tileHint.results}
             strong
           />
           <Tile
-            href="/admin?etat=open"
+            href="/admin?etat=open&cotes=manquantes"
             count={readiness?.openWithoutOdds ?? null}
             label={text.tiles.odds}
             hint={text.tileHint.odds}
+          />
+          <Tile
+            href={
+              readiness?.challengesToSet[0]
+                ? `/admin/${readiness.challengesToSet[0]}/frenchtrack`
+                : `/admin/competitions/${competition.slug}?defi=sans`
+            }
+            count={readiness?.challengesToSet.length ?? null}
+            label={text.tiles.challenges}
+            hint={text.tileHint.challenges}
           />
           <Tile
             href="/admin/clubs"

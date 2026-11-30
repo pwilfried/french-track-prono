@@ -12,7 +12,7 @@ import {
 } from "@/infra";
 
 import { messages } from "../../../messages.fr";
-import { AdminBand } from "../../competitions/admin-shell";
+import { AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
 import { StartListForm } from "./start-list-form";
 
@@ -47,65 +47,53 @@ export default async function StartListPage({
   const loaded = await load(slug, client);
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <AdminBand />
-      <header className="px-4 pt-4">
-        <div className="mx-auto max-w-md">
-          <Link
-            href={`/admin/${slug}`}
-            className="inline-flex min-h-11 items-center font-semibold text-brand dark:text-secondary"
-          >
-            ‹ {messages.startList.back}
-          </Link>
-          <h1 className="mt-1 font-display text-3xl font-extrabold leading-none">
-            {messages.startList.title}
-          </h1>
-          <Link
-            href={`/admin/${slug}/import`}
-            className="mt-2 inline-flex min-h-11 items-center rounded-full bg-brand-soft px-4 text-sm font-bold text-brand-ink"
-          >
-            {messages.import.link}
-          </Link>
-          {loaded !== "error" && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              {messages.events.name(loaded.event.discipline, loaded.event.gender)}
-            </p>
-          )}
-        </div>
-      </header>
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 py-5">
-        {loaded === "error" ? (
-          <div className="px-4">
-            <ErrorNotice
-              retryHref={`/admin/${slug}/depart`}
-              message={messages.errors.START_LIST_UNAVAILABLE}
-            />
-          </div>
-        ) : (
-          <>
-            {saved && (
-              <p
-                role="status"
-                className="mx-4 rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-              >
-                {messages.startList.saved(loaded.event.entries.length)}
-              </p>
-            )}
-            <StartListForm
-              eventId={loaded.event.id}
-              slug={slug}
-              candidates={loaded.candidates}
-              discipline={loaded.event.discipline}
-              initial={loaded.event.entries.map((e) => ({
-                athleteId: e.athleteId,
-                name: e.name,
-                countryCode: e.countryCode,
-                seasonBest: e.seasonBest ?? "",
-              }))}
-            />
-          </>
+    <AdminShell
+      title={messages.startList.title}
+      back={{ href: `/admin/${slug}`, label: messages.startList.back }}
+      section="results"
+    >
+      <div className="-mt-3">
+        <Link
+          href={`/admin/${slug}/import`}
+          className="inline-flex min-h-11 items-center rounded-full bg-brand-soft px-4 text-sm font-bold text-brand-ink"
+        >
+          {messages.import.link}
+        </Link>
+        {loaded !== "error" && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {messages.events.name(loaded.event.discipline, loaded.event.gender)}
+          </p>
         )}
       </div>
-    </main>
+      {loaded === "error" ? (
+        <ErrorNotice
+          retryHref={`/admin/${slug}/depart`}
+          message={messages.errors.START_LIST_UNAVAILABLE}
+        />
+      ) : (
+        <div className="-mx-4 flex flex-col gap-4 pb-5">
+          {saved && (
+            <p
+              role="status"
+              className="mx-4 rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+            >
+              {messages.startList.saved(loaded.event.entries.length)}
+            </p>
+          )}
+          <StartListForm
+            eventId={loaded.event.id}
+            slug={slug}
+            candidates={loaded.candidates}
+            discipline={loaded.event.discipline}
+            initial={loaded.event.entries.map((e) => ({
+              athleteId: e.athleteId,
+              name: e.name,
+              countryCode: e.countryCode,
+              seasonBest: e.seasonBest ?? "",
+            }))}
+          />
+        </div>
+      )}
+    </AdminShell>
   );
 }

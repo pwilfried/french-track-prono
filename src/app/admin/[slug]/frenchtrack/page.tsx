@@ -53,7 +53,7 @@ export default async function FrenchTrackPickPage({
 
   if (loaded === "error") {
     return (
-      <AdminShell title={text.link} back={back}>
+      <AdminShell title={text.link} back={back} section="results">
         <ErrorNotice
           retryHref={`/admin/${slug}/frenchtrack`}
           message={messages.errors.FRENCHTRACK_UNAVAILABLE}
@@ -69,6 +69,7 @@ export default async function FrenchTrackPickPage({
     <AdminShell
       title={text.title(messages.events.name(event.discipline, event.gender))}
       back={back}
+      section="results"
     >
       <p className="-mt-2 text-sm text-muted-foreground">{text.intro}</p>
       <ActionNotice saved={!!enregistre} error={null} />
