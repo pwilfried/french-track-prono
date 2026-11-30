@@ -24,6 +24,11 @@ vi.mock("@/application/edit-athlete", async (original) => ({
   ...(await original<object>()),
   editAthlete: done,
 }));
+vi.mock("@/application/athlete-cleanup", async (original) => ({
+  ...(await original<object>()),
+  mergeAthlete: () => ({ execute: async () => "kept" }),
+  deleteAthlete: done,
+}));
 vi.mock("@/application/club-admin", async (original) => ({
   ...(await original<object>()),
   saveClub: done,
@@ -54,6 +59,15 @@ describe("back-office changes seen by the public pages", () => {
     await editAthleteAction(form({ slug: "a", athleteId: "1", name: "X", countryCode: "FRA" }));
 
     expect(changed).toHaveBeenCalledWith("athlete");
+  });
+
+  it("expires the event lists when an athlete is merged into another or deleted", async () => {
+    const { deleteAthleteAction, mergeAthleteAction } = await import("./athletes/actions");
+
+    await mergeAthleteAction(form({ slug: "a", athleteId: "1", intoId: "2" }));
+    await deleteAthleteAction(form({ slug: "a", athleteId: "1" }));
+
+    expect(changed.mock.calls).toEqual([["athlete"], ["athlete"]]);
   });
 
   it("expires the rankings when a club is renamed, merged or deleted", async () => {

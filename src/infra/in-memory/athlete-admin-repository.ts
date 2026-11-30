@@ -1,6 +1,8 @@
 import type {
   AthleteAdminRepository,
   AthleteFile,
+  AthleteMergeConflict,
+  AthleteUse,
   WikidataCandidate,
 } from "@/application/edit-athlete";
 
@@ -11,8 +13,19 @@ export function createInMemoryAthleteAdminStore(
   athletes: AthleteFile[],
   /** The candidates of the athletes "to_review", by athlete id. */
   candidates: Record<string, WikidataCandidate[]> = {},
+  /**
+   * Where each athlete is used (#1214), by athlete id: what keeps them from being deleted, and the
+   * events and leagues they are in (two athletes in the same one cannot be merged).
+   */
+  usage: Record<string, { uses: AthleteUse[]; places: AthleteMergeConflict[] }> = {},
 ) {
   const waiting = { ...candidates };
+  const used = structuredClone(usage);
+  const placesOf = (id: string) => used[id]?.places ?? [];
+  const conflicts = (fromId: string, intoId: string) =>
+    placesOf(fromId).filter((p) =>
+      placesOf(intoId).some((q) => JSON.stringify(p) === JSON.stringify(q)),
+    );
   const stored = athletes.map((a) => ({
     ...a,
     disciplines: [...a.disciplines],
@@ -114,6 +127,81 @@ export function createInMemoryAthleteAdminStore(
             Object.assign(byId(id), { wikidataStatus: "absent", wikidataId: null });
             delete waiting[id];
           }),
+        async importMany(drafts) {
+          if (!options.isAdmin) return "not_admin";
+          for (const draft of drafts) {
+            let slug = draft.slug;
+            for (let n = 2; stored.some((a) => a.slug === slug); n++) slug = `${draft.slug}-${n}`;
+            stored.push({
+              athleteId: `new-${stored.length + 1}`,
+              slug,
+              name: draft.name,
+              countryCode: draft.countryCode,
+              gender: draft.gender,
+              disciplines: draft.disciplines.map((d) => ({ ...d })),
+              records: draft.records.map((r) => ({
+                discipline: r.discipline,
+                kind: r.kind,
+                mark: r.mark,
+                date: null,
+                meeting: null,
+              })),
+              managerPrice: null,
+              condition: "fit",
+              presence: "sometimes",
+              wikidataStatus: "unknown",
+              wikidataId: null,
+              suggestedDisciplines: [],
+            });
+          }
+          return drafts.length;
+        },
+        async uses(id) {
+          return [...(used[id]?.uses ?? [])];
+        },
+        async remove(id) {
+          if (!options.isAdmin) return "not_admin";
+          const index = stored.findIndex((a) => a.athleteId === id);
+          if (index < 0) return "unknown";
+          if ((used[id]?.uses ?? []).length > 0) return "in_use";
+          stored.splice(index, 1);
+          return "saved";
+        },
+        async mergeConflicts(fromId, intoId) {
+          return conflicts(fromId, intoId);
+        },
+        async merge(fromId, intoId) {
+          if (!options.isAdmin) return "not_admin";
+          if (fromId === intoId) return "same";
+          const from = stored.find((a) => a.athleteId === fromId);
+          const into = stored.find((a) => a.athleteId === intoId);
+          if (!from || !into) return "unknown";
+          if (conflicts(fromId, intoId).length > 0) return "conflict";
+          const hasMain = into.disciplines.some((d) => d.isPrimary);
+          for (const d of from.disciplines) {
+            if (into.disciplines.some((own) => own.discipline === d.discipline)) continue;
+            into.disciplines.push({ discipline: d.discipline, isPrimary: d.isPrimary && !hasMain });
+          }
+          for (const r of from.records) {
+            if (
+              into.records.some((own) => own.discipline === r.discipline && own.kind === r.kind)
+            ) {
+              continue;
+            }
+            into.records.push({ ...r });
+          }
+          if (!into.wikidataId && from.wikidataId) {
+            Object.assign(into, { wikidataId: from.wikidataId, wikidataStatus: "linked" });
+          }
+          into.managerPrice ??= from.managerPrice;
+          used[intoId] = {
+            uses: [...new Set([...(used[intoId]?.uses ?? []), ...(used[fromId]?.uses ?? [])])],
+            places: [...placesOf(intoId), ...placesOf(fromId)],
+          };
+          delete used[fromId];
+          stored.splice(stored.indexOf(from), 1);
+          return { slug: into.slug };
+        },
         update: (id, fields) => guard(() => Object.assign(byId(id), fields)),
         setPrice: (id, price) => guard(() => (byId(id).managerPrice = price)),
         setManagerProfile: (id, profile) => guard(() => Object.assign(byId(id), profile)),
