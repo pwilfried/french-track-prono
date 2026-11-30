@@ -20,7 +20,8 @@ test("a player is told once that the admin validated their club", async ({ page 
   const notice = page.getByRole("status").filter({ hasText: `Ton club « ${club} » est validé` });
   await expect(notice).toBeVisible();
   await notice.getByRole("button", { name: "OK" }).click();
-  await expect(notice).toHaveCount(0);
+  // The server action can take a while on the shared pre-production (#1337).
+  await expect(notice).toHaveCount(0, { timeout: 60_000 });
   await page.goto("/profil");
   await expect(page.getByText(`Ton club « ${club} » est validé`)).toHaveCount(0);
 
