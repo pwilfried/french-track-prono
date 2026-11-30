@@ -7,7 +7,9 @@
 // reveal (#1093): supabase/migrations/20261122160000_trash_talk.sql, the trophies won (#1134):
 // supabase/migrations/20261123110000_trophy_announcements.sql, « Scout » (#1249):
 // supabase/migrations/20261129170000_manager_scout_express_transfer.sql, « Sabotage » (#1262):
-// supabase/migrations/20261129180000_league_jokers_feed_and_alert.sql, and for the programme of a
+// supabase/migrations/20261129180000_league_jokers_feed_and_alert.sql, the admin alert of a final
+// without start list or odds (#1284): supabase/migrations/20261130060000_admin_final_alert.sql,
+// and for the programme of a
 // competition (#659): supabase/migrations/20261113120000_program_alerts.sql.
 // Plain JavaScript with no import, so that Deno and Node both load it.
 //
@@ -673,6 +675,53 @@ function sabotagedOf(p, tag) {
 }
 
 /**
+ * The admin alert (#1284), to the admins' devices, the day before: a final that locks within 24
+ * hours with no start list, or no odds when its competition plays with odds. Opens the back-office
+ * page of what is missing, the start list first.
+ * @param {{ competition_name: string, no_start_list: boolean, no_odds: boolean,
+ *           event: { slug: string, discipline: string, gender: string, lock_at: string } }} p
+ * @param {string} tag
+ * @param {number} now
+ * @returns {Variants}
+ */
+function adminAlertOf(p, tag, now) {
+  const e = name(labelOf(p.event));
+  const c = name(p.competition_name);
+  const d = durationOf(minutesUntil(p.event.lock_at, now));
+  const slug = encodeURIComponent(p.event.slug);
+  const url = `/admin/${slug}/${p.no_start_list ? "depart" : "cotes"}`;
+  if (p.no_start_list && p.no_odds)
+    return {
+      url,
+      tag,
+      variants: [
+        text(title`🚨📋 Ni partants ni cotes !`, body`${e}, ${c} : verrouillage dans ${d}. Liste et cotes à poser 🛠️`),
+        text(title`😬📋 ${e} : rien n'est prêt`, body`${c} : ni liste de départ ni cotes, verrouillage dans ${d} 🛠️`),
+        text(title`⏰📋 ${e} vide`, body`Verrouillage dans ${d} sans liste ni cotes (${c}). Au back-office 🛠️`),
+      ],
+    };
+  if (p.no_start_list)
+    return {
+      url,
+      tag,
+      variants: [
+        text(title`🚨📋 Pas de liste de départ !`, body`${e}, ${c} : verrouillage dans ${d}, personne au départ 🛠️`),
+        text(title`😬📋 ${e} sans partants`, body`${c} : verrouillage dans ${d}. Pose la liste avant les joueurs 🛠️`),
+        text(title`⏰📋 ${e} : départ vide`, body`Verrouillage dans ${d} sans liste de départ (${c}). Au back-office 🛠️`),
+      ],
+    };
+  return {
+    url,
+    tag,
+    variants: [
+      text(title`🚨🎲 Pas de cotes !`, body`${e}, ${c} : verrouillage dans ${d}, toujours sans cotes 🛠️`),
+      text(title`😬🎲 ${e} sans cotes`, body`${c} : verrouillage dans ${d}. Pose les cotes avant les joueurs 🛠️`),
+      text(title`⏰🎲 ${e} : cotes à poser`, body`Verrouillage dans ${d} sans cotes (${c}). Au back-office 🛠️`),
+    ],
+  };
+}
+
+/**
  * Every variant of a notification due, with its link and tag.
  * @param {{ kind: string, evening: string, ref?: string, payload: any }} due
  * @param {number} [now]
@@ -700,6 +749,8 @@ export function notificationVariants(due, now = Date.now()) {
       return scoutOf(p, tag);
     case "sabotaged":
       return sabotagedOf(p, tag);
+    case "admin_alert":
+      return adminAlertOf(p, tag, now);
     case "forgotten":
       return forgottenOf(p, due.evening, now);
     default:
@@ -933,6 +984,12 @@ export function testNotifications(now = Date.now()) {
     }),
     manager("trophy", { ...league, trophy: "chrono", metal: null, animal: null, season: 2026, points: 84 }),
     programNotificationOf({ competition_slug: "demo", competition_name: "Meeting de démo" }),
+    manager("admin_alert", {
+      competition_name: "Meeting de démo",
+      no_start_list: true,
+      no_odds: true,
+      event: { ...final, lock_at: inMinutes(20 * 60) },
+    }),
   ];
   return [
     ...samples.map((sample, index) => ({ ...sample, tag: `test-${index + 1}` })),
