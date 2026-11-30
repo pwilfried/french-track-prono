@@ -1,14 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { chooseSeason, createLeague, seasonReady, spareAthlete } from "./manager-season";
+import { chooseSeason, createLeague, test, spareAthlete } from "./manager-season";
 import { skipFirstMercatoGuide } from "./first-mercato";
 import { newPlayer, signUp } from "./players";
 
 test("two participants finish a mercato round: it closes at once and the next one opens (#1084)", async ({
   browser,
+  season,
 }) => {
-  seasonReady();
   const tag = `${Date.now() % 1000000}`;
   const league = `Tour fini ${tag}`;
   const athlete = `Fini Athlète ${tag}`;
@@ -30,7 +30,7 @@ test("two participants finish a mercato round: it closes at once and the next on
     await signUp(ownerPage, owner);
     await ownerPage.waitForURL(/\/manager\/creer$/);
     await ownerPage.getByLabel("Nom de la ligue").fill(league);
-    await chooseSeason(ownerPage);
+    await chooseSeason(ownerPage, season);
     await createLeague(ownerPage);
     await expect(ownerPage.getByRole("heading", { level: 1 })).toHaveText(league);
     const code = sql(`select invite_code from manager_leagues where name = '${league}'`);

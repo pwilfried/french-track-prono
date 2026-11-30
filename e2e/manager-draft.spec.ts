@@ -1,15 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { chooseSeason, createLeague, seasonReady } from "./manager-season";
+import { chooseSeason, createLeague, test } from "./manager-season";
 import { skipFirstMercatoGuide } from "./first-mercato";
 import { newPlayer, signUp } from "./players";
 
 test("a player prepares a draft before the launch, then validates it as their round 1 bids", async ({
   browser,
+  season,
 }) => {
   test.slow();
-  seasonReady();
   const tag = `${Date.now() % 1000000}`;
   const league = `Brouillons ${tag}`;
   const first = `Brouillon Une ${tag}`;
@@ -35,7 +35,7 @@ test("a player prepares a draft before the launch, then validates it as their ro
     await signUp(creatorPage, newPlayer("draft-owner"));
     await creatorPage.waitForURL(/\/manager\/creer$/);
     await creatorPage.getByLabel("Nom de la ligue").fill(league);
-    await chooseSeason(creatorPage);
+    await chooseSeason(creatorPage, season);
     await createLeague(creatorPage);
     await expect(creatorPage.getByRole("heading", { level: 1 })).toHaveText(league);
     const id = sql(`select id from manager_leagues where name = '${league}'`);

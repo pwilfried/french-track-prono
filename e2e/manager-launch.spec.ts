@@ -1,15 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { chooseSeason, createLeague, seasonReady } from "./manager-season";
+import { chooseSeason, createLeague, test } from "./manager-season";
 import { skipFirstMercatoGuide } from "./first-mercato";
 import { newPlayer, signUp } from "./players";
 
 test("the creator of a league of 6 competitions launches the mercato once 3 friends are in", async ({
   browser,
+  season,
 }) => {
   test.slow();
-  seasonReady();
   const league = `Lanceurs ${Date.now() % 1000000}`;
   const creator = newPlayer("mgr-launch");
   const creatorPage = await (await browser.newContext()).newPage();
@@ -20,9 +20,9 @@ test("the creator of a league of 6 competitions launches the mercato once 3 frie
   await signUp(creatorPage, creator);
   await creatorPage.waitForURL(/\/manager\/creer$/);
   await creatorPage.getByLabel("Nom de la ligue").fill(league);
-  await chooseSeason(creatorPage, 5);
+  await chooseSeason(creatorPage, season, 5);
   await expect(creatorPage.getByText("5 compétitions : il en faut au moins 6.")).toBeVisible();
-  await chooseSeason(creatorPage, 6);
+  await chooseSeason(creatorPage, season, 6);
   await expect(
     creatorPage.getByText("6 compétitions → 4 joueurs · 6 journées", { exact: true }),
   ).toBeVisible();
@@ -79,8 +79,8 @@ test("the creator of a league of 6 competitions launches the mercato once 3 frie
 
 test("the creator is told when a custom mercato ends after the first competition starts", async ({
   page,
+  season,
 }) => {
-  seasonReady();
   const tag = `${Date.now() % 1000000}`;
   const soon = `Meeting Proche ${tag}`;
   sql(`with c as (
@@ -96,7 +96,7 @@ test("the creator is told when a custom mercato ends after the first competition
     await page.getByLabel("Nom de la ligue").fill(`Pressés ${tag}`);
     await page.getByRole("searchbox", { name: "Rechercher une compétition" }).fill(soon);
     await page.getByRole("checkbox", { name: new RegExp(`^${soon} ·`) }).check();
-    await chooseSeason(page, 6);
+    await chooseSeason(page, season, 6);
     // 7 competitions: 4 players, one competition left over as a bonus matchday.
     await expect(page.getByText("7 compétitions → 4 joueurs · 6 journées + 1 bonus")).toBeVisible();
     await createLeague(page);
@@ -110,7 +110,7 @@ test("the creator is told when a custom mercato ends after the first competition
       `Ton mercato finira après le début de ${soon}`,
     );
     await expect(page.getByRole("main").getByRole("alert")).toContainText(
-      "Elle ne comptera pas : la saison commencera à Saison Manager 1.",
+      `Elle ne comptera pas : la saison commencera à ${season.name} 1.`,
     );
     // Short rounds end in time: the warning goes.
     await page.getByLabel("1er tour").selectOption("12");

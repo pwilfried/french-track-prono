@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { sql } from "../src/infra/contract/database";
+import { giveEveryJoker, sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
 
 /**
@@ -50,6 +50,8 @@ async function managerDuel(page: Page) {
   const league = sql(`insert into manager_leagues (name, owner_id, rules, competition_ids)
     select 'Jokers ${tag}', '${playerId}', rules, array['${competitions.join("','")}']::uuid[]
     from manager_rules returning id`);
+  // Its own hand of cards, whatever the back-office switched off (#1361).
+  giveEveryJoker("manager", league);
   sql(`insert into manager_members (league_id, user_id)
        values ('${league}', '${playerId}'), ('${league}', '${rivalId}')`);
   sql(`insert into manager_rounds (league_id, round, ends_at) values ('${league}', 1, now())`);
