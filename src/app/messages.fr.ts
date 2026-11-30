@@ -3292,6 +3292,27 @@ export const messages = {
       "Les joueurs pourront de nouveau pronostiquer jusqu'au nouveau verrouillage. Noté dans l'historique.",
     resultLocked: "Résultat saisi : les pronos ne rouvrent plus.",
     addEventSubmit: "Ajouter l'épreuve",
+    timetable: {
+      title: "Coller le programme",
+      paste: "Programme (une épreuve par ligne)",
+      placeholder: "25/06/2027\t20:35\t100 m\tFemmes\tFinale",
+      hint: "Heure de Paris, discipline, catégorie (Femmes, Hommes, Mixte), tour (séries, demi, finale ; finale si absent). Copie les lignes depuis un tableur.",
+      analyse: "Analyser le programme",
+      empty: "Rien à lire : colle au moins une ligne.",
+      summary: (ok: number, fix: number) =>
+        `${ok} épreuve${ok > 1 ? "s" : ""} reconnue${ok > 1 ? "s" : ""}, ${fix} à corriger`,
+      report: "Épreuves du programme",
+      chooseDiscipline: "Choisir la discipline",
+      problems: {
+        UNKNOWN_DISCIPLINE: "Discipline inconnue : choisis-en une.",
+        INVALID_TIME: "Horaire invalide : ligne ignorée.",
+        UNKNOWN_GENDER: "Catégorie inconnue : ligne ignorée.",
+        DUPLICATE: "Cette épreuve existe déjà : ligne ignorée.",
+      },
+      submit: (n: number) => `Créer ${n} épreuve${n > 1 ? "s" : ""}`,
+      none: "Aucune épreuve à créer.",
+      submitting: "Création en cours…",
+    },
     enter: "Engager",
     enterHint:
       "Les listes de départ se choisissent parmi les engagés (tous les athlètes de la discipline si aucun engagé ne la court). Un athlète absent ?",

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import {
   addCompetitionEvent,
+  addCompetitionEvents,
   createCompetition,
   setCompetitionAthlete,
 } from "@/application/create-competition";
@@ -81,6 +82,23 @@ export async function addEventAction(data: FormData) {
       localStart: formText(data, "localStart"),
       lockMinutes: Number(formText(data, "lockMinutes")),
     });
+    return `/admin/competitions/${competition}?enregistre=1`;
+  });
+}
+
+export async function addTimetableAction(data: FormData) {
+  const competition = formText(data, "competition");
+  await change(`/admin/competitions/${competition}`, "event", async (client) => {
+    let events: { discipline: string; gender: string; round: string; localStart: string }[];
+    try {
+      events = JSON.parse(formText(data, "events"));
+      if (!Array.isArray(events)) throw new Error("not a list");
+    } catch {
+      throw new UseCaseError("EVENT_INVALID");
+    }
+    await addCompetitionEvents({
+      competitions: createSupabaseCompetitionAdminRepository(client),
+    }).execute({ competition, events, lockMinutes: Number(formText(data, "lockMinutes")) });
     return `/admin/competitions/${competition}?enregistre=1`;
   });
 }
