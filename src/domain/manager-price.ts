@@ -45,6 +45,13 @@ export type PriceSuggestion = {
   basis: "recent" | "old_pb";
 };
 
+/** A mark made worse by `penalty` (0.05: a time × 1.05, a length × 0.95), for an old PB. */
+export const degradeMark = (
+  value: number,
+  discipline: Pick<Discipline, "lowerIsBetter">,
+  penalty: number,
+) => value * (discipline.lowerIsBetter ? 1 + penalty : 1 - penalty);
+
 /** The same day, a year earlier: a mark dated after it is less than 12 months old. */
 const yearBefore = (day: string) => `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
 
@@ -78,10 +85,7 @@ export function suggestManagerPrice(
   if (!best) {
     const pb = parsed.find((r) => r.kind === "pr");
     if (!pb) return null;
-    const penalty = discipline.lowerIsBetter
-      ? 1 + pricing.oldMarkPenalty
-      : 1 - pricing.oldMarkPenalty;
-    const scored = points(pb.value * penalty);
+    const scored = points(degradeMark(pb.value, discipline, pricing.oldMarkPenalty));
     if (scored === null) return null;
     best = { mark: pb.mark, points: scored, basis: "old_pb" };
   }

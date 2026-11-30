@@ -5,6 +5,7 @@ import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getCompetitionFile } from "@/application/list-competitions";
 import { searchAthletesPage } from "@/application/list-athletes";
+import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
 import { VenueChip } from "@/components/events/venue-chip";
 import { finalsWithoutChallenge } from "@/domain/admin-backlog";
@@ -20,7 +21,12 @@ import {
 
 import { messages } from "../../../messages.fr";
 import { adminOnly } from "../../guard";
-import { addEventAction, computeManagerScoresAction, setAthleteAction } from "../actions";
+import {
+  addEventAction,
+  applySuggestedOddsAction,
+  computeManagerScoresAction,
+  setAthleteAction,
+} from "../actions";
 import { ActionNotice, AdminShell } from "../admin-shell";
 import { TimetableForm } from "./timetable-form";
 
@@ -80,6 +86,8 @@ export default async function AdminCompetitionPage({
     enregistre?: string;
     erreur?: string;
     manager?: string;
+    cotes?: string;
+    "sans-marque"?: string;
     defi?: string;
   }>;
 }) {
@@ -153,6 +161,17 @@ export default async function AdminCompetitionPage({
           className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
         >
           {messages.adminCompetitions.managerComputed(Number(search.manager) || 0)}
+        </p>
+      )}
+      {search.cotes !== undefined && !error && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminCompetitions.oddsApplied(
+            Number(search.cotes) || 0,
+            Number(search["sans-marque"]) || 0,
+          )}
         </p>
       )}
       <nav
@@ -333,6 +352,21 @@ export default async function AdminCompetitionPage({
               disciplines={loaded.disciplines.map((d) => d.name)}
               existingSlugs={file.eventList.map((e) => e.slug)}
             />
+          </details>
+          <details className="rounded-card border border-border bg-card p-3.5">
+            <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+              {messages.adminCompetitions.oddsApply}
+            </summary>
+            <form action={applySuggestedOddsAction} className="mt-2 flex flex-col gap-3">
+              <input type="hidden" name="competition" value={slug} />
+              <p className="text-sm text-muted-foreground">{messages.adminCompetitions.oddsHint}</p>
+              <SubmitButton
+                pendingLabel={messages.adminCompetitions.oddsApplying}
+                className="min-h-11 rounded-full bg-primary px-4 font-bold text-primary-foreground"
+              >
+                {messages.adminCompetitions.oddsConfirm}
+              </SubmitButton>
+            </form>
           </details>
           <section
             aria-labelledby="manager-points"
