@@ -9,7 +9,8 @@ test("the ranking opens on my league, and the general one adds up every competit
   // Two finished competitions of their own, one event each: the scope sheet lists them (#661).
   const tag = `e2e-general-${Date.now() % 1000000}`;
   for (const i of [0, 1]) {
-    const ago = 40 - i * 10;
+    // Close to today: both stay in the same athletics season as today (#1225).
+    const ago = 14 - i * 7;
     sql(`with c as (
         insert into competitions (slug, name, starts_on, ends_on)
         values ('${tag}-${i}', 'Test général ${tag} ${i}', current_date - ${ago}, current_date - ${ago - 1})

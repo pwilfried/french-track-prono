@@ -78,19 +78,3 @@ export function rankingScopeGroups<T extends Searchable>(
     past: found.filter((c) => c.endsOn < today).sort((a, b) => byStart(b, a)),
   };
 }
-
-/**
- * The years a season spans (« 2026-27 »), from its first competition to the last one held by
- * `today` (YYYY-MM-DD): the coming ones are left aside, so a test competition far ahead (« 2099 »)
- * never stretches the label (#924). Before the first competition, its year alone; null if none.
- */
-export function seasonYears(
-  competitions: Searchable[],
-  today: string,
-): { from: number; to: number } | null {
-  if (competitions.length === 0) return null;
-  const yearOf = (c: Searchable) => Number(c.startsOn.slice(0, 4));
-  const held = competitions.filter((c) => c.startsOn <= today).map(yearOf);
-  const years = held.length > 0 ? held : [Math.min(...competitions.map(yearOf))];
-  return { from: Math.min(...years), to: Math.max(...years) };
-}

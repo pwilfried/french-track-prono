@@ -42,10 +42,6 @@ export function parseManagerRulesForm(data: FormData): ManagerRuleSet {
     bonuses: Object.fromEntries(
       MANAGER_BONUSES.map((b) => [b, num(data, `bonus.${b}`)]),
     ) as ManagerRules["bonuses"],
-    season: {
-      startsOn: formText(data, "season.startsOn"),
-      endsOn: formText(data, "season.endsOn"),
-    },
     pricing: {
       grid: Array.from({ length: gridSteps(data) }, (_, i) => ({
         minPoints: num(data, `pricing.grid.${i}.minPoints`),

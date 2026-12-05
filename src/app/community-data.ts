@@ -7,7 +7,7 @@ import {
   createSupabaseLeagueMomentRepository,
 } from "@/infra";
 
-import { loadMyLeagues } from "./competition";
+import { loadMyLeagues, loadSeasonCutover } from "./competition";
 import { getSessionClient } from "./session";
 
 /**
@@ -16,7 +16,11 @@ import { getSessionClient } from "./session";
  * the announcements and the polls. Null when it cannot be read.
  */
 export async function loadCommunity(momentLimit: number): Promise<Community | null> {
-  const [client, leagues] = await Promise.all([getSessionClient(), loadMyLeagues()]);
+  const [client, leagues, cutover] = await Promise.all([
+    getSessionClient(),
+    loadMyLeagues(),
+    loadSeasonCutover(),
+  ]);
   try {
     return await getCommunity({
       moments: createSupabaseLeagueMomentRepository(client),
@@ -25,7 +29,7 @@ export async function loadCommunity(momentLimit: number): Promise<Community | nu
     }).execute({
       leagues: leagues.map(({ id, name }) => ({ id, name })),
       momentLimit,
-      year: challengeSeasonOf(new Date().toISOString()),
+      year: challengeSeasonOf(new Date().toISOString(), cutover),
     });
   } catch (error) {
     if (error instanceof UseCaseError) return null;

@@ -662,7 +662,7 @@ personne n'est prévenu, donc personne n'est supprimé.
 ## Trophées (chaque matin)
 
 Le workflow « Trophies » (`.github/workflows/trophies.yml`, script `scripts/award-trophies.mjs`,
-#1134, activé par #1269) attribue chaque matin à 5 h 23 UTC les trophées de la saison en cours et, en janvier, ceux
+#1134, activé par #1269) attribue chaque matin à 5 h 23 UTC les trophées de la saison en cours et, le mois qui suit la bascule de saison (octobre par défaut, #1225), ceux
 de la saison qui vient de finir (top 10 du général), en prod puis en préprod (ou à la main, onglet
 Actions → Run workflow, en choisissant le site). Il lance le même calcul que le bouton
 « Attribuer les trophées » de `/admin/trophees`, qui reste pour une relance à la main. Les

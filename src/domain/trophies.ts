@@ -3,11 +3,12 @@ import { competitionDay } from "./competition";
 import type { DisciplineFamily } from "./discipline";
 import { rankPlayers, totalsOf } from "./ranking";
 import type { ScoreReason } from "./scoring";
+import { seasonOf, type SeasonCutover } from "./season";
 
 /**
  * Season trophies (#822), rules of docs/decisions/badges-et-trophees.md (#807). A trophy is a
  * statuette: it rewards a final ranking (a predictions league, a Manager league, the general
- * ranking) or a feat, belongs to a season (the year of the competitions) and can be won again the
+ * ranking) or a feat, belongs to a season (the athletics season, src/domain/season.ts) and can be won again the
  * next one. Players still equal in a ranking share its rank, so they share its metal (1, 2, 2, 4:
  * gold, silver, silver, nothing). A player without any point never gets a trophy.
  */
@@ -89,11 +90,6 @@ export function generalMetal(rank: number): Metal | null {
   return rank === 1 ? "gold" : rank <= 3 ? "silver" : rank <= 10 ? "bronze" : null;
 }
 
-/** The season of a day (YYYY-MM-DD) or an instant: its year. */
-export function seasonOf(day: string): number {
-  return Number(day.slice(0, 4));
-}
-
 /** A competition is over the day after its last day (`today`: YYYY-MM-DD, Paris time). */
 export function competitionOver(competition: SeasonCompetition, today: string): boolean {
   return competition.endsOn < today;
@@ -104,23 +100,12 @@ export function leagueOver(competitions: SeasonCompetition[], today: string): bo
   return competitions.length > 0 && competitions.every((c) => competitionOver(c, today));
 }
 
-/** The season of a league: the year its last competition ends. */
-export function leagueSeason(competitions: SeasonCompetition[]): number {
-  return seasonOf(competitions.reduce((max, c) => (c.endsOn > max ? c.endsOn : max), ""));
-}
-
-/**
- * The seasons the daily draw (#1134) awards on `today` (YYYY-MM-DD, Paris time): the current one
- * and, in January, the one just over (its general ranking is final then).
- */
-export function seasonsToDraw(today: string): number[] {
-  const season = seasonOf(today);
-  return today.slice(5, 7) === "01" ? [season - 1, season] : [season];
-}
-
-/** The general ranking of a season is final once its year is over. */
-export function seasonOver(season: number, today: string): boolean {
-  return seasonOf(today) > season;
+/** The season of a league: the season of the last day of its last competition. */
+export function leagueSeason(competitions: SeasonCompetition[], cutover: SeasonCutover): number {
+  return seasonOf(
+    competitions.reduce((max, c) => (c.endsOn > max ? c.endsOn : max), ""),
+    cutover,
+  );
 }
 
 const ranked = (lines: TrophyLine[], userIds: string[] = []) =>
@@ -218,14 +203,14 @@ export function leagueTrophies(league: FinishedLeague): Trophy[] {
 export type FinishedManagerLeague = {
   leagueId: string;
   leagueName: string;
-  /** ISO 8601: its year, Paris time, is the season. */
+  /** ISO 8601: its day, Paris time, gives the season. */
   endedAt: string;
   standings: { userId: string; rank: number }[];
 };
 
 /** The Manager trophies: the hare in gold, silver or bronze for the top 3 of the standings. */
-export function managerTrophies(honours: FinishedManagerLeague): Trophy[] {
-  const season = seasonOf(competitionDay(honours.endedAt));
+export function managerTrophies(honours: FinishedManagerLeague, cutover: SeasonCutover): Trophy[] {
+  const season = seasonOf(competitionDay(honours.endedAt), cutover);
   return honours.standings.flatMap((row) => {
     const metal = podiumMetal(row.rank);
     return metal

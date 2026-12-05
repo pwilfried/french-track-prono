@@ -3,14 +3,20 @@
 import { revalidatePath } from "next/cache";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
+import { setSeasonCutover } from "@/application/season";
 import { awardSeasonTrophies, setTrophyWitness } from "@/application/trophies";
-import { createSupabaseRankingRepository, createSupabaseTrophyRepository } from "@/infra";
+import {
+  createSupabaseRankingRepository,
+  createSupabaseSeasonRepository,
+  createSupabaseTrophyRepository,
+} from "@/infra";
 
 import { currentCompetitionDay } from "../../competition";
 import { formText } from "../../form-data";
 import { adminOnly } from "../guard";
 
 export type WitnessState = { error?: ErrorCode; outcome?: "saved" | "cleared" };
+export type CutoverState = { error?: ErrorCode; saved?: { month: number; day: number } };
 export type AwardState = {
   error?: ErrorCode;
   awarded?: { season: number; count: number; fresh: number };
@@ -45,10 +51,30 @@ export async function awardTrophiesAction(_: AwardState, data: FormData): Promis
     const { trophies, fresh } = await awardSeasonTrophies({
       trophies: createSupabaseTrophyRepository(client),
       ranking: createSupabaseRankingRepository(client),
+      seasons: createSupabaseSeasonRepository(client),
       today: currentCompetitionDay,
     }).execute({ season });
     revalidatePath("/profil");
     return { awarded: { season, count: trophies.length, fresh: fresh.length } };
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
+}
+
+/**
+ * Moves the cutover of the athletics season (#1225), confirmed in the page's window before this
+ * runs. The database refuses a player and writes the admin log line.
+ */
+export async function setCutoverAction(month: number, day: number): Promise<CutoverState> {
+  const { client } = await adminOnly();
+  try {
+    await setSeasonCutover({ seasons: createSupabaseSeasonRepository(client) }).execute({
+      month,
+      day,
+    });
+    revalidatePath("/", "layout");
+    return { saved: { month, day } };
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;

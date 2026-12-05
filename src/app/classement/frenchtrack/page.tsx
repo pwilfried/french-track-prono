@@ -10,6 +10,7 @@ import { challengeSeasonOf } from "@/domain/frenchtrack";
 import { createSupabaseFrenchTrackRepository } from "@/infra";
 import { cn } from "@/lib/utils";
 
+import { loadSeasonCutover } from "../../competition";
 import { messages } from "../../messages.fr";
 import { getCurrentUser, getSessionClient } from "../../session";
 
@@ -23,7 +24,7 @@ const HERE = "/classement/frenchtrack";
 export default async function FrenchTrackSeasonPage() {
   const user = await getCurrentUser();
   if (!user) redirect(`/connexion?next=${encodeURIComponent(HERE)}`);
-  const year = challengeSeasonOf(new Date().toISOString());
+  const year = challengeSeasonOf(new Date().toISOString(), await loadSeasonCutover());
 
   let season;
   try {

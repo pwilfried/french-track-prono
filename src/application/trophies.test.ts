@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { DisciplineFamily } from "@/domain/discipline";
+import { DEFAULT_CUTOVER } from "@/domain/season";
 import { trophyKey, type Trophy, type TrophyMoment } from "@/domain/trophies";
 
 import { UseCaseError } from "./errors";
 import { getLeagueRanking, type RankingLine, type RankingRepository } from "./rankings";
+import type { SeasonRepository } from "./season";
 import {
   awardDueTrophies,
   awardSeasonTrophies,
@@ -121,6 +123,12 @@ const line = (
   eventFamily: family,
 });
 
+/** The athletics season, from 1 October (#1225). */
+const seasons: SeasonRepository = {
+  cutover: async () => DEFAULT_CUTOVER,
+  setCutover: async () => {},
+};
+
 const players = {
   adm: "Arbitre",
   ana: "Ana",
@@ -133,15 +141,15 @@ const joined = "2026-01-01T00:00:00.000Z";
 const member = (userId: string, joinedAt = joined) => ({ userId, joinedAt });
 
 /**
- * The 2026 season: « Les lanceurs » plays « Meeting de juin » (over) with ana, bob, cyd and dan;
- * « Ligue d'automne » plays « Meeting de décembre » too, not over on 2026-11-14. The FrenchTrack
- * account `ft` played in June. Mercato, a Manager league, ended in September.
+ * The 2025-26 season (2026): « Les lanceurs » plays « Meeting de juin » (over) with ana, bob, cyd
+ * and dan; « Ligue de septembre » plays « Meeting de septembre » too, not over on 2026-08-14. The
+ * FrenchTrack account `ft` played in June. Mercato, a Manager league, ended in July.
  */
 function world(trophies: Trophy[] = []) {
   const june = { slug: "meeting-juin", endsOn: "2026-06-14" };
-  const december = { slug: "meeting-decembre", endsOn: "2026-12-12" };
+  const september = { slug: "meeting-septembre", endsOn: "2026-09-26" };
   const facts: Omit<SeasonFacts, "witnessId"> = {
-    competitions: [june, december],
+    competitions: [june, september],
     leagues: [
       {
         id: "L",
@@ -152,11 +160,11 @@ function world(trophies: Trophy[] = []) {
       },
       {
         id: "A",
-        name: "Ligue d'automne",
+        name: "Ligue de septembre",
         members: ["ana", "bob", "cyd", "dan"].map((id) => member(id)),
         competitions: [
           { ...june, addedAt: null },
-          { ...december, addedAt: null },
+          { ...september, addedAt: null },
         ],
         families: [],
       },
@@ -165,7 +173,7 @@ function world(trophies: Trophy[] = []) {
       {
         leagueId: "M",
         leagueName: "Mercato",
-        endedAt: "2026-09-20T10:00:00.000Z",
+        endedAt: "2026-07-20T10:00:00.000Z",
         standings: [
           { userId: "bob", rank: 1 },
           { userId: "ana", rank: 2 },
@@ -192,6 +200,7 @@ function world(trophies: Trophy[] = []) {
   const ports = (today: string) => ({
     trophies: store.session("adm"),
     ranking,
+    seasons,
     today: () => today,
   });
   const award = (today: string) => awardSeasonTrophies(ports(today)).execute({ season: 2026 });
@@ -205,14 +214,14 @@ const summary = (
 
 describe("awardSeasonTrophies", () => {
   it("awards the podium and the feats of a finished league and the Manager podium", async () => {
-    // Given the June meeting is over, December still to come
+    // Given the June meeting is over, September still to come
     const { store, award } = world();
 
-    // When the admin draws the 2026 trophies on 14 Nov.
-    await award("2026-11-14");
+    // When the admin draws the 2026 trophies on 14 Aug.
+    await award("2026-08-14");
 
     // Then « Les lanceurs » has its podium (the bear: throws) and its Chrono figé,
-    // « Ligue d'automne » nothing yet, the general ranking nothing before the year is over
+    // « Ligue de septembre » nothing yet, the general ranking nothing before the season is over
     expect(summary(store.all())).toEqual([
       "ana league gold L",
       "ana manager silver M",
@@ -226,11 +235,11 @@ describe("awardSeasonTrophies", () => {
 
   it("gives the Témoin d'or to the players ahead of the FrenchTrack account once it is set", async () => {
     const { store, award } = world();
-    await award("2026-11-14");
+    await award("2026-08-14");
     expect(store.all().some((t) => t.kind === "witness")).toBe(false);
 
     await setTrophyWitness({ trophies: store.session("adm") }).execute({ pseudo: "frenchtrack" });
-    await award("2026-11-14");
+    await award("2026-08-14");
 
     expect(summary(store.all().filter((t) => t.kind === "witness"))).toEqual([
       "ana witness - -",
@@ -238,11 +247,11 @@ describe("awardSeasonTrophies", () => {
     ]);
   });
 
-  it("awards the laurels of the general ranking once the year is over, without duplicates", async () => {
+  it("awards the laurels of the general ranking once the season is over, without duplicates", async () => {
     const { store, award } = world();
 
-    await award("2027-01-02");
-    await award("2027-01-02");
+    await award("2026-10-02");
+    await award("2026-10-02");
 
     const general = summary(store.all().filter((t) => t.kind === "general"));
     expect(general).toEqual([
@@ -252,7 +261,7 @@ describe("awardSeasonTrophies", () => {
       "dan general bronze -",
       "ft general silver -",
     ]);
-    // « Ligue d'automne » is over too: its podium is counted once.
+    // « Ligue de septembre » is over too: its podium is counted once.
     expect(store.all().filter((t) => t.kind === "league" && t.leagueId === "A")).toHaveLength(3);
     expect(store.all().filter((t) => t.kind === "league" && t.userId === "bob")).toHaveLength(2);
   });
@@ -293,7 +302,8 @@ describe("awardSeasonTrophies", () => {
           line("dan", 2, "2026-06-13"),
         ],
       }),
-      today: () => "2026-11-14",
+      seasons,
+      today: () => "2026-08-14",
     }).execute({ season: 2026 });
 
     // ana's 20 points of the 13th came before she joined: 12 only, behind bob.
@@ -340,7 +350,8 @@ describe("awardSeasonTrophies", () => {
             line("dan", 2, "2026-06-13"),
           ],
         }),
-        today: () => "2026-11-14",
+        seasons,
+        today: () => "2026-08-14",
       }).execute({ season: 2026 });
       return summary(store.all().filter((t) => t.kind === "league"));
     };
@@ -400,7 +411,8 @@ describe("awardSeasonTrophies", () => {
     await awardSeasonTrophies({
       trophies: store.session("adm"),
       ranking,
-      today: () => "2026-11-14",
+      seasons,
+      today: () => "2026-08-14",
     }).execute({ season: 2026 });
     const rows = await getLeagueRanking({
       ranking,
@@ -431,7 +443,8 @@ describe("awardSeasonTrophies", () => {
       awardSeasonTrophies({
         trophies: store.session("ana"),
         ranking: createInMemoryRankingRepository({}),
-        today: () => "2026-11-14",
+        seasons,
+        today: () => "2026-08-14",
       }).execute({ season: 2026 }),
     ).rejects.toMatchObject({ code: "NOT_ADMIN" });
   });
@@ -456,8 +469,8 @@ describe("announcing the fresh trophies (#1134)", () => {
       won({ userId: "dan", kind: "chrono", metal: null, animal: null }),
     ]);
 
-    // When the 2026 trophies are drawn on 14 Nov.
-    const { fresh } = await award("2026-11-14");
+    // When the 2026 trophies are drawn on 14 Aug.
+    const { fresh } = await award("2026-08-14");
 
     // Then the new ones are notified, not ana's gold, not dan's lost Chrono figé
     expect(summary(fresh)).toEqual([
@@ -476,7 +489,7 @@ describe("announcing the fresh trophies (#1134)", () => {
     const { store, award } = world();
 
     // When the trophies are drawn
-    await award("2026-11-14");
+    await award("2026-08-14");
 
     // Then « Les lanceurs » gets one podium moment and the Chrono figé, Mercato its podium
     expect(store.moments().map((m) => `${m.feed} ${m.leagueId} ${m.key}`)).toEqual([
@@ -496,7 +509,7 @@ describe("announcing the fresh trophies (#1134)", () => {
     const { store, award } = world();
     await setTrophyWitness({ trophies: store.session("adm") }).execute({ pseudo: "frenchtrack" });
 
-    await award("2027-01-02");
+    await award("2026-10-02");
 
     const kinds = (list: { kind?: string; trophy?: string }[]) =>
       new Set(list.map((t) => t.kind ?? t.trophy));
@@ -508,25 +521,25 @@ describe("announcing the fresh trophies (#1134)", () => {
 });
 
 describe("awardDueTrophies (#1134)", () => {
-  it("draws the current season every day, and the one just over in January", async () => {
+  it("draws the current season every day, and the one just over in October", async () => {
     const { store, daily } = world();
 
-    expect((await daily("2026-11-14")).map((d) => d.season)).toEqual([2026]);
+    expect((await daily("2026-08-14")).map((d) => d.season)).toEqual([2026]);
     expect(store.all().some((t) => t.kind === "general")).toBe(false);
 
-    expect((await daily("2027-01-02")).map((d) => d.season)).toEqual([2026, 2027]);
+    expect((await daily("2026-10-02")).map((d) => d.season)).toEqual([2026, 2027]);
     expect(store.all().some((t) => t.kind === "general" && t.season === 2026)).toBe(true);
   });
 
   it("run twice, adds no trophy and announces nothing again", async () => {
     // Given the daily draw ran once
     const { store, daily } = world();
-    await daily("2026-11-14");
+    await daily("2026-08-14");
     const trophies = summary(store.all());
     const announced = { moments: store.moments().length, news: store.news().length };
 
     // When it runs again
-    const again = await daily("2026-11-14");
+    const again = await daily("2026-08-14");
 
     // Then nothing is new
     expect(again).toEqual([{ season: 2026, awarded: trophies.length, fresh: 0 }]);
@@ -538,7 +551,7 @@ describe("awardDueTrophies (#1134)", () => {
 describe("getTrophyShowcase", () => {
   it("shows a player one shelf per season, the latest first", async () => {
     const { store, award } = world();
-    await award("2026-11-14");
+    await award("2026-08-14");
 
     const shelves = await getTrophyShowcase({ trophies: store.session("bob") }).execute({
       userId: "bob",
@@ -554,7 +567,7 @@ describe("the celebration of new trophies (#1135)", () => {
   it("celebrates a fresh trophy once, then no more", async () => {
     // Given a draw gave bob his trophies
     const { store, award } = world();
-    await award("2026-11-14");
+    await award("2026-08-14");
     const bob = store.session("bob");
 
     // When he opens his profile
@@ -592,7 +605,7 @@ describe("the celebration of new trophies (#1135)", () => {
 
   it("celebrates a trophy again when it changes metal", async () => {
     const { store, award } = world();
-    await award("2026-11-14");
+    await award("2026-08-14");
     await markTrophiesSeen({ trophies: store.session("bob") }).execute();
     const league = store.all().find((t) => t.userId === "bob" && t.kind === "league")!;
 
@@ -610,7 +623,7 @@ describe("the celebration of new trophies (#1135)", () => {
 
   it("marks only the player's own trophies", async () => {
     const { store, award } = world();
-    await award("2026-11-14");
+    await award("2026-08-14");
 
     await markTrophiesSeen({ trophies: store.session("bob") }).execute();
 

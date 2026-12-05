@@ -11,7 +11,6 @@ import { saveManagerRulesAction, type ManagerRulesState } from "./actions";
 
 const text = messages.managerRules;
 const families = messages.team.groups;
-const field = "min-h-11 w-full rounded-xl border-2 border-border bg-card px-2.5 text-base";
 const QUOTA_BOUNDS = ["min", "minPerSex", "maxPerSex"] as const satisfies (keyof TeamQuota)[];
 const small =
   "min-h-11 w-14 rounded-xl border-2 border-border bg-card px-1.5 text-center font-mono text-base";
@@ -202,28 +201,6 @@ export function ManagerRulesForm({
       </Section>
 
       <Section title={text.season}>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1.5 font-semibold">
-            {text.startsOn}
-            <input
-              type="date"
-              name="season.startsOn"
-              required
-              defaultValue={rules.season.startsOn}
-              className={field}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 font-semibold">
-            {text.endsOn}
-            <input
-              type="date"
-              name="season.endsOn"
-              required
-              defaultValue={rules.season.endsOn}
-              className={field}
-            />
-          </label>
-        </div>
         <p className="font-semibold">{text.competitions}</p>
         {competitions.length === 0 ? (
           <p className="text-sm text-muted-foreground">{text.noCompetition}</p>

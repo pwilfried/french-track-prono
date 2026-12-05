@@ -46,6 +46,8 @@ export {
 export { createSupabaseManagerHonoursRepository } from "./supabase/manager-honours-repository";
 export { createInMemoryTrophyStore, type TrophyFixture } from "./in-memory/trophy-repository";
 export { createSupabaseTrophyRepository } from "./supabase/trophy-repository";
+export { createInMemorySeasonStore } from "./in-memory/season-repository";
+export { createSupabaseSeasonRepository } from "./supabase/season-repository";
 export { createInMemoryLeagueStore } from "./in-memory/league-repository";
 export { createSupabaseLeagueRepository } from "./supabase/league-repository";
 export { createSupabaseLeagueModerationRepository } from "./supabase/league-moderation-repository";

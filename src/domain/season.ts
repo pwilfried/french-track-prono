@@ -1,0 +1,88 @@
+/**
+ * The season of the game (#1225): the athletics season, from the cutover (1 October by default,
+ * set in the back-office) to the day before the next one. A season is known by the year of the
+ * summer it ends in (2027 runs from 1 October 2026 to 30 September 2027) and named « 2026-27 ».
+ * Rankings, trophies, season badges and the Témoin d'or follow it; an athlete's SB stays on the
+ * calendar year (src/domain/athlete.ts), a rule of athletics.
+ */
+
+/** The first day of a season, every year: a month (7 to 12) and a day of that month. */
+export type SeasonCutover = { month: number; day: number };
+
+export const DEFAULT_CUTOVER: SeasonCutover = { month: 10, day: 1 };
+
+const DAYS_IN_MONTH: Record<number, number> = { 7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31 };
+
+/**
+ * A cutover the game accepts: a real day from July to December. In the first half of the year, a
+ * season would end in the summer of the year it starts and « 2026-27 » would lie.
+ */
+export function isCutover(cutover: SeasonCutover): boolean {
+  const days = DAYS_IN_MONTH[cutover.month];
+  return (
+    days !== undefined && Number.isInteger(cutover.day) && cutover.day >= 1 && cutover.day <= days
+  );
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const cutoverDay = (year: number, cutover: SeasonCutover) =>
+  `${year}-${pad(cutover.month)}-${pad(cutover.day)}`;
+
+/** The season of a day (YYYY-MM-DD, Paris time): the year of the summer it ends in. */
+export function seasonOf(day: string, cutover: SeasonCutover): number {
+  const year = Number(day.slice(0, 4));
+  return day.slice(0, 10) >= cutoverDay(year, cutover) ? year + 1 : year;
+}
+
+/** A competition belongs to the season of its last day. */
+export function competitionSeason(competition: { endsOn: string }, cutover: SeasonCutover): number {
+  return seasonOf(competition.endsOn, cutover);
+}
+
+/** The one way a season is written: « 2026-27 ». */
+export function seasonName(season: number): string {
+  return `${season - 1}-${pad(season % 100)}`;
+}
+
+/** The first and last days of a season (YYYY-MM-DD, both in it). */
+export function seasonBounds(
+  season: number,
+  cutover: SeasonCutover,
+): { startsOn: string; endsOn: string } {
+  const next = new Date(`${cutoverDay(season, cutover)}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() - 1);
+  return { startsOn: cutoverDay(season - 1, cutover), endsOn: next.toISOString().slice(0, 10) };
+}
+
+/** A season is over the day after its last day (`today`: YYYY-MM-DD, Paris time). */
+export function seasonOver(season: number, today: string, cutover: SeasonCutover): boolean {
+  return seasonOf(today, cutover) > season;
+}
+
+/**
+ * The seasons the daily draw of the trophies (#1134) awards on `today` (YYYY-MM-DD, Paris time):
+ * the current one and, during the month after the cutover, the one just over (its general ranking
+ * is final then).
+ */
+export function seasonsToDraw(today: string, cutover: SeasonCutover): number[] {
+  const season = seasonOf(today, cutover);
+  const start = new Date(`${seasonBounds(season, cutover).startsOn}T00:00:00Z`);
+  start.setUTCMonth(start.getUTCMonth() + 1);
+  return today < start.toISOString().slice(0, 10) ? [season - 1, season] : [season];
+}
+
+/**
+ * The season the rankings and the profile add up: the season of the last competition started by
+ * `today` (YYYY-MM-DD), so the season just over stays shown until the first competition of the
+ * next one, and a test competition far ahead never counts; before any, the season of today.
+ */
+export function shownSeason(
+  competitions: { startsOn: string; endsOn: string }[],
+  today: string,
+  cutover: SeasonCutover,
+): number {
+  const latest = competitions
+    .filter((c) => c.startsOn <= today)
+    .reduce<string | null>((max, c) => (max === null || c.endsOn > max ? c.endsOn : max), null);
+  return seasonOf(latest ?? today, cutover);
+}

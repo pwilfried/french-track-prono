@@ -43,7 +43,7 @@ test("an admin sets the FrenchTrack account and draws the trophies; a player see
     const award = page.getByRole("region", { name: "Attribuer", exact: true });
     await award.getByRole("button", { name: "Attribuer les trophées" }).click();
     await expect(award.getByRole("status")).toContainText(
-      /Saison \d{4} : \d+ trophées? attribués?/,
+      /Saison \d{4}-\d{2} : \d+ trophées? attribués?/,
     );
   } finally {
     sql(`update trophy_settings set witness_id = ${witness === "null" ? "null" : `'${witness}'`}`);
@@ -52,18 +52,18 @@ test("an admin sets the FrenchTrack account and draws the trophies; a player see
     );
   }
 
-  // Two trophies of a season of their own (2099: no draw replaces them during the test).
+  // Two trophies of a season of their own (2098-99: no draw replaces them during the test).
   const userId = sql(`select id from auth.users where email = '${player.email}'`);
   sql(`insert into trophies (user_id, season, kind, metal, league_id, league_name, animal) values
     ('${userId}', 2099, 'league', 'gold', gen_random_uuid(), 'Ligue des lanceurs', 'ours'),
     ('${userId}', 2099, 'chrono', null, gen_random_uuid(), 'Ligue des lanceurs', null)`);
   await page.goto("/profil?vue=vitrine");
-  const shelf = showcase.getByRole("group", { name: /Saison 2099/ });
+  const shelf = showcase.getByRole("group", { name: /Saison 2098-99/ });
   await expect(shelf).toContainText("2 trophées");
   // Drawn statuettes (#856): the bear of the league, the stopwatch; the feats not won yet keep
   // their dashed slot on the latest shelf, with what it takes.
   await expect(shelf.getByRole("listitem")).toHaveText([
-    /Ours d'or\s*Ligue des lanceurs\s*Saison 2099/,
+    /Ours d'or\s*Ligue des lanceurs\s*Saison 2098-99/,
     /Chrono figé\s*Ligue des lanceurs/,
     /Laurier\s*À gagner\s*Finis dans le top 10/,
     /Record de ligue\s*À gagner/,

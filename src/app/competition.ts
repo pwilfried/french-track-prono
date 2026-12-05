@@ -4,8 +4,14 @@ import type { CompetitionSummary } from "@/application/create-competition";
 import { UseCaseError } from "@/application/errors";
 import { listMyLeagues, type League } from "@/application/leagues";
 import { listCompetitions } from "@/application/list-competitions";
+import { getSeasonCutover } from "@/application/season";
 import { competitionDay, competitionsForPlayer, nextCompetition } from "@/domain/competition";
-import { createSupabaseLeagueRepository } from "@/infra";
+import { competitionSeason, seasonOf, shownSeason } from "@/domain/season";
+import {
+  createPublicSupabaseClient,
+  createSupabaseLeagueRepository,
+  createSupabaseSeasonRepository,
+} from "@/infra";
 
 import { messages } from "./messages.fr";
 import { publicCompetitions } from "./public-data";
@@ -81,10 +87,42 @@ export const currentCompetition = cache(async (slug?: string): Promise<ShownComp
   );
 });
 
-/** Every competition of the season (the profile and its card add them up), else the current one. */
+/** The cutover of the athletics season (#1225), read once per request; 1 October if unreadable. */
+export const loadSeasonCutover = cache(() =>
+  getSeasonCutover({
+    seasons: createSupabaseSeasonRepository(createPublicSupabaseClient()),
+  }).execute(),
+);
+
+/** The athletics season of today, Paris time (#1225). */
+export async function currentSeason(): Promise<number> {
+  return seasonOf(currentCompetitionDay(), await loadSeasonCutover());
+}
+
+/** The season the rankings and the profile add up (#1225): see `shownSeason` of the domain. */
+export async function rankingSeason(
+  competitions: { startsOn: string; endsOn: string }[],
+): Promise<number> {
+  return shownSeason(competitions, currentCompetitionDay(), await loadSeasonCutover());
+}
+
+/** The competitions of a season, by the season of their last day (#1225). */
+export async function competitionsOfSeason<T extends { endsOn: string }>(
+  competitions: T[],
+  season: number,
+): Promise<T[]> {
+  const cutover = await loadSeasonCutover();
+  return competitions.filter((c) => competitionSeason(c, cutover) === season);
+}
+
+/**
+ * Every competition of the shown season (the profile and its card add them up), else the current
+ * one.
+ */
 export async function seasonCompetitionSlugs(): Promise<string[]> {
   const { coming, past } = await loadCompetitions();
-  const slugs = [...coming, ...past].map((c) => c.slug);
+  const all = [...coming, ...past];
+  const slugs = (await competitionsOfSeason(all, await rankingSeason(all))).map((c) => c.slug);
   return slugs.length ? slugs : [(await currentCompetition()).slug];
 }
 

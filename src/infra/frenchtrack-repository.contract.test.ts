@@ -43,7 +43,7 @@ if (url && key) {
     sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
     const { events, outsiderId } = createTestCompetition({ open: 2 });
     const first = events[0]!;
-    const year = sql(`select extract(year from starts_at at time zone 'Europe/Paris')::int
+    const year = sql(`select season_of((starts_at at time zone 'Europe/Paris')::date)
       from events where id = '${first.eventId}'`);
     return {
       eventId: first.eventId,

@@ -13,8 +13,6 @@ import {
   managerTrophies,
   mostPlayedAnimal,
   podiumMetal,
-  seasonOver,
-  seasonsToDraw,
   trophyKey,
   trophyMoments,
   trophyShelves,
@@ -23,6 +21,7 @@ import {
   type Trophy,
   type TrophyLine,
 } from "./trophies";
+import { DEFAULT_CUTOVER } from "./season";
 
 // 18:00 UTC: 19:00 or 20:00 in Paris, the evening of that day.
 const line = (
@@ -103,7 +102,7 @@ describe("when a trophy is final", () => {
     expect(competitionOver(c, "2026-07-13")).toBe(true);
   });
 
-  it("ends a league once each of its competitions is over, in the year of the last one", () => {
+  it("ends a league once each of its competitions is over, in the season of the last one", () => {
     const competitions = [
       { slug: "a", endsOn: "2026-07-12" },
       { slug: "b", endsOn: "2027-01-05" },
@@ -111,12 +110,8 @@ describe("when a trophy is final", () => {
     expect(leagueOver(competitions, "2026-12-01")).toBe(false);
     expect(leagueOver(competitions, "2027-01-06")).toBe(true);
     expect(leagueOver([], "2027-01-06")).toBe(false);
-    expect(leagueSeason(competitions)).toBe(2027);
-  });
-
-  it("ends the general ranking of a season once its year is over", () => {
-    expect(seasonOver(2026, "2026-12-31")).toBe(false);
-    expect(seasonOver(2026, "2027-01-01")).toBe(true);
+    expect(leagueSeason(competitions, DEFAULT_CUTOVER)).toBe(2027);
+    expect(leagueSeason([{ slug: "a", endsOn: "2026-09-30" }], DEFAULT_CUTOVER)).toBe(2026);
   });
 });
 
@@ -243,17 +238,20 @@ describe("leagueTrophies — Record de ligue", () => {
 
 describe("managerTrophies", () => {
   it("gives the top 3 of the Manager standings the hare, shared on a full tie", () => {
-    const trophies = managerTrophies({
-      leagueId: "M",
-      leagueName: "Mercato",
-      endedAt: "2026-09-14T08:00:00.000Z",
-      standings: [
-        { userId: "ana", rank: 1 },
-        { userId: "bob", rank: 1 },
-        { userId: "cyd", rank: 3 },
-        { userId: "dan", rank: 4 },
-      ],
-    });
+    const trophies = managerTrophies(
+      {
+        leagueId: "M",
+        leagueName: "Mercato",
+        endedAt: "2026-09-14T08:00:00.000Z",
+        standings: [
+          { userId: "ana", rank: 1 },
+          { userId: "bob", rank: 1 },
+          { userId: "cyd", rank: 3 },
+          { userId: "dan", rank: 4 },
+        ],
+      },
+      DEFAULT_CUTOVER,
+    );
     expect(of(trophies, "manager")).toEqual(["ana:gold", "bob:gold", "cyd:bronze"]);
     expect(trophies[0]).toMatchObject({ season: 2026, animal: "lievre", leagueName: "Mercato" });
   });
@@ -329,16 +327,6 @@ describe("trophyShelves", () => {
 
   it("has no shelf without a trophy", () => {
     expect(trophyShelves([])).toEqual([]);
-  });
-});
-
-describe("seasonsToDraw (#1134)", () => {
-  it("draws the current season, and in January the one just over too", () => {
-    expect(seasonsToDraw("2026-07-12")).toEqual([2026]);
-    expect(seasonsToDraw("2026-12-31")).toEqual([2026]);
-    expect(seasonsToDraw("2027-01-01")).toEqual([2026, 2027]);
-    expect(seasonsToDraw("2027-01-31")).toEqual([2026, 2027]);
-    expect(seasonsToDraw("2027-02-01")).toEqual([2027]);
   });
 });
 

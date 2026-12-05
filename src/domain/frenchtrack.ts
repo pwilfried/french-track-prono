@@ -1,6 +1,7 @@
 import { utcToParis } from "./competition";
 import type { EventGender } from "./event";
 import type { Podium } from "./podium-draft";
+import { seasonOf, type SeasonCutover } from "./season";
 import {
   scorePrediction,
   type EventBets,
@@ -178,7 +179,7 @@ export function challengeMoments(
     .slice(0, Math.max(0, limit));
 }
 
-/** The season of an instant: its calendar year, Paris time. */
-export function challengeSeasonOf(instant: string): number {
-  return Number(utcToParis(instant).slice(0, 4));
+/** The season of an instant: the athletics season of its day, Paris time (#1225). */
+export function challengeSeasonOf(instant: string, cutover: SeasonCutover): number {
+  return seasonOf(utcToParis(instant).slice(0, 10), cutover);
 }

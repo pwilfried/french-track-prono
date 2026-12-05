@@ -80,16 +80,12 @@ export type ManagerRules = {
   /** The first `longRounds` bidding rounds last `firstHours`, the next ones `nextHours`. */
   rounds: { firstHours: number; longRounds: number; nextHours: number };
   bonuses: Record<ManagerBonus, number>;
-  /** ISO dates (YYYY-MM-DD). */
-  season: { startsOn: string; endsOn: string };
   /** How the back-office suggests the price of an athlete (#1028). */
   pricing: ManagerPricing;
 };
 
 const isCount = (n: number) => Number.isInteger(n) && n >= 0;
 const isPositiveCount = (n: number) => Number.isInteger(n) && n > 0;
-const isDate = (s: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
 
 /** The fewest athletes of a family a team needs: its minimum, or a minimum of each sex. */
 const familyMinimum = (q: TeamQuota) => Math.max(q.min, q.minPerSex * 2);
@@ -110,7 +106,7 @@ const isQuota = (q: TeamQuota) =>
  * a pricing the back-office can suggest prices with.
  */
 export function isPlayableManagerRules(rules: ManagerRules): boolean {
-  const { quotas, lineup, rounds, season } = rules;
+  const { quotas, lineup, rounds } = rules;
   const minTeam = quotas.reduce((sum, q) => sum + familyMinimum(q), 0);
   const maxTeam = quotas.reduce((sum, q) => sum + q.maxPerSex * 2, 0);
   return (
@@ -131,9 +127,6 @@ export function isPlayableManagerRules(rules: ManagerRules): boolean {
     isCount(rounds.longRounds) &&
     isPositiveCount(rounds.nextHours) &&
     MANAGER_BONUSES.every((b) => Number.isFinite(rules.bonuses[b]) && rules.bonuses[b] >= 0) &&
-    isDate(season.startsOn) &&
-    isDate(season.endsOn) &&
-    season.startsOn <= season.endsOn &&
     isValidManagerPricing(rules.pricing)
   );
 }

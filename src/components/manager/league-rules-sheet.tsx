@@ -25,14 +25,18 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 /**
  * « Règles de la ligue » (#1036): a button that opens the rules frozen at the creation of the league
  * in a sheet over the page, in four parts: « À chaque compétition », « Remplacements », « Points »
- * (the divisor and the table of bonuses) and « Saison » (`season`, the format of the season).
+ * (the divisor and the table of bonuses) and « Saison » (`gameSeason`, the season of the game,
+ * #1225, then `season`, the format of the season).
  */
 export function LeagueRulesSheet({
   rules,
+  gameSeason,
   season,
   defaultOpen = false,
 }: {
   rules: LeagueRules;
+  /** « 2026-27 ». */
+  gameSeason: string;
   season: string;
   defaultOpen?: boolean;
 }) {
@@ -88,6 +92,7 @@ export function LeagueRulesSheet({
           </Section>
           <Section title={text.rulesSections.season}>
             <ul className={list}>
+              <li>{text.gameSeason(gameSeason)}</li>
               <li>{text.budget(rules.budget)}</li>
               <li>{text.minTeamSize(rules.minTeamSize)}</li>
               <li>{season}</li>
