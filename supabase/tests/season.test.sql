@@ -33,7 +33,9 @@ select is(season_of('2027-02-21'), 2027, 'a February indoor meeting is in the se
 set local role anon;
 select results_eq('select cutover_month::int, cutover_day::int from season_settings',
   $$values (10, 1)$$, 'a visitor reads the cutover: 1 October by default');
-select is(season_of('2026-10-01'), 2027, 'a visitor computes the season');
+-- season_of() is for the security definer readers and players only (function_rights.test.sql).
+select throws_ok($$select season_of('2026-10-01')$$, '42501', null,
+  'a visitor does not call season_of() directly');
 
 -- A player cannot move it.
 set local role authenticated;

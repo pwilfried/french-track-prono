@@ -26,7 +26,8 @@ language sql stable set search_path = public as $$
                                         s.cutover_day) then 1 else 0 end
   from season_settings s
 $$;
-grant execute on function season_of(date) to anon, authenticated;
+revoke execute on function season_of(date) from public, anon;
+grant execute on function season_of(date) to authenticated;
 
 alter table admin_actions drop constraint admin_actions_action_check;
 alter table admin_actions add constraint admin_actions_action_check
