@@ -47,7 +47,7 @@ begin
     raise exception 'only an admin sets the season' using errcode = '42501';
   end if;
   if p_month is null or p_day is null or p_month not between 7 and 12
-     or p_day not between 1 and case when p_month in (9, 11) then 30 else 31 end then
+     or p_day not between 1 and (case when p_month in (9, 11) then 30 else 31 end) then
     raise exception 'the cutover is a day from July to December' using errcode = '22023';
   end if;
   select jsonb_build_object('month', cutover_month, 'day', cutover_day) into v_before

@@ -64,7 +64,7 @@ export const Default: Story = {
     const canvas = within(canvasElement);
     const shelves = canvas.getAllByRole("group");
     await expect(shelves).toHaveLength(2);
-    await expect(shelves[0]).toHaveTextContent("Saison 2026");
+    await expect(shelves[0]).toHaveTextContent("Saison 2025-26");
     await expect(shelves[0]).toHaveTextContent("5 trophées");
     await expect(canvas.getByText("Guépard d'or")).toBeInTheDocument();
     await expect(canvas.getByText("Laurier de bronze")).toBeInTheDocument();
