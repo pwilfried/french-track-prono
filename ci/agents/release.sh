@@ -10,6 +10,10 @@
 # full e2e suite runs once per version, started here when the rest is green (preprod.yml with
 # e2e=true), and nowhere else: running it at every merge wore the free pre-production database
 # out (owner's decision, 15 Nov 2026), and the daily run was dropped (owner's decision, 22 Nov 2026).
+# After a failed full pass, when only e2e/ files changed since it, only the failed tests run again
+# (a « Pre-production e2e partiel » run, ci/agents/e2e-rerun-mode.sh, #1396): the app is the same
+# code, so each test has passed on it. A green partial pass on the failed pass's own commit is a
+# flaky test: no tag.
 # A failed pre-production deploy or e2e pass of that commit makes it wait. Then the owner gives the
 # go (decision of 22 Nov 2026): an issue « Go prod vX.Y.Z » lists what to check in pre-production,
 # and closing it as completed tags the commit of the green pass.
@@ -67,13 +71,28 @@ last_close=$(as_bot gh api --paginate "repos/$repo/issues?milestone=$number&stat
   --jq '.[].closed_at' | sort | tail -1)
 passes=$(as_bot gh api "repos/$repo/actions/workflows/preprod.yml/runs?event=workflow_dispatch&branch=main&per_page=20" \
   --jq '.workflow_runs[] | select(.display_title | startswith("Pre-production e2e"))
-    | "\(.created_at)|\(.status)|\(.conclusion)|\(.head_sha)"' |
+    | "\(.created_at)|\(.status)|\(.conclusion)|\(.head_sha)|\(.display_title)|\(.id)"' |
   awk -F'|' -v after="$last_close" '$1 > after')
+# A partial pass (only the failed tests, #1396) that is green on the very commit of the failed full
+# pass says the test is flaky, not fixed: it does not count, no tag, a fix is needed.
+flaky=$(awk -F'|' '$5 ~ /partiel/ && $3 == "success" { p[$4] = 1 } $5 !~ /partiel/ && $3 == "failure" { f[$4] = 1 }
+  END { for (s in p) if (s in f) print s }' <<< "$passes" | head -1)
+if [ -n "$flaky" ]; then
+  echo "::warning::$version: the failed e2e tests passed again on ${flaky:0:7} with no commit since: flaky test, no tag. Fix or remove it."
+  passes=$(awk -F'|' -v s="$flaky" '!($4 == s && $5 ~ /partiel/ && $3 == "success")' <<< "$passes")
+fi
 # The FIRST green pass wins: its commit is the closest to the version, with the least of the next
 # version merged since (#969). Without one, the newest pass says whether to wait or start again.
 e2e=$(grep '|completed|success|' <<< "$passes" | sort | head -1 || true)
 [ -n "$e2e" ] || e2e=$(head -1 <<< "$passes")
-IFS='|' read -r _ e2e_status e2e_conclusion e2e_sha <<< "$e2e"
+IFS='|' read -r _ e2e_status e2e_conclusion e2e_sha e2e_title e2e_id <<< "$e2e"
+# The newest failed FULL pass: the base of a partial pass, and the full half of its report.
+full_failed=$(grep '|completed|failure|' <<< "$passes" | grep -v '|Pre-production e2e partiel|' | sort | tail -1 || true)
+full_failed_sha=$(cut -d'|' -f4 <<< "$full_failed")
+partial_note=""
+[[ "${e2e_title:-}" == *partiel* && "${e2e_conclusion:-}" == success ]] &&
+  partial_note="
+Passage e2e : complet sur ${full_failed_sha:0:7} (échec), puis partiel sur ${e2e_sha:0:7} (seuls les tests ratés, seuls des fichiers \`e2e/\` ont changé)."
 if [ -n "$e2e" ]; then
   if [ "$e2e_status" != completed ]; then
     echo "$version is finished, the full e2e suite against pre-production is running on ${e2e_sha:0:7}."
@@ -113,6 +132,21 @@ if [ "$passed" = false ]; then
   fi
   # main is green and no pass holds the whole version yet: start one on main's commit.
   if grep -q '^Pre-production|' <<< "$runs"; then
+    # After a failed full pass, when only e2e/ files changed since it, run again only the failed
+    # tests (#1396). Any other change, or an unreadable list: the full suite, as before.
+    mode=full
+    if [ -n "$full_failed_sha" ] && [ "$full_failed_sha" != "$head" ]; then
+      changed=$(as_bot gh api --paginate "repos/$repo/compare/$full_failed_sha...$head" \
+        --jq '.files[].filename' 2>/dev/null || true)
+      mode=$("$here/e2e-rerun-mode.sh" <<< "$changed")
+      [ "$mode" = partial ] || mode=full
+    fi
+    if [ "$mode" = partial ]; then
+      echo "$version is finished: starting a partial e2e pass (the failed tests of run $e2e_id) against pre-production on ${head:0:7}."
+      # An older preprod.yml without these inputs refuses the dispatch: the full suite then.
+      as_owner gh api -X POST "repos/$repo/actions/workflows/preprod.yml/dispatches" \
+        -f ref=main -f "inputs[e2e]=true" -f "inputs[failed_run]=$e2e_id" >/dev/null && exit 0
+    fi
     echo "$version is finished: starting the full e2e suite against pre-production on ${head:0:7}."
     as_owner gh api -X POST "repos/$repo/actions/workflows/preprod.yml/dispatches" \
       -f ref=main -f "inputs[e2e]=true" >/dev/null
@@ -152,7 +186,7 @@ if [ -z "$go" ]; then
 ⚠️ **Avant d'ouvrir la prod aux joueurs** : $launch reste ouverte (sécurité et conformité). Ce go met la version en prod, il ne vaut pas lancement.
 "
   created=$(as_bot gh issue create -R "$repo" --label needs-human --label release-go --title "Go prod $tag" \
-    --body "$mention_owners $tag est prête en préprod (https://french-track-preprod.vercel.app) : suite e2e verte sur ${sha:0:7}.
+    --body "$mention_owners $tag est prête en préprod (https://french-track-preprod.vercel.app) : suite e2e verte sur ${sha:0:7}.$partial_note
 
 **Critère de la version**
 $criterion
