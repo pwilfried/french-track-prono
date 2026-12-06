@@ -13,6 +13,7 @@ type Pass = {
   at?: string;
   title?: string;
   state?: "success" | "failure" | "running";
+  id?: number;
 };
 
 /** The owner's go (#…, 22 Nov 2026): the « Go prod » issue, or none yet. */
@@ -30,6 +31,7 @@ function release({
   description,
   sameCommit,
   launch,
+  changed,
 }: {
   runs?: string[];
   e2e?: Pass[];
@@ -38,6 +40,8 @@ function release({
   sameCommit?: boolean;
   /** Open issues of the launch checklist (#1358): none by default. */
   launch?: number[];
+  /** Files changed between the old failed pass and main (#1396). */
+  changed?: string[];
 } = {}) {
   // By default the owner has given the go on the commit of the first green pass.
   const passed = (e2e ?? [{}]).filter((pass) => (pass.state ?? "success") === "success").at(-1);
@@ -75,6 +79,7 @@ function release({
       {
         workflow_runs: (e2e ?? [{}]).map((pass) => ({
           display_title: pass.title ?? "Pre-production e2e",
+          id: pass.id ?? 555,
           head_sha: pass.sha ?? sha,
           created_at: pass.at ?? "2026-11-15T19:00:00Z",
           status: pass.state === "running" ? "in_progress" : "completed",
@@ -92,6 +97,9 @@ function release({
             { commit: { message: "feat: add a screen (#41)" } },
             { commit: { message: "chore: tidy the scripts (#42)" } },
           ],
+    },
+    "repos/owner/repo/compare/0ld5ha0000000000...abcdef1234567890": {
+      files: (changed ?? ["src/app/page.tsx"]).map((filename) => ({ filename })),
     },
     "repos/owner/repo/pulls/41/files?per_page=100": [{ filename: "src/app/page.tsx" }],
     "repos/owner/repo/pulls/42/files?per_page=100": [{ filename: "ci/agents/lib.sh" }],
@@ -272,4 +280,40 @@ it("reminds the owner of the open launch checklist in the go issue (#1358)", () 
 it("says nothing about the launch once its checklist is closed", () => {
   const out = release({ go: null });
   expect(out).not.toContain("Avant d'ouvrir la prod aux joueurs");
+});
+
+const oldFailure = { sha: "0ld5ha0000000000", state: "failure" as const, id: 777 };
+
+it("reruns only the failed tests when only e2e/ changed since the failed pass (#1396)", () => {
+  const out = release({ e2e: [oldFailure], changed: ["e2e/manager.spec.ts"] });
+  expect(out).toContain("starting a partial e2e pass (the failed tests of run 777)");
+  expect(out).toContain("-f inputs[e2e]=true -f inputs[failed_run]=777");
+});
+
+it("reruns the full suite when an app file changed besides e2e/", () => {
+  const out = release({ e2e: [oldFailure], changed: ["e2e/manager.spec.ts", "src/app/page.tsx"] });
+  expect(out).toContain("starting the full e2e suite");
+  expect(out).not.toContain("failed_run");
+});
+
+it("tags on a green partial pass and lists both passes in the go issue", () => {
+  const out = release({
+    go: null,
+    e2e: [
+      { state: "success", at: "2026-11-15T21:00:00Z", title: "Pre-production e2e partiel" },
+      { ...oldFailure, at: "2026-11-15T19:00:00Z" },
+    ],
+  });
+  expect(out).toContain("complet sur 0ld5ha0 (échec), puis partiel sur abcdef1");
+});
+
+it("does not tag when the partial pass is green on the failed pass's own commit (flaky)", () => {
+  const out = release({
+    e2e: [
+      { sha: "0ld5ha0000000000", at: "2026-11-15T21:00:00Z", title: "Pre-production e2e partiel" },
+      { ...oldFailure, at: "2026-11-15T19:00:00Z" },
+    ],
+  });
+  expect(out).toContain("flaky test, no tag");
+  expect(out).not.toContain("Tagging");
 });

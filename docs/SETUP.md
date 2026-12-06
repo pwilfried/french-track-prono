@@ -489,7 +489,13 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   gratuite de préprod, décision du propriétaire du 15 nov. 2026) mais une fois par version, avant
   le tag (`release.sh` lance `preprod.yml` avec `e2e=true` : run « Pre-production e2e », sans
   migrations ni déploiement). Plus de passage quotidien depuis le 22 nov. 2026 (décision du
-  propriétaire). Le run appelle le job `.github/workflows/preprod-e2e.yml`, qui lance toute la suite `e2e/` contre l'adresse de préprod (`E2E_BASE_URL`,
+  propriétaire). **Passage partiel** (décision du 6 déc. 2026, #1396) : après un passage complet rouge,
+  si tous les fichiers changés depuis son commit sont sous `e2e/` (`ci/agents/e2e-rerun-mode.sh`),
+  `release.sh` lance `preprod.yml` avec `e2e=true` et `failed_run=<id du run rouge>` : run
+  « Pre-production e2e partiel (n tests) », qui ne relance que les tests ratés (`.last-run.json` du
+  run rouge, gardé en artefact avec le SHA). Un autre fichier changé : suite complète. Un passage
+  partiel vert sur le commit même du passage rouge (aucun commit depuis) = test instable : pas de
+  tag. L'issue « Go prod » liste le passage complet et le passage partiel. Le run appelle le job `.github/workflows/preprod-e2e.yml`, qui lance toute la suite `e2e/` contre l'adresse de préprod (`E2E_BASE_URL`,
   sans serveur local). Le SQL des tests passe par l'API de gestion Supabase (renvoyé jusqu'à 6 fois, une trentaine de secondes, sur une erreur de
   passerelle 502, 503 ou 504, #871, ou quand l'API n'arrive plus un moment à vérifier le jeton :
   500 « Failed to check user auth status », 401 « Invalid access token », #888), la connexion des
