@@ -349,6 +349,22 @@ export function leagueRepositoryContract(
       expect(await friend.leagues.join(code)).toEqual({ outcome: "joined", leagueId: league.id });
     });
 
+    it("lets only the admin close a league, then reopen it", async () => {
+      const { newPlayer, comingCompetitionSlug } = await setup();
+      const owner = await newPlayer();
+      const friend = await newPlayer();
+      const league = await owner.leagues.create("Clos", [comingCompetitionSlug], false);
+      await friend.leagues.join(league.inviteCode);
+
+      expect(await friend.leagues.closeLeague(league.id)).toBe("not_owner");
+      expect(await owner.leagues.closeLeague(league.id)).toBe("closed");
+      expect((await friend.leagues.listMine())[0]!.closedAt).toBeDefined();
+
+      expect(await friend.leagues.reopenLeague(league.id)).toBe("not_owner");
+      expect(await owner.leagues.reopenLeague(league.id)).toBe("reopened");
+      expect((await owner.leagues.listMine())[0]!.closedAt).toBeUndefined();
+    });
+
     it("deletes the league when its owner leaves alone", async () => {
       const { newPlayer, competitionSlug } = await setup();
       const owner = await newPlayer();

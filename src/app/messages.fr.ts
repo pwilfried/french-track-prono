@@ -2003,6 +2003,45 @@ export const messages = {
         reported: "Signalé",
       },
     },
+    /** Seasons of a predictions league and its closure (#1201). */
+    seasons: {
+      label: "Saison",
+      points: pts,
+      pickerLabel: "Saisons de la ligue",
+      chip: (name: string, state: "current" | "finished" | "past") =>
+        state === "current" ? `${name} · en cours` : state === "finished" ? `🏁 ${name}` : name,
+      finalPodium: (name: string) => `🏆 Podium final ${name}`,
+      frozen: "🔒 Classement figé : un nouveau calcul ne le change plus.",
+      noRanking: "Pas encore d'épreuve jouée cette saison : tout le monde est à 0 pt.",
+      finishedMine: (season: string, rank: number) =>
+        `La saison ${season} est finie : tu termines ${ordinal(rank)}.`,
+      newSeasonTitle: (season: string) => `🌱 La saison ${season} commence`,
+      newSeasonOwner: "Ajoute une compétition pour lancer la saison suivante.",
+      newSeasonMember:
+        "La saison suivante n'a pas encore commencé : l'admin doit ajouter une compétition.",
+      closedBanner: "🏁 Ligue terminée",
+      closedMine: (rank: number, total: number) =>
+        `Tu termines ${ordinal(rank)} avec ${pts(total)}. La ligue reste consultable, mais plus aucun prono n'y compte.`,
+      closedReadOnly: "La ligue reste consultable, mais plus aucun prono n'y compte.",
+      closedGroup: "🏁 Ligues terminées",
+      close: "🏁 Clôturer la ligue",
+      closing: "Clôture…",
+      closeTitle: (league: string) => `Clôturer ${league} ?`,
+      closeConfirm:
+        "Le classement sera figé, plus aucun prono possible. Le classement et le fil restent consultables. Tu pourras la rouvrir pendant la saison, ou la relancer la saison suivante.",
+      closeSubmit: "Clôturer",
+      closeBlocked:
+        "⏳ Une épreuve est en cours : tu pourras clôturer une fois les résultats saisis.",
+      cancel: "Annuler",
+      reopen: "🔓 Rouvrir la ligue",
+      reopenConfirm:
+        "La saison reprend là où elle s'était arrêtée : les points sont gardés. Les trophées donnés à la clôture sont repris et seront redonnés à la prochaine clôture ou en fin de saison.",
+      relaunch: (season: string) => `🔄 Relancer pour la saison ${season}`,
+      relaunchConfirm: (season: string) =>
+        `Mêmes membres, même nom, même code d'invitation. Le classement ${season} part de zéro ; celui de la saison précédente reste figé dans les saisons. Ajoute ensuite une compétition.`,
+      reopening: "Réouverture…",
+      closedDone: "✅ Ligue clôturée. Classement figé, trophées donnés.",
+    },
     owner: "Créateur",
     tieRule: "Égalité : podiums parfaits, puis vainqueurs trouvés. Toujours égaux : même place.",
     handOver: "Confier la ligue à un membre",
@@ -4658,6 +4697,8 @@ export const messages = {
     LEAGUE_OWNER_MUST_HAND_OVER:
       "Tu as créé cette ligue : confie-la d'abord à un autre membre avant de la quitter.",
     NOT_LEAGUE_OWNER: "Seul le créateur de la ligue peut faire ça.",
+    LEAGUE_IN_PROGRESS:
+      "Une épreuve de la ligue est en cours : tu pourras agir une fois les résultats saisis.",
     LEAGUE_MEMBER_UNKNOWN: "Ce joueur ne fait pas partie de la ligue.",
     LEAGUES_UNAVAILABLE:
       "Les ligues ne sont pas disponibles pour le moment. Réessaie dans un instant.",

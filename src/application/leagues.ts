@@ -28,6 +28,8 @@ export type League = {
   isOfficial?: boolean;
   /** The families it is limited to (#613); absent or empty: every event counts. */
   families?: LeagueFamilyRule[];
+  /** When the admin closed it, ISO 8601 (#1201): read only, in « Ligues terminées ». */
+  closedAt?: string;
 };
 
 /** A public league as listed for players who may join it. */
@@ -125,6 +127,13 @@ export interface LeagueRepository {
   changeCode(
     leagueId: string,
   ): Promise<{ outcome: "changed"; code: string } | { outcome: "not_owner" }>;
+  /**
+   * The admin closes a predictions league (#1201): its ranking is frozen and it becomes read only.
+   * "in_progress": an event of the league is locked and not scored yet.
+   */
+  closeLeague(leagueId: string): Promise<"closed" | "not_owner" | "in_progress">;
+  /** The admin reopens a closed league, or relaunches it for the next season (#1201). */
+  reopenLeague(leagueId: string): Promise<"reopened" | "not_owner">;
   /** The leagues the player left of their own accord (#1202). */
   listLeft(): Promise<LeftLeague[]>;
   /**
@@ -262,6 +271,27 @@ export function changeLeagueCode(ports: Ports) {
       const changed = await ports.leagues.changeCode(input.leagueId);
       if (changed.outcome === "not_owner") throw new UseCaseError("NOT_LEAGUE_OWNER");
       return changed.code;
+    },
+  };
+}
+
+/** The admin closes a predictions league (#1201); refused while an event is in progress. */
+export function closeLeague(ports: Ports) {
+  return {
+    async execute(input: { leagueId: string }): Promise<void> {
+      const outcome = await ports.leagues.closeLeague(input.leagueId);
+      if (outcome === "not_owner") throw new UseCaseError("NOT_LEAGUE_OWNER");
+      if (outcome === "in_progress") throw new UseCaseError("LEAGUE_IN_PROGRESS");
+    },
+  };
+}
+
+/** The admin reopens a closed league, or relaunches it for the next season (#1201). */
+export function reopenLeague(ports: Ports) {
+  return {
+    async execute(input: { leagueId: string }): Promise<void> {
+      const outcome = await ports.leagues.reopenLeague(input.leagueId);
+      if (outcome === "not_owner") throw new UseCaseError("NOT_LEAGUE_OWNER");
     },
   };
 }

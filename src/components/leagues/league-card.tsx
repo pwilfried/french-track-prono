@@ -60,6 +60,7 @@ export function LeagueCard({
   standing,
   progress,
   capacity,
+  closed = false,
 }: {
   href: string;
   name: string;
@@ -76,11 +77,16 @@ export function LeagueCard({
   progress?: { played: number; total: number };
   /** With `progress`: « 7 / 50 membres présents ». */
   capacity?: number;
+  /** A league closed by its admin (#1201): greyed, dashed. */
+  closed?: boolean;
 }) {
   return (
     <Link
       href={href}
-      className="flex min-h-16 items-center gap-3 rounded-card border border-border bg-card p-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(
+        "flex min-h-16 items-center gap-3 rounded-card border border-border bg-card p-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        closed && "border-dashed bg-muted text-muted-foreground",
+      )}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-start gap-2">

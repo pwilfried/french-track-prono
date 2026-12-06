@@ -20,6 +20,8 @@ type Stored = {
   families: LeagueFamilyRule[];
   /** ISO 8601. */
   createdAt: string;
+  /** ISO 8601, once the admin closed it (#1201). */
+  closedAt?: string;
 };
 
 /** The families in the order of the screen; absent for a league on all events. */
@@ -100,6 +102,7 @@ export function createInMemoryLeagueStore(
     competitionSlugs: [...l.competitionSlugs],
     competitionAddedAt: { ...l.competitionAddedAt },
     isPublic: l.isPublic,
+    ...(l.closedAt ? { closedAt: l.closedAt } : {}),
     ...familiesOf(l.families),
   });
 
@@ -252,6 +255,21 @@ export function createInMemoryLeagueStore(
           if (!league || league.ownerId !== me) return { outcome: "not_owner" };
           league.inviteCode = newCode();
           return { outcome: "changed", code: league.inviteCode };
+        },
+        async closeLeague(leagueId) {
+          const league = leagues.get(leagueId);
+          if (!league || league.ownerId !== me) return "not_owner";
+          if (competitions && league.competitionSlugs.some((s) => stateOf(s) === "locked")) {
+            return "in_progress";
+          }
+          league.closedAt ??= new Date().toISOString();
+          return "closed";
+        },
+        async reopenLeague(leagueId) {
+          const league = leagues.get(leagueId);
+          if (!league || league.ownerId !== me) return "not_owner";
+          delete league.closedAt;
+          return "reopened";
         },
         async listLeft() {
           return [...gone.entries()].flatMap(([key, left]) => {

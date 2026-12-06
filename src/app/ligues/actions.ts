@@ -15,6 +15,8 @@ import {
   leaveLeague,
   listMyLeagues,
   changeLeagueCode,
+  closeLeague,
+  reopenLeague,
   rejoinLeague,
   removeLeagueMember,
 } from "@/application/leagues";
@@ -268,4 +270,38 @@ export async function reportLeagueAction(
     throw error;
   }
   return { value: leagueId, reported: true };
+}
+
+/** The admin closes a predictions league (#1201). */
+export async function closeLeagueAction(
+  _: LeagueFormState,
+  data: FormData,
+): Promise<LeagueFormState> {
+  const leagueId = formText(data, "leagueId");
+  const repository = await leagues(`/ligues/${leagueId}`);
+  try {
+    await closeLeague({ leagues: repository }).execute({ leagueId });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
+    throw error;
+  }
+  refresh();
+  redirect(`/ligues/${leagueId}?cloturee=1`);
+}
+
+/** The admin reopens a closed league, or relaunches it for the next season (#1201). */
+export async function reopenLeagueAction(
+  _: LeagueFormState,
+  data: FormData,
+): Promise<LeagueFormState> {
+  const leagueId = formText(data, "leagueId");
+  const repository = await leagues(`/ligues/${leagueId}`);
+  try {
+    await reopenLeague({ leagues: repository }).execute({ leagueId });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
+    throw error;
+  }
+  refresh();
+  redirect(`/ligues/${leagueId}`);
 }
