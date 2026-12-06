@@ -446,6 +446,18 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   Après correction, le déploiement suivant reprend le domaine de lui-même (#827).
 - **Pas de remise à zéro** : ce que le propriétaire crée à la main en préprod reste d'un
   déploiement à l'autre.
+- **Historique inventé** (#1400) : `supabase/preprod/history.sql`, chargé juste après `demo.sql`
+  (`ci/preprod/load-sql.sh supabase/seed.sql supabase/preprod/demo.sql supabase/preprod/history.sql`),
+  pour que la préprod ressemble à la prod après un an de jeu. Même règles que `demo.sql` : tout est
+  inventé (`@example.test`), idempotent (clés fixes, écrit seulement si absent, un 2e chargement
+  n'ajoute rien), ensembliste et déterministe (`hashtext`, pas de `random()`). Contenu : 300 joueurs
+  `hist-001…300` et 12 clubs fictifs ; les **deux saisons athlé précédentes** (`season_of`, N-1 et
+  N-2), chacune avec 4 compétitions finies « historique » de 6 finales, leurs résultats, les pronos
+  d'environ 60 % des joueurs et leurs points (même barème que `demo.sql`) ; 30 ligues de 3 à 200
+  joueurs dont 6 clôturées sur N-1 (classements gelés). Rien dans la saison en cours ; trophées et
+  badges laissés à l'attribution quotidienne. Le test `src/infra/preprod-demo.test.ts` le charge
+  deux fois et mesure durée et taille. La CI e2e le charge aussi avec `ci/e2e-load-history.sh`
+  (ligne à ajouter au job base de données de `ci.yml`, après `supabase start`).
 - **Jeu de démo** (#694) : `supabase/preprod/demo.sql`, versionné dans le dépôt, entièrement
   inventé, sans aucune lecture de la prod. `preprod.yml` le charge juste après
   `seed.sql` à chaque déploiement (`ci/preprod/load-sql.sh supabase/seed.sql supabase/preprod/demo.sql`, #743). Il contient :
