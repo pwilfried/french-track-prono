@@ -15,7 +15,7 @@ const dayKey = (iso: string) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: TIME_ZONE }).format(new Date(iso));
 
 /** The top of the chart: the highest value rounded up to the next 50. */
-export const chartTop = (value: number) => Math.max(50, Math.ceil(value / 50) * 50);
+const chartTop = (value: number) => Math.max(50, Math.ceil(value / 50) * 50);
 
 function reasonText(reason: ScoreReason | null): string {
   switch (reason?.kind) {

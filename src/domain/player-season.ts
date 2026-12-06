@@ -49,7 +49,7 @@ const has = (line: SeasonLine, kind: ScoreReason["kind"]) =>
   line.reasons.some((r) => r.kind === kind);
 
 /** The reason that explains a line best: perfect podium, then the winner, then the rest. */
-export function mainReason(reasons: readonly ScoreReason[]): ScoreReason | null {
+function mainReason(reasons: readonly ScoreReason[]): ScoreReason | null {
   const rank = (r: ScoreReason) =>
     r.kind === "perfect_podium"
       ? 0
