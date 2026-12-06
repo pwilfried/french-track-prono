@@ -17,6 +17,7 @@ type LeagueRow = {
   owner_id: string;
   is_public: boolean;
   is_official: boolean;
+  closed_at: string | null;
   league_members: { count: number }[];
   league_competitions: { added_at: string | null; competitions: { slug: string } | null }[];
   league_families: { family: LeagueFamily; added_at: string | null }[];
@@ -70,7 +71,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
     // Row level security only shows the leagues the player is a member of.
     const { data, error } = await client
       .from("leagues")
-      .select("id, name, invite_code, owner_id, is_public, is_official, league_members(count), league_competitions(added_at, competitions(slug)), league_families(family, added_at)")
+      .select("id, name, invite_code, owner_id, is_public, is_official, closed_at, league_members(count), league_competitions(added_at, competitions(slug)), league_families(family, added_at)")
       .returns<LeagueRow[]>();
     if (error) fail();
     return data!.map((row) => ({
@@ -84,6 +85,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
         .sort(),
       ...addedAtOf(row.league_competitions),
       isPublic: row.is_public,
+      ...(row.closed_at ? { closedAt: new Date(row.closed_at).toISOString() } : {}),
       // Only when it is: the other leagues stay as the contract describes them.
       ...(row.is_official ? { isOfficial: true } : {}),
       ...familiesOf(row.league_families),
@@ -169,6 +171,21 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
             : {}),
         }),
       );
+    },
+
+    async closeLeague(leagueId) {
+      const { error } = await client.rpc("close_league", { p_league: leagueId });
+      if (!error) return "closed";
+      if (error.code === "42501") return "not_owner";
+      if (error.code === "FT062") return "in_progress";
+      return fail();
+    },
+
+    async reopenLeague(leagueId) {
+      const { error } = await client.rpc("reopen_league", { p_league: leagueId });
+      if (!error) return "reopened";
+      if (error.code === "42501") return "not_owner";
+      return fail();
     },
 
     async leave(leagueId) {

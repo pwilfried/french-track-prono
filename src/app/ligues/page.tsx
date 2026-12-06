@@ -163,6 +163,25 @@ export default async function LeaguesPage({
     { id: "decouvrir", label: text.listTabs.discover, href: "/ligues?onglet=decouvrir" },
   ];
 
+  const renderRow = ({ league, standing }: Row) => (
+    <li key={league.id}>
+      <LeagueCard
+        href={`/ligues/${league.id}`}
+        name={league.name}
+        memberCount={league.memberCount}
+        summary={leagueSummary(league.competitionSlugs, competitions)}
+        next={nextLeagueCompetition(league.competitionSlugs, competitions, today)}
+        isPublic={league.isPublic}
+        isOfficial={league.isOfficial}
+        families={league.families?.map((f) => f.family)}
+        standing={standing}
+        progress={mineProgress.get(league.id)}
+        capacity={league.isOfficial ? undefined : leagueCapacity(league.isPublic)}
+        closed={league.closedAt !== undefined}
+      />
+    </li>
+  );
+
   return (
     <main id="main" className="flex flex-1 flex-col">
       <LeagueHero title={text.title} subtitle={text.listSubtitle} />
@@ -222,25 +241,24 @@ export default async function LeaguesPage({
                   {text.emptyText}
                 </p>
               ) : (
-                <ul aria-label={text.myLeagues} className="flex flex-col gap-2">
-                  {rows.map(({ league, standing }) => (
-                    <li key={league.id}>
-                      <LeagueCard
-                        href={`/ligues/${league.id}`}
-                        name={league.name}
-                        memberCount={league.memberCount}
-                        summary={leagueSummary(league.competitionSlugs, competitions)}
-                        next={nextLeagueCompetition(league.competitionSlugs, competitions, today)}
-                        isPublic={league.isPublic}
-                        isOfficial={league.isOfficial}
-                        families={league.families?.map((f) => f.family)}
-                        standing={standing}
-                        progress={mineProgress.get(league.id)}
-                        capacity={league.isOfficial ? undefined : leagueCapacity(league.isPublic)}
-                      />
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul aria-label={text.myLeagues} className="flex flex-col gap-2">
+                    {rows.filter((r) => !r.league.closedAt).map(renderRow)}
+                  </ul>
+                  {rows.some((r) => r.league.closedAt) && (
+                    <section aria-labelledby="closed-leagues" className="flex flex-col gap-2 pt-2">
+                      <h2
+                        id="closed-leagues"
+                        className="border-b border-border pb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                      >
+                        {messages.leagues.seasons.closedGroup}
+                      </h2>
+                      <ul className="flex flex-col gap-2">
+                        {rows.filter((r) => r.league.closedAt).map(renderRow)}
+                      </ul>
+                    </section>
+                  )}
+                </>
               )}
             </>
           ) : (

@@ -49,6 +49,8 @@ const leagues = (members: LeagueMember[] | null): LeagueRepository => ({
   handOver: async () => "done",
   removeMember: async () => "removed",
   changeCode: async () => ({ outcome: "not_owner" }),
+  closeLeague: async () => "not_owner",
+  reopenLeague: async () => "not_owner",
   listLeft: async () => [],
   rejoin: async () => ({ outcome: "unknown_code" }),
 });

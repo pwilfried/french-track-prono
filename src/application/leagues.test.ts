@@ -4,6 +4,8 @@ import { UseCaseError } from "./errors";
 import {
   addLeagueCompetition,
   addLeagueFamily,
+  closeLeague,
+  reopenLeague,
   createLeague,
   joinPublicLeague,
   listPublicLeagues,
@@ -67,6 +69,8 @@ function repository(overrides: Partial<LeagueRepository> = {}): LeagueRepository
     report: async () => "reported",
     removeMember: async () => "removed",
     changeCode: async () => ({ outcome: "changed", code: "N3WC0D" }),
+    closeLeague: async () => "closed",
+    reopenLeague: async () => "reopened",
     listLeft: async () => [],
     rejoin: async (id) => ({ outcome: "joined", leagueId: id }),
     ...overrides,
@@ -496,6 +500,25 @@ describe("departures from a league (#1202)", () => {
     );
     const leagues = repository({ changeCode: async () => ({ outcome: "not_owner" }) });
     expect(await codeOf(changeLeagueCode({ leagues }).execute({ leagueId: "l1" }))).toBe(
+      "NOT_LEAGUE_OWNER",
+    );
+  });
+
+  it("lets the admin close and reopen a league, and says why not", async () => {
+    await closeLeague({ leagues: repository() }).execute({ leagueId: "l1" });
+    await reopenLeague({ leagues: repository() }).execute({ leagueId: "l1" });
+    const busy = repository({ closeLeague: async () => "in_progress" });
+    expect(await codeOf(closeLeague({ leagues: busy }).execute({ leagueId: "l1" }))).toBe(
+      "LEAGUE_IN_PROGRESS",
+    );
+    const member = repository({
+      closeLeague: async () => "not_owner",
+      reopenLeague: async () => "not_owner",
+    });
+    expect(await codeOf(closeLeague({ leagues: member }).execute({ leagueId: "l1" }))).toBe(
+      "NOT_LEAGUE_OWNER",
+    );
+    expect(await codeOf(reopenLeague({ leagues: member }).execute({ leagueId: "l1" }))).toBe(
       "NOT_LEAGUE_OWNER",
     );
   });

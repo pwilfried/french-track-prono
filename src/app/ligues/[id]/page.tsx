@@ -23,6 +23,13 @@ import { LatestResult } from "@/components/leagues/latest-result";
 import { LeagueEventList, type LeagueEventItem } from "@/components/leagues/league-event-list";
 import { LeagueFeed } from "@/components/leagues/league-feed";
 import { InviteBanner } from "@/components/leagues/invite-banner";
+import { LeagueClosureForm } from "@/components/leagues/league-closure";
+import {
+  ClosedBanner,
+  FinalPodium,
+  NewSeasonCard,
+  SeasonPicker,
+} from "@/components/leagues/league-season";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { MyJokers, type PlayedJoker } from "@/components/leagues/league-jokers";
 import { LeaguePredict } from "@/components/leagues/league-predict";
@@ -31,11 +38,13 @@ import { ShareInvite } from "@/components/leagues/share-invite";
 import { Bib } from "@/components/profile/bib";
 import { buttonVariants } from "@/components/ui/button";
 import { isOpenToLeagues } from "@/domain/league";
+import { closedLeagueAction, currentLeagueSeason, leagueSeasons } from "@/domain/league-season";
+import { competitionSeason, seasonName, seasonOf, seasonOver } from "@/domain/season";
 import { addableFamilies } from "@/domain/league-families";
 import { leagueProgress } from "@/domain/league-list";
 import { createSupabaseRevealRepository } from "@/infra";
 
-import { currentCompetitionDay, loadCompetitions } from "../../competition";
+import { currentCompetitionDay, loadCompetitions, loadSeasonCutover } from "../../competition";
 import { messages } from "../../messages.fr";
 import { publicEventReader } from "../../public-data";
 import { getSessionClient } from "../../session";
@@ -55,12 +64,32 @@ const BAR: { tab: Tab; label: string }[] = [
   { tab: "membres", label: messages.leagues.tabs.members },
 ];
 
-async function load(id: string, ports: Awaited<ReturnType<typeof leaguePorts>>) {
+async function load(
+  id: string,
+  ports: Awaited<ReturnType<typeof leaguePorts>>,
+  asked: string | undefined,
+) {
   try {
     const found = await getLeague(ports).execute({ leagueId: id });
+    // The ranking is read by athletics season (#1201): only the competitions of the season shown.
+    const [{ coming, past }, cutover] = await Promise.all([
+      loadCompetitions(),
+      loadSeasonCutover(),
+    ]);
+    const today = currentCompetitionDay();
+    const counted = [...coming, ...past].filter((c) =>
+      found.league.competitionSlugs.includes(c.slug),
+    );
+    const seasons = leagueSeasons(counted, cutover);
+    const current = currentLeagueSeason(counted, today, cutover);
+    const season = seasons.find((s) => String(s) === asked) ?? current;
+    const seasonSlugs =
+      counted.length > 0
+        ? counted.filter((c) => competitionSeason(c, cutover) === season).map((c) => c.slug)
+        : found.league.competitionSlugs;
     const ranking = await getLeagueRanking(ports).execute({
       leagueId: id,
-      competitionSlugs: found.league.competitionSlugs,
+      competitionSlugs: seasonSlugs,
       families: found.league.families,
       competitionAddedAt: found.league.competitionAddedAt,
       today: currentCompetitionDay(),
@@ -68,11 +97,8 @@ async function load(id: string, ports: Awaited<ReturnType<typeof leaguePorts>>) 
     // A league limited to families lists its events, the others greyed « Hors ligue » (#613);
     // every league lists its finals closed or finished, each opening its result (#1155).
     const families = found.league.families ?? [];
-    const events = await loadLeagueEvents({
-      competitionSlugs: found.league.competitionSlugs,
-      families,
-    });
-    return { ...found, ranking, events };
+    const events = await loadLeagueEvents({ competitionSlugs: seasonSlugs, families });
+    return { ...found, ranking, events, seasons, current, season, cutover, today };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "LEAGUE_NOT_FOUND") notFound();
@@ -172,6 +198,10 @@ export default async function LeaguePage({
     retire?: string;
     /** « nouveau »: the creator just changed the invite code (#1202). */
     code?: string;
+    /** The season shown, by its year (#1201). */
+    saison?: string;
+    /** « 1 »: the admin just closed the league (#1201). */
+    cloturee?: string;
   }>;
 }) {
   const { id } = await params;
@@ -181,7 +211,7 @@ export default async function LeaguePage({
   const tab = TABS.find((t) => t === query.onglet) ?? "classement";
   const ports = await leaguePorts(`/ligues/${id}`);
   const [loaded, competitions, feed] = await Promise.all([
-    load(id, ports),
+    load(id, ports, query.saison),
     loadCompetitions(),
     // The feed and its reactions are read only on its tab (#671, #672).
     tab === "fil"
@@ -200,7 +230,7 @@ export default async function LeaguePage({
     );
   }
 
-  const { league, members, ranking, events } = loaded;
+  const { league, members, ranking, events, seasons, current, season, cutover, today } = loaded;
   const [jokers, latest] =
     tab === "classement"
       ? await Promise.all([
@@ -219,6 +249,39 @@ export default async function LeaguePage({
     (c) => !league.competitionSlugs.includes(c.slug) && isOpenToLeagues(c, now),
   );
   const owner = members.find((m) => m.userId === league.ownerId);
+  // Seasons, closure and the end of a season (#1201); predictions leagues, not the official one.
+  const closed = league.closedAt !== undefined;
+  const seasonName_ = seasonName(season);
+  const seasonFinished =
+    seasonOver(season, today, cutover) &&
+    events.length > 0 &&
+    events.every((e) => e.phase === "finished");
+  const frozen = closed || seasonFinished;
+  const lastSeason = seasons.length > 0 ? Math.max(...seasons) : current;
+  const inProgress = events.some((e) => e.phase === "locked");
+  const canClose = isOwner && !league.isOfficial;
+  const seasonChips = [...seasons]
+    .sort((a, b) => (a === current ? -1 : b === current ? 1 : b - a))
+    .map((s) => ({
+      name: seasonName(s),
+      href: `/ligues/${id}?saison=${s}`,
+      active: s === season,
+      state:
+        s === current
+          ? ("current" as const)
+          : seasonOver(s, today, cutover)
+            ? ("finished" as const)
+            : ("past" as const),
+    }));
+  const frozenRows = ranking.map((r) => ({
+    userId: r.userId,
+    pseudo: members.find((m) => m.userId === r.userId)?.pseudo ?? "",
+    points: r.points,
+    rank: r.rank,
+  }));
+  const closedAction = league.closedAt
+    ? closedLeagueAction(league.closedAt.slice(0, 10), today, cutover)
+    : null;
   const subtitle = [
     messages.leagues.players(league.memberCount),
     isOwner
@@ -282,7 +345,9 @@ export default async function LeaguePage({
         }
       />
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
-        {tab !== "inviter" && <LeaguePredict call={predict} now={new Date()} leagueId={id} />}
+        {tab !== "inviter" && !closed && (
+          <LeaguePredict call={predict} now={new Date()} leagueId={id} />
+        )}
         <LeagueTabs
           label={league.name}
           tabs={BAR.map(({ tab: t, label }) => ({
@@ -294,6 +359,29 @@ export default async function LeaguePage({
 
         {tab === "classement" && (
           <>
+            {query.cloturee === "1" && closed && (
+              <p
+                role="status"
+                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+              >
+                {messages.leagues.seasons.closedDone}
+              </p>
+            )}
+            {closed && (
+              <ClosedBanner mine={myRow ? { rank: myRow.rank, points: myRow.points } : null} />
+            )}
+            <SeasonPicker seasons={seasonChips} />
+            {frozen && members.length > 1 && <FinalPodium season={seasonName_} rows={frozenRows} />}
+            {seasonFinished && !closed && season === lastSeason && (
+              <NewSeasonCard
+                nextSeason={seasonName(season + 1)}
+                finishedSeason={seasonName_}
+                isOwner={isOwner}
+                myRank={myRow?.rank ?? null}
+              >
+                {isOwner && <AddLeagueCompetitionForm leagueId={id} choices={addable} />}
+              </NewSeasonCard>
+            )}
             {query.bienvenue === "1" && welcome && (
               <section
                 role="status"
@@ -353,7 +441,7 @@ export default async function LeaguePage({
               />
             )}
             <LeagueCompetitions
-              competitions={counted}
+              competitions={counted.filter((c) => competitionSeason(c, cutover) === season)}
               addableCount={addable.length}
               isOwner={isOwner}
             >
@@ -382,6 +470,22 @@ export default async function LeaguePage({
                 events={events.filter((e) => e.phase !== "upcoming")}
                 title={messages.leagues.finalsTitle}
                 leagueId={id}
+              />
+            )}
+            {canClose && closedAction && (
+              <LeagueClosureForm
+                leagueId={id}
+                leagueName={league.name}
+                kind={closedAction}
+                nextSeason={seasonName(seasonOf(today, cutover))}
+              />
+            )}
+            {canClose && !closed && (
+              <LeagueClosureForm
+                leagueId={id}
+                leagueName={league.name}
+                kind="close"
+                disabledNote={inProgress ? messages.leagues.seasons.closeBlocked : undefined}
               />
             )}
             {jokers && <MyJokers remaining={jokers.remaining} used={jokers.used} />}

@@ -94,7 +94,8 @@ test("a league needs a competition; on one under way, only the events locked aft
     union all
     select id, '${tag}-coming', '200 m', 'F', now() + interval '1 day', now() + interval '1 day'
     from c`);
-  const coming = comingCompetition(`${tag}-later`, 320);
+  // Close enough to stay in the league's athletics season (October to September).
+  const coming = comingCompetition(`${tag}-later`, 10);
   const player = newPlayer("active");
 
   // Without a competition, the league cannot be created.

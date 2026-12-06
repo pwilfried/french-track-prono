@@ -70,7 +70,7 @@ Décisions du propriétaire des 23 et 29 novembre 2026 (règle de relance du 29 
 - **Trophées** : une étagère par saison ; une ligue est tirée pour chaque saison où elle a une
   compétition, avec seulement les compétitions et jokers de cette saison.
 - Ligues de pronos seulement : les ligues Manager gardent leur fin de saison (`manager_honours`).
-- L'écran (sélecteur de saison, bouton de clôture, « Ligues terminées ») est l'issue #1201.
+- L'écran (#1201) : sélecteur de saison (`?saison=`), podium final, bandeau « Ligue terminée », bouton de clôture / réouverture / relance de l'admin, carte « Nouvelle saison », groupe « Ligues terminées » de la liste. Le moment `season_end` du fil et la notification restent à faire.
 
 ## Manager
 
