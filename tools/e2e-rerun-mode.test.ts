@@ -19,3 +19,23 @@ it("picks the full suite when an e2e/ file changed with an app file", () => {
 it("picks nothing when no file changed", () => {
   expect(mode([])).toBe("none");
 });
+
+it("picks a partial pass when e2e/ changed with docs, agents or workflows only", () => {
+  expect(
+    mode([
+      "e2e/a.spec.ts",
+      "ci/agents/release.sh",
+      ".github/workflows/preprod.yml",
+      "AGENTS.md",
+      "docs/SETUP.md",
+    ]),
+  ).toBe("partial");
+});
+
+it("picks the full suite when only docs or agents changed", () => {
+  expect(mode(["AGENTS.md", "ci/agents/release.sh"])).toBe("full");
+});
+
+it("picks the full suite when the database changed with a test", () => {
+  expect(mode(["e2e/a.spec.ts", "supabase/migrations/1_x.sql"])).toBe("full");
+});
