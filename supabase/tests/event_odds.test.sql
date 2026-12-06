@@ -36,7 +36,7 @@ select ok(not is_predictable((select event_id from fixture)), 'without odds the 
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cacacaca-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"cacacaca-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select throws_ok($$select admin_set_event_odds((select event_id from fixture),
   jsonb_build_array(jsonb_build_object('athlete_id', null, 'odds', 8)))$$, '22023', null,
@@ -52,7 +52,7 @@ select is((select count(*)::int from event_odds where event_id = (select event_i
 select ok(is_predictable((select event_id from fixture)), 'with odds the event opens');
 
 select set_config('request.jwt.claims',
-  '{"sub":"cacacaca-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"cacacaca-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select admin_set_event_odds((select event_id from fixture), odds_of(5))$$, '42501', null,
   'a player cannot set odds');
 
@@ -60,7 +60,7 @@ reset role;
 update events set lock_at = now() - interval '1 minute', starts_at = now() where id = (select event_id from fixture);
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cacacaca-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"cacacaca-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select admin_set_event_odds((select event_id from fixture), odds_of(5))$$, 'FT005', null,
   'odds are frozen once the event is locked');
 

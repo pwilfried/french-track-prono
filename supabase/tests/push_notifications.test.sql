@@ -34,10 +34,10 @@ from (select id from finals order by slug offset 1) f,
 
 -- Devices, saved by each player for themself.
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"cdcdcdcd-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"cdcdcdcd-0000-0000-0000-00000000000a","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select save_push_subscription('https://push.example.test/a', 'key-a', 'auth-a')$$,
   'a player turns notifications on');
-select set_config('request.jwt.claims', '{"sub":"cdcdcdcd-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"cdcdcdcd-0000-0000-0000-00000000000b","role":"authenticated","aal":"aal2"}', true);
 select save_push_subscription('https://push.example.test/b', 'key-b', 'auth-b');
 select is((select count(*)::int from push_subscriptions), 1, 'a player only sees their own devices');
 select lives_ok($$select delete_push_subscription('https://push.example.test/a')$$, 'deleting another player''s device does nothing');

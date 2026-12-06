@@ -44,7 +44,7 @@ values ('7a0f1000-0000-0000-0000-000000000001', '7a0f0000-0000-0000-0000-0000000
 -- The admin awards the 2031 trophies.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub": "7a0f0000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
+  '{"sub": "7a0f0000-0000-0000-0000-000000000001", "role": "authenticated", "aal": "aal2"}', true);
 
 select is(admin_set_trophy_witness('ana TROPHEES'), 'saved',
   'the admin designates the FrenchTrack account by its pseudo, whatever the case');
@@ -99,7 +99,7 @@ select throws_ok(
 -- Ana sees her trophies and Bob's (same league), not Max's.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub": "7a0f0000-0000-0000-0000-000000000002", "role": "authenticated"}', true);
+  '{"sub": "7a0f0000-0000-0000-0000-000000000002", "role": "authenticated", "aal": "aal2"}', true);
 select results_eq(
   $$select kind from trophies where season = 2031 order by kind$$,
   $$values ('general'::text), ('league'::text)$$,
@@ -107,7 +107,7 @@ select results_eq(
 
 -- Max sees his own only, and cannot write.
 select set_config('request.jwt.claims',
-  '{"sub": "7a0f0000-0000-0000-0000-000000000004", "role": "authenticated"}', true);
+  '{"sub": "7a0f0000-0000-0000-0000-000000000004", "role": "authenticated", "aal": "aal2"}', true);
 select results_eq($$select kind from trophies where season = 2031$$, $$values ('witness'::text)$$,
   'a player outside the league reads only his own trophies');
 select throws_ok(

@@ -24,7 +24,7 @@ select is((select level from user_badges where badge_code = 'nostradamus'), 'bro
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cccccccc-0000-0000-0000-000000000821","role":"authenticated"}', true);
+  '{"sub":"cccccccc-0000-0000-0000-000000000821","role":"authenticated","aal":"aal2"}', true);
 
 select lives_ok(
   $$select raise_my_badge_levels(
@@ -59,7 +59,7 @@ select is(
 
 -- Max raises only his own: Léa's stay as they are, and he reads them like the rest of a profile.
 select set_config('request.jwt.claims',
-  '{"sub":"cccccccc-0000-0000-0000-000000000822","role":"authenticated"}', true);
+  '{"sub":"cccccccc-0000-0000-0000-000000000822","role":"authenticated","aal":"aal2"}', true);
 select raise_my_badge_levels('[{"badge":"foudre","level":"bronze"}]');
 select is(
   (select count(*)::int from user_badges where user_id = 'cccccccc-0000-0000-0000-000000000822'),

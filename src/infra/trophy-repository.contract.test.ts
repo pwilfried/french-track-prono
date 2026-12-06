@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { sql } from "./contract/database";
 import { fakeTestPlays, playTestJokers } from "./contract/league-plays";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { trophyRepositoryContract } from "./contract/trophy-repository.contract";
 import {
   createInMemoryTrophyStore,
@@ -65,7 +65,7 @@ if (url && key) {
       signedInPlayer(url, key),
       signedInPlayer(url, key),
     ]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     // A season of its own, far ahead: no other test draws trophies in it.
     const season = 2040 + Math.floor(Math.random() * 60);
     const tag = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;

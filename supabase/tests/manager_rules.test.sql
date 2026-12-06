@@ -26,7 +26,7 @@ select is((select (rules ->> 'tablesDivisor')::int from manager_rules), 10,
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"ababab00-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"ababab00-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from manager_rules), 1, 'a player reads the rules');
 select throws_ok($$select admin_set_manager_rules('{"budget": 999}', '{}')$$, '42501', null,
   'a player cannot set the rules');
@@ -34,7 +34,7 @@ select throws_ok($$update manager_rules set rules = '{"budget": 999}'$$, '42501'
   'a player cannot write the table');
 
 select set_config('request.jwt.claims',
-  '{"sub":"ababab00-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"ababab00-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select admin_set_manager_rules('{"budget": 150}', '{manager-meeting}')$$,
   'an admin sets the rules and the eligible competitions');
 select is((select (rules ->> 'budget')::int from manager_rules), 150, 'the new budget is kept');

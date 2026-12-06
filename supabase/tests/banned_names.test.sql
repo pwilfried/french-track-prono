@@ -12,7 +12,7 @@ insert into auth.users (id, email) values
   ('bbbbbbbb-0000-0000-0000-000000000001', 'carla@example.test');
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select throws_ok(
   $$insert into profiles (id, pseudo, age_confirmed_at)

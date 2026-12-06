@@ -47,7 +47,7 @@ select pg_temp.league(), pg_temp.player(n) from generate_series(1, 2) n;
 
 create function pg_temp.as_player(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', pg_temp.player(p_n),
-    'role', 'authenticated')::text, true)
+    'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 grant execute on function pg_temp.as_player(int) to authenticated;
 create function pg_temp.draft(p_n int, p_athlete int, p_amount int) returns void

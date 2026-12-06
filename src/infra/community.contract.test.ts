@@ -1,8 +1,7 @@
 import { describe, it } from "vitest";
 
 import { communityContract } from "./contract/community.contract";
-import { sql } from "./contract/database";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryCommunityStore, createSupabaseCommunityRepository } from "./index";
 
 communityContract("in-memory fake", async () => {
@@ -25,7 +24,7 @@ if (url && key) {
       signedInPlayer(url, key),
       signedInPlayer(url, key),
     ]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     return {
       admin: createSupabaseCommunityRepository(admin.client),
       voter: createSupabaseCommunityRepository(voter.client),

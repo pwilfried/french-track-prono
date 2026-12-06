@@ -53,7 +53,7 @@ where l.is_official and u.email like 'crowd-official-%@example.test';
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub": "0ff10000-0000-0000-0000-000000000002", "role": "authenticated"}', true);
+  '{"sub": "0ff10000-0000-0000-0000-000000000002", "role": "authenticated", "aal": "aal2"}', true);
 
 select results_eq($$select name from list_public_leagues() where is_official$$,
   $$values ('Ligue FrenchTrack'::text)$$, 'the list of public leagues says which one is official');

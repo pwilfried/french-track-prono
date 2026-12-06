@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 // Pre-production only (#637): playwright.config.ts starts the app with PREPROD_DEMO_LOGIN=1.
@@ -23,6 +24,7 @@ test("an admin of pre-production signs in as a demo player, then comes back to t
   await page.goto("/connexion");
   await signUp(page, admin);
   sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
 
   await page.goto("/admin/joueurs-demo");
   const list = page.getByRole("list", { name: "Joueurs démo" });

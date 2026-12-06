@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { openAdminSection } from "./admin";
+import { openAdminSection, passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("an admin creates an athlete, adds a discipline with a PB and an SB, shown on the public page", async ({
@@ -20,6 +20,7 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
 
   await page.goto("/admin");
   await openAdminSection(page, "Athlètes");
@@ -117,6 +118,7 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
     sql(
       `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
     );
+    await passSecondFactor(page);
 
     await page.goto("/admin/athletes");
     const toLink = page.getByRole("region", { name: /À relier/ });
@@ -173,6 +175,7 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
 
   // The paste: one athlete already known, two to create.
   await page.goto("/admin/athletes");

@@ -25,7 +25,7 @@ $$;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"dddddddd-0000-0000-0000-000000001349","role":"authenticated"}', true);
+  '{"sub":"dddddddd-0000-0000-0000-000000001349","role":"authenticated","aal":"aal2"}', true);
 
 -- Jade sends a suggestion.
 select lives_ok(
@@ -63,7 +63,7 @@ select throws_ok($$select send_suggestion('other', 'Sixième message du jour', n
 
 -- Kim reads none of Jade's suggestions, and cannot read the inbox.
 select set_config('request.jwt.claims',
-  '{"sub":"dddddddd-0000-0000-0000-000000001350","role":"authenticated"}', true);
+  '{"sub":"dddddddd-0000-0000-0000-000000001350","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from suggestions), 0, 'a player reads only their own suggestions');
 select throws_ok($$select * from admin_suggestions()$$, '42501', null,
   'a player cannot read the inbox');
@@ -74,7 +74,7 @@ select throws_ok(
 
 -- The admin reads them all, with the pseudo, and changes the status with a reply.
 select set_config('request.jwt.claims',
-  '{"sub":"dddddddd-0000-0000-0000-000000001351","role":"authenticated"}', true);
+  '{"sub":"dddddddd-0000-0000-0000-000000001351","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from admin_suggestions() where pseudo = 'Jade'), 5,
   'an admin reads every suggestion, with the pseudo');
 select throws_ok(
@@ -94,7 +94,7 @@ select is((select count(*)::int from admin_actions where action = 'review_sugges
 
 -- Jade reads the status and the reply, and is told once.
 select set_config('request.jwt.claims',
-  '{"sub":"dddddddd-0000-0000-0000-000000001349","role":"authenticated"}', true);
+  '{"sub":"dddddddd-0000-0000-0000-000000001349","role":"authenticated","aal":"aal2"}', true);
 select is((select reply from suggestions where page = '/manager'), 'C''est en ligne !',
   'the author reads the reply');
 reset role;
@@ -107,7 +107,7 @@ select is(pg_temp.told(), 0, 'once only');
 -- Back to planned, then done again: not told twice.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"dddddddd-0000-0000-0000-000000001351","role":"authenticated"}', true);
+  '{"sub":"dddddddd-0000-0000-0000-000000001351","role":"authenticated","aal":"aal2"}', true);
 select admin_set_suggestion_status((select id from suggestions where page = '/manager'), 'planned');
 select admin_set_suggestion_status((select id from suggestions where page = '/manager'), 'done');
 reset role;
@@ -116,7 +116,7 @@ select is(pg_temp.told(), 0, 'a suggestion done again is not told again');
 -- The suggestions go with the account.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"dddddddd-0000-0000-0000-000000001349","role":"authenticated"}', true);
+  '{"sub":"dddddddd-0000-0000-0000-000000001349","role":"authenticated","aal":"aal2"}', true);
 select delete_my_account();
 reset role;
 select is((select count(*)::int from suggestions

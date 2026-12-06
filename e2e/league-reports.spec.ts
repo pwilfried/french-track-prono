@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { comingCompetition, deleteCompetition } from "./competitions";
 import { newPlayer, signUp } from "./players";
 
@@ -40,6 +41,7 @@ test("a player reports a public league and the admin renames it", async ({ brows
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${admin.email}')`,
   );
+  await passSecondFactor(adminPage);
   await adminPage.goto("/admin/ligues");
   // The reported leagues come first; the sheet shows the members and the reports to handle.
   await adminPage.getByLabel("Chercher une ligue").fill(name);

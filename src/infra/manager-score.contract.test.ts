@@ -4,7 +4,7 @@ import type { ManagerBonus } from "@/domain/manager-rules";
 
 import { createTestEvent, sql } from "./contract/database";
 import { managerScoreContract } from "./contract/manager-score.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryManagerScoreStore, createSupabaseManagerScoreRepository } from "./index";
 
 const bonuses = { first: 50 } as Record<ManagerBonus, number>;
@@ -90,7 +90,7 @@ if (url && key) {
       signedInPlayer(url, key),
       signedInPlayer(url, key),
     ]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const { competitionSlug, eventId, athleteIds } = createTestEvent();
     const competitionId = sql(`select id from competitions where slug = '${competitionSlug}'`);
     const ids = athleteIds.map((id) => `'${id}'`).join(", ");

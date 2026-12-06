@@ -28,7 +28,7 @@ grant execute on function podium() to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"ffffffff-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"ffffffff-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select set_results((select event_id from fixture), podium());
 
@@ -62,7 +62,7 @@ select throws_ok(
   $$delete from admin_actions$$ , '42501', null, 'an admin cannot erase the log');
 
 select set_config('request.jwt.claims',
-  '{"sub":"ffffffff-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"ffffffff-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select is((select count(*)::int from admin_actions), 0, 'a player reads no line of the log');
 

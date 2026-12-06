@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("an admin builds the start list of a final of eight athletes in less than a minute", async ({
@@ -24,6 +25,7 @@ test("an admin builds the start list of a final of eight athletes in less than a
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
 
   const started = Date.now();
   await page.goto(`/admin/${slug}`);

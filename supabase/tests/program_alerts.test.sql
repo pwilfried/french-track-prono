@@ -25,10 +25,10 @@ select throws_ok($$select turn_on_program_alert('program-alert-meeting')$$, '425
   'a visitor cannot ask to be told');
 
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"dededede-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"dededede-0000-0000-0000-00000000000a","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select turn_on_program_alert('program-alert-meeting')$$, 'a player turns their alert on');
 select lives_ok($$select turn_on_program_alert('program-alert-meeting')$$, 'turning it on twice changes nothing');
-select set_config('request.jwt.claims', '{"sub":"dededede-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"dededede-0000-0000-0000-00000000000b","role":"authenticated","aal":"aal2"}', true);
 select turn_on_program_alert('program-alert-meeting');
 select is((select count(*)::int from program_alerts), 1, 'a player only sees their own alerts');
 select lives_ok($$select turn_off_program_alert('program-alert-meeting')$$, 'a player turns their alert off');
@@ -38,7 +38,7 @@ select throws_ok($$insert into program_alerts (user_id, competition_id)
                    select auth.uid(), id from competitions where slug = 'program-alert-meeting'$$,
   '42501', null, 'the table is not written directly');
 select throws_ok($$select * from private.program_due()$$, '42501', null, 'the app cannot read what is due');
-select set_config('request.jwt.claims', '{"sub":"dededede-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"dededede-0000-0000-0000-00000000000c","role":"authenticated","aal":"aal2"}', true);
 select turn_on_program_alert('program-alert-meeting');
 reset role;
 

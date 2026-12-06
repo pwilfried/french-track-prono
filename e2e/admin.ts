@@ -1,4 +1,6 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
+
+import { totpCode } from "../src/infra/contract/totp";
 
 /** The back-office menu: a drop-down on a phone, opened before following one of its sections. */
 export function adminMenu(page: Page) {
@@ -10,4 +12,33 @@ export async function openAdminSection(page: Page, name: string) {
   const toggle = menu.locator("summary");
   if (await toggle.isVisible()) await toggle.click();
   await menu.getByRole("link", { name, exact: true }).click();
+}
+
+/** The key of each test admin's authenticator app, read under the QR code. */
+const appKeys = new WeakMap<BrowserContext, string>();
+
+/**
+ * Passes the second factor of the back-office (#1296) as an admin does with their app: the first
+ * time, sets the app up from the key shown under the QR code; then types the code of the moment.
+ * Call it once the player is made admin (SQL), before the first back-office page. Never needs a
+ * stored key: the one shown on screen is kept for the run (docs/SETUP.md, « Double vérification »).
+ */
+export async function passSecondFactor(page: Page) {
+  await page.goto("/admin/securite");
+  // Already passed in this session: the page sends the admin on.
+  if (new URL(page.url()).pathname !== "/admin/securite") return;
+  const start = page.getByRole("button", { name: "Afficher mon QR code" });
+  const code = page.getByLabel("Code de l'appli");
+  await start.or(code).first().waitFor();
+  if (await start.isVisible()) {
+    await start.click();
+    const key = page.getByTestId("second-factor-secret");
+    await key.waitFor();
+    appKeys.set(page.context(), (await key.innerText()).trim());
+  }
+  const appKey = appKeys.get(page.context());
+  if (!appKey) throw new Error("this admin set up their app outside the test: no key to use");
+  await code.fill(totpCode(appKey));
+  await page.getByRole("button", { name: "Valider" }).click();
+  await page.waitForURL((url) => url.pathname !== "/admin/securite");
 }

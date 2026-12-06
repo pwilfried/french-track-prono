@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { openAdminSection } from "./admin";
+import { openAdminSection, passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("an admin creates a French competition, an event and its entered athletes, used by the start list", async ({
@@ -18,6 +18,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
 
   await page.goto("/admin");
   await openAdminSection(page, "Compétitions");
@@ -121,6 +122,7 @@ test("correcting the time of a locked event keeps it locked unless the admin reo
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
   const saved = page.locator('main:not([aria-busy="true"])').getByRole("status");
   const isLocked = () => sql(`select lock_at <= now() from events where slug = '${event}'`);
 

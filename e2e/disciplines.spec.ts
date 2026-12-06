@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { openAdminSection } from "./admin";
+import { openAdminSection, passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("an admin adjusts the tolerance of the 100 m", async ({ page }) => {
@@ -14,6 +14,7 @@ test("an admin adjusts the tolerance of the 100 m", async ({ page }) => {
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
 
   await page.goto("/admin");
   await openAdminSection(page, "Disciplines");
@@ -41,6 +42,7 @@ test("an admin creates a discipline, then uses it for an event", async ({ page }
   await page.waitForURL(/\/profil$/);
   sql(`update profiles set is_admin = true
        where id = (select id from auth.users where email = '${player.email}')`);
+  await passSecondFactor(page);
 
   await page.goto("/admin/disciplines");
   await page.getByText("+ Nouvelle discipline").click();

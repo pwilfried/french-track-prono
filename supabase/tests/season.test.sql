@@ -40,7 +40,7 @@ select throws_ok($$select season_of('2026-10-01')$$, '42501', null,
 -- A player cannot move it.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub": "5ea50000-0000-0000-0000-000000000002", "role": "authenticated"}', true);
+  '{"sub": "5ea50000-0000-0000-0000-000000000002", "role": "authenticated", "aal": "aal2"}', true);
 select throws_ok('select admin_set_season_cutover(11, 1)', '42501', null,
   'a player cannot move the cutover');
 select throws_ok('update season_settings set cutover_month = 11 where id', '42501', null,
@@ -48,7 +48,7 @@ select throws_ok('update season_settings set cutover_month = 11 where id', '4250
 
 -- The admin moves it.
 select set_config('request.jwt.claims',
-  '{"sub": "5ea50000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
+  '{"sub": "5ea50000-0000-0000-0000-000000000001", "role": "authenticated", "aal": "aal2"}', true);
 select throws_ok('select admin_set_season_cutover(9, 31)', '22023', null,
   'a day that does not exist is refused');
 select throws_ok('select admin_set_season_cutover(3, 1)', '22023', null,

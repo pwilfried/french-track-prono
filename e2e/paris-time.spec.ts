@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { openAdminSection } from "./admin";
+import { openAdminSection, passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 // #501: one time zone for the whole app. The admin types an event time in Paris time, even for a
@@ -20,6 +20,7 @@ test("an event typed at 20:35 Paris time in the back-office reads 20:35 for play
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
 
   await page.goto("/admin");
   await openAdminSection(page, "Compétitions");

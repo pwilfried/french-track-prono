@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("the admin sees a suggested Manager price on the athlete page and takes it", async ({
@@ -22,6 +23,7 @@ test("the admin sees a suggested Manager price on the athlete page and takes it"
   await signUp(page, admin);
   await page.waitForURL(/\/profil$/);
   sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
 
   try {
     await page.goto(`/admin/athletes/${slug}`);

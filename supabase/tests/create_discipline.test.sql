@@ -11,12 +11,12 @@ insert into profiles (id, pseudo, age_confirmed_at, is_admin) values
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"ffffffff-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"ffffffff-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select create_discipline('60 m haies', 'hurdles', 'time', true, 0.05)$$,
   '42501', null, 'a player cannot create a discipline');
 
 select set_config('request.jwt.claims',
-  '{"sub":"ffffffff-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"ffffffff-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select create_discipline('  60 m   haies ', 'hurdles', 'time', true, 0.05)$$,
   'the admin creates a discipline');
 select is((select family from disciplines where name = '60 m haies'), 'hurdles', 'it is stored, name tidied');

@@ -23,7 +23,7 @@ create temp table ctx (league uuid, code text, event uuid);
 grant all on ctx to authenticated;
 
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6710000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6710000-0000-0000-0000-000000000001', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 insert into ctx (league, code) select * from create_league('Moments', array['test-moments']);
 reset role;
@@ -44,7 +44,7 @@ select throws_ok($$ select admin_moment_leagues('test-moments') $$,
 
 -- The admin publishes; the same fact twice is kept once, a non member is left out.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6710000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6710000-0000-0000-0000-000000000003', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(
   (select jsonb_array_length(admin_moment_leagues('test-moments'))), 1,
   'the admin reads the leagues counting the competition');
@@ -79,7 +79,7 @@ select throws_ok($$
 
 -- The member reads the feed of their league, with the competition and the event.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6710000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6710000-0000-0000-0000-000000000001', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq(
   $$ select kind, pseudo, competition_name, discipline from league_feed((select league from ctx)) $$,
   $$ values ('perfect_podium'::text, 'Chef671'::text, 'Test moments'::text, '100 m'::text) $$,
@@ -91,7 +91,7 @@ select throws_ok($$ delete from league_moments $$,
 
 -- Someone outside the league reads nothing.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6710000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6710000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is((select count(*) from league_moments), 0::bigint,
   'someone outside the league reads none of its moments');
 select is((select count(*) from league_feed((select league from ctx))), 0::bigint,

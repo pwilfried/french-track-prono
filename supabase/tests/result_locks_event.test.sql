@@ -61,7 +61,7 @@ set local role authenticated;
 
 -- Bob predicts the open events.
 select set_config('request.jwt.claims',
-  '{"sub":"abababab-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"abababab-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 insert into predictions (user_id, event_id, p1, p2, p3)
 select 'abababab-0000-0000-0000-000000000002', e.id,
        test_athlete(e.id, 1), test_athlete(e.id, 2), test_athlete(e.id, 3)
@@ -69,13 +69,13 @@ from events e where e.slug in ('lock-a', 'lock-b');
 
 -- Anna cannot see it yet (R3).
 select set_config('request.jwt.claims',
-  '{"sub":"abababab-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"abababab-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from predictions where user_id = 'abababab-0000-0000-0000-000000000002'), 0,
   'before the result, the predictions of others are hidden');
 
 -- The admin enters the result of event a before its lock.
 select set_config('request.jwt.claims',
-  '{"sub":"abababab-0000-0000-0000-000000000003","role":"authenticated"}', true);
+  '{"sub":"abababab-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}', true);
 select lives_ok(
   $$select set_results('eeeeeeee-0000-0000-0000-0000000000a1', test_podium('eeeeeeee-0000-0000-0000-0000000000a1'))$$,
   'an admin enters a result before the lock');
@@ -119,7 +119,7 @@ select is(
 
 -- Anna: no prediction any more, and Bob's is revealed (R2, R4).
 select set_config('request.jwt.claims',
-  '{"sub":"abababab-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"abababab-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(
   $$insert into predictions (user_id, event_id, p1, p2, p3)
     select 'abababab-0000-0000-0000-000000000001', e, test_athlete(e, 1), test_athlete(e, 2), test_athlete(e, 3)

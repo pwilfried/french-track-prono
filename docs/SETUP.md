@@ -199,6 +199,16 @@ docker exec -i supabase_db_french-track-prono psql -U postgres -c "update profil
 ```
 
 3. Recharge la page. `supabase db reset` efface ce droit : refais l'étape 2 après un reset.
+4. Ouvre `/admin` : la page « Double vérification » (#1296) demande d'ajouter le compte dans une
+   appli d'authentification (Google Authenticator, Microsoft Authenticator, 1Password…) avec le
+   QR code ou le code de secours affiché dessous, puis de taper son code à 6 chiffres. Ensuite,
+   chaque connexion demande le code e-mail puis celui de l'appli : sans lui, ni le back-office ni
+   les fonctions SQL d'admin (`is_admin()`, claim `aal` = `aal2`) ne répondent.
+
+Appli perdue (local, préprod ou prod) : on retire la double vérification du compte, qui la
+reconfigure à la connexion suivante. Dans Supabase, Authentication → Users → le compte → « Remove
+MFA factors », ou en SQL :
+`delete from auth.mfa_factors where user_id = (select id from auth.users where email = '…');`
 
 Le back-office (`/admin/competitions`) regroupe : Compétitions (créer une compétition, ses épreuves
 et ses engagés, puis les cotes de chaque épreuve), Athlètes, Disciplines (tolérances), Barème
@@ -528,7 +538,13 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   suivant ; le déploiement suivant remet déjà ses dates et statuts (seed). Les trois clubs inventés du seed sont écrits
   seulement s'ils manquent (le seed est rechargé à chaque déploiement) ; les copies des anciens
   chargements sont fusionnées dans la plus ancienne (`src/infra/seed-clubs.test.ts`).
-  Les comptes admin de test sont des joueurs `e2e-…` passés admin en SQL. À la fin
+  Les comptes admin de test sont des joueurs `e2e-…` passés admin en SQL, puis passés par la
+  double vérification comme une personne (#1296, `passSecondFactor` dans `e2e/admin.ts`) : le test
+  lit la clé affichée sous le QR code et calcule le code de l'appli (`src/infra/contract/totp.ts`).
+  Aucune clé n'est donc gardée, ni dans le dépôt ni dans les secrets, et rien de propre aux tests
+  n'existe en prod. Les joueurs de démo ne sont jamais admins : ils ne voient jamais la double
+  vérification. Le compte du propriétaire (ci-dessous) la configure avec sa propre appli au
+  premier passage dans le back-office de préprod. À la fin
   de chaque passage, réussi ou non, `ci/preprod/cleanup-e2e.sql` supprime les comptes
   `e2e-…@example.test` (avec leurs ligues, pronos et points, donc hors de tout classement), les
   ligues « E2E … », les compétitions `test-…` / `e2e-…` et celles des tests Manager et feuille de
@@ -668,6 +684,7 @@ Le fichier `supabase/config.toml` ne règle que le Supabase local. En prod **et 
 | Attack Protection → Captcha | Turnstile activé avec la **clé secrète** du widget Cloudflare ; la clé publique va dans Vercel (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, #331). Sans clé publique, la page de connexion n'affiche pas de captcha (local, CI). **Ordre** : clé publique dans Vercel et redéploiement d'abord, captcha Supabase ensuite (sinon plus personne ne reçoit de code) |
 | Emails → Templates → Change Email Address | sujet « Confirme le changement d'adresse French Track Prono », contenu de `supabase/templates/email_change.html` (envoyé aux deux adresses) |
 | Emails → Templates → Security → Email address changed | notification **activée**, sujet « Ton adresse e-mail French Track Prono a changé », contenu de `supabase/templates/email_changed_notification.html` (part à l'ancienne adresse, #1278) |
+| Multi-Factor (Configuration) → TOTP (App Authenticator) | **Enabled** (inscription et vérification ; c'est le réglage par défaut de Supabase, à vérifier) (#1296 : le back-office exige la double vérification ; sans ce réglage, aucun admin n'ouvre plus le back-office). **Ordre** : préprod avant la fusion de #1296 (chaque fusion part en préprod), prod avant le tag de la version |
 
 ## Comptes inactifs (2 ans)
 

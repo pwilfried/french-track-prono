@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("a new player predicts a perfect podium, the admin enters the results sheet and the player gets 12 points", async ({
@@ -67,6 +68,7 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${email}')`,
   );
+  await passSecondFactor(page);
   const podium = ["p1", "p2", "p3"].map((step) =>
     sql(`select a.name from predictions p join events e on e.id = p.event_id
          join athletes a on a.id = p.${step}

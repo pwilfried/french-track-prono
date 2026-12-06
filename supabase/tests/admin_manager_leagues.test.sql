@@ -33,7 +33,7 @@ insert into manager_awards (league_id, athlete_id, user_id, amount, round) value
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"b1213000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+  '{"sub":"b1213000-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select * from admin_list_manager_leagues()$$,
   '42501', null, 'a player cannot list the Manager leagues');
 select throws_ok(
@@ -53,7 +53,7 @@ select throws_ok(
   '42501', null, 'a player cannot rename a player');
 
 select set_config('request.jwt.claims',
-  '{"sub":"b1213000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"b1213000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select results_eq(
   $$select owner, member_count::int, mercato_closed_at is null, open_round, season_ended_at is null
     from admin_list_manager_leagues() where name = 'Mercato Zm'$$,

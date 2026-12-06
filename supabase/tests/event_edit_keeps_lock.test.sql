@@ -29,7 +29,7 @@ where event_id = (select id from events where slug = 'keep-lock-r');
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cdcdcdcd-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"cdcdcdcd-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 -- An event with a result.
 select lives_ok($$select admin_update_event('keep-lock-r', 'final', now() + interval '5 hours',
@@ -60,7 +60,7 @@ select is((select count(*)::int from admin_actions
   0, 'nothing is reopened when the lock stays');
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cdcdcdcd-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"cdcdcdcd-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 -- An event still open.
 select lives_ok($$select admin_update_event('keep-lock-o', 'final', now() + interval '2 days',

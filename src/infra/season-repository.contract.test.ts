@@ -4,7 +4,7 @@ import { DEFAULT_CUTOVER } from "@/domain/season";
 
 import { lockSharedRow, sql } from "./contract/database";
 import { seasonRepositoryContract } from "./contract/season-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemorySeasonStore, createSupabaseSeasonRepository } from "./index";
 
 seasonRepositoryContract("in-memory fake", async () => {
@@ -25,7 +25,7 @@ if (url && key) {
     // One row for the whole game: other test files must not see it move under them.
     const free = await lockSharedRow("season_settings");
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     return {
       admin: createSupabaseSeasonRepository(admin.client),
       player: createSupabaseSeasonRepository(player.client),

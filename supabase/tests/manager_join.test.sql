@@ -25,7 +25,7 @@ grant execute on function pg_temp.season(int) to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"adadad00-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"adadad00-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select create_manager_league('Ligue Publique', true, pg_temp.season(6));
 select create_manager_league('Ligue Privee', false, pg_temp.season(6));
 
@@ -36,7 +36,7 @@ grant select on t_leagues to authenticated;
 set local role authenticated;
 
 select set_config('request.jwt.claims',
-  '{"sub":"adadad00-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"adadad00-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from list_public_manager_leagues()), 1,
   'a player sees the public league, not the private one');
 select throws_ok(
@@ -52,20 +52,20 @@ begin
   for n in 2..4 loop
     perform set_config('request.jwt.claims', json_build_object(
       'sub', 'adadad00-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'),
-      'role', 'authenticated')::text, true);
+      'role', 'authenticated', 'aal', 'aal2')::text, true);
     perform join_public_manager_league((select id from t_leagues where name = 'Ligue Publique'));
   end loop;
 end $$;
 
 select set_config('request.jwt.claims',
-  '{"sub":"adadad00-0000-0000-0000-000000000013","role":"authenticated"}', true);
+  '{"sub":"adadad00-0000-0000-0000-000000000013","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from list_public_manager_leagues()), 0, 'a full league leaves the list');
 select throws_ok(
   $$select join_public_manager_league((select id from t_leagues where name = 'Ligue Publique'))$$,
   '54000', null, 'a 5th participant is refused');
 
 select set_config('request.jwt.claims',
-  '{"sub":"adadad00-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"adadad00-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select is(join_public_manager_league((select id from t_leagues where name = 'Ligue Publique')),
   (select id from t_leagues where name = 'Ligue Publique'), 'a participant joining again changes nothing');
 select is((select count(*)::int from manager_members m join t_leagues l on l.id = m.league_id
@@ -75,7 +75,7 @@ reset role;
 update manager_leagues set mercato_opened_at = now() where name = 'Ligue Privee';
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"adadad00-0000-0000-0000-000000000013","role":"authenticated"}', true);
+  '{"sub":"adadad00-0000-0000-0000-000000000013","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(
   $$select join_manager_league((select invite_code from t_leagues where name = 'Ligue Privee'))$$,
   'FT015', null, 'nobody joins once the mercato is open');

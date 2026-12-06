@@ -10,7 +10,7 @@ insert into leagues (id, name, owner_id, invite_code) values
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"ffff0000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"ffff0000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select is(join_league('AAAA22'), null, 'a wrong code answers nothing, and is remembered');
 select is((select count(*) from generate_series(1, 9) n where join_league('BBBB' || lpad(n::text, 2, '3')) is null),

@@ -55,7 +55,7 @@ alter table manager_lineups enable trigger trg_manager_lineup_lock;
 
 create function pg_temp.as_player(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub',
-    'd0e10000-0000-0000-0000-00000000000' || p_n, 'role', 'authenticated')::text, true)
+    'd0e10000-0000-0000-0000-00000000000' || p_n, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 grant execute on function pg_temp.as_player(int) to authenticated;
 

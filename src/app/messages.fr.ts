@@ -3270,6 +3270,28 @@ export const messages = {
       deleted: "✓ Athlète supprimé.",
     },
   },
+  // Double vérification du back-office (#1296).
+  adminSecondFactor: {
+    title: "Double vérification",
+    enrollIntro:
+      "Le back-office demande, en plus du code reçu par e-mail, un code de ton appli d'authentification (Google Authenticator, Microsoft Authenticator, 1Password…). À faire une fois ; ensuite, un code à chaque connexion.",
+    start: "Afficher mon QR code",
+    starting: "Préparation en cours…",
+    scan: "1. Scanne ce QR code avec ton appli.",
+    qrAlt: "QR code à scanner avec ton appli d'authentification",
+    secretLabel: "Pas de QR code ? Ajoute le compte dans l'appli avec ce code de secours :",
+    secretKeep:
+      "Garde ce code de secours en lieu sûr : il remet le compte dans l'appli si tu changes de téléphone.",
+    codeStep: "2. Tape le code à 6 chiffres que l'appli affiche.",
+    verifyIntro:
+      "Ouvre ton appli d'authentification et tape le code à 6 chiffres de French Track Prono.",
+    freshIntro: "Action sensible : tape un nouveau code de ton appli pour continuer.",
+    codeLabel: "Code de l'appli",
+    verify: "Valider",
+    verifying: "Vérification en cours…",
+    done: "C'est bon : ouverture du back-office…",
+    lost: "Plus accès à ton appli ? Le responsable de l'app peut retirer ta double vérification depuis Supabase.",
+  },
   adminDashboard: {
     title: (pseudo: string) => `Bonjour ${pseudo}`,
     todo: "À faire",
@@ -4950,6 +4972,9 @@ export const messages = {
     TERMS_NOT_ACCEPTED:
       "Pour jouer, accepte les conditions d'utilisation et la politique de confidentialité.",
     CONSENTS_UNAVAILABLE: "Ton accord n'a pas pu être enregistré. Réessaie dans un instant.",
+    SECOND_FACTOR_CODE_INVALID:
+      "Ce code ne marche pas. Tape celui que ton appli affiche maintenant : il change toutes les 30 secondes.",
+    SECOND_FACTOR_UNAVAILABLE: "La double vérification ne répond pas. Réessaie dans un instant.",
     SUGGESTION_INVALID: "Ton message doit faire entre 10 et 1 000 caractères.",
     SUGGESTION_LIMIT: "Tu as envoyé 5 suggestions aujourd'hui : reviens demain 🙏",
     SUGGESTION_UNKNOWN: "Cette suggestion n'existe plus.",

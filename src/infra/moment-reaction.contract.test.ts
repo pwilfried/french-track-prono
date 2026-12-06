@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { sql } from "./contract/database";
 import { momentReactionContract } from "./contract/moment-reaction.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryMomentReactionStore, createSupabaseMomentReactionRepository } from "./index";
 
 const MOMENT = "perfect_podium:e1:ana";
@@ -37,7 +37,7 @@ if (url && key) {
       signedInPlayer(url, key),
       signedInPlayer(url, key),
     ]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const leagueName = `Ligue des réactions ${crypto.randomUUID().slice(0, 6)}`;
     const momentKey = `perfect_podium:${crypto.randomUUID()}:${member.userId}`;
     const leagueId = sql(`with l as (

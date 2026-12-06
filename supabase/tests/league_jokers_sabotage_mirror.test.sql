@@ -69,7 +69,7 @@ from events e,
 where e.id = 'eeee1247-0000-0000-0000-0000000000e0';
 
 create function act_as(p_user text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true)
+  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 create function plays(p_event text, p_kind text, p_target text default null) returns void language sql as $$
   select play_league_joker('eeee1247-0000-0000-0000-0000000000a1',

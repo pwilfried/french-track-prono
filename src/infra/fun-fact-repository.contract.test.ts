@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { funFactRepositoryContract } from "./contract/fun-fact-repository.contract";
 import { sql } from "./contract/database";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryFunFactStore, createSupabaseFunFactRepository } from "./index";
 
 funFactRepositoryContract("in-memory fake", async () => {
@@ -26,7 +26,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   funFactRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const slug = `meeting-faits-${crypto.randomUUID().slice(0, 8)}`;
     sql(`insert into competitions (slug, name, starts_on, ends_on)
       values ('${slug}', 'Meeting Faits', '2031-07-10', '2031-07-12')`);

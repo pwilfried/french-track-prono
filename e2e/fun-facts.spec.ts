@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { openAdminSection } from "./admin";
+import { openAdminSection, passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 // The switch is shared with pre-production, where the admin may have turned the card off.
@@ -52,6 +52,7 @@ test("an admin adds a fact to the bank, edits it and deletes it", async ({ page 
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
   try {
     await page.goto("/admin/tableau-de-bord");
     await openAdminSection(page, "Le saviez-vous ?");

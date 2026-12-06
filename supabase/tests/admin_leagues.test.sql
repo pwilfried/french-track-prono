@@ -31,14 +31,14 @@ insert into league_reports (league_id, user_id) values
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"f1f1f1f1-0000-0000-0000-000000000003","role":"authenticated"}', true);
+  '{"sub":"f1f1f1f1-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select * from admin_league_members('f1f1f1f1-1111-0000-0000-000000000001')$$,
   '42501', null, 'a player cannot read the members as admin');
 select throws_ok($$select admin_dismiss_league_reports('f1f1f1f1-1111-0000-0000-000000000001')$$,
   '42501', null, 'a player cannot dismiss reports');
 
 select set_config('request.jwt.claims',
-  '{"sub":"f1f1f1f1-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"f1f1f1f1-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select results_eq(
   $$select owner, member_count::int, report_count::int, is_public, cardinality(competitions)
     from admin_list_leagues() where name = 'Publique Zl'$$,

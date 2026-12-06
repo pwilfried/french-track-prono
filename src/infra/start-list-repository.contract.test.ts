@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { createTestEvent, seedAthletes, sql } from "./contract/database";
 import { startListRepositoryContract } from "./contract/start-list-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryStartListStore, createSupabaseStartListRepository } from "./index";
 
 startListRepositoryContract("in-memory fake", async () => {
@@ -61,7 +61,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   startListRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const { eventId, athleteIds, outsiderId } = createTestEvent();
     return {
       eventId,

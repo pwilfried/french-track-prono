@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 /** A league with the player and a friend, and one moment about the friend (#672). */
@@ -90,6 +91,7 @@ test("a member reports a message, the admin hides it, it disappears from the fee
 
   // The admin sees it in « Signalements du fil » and hides it.
   sql(`update profiles set is_admin = true where id = '${playerId}'`);
+  await passSecondFactor(page);
   await page.goto("/admin/ligues");
   const reports = page.getByRole("list", { name: "Signalements du fil" });
   await expect(reports).toContainText(`« Revanche ? » de Ami Réac ${tag}`);

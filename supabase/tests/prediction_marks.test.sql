@@ -27,7 +27,7 @@ select l.id, c.id from leagues l join profiles p on p.id = l.owner_id, competiti
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cdcdcdcd-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"cdcdcdcd-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select lives_ok($$insert into predictions (user_id, event_id, p1, p2, p3, m1, m3)
   select 'cdcdcdcd-0000-0000-0000-000000000001', event_id, athletes[1], athletes[2], athletes[3], 10.85, 11.02
@@ -60,7 +60,7 @@ update events set lock_at = now() - interval '1 minute', starts_at = now()
 where id = (select event_id from fixture);
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cdcdcdcd-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"cdcdcdcd-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select throws_ok($$update predictions set m1 = 10.70 where event_id = (select event_id from fixture)$$,
   'P0001', null, 'a mark cannot change once the event is locked');

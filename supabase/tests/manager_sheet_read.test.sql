@@ -25,7 +25,7 @@ create function pg_temp.league() returns uuid language sql immutable as $$
 $$;
 create function pg_temp.as_player(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub',
-    '5ef00000-0000-0000-0000-00000000000' || p_n, 'role', 'authenticated')::text, true)
+    '5ef00000-0000-0000-0000-00000000000' || p_n, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 grant execute on function pg_temp.athlete(int), pg_temp.competition(int), pg_temp.league(),
   pg_temp.as_player(int) to authenticated;

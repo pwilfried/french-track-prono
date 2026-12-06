@@ -20,7 +20,7 @@ insert into ctx default values;
 
 -- A player publishes nothing, neither directly nor through the functions.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6730000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6730000-0000-0000-0000-000000000001', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select throws_ok($$ insert into announcements (kind, title) values ('schedule', 'Programme') $$,
   '42501', null, 'a player cannot write an announcement directly');
@@ -34,7 +34,7 @@ select throws_ok($$ select admin_create_poll('Qui ?', array['A', 'B'], now() + i
 
 -- The admin publishes an announcement and a poll; a poll needs 2 to 4 answers and a later date.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6730000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6730000-0000-0000-0000-000000000003', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 update ctx set announcement = admin_publish_announcement('episode', 'Épisode 42',
   'Les finales de Paris', 'https://example.test/episode-42');
 select isnt((select announcement from ctx), null, 'the admin publishes an announcement');
@@ -53,7 +53,7 @@ select isnt((select poll from ctx), null, 'the admin creates a poll');
 
 -- Before voting, the player reads the question but not the results.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6730000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6730000-0000-0000-0000-000000000001', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select results_eq(
   $$ select question, my_choice, votes from community_polls() where id = (select poll from ctx) $$,
   $$ values ('Qui gagne le 100 m ?'::text, null::int, null::int[]) $$,
@@ -75,7 +75,7 @@ select throws_ok($$ update poll_votes set choice = 0 $$,
 
 -- Another player does not read the results before voting, nor others' votes.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6730000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6730000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is((select count(*) from poll_votes), 0::bigint, 'a player reads no one else''s vote');
 
 -- Once the poll is closed, nobody votes and everybody reads the results.

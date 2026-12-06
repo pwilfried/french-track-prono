@@ -74,7 +74,7 @@ from (values (1, 1), (1, 2), (2, 1), (2, 2), (2, 3), (3, 1), (3, 2)) m(l, n);
 
 create function pg_temp.as_player(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', pg_temp.player(p_n),
-    'role', 'authenticated')::text, true)
+    'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 grant execute on function pg_temp.as_player(int) to authenticated;
 create function pg_temp.bid(p_league int, p_n int, p_athlete int, p_amount int) returns void

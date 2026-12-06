@@ -77,7 +77,7 @@ insert into manager_bids (league_id, user_id, athlete_id, amount) values
 -- A player can do none of it.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"d1d1d1d1-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"d1d1d1d1-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select admin_merge_athlete('d1d1d1d1-aaaa-0000-0000-00000000000d', 'd1d1d1d1-aaaa-0000-0000-00000000000b')$$,
   '42501', null, 'a player cannot merge athletes');
 select throws_ok($$select admin_athlete_merge_conflicts('d1d1d1d1-aaaa-0000-0000-00000000000d', 'd1d1d1d1-aaaa-0000-0000-00000000000b')$$,
@@ -90,7 +90,7 @@ select throws_ok($$select admin_import_athletes('[]')$$,
   '42501', null, 'a player cannot import athletes');
 
 select set_config('request.jwt.claims',
-  '{"sub":"d1d1d1d1-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"d1d1d1d1-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 -- Merge: refusals.
 select throws_ok($$select admin_merge_athlete('d1d1d1d1-aaaa-0000-0000-00000000000b', 'd1d1d1d1-aaaa-0000-0000-00000000000b')$$,
@@ -156,7 +156,7 @@ select is((select payload ->> 'into_name' from admin_actions
 -- Delete.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"d1d1d1d1-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"d1d1d1d1-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select is(admin_athlete_uses('d1d1d1d1-aaaa-0000-0000-00000000000b'),
   array['entries', 'performances', 'predictions', 'manager'], 'K is used everywhere');
 select throws_ok($$select admin_delete_athlete('d1d1d1d1-aaaa-0000-0000-00000000000b')$$,
