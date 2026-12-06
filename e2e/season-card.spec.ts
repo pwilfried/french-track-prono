@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { competitionEndingTheSeason } from "./competitions";
 import { newPlayer, signUp } from "./players";
 
 test("a player shares the season card: native share on mobile, a download otherwise", async ({
@@ -11,14 +12,8 @@ test("a player shares the season card: native share on mobile, a download otherw
 
   // A competition of its own with one event, and 12 points on it.
   const tag = `e2e-card-${Date.now() % 1000000}`;
-  sql(`with c as (
-      insert into competitions (slug, name, starts_on, ends_on)
-      values ('${tag}', 'Test carte ${tag}', current_date + 350, current_date + 351)
-      returning id
-    )
-    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-    select id, '${tag}-100m', '100 m', 'F', now() + interval '350 days', now() + interval '350 days'
-    from c`);
+  // On the last day of today's season: still to come, yet counted in the season shown (#1225).
+  competitionEndingTheSeason(tag, `Test carte ${tag}`);
   const player = newPlayer("card");
   await page.goto("/profil");
   await signUp(page, player);

@@ -34,6 +34,31 @@ export function enterResultToday(eventSlug: string) {
     insert into results (event_id, athlete_id, rank) select event_id, athlete_id, 1 from e`);
 }
 
+/**
+ * The last day of today's athletics season (SQL date): a competition there is still to come, yet
+ * its points count in the season the profile and its card add up (#1225). A date a year ahead fell
+ * into the next season, which the app never shows before it starts.
+ */
+export const LAST_DAY_OF_SEASON =
+  "(select make_date(season_of(current_date), cutover_month, cutover_day) - 1 from season_settings)";
+
+/**
+ * A competition of its own on the last day of today's season, with one 100 m `${slug}-100m`
+ * starting at noon. Returns its slug; delete it at the end with `deleteCompetition`.
+ */
+export function competitionEndingTheSeason(slug: string, name: string): string {
+  sql(`with c as (
+      insert into competitions (slug, name, starts_on, ends_on)
+      values ('${slug}', '${name}', ${LAST_DAY_OF_SEASON}, ${LAST_DAY_OF_SEASON})
+      returning id
+    )
+    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+    select id, '${slug}-100m', '100 m', 'F', ${LAST_DAY_OF_SEASON} + time '12:00',
+           ${LAST_DAY_OF_SEASON} + time '12:00'
+    from c`);
+  return slug;
+}
+
 export function deleteCompetition(slug: string) {
   sql(`delete from competitions where slug = '${slug}'`);
 }
