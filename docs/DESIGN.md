@@ -257,6 +257,11 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   (plusieurs à la fois) ; « Créer » reste inactif tant qu'aucune puce n'est cochée.
 - **FamilyBadge** (#613) : « Sprint · Haies », pastille bleu doux sur la carte et la page d'une
   ligue limitée ; rien pour une ligue sur toutes les épreuves.
+- **SeasonPicker** (#1201, `src/components/leagues/league-season.tsx`) : sur la page d'une ligue de pronos
+  qui a plus d'une saison, des pastilles qui défilent de côté, la saison en cours d'abord, nommées
+  « 2026-27 » ; la choisie est pleine, les autres cernées ; rien pour une seule saison. Autour :
+  bandeau « Ligue terminée », carte « Nouvelle saison », bouton de clôture / réouverture / relance
+  réservé à l'admin de la ligue (règles : `docs/decisions/saison-athle.md`).
 - **SeasonCompetitionPicker** (#663, Manager ; ligue de pronos depuis #721, dès 1 compétition, sous le nom et les familles de la ligue) : sélections rapides avec leur nombre, recherche,
   filtres Portée, Lieu, Niveau, liste rangée par mois avec « Tout cocher », puis la barre « 15
   compétitions cochées » et le bouton, à la fin de la liste, jamais par-dessus (#980) ; vide : « Aucune compétition ne correspond à ces filtres » et
