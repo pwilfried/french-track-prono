@@ -32,6 +32,7 @@ export async function createProfileAction(_: WelcomeState, data: FormData): Prom
   if (!user) redirect("/connexion?next=/bienvenue");
 
   const client = await getSessionClient();
+  const next = safeRedirectPath(formText(data, "next"));
   try {
     await createProfile({ profiles: createSupabaseProfileRepository(client) }).execute({
       userId: user.userId,
@@ -40,11 +41,13 @@ export async function createProfileAction(_: WelcomeState, data: FormData): Prom
   } catch (error) {
     // Only known error codes are expected here; anything else is a bug and stays visible.
     if (!(error instanceof UseCaseError)) throw error;
-    // Someone who already has a profile has nothing to fill in: carry on.
     if (error.code !== "PROFILE_EXISTS") return { ...state, error: error.code };
+    // Someone who already has a profile has nothing to fill in, nor a tour to see: carry on.
+    refresh();
+    redirect(next);
   }
   // The header now shows the pseudo: the pages kept by the browser are dropped (#824).
   refresh();
-  // Straight to the event the player came from, for their first prediction; else the home.
-  redirect(safeRedirectPath(formText(data, "next")));
+  // The welcome tour first (#1340); it leads on to the event the player came from, else the home.
+  redirect(`/visite?${new URLSearchParams({ next })}`);
 }
