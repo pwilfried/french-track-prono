@@ -102,6 +102,15 @@ export function movesSinceYesterday(
 }
 
 /**
+ * The competitions the rankings tab offers one by one (#1339): those with finals, the events
+ * players predict. A competition without any (a season made for the Manager alone, such as the
+ * « Saison Manager … » of the end-to-end tests) can give no point: it gets no chip.
+ */
+export function rankingCompetitions<T extends { finals: number }>(competitions: T[]): T[] {
+  return competitions.filter((c) => c.finals > 0);
+}
+
+/**
  * The competitions the previous ranking of the rankings tab counts (#661): the finished ones
  * (ended before `today`), but those ending on the last end day. Null while fewer than two
  * competitions are finished: there is nothing to compare with.

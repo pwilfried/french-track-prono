@@ -29,7 +29,7 @@ import { LeagueHero } from "@/components/leagues/league-hero";
 import { buttonVariants } from "@/components/ui/button";
 import { tabPanelProps } from "@/components/ui/view-tabs";
 import { competitionDay, rankingStart } from "@/domain/competition";
-import { placeOf, previousCompetitionSlugs } from "@/domain/ranking";
+import { placeOf, previousCompetitionSlugs, rankingCompetitions } from "@/domain/ranking";
 import { seasonName } from "@/domain/season";
 import {
   createSupabaseLeagueJokerRepository,
@@ -83,9 +83,11 @@ export default async function RankingPage({
     : ["general"];
   const view = views.find((v) => v === paramText(query.vue)) ?? views[0]!;
   const clubs = view === "general" && paramText(query.clubs) === "1";
+  // One competition at a time: those with finals only, never a Manager test season (#1339).
+  const rankable = rankingCompetitions(all);
   const chosen =
     view === "general" && !clubs
-      ? (all.find((c) => c.slug === paramText(query.competition)) ?? null)
+      ? (rankable.find((c) => c.slug === paramText(query.competition)) ?? null)
       : null;
 
   const leagues = user ? await loadMyLeagues() : [];
@@ -276,7 +278,7 @@ export default async function RankingPage({
               href: rankingHref("general", { clubs: true }),
               selected: clubs,
             },
-            ...all.map((c) => ({
+            ...rankable.map((c) => ({
               id: c.slug,
               label: c.name,
               href: rankingHref("general", { competition: c.slug }),
