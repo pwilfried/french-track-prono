@@ -641,14 +641,15 @@ Pour l'essayer ailleurs : `scripts/smoke.sh http://localhost:3000`.
 
 ## Réglages Auth de la prod (Supabase, à la main)
 
-Le fichier `supabase/config.toml` ne règle que le Supabase local. En prod (Authentication) :
+Le fichier `supabase/config.toml` ne règle que le Supabase local. En prod **et en préprod** (Authentication, les mêmes réglages dans les deux projets) :
 
 | Où | Réglage |
 |---|---|
-| Sign In / Providers → Email | « Confirm email » désactivé ; « Secure email change » **désactivé** (le code va seulement à la nouvelle adresse) ; OTP valable 600 s |
+| Sign In / Providers → Email | « Confirm email » **activé** et « Secure email change » **activé** (un code à l'ancienne adresse et un à la nouvelle, #1278 ; sans « Confirm email », Supabase ignore le code de l'ancienne adresse et change l'adresse dès le premier code. Se connecter avec le code à 6 chiffres confirme l'adresse : rien ne change pour le joueur) ; OTP valable 600 s |
 | Emails → Templates → Magic Link et Confirm signup | contenu de `supabase/templates/sign_in.html` |
 | Attack Protection → Captcha | Turnstile activé avec la **clé secrète** du widget Cloudflare ; la clé publique va dans Vercel (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, #331). Sans clé publique, la page de connexion n'affiche pas de captcha (local, CI). **Ordre** : clé publique dans Vercel et redéploiement d'abord, captcha Supabase ensuite (sinon plus personne ne reçoit de code) |
-| Emails → Templates → Change Email Address | sujet « Confirme ta nouvelle adresse French Track Prono », contenu de `supabase/templates/email_change.html` |
+| Emails → Templates → Change Email Address | sujet « Confirme le changement d'adresse French Track Prono », contenu de `supabase/templates/email_change.html` (envoyé aux deux adresses) |
+| Emails → Templates → Security → Email address changed | notification **activée**, sujet « Ton adresse e-mail French Track Prono a changé », contenu de `supabase/templates/email_changed_notification.html` (part à l'ancienne adresse, #1278) |
 
 ## Comptes inactifs (2 ans)
 

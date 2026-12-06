@@ -14,8 +14,9 @@ Décisions du propriétaire du 8 novembre 2026 (atelier #278, inscription #328, 
   dans une ou plusieurs familles. Les familles et les disciplines sont celles de la table
   `disciplines`.
 - **Dans son profil** (`/profil`), le joueur modifie lui-même : pseudo, dossard, sexe,
-  disciplines, club, et son **e-mail de connexion** (un code est envoyé sur la nouvelle adresse,
-  qui ne remplace l'ancienne qu'une fois le code saisi).
+  disciplines, club, et son **e-mail de connexion** (un code est envoyé sur l'ancienne
+  adresse et un sur la nouvelle, qui ne remplace l'ancienne qu'une fois les deux codes saisis ;
+  l'ancienne reçoit ensuite une alerte, #1278).
 
 ## Club
 
