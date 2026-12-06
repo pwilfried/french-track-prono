@@ -6,17 +6,21 @@ import { redirect } from "next/navigation";
 import { createProfile } from "@/application/create-profile";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { safeRedirectPath } from "@/domain/redirect";
-import { createSupabaseProfileRepository } from "@/infra";
+import { createSupabaseConsentRepository, createSupabaseProfileRepository } from "@/infra";
 
 import { formText } from "../form-data";
 import { getCurrentUser, getSessionClient } from "../session";
 
-/** The express profile (#539): pseudo, bib and age only; the rest waits for « Modifier mon profil ». */
+/**
+ * The express profile (#539): pseudo, bib, age and the terms (#1341) only; the rest waits for
+ * « Modifier mon profil ».
+ */
 export type WelcomeState = {
   pseudo: string;
   bibNumber: string;
   bibColor: string;
   ageConfirmed: boolean;
+  termsAccepted: boolean;
   error?: ErrorCode;
 };
 
@@ -26,6 +30,8 @@ export async function createProfileAction(_: WelcomeState, data: FormData): Prom
     bibNumber: formText(data, "bibNumber"),
     bibColor: formText(data, "bibColor"),
     ageConfirmed: data.get("age") === "on",
+    // Checked here, not only in the form: no profile without the box ticked.
+    termsAccepted: data.get("terms") === "on",
   };
 
   const user = await getCurrentUser();
@@ -33,7 +39,10 @@ export async function createProfileAction(_: WelcomeState, data: FormData): Prom
 
   const client = await getSessionClient();
   try {
-    await createProfile({ profiles: createSupabaseProfileRepository(client) }).execute({
+    await createProfile({
+      profiles: createSupabaseProfileRepository(client),
+      consents: createSupabaseConsentRepository(client),
+    }).execute({
       userId: user.userId,
       ...state,
     });

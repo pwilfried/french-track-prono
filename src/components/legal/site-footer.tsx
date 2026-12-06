@@ -9,6 +9,7 @@ const text = messages.legal.footer;
 const LINKS = [
   { href: "/mentions-legales", label: text.notice },
   { href: "/confidentialite", label: text.privacy },
+  { href: "/conditions-utilisation", label: text.terms },
 ];
 
 const SMALL_LINK =

@@ -6,6 +6,7 @@ const OPEN_PREFIXES = [
   "/auth",
   "/mentions-legales",
   "/confidentialite",
+  "/conditions-utilisation",
 ];
 
 /** True when a signed-in player without profile must be sent to the profile creation page. */

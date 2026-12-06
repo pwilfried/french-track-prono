@@ -70,8 +70,17 @@ test("a visitor taps « Faire mon premier prono », signs up and lands on the fi
     .locator("label", { has: page.getByRole("radio", { name: "Rouge", exact: true }) })
     .click();
   await expect(page.getByRole("img", { name: "Dossard 42" })).toBeVisible();
+  // Two boxes to tick (#1341): the button waits for both, and says so.
+  const start = page.getByRole("button", { name: "C'est parti : mon premier prono" });
+  await expect(page.getByText("Coche les deux cases pour continuer.")).toBeVisible();
   await page.getByRole("checkbox", { name: /15 ans/ }).check();
-  await page.getByRole("button", { name: "C'est parti : mon premier prono" }).click();
+  await expect(start).toBeDisabled();
+  await expect(
+    page.getByRole("link", { name: "conditions d'utilisation (nouvel onglet)" }),
+  ).toHaveAttribute("href", "/conditions-utilisation");
+  await page.getByRole("checkbox", { name: /j'accepte les conditions/ }).check();
+  await expect(page.getByText("Coche les deux cases pour continuer.")).toHaveCount(0);
+  await start.click();
   await page.waitForURL(new RegExp(`/epreuves/${slug}$`));
 
   const profile = `(select id from profiles where pseudo = '${player.pseudo}')`;
@@ -79,6 +88,10 @@ test("a visitor taps « Faire mon premier prono », signs up and lands on the fi
     "42 red",
   );
   expect(sql(`select count(*) from player_details where profile_id = ${profile}`)).toBe("0");
+  // The proof of the consent is kept, one row per text (#1341).
+  expect(
+    sql(`select string_agg(kind, ',' order by kind) from consents where user_id = ${profile}`),
+  ).toBe("privacy,terms");
 });
 
 test("a new player without an event to go back to lands on the home", async ({ page }) => {

@@ -1,8 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { lookUpPendingConsents } from "@/application/consents";
 import { lookUpProfile } from "@/application/get-profile";
+import { requiresConsent } from "@/domain/consent";
 import { requiresProfile } from "@/domain/profile-gate";
-import { createSessionClient, createSupabaseProfileRepository, readCurrentUser } from "@/infra";
+import {
+  createSessionClient,
+  createSupabaseConsentRepository,
+  createSupabaseProfileRepository,
+  readCurrentUser,
+} from "@/infra";
 
 import { canonicalUrl } from "./app/canonical-host";
 import { forwardedHeaders, type ProxiedSession } from "./app/proxied-session";
@@ -31,7 +38,8 @@ export async function proxy(request: NextRequest) {
   });
   const user = await readCurrentUser(client);
 
-  // A signed-in player without profile must create one before using the app.
+  // A signed-in player without profile must create one before using the app, and a player must
+  // have accepted the texts in force (#1341).
   const { pathname, search } = request.nextUrl;
   const redirectTo = (target: URL) => {
     const redirect = NextResponse.redirect(target);
@@ -41,12 +49,27 @@ export async function proxy(request: NextRequest) {
   };
   const session: ProxiedSession = { user };
   if (user && requiresProfile(pathname)) {
-    // If the profile cannot be read, let the page load rather than block everyone.
-    const profile = await lookUpProfile({
-      profiles: createSupabaseProfileRepository(client),
-    }).execute({ userId: user.userId });
+    // If the profile or the consents cannot be read, let the page load rather than block everyone.
+    // Both are read at once: the consents cost no extra wait (#1341).
+    const [profile, pending] = await Promise.all([
+      lookUpProfile({ profiles: createSupabaseProfileRepository(client) }).execute({
+        userId: user.userId,
+      }),
+      requiresConsent(pathname)
+        ? lookUpPendingConsents({ consents: createSupabaseConsentRepository(client) }).execute({
+            userId: user.userId,
+          })
+        : [],
+    ]);
     if (profile === null) {
       const target = new URL("/bienvenue", request.url);
+      target.searchParams.set("next", pathname + search);
+      return redirectTo(target);
+    }
+    // A text changed since the player accepted it (or they joined before the consents): they
+    // accept the versions in force before playing on.
+    if (pending !== "unavailable" && pending.length > 0) {
+      const target = new URL("/nouvelles-regles", request.url);
       target.searchParams.set("next", pathname + search);
       return redirectTo(target);
     }
