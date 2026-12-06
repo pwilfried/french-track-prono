@@ -40,9 +40,13 @@ export function enterResultToday(eventSlug: string) {
  * holds results of earlier seasons. Deleting the competition deletes the result.
  */
 export function enterResult(eventSlug: string) {
-  sql(`insert into results (event_id, athlete_id, rank)
-    select e.id, (select id from athletes where gender = 'F' order by id limit 1), 1
-    from events e where e.slug = '${eventSlug}'`);
+  sql(`with e as (
+      insert into entries (event_id, athlete_id)
+      select e.id, (select id from athletes where gender = 'F' order by id limit 1)
+      from events e where e.slug = '${eventSlug}'
+      returning event_id, athlete_id
+    )
+    insert into results (event_id, athlete_id, rank) select event_id, athlete_id, 1 from e`);
 }
 
 /**
