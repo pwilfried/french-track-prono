@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { competitionEndingTheSeason } from "./competitions";
+import { competitionEndingTheSeason, enterResult } from "./competitions";
 import { newPlayer, signUp } from "./players";
 
 test("a player shares the season card: native share on mobile, a download otherwise", async ({
@@ -14,6 +14,8 @@ test("a player shares the season card: native share on mobile, a download otherw
   const tag = `e2e-card-${Date.now() % 1000000}`;
   // On the last day of today's season: still to come, yet counted in the season shown (#1225).
   competitionEndingTheSeason(tag, `Test carte ${tag}`);
+  // A result, as the season shown is the latest with one: pre-production holds older ones.
+  enterResult(`${tag}-100m`);
   const player = newPlayer("card");
   await page.goto("/profil");
   await signUp(page, player);
