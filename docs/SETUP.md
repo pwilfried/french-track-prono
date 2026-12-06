@@ -645,7 +645,7 @@ Le fichier `supabase/config.toml` ne règle que le Supabase local. En prod **et 
 
 | Où | Réglage |
 |---|---|
-| Sign In / Providers → Email | « Confirm email » désactivé ; « Secure email change » **activé** (un code à l'ancienne adresse et un à la nouvelle, #1278) ; OTP valable 600 s |
+| Sign In / Providers → Email | « Confirm email » **activé** et « Secure email change » **activé** (un code à l'ancienne adresse et un à la nouvelle, #1278 ; sans « Confirm email », Supabase ignore le code de l'ancienne adresse et change l'adresse dès le premier code. Se connecter avec le code à 6 chiffres confirme l'adresse : rien ne change pour le joueur) ; OTP valable 600 s |
 | Emails → Templates → Magic Link et Confirm signup | contenu de `supabase/templates/sign_in.html` |
 | Attack Protection → Captcha | Turnstile activé avec la **clé secrète** du widget Cloudflare ; la clé publique va dans Vercel (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, #331). Sans clé publique, la page de connexion n'affiche pas de captcha (local, CI). **Ordre** : clé publique dans Vercel et redéploiement d'abord, captcha Supabase ensuite (sinon plus personne ne reçoit de code) |
 | Emails → Templates → Change Email Address | sujet « Confirme le changement d'adresse French Track Prono », contenu de `supabase/templates/email_change.html` (envoyé aux deux adresses) |
