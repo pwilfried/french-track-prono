@@ -37,7 +37,7 @@ select lives_ok($$select send_suggestion('bug', 'Le bouton ne répond pas', '  '
   'the page may be left empty');
 select is((select count(*)::int from suggestions where page is null), 1, 'an empty page is none');
 
-select throws_ok($$select send_suggestion('idea', 'Trop court', null)$$,
+select throws_ok($$select send_suggestion('idea', 'Trop cour', null)$$,
   '22023', null, 'a text under 10 characters is refused');
 select throws_ok($$select send_suggestion('idea', repeat('a', 1001), null)$$,
   '22023', null, 'a text over 1 000 characters is refused');
