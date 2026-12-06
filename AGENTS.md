@@ -274,6 +274,30 @@ Règles complémentaires :
 - Les agents ne lancent pas les suites complètes en local si la machine est chargée : formatage
   seulement, la CI vérifie.
 
+## Tests de bout en bout robustes (REX du 6 déc. 2026)
+
+La même suite tourne en CI (base locale, jeu de démo et année d'histoire chargés, #1400) et contre
+la préprod (base partagée, plus lente, données qui s'accumulent). Le 6 déc., 6 passages de release
+sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en CI. Un test e2e :
+
+- **crée lui-même tout ce dont il a besoin** (compétition, épreuve, résultat, ligue, joueurs) et
+  le supprime à la fin ; il ne lit jamais une donnée qu'il n'a pas créée ;
+- **ne dépend ni de la date du jour ni de la saison affichée** : une date est relative à la
+  saison du test (helpers de `e2e/competitions.ts`), et si l'écran dépend de la saison affichée,
+  le test saisit lui-même un résultat dans sa saison ;
+- **ne suppose ni base vide ni rang précis** : il compare relativement (« au-dessus de », « contient »),
+  jamais « 73e » ni « 3 ligues » ;
+- **attend un état, pas une durée** (`expect(...).toBeVisible()`), avec les délais de
+  `playwright.config.ts` ; pas de `waitForTimeout`. Un délai allongé dans un test se justifie dans
+  la PR ;
+- ne fait pas tourner de tâche lourde (recalcul de tout le classement, attribution de trophées pour
+  tous) : il appelle la fonction ciblée sur ses propres données.
+
+Base de données : toute nouvelle fonction SQL commence par `revoke execute … from public, anon`
+(et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
+PR ; un `security definer` fixe `search_path`. Une tâche `pg_cron` sort tout de suite quand elle
+n'a rien à faire et ne se chevauche pas avec elle-même (#1410).
+
 ## Données de test
 
 - **Dans le dépôt** : le jeu de données public de l'Ultimate Championship 2026 (`supabase/seed.sql`),

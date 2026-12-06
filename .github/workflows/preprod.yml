@@ -99,10 +99,10 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: ci/push-deploy.sh
 
-      # Public data, then the invented demo set (#694); idempotent (on conflict do nothing): what the
+      # Public data, then the invented demo set (#694) and its year of history (#1400); idempotent (on conflict do nothing): what the
       # owner adds by hand stays. The owner's account follows (ci/preprod/owner.sh, #769).
       - name: Load the seed and the demo set
-        run: ci/preprod/load-sql.sh supabase/seed.sql supabase/preprod/demo.sql
+        run: ci/preprod/load-sql.sh supabase/seed.sql supabase/preprod/demo.sql supabase/preprod/history.sql
 
   deploy:
     name: Deploy to Vercel pre-production
