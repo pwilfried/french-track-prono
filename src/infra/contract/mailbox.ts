@@ -6,16 +6,27 @@ import { onPreprod } from "./database";
 // Against pre-production (#695) there is no mailbox: the code comes from the Auth admin API.
 const mailbox = process.env.SUPABASE_MAILBOX_URL ?? "http://127.0.0.1:54324";
 
+type Summary = { ID: string; Subject?: string; To?: { Address?: string }[] };
+
+/**
+ * Messages sent to exactly this address, latest first. Mailpit's `to:` search matches a part of
+ * the address: `moved-a@example.test` would also answer for `a@example.test` (#1278).
+ */
+async function messagesTo(email: string): Promise<Summary[]> {
+  const search = await fetch(`${mailbox}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
+  const { messages } = (await search.json()) as { messages?: Summary[] };
+  const wanted = email.toLowerCase();
+  return (messages ?? []).filter((message) =>
+    message.To?.some((to) => to.Address?.toLowerCase() === wanted),
+  );
+}
+
 /** Reads the 6-digit code of the latest message sent to an address in the local test mailbox. */
 export async function latestCodeFromMailbox(email: string): Promise<string> {
   if (onPreprod()) return codeFromAdminApi(email);
   let seen = "no message";
   for (let attempt = 0; attempt < 40; attempt += 1) {
-    const search = await fetch(
-      `${mailbox}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
-    );
-    const { messages } = (await search.json()) as { messages?: { ID: string }[] };
-    const id = messages?.[0]?.ID;
+    const id = (await messagesTo(email))[0]?.ID;
     if (id) {
       const message = (await (await fetch(`${mailbox}/api/v1/message/${id}`)).json()) as {
         Text?: string;
@@ -37,11 +48,8 @@ export async function latestCodeFromMailbox(email: string): Promise<string> {
 /** True once a message with this subject reaches the address in the local test mailbox. */
 export async function hasMessageFromMailbox(email: string, subject: string): Promise<boolean> {
   for (let attempt = 0; attempt < 40; attempt += 1) {
-    const search = await fetch(
-      `${mailbox}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
-    );
-    const { messages } = (await search.json()) as { messages?: { Subject?: string }[] };
-    if (messages?.some((message) => message.Subject === subject)) return true;
+    const messages = await messagesTo(email);
+    if (messages.some((message) => message.Subject === subject)) return true;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   return false;
