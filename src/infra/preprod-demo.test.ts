@@ -90,6 +90,53 @@ function loadTwice(): [Counts, Counts, Counts, Counts] {
   return [first!, second!, firstStates!, secondStates!];
 }
 
+// The pre-production history (#1400), loaded after the demo set: a second load adds nothing.
+const history = readFileSync("supabase/preprod/history.sql", "utf8");
+const historyBody = history.replace(/^begin;$/m, "").replace(/^commit;$/m, "");
+
+const histPlayer = "'00000000-0000-4000-9c00-%'";
+const historyCounts = `select json_build_object(
+  'players', (select count(*) from profiles where id::text like ${histPlayer}),
+  'clubs', (select count(*) from clubs where id::text like '00000000-0000-4000-9d00-%'),
+  'leagues', (select count(*) from leagues where id::text like '00000000-0000-4000-9e00-%'),
+  'closedLeagues', (select count(*) from leagues
+                    where id::text like '00000000-0000-4000-9e00-%' and closed_at is not null),
+  'members', (select count(*) from league_members
+              where league_id::text like '00000000-0000-4000-9e00-%'),
+  'competitions', (select count(*) from competitions where slug like 'hist-%'),
+  'events', (select count(*) from events e join competitions c on c.id = e.competition_id
+             where c.slug like 'hist-%'),
+  'results', (select count(*) from results r join events e on e.id = r.event_id
+              join competitions c on c.id = e.competition_id where c.slug like 'hist-%'),
+  'predictions', (select count(*) from predictions where user_id::text like ${histPlayer}),
+  'points', (select count(*) from score_events where user_id::text like ${histPlayer}),
+  'leaguePredictions', (select count(*) from league_predictions
+                        where league_id::text like '00000000-0000-4000-9e00-%'),
+  'frozenRankings', (select count(*) from league_season_rankings
+                     where league_id::text like '00000000-0000-4000-9e00-%'),
+  'currentSeasonRows', (select count(*) from competitions c
+                        where c.slug like 'hist-%'
+                          and season_of(c.ends_on) >= season_of((now() at time zone 'Europe/Paris')::date)),
+  'bytes', (select sum(pg_total_relation_size(c.oid)) from pg_class c
+            join pg_namespace n on n.oid = c.relnamespace
+            where n.nspname = 'public' and c.relkind = 'r')
+)::text;`;
+
+type HistoryCounts = Record<string, number>;
+
+function loadHistoryTwice(): { first: HistoryCounts; second: HistoryCounts; seconds: number } {
+  const started = Date.now();
+  const output = sqlScript(
+    `begin;\n${body}\n${historyBody}\n${historyCounts}\n${historyBody}\n${historyCounts}\nrollback;\n`,
+  );
+  const seconds = (Date.now() - started) / 1000;
+  const [first, second] = output
+    .split("\n")
+    .filter((line) => line.startsWith("{"))
+    .map((line) => JSON.parse(line) as HistoryCounts);
+  return { first: first!, second: second!, seconds };
+}
+
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -135,6 +182,32 @@ if (url && key) {
         });
         expect(states.jokerPoints).toBeGreaterThan(0);
       }
+    });
+  });
+  describe("pre-production history", () => {
+    it("adds nothing when it is loaded a second time, in time and size", () => {
+      const { first, second, seconds } = loadHistoryTwice();
+      const { bytes: firstBytes, ...firstRows } = first;
+      const { bytes: secondBytes, ...secondRows } = second;
+
+      expect(secondRows).toEqual(firstRows);
+      expect(secondBytes).toBe(firstBytes);
+      expect(firstRows).toMatchObject({
+        players: 300,
+        clubs: 12,
+        leagues: 30,
+        closedLeagues: 6,
+        competitions: 8,
+        events: 48,
+        currentSeasonRows: 0,
+      });
+      expect(firstRows.predictions).toBeGreaterThan(5000);
+      expect(firstRows.points).toBe(firstRows.predictions);
+      expect(firstRows.frozenRankings).toBe(12);
+      // Both loads (demo set included) in under 30 s; the whole database stays under 50 MB.
+      expect(seconds).toBeLessThan(30);
+      expect(firstBytes!).toBeLessThan(50 * 1024 * 1024);
+      console.log(`history: ${seconds.toFixed(1)} s, ${(firstBytes! / 1048576).toFixed(1)} MB`);
     });
   });
 } else {
