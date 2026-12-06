@@ -151,7 +151,7 @@ if [ -z "$go" ]; then
   [ -n "$launch" ] && launch_note="
 ⚠️ **Avant d'ouvrir la prod aux joueurs** : $launch reste ouverte (sécurité et conformité). Ce go met la version en prod, il ne vaut pas lancement.
 "
-  as_bot gh issue create -R "$repo" --label needs-human --label release-go --title "Go prod $tag" \
+  created=$(as_bot gh issue create -R "$repo" --label needs-human --label release-go --title "Go prod $tag" \
     --body "$mention_owners $tag est prête en préprod (https://french-track-preprod.vercel.app) : suite e2e verte sur ${sha:0:7}.
 
 **Critère de la version**
@@ -165,14 +165,15 @@ $criterion
 - **Jamais** : ferme-la comme « not planned ».
 $launch_note
 $marker
-<!-- release-sha:$sha -->" >/dev/null
+<!-- release-sha:$sha -->")
   echo "$version is ready in pre-production on ${sha:0:7}: waiting for the owner's go."
   # A go given ahead is taken at once (below), not at the next sweep.
   grep -qiE '^[[:space:]]*go prod[[:space:]]*:[[:space:]]*donn' <<< "$criterion" || exit 0
-  go=$(as_bot gh api --paginate "repos/$repo/issues?state=all&labels=release-go&per_page=100" \
-    --jq ".[] | select(.body // \"\" | contains(\"$marker\")) | \"\(.number)|\(.state)|\(.state_reason)|$sha\"" |
-    head -1 || true)
-  [ -n "$go" ] || exit 0
+  # The issue just created, by the number gh returned: the issues list can lag a few seconds behind
+  # a creation, and a lookup there missed it for v0.37, which then waited for the owner (#1387).
+  go_number=${created##*/}
+  [[ "$go_number" =~ ^[0-9]+$ ]] || exit 0
+  go="$go_number|open||$sha"
 fi
 IFS='|' read -r go_number go_state go_reason go_sha <<< "$go"
 # A go given ahead (owner's decision of 22 Nov 2026 for v0.25 and v0.26): a line « Go prod :
