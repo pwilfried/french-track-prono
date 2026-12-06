@@ -159,6 +159,10 @@ export default async function SettingsPage() {
           <span className="font-bold">{text.rules}</span>
           <span aria-hidden="true">›</span>
         </Link>
+        <Link href="/visite?revoir=1&next=%2Fprofil%2Freglages" className={ROW}>
+          <span className="font-bold">{text.replayTour}</span>
+          <span aria-hidden="true">›</span>
+        </Link>
       </Group>
 
       <p className="text-sm text-muted-foreground">{text.privacy}</p>
