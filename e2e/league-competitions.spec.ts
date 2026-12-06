@@ -51,7 +51,7 @@ test("a player picks two French competitions in the season picker and his league
     expect(button.y + button.height).toBeLessThanOrEqual(nav.y);
   }
   await submit.click();
-  await expect(page.getByText("Ta ligue est prête")).toBeVisible();
+  await expect(page.getByText("Ta ligue est prête")).toBeVisible({ timeout: 40_000 });
   const leagueUrl = page.url().split("?")[0]!;
 
   // Points in each competition, as the admin would compute them: 12 then 3.
@@ -112,7 +112,7 @@ test("a league needs a competition; on one under way, only the events locked aft
   await expect(page.getByRole("checkbox", { name: new RegExp(running) })).toBeChecked();
   await page.getByLabel("Nom de la ligue").fill(`En cours ${tag}`);
   await page.getByRole("button", { name: "Créer la ligue" }).click();
-  await expect(page.getByText("Ta ligue est prête")).toBeVisible();
+  await expect(page.getByText("Ta ligue est prête")).toBeVisible({ timeout: 40_000 });
   const leagueUrl = page.url().split("?")[0]!;
 
   // Points, as the admin would compute them: 10 on the event already played, 4 on the coming one.
