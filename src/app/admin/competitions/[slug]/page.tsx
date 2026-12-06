@@ -12,6 +12,7 @@ import { finalsWithoutChallenge } from "@/domain/admin-backlog";
 import { TIME_ZONE } from "@/domain/competition";
 import { flagOf } from "@/domain/flag";
 import { ROUNDS } from "@/domain/rounds";
+import { seasonOf } from "@/domain/season";
 import {
   createSupabaseAthleteAdminRepository,
   createSupabaseCompetitionAdminRepository,
@@ -19,6 +20,7 @@ import {
   createSupabaseFrenchTrackRepository,
 } from "@/infra";
 
+import { loadSeasonCutover } from "../../../competition";
 import { messages } from "../../../messages.fr";
 import { adminOnly } from "../../guard";
 import {
@@ -60,7 +62,8 @@ async function load(
       : { items: [] };
     // « Battez FrenchTrack » challenges are read by season (#1208).
     const frenchTrack = createSupabaseFrenchTrackRepository(client);
-    const years = [...new Set([file.startsOn, file.endsOn].map((d) => Number(d.slice(0, 4))))];
+    const cutover = await loadSeasonCutover();
+    const years = [...new Set([file.startsOn, file.endsOn].map((d) => seasonOf(d, cutover)))];
     const challenged = new Set(
       (await Promise.all(years.map((year) => frenchTrack.challenges(year))))
         .flat()

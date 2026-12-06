@@ -561,6 +561,15 @@ dans `src/domain/profile-reminder.ts`, la date dans `player_details.reminder_hid
 les pages suivent la prochaine compétition par date (`src/app/competition.ts`). Ligues et adhésions ne s'écrivent que par les fonctions ci-dessus. Le classement est
 calculé en TypeScript à partir des lignes de points (pas de vue SQL).
 
+Saison et clôture d'une ligue de pronos (#1200, #1201 ; règles dans `docs/decisions/saison-athle.md`) :
+une ligue survit d'une saison d'athlé à l'autre et son classement repart à zéro chaque saison
+(`league_season_ranking(ligue, saison)`, `src/domain/league-season.ts`). La tâche quotidienne
+`league-seasons` fige le classement d'une saison finie dans `league_season_rankings`. L'admin de la
+ligue (ou de l'app) la clôture (`close_league`, lecture seule : FT062, FT063) et la rouvre ou la
+relance (`reopen_league`). Les trophées se tirent par saison de ligue. Plus aucun calcul « année
+civile » côté jeu : les défis FrenchTrack se lisent par saison (`challengeSeasonOf`), seul le SB
+des athlètes garde l'année civile.
+
 Ligues d'un prono (#1068, décision du propriétaire du 22 nov. 2026) : un podium compte toujours au
 classement général et à celui de sa compétition ; dans une ligue, seulement si le joueur l'y a
 ajouté (`league_predictions`, une ligne par ligue, joueur et épreuve). Après le premier

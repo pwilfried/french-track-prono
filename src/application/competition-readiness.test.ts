@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EventSummary } from "@/domain/event";
+import { DEFAULT_CUTOVER } from "@/domain/season";
 
 import { getCompetitionReadiness } from "./competition-readiness";
 import type { FrenchTrackRepository } from "./frenchtrack";
@@ -37,6 +38,7 @@ describe("competition readiness on the dashboard", () => {
     const ready = await getCompetitionReadiness({ events, readiness, frenchTrack }).execute({
       competitionSlug: "uc-2026",
       now: new Date("2026-11-09T12:00:00Z"),
+      cutover: DEFAULT_CUTOVER,
     });
     // then series are left out and the locked final needs no more odds
     expect(ready).toMatchObject({ finals: 3, withStartList: 2, withOdds: 1, openWithoutOdds: 1 });
@@ -71,9 +73,11 @@ describe("competition readiness on the dashboard", () => {
     const ready = await getCompetitionReadiness({ events, readiness, frenchTrack }).execute({
       competitionSlug: "uc-2026",
       now: new Date("2026-11-20T12:00:00Z"),
+      cutover: DEFAULT_CUTOVER,
     });
-    // then only tonight's final without a podium is left, read from the season of the events
+    // then only tonight's final without a podium is left, read from the athletics season
+    // (2027: November 2026 is after the 1 October cutover), not the calendar year
     expect(ready.challengesToSet).toEqual(["tonight"]);
-    expect(years).toEqual([2026]);
+    expect(years).toEqual([2027]);
   });
 });

@@ -46,7 +46,7 @@ export type ChallengeSummary = {
 export interface FrenchTrackRepository {
   /** Null when the event is no challenge. */
   challenge(eventId: string): Promise<ChallengeRecord | null>;
-  /** The challenges of a season (calendar year, Paris time), in date order. */
+  /** The challenges of a season (athletics season, #1225), in date order. */
   challenges(year: number): Promise<ChallengeSummary[]>;
   /** Every score line of the computed challenges of a season, with the pseudo and bib. */
   season(year: number): Promise<(ChallengeLine & { bib: Bib })[]>;
