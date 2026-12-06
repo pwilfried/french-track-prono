@@ -1,25 +1,7 @@
+import type { AdminActionKind, AdminLogCategory, AdminLogValues } from "@/domain/admin-log";
 import type { EventGender } from "@/domain/event";
 
-export type AdminActionKind =
-  | "set_start_list"
-  | "set_results"
-  | "run_scoring"
-  | "set_tolerance"
-  | "edit_athlete"
-  | "edit_competition"
-  | "set_odds"
-  | "set_rule"
-  | "moderate_league"
-  | "moderate_player"
-  | "create_discipline"
-  | "moderate_club"
-  | "set_manager_rules"
-  | "set_performances"
-  | "run_manager_scoring"
-  | "lock_event"
-  | "reopen_event"
-  | "set_season_cutover"
-  | "review_suggestion";
+export type { AdminActionKind } from "@/domain/admin-log";
 
 /** One line of the admin log. */
 export type AdminAction = {
@@ -29,26 +11,39 @@ export type AdminAction = {
   kind: AdminActionKind;
   /** Null once the admin deleted their account. */
   admin: { id: string; pseudo: string } | null;
+  /** Null for an action on no event, or once the event is deleted. */
   event: { id: string; slug: string; discipline: string; gender: EventGender } | null;
   /** How many lines were written (athletes, podium lines or players). */
   size: number;
+  /** The values before and after, when the action keeps them (#1299). */
+  before: AdminLogValues | null;
+  after: AdminLogValues | null;
+  reason: string | null;
+  reversible: boolean;
+  /** The line this one undoes. */
+  undoes: string | null;
+  /** The line that undid this one. */
+  undoneBy: string | null;
 };
 
-export type AdminLogFilter = { adminId?: string; eventId?: string; since?: string };
+export type AdminLogFilter = { adminId?: string; category?: AdminLogCategory; since?: string };
+
+/** Why a line was not undone: not an admin, no such line, not reversible, undone, changed since. */
+export type UndoOutcome =
+  "undone" | "not_admin" | "unknown" | "not_reversible" | "already_undone" | "changed";
 
 /** Port: the admin log. Real adapter = Supabase (the admin's own session), fake = in memory. */
 export interface AdminLogRepository {
   /** The latest lines matching the filter, newest first; empty for a player who is not admin. */
   list(filter: AdminLogFilter, limit: number): Promise<AdminAction[]>;
+  /** Undoes a reversible line once; the undo is a line of its own. */
+  undo(id: string): Promise<UndoOutcome>;
 }
 
 /** How many lines the log page shows. */
 export const ADMIN_LOG_SIZE = 50;
 
-/**
- * The admin log page: the latest actions matching the filter, and the admins and events seen in
- * the latest actions overall, to fill the filters.
- */
+/** The admin log page: the latest actions matching the filter, and the admins seen lately. */
 export function listAdminActions(ports: { log: AdminLogRepository }) {
   return {
     async execute(input: { filter: AdminLogFilter }) {
@@ -57,15 +52,10 @@ export function listAdminActions(ports: { log: AdminLogRepository }) {
         ports.log.list({}, 200),
       ]);
       const admins = new Map<string, NonNullable<AdminAction["admin"]>>();
-      const events = new Map<string, NonNullable<AdminAction["event"]>>();
-      for (const action of recent) {
-        if (action.admin) admins.set(action.admin.id, action.admin);
-        if (action.event) events.set(action.event.id, action.event);
-      }
+      for (const action of recent) if (action.admin) admins.set(action.admin.id, action.admin);
       return {
         actions,
         admins: [...admins.values()].sort((a, b) => a.pseudo.localeCompare(b.pseudo)),
-        events: [...events.values()].sort((a, b) => a.discipline.localeCompare(b.discipline)),
       };
     },
   };

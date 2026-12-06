@@ -15,10 +15,16 @@ const line = (id: string, adminPseudo: string, eventSlug: string): AdminAction =
   admin: { id: `admin-${adminPseudo}`, pseudo: adminPseudo },
   event: { id: `event-${eventSlug}`, slug: eventSlug, discipline: eventSlug, gender: "F" },
   size: 3,
+  before: null,
+  after: null,
+  reason: null,
+  reversible: false,
+  undoes: null,
+  undoneBy: null,
 });
 
 describe("listAdminActions", () => {
-  it("returns the latest filtered actions and fills the filters from the latest actions", async () => {
+  it("returns the latest filtered actions and fills the admin filter from the latest actions", async () => {
     const all = [
       line("1", "Zoé", "f-100m"),
       line("2", "Alex", "m-400m"),
@@ -30,13 +36,15 @@ describe("listAdminActions", () => {
         calls.push([filter, limit]);
         return filter.adminId ? all.filter((a) => a.admin?.id === filter.adminId) : all;
       },
+      undo: async () => "undone",
     };
 
-    const page = await listAdminActions({ log }).execute({ filter: { adminId: "admin-Zoé" } });
+    const page = await listAdminActions({ log }).execute({
+      filter: { adminId: "admin-Zoé", category: "results" },
+    });
 
     expect(page.actions.map((a) => a.id)).toEqual(["1", "3"]);
-    expect(calls[0]).toEqual([{ adminId: "admin-Zoé" }, ADMIN_LOG_SIZE]);
+    expect(calls[0]).toEqual([{ adminId: "admin-Zoé", category: "results" }, ADMIN_LOG_SIZE]);
     expect(page.admins.map((a) => a.pseudo)).toEqual(["Alex", "Zoé"]);
-    expect(page.events.map((e) => e.slug)).toEqual(["f-100m", "m-400m"]);
   });
 });
