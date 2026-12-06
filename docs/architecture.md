@@ -831,8 +831,10 @@ TypeScript (`src/domain/trophies.ts`, décision B) quand l'admin les attribue de
 `/admin/trophees` et stockés dans `trophies`, lisibles par le joueur et les membres de ses ligues
 (`getTrophyShowcase`, port `TrophyRepository`) ; classement des clubs (`rankClubs`, `src/domain/club-ranking.ts`, #386 : moyenne des points
 des joueurs du club, 3 joueurs au moins ; affiché dans l'onglet Classement, « Général › 🏟️ Clubs »,
-#1132, le profil n'y fait qu'un lien) ; derniers pronos et historique complet sur
-`/profil/pronos` (`pickHits`, `src/domain/prediction-history.ts`, #387) ; carte « Ma saison »
+#1132, le profil n'y fait qu'un lien ; les puces de compétition du général n'offrent que les compétitions avec des finales, `rankingCompetitions`, `src/domain/ranking.ts`, #1339 : une saison faite pour le Manager seul, comme les « Saison Manager N » des tests e2e, n'a pas de puce) ; derniers pronos et historique complet sur
+`/profil/pronos` (`pickHits`, `src/domain/prediction-history.ts`, #387) ; courbe « Ma saison » du profil (#1279, `src/components/profile/season-curve.tsx` : points cumulés,
+un palier par épreuve calculée, axes, détail au toucher d'un point ; `averageCurve` et `mainReason`
+dans `src/domain/player-season.ts`) ; carte « Ma saison »
 (`/profil/carte`, image 1080×1920 via `next/og`, #388) qui ne reprend que des données publiques
 (`seasonCardOf`, `src/domain/season-card.ts` : pseudo, animal, chiffres de la saison, club validé ;
 aux couleurs de l'animal, sans dossard depuis #900)

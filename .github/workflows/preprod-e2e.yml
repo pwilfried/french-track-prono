@@ -8,6 +8,11 @@ name: Pre-production e2e
 
 on:
   workflow_call:
+    inputs:
+      failed_run:
+        # Partial pass (#1396): rerun only the tests that failed in this run of the full suite.
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -25,6 +30,7 @@ jobs:
     permissions:
       contents: read
       issues: write
+      actions: read
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
@@ -75,6 +81,26 @@ jobs:
 
       # No retry (AGENTS.md). The outcome is kept for the report; the job fails at the end, after
       # the clean-up.
+      # Partial pass (#1396): the failed tests are read from the log of the failed run (« ✘ … e2e/x.spec.ts:LINE »).
+      # None found, or no run given: the full suite, as before.
+      - name: Choose the tests to run
+        id: tests
+        if: steps.check.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED_RUN: ${{ inputs.failed_run }}
+        run: |
+          list=""
+          if [[ "$FAILED_RUN" =~ ^[0-9]+$ ]]; then
+            for job in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FAILED_RUN/jobs" --jq '.jobs[] | select(.conclusion == "failure") | .id' || true); do
+              list="$list $(gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" 2>/dev/null |
+                grep -oE '✘ +[0-9]+ +(\[[a-z-]+\] › )?e2e/[A-Za-z0-9_./-]+\.spec\.ts:[0-9]+' |
+                grep -oE 'e2e/[A-Za-z0-9_./-]+\.spec\.ts:[0-9]+' || true)"
+            done
+          fi
+          list=$(tr ' ' '\n' <<< "$list" | grep -v '^$' | sort -u | tr '\n' ' ')
+          echo "Tests to run: ${list:-the full suite}"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
       - name: End-to-end test against pre-production
         id: e2e
         if: steps.check.outputs.ready == 'true'
@@ -82,7 +108,9 @@ jobs:
         env:
           E2E_BASE_URL: ${{ env.PREPROD_URL }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
-        run: npx playwright test --reporter=list,json,html
+          TESTS: ${{ steps.tests.outputs.list }}
+        # TESTS holds only e2e/…spec.ts:LINE items (filtered above): safe to split.
+        run: npx playwright test $TESTS --reporter=list,json,html
 
       - name: Delete the e2e accounts of this pass
         if: always() && steps.check.outputs.ready == 'true'

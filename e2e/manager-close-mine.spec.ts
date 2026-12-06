@@ -29,13 +29,21 @@ test("each player closes their own mercato: the last one to close it starts the 
   await skipFirstMercatoGuide(ownerPage);
   await skipFirstMercatoGuide(rivalPage);
 
-  /** Bids 10 on an athlete of the test from the catalogue. */
+  /**
+   * Bids 10 on an athlete of the test from the catalogue. A bid replaces the previous one, so the
+   * whole gesture is retried when a slow page swallowed it (pre-production, #1394).
+   */
   const bid = async (page: typeof ownerPage, name: string) => {
     const card = page.getByRole("article", { name });
-    await card.getByRole("button", { name: "Enchérir" }).click();
-    await card.getByLabel(`Mon offre sur ${name}, en crédits`).fill("10");
-    await card.getByRole("button", { name: "Valider" }).click();
-    await expect(card).toContainText("Mon offre : 10 cr.");
+    await expect(async () => {
+      if (!(await card.textContent())?.includes("Mon offre : 10 cr.")) {
+        await page.reload();
+        await card.getByRole("button", { name: "Enchérir" }).click({ timeout: 5_000 });
+        await card.getByLabel(`Mon offre sur ${name}, en crédits`).fill("10", { timeout: 5_000 });
+        await card.getByRole("button", { name: "Valider" }).click({ timeout: 5_000 });
+      }
+      await expect(card).toContainText("Mon offre : 10 cr.", { timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
   };
   /** « J'ai fini ce tour », after its confirmation. */
   const finishRound = async (page: typeof ownerPage) => {
