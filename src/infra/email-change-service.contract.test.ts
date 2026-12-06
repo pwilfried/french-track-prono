@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { describe, it } from "vitest";
 
 import { emailChangeContract } from "./contract/email-change-service.contract";
-import { clearMailbox, latestCodeFromMailbox } from "./contract/mailbox";
+import { clearMailbox, hasMessageFromMailbox, latestCodeFromMailbox } from "./contract/mailbox";
 import { createInMemoryEmailChangeService, createSupabaseEmailChangeService } from "./index";
 
 emailChangeContract("in-memory fake", async () => {
@@ -14,9 +14,13 @@ emailChangeContract("in-memory fake", async () => {
     emails,
     latestCode: emails.latestCode,
     currentEmail: async () => emails.currentEmail(),
+    alerted: async (email) => emails.alerted(email),
     takenEmail: "other@example.test",
   };
 });
+
+// The subject of the notification set in supabase/config.toml (#1278).
+const EMAIL_CHANGED_SUBJECT = "Ton adresse e-mail French Track Prono a changé";
 
 // The real adapter runs only when a local Supabase is configured (.env.local or CI).
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -52,6 +56,7 @@ if (url && key) {
         const { data } = await client.auth.getUser();
         return data.user?.email ?? "";
       },
+      alerted: (email) => hasMessageFromMailbox(email, EMAIL_CHANGED_SUBJECT),
       takenEmail,
     };
   });

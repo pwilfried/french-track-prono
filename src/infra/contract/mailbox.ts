@@ -34,6 +34,19 @@ export async function latestCodeFromMailbox(email: string): Promise<string> {
   throw new Error(`no sign-in code found for ${email} in ${mailbox} (${seen})`);
 }
 
+/** True once a message with this subject reaches the address in the local test mailbox. */
+export async function hasMessageFromMailbox(email: string, subject: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const search = await fetch(
+      `${mailbox}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+    );
+    const { messages } = (await search.json()) as { messages?: { Subject?: string }[] };
+    if (messages?.some((message) => message.Subject === subject)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  return false;
+}
+
 /** Deletes the messages sent to an address, so the next code read is the one asked for next. */
 export async function clearMailbox(email: string): Promise<void> {
   if (onPreprod()) return;

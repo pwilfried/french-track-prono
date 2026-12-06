@@ -10,9 +10,21 @@ import { createSupabaseEmailChangeService } from "@/infra";
 import { formText } from "../../form-data";
 import { getCurrentUser, getSessionClient } from "../../session";
 
-export type EmailChangeState = { step: "ask" | "code"; email: string; error?: ErrorCode };
+/**
+ * "old": the code sent to the current address is due; "new": the one sent to the new address.
+ * `email` is the new address.
+ */
+export type EmailChangeState = {
+  step: "ask" | "old" | "new";
+  email: string;
+  currentEmail: string;
+  error?: ErrorCode;
+};
 
-/** First the new address (a code is sent there), then the code: the address changes (#341). */
+/**
+ * First the new address (a code goes to each address), then the code of the current address,
+ * then the one of the new address: the address changes only then (#341, #1278).
+ */
 export async function changeEmailAction(
   state: EmailChangeState,
   data: FormData,
@@ -21,18 +33,24 @@ export async function changeEmailAction(
   if (!user) redirect("/connexion?next=/profil/email");
   const emails = createSupabaseEmailChangeService(await getSessionClient());
   try {
-    if (state.step === "code") {
-      await confirmEmailChange({ emails }).execute({
-        newEmail: state.email,
-        code: formText(data, "code"),
-      });
-    } else {
+    if (state.step === "ask") {
       const email = await requestEmailChange({ emails }).execute({
         newEmail: formText(data, "email"),
         currentEmail: user.email,
       });
-      return { step: "code", email };
+      return { step: "old", email, currentEmail: user.email };
     }
+    const outcome = await confirmEmailChange({ emails }).execute({
+      sentTo: state.step === "old" ? user.email : state.email,
+      code: formText(data, "code"),
+    });
+    // "waiting": the other address's code is still due.
+    if (outcome === "waiting")
+      return {
+        step: state.step === "old" ? "new" : "old",
+        email: state.email,
+        currentEmail: user.email,
+      };
   } catch (error) {
     // Only known error codes are expected here; anything else is a bug and stays visible.
     if (error instanceof UseCaseError) return { ...state, error: error.code };
