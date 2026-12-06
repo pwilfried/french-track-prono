@@ -11,6 +11,7 @@ import {
   placeOf,
   previousCompetitionSlugs,
   rankPlayers,
+  rankingCompetitions,
   totalsOf,
   type PlayerTotals,
 } from "./ranking";
@@ -559,5 +560,22 @@ describe("placeOf", () => {
 
     expect(placeOf(rows, "dan")?.change).toBe(-2);
     expect(placeOf(rows, "ana")?.change).toBeNull();
+  });
+});
+
+describe("rankingCompetitions", () => {
+  it("leaves out a competition without finals, such as a Manager test season (#1339)", () => {
+    const meeting = { slug: "meeting", finals: 12 };
+    const managerSeason = { slug: "test-mseason-abc-8", finals: 0 };
+    expect(rankingCompetitions([managerSeason, meeting])).toEqual([meeting]);
+  });
+
+  it("keeps the order of the competitions it keeps", () => {
+    const list = [
+      { slug: "c", finals: 1 },
+      { slug: "a", finals: 0 },
+      { slug: "b", finals: 3 },
+    ];
+    expect(rankingCompetitions(list).map((c) => c.slug)).toEqual(["c", "b"]);
   });
 });
