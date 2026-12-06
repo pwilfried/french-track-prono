@@ -293,6 +293,16 @@ Single-context ; décisions dans `docs/decisions/`. Voir `docs/agents/domain.md`
 
 `host-only` : aucun appel à un autre modèle. Voir `docs/agents/cross-model.json`.
 
+### Skills du dépôt (`.claude/skills/`)
+
+Copiés de supermatt (licence MIT, `.claude/skills/LICENSE-supermatt`). Les agents de la chaîne les chargent avec l'outil Skill :
+
+- **`tdd`** : pour toute issue `feature` ou toute correction de bug, écrire d'abord le test qui échoue, puis le code.
+- **`diagnosing-bugs`** : quand une CI est rouge, qu'un test échoue sans cause évidente ou qu'une issue décrit un bug.
+- **`dependency-vetting`** : avant d'ajouter, de mettre à jour ou de recommander un paquet npm (sécurité de la chaîne d'approvisionnement).
+
+Les scripts fournis par ces skills (`scripts/*.sh`) ne sont pas autorisés dans la chaîne : suivre la démarche sans les lancer.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
