@@ -93,11 +93,9 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   // The admin log keeps the sheet and the computation, by the player.
   await page.goto("/admin/historique");
   const log = page.getByRole("list", { name: "Actions" }).getByRole("listitem");
-  await expect(log.filter({ hasText: "Points calculés" }).first()).toContainText(
-    `par ${player.pseudo}`,
-  );
+  await expect(log.filter({ hasText: "Points calculés" }).first()).toContainText(player.pseudo);
   await expect(log.filter({ hasText: "Feuille de résultats saisie" }).first()).toContainText(
-    `par ${player.pseudo}`,
+    player.pseudo,
   );
   // Back to a player to look at the public pages as they see them.
   sql(

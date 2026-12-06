@@ -1,34 +1,109 @@
 import Link from "next/link";
 
+import type { ErrorCode } from "@/application/errors";
 import { UseCaseError } from "@/application/errors";
-import { listAdminActions, type AdminLogFilter } from "@/application/list-admin-actions";
+import {
+  listAdminActions,
+  type AdminAction,
+  type AdminLogFilter,
+  type UndoOutcome,
+} from "@/application/list-admin-actions";
+import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
 import { buttonVariants } from "@/components/ui/button";
+import {
+  ADMIN_LOG_CATEGORIES,
+  canUndo,
+  categoryOf,
+  changesOf,
+  isAdminLogCategory,
+} from "@/domain/admin-log";
 import { TIME_ZONE } from "@/domain/competition";
 import { createSupabaseAdminLogRepository } from "@/infra";
+import { cn } from "@/lib/utils";
 
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
+import { undoAdminActionAction } from "./actions";
 
-type Search = { admin?: string; epreuve?: string; depuis?: string };
+const text = messages.adminLog;
+
+type Search = {
+  type?: string;
+  admin?: string;
+  depuis?: string;
+  annule?: string;
+  erreur?: string;
+};
 
 /** Only well-formed values reach the query: an id is a UUID, a date is YYYY-MM-DD. */
 function filterOf(search: Search): AdminLogFilter {
   const uuid = /^[0-9a-f-]{36}$/i;
   return {
+    category: search.type && isAdminLogCategory(search.type) ? search.type : undefined,
     adminId: search.admin && uuid.test(search.admin) ? search.admin : undefined,
-    eventId: search.epreuve && uuid.test(search.epreuve) ? search.epreuve : undefined,
     since: search.depuis && /^\d{4}-\d{2}-\d{2}$/.test(search.depuis) ? search.depuis : undefined,
   };
 }
 
+/** The query string of a filter, without the empty values. */
+function queryOf(filter: AdminLogFilter): string {
+  const query = new URLSearchParams();
+  if (filter.category) query.set("type", filter.category);
+  if (filter.adminId) query.set("admin", filter.adminId);
+  if (filter.since) query.set("depuis", filter.since);
+  const value = query.toString();
+  return value ? `?${value}` : "";
+}
+
+/** How a value before or after reads: a joker is on or off, a list is counted. */
+function valueOf(value: unknown): string {
+  if (value === undefined || value === null) return text.none;
+  if (typeof value === "boolean") return value ? text.yes : text.no;
+  if (typeof value === "number" || typeof value === "string") return String(value);
+  return "";
+}
+
+function fieldName(action: AdminAction, field: string): string {
+  if (action.kind === "set_rule") return messages.scale.rules[field]?.toLowerCase() ?? field;
+  if (action.kind === "set_joker") {
+    const names: Record<string, string> = {
+      ...messages.leagueJokers.name,
+      ...messages.managerJokers.name,
+    };
+    return names[field] ?? field;
+  }
+  return text.field[field.split(".").at(-1)!] ?? field;
+}
+
+const SHOWN_CHANGES = 3;
+
+/** « mauvaise place 3 → 4 · coup de flair 5 → 0 », or the size of what was written. */
+function detailOf(action: AdminAction): string[] {
+  const changes = changesOf(action.before, action.after);
+  if (changes.length === 0) {
+    const size = text.size(action.kind, action.size);
+    return size ? [size] : [];
+  }
+  const parts = changes.slice(0, SHOWN_CHANGES).map((c) => {
+    const name = fieldName(action, c.field);
+    const before = valueOf(c.before);
+    const after = valueOf(c.after);
+    return before && after ? text.change(name, before, after) : text.changed(name);
+  });
+  if (changes.length > SHOWN_CHANGES) parts.push(text.more(changes.length - SHOWN_CHANGES));
+  return parts;
+}
+
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-card px-3 text-base";
+const chip = "inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 font-semibold";
 
 export default async function AdminLogPage({ searchParams }: { searchParams: Promise<Search> }) {
   // The admin check first: it reads the session, so the page is never built ahead.
   const { client } = await adminOnly();
-  const filter = filterOf(await searchParams);
+  const search = await searchParams;
+  const filter = filterOf(search);
   let page;
   try {
     page = await listAdminActions({ log: createSupabaseAdminLogRepository(client) }).execute({
@@ -39,16 +114,28 @@ export default async function AdminLogPage({ searchParams }: { searchParams: Pro
     page = "error" as const;
   }
   const time = new Intl.DateTimeFormat("fr-FR", {
-    day: "numeric",
-    month: "short",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: TIME_ZONE,
   });
+  const day = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: TIME_ZONE,
+  });
+  const undone = search.annule as UndoOutcome | undefined;
+  const failure =
+    undone && undone !== "undone" && undone in text.undoOutcome
+      ? text.undoOutcome[undone]
+      : search.erreur && search.erreur in messages.errors
+        ? messages.errors[search.erreur as ErrorCode]
+        : null;
 
   return (
-    <AdminShell title={messages.adminLog.title} section="history">
-      <p className="text-sm text-muted-foreground">{messages.adminLog.subtitle}</p>
+    <AdminShell title={text.title} section="history">
+      <p className="text-sm text-muted-foreground">{text.subtitle}</p>
       {page === "error" ? (
         <ErrorNotice
           retryHref="/admin/historique"
@@ -56,85 +143,172 @@ export default async function AdminLogPage({ searchParams }: { searchParams: Pro
         />
       ) : (
         <>
+          <nav aria-label={text.categories} className="-mx-4 flex gap-2 overflow-x-auto px-4">
+            {[undefined, ...ADMIN_LOG_CATEGORIES].map((category) => {
+              const on = filter.category === category;
+              return (
+                <Link
+                  key={category ?? "all"}
+                  href={`/admin/historique${queryOf({ ...filter, category })}`}
+                  aria-current={on ? "page" : undefined}
+                  className={cn(
+                    chip,
+                    on
+                      ? "bg-brand text-brand-foreground dark:bg-secondary dark:text-secondary-foreground"
+                      : "border border-border bg-background text-foreground",
+                  )}
+                >
+                  {text.category[category ?? "all"]}
+                </Link>
+              );
+            })}
+          </nav>
           <form
             method="get"
-            aria-label={messages.adminLog.filters}
+            aria-label={text.filters}
             className="flex flex-col gap-3 rounded-card border border-border bg-card p-3.5"
           >
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-              {messages.adminLog.admin}
-              <select name="admin" defaultValue={filter.adminId ?? ""} className={field}>
-                <option value="">{messages.adminLog.allAdmins}</option>
-                {page.admins.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.pseudo}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-              {messages.adminLog.event}
-              <select name="epreuve" defaultValue={filter.eventId ?? ""} className={field}>
-                <option value="">{messages.adminLog.allEvents}</option>
-                {page.events.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {messages.events.name(e.discipline, e.gender)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-              {messages.adminLog.since}
-              <input
-                type="date"
-                name="depuis"
-                defaultValue={filter.since ?? ""}
-                className={field}
-              />
-            </label>
+            {filter.category && <input type="hidden" name="type" value={filter.category} />}
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold">
+                {text.admin}
+                <select name="admin" defaultValue={filter.adminId ?? ""} className={field}>
+                  <option value="">{text.allAdmins}</option>
+                  {page.admins.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.pseudo}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold">
+                {text.since}
+                <input
+                  type="date"
+                  name="depuis"
+                  defaultValue={filter.since ?? ""}
+                  className={field}
+                />
+              </label>
+            </div>
             <div className="flex gap-2">
               <button type="submit" className={`${buttonVariants({})} flex-1`}>
-                {messages.adminLog.apply}
+                {text.apply}
               </button>
               <Link
-                href="/admin/historique"
+                href={`/admin/historique${queryOf({ category: filter.category })}`}
                 className={`${buttonVariants({ variant: "muted" })} flex-1`}
               >
-                {messages.adminLog.clear}
+                {text.clear}
               </Link>
             </div>
           </form>
-          {page.actions.length === 0 ? (
-            <p className="rounded-card bg-muted p-4">{messages.adminLog.empty}</p>
+          {failure ? (
+            <p
+              id="notice"
+              role="alert"
+              className="rounded-2xl bg-muted px-3.5 py-3 text-sm font-semibold text-accent-text"
+            >
+              {failure}
+            </p>
           ) : (
-            <ol aria-label={messages.adminLog.lines} className="flex flex-col">
-              {page.actions.map((a) => (
-                <li key={a.id} className="flex flex-col gap-0.5 border-b border-border py-3">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="font-bold">{messages.adminLog.kind[a.kind]}</span>
-                    <time
-                      dateTime={a.at}
-                      className="shrink-0 font-mono text-xs text-muted-foreground"
-                    >
-                      {time.format(new Date(a.at))}
-                    </time>
-                  </span>
-                  <span className="break-words text-sm">
-                    {a.event ? (
-                      <Link href={`/admin/${a.event.slug}`} className="font-semibold underline">
-                        {messages.events.name(a.event.discipline, a.event.gender)}
-                      </Link>
-                    ) : (
-                      messages.adminLog.noEvent
+            undone === "undone" && (
+              <p
+                id="notice"
+                role="status"
+                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+              >
+                {text.undoDone}
+              </p>
+            )
+          )}
+          {page.actions.length === 0 ? (
+            <p className="rounded-card bg-muted p-4">{text.empty}</p>
+          ) : (
+            <ol aria-label={text.lines} className="flex flex-col">
+              {page.actions.map((a, index) => {
+                const date = day.format(new Date(a.at));
+                const firstOfDay =
+                  index === 0 || day.format(new Date(page.actions[index - 1]!.at)) !== date;
+                const security = categoryOf(a.kind) === "security";
+                const detail = detailOf(a);
+                return (
+                  <li key={a.id} className="flex flex-col">
+                    {firstOfDay && (
+                      <h2 className="pb-1 pt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground first-letter:uppercase">
+                        {date}
+                      </h2>
                     )}
-                    {" · "}
-                    {messages.adminLog.size(a.kind, a.size)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {messages.adminLog.by(a.admin?.pseudo ?? null)}
-                  </span>
-                </li>
-              ))}
+                    <div
+                      className={cn(
+                        "flex items-start gap-3 border-b border-border px-2 py-3",
+                        security && "rounded-xl border-transparent bg-brand-soft",
+                      )}
+                    >
+                      <time
+                        dateTime={a.at}
+                        className="w-11 shrink-0 pt-0.5 font-mono text-sm tabular-nums text-muted-foreground"
+                      >
+                        {time.format(new Date(a.at))}
+                      </time>
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="break-words font-bold">
+                          {security && (
+                            <span role="img" aria-label={text.security}>
+                              🔒{" "}
+                            </span>
+                          )}
+                          {a.undoes && `${text.undoes} · `}
+                          {text.kind[a.kind]}
+                          {a.undoneBy && (
+                            <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                              {text.undone}
+                            </span>
+                          )}
+                        </span>
+                        <span className="break-words text-sm text-muted-foreground">
+                          {text.by(a.admin?.pseudo ?? null)}
+                          {a.event && (
+                            <>
+                              {" · "}
+                              <Link
+                                href={`/admin/${a.event.slug}`}
+                                className="font-semibold text-foreground underline"
+                              >
+                                {messages.events.name(a.event.discipline, a.event.gender)}
+                              </Link>
+                            </>
+                          )}
+                          {detail.map((part) => ` · ${part}`)}
+                          {a.reason && ` · ${text.reason(a.reason)}`}
+                        </span>
+                      </div>
+                      {canUndo(a) && (
+                        <form action={undoAdminActionAction} className="shrink-0">
+                          <input type="hidden" name="id" value={a.id} />
+                          {filter.category && (
+                            <input type="hidden" name="type" value={filter.category} />
+                          )}
+                          {filter.adminId && (
+                            <input type="hidden" name="admin" value={filter.adminId} />
+                          )}
+                          {filter.since && (
+                            <input type="hidden" name="depuis" value={filter.since} />
+                          )}
+                          <SubmitButton
+                            variant="outline"
+                            pendingLabel={text.undoing}
+                            className="w-auto px-3"
+                            ariaLabel={text.undoOne(text.kind[a.kind], time.format(new Date(a.at)))}
+                          >
+                            {text.undo}
+                          </SubmitButton>
+                        </form>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
           )}
         </>

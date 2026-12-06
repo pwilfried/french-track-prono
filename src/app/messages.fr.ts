@@ -1,5 +1,6 @@
 // Every visible UI string lives here (French only in v1, no i18n library).
 
+import type { AdminActionKind } from "@/domain/admin-log";
 import { eventLabel, keepUnits } from "@/domain/event-label";
 import type { ThresholdSense } from "@/domain/manager-bench";
 
@@ -2506,13 +2507,19 @@ export const messages = {
   },
   adminLog: {
     title: "Historique",
-    subtitle: "Les 50 dernières actions du back-office.",
+    subtitle: "Toutes les actions des admins. Aucune ligne ne peut être modifiée ni effacée.",
+    categories: "Type d'action",
+    category: {
+      all: "Tout",
+      security: "🔒 Sécurité",
+      results: "Résultats",
+      settings: "Réglages",
+      moderation: "Modération",
+    },
     filters: "Filtrer l'historique",
     admin: "Admin",
-    event: "Épreuve",
     since: "Depuis le",
     allAdmins: "Tous",
-    allEvents: "Toutes",
     apply: "Filtrer",
     clear: "Effacer",
     empty: "Aucune action pour ces filtres.",
@@ -2537,64 +2544,84 @@ export const messages = {
       reopen_event: "Pronos rouverts",
       set_season_cutover: "Début de saison modifié",
       review_suggestion: "Suggestion traitée",
+      set_joker: "Joker modifié",
+      admin_sign_in: "Connexion admin",
+      add_admin: "Admin ajouté",
+      remove_admin: "Admin retiré",
+      search_email: "Recherche par e-mail",
+      export_personal_data: "Export des données (RGPD)",
+    } satisfies Record<AdminActionKind, string>,
+    /** The detail of a line without values before and after; null: nothing more to say. */
+    size: (kind: AdminActionKind, n: number): string | null => {
+      switch (kind) {
+        case "review_suggestion":
+          return "boîte à idées";
+        case "set_season_cutover":
+          return "début de saison";
+        case "lock_event":
+          return "verrou avancé";
+        case "reopen_event":
+          return "verrou repoussé";
+        case "set_rule":
+        case "set_manager_rules":
+        case "set_tolerance":
+          return "barème";
+        case "moderate_league":
+          return "ligue publique";
+        case "moderate_player":
+          return "compte joueur";
+        case "create_discipline":
+          return "discipline";
+        case "moderate_club":
+          return "club";
+        case "edit_athlete":
+          return "fiche athlète";
+        case "edit_competition":
+          return "compétition";
+        case "set_odds":
+          return `${n} cotes`;
+        case "run_scoring":
+        case "run_manager_scoring":
+          return playersCount(n);
+        case "set_results":
+          return `${n} ${n <= 1 ? "ligne" : "lignes"}`;
+        case "set_start_list":
+        case "set_performances":
+          return athletesCount(n);
+        default:
+          return null;
+      }
     },
-    noEvent: "Épreuve supprimée",
-    size: (
-      kind:
-        | "set_start_list"
-        | "set_results"
-        | "run_scoring"
-        | "set_tolerance"
-        | "edit_athlete"
-        | "edit_competition"
-        | "set_odds"
-        | "set_rule"
-        | "moderate_league"
-        | "moderate_player"
-        | "create_discipline"
-        | "moderate_club"
-        | "set_manager_rules"
-        | "set_performances"
-        | "run_manager_scoring"
-        | "lock_event"
-        | "reopen_event"
-        | "set_season_cutover"
-        | "review_suggestion",
-      n: number,
-    ) =>
-      kind === "review_suggestion"
-        ? "boîte à idées"
-        : kind === "set_season_cutover"
-          ? "début de saison"
-          : kind === "lock_event"
-            ? "verrou avancé"
-            : kind === "reopen_event"
-              ? "verrou repoussé"
-              : kind === "set_rule" || kind === "set_manager_rules"
-                ? "barème"
-                : kind === "moderate_league"
-                  ? "ligue publique"
-                  : kind === "moderate_player"
-                    ? "compte joueur"
-                    : kind === "create_discipline"
-                      ? "discipline"
-                      : kind === "moderate_club"
-                        ? "club"
-                        : kind === "set_tolerance"
-                          ? "barème"
-                          : kind === "edit_athlete"
-                            ? "fiche athlète"
-                            : kind === "edit_competition"
-                              ? "compétition"
-                              : kind === "set_odds"
-                                ? `${n} cotes`
-                                : kind === "run_scoring" || kind === "run_manager_scoring"
-                                  ? playersCount(n)
-                                  : kind === "set_results"
-                                    ? `${n} ${n <= 1 ? "ligne" : "lignes"}`
-                                    : athletesCount(n),
-    by: (pseudo: string | null) => (pseudo ? `par ${pseudo}` : "par un compte supprimé"),
+    /** The name of a value that changed (its path when there is none). */
+    field: {
+      budget: "budget",
+      teamSize: "taille d'équipe",
+      competitions: "compétitions",
+    } as Record<string, string>,
+    change: (field: string, before: string, after: string) => `${field} ${before} → ${after}`,
+    changed: (field: string) => `${field} modifié`,
+    more: (n: number) => `+${n}`,
+    yes: "actif",
+    no: "retiré",
+    none: "rien",
+    reason: (reason: string) => `motif : ${reason}`,
+    by: (pseudo: string | null) => pseudo ?? "Compte supprimé",
+    security: "Action de sécurité",
+    undoes: "↩ Annulation",
+    undone: "Annulée",
+    undo: "Annuler",
+    undoing: "Annulation en cours…",
+    undoOne: (action: string, at: string) => `Annuler : ${action}, ${at}`,
+    undoDone: "Action annulée. L'annulation est la première ligne de l'historique.",
+    undoOutcome: {
+      not_admin: "Seul un admin peut annuler une action.",
+      unknown: "Cette ligne n'existe pas.",
+      not_reversible: "Cette action ne peut pas être annulée.",
+      already_undone: "Cette action est déjà annulée.",
+      changed: "La valeur a changé depuis : annule d'abord l'action la plus récente.",
+    },
   },
+
   import: {
     title: "Importer une liste",
     link: "Importer une liste (CSV)",
