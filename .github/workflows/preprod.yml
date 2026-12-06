@@ -23,8 +23,12 @@ on:
         description: Run only the full e2e suite against what is deployed (before a tag)
         type: boolean
         default: false
+      failed_run:
+        description: With e2e, rerun only the tests that failed in this run id (#1396)
+        type: string
+        default: ""
 
-run-name: ${{ inputs.e2e && 'Pre-production e2e' || 'Pre-production' }}
+run-name: ${{ inputs.e2e && (inputs.failed_run != '' && 'Pre-production e2e partiel' || 'Pre-production e2e') || 'Pre-production' }}
 
 permissions:
   contents: read
@@ -144,5 +148,9 @@ jobs:
     permissions:
       contents: read
       issues: write
+      # A partial pass reads the log of the failed one to know which tests to rerun (#1396).
+      actions: read
     uses: ./.github/workflows/preprod-e2e.yml
+    with:
+      failed_run: ${{ inputs.failed_run }}
     secrets: inherit
