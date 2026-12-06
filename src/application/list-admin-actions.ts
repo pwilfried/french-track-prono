@@ -17,7 +17,8 @@ export type AdminActionKind =
   | "set_performances"
   | "run_manager_scoring"
   | "lock_event"
-  | "reopen_event";
+  | "reopen_event"
+  | "set_season_cutover";
 
 /** One line of the admin log. */
 export type AdminAction = {

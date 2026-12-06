@@ -60,11 +60,11 @@ select ok((select p1 is null and p2 is null and p3 is null and not locked
            from frenchtrack_challenge('f7f70000-0000-0000-0000-0000000000e1')),
   'a player cannot read the podium of FrenchTrack before the lock');
 select is((select count(*)::int from frenchtrack_challenges(
-             extract(year from (now() + interval '1 day') at time zone 'Europe/Paris')::int)
+             season_of(((now() + interval '1 day') at time zone 'Europe/Paris')::date))
            where event_id = 'f7f70000-0000-0000-0000-0000000000e1'), 1,
   'the challenge is listed in its season');
 select is((select row(scored_at, scores)::text from frenchtrack_challenges(
-             extract(year from (now() + interval '1 day') at time zone 'Europe/Paris')::int)
+             season_of(((now() + interval '1 day') at time zone 'Europe/Paris')::date))
            where event_id = 'f7f70000-0000-0000-0000-0000000000e1'), '(,{})',
   'before its points are computed, a challenge has no date nor the points of the players');
 
@@ -100,11 +100,11 @@ select is((select row(points, mine, scores)::text
            from frenchtrack_challenge('f7f70000-0000-0000-0000-0000000000e1')), '(5,12,"{0,12}")',
   'once computed, FrenchTrack''s points come with mine and those of every player, without names');
 select is((select count(*)::int from frenchtrack_season(
-             extract(year from (now() + interval '1 day') at time zone 'Europe/Paris')::int)
+             season_of(((now() + interval '1 day') at time zone 'Europe/Paris')::date))
            where event_id = 'f7f70000-0000-0000-0000-0000000000e1'), 2,
   'the season counts every player of a computed challenge');
 select is((select row(scored_at is not null, scores)::text from frenchtrack_challenges(
-             extract(year from (now() + interval '1 day') at time zone 'Europe/Paris')::int)
+             season_of(((now() + interval '1 day') at time zone 'Europe/Paris')::date))
            where event_id = 'f7f70000-0000-0000-0000-0000000000e1'), '(t,"{0,12}")',
   'once computed, the challenge is dated and listed with the points of every player');
 

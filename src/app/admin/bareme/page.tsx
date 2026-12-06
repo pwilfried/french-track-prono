@@ -10,7 +10,7 @@ import {
   createSupabaseScoringRuleRepository,
 } from "@/infra";
 
-import { currentDay } from "../../competition";
+import { currentDay, loadSeasonCutover } from "../../competition";
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
@@ -41,7 +41,7 @@ export default async function ScalePage() {
     impact = await scaleChangeImpact({
       competitions: createSupabaseCompetitionAdminRepository(client),
       points: createSupabasePointsRepository(client),
-    }).execute({ today: currentDay() });
+    }).execute({ today: currentDay(), cutover: await loadSeasonCutover() });
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
   }

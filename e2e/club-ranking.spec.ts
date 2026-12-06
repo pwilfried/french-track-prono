@@ -1,24 +1,27 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { enterResultToday } from "./competitions";
 import { newPlayer, signUp } from "./players";
 
 test("the ranking tab shows my club, the clubs, and unfolds the players of a club", async ({
   page,
 }) => {
-  // A club of its own, a competition of its own with one event.
+  // A club of its own, a competition of its own ending today with one event and its result: the
+  // club ranking adds up the season shown, today's then, whatever the date (#1225).
   const tag = `e2e-clubs-${Date.now() % 1000000}`;
   const club = `Club Zeta ${tag}`;
   sql(`insert into clubs (name, city, department, source, validated)
        values ('${club}', 'Testville', '75', 'import', true)`);
   sql(`with c as (
       insert into competitions (slug, name, starts_on, ends_on)
-      values ('${tag}', 'Test clubs ${tag}', current_date + 340, current_date + 341)
+      values ('${tag}', 'Test clubs ${tag}', current_date - 3, current_date)
       returning id
     )
     insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-    select id, '${tag}-100m', '100 m', 'F', now() + interval '340 days', now() + interval '340 days'
+    select id, '${tag}-100m', '100 m', 'F', now() - interval '3 days', now() - interval '3 days' - interval '1 hour'
     from c`);
+  enterResultToday(`${tag}-100m`);
 
   // Three invented teammates with points (a club is ranked from 3 players).
   for (const n of [1, 2, 3]) {

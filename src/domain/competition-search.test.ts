@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CompetitionScope } from "./competition";
-import {
-  competitionGroups,
-  rankingScopeGroups,
-  searchCompetitions,
-  seasonYears,
-} from "./competition-search";
+import { competitionGroups, rankingScopeGroups, searchCompetitions } from "./competition-search";
 
 const competition = (
   slug: string,
@@ -89,31 +84,5 @@ describe("rankingScopeGroups", () => {
 
   it("keeps the competitions matching the search", () => {
     expect(rankingScopeGroups(list, "rec", "2027-01-10")).toEqual({ live: [], past: [list[3]] });
-  });
-});
-
-describe("seasonYears", () => {
-  it("spans the years of the competitions held so far, across two years", () => {
-    const season = [competition("b", "2027-06-10"), competition("a", "2026-09-11")];
-    expect(seasonYears(season, "2027-07-01")).toEqual({ from: 2026, to: 2027 });
-  });
-
-  it("is one year in the middle of the year, the coming competitions aside", () => {
-    const season = [competition("a", "2026-09-11"), competition("b", "2027-06-10")];
-    expect(seasonYears(season, "2026-11-15")).toEqual({ from: 2026, to: 2026 });
-  });
-
-  it("ignores a competition far in the future", () => {
-    const season = [competition("a", "2026-09-11"), competition("test-2099", "2099-03-05")];
-    expect(seasonYears(season, "2026-11-15")).toEqual({ from: 2026, to: 2026 });
-  });
-
-  it("is the year of the first coming competition before the season starts", () => {
-    const season = [competition("b", "2027-06-10"), competition("a", "2026-09-11")];
-    expect(seasonYears(season, "2026-08-01")).toEqual({ from: 2026, to: 2026 });
-  });
-
-  it("is null without competition", () => {
-    expect(seasonYears([], "2026-11-15")).toBeNull();
   });
 });

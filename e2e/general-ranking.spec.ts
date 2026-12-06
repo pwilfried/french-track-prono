@@ -1,18 +1,20 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { enterResultToday } from "./competitions";
 import { addFriendTo, countInLeagues, joinLeagueFor, newPlayer, signUp } from "./players";
 
 test("the ranking opens on my league, and the general one adds up every competition", async ({
   page,
 }) => {
-  // Two finished competitions of their own, one event each: the scope sheet lists them (#661).
+  // Two competitions of their own, one event each: the scope sheet lists them (#661). Both end
+  // today and one has its result: « Général » adds up today's season, whatever the date (#1225).
   const tag = `e2e-general-${Date.now() % 1000000}`;
   for (const i of [0, 1]) {
-    const ago = 40 - i * 10;
+    const ago = 14 - i * 7;
     sql(`with c as (
         insert into competitions (slug, name, starts_on, ends_on)
-        values ('${tag}-${i}', 'Test général ${tag} ${i}', current_date - ${ago}, current_date - ${ago - 1})
+        values ('${tag}-${i}', 'Test général ${tag} ${i}', current_date - ${ago}, current_date)
         returning id
       )
       insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
@@ -20,6 +22,7 @@ test("the ranking opens on my league, and the general one adds up every competit
              now() - interval '${ago} days' - interval '1 hour'
       from c`);
   }
+  enterResultToday(`${tag}-0-100m`);
   // Cleaned up even on failure: finished competitions left behind would leak into other tests.
   let friend: string | null = null;
   try {

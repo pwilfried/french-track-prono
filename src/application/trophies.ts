@@ -1,6 +1,7 @@
 import type { MembershipPeriods } from "@/domain/league";
 import type { LeagueFamilyRule } from "@/domain/league-families";
 import { PSEUDO_MAX_LENGTH } from "@/domain/profile";
+import { competitionSeason, seasonOver, seasonsToDraw } from "@/domain/season";
 import {
   competitionOver,
   freshTrophies,
@@ -9,9 +10,6 @@ import {
   leagueSeason,
   leagueTrophies,
   managerTrophies,
-  seasonOf,
-  seasonOver,
-  seasonsToDraw,
   trophyMoments,
   trophyShelves,
   witnessTrophies,
@@ -25,6 +23,7 @@ import {
 import { UseCaseError } from "./errors";
 import type { LeagueJokerPlay } from "./league-jokers";
 import { leagueLines, linesOf, withLeagueJokers, type RankingRepository } from "./rankings";
+import type { SeasonRepository } from "./season";
 
 /** A predictions league as the trophies need it. */
 export type TrophyLeague = {
@@ -90,24 +89,27 @@ export interface TrophyRepository {
 /**
  * Draws the trophies of a season and replaces them (#822): the podium and the feats of each
  * finished predictions league, the Manager podiums, the Témoin d'or of each finished competition
- * and, once the year is over, the laurels of the general ranking. Can be run again at any time:
+ * and, once the season is over, the laurels of the general ranking. The season is the athletics
+ * one (#1225), with the cutover of the game. Can be run again at any time:
  * the season's trophies are replaced, never duplicated. The fresh ones (absent before, or now in
  * another metal) are announced (#1134): in the feed of their league, and to their winner.
  */
 export function awardSeasonTrophies(ports: {
   trophies: TrophyRepository;
   ranking: RankingRepository;
+  seasons: SeasonRepository;
   /** YYYY-MM-DD, Paris time. */
   today: () => string;
 }) {
   return {
     async execute(input: { season: number }): Promise<{ trophies: Trophy[]; fresh: Trophy[] }> {
       const today = ports.today();
+      const cutover = await ports.seasons.cutover();
       const before = await ports.trophies.seasonTrophies(input.season);
       const facts = await ports.trophies.seasonFacts(input.season);
       const finished = facts.leagues.filter((l) => leagueOver(l.competitions, today));
       const ofSeason = facts.competitions.filter(
-        (c) => seasonOf(c.endsOn) === input.season && competitionOver(c, today),
+        (c) => competitionSeason(c, cutover) === input.season && competitionOver(c, today),
       );
       const slugs = [
         ...new Set([...ofSeason, ...finished.flatMap((l) => l.competitions)].map((c) => c.slug)),
@@ -119,7 +121,7 @@ export function awardSeasonTrophies(ports: {
           leagueTrophies({
             id: league.id,
             name: league.name,
-            season: leagueSeason(league.competitions),
+            season: leagueSeason(league.competitions, cutover),
             memberIds: league.members.map((m) => m.userId),
             competitions: league.competitions,
             lines: withLeagueJokers(
@@ -138,13 +140,13 @@ export function awardSeasonTrophies(ports: {
             ),
           }),
         ),
-        ...facts.manager.flatMap(managerTrophies),
+        ...facts.manager.flatMap((league) => managerTrophies(league, cutover)),
         ...witnessTrophies(
           input.season,
           facts.witnessId,
           ofSeason.map((c) => ({ lines: lines.filter((l) => l.competitionSlug === c.slug) })),
         ),
-        ...(seasonOver(input.season, today)
+        ...(seasonOver(input.season, today, cutover)
           ? generalTrophies(
               input.season,
               lines.filter((l) => ofSeason.some((c) => c.slug === l.competitionSlug)),
@@ -162,8 +164,8 @@ export function awardSeasonTrophies(ports: {
 }
 
 /**
- * The daily draw (#1134): the trophies of the current season and, in January, of the one just
- * over, with the rules of awardSeasonTrophies. Run twice, it neither duplicates nor announces
+ * The daily draw (#1134): the trophies of the current season and, in the month after the cutover,
+ * of the one just over, with the rules of awardSeasonTrophies. Run twice, it neither duplicates nor announces
  * anything again.
  */
 export function awardDueTrophies(ports: Parameters<typeof awardSeasonTrophies>[0]) {
@@ -171,7 +173,8 @@ export function awardDueTrophies(ports: Parameters<typeof awardSeasonTrophies>[0
     async execute(): Promise<{ season: number; awarded: number; fresh: number }[]> {
       const award = awardSeasonTrophies(ports);
       const done = [];
-      for (const season of seasonsToDraw(ports.today())) {
+      const cutover = await ports.seasons.cutover();
+      for (const season of seasonsToDraw(ports.today(), cutover)) {
         const { trophies, fresh } = await award.execute({ season });
         done.push({ season, awarded: trophies.length, fresh: fresh.length });
       }

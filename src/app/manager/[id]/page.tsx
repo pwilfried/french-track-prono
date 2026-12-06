@@ -24,8 +24,9 @@ import { HEAD_STAGES, SeasonHeadBlocks } from "@/components/manager/season-head"
 import { managerPhase } from "@/components/manager/manager-league-card";
 import { Bib } from "@/components/profile/bib";
 import { buttonVariants } from "@/components/ui/button";
-import { utcToParis } from "@/domain/competition";
+import { competitionDay, utcToParis } from "@/domain/competition";
 import type { FeedGroup } from "@/domain/league-moments";
+import { seasonName, seasonOf } from "@/domain/season";
 import {
   mercatoCalendar,
   mercatoDeadline,
@@ -43,6 +44,7 @@ import {
   createSupabaseManagerSeasonRepository,
 } from "@/infra";
 
+import { loadSeasonCutover } from "../../competition";
 import { messages } from "../../messages.fr";
 import { getSessionClient } from "../../session";
 import { managerPorts } from "../data";
@@ -134,6 +136,14 @@ export default async function ManagerLeaguePage({
     deadline,
   });
   const format = seasonFormat(league.competitions.length);
+  // The season of the game (#1225): the one of its last competition, else today's.
+  const lastStart = league.competitions.reduce(
+    (max, c) => (c.firstEventAt > max ? c.firstEventAt : max),
+    "",
+  );
+  const gameSeason = seasonName(
+    seasonOf(competitionDay(lastStart || now.toISOString()), await loadSeasonCutover()),
+  );
   // The creator may add competitions still available until the mercato opens.
   const available =
     isOwner && !open
@@ -377,6 +387,7 @@ export default async function ManagerLeaguePage({
                   tablesDivisor: rules.tablesDivisor,
                   bonuses: rules.bonuses,
                 }}
+                gameSeason={gameSeason}
                 season={
                   format
                     ? text.seasonFormat(

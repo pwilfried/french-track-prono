@@ -20,6 +20,9 @@ const eventsCount = (n: number) => `${n} ${n <= 1 ? "épreuve" : "épreuves"}`;
 const credits = (n: number) => `${n} ${n <= 1 ? "crédit" : "crédits"}`;
 const athletesCount = (n: number) => `${n} ${n <= 1 ? "athlète" : "athlètes"}`;
 const playersCount = (n: number) => `${n} ${n <= 1 ? "joueur" : "joueurs"}`;
+/** The months a season can start in (#1225), from July (7). */
+const SEASON_MONTHS = ["juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const seasonMonth = (month: number) => SEASON_MONTHS[month - 7] ?? "";
 const GENDER = { F: "Femmes", M: "Hommes", X: "Mixte" } as const;
 /** A performance without a mark, in a word. */
 const statusWord = (status: string) =>
@@ -654,6 +657,7 @@ export const messages = {
       points: "Points",
       season: "Saison",
     },
+    gameSeason: (season: string) => `Saison ${season}`,
     budget: (n: number) => `${n} crédits de budget`,
     minTeamSize: (n: number) => `Équipes d'au moins ${n} athlètes, sans maximum`,
     lineup: (starters: number, perFamily: number, bench: number) =>
@@ -2129,12 +2133,7 @@ export const messages = {
       clubs: (scope: string) => `🏟️ Clubs · ${scope}`,
     },
     scope: {
-      season: (years: { from: number; to: number } | null) =>
-        !years
-          ? "Toute la saison"
-          : years.from === years.to
-            ? `Toute la saison ${years.from}`
-            : `Toute la saison ${years.from}-${String(years.to).slice(-2)}`,
+      season: (season: string) => `Toute la saison ${season}`,
       tonight: (competition: string | null, day: string) => {
         const date = new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {
           weekday: "long",
@@ -2392,11 +2391,11 @@ export const messages = {
       "Les statuettes de la saison : podiums des ligues, ligues Manager, top 10 du général et exploits.",
     awardTitle: "Attribuer",
     awardHelp:
-      "Les trophées des ligues finies, des saisons Manager finies et des compétitions finies. Le top 10 du général attend la fin de l'année. Ils s'attribuent seuls chaque nuit ; ce bouton relance à la main. Relancer remplace les trophées de la saison, sans doublon, et n'annonce que les nouveaux.",
+      "Les trophées des ligues finies, des saisons Manager finies et des compétitions finies. Le top 10 du général attend la fin de la saison. Ils s'attribuent seuls chaque nuit ; ce bouton relance à la main. Relancer remplace les trophées de la saison, sans doublon, et n'annonce que les nouveaux.",
     seasonLabel: "Saison",
     award: "Attribuer les trophées",
     awarding: "Attribution en cours…",
-    awarded: (season: number, count: number, fresh: number) =>
+    awarded: (season: string, count: number, fresh: number) =>
       `Saison ${season} : ${count} trophée${count > 1 ? "s" : ""} attribué${count > 1 ? "s" : ""}, ${fresh === 0 ? "aucun nouveau" : `${fresh} nouveau${fresh > 1 ? "x" : ""} annoncé${fresh > 1 ? "s" : ""}`}.`,
     witnessTitle: "Compte FrenchTrack",
     witnessHelp:
@@ -2406,6 +2405,25 @@ export const messages = {
     saving: "Enregistrement en cours…",
     witnessSaved: "Compte FrenchTrack enregistré.",
     witnessCleared: "Aucun compte FrenchTrack : le Témoin d'or n'est pas proposé.",
+    cutoverTitle: "Début de saison",
+    cutoverHelp:
+      "La saison d'athlé va de cette date à la veille de la même date l'année suivante. Une compétition compte pour la saison de son dernier jour. Classement général, « Ce soir », trophées, badges de saison et Témoin d'or la suivent ; le SB des athlètes reste sur l'année civile.",
+    currentSeason: (season: string, startsOn: string) =>
+      `Saison en cours : ${season}, depuis le ${new Intl.DateTimeFormat("fr-FR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(`${startsOn}T00:00:00Z`))}.`,
+    monthLabel: "Mois",
+    dayLabel: "Jour",
+    month: seasonMonth,
+    cutover: (month: number, day: number) => `${day === 1 ? "1er" : day} ${seasonMonth(month)}`,
+    changeCutover: "Changer la date",
+    cutoverConfirmTitle: "Changer le début de saison ?",
+    cutoverConfirmBody: (cutover: string) =>
+      `Chaque saison commencera le ${cutover}. Les compétitions proches de la date peuvent changer de saison ; les trophées déjà attribués gardent la leur. Le changement est noté dans l'Historique.`,
+    cutoverSaved: (cutover: string) => `La saison commence désormais le ${cutover}.`,
   },
   adminFunFacts: {
     heading: "Le saviez-vous ?",
@@ -2478,6 +2496,7 @@ export const messages = {
       run_manager_scoring: "Points Manager calculés",
       lock_event: "Épreuve verrouillée par le résultat",
       reopen_event: "Pronos rouverts",
+      set_season_cutover: "Début de saison modifié",
     },
     noEvent: "Épreuve supprimée",
     size: (
@@ -2498,36 +2517,39 @@ export const messages = {
         | "set_performances"
         | "run_manager_scoring"
         | "lock_event"
-        | "reopen_event",
+        | "reopen_event"
+        | "set_season_cutover",
       n: number,
     ) =>
-      kind === "lock_event"
-        ? "verrou avancé"
-        : kind === "reopen_event"
-          ? "verrou repoussé"
-          : kind === "set_rule" || kind === "set_manager_rules"
-            ? "barème"
-            : kind === "moderate_league"
-              ? "ligue publique"
-              : kind === "moderate_player"
-                ? "compte joueur"
-                : kind === "create_discipline"
-                  ? "discipline"
-                  : kind === "moderate_club"
-                    ? "club"
-                    : kind === "set_tolerance"
-                      ? "barème"
-                      : kind === "edit_athlete"
-                        ? "fiche athlète"
-                        : kind === "edit_competition"
-                          ? "compétition"
-                          : kind === "set_odds"
-                            ? `${n} cotes`
-                            : kind === "run_scoring" || kind === "run_manager_scoring"
-                              ? playersCount(n)
-                              : kind === "set_results"
-                                ? `${n} ${n <= 1 ? "ligne" : "lignes"}`
-                                : athletesCount(n),
+      kind === "set_season_cutover"
+        ? "début de saison"
+        : kind === "lock_event"
+          ? "verrou avancé"
+          : kind === "reopen_event"
+            ? "verrou repoussé"
+            : kind === "set_rule" || kind === "set_manager_rules"
+              ? "barème"
+              : kind === "moderate_league"
+                ? "ligue publique"
+                : kind === "moderate_player"
+                  ? "compte joueur"
+                  : kind === "create_discipline"
+                    ? "discipline"
+                    : kind === "moderate_club"
+                      ? "club"
+                      : kind === "set_tolerance"
+                        ? "barème"
+                        : kind === "edit_athlete"
+                          ? "fiche athlète"
+                          : kind === "edit_competition"
+                            ? "compétition"
+                            : kind === "set_odds"
+                              ? `${n} cotes`
+                              : kind === "run_scoring" || kind === "run_manager_scoring"
+                                ? playersCount(n)
+                                : kind === "set_results"
+                                  ? `${n} ${n <= 1 ? "ligne" : "lignes"}`
+                                  : athletesCount(n),
     by: (pseudo: string | null) => (pseudo ? `par ${pseudo}` : "par un compte supprimé"),
   },
   import: {
@@ -3015,8 +3037,6 @@ export const messages = {
     unfitFactor: "Coefficient blessé, incertain ou absent",
     rarelyFactor: "Coefficient rarement en France",
     season: "Saison",
-    startsOn: "Début",
-    endsOn: "Fin",
     competitions: "Compétitions éligibles",
     noCompetition: "Aucune compétition à venir.",
     save: "Enregistrer les règles",
@@ -3620,7 +3640,7 @@ export const messages = {
   /** The showcase of the season trophies (#822), one shelf per season. */
   trophies: {
     title: "Vitrine",
-    season: (season: number) => `Saison ${season}`,
+    season: (season: string) => `Saison ${season}`,
     count: (n: number) => `${n} trophée${n > 1 ? "s" : ""}`,
     empty:
       "Pas encore de trophée. Termine sur le podium d'une ligue d'au moins 4 joueurs pour poser ta première statuette.",
@@ -4573,6 +4593,8 @@ export const messages = {
     FUN_FACT_TIE_INVALID: "Cette compétition ou cette discipline n'existe pas.",
     FUN_FACTS_UNAVAILABLE: "Les faits n'ont pas pu être chargés. Réessaie.",
     TROPHIES_UNAVAILABLE: "Les trophées n'ont pas pu être chargés. Réessaie.",
+    SEASON_CUTOVER_INVALID: "Choisis un jour qui existe, entre juillet et décembre.",
+    SEASON_UNAVAILABLE: "La date de début de saison n'a pas pu être enregistrée. Réessaie.",
     REMINDER_SETTINGS_INVALID: "Choisis un délai et des heures calmes parmi ceux proposés.",
     REMINDER_SETTINGS_UNAVAILABLE:
       "Tes rappels n'ont pas pu être enregistrés. Réessaie dans un instant.",

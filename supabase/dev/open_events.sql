@@ -26,6 +26,15 @@ set starts_at = e.starts_at + shift.by,
 from shift
 where e.competition_id = (select id from competitions where slug = 'ultimate-championship-2026');
 
+-- The competition's own days follow its moved schedule: it belongs to today's athletics season,
+-- like its events (#1225). Left in September, it fell into the season before while its events ran
+-- today, and the profile, badges and rankings of the season shown lost it. Pre-production moves
+-- its start again (e2e/preprod-events.ts).
+update competitions
+set starts_on = current_date - 1,
+    ends_on   = current_date + 3
+where slug = 'ultimate-championship-2026';
+
 delete from event_performances
 where event_id in (
   select id from events

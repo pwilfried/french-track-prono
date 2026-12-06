@@ -35,6 +35,7 @@ import {
   currentCompetition,
   loadCompetitions,
   loadMyLeagues,
+  loadSeasonCutover,
   playerCompetitions,
 } from "./competition";
 import { gameFunFacts } from "./fun-facts";
@@ -154,9 +155,9 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
       }).execute({ userId, now }),
     ),
     loadScale(),
-    safely(() =>
+    safely(async () =>
       getHomeChallenge({ frenchTrack: createSupabaseFrenchTrackRepository(client) }).execute({
-        year: challengeSeasonOf(now.toISOString()),
+        year: challengeSeasonOf(now.toISOString(), await loadSeasonCutover()),
         now,
       }),
     ),

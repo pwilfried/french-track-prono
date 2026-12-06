@@ -16,7 +16,7 @@ Issue #807, validée par le propriétaire le 14 novembre 2026, avec la direction
 - **Les badges gagnés avant ces règles** deviennent bronze : rien ne se perd.
 - **Le prochain badge** proposé au joueur est celui au plus petit effort restant (#768).
 - **Avant la première épreuve calculée**, le profil ne montre pas la grille : un seul encart avec le prochain badge et un bouton vers la prochaine finale ouverte (#799).
-- **Saison** : l'année des compétitions, comme le classement général.
+- **Saison** : la saison d'athlé du jeu (octobre à septembre, `docs/decisions/saison-athle.md`, #1225), comme le classement général.
 
 ## Badges de jeu (lièvre)
 
@@ -87,9 +87,9 @@ Le propriétaire a validé la proposition sans trancher ces points ; ils valent 
   (un trophée par joueur, saison, sorte et ligue). C'est aussi là qu'il désigne le compte
   FrenchTrack, par son pseudo.
 - **Quand un trophée est acquis** : une ligue de pronos est finie le lendemain du dernier jour de
-  sa dernière compétition, et sa saison est l'année de ce jour ; une ligue Manager à la fin de sa
-  saison (#434), l'année de cette fin ; le Témoin d'or à la fin de chaque compétition ; le top 10
-  du général une fois l'année finie.
+  sa dernière compétition, et sa saison est la saison d'athlé de ce jour ; une ligue Manager à la
+  fin de sa saison (#434), la saison de cette fin ; le Témoin d'or à la fin de chaque compétition ;
+  le top 10 du général une fois la saison finie (#1225).
 - **Ex æquo** : les joueurs encore à égalité au classement (points, podiums parfaits, vainqueurs
   trouvés) partagent la place, donc le métal (1, 2, 2, 4 : or, argent, argent, rien). Un joueur
   sans point n'a jamais de trophée ; un membre sans point compte quand même dans les 4 joueurs.
@@ -108,7 +108,7 @@ Le propriétaire a validé la proposition sans trancher ces points ; ils valent 
 Décision du propriétaire du 22 novembre 2026 : les trophées s'attribuent seuls et se fêtent.
 
 - **Chaque matin** (workflow « Trophies », `docs/SETUP.md`), la saison en cours est attribuée avec
-  les règles ci-dessus ; en janvier, la saison qui vient de finir aussi (son top 10 du général).
+  les règles ci-dessus ; le mois qui suit la bascule (octobre par défaut), la saison qui vient de finir aussi (son top 10 du général, #1225).
   C'est le même calcul que le bouton du back-office, qui reste pour relancer à la main. La tâche
   utilise la clé `service_role` du projet, comptée comme admin par `is_admin()` (elle contourne
   déjà la sécurité par ligne : cela ne lui donne rien de plus).

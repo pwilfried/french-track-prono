@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { competitionEndingTheSeason } from "./competitions";
 import { newPlayer, signUp } from "./players";
 
 test("a new player sees one card on the profile, then the full profile after a first computed event", async ({
@@ -8,14 +9,8 @@ test("a new player sees one card on the profile, then the full profile after a f
 }) => {
   // A competition of its own with one event, scored later for this player only.
   const tag = `e2e-start-${Date.now() % 1000000}`;
-  sql(`with c as (
-      insert into competitions (slug, name, starts_on, ends_on)
-      values ('${tag}', 'Test profil ${tag}', current_date + 345, current_date + 346)
-      returning id
-    )
-    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-    select id, '${tag}-100m', '100 m', 'F', now() + interval '345 days', now() + interval '345 days'
-    from c`);
+  // On the last day of today's season: still to come, yet counted in the season shown (#1225).
+  competitionEndingTheSeason(tag, `Test profil ${tag}`);
   const player = newPlayer("start");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/profil");

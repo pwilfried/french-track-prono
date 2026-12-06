@@ -1,6 +1,7 @@
 import type { ChallengeSummary, FrenchTrackRepository } from "@/application/frenchtrack";
 import type { Bib } from "@/domain/bib";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
+import { DEFAULT_CUTOVER } from "@/domain/season";
 import type { Podium } from "@/domain/podium-draft";
 
 /** An event the fake knows: its start list, and whether it is locked. */
@@ -27,7 +28,8 @@ export function createInMemoryFrenchTrackStore(
   >();
   const scores = new Map<string, Map<string, number>>();
   const eventOf = (eventId: string) => events.find((e) => e.eventId === eventId);
-  const yearOf = challengeSeasonOf;
+  // The fake keeps the default cutover of the season (1 October).
+  const yearOf = (instant: string) => challengeSeasonOf(instant, DEFAULT_CUTOVER);
 
   return {
     score(eventId: string, lines: Record<string, number>) {

@@ -30,6 +30,7 @@ const meta = {
         world_record: 25,
       },
     },
+    gameSeason: "2026-27",
     season: text.seasonFormat(14, 8, 14, 0),
   },
   decorators: [
@@ -60,6 +61,7 @@ export const Opens: Story = {
       within(sheet).getByRole("row", { name: new RegExp(text.bonusName.first) }),
     ).toHaveTextContent(plain(text.bonusValue(10)));
     await expect(sheet).toHaveTextContent(text.noPredictions);
+    await expect(sheet).toHaveTextContent(text.gameSeason("2026-27"));
     await userEvent.click(within(sheet).getByRole("button", { name: /Fermer/ }));
     await expect(canvas.getByRole("button", { name: new RegExp(text.rulesOpen) })).toBeVisible();
   },

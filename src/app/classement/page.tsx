@@ -29,15 +29,22 @@ import { LeagueHero } from "@/components/leagues/league-hero";
 import { buttonVariants } from "@/components/ui/button";
 import { tabPanelProps } from "@/components/ui/view-tabs";
 import { competitionDay, rankingStart } from "@/domain/competition";
-import { seasonYears } from "@/domain/competition-search";
 import { placeOf, previousCompetitionSlugs } from "@/domain/ranking";
+import { seasonName } from "@/domain/season";
 import {
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueRepository,
   createSupabasePlayerDetailsRepository,
 } from "@/infra";
 
-import { currentCompetitionDay, currentDay, loadCompetitions, loadMyLeagues } from "../competition";
+import {
+  competitionsOfSeason,
+  currentCompetitionDay,
+  currentDay,
+  loadCompetitions,
+  loadMyLeagues,
+  rankingSeason,
+} from "../competition";
 import { messages } from "../messages.fr";
 import { paramText } from "../search-params";
 import { readOr } from "../read-or";
@@ -48,7 +55,7 @@ import { publicEventReader, publicRanking } from "../public-data";
  * The rankings tab (#551, #661): the views as tabs, « Ma ligue » first (the player's first league,
  * another one from the scope sheet), « Ce soir » (points of tonight's finals in one of the player's
  * leagues or for all, or of the last evening on a day without finals, #1132; hidden before the
- * first competition) and « Général » (the whole season, one competition with ?competition=, or the
+ * first competition) and « Général » (the whole athletics season, #1225, one competition with ?competition=, or the
  * clubs with ?clubs=1, #1132), cut around the player. One scope button opens the sheet; « Ta place » heads the list.
  * A visitor sees « Général » alone, with a link to sign in (#573). Alone in a league, the player
  * is asked to invite friends instead of seeing a ranking of one (#710).
@@ -67,6 +74,9 @@ export default async function RankingPage({
   // The player is read while the competitions are.
   const [{ coming, past }, user] = await Promise.all([loadCompetitions(), getCurrentUser()]);
   const all = [...coming, ...past].sort((a, b) => b.startsOn.localeCompare(a.startsOn));
+  // « Général », its clubs and « Ce soir » of all players add up the athletics season (#1225).
+  const season = await rankingSeason(all);
+  const ofSeason = await competitionsOfSeason(all, season);
   const start = rankingStart(all, currentDay());
   const views: readonly RankingView[] = user
     ? RANKING_VIEWS.filter((v) => v !== "soir" || !start)
@@ -145,7 +155,7 @@ export default async function RankingPage({
         leagues: createSupabaseLeagueRepository(client),
         jokers: createSupabaseLeagueJokerRepository(client),
       }).execute({
-        competitionSlugs: tonightLeague?.competitionSlugs ?? all.map((c) => c.slug),
+        competitionSlugs: tonightLeague?.competitionSlugs ?? ofSeason.map((c) => c.slug),
         today,
         finalsToday,
         league: tonightLeague
@@ -165,7 +175,7 @@ export default async function RankingPage({
   const readRows = async (): Promise<RankingRow[] | "error" | null> => {
     try {
       if (view === "general" && !clubs) {
-        const slugs = chosen ? [chosen.slug] : all.map((c) => c.slug);
+        const slugs = chosen ? [chosen.slug] : ofSeason.map((c) => c.slug);
         return await getGeneralRanking({ ranking }).execute({
           competitionSlugs: slugs,
           previousSlugs: previousOf(slugs),
@@ -182,7 +192,7 @@ export default async function RankingPage({
     if (!clubs) return null;
     try {
       return await getClubRanking({ ranking }).execute({
-        competitionSlugs: all.map((c) => c.slug),
+        competitionSlugs: ofSeason.map((c) => c.slug),
       });
     } catch (error) {
       if (!(error instanceof UseCaseError)) throw error;
@@ -219,7 +229,7 @@ export default async function RankingPage({
   const finalsTonight = tonight?.finalsToday ?? false;
   const noFinal = evening !== null && evening !== today;
   const noEvening = evening === today && Array.isArray(rows) && rows.length === 0;
-  const seasonLabel = text.scope.season(seasonYears(all, day));
+  const seasonLabel = text.scope.season(seasonName(season));
   const players = Array.isArray(rows) ? rows.length : null;
   const context =
     view === "soir"

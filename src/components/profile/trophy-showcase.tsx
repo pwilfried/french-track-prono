@@ -1,5 +1,6 @@
 import { messages } from "@/app/messages.fr";
 import { Statuette, type StatuetteShape } from "@/components/band/statuette";
+import { seasonName } from "@/domain/season";
 import { trophyKey, type Trophy, type TrophyKind, type TrophyShelf } from "@/domain/trophies";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +45,7 @@ export function statuetteOf(trophy: Trophy) {
     shape,
     metal,
     title: label.name,
-    plaque: [label.detail, text.season(trophy.season)],
+    plaque: [label.detail, text.season(seasonName(trophy.season))],
     center: trophy.kind === "general" ? text.laurelPlace[metal] : undefined,
   };
 }
@@ -117,7 +118,7 @@ export function TrophyShowcase({
               id={`shelf-${shelf.season}`}
               className="flex items-baseline justify-between gap-2 font-semibold"
             >
-              <span>{text.season(shelf.season)}</span>
+              <span>{text.season(seasonName(shelf.season))}</span>
               <span className="text-sm font-normal text-muted-foreground">
                 {text.count(shelf.trophies.length)}
               </span>

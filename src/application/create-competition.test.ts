@@ -27,6 +27,7 @@ function repository(isAdmin = true) {
         events: 0,
         finals: 0,
         entered: 0,
+        withResults: 0,
       },
       {
         slug: "past",
@@ -41,6 +42,7 @@ function repository(isAdmin = true) {
         events: 28,
         finals: 28,
         entered: 90,
+        withResults: 0,
       },
       {
         slug: "soon",
@@ -55,6 +57,7 @@ function repository(isAdmin = true) {
         events: 2,
         finals: 2,
         entered: 8,
+        withResults: 0,
       },
     ],
     find: async (slug) =>
@@ -72,6 +75,7 @@ function repository(isAdmin = true) {
             events: 2,
             finals: 2,
             entered: 2,
+            withResults: 0,
             eventList: [
               {
                 slug: "b",

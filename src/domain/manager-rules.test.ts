@@ -26,7 +26,6 @@ const rules: ManagerRules = {
     area_record: 15,
     world_record: 25,
   },
-  season: { startsOn: "2027-01-01", endsOn: "2027-12-31" },
   pricing: {
     grid: [
       { minPoints: 1200, price: 20 },
@@ -101,14 +100,6 @@ describe("isPlayableManagerRules", () => {
     ],
     ["a negative bonus", { ...rules, bonuses: { ...rules.bonuses, world_record: -1 } }],
     ["a price grid without a step", { ...rules, pricing: { ...rules.pricing, grid: [] } }],
-    [
-      "a season ending before it starts",
-      { ...rules, season: { startsOn: "2027-12-31", endsOn: "2027-01-01" } },
-    ],
-    [
-      "a season date that is not a date",
-      { ...rules, season: { startsOn: "2027-02-30x", endsOn: "2027-12-31" } },
-    ],
   ])("refuses %s", (_, changed) => {
     expect(isPlayableManagerRules(changed)).toBe(false);
   });

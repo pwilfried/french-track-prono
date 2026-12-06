@@ -26,6 +26,8 @@ export type CompetitionSummary = {
   /** The finals among them: the events players predict. */
   finals: number;
   entered: number;
+  /** The events with an official result (#1225): the season shown moves at the first one. */
+  withResults: number;
 };
 
 export type CompetitionEvent = {
@@ -57,7 +59,7 @@ export interface CompetitionAdminRepository {
   find(slug: string): Promise<CompetitionFile | null>;
   /** Returns the slug kept (a number is added when taken). */
   create(
-    c: Omit<CompetitionSummary, "events" | "finals" | "entered" | "level">,
+    c: Omit<CompetitionSummary, "events" | "finals" | "entered" | "withResults" | "level">,
   ): Promise<string | "not_admin">;
   /** Returns the slug kept (a number is added when taken). */
   addEvent(

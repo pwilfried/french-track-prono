@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_CUTOVER } from "@/domain/season";
+
 import type { CompetitionSummary } from "./create-competition";
 import { scaleChangeImpact } from "./scale-change-impact";
 
@@ -16,6 +18,7 @@ const competition = (slug: string, startsOn: string, endsOn: string): Competitio
   events: 0,
   finals: 0,
   entered: 0,
+  withResults: 0,
 });
 
 function impact(all: CompetitionSummary[], scored: Record<string, number>) {
@@ -31,21 +34,24 @@ function impact(all: CompetitionSummary[], scored: Record<string, number>) {
 }
 
 describe("scaleChangeImpact", () => {
-  it("lists the competitions of the season with finals already scored, and the running one", async () => {
+  it("lists the competitions of the athletics season with finals already scored, and the running one", async () => {
     const all = [
-      competition("europe", "2026-08-10", "2026-08-16"),
-      competition("indoor", "2026-03-01", "2026-03-03"),
-      competition("running", "2026-11-28", "2026-12-02"),
-      competition("coming", "2026-12-10", "2026-12-12"),
-      competition("last-season", "2025-08-10", "2025-08-16"),
-      competition("untouched", "2026-06-01", "2026-06-01"),
+      competition("europe", "2027-08-10", "2027-08-16"),
+      competition("indoor", "2027-03-01", "2027-03-03"),
+      competition("cross", "2026-10-18", "2026-10-18"),
+      competition("running", "2027-08-18", "2027-08-22"),
+      competition("coming", "2027-09-10", "2027-09-12"),
+      competition("last-season", "2026-08-10", "2026-08-16"),
+      competition("untouched", "2027-06-01", "2027-06-01"),
     ];
 
-    const lines = await impact(all, { europe: 9, indoor: 1, "last-season": 14 }).execute({
-      today: "2026-11-30",
+    const lines = await impact(all, { europe: 9, indoor: 1, cross: 2, "last-season": 14 }).execute({
+      today: "2027-08-20",
+      cutover: DEFAULT_CUTOVER,
     });
 
     expect(lines).toEqual([
+      { slug: "cross", name: "Nom de cross", scored: 2, running: false },
       { slug: "indoor", name: "Nom de indoor", scored: 1, running: false },
       { slug: "europe", name: "Nom de europe", scored: 9, running: false },
       { slug: "running", name: "Nom de running", scored: 0, running: true },
@@ -55,6 +61,7 @@ describe("scaleChangeImpact", () => {
   it("says nothing when no final was scored and no competition is running", async () => {
     const lines = await impact([competition("coming", "2026-12-10", "2026-12-12")], {}).execute({
       today: "2026-11-30",
+      cutover: DEFAULT_CUTOVER,
     });
 
     expect(lines).toEqual([]);

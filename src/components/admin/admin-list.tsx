@@ -562,7 +562,7 @@ function DetailPanel({
 }
 
 /** A real confirmation window (`<dialog>`), for actions that cannot be undone. */
-function ConfirmDialog({
+export function ConfirmDialog({
   pending,
   onCancel,
   onConfirm,

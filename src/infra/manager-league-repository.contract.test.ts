@@ -29,7 +29,6 @@ managerLeagueRepositoryContract("in-memory fake", async () => {
           area_record: 15,
           world_record: 25,
         },
-        season: { startsOn: "2027-01-01", endsOn: "2027-12-31" },
         pricing: {
           grid: [
             { minPoints: 1200, price: 20 },

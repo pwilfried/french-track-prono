@@ -11,6 +11,7 @@ import {
   frenchTrackScore,
   type ChallengeLine,
 } from "./frenchtrack";
+import { DEFAULT_CUTOVER } from "./season";
 import { DEFAULT_RULES } from "./scoring";
 
 const official = [
@@ -246,8 +247,9 @@ describe("challengeMoments", () => {
 });
 
 describe("challengeSeasonOf", () => {
-  it("is the calendar year in Paris, so New Year's Eve night already counts for the new one", () => {
-    expect(challengeSeasonOf("2026-12-31T23:30:00.000Z")).toBe(2027);
-    expect(challengeSeasonOf("2026-06-01T12:00:00.000Z")).toBe(2026);
+  it("is the athletics season of the day in Paris: the night of 30 September already opens the next", () => {
+    expect(challengeSeasonOf("2026-09-30T22:30:00.000Z", DEFAULT_CUTOVER)).toBe(2027);
+    expect(challengeSeasonOf("2026-09-30T12:00:00.000Z", DEFAULT_CUTOVER)).toBe(2026);
+    expect(challengeSeasonOf("2027-01-10T12:00:00.000Z", DEFAULT_CUTOVER)).toBe(2027);
   });
 });

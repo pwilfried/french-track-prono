@@ -17,6 +17,7 @@ competitionAdminRepositoryContract("in-memory fake", async () => {
     player: store.session({ isAdmin: false }),
     athleteId: "a1",
     putOnStartList: async (competition) => store.putOnStartList(competition, "a1"),
+    enterResult: async (eventSlug) => store.enterResult(eventSlug),
   };
 });
 
@@ -39,6 +40,12 @@ if (url && key) {
             select id, slug || '-startlist', '100 m', 'F', now() + interval '30 days', now() + interval '30 days'
             from competitions where slug = '${competition}' returning id
           ) insert into entries (event_id, athlete_id) select id, '${athleteId}' from e`),
+      enterResult: async (eventSlug) =>
+        void sql(`with e as (
+            insert into entries (event_id, athlete_id)
+            select id, '${athleteId}' from events where slug = '${eventSlug}'
+            returning event_id, athlete_id
+          ) insert into results (event_id, athlete_id, rank) select event_id, athlete_id, 1 from e`),
     };
   });
 } else {

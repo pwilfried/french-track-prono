@@ -352,7 +352,7 @@ verdict (« Tu as battu FrenchTrack », « FrenchTrack gagne », « Égalité »
 des joueurs qui l'ont battu et « Partager ». Les points de FrenchTrack sont calculés avec ceux des
 joueurs (même barème, même champ pour le coup de flair, jamais de marque :
 `frenchTrackScore()` dans `src/domain/frenchtrack.ts`) ; le verdict compare les points du joueur
-sur l'épreuve au général, sans joker de ligue. `/classement/frenchtrack` classe la saison (année civile, heure de
+sur l'épreuve au général, sans joker de ligue. `/classement/frenchtrack` classe la saison (saison d'athlé du jeu, #1225, heure de
 Paris) : victoires sur défis joués, puis points cumulés sur ces défis, ex æquo à la même place. Une fois les points calculés, le
 défi devient un moment de « Dans ma communauté », sous « FrenchTrack » (#877) : l'épreuve, la part
 des joueurs qui ont battu FrenchTrack et mon verdict, la carte mène à l'épreuve. Le moment est daté
@@ -460,7 +460,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 |---|---|
 | Joueurs et ligues | `profiles`, `leagues`, `league_members`, `league_competitions`, `league_families`, `league_predictions` (#1068) |
 | Référentiel | `competitions`, `events` (dont `kind` et `sub_disciplines` des épreuves combinées), `athletes`, `entries` (liste de départ), `results`, `athlete_records` (PR, SB, WR, WB) |
-| Jeu | `predictions`, `score_events`, `scoring_rules`, `reactions`, `badges`, `user_badges` (niveau de badge gagné, #821), `trophies` et `trophy_settings` (trophées de saison et compte FrenchTrack du Témoin d'or, #822), `fun_facts` et `fun_fact_settings` (« Le saviez-vous ? », #766) |
+| Jeu | `predictions`, `score_events`, `scoring_rules`, `reactions`, `badges`, `user_badges` (niveau de badge gagné, #821), `trophies` et `trophy_settings` (trophées de saison et compte FrenchTrack du Témoin d'or, #822), `season_settings` (bascule de la saison d'athlé, lue par `season_of()`, #1225), `fun_facts` et `fun_fact_settings` (« Le saviez-vous ? », #766) |
 | Communauté (v0.19) | `league_moments`, `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
 | Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts` |
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
@@ -674,7 +674,7 @@ Records (v0.8, issue #196) : le trigger `update_records_from_result` met à jour
 à chaque ligne de résultat. Les marques texte sont lues par `parse_mark()` (secondes, mètres ou
 points) et comparées par `is_better_mark()` : temps plus bas pour les courses (discipline avec une
 distance en mètres, haies, steeple, marche, relais), valeur plus haute sinon. Le SB repart à zéro
-avec la première course d'une nouvelle année civile. Un résultat corrigé à la baisse ne fait pas
+avec la première course d'une nouvelle année civile (règle de l'athlé : il ne suit pas la saison du jeu, #1225). Un résultat corrigé à la baisse ne fait pas
 reculer un record déjà établi. WR et WB se saisissent à la main.
 
 Fiche athlète (v0.18, #679) : `/athletes/[slug]`, ouverte depuis le podium d'une épreuve, le
