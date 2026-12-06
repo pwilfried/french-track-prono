@@ -11,29 +11,33 @@ import { changeEmailAction, type EmailChangeState } from "./actions";
 
 const text = messages.changeEmail;
 
-export function EmailForm() {
+/** Three steps (#1278): the new address, the code of the current address, the code of the new one. */
+export function EmailForm({ currentEmail }: { currentEmail: string }) {
   const [state, action] = useActionState<EmailChangeState, FormData>(changeEmailAction, {
     step: "ask",
     email: "",
+    currentEmail,
   });
   const error = state.error ? messages.errors[state.error] : undefined;
 
-  if (state.step === "code") {
+  if (state.step !== "ask") {
+    const old = state.step === "old";
     return (
-      <form action={action} noValidate className="flex flex-col gap-5">
-        <p role="status" className="rounded-card bg-muted p-4">
-          {text.sent(state.email)}
+      // The key resets the code field when the second step comes.
+      <form key={state.step} action={action} noValidate className="flex flex-col gap-5">
+        <p role="status" className="rounded-card bg-muted p-4 break-words">
+          {old ? text.sentOld(state.currentEmail) : text.sentNew(state.email)}
         </p>
         <Field
           id="code"
           name="code"
-          label={text.codeLabel}
+          label={old ? text.oldCodeLabel : text.newCodeLabel}
           error={error}
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={12}
         />
-        <SubmitButton pendingLabel={text.confirming}>{text.confirm}</SubmitButton>
+        <SubmitButton pendingLabel={text.confirming}>{old ? text.next : text.confirm}</SubmitButton>
       </form>
     );
   }
