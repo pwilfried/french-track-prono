@@ -1,6 +1,7 @@
 import { challengesToSet } from "@/domain/admin-backlog";
-import { utcToParis } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
+import { challengeSeasonOf } from "@/domain/frenchtrack";
+import type { SeasonCutover } from "@/domain/season";
 
 import type { FrenchTrackRepository } from "./frenchtrack";
 import type { EventReader } from "./list-events";
@@ -31,14 +32,18 @@ export function getCompetitionReadiness(ports: {
   frenchTrack: Pick<FrenchTrackRepository, "challenges">;
 }) {
   return {
-    async execute(input: { competitionSlug: string; now: Date }): Promise<CompetitionReadiness> {
+    async execute(input: {
+      competitionSlug: string;
+      now: Date;
+      cutover: SeasonCutover;
+    }): Promise<CompetitionReadiness> {
       const [events, ready] = await Promise.all([
         ports.events.listByCompetition(input.competitionSlug),
         ports.readiness.readiness(input.competitionSlug),
       ]);
       const finals = events.filter((e) => e.round === "final");
-      // Challenges are read by season (calendar year, Paris time).
-      const years = [...new Set(finals.map((e) => Number(utcToParis(e.startsAt).slice(0, 4))))];
+      // Challenges are read by athletics season (#1225).
+      const years = [...new Set(finals.map((e) => challengeSeasonOf(e.startsAt, input.cutover)))];
       const challenged = new Set(
         (await Promise.all(years.map((year) => ports.frenchTrack.challenges(year))))
           .flat()
