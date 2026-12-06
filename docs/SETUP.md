@@ -693,7 +693,8 @@ ligue ») ; relancer n'ajoute rien et n'annonce rien de plus. Secrets :
 ## Tours d'enchères du Manager
 
 Le job pg_cron `manager-rounds` (chaque minute, posé par la migration
-`20261123100000_manager_rounds_cron.sql`, #1158) lance `private.close_manager_rounds()` : il ouvre
+`20261123100000_manager_rounds_cron.sql`, #1158 ; un passage à la fois, voir
+`docs/decisions/taches-cron.md`) lance `private.close_manager_rounds()` : il ouvre
 les mercatos dont la date de début est passée et la cible atteinte, clôt les tours d'enchères du
 mercato French Track Manager dont l'heure est passée et attribue les athlètes (règles dans
 `supabase/migrations/20261111170000_manager_awards.sql`), ouvre le tour suivant tant qu'un joueur
