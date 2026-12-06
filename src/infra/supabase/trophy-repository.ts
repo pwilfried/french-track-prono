@@ -19,6 +19,7 @@ type FactsJson = {
     competitions: { slug: string; ends_on: string; added_at: string | null }[];
     families: { family: LeagueFamilyRule["family"]; added_at: string | null }[];
     jokers?: LeaguePlayRow[];
+    closed?: boolean;
   }[];
   manager: {
     league_id: string;
@@ -60,6 +61,7 @@ const toFacts = (json: FactsJson): SeasonFacts => ({
     })),
     families: l.families.map((f) => ({ family: f.family, addedAt: iso(f.added_at) })),
     jokerPlays: leaguePlaysOf(l.jokers),
+    closed: l.closed ?? false,
   })),
   manager: json.manager.map((h) => ({
     leagueId: h.league_id,

@@ -36,15 +36,17 @@ export type TrophyLeague = {
   families: LeagueFamilyRule[];
   /** The jokers played in the league (#1114), counted like in its ranking; absent: none. */
   jokerPlays?: LeagueJokerPlay[];
+  /** Closed by its admin (#1200): its ranking is final, even before its last competition. */
+  closed?: boolean;
 };
 
 /** Everything the trophies of a season are drawn from, but the score lines. */
 export type SeasonFacts = {
   /** The FrenchTrack account of the Témoin d'or; null when the admin set none. */
   witnessId: string | null;
-  /** The competitions ending in the season, and those of its leagues. */
+  /** The competitions ending in the season. */
   competitions: SeasonCompetition[];
-  /** The predictions leagues whose last competition ends in the season. */
+  /** The predictions leagues with a competition in the season, with only those (#1200). */
   leagues: TrophyLeague[];
   /** The Manager seasons that ended in the season, Paris time. */
   manager: FinishedManagerLeague[];
@@ -107,7 +109,7 @@ export function awardSeasonTrophies(ports: {
       const cutover = await ports.seasons.cutover();
       const before = await ports.trophies.seasonTrophies(input.season);
       const facts = await ports.trophies.seasonFacts(input.season);
-      const finished = facts.leagues.filter((l) => leagueOver(l.competitions, today));
+      const finished = facts.leagues.filter((l) => l.closed || leagueOver(l.competitions, today));
       const ofSeason = facts.competitions.filter(
         (c) => competitionSeason(c, cutover) === input.season && competitionOver(c, today),
       );

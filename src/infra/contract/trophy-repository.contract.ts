@@ -48,7 +48,7 @@ export function trophyRepositoryContract(name: string, world: () => Promise<Trop
       animal: null,
     });
 
-    it("gives the admin the leagues whose last competition ends in the season", async () => {
+    it("gives the admin the leagues with a competition in the season", async () => {
       const w = await world();
 
       const facts = await w.admin.seasonFacts(w.season);

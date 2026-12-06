@@ -145,7 +145,7 @@ const member = (userId: string, joinedAt = joined) => ({ userId, joinedAt });
  * and dan; « Ligue de septembre » plays « Meeting de septembre » too, not over on 2026-08-14. The
  * FrenchTrack account `ft` played in June. Mercato, a Manager league, ended in July.
  */
-function world(trophies: Trophy[] = []) {
+function world(trophies: Trophy[] = [], options: { closedA?: boolean } = {}) {
   const june = { slug: "meeting-juin", endsOn: "2026-06-14" };
   const september = { slug: "meeting-septembre", endsOn: "2026-09-26" };
   const facts: Omit<SeasonFacts, "witnessId"> = {
@@ -167,6 +167,7 @@ function world(trophies: Trophy[] = []) {
           { ...september, addedAt: null },
         ],
         families: [],
+        closed: options.closedA,
       },
     ],
     manager: [
@@ -231,6 +232,21 @@ describe("awardSeasonTrophies", () => {
       "cyd league bronze L",
     ]);
     expect(store.all().find((t) => t.kind === "league")?.animal).toBe("ours");
+  });
+
+  it("awards the podium of a league its admin closed before its last competition (#1200)", async () => {
+    // Given « Ligue de septembre » closed by its admin in August
+    const { store, award } = world([], { closedA: true });
+
+    // When the admin draws the 2026 trophies on 14 Aug.
+    await award("2026-08-14");
+
+    // Then its ranking is final: it has its podium, before September
+    expect(summary(store.all().filter((t) => t.kind === "league" && t.leagueId === "A"))).toEqual([
+      "ana league gold A",
+      "bob league silver A",
+      "cyd league bronze A",
+    ]);
   });
 
   it("gives the Témoin d'or to the players ahead of the FrenchTrack account once it is set", async () => {
