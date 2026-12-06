@@ -172,6 +172,13 @@ const WORST: Due[] = [
     ref: "poll:p1",
     payload: { what: "poll", title: "Q".repeat(120), link: "/communaute" },
   },
+  // #1349: a suggestion done, of each kind, with the longest excerpt (60).
+  ...(["idea", "bug", "other"] as const).map((what) => ({
+    kind: "suggestion_done",
+    evening: "e",
+    ref: "suggestion:s1",
+    payload: { what, excerpt: "E".repeat(60), link: "/profil/suggestions" },
+  })),
   // #1134: every trophy, in every metal, with the longest statuette and points.
   ...[
     ...(["gold", "silver", "bronze"] as const).flatMap((metal) => [
@@ -251,6 +258,20 @@ const texts = (due: Due) =>
   notificationVariants(due, now).variants.map((v: { title: string; body: string }) => `${v.title} | ${v.body}`);
 
 describe("what each notification says (#1093)", () => {
+  it("tells the author their suggestion is done, and opens « Mes suggestions » (#1349)", () => {
+    const due = {
+      kind: "suggestion_done",
+      evening: "e",
+      ref: "suggestion:s1",
+      payload: { what: "bug", excerpt: "Le bouton Envoyer ne répond pas", link: "/profil/suggestions" },
+    };
+    expect(notificationOf(due, now)).toMatchObject({
+      url: "/profil/suggestions",
+      tag: "suggestion_done-suggestion:s1",
+    });
+    for (const t of texts(due)) expect(t).toContain("Le bouton Envoyer ne répond pas");
+  });
+
   it("tells the admins what a final locking within 24 hours misses, and opens its page (#1284)", () => {
     const due = (missing: object) => ({
       kind: "admin_alert",

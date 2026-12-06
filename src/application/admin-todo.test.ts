@@ -7,6 +7,7 @@ import type { BacklogEvent } from "./result-backlog";
 import type { AdminClub } from "./club-admin";
 import type { AdminLeague } from "./league-moderation";
 import type { MomentReport } from "./moment-reactions";
+import type { InboxSuggestion } from "./suggestions";
 
 const NOW = new Date("2026-08-10T12:00:00Z");
 
@@ -61,6 +62,17 @@ const feedReport = (id: string): MomentReport => ({
   lastReportedAt: "2026-11-08T10:00:00.000Z",
 });
 
+const suggestion = (status: InboxSuggestion["status"]): InboxSuggestion => ({
+  id: status,
+  kind: "idea",
+  text: "Une idée pour l'app",
+  page: null,
+  status,
+  reply: null,
+  createdAt: NOW,
+  pseudo: "Fusee92",
+});
+
 /** Two competitions: one already over with a result left, one going on (results entered left out). */
 const backlog: AdminTodoPorts["backlog"] = {
   async listWithoutResult(now) {
@@ -94,6 +106,7 @@ function ports(overrides: Partial<AdminTodoPorts> = {}): AdminTodoPorts {
       remove: async () => "unknown",
     },
     feedReports: { reports: async () => [] },
+    suggestions: { listAll: async () => [suggestion("received"), suggestion("done")] },
     ...overrides,
   };
 }
@@ -104,7 +117,25 @@ describe("admin to-do counters", () => {
     // when the counters are read
     const todo = await getAdminTodo(ports()).execute({ now: NOW });
     // then each section gets its count
-    expect(todo).toEqual({ results: 2, clubs: 2, leagues: 1 });
+    expect(todo).toEqual({ results: 2, clubs: 2, leagues: 1, ideas: 1 });
+  });
+
+  it("counts the suggestions received and not yet looked at (#1349)", async () => {
+    // given three suggestions received, one already planned
+    const todo = await getAdminTodo(
+      ports({
+        suggestions: {
+          listAll: async () => [
+            suggestion("received"),
+            suggestion("received"),
+            suggestion("planned"),
+            suggestion("received"),
+          ],
+        },
+      }),
+    ).execute({ now: NOW });
+    // then the inbox counter shows the received ones only
+    expect(todo.ideas).toBe(3);
   });
 
   it("adds the reported reactions and messages of the feeds to the reported leagues", async () => {
@@ -150,9 +181,10 @@ describe("admin to-do counters", () => {
           merge: async () => "unknown",
         },
         feedReports: { reports: async () => "not_admin" },
+        suggestions: { listAll: async () => "not_admin" },
       }),
     ).execute({ now: NOW });
     // then the other counters still show
-    expect(todo).toEqual({ results: 2, clubs: null, leagues: null });
+    expect(todo).toEqual({ results: 2, clubs: null, leagues: null, ideas: null });
   });
 });

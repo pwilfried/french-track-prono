@@ -18,6 +18,7 @@ import {
   createSupabaseProfileRepository,
   createSupabaseReadinessReader,
   createSupabaseResultBacklog,
+  createSupabaseSuggestionRepository,
 } from "@/infra";
 
 import { currentCompetition, loadSeasonCutover } from "../../competition";
@@ -53,6 +54,7 @@ export default async function AdminDashboardPage() {
         clubs: createSupabaseClubAdminRepository(client),
         moderation: createSupabaseLeagueModerationRepository(client),
         feedReports: createSupabaseMomentReactionRepository(client),
+        suggestions: createSupabaseSuggestionRepository(client),
       }).execute({ now }),
     ),
     orNull<CompetitionReadiness>(async () =>

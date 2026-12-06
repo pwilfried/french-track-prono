@@ -145,6 +145,13 @@ export function WelcomeTour({
                 {text.joinLeague}
               </Exit>
               <p className="text-center text-sm text-[#cfdcf0]">{text.replayLater}</p>
+              <Exit
+                exit={exit}
+                to="/profil/idee?depuis=%2F"
+                className="h-auto min-h-11 w-auto self-center rounded-none bg-transparent px-2 py-0 text-sm font-bold text-secondary underline underline-offset-4 hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+              >
+                {messages.suggestions.tourEntry}
+              </Exit>
             </>
           ) : null}
           <nav aria-label={text.navLabel} className="flex gap-2">

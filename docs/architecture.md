@@ -34,6 +34,8 @@ septembre 2026 (déjà terminée, rejouée dans une base de test).
 5. Pas de résultats en direct : les points sont calculés quand les résultats officiels sont validés.
 6. Pas de messagerie libre : emojis d'une liste fixe et messages prédéfinis seulement, pour éviter
    la modération (confirmé en v0.19 pour le fil de ligue, `docs/decisions/communaute.md`).
+   La boîte à idées (#1349) reste dans cette règle : son texte libre ne va qu'aux admins, jamais à
+   un autre joueur, et l'équipe ne répond que par un statut et une phrase courte.
 7. Pas de photos d'athlètes (droits) : drapeau, initiales et couleurs à la place.
 8. Pas de mode hors ligne ni de langue d'interface autre que le français en v1.
 
@@ -944,6 +946,20 @@ les clés VAPID, des rappels groupés (#681, règles de référence dans `src/do
   comptent comme son classement (`admin_league_members` : pronos ajoutés à la ligue, jokers
   compris) ; le message ne nomme qu'un membre de la ligue, jamais un joueur bloqué. Il parle de la
   ligue, jamais du classement général : il ne répète pas « Résultats du soir ».
+
+Boîte à idées (v0.39, #1349) : « 💡 Une idée pour l'app ? » (`/profil/idee`, depuis Réglages › Appli,
+le pied de page et la fin de la visite de bienvenue ; `?depuis=` remplit « Page concernée » et
+règle « Retour ») envoie une idée, un bug ou autre chose (`send_suggestion()`, 10 à 1 000
+caractères, page de 200 au plus, 5 par jour de Paris : le 6e est refusé, FT065). « Mes suggestions »
+(`/profil/suggestions`) les liste avec leur statut (Reçue, À l'étude, Prévue, Faite, Pas pour
+l'instant) et la réponse de l'équipe (280 caractères au plus). Table `suggestions` : le joueur ne lit
+que les siennes, l'admin toutes (`admin_suggestions()`), personne n'écrit en direct ; supprimées
+avec le compte (cascade depuis `auth.users`). Au back-office, « 📬 Boîte à idées » (`/admin/idees`)
+filtre par type et statut, compte les reçues dans « À faire » (`getAdminTodo`) et change le statut
+(`admin_set_suggestion_status()`, tracé dans l'Historique sous `review_suggestion`). Le premier
+passage en « Faite » prévient l'auteur une fois (famille « FrenchTrack », `suggestion_done_due()`,
+dans les 24 h). Texte toujours affiché en texte brut, aucun lien cliquable, pas de pièce jointe.
+L'export des données du joueur (#1325) devra les inclure.
 
 « Mes rappels » (`/profil/rappels`) : un interrupteur par famille (Pronos oubliés, Résultats du
 soir, Manager, Ma ligue — les réactions d'autres joueurs à mes moments du fil, #903 —, Chambrage,

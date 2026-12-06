@@ -7,6 +7,7 @@ import {
   createSupabaseLeagueModerationRepository,
   createSupabaseMomentReactionRepository,
   createSupabaseResultBacklog,
+  createSupabaseSuggestionRepository,
 } from "@/infra";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,7 @@ const GROUPS: { key: keyof typeof text.groups | null; items: [string, AdminSecti
       ["/admin/ligues", "leagues"],
       ["/admin/communaute", "community"],
       ["/admin/le-saviez-vous", "funFacts"],
+      ["/admin/idees", "ideas"],
     ],
   },
   { key: null, items: [["/admin/historique", "history"]] },
@@ -58,6 +60,7 @@ const COUNTED: Partial<Record<AdminSection, keyof AdminTodo>> = {
   results: "results",
   clubs: "clubs",
   leagues: "leagues",
+  ideas: "ideas",
 };
 
 /**
@@ -127,7 +130,7 @@ function Links({
 
 /**
  * The back-office menu: a side column on a computer, a drop-down on a phone (no script needed).
- * The counters say what waits in Résultats, Clubs and Ligues.
+ * The counters say what waits in Résultats, Clubs, Ligues and the Boîte à idées.
  */
 function AdminMenu({ section, todo }: { section: AdminSection; todo: AdminTodo | null }) {
   return (
@@ -176,6 +179,7 @@ export async function AdminMenuWithTodo({ section }: { section: AdminSection }) 
       clubs: createSupabaseClubAdminRepository(client),
       moderation: createSupabaseLeagueModerationRepository(client),
       feedReports: createSupabaseMomentReactionRepository(client),
+      suggestions: createSupabaseSuggestionRepository(client),
     }).execute({ now: new Date() });
   } catch (error) {
     // The menu still works without its counters.
