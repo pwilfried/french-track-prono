@@ -18,6 +18,9 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
   const stored: CompetitionFile[] = [];
   const onStartList = new Set<string>();
   const predicted = new Set<string>();
+  const resulted = new Set<string>();
+  const withResults = (c: CompetitionFile) =>
+    c.eventList.filter((e) => resulted.has(e.slug)).length;
   const free = (slug: string, taken: (s: string) => boolean) => {
     let candidate = slug;
     for (let n = 2; taken(candidate); n++) candidate = `${slug}-${n}`;
@@ -28,6 +31,10 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
     putOnStartList(competition: string, athleteId: string) {
       onStartList.add(`${competition}/${athleteId}`);
     },
+    /** The official result of this event is in. */
+    enterResult(eventSlug: string) {
+      resulted.add(eventSlug);
+    },
     /** Someone predicted this event: it cannot be deleted nor change its round. */
     predict(eventSlug: string) {
       predicted.add(eventSlug);
@@ -36,12 +43,16 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
       const find = (slug: string) => stored.find((c) => c.slug === slug);
       return {
         async list() {
-          return stored.map(({ eventList, athletes: entered, ...c }) => ({
-            ...c,
-            events: eventList.length,
-            finals: eventList.filter((e) => e.round === "final").length,
-            entered: entered.length,
-          }));
+          return stored.map((file) => {
+            const { eventList, athletes: entered, ...c } = file;
+            return {
+              ...c,
+              events: eventList.length,
+              finals: eventList.filter((e) => e.round === "final").length,
+              entered: entered.length,
+              withResults: withResults(file),
+            };
+          });
         },
         async find(slug) {
           const found = find(slug);
@@ -51,6 +62,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
                 events: found.eventList.length,
                 finals: found.eventList.filter((e) => e.round === "final").length,
                 entered: found.athletes.length,
+                withResults: withResults(found),
               }
             : null;
         },
@@ -64,6 +76,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
             events: 0,
             finals: 0,
             entered: 0,
+            withResults: 0,
             eventList: [],
             athletes: [],
           });

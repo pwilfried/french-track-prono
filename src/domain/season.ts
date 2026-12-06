@@ -72,17 +72,21 @@ export function seasonsToDraw(today: string, cutover: SeasonCutover): number[] {
 }
 
 /**
- * The season the rankings and the profile add up: the season of the last competition started by
- * `today` (YYYY-MM-DD), so the season just over stays shown until the first competition of the
- * next one, and a test competition far ahead never counts; before any, the season of today.
+ * The season the rankings, the badges and the season figures of the profile show (#1225, owner's
+ * decision of 6 December 2026): the latest season with at least one result, so the season just
+ * over stays shown until the first result of the next one; with no result at all, the season of
+ * `today` (YYYY-MM-DD, Paris time). A season after today's never shows (a test competition far
+ * ahead). A trophy keeps the season of its competition.
  */
-export function shownSeason(
-  competitions: { startsOn: string; endsOn: string }[],
+export function displayedSeason(
+  competitions: { endsOn: string; withResults: number }[],
   today: string,
   cutover: SeasonCutover,
 ): number {
-  const latest = competitions
-    .filter((c) => c.startsOn <= today)
-    .reduce<string | null>((max, c) => (max === null || c.endsOn > max ? c.endsOn : max), null);
-  return seasonOf(latest ?? today, cutover);
+  const current = seasonOf(today, cutover);
+  const seasons = competitions
+    .filter((c) => c.withResults > 0)
+    .map((c) => competitionSeason(c, cutover))
+    .filter((season) => season <= current);
+  return seasons.length ? Math.max(...seasons) : current;
 }

@@ -21,12 +21,12 @@ type CompetitionRow = {
   country_code: string | null;
   starts_on: string;
   ends_on: string;
-  events: { round: string }[];
+  events: { round: string; status: string }[];
   competition_athletes: { count: number }[];
 };
 
 const COLUMNS =
-  "slug, name, scope, venue, level, city, country_code, starts_on, ends_on, events(round), competition_athletes(count)";
+  "slug, name, scope, venue, level, city, country_code, starts_on, ends_on, events(round, status), competition_athletes(count)";
 
 const summary = (row: CompetitionRow): CompetitionSummary => ({
   slug: row.slug,
@@ -41,6 +41,8 @@ const summary = (row: CompetitionRow): CompetitionSummary => ({
   events: row.events.length,
   finals: row.events.filter((e) => e.round === "final").length,
   entered: row.competition_athletes[0]?.count ?? 0,
+  // An event with an official result is finished (trigger results_sync_event_status, #488).
+  withResults: row.events.filter((e) => e.status === "finished").length,
 });
 
 /** The client must carry the admin's session for writes; reads are public. */

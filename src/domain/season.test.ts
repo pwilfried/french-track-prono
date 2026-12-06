@@ -10,7 +10,7 @@ import {
   seasonOf,
   seasonOver,
   seasonsToDraw,
-  shownSeason,
+  displayedSeason,
 } from "./season";
 
 const november = { month: 11, day: 1 };
@@ -103,27 +103,29 @@ describe("isCutover", () => {
   });
 });
 
-describe("shownSeason", () => {
-  const competition = (startsOn: string, endsOn = startsOn) => ({ startsOn, endsOn });
+describe("displayedSeason", () => {
+  const competition = (endsOn: string, withResults: number) => ({ endsOn, withResults });
+  const septemberMeeting = competition("2026-09-13", 4);
 
-  it("is the season of the last competition started by today", () => {
-    const list = [competition("2027-06-10"), competition("2026-12-13")];
-    expect(shownSeason(list, "2027-07-01", DEFAULT_CUTOVER)).toBe(2027);
+  it("shows the season just over while the new one has no result", () => {
+    const list = [septemberMeeting, competition("2026-12-13", 0)];
+    expect(displayedSeason(list, "2026-12-14", DEFAULT_CUTOVER)).toBe(2026);
   });
 
-  it("keeps the season just over until the first competition of the next one", () => {
-    const list = [competition("2026-09-11", "2026-09-13"), competition("2026-12-13")];
-    expect(shownSeason(list, "2026-10-20", DEFAULT_CUTOVER)).toBe(2026);
-    expect(shownSeason(list, "2026-12-13", DEFAULT_CUTOVER)).toBe(2027);
+  it("moves to the new season at its first result", () => {
+    const list = [septemberMeeting, competition("2026-12-13", 1)];
+    expect(displayedSeason(list, "2026-12-14", DEFAULT_CUTOVER)).toBe(2027);
   });
 
-  it("ignores a competition far in the future", () => {
-    const list = [competition("2026-12-13"), competition("2099-03-05")];
-    expect(shownSeason(list, "2027-01-15", DEFAULT_CUTOVER)).toBe(2027);
+  it("is the season of today when no competition has a result", () => {
+    expect(displayedSeason([], "2026-12-14", DEFAULT_CUTOVER)).toBe(2027);
+    expect(displayedSeason([competition("2026-09-13", 0)], "2026-09-20", DEFAULT_CUTOVER)).toBe(
+      2026,
+    );
   });
 
-  it("is the season of today before any competition", () => {
-    expect(shownSeason([competition("2027-06-10")], "2026-11-15", DEFAULT_CUTOVER)).toBe(2027);
-    expect(shownSeason([], "2026-09-15", DEFAULT_CUTOVER)).toBe(2026);
+  it("ignores a result in a season after the one of today (a test competition far ahead)", () => {
+    const list = [septemberMeeting, competition("2099-03-05", 1)];
+    expect(displayedSeason(list, "2026-12-14", DEFAULT_CUTOVER)).toBe(2026);
   });
 });

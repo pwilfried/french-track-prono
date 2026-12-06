@@ -18,6 +18,22 @@ export function comingCompetition(slug: string, days = 340): string {
   return slug;
 }
 
+/**
+ * An official result for the event of a competition ending today: the rankings and the profile
+ * then show today's athletics season, whatever the date (#1225: the season shown is the latest one
+ * with a result, and none comes after today's). Deleting the competition deletes the result.
+ */
+export function enterResultToday(eventSlug: string) {
+  sql(`with e as (
+      insert into entries (event_id, athlete_id)
+      select e.id, (select id from athletes where gender = 'F' order by id limit 1)
+      from events e join competitions c on c.id = e.competition_id
+      where e.slug = '${eventSlug}' and c.ends_on = current_date
+      returning event_id, athlete_id
+    )
+    insert into results (event_id, athlete_id, rank) select event_id, athlete_id, 1 from e`);
+}
+
 export function deleteCompetition(slug: string) {
   sql(`delete from competitions where slug = '${slug}'`);
 }

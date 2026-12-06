@@ -6,7 +6,7 @@ import { listMyLeagues, type League } from "@/application/leagues";
 import { listCompetitions } from "@/application/list-competitions";
 import { getSeasonCutover } from "@/application/season";
 import { competitionDay, competitionsForPlayer, nextCompetition } from "@/domain/competition";
-import { competitionSeason, seasonOf, shownSeason } from "@/domain/season";
+import { competitionSeason, displayedSeason, seasonOf } from "@/domain/season";
 import {
   createPublicSupabaseClient,
   createSupabaseLeagueRepository,
@@ -69,6 +69,7 @@ const FALLBACK: ShownCompetition = {
   events: 0,
   finals: 0,
   entered: 0,
+  withResults: 0,
   place: "",
 };
 
@@ -99,11 +100,14 @@ export async function currentSeason(): Promise<number> {
   return seasonOf(currentCompetitionDay(), await loadSeasonCutover());
 }
 
-/** The season the rankings and the profile add up (#1225): see `shownSeason` of the domain. */
+/**
+ * The season the rankings and the profile add up (#1225): the latest one with a result, see
+ * `displayedSeason` of the domain.
+ */
 export async function rankingSeason(
-  competitions: { startsOn: string; endsOn: string }[],
+  competitions: { endsOn: string; withResults: number }[],
 ): Promise<number> {
-  return shownSeason(competitions, currentCompetitionDay(), await loadSeasonCutover());
+  return displayedSeason(competitions, currentCompetitionDay(), await loadSeasonCutover());
 }
 
 /** The competitions of a season, by the season of their last day (#1225). */

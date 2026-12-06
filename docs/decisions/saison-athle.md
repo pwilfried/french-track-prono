@@ -28,9 +28,18 @@ suit (`src/domain/season.ts`, fonction SQL `season_of`).
 
 ## Saison affichée
 
-Le classement général et le profil montrent la saison de la dernière compétition commencée : la
-saison qui vient de finir reste affichée jusqu'à la première compétition de la nouvelle ; avant
-toute compétition, la saison du jour (`shownSeason()`).
+Décision du propriétaire du 6 décembre 2026 : **tant que la nouvelle saison n'a aucun résultat,
+l'app affiche la saison précédente** ; elle bascule seule sur la nouvelle saison au premier résultat
+saisi. Une seule fonction du domaine la donne, `displayedSeason()` : la saison la plus récente qui a
+au moins une épreuve avec un résultat officiel ; sans aucun résultat, la saison du jour. Une saison
+après celle du jour n'est jamais affichée (compétition de test loin dans le futur).
+
+- Le classement général et ses clubs, « Ce soir » de tous les joueurs, les badges et les chiffres
+  de saison du profil l'utilisent.
+- L'attribution d'un trophée reste liée à la saison de la compétition (`competitionSeason()`).
+- Les tests de bout en bout qui comptent sur la saison affichée créent une compétition qui finit
+  le jour même, avec un résultat (`enterResultToday`, `e2e/competitions.ts`) : la saison affichée
+  est alors celle du jour, quelle que soit la date, même autour du 1er octobre.
 
 ## Manager
 

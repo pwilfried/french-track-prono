@@ -9,6 +9,8 @@ export type CompetitionAdminWorld = {
   athleteId: string;
   /** Puts the athlete on a start list of the competition (adds an event if needed). */
   putOnStartList: (competition: string) => Promise<void>;
+  /** Enters an official result for the event (the athlete first, on its start list). */
+  enterResult: (eventSlug: string) => Promise<void>;
 };
 
 /** Contract of the CompetitionAdminRepository port, run against the in-memory fake AND Supabase. */
@@ -75,6 +77,28 @@ export function competitionAdminRepositoryContract(
         finals: 1,
       });
       expect(await w.admin.find("no-such-competition")).toBeNull();
+    });
+
+    it("counts the events with an official result (#1225)", async () => {
+      const w = await world();
+      const slug = `test-c-${tag()}`;
+      await w.admin.create(competition(slug));
+      const event = {
+        slug: `${slug}-100m`,
+        discipline: "100 m",
+        gender: "F" as const,
+        round: "final" as const,
+        startsAt: "2099-06-25T18:35:00.000Z",
+        lockAt: "2099-06-25T18:30:00.000Z",
+      };
+      await w.admin.addEvent(slug, event);
+      await w.admin.addEvent(slug, { ...event, slug: `${slug}-200m`, discipline: "200 m" });
+      const listed = async () => (await w.admin.list()).find((c) => c.slug === slug);
+      expect(await listed()).toMatchObject({ events: 2, withResults: 0 });
+
+      await w.enterResult(event.slug);
+      expect(await listed()).toMatchObject({ events: 2, withResults: 1 });
+      expect(await w.admin.find(slug)).toMatchObject({ withResults: 1 });
     });
 
     it("enters and withdraws an athlete, but not one on a start list", async () => {
