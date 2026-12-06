@@ -25,7 +25,7 @@ begin;
 discard temp;
 
 -- Fixed ids: players 00000000-0000-4000-9c00-0000000000NN, clubs …9d00…, leagues …9e00….
-create or replace function pg_temp.hist_id(prefix text, n int) returns uuid
+create or replace function pg_temp.hist_id(prefix text, n bigint) returns uuid
 language sql immutable as $$
   select ('00000000-0000-4000-' || prefix || '-' || lpad(n::text, 12, '0'))::uuid
 $$;
