@@ -133,7 +133,7 @@ select throws_ok(
 -- 4. No closure while an event is in progress; a member closes nothing.
 insert into events (id, competition_id, slug, discipline, gender, starts_at, lock_at) values
   ('5ea5e000-0000-0000-0000-000000000004', '5ea5c000-0000-0000-0000-000000000002',
-   'test-seasons-today-1500m', '1 500 m', 'M', now() - interval '10 minutes', now() - interval '10 minutes');
+   'test-seasons-today-1500m', '1500 m', 'M', now() - interval '10 minutes', now() - interval '10 minutes');
 set local role authenticated;
 select act_as('5ea50000-0000-0000-0000-000000000001');
 select throws_ok($$ select close_league('5ea51000-0000-0000-0000-000000000001') $$, 'FT062', null,
