@@ -66,7 +66,7 @@ export function getCommunity(ports: {
     async execute(input: {
       leagues: { id: string; name: string }[];
       momentLimit: number;
-      /** The season of the challenges (calendar year, Paris time). */
+      /** The season of the challenges (athletics season, #1225). */
       year: number;
     }): Promise<Community> {
       const [feeds, challenges, announcements, polls] = await Promise.all([

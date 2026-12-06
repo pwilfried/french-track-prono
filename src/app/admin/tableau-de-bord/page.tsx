@@ -20,7 +20,7 @@ import {
   createSupabaseResultBacklog,
 } from "@/infra";
 
-import { currentCompetition } from "../../competition";
+import { currentCompetition, loadSeasonCutover } from "../../competition";
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
@@ -55,12 +55,12 @@ export default async function AdminDashboardPage() {
         feedReports: createSupabaseMomentReactionRepository(client),
       }).execute({ now }),
     ),
-    orNull<CompetitionReadiness>(() =>
+    orNull<CompetitionReadiness>(async () =>
       getCompetitionReadiness({
         events: createSupabaseEventReader(createPublicSupabaseClient()),
         readiness: createSupabaseReadinessReader(createPublicSupabaseClient()),
         frenchTrack: createSupabaseFrenchTrackRepository(client),
-      }).execute({ competitionSlug: competition.slug, now }),
+      }).execute({ competitionSlug: competition.slug, now, cutover: await loadSeasonCutover() }),
     ),
     orNull(() =>
       listAdminPlayers({ players: createSupabasePlayerModerationRepository(client) }).execute(),
