@@ -102,6 +102,8 @@ export { createInMemoryPlayerDetailsRepository } from "./in-memory/player-detail
 export { createSupabasePlayerDetailsRepository } from "./supabase/player-details-repository";
 export { createInMemoryProfileReminderRepository } from "./in-memory/profile-reminder-repository";
 export { createSupabaseProfileReminderRepository } from "./supabase/profile-reminder-repository";
+export { createInMemoryConsentRepository } from "./in-memory/consent-repository";
+export { createSupabaseConsentRepository } from "./supabase/consent-repository";
 export { createSupabaseClubDirectory } from "./supabase/club-directory";
 export { createInMemoryEmailChangeService } from "./in-memory/email-change-service";
 export { createSupabaseEmailChangeService } from "./supabase/email-change-service";

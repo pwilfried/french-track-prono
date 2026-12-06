@@ -3811,6 +3811,7 @@ export const messages = {
       on === 0 ? "Tout est coupé" : on === total ? "Tout est allumé" : `${on} sur ${total} allumés`,
     install: "⬇️ Installer l'appli",
     rules: "📖 Règles du jeu",
+    consents: "📜 Mes consentements",
     replayTour: "👋 Revoir la visite",
     privacy:
       "🔒 Ton e-mail, ton sexe et tes disciplines restent privés : ils n'apparaissent jamais dans l'application.",
@@ -4092,6 +4093,83 @@ export const messages = {
     submit: "C'est parti : mon premier prono",
     submitting: "Création…",
     later: "Ton club et tes disciplines : plus tard, depuis ton profil.",
+    tickBoth: "Coche les deux cases pour continuer.",
+    privacyNote:
+      "🔒 On garde seulement ce qu'il faut pour jouer. Pas de pub, pas de revente de tes données. Tu pourras tout supprimer depuis Réglages › Compte.",
+  },
+  /** Consent to the terms of use and the privacy policy (#1341). */
+  consent: {
+    /** « J'ai lu et j'accepte les [conditions d'utilisation] et la [politique de confidentialité]. » */
+    termsBefore: "J'ai lu et j'accepte les ",
+    termsLink: "conditions d'utilisation",
+    termsBetween: " et la ",
+    privacyLink: "politique de confidentialité",
+    termsAfter: ".",
+    opensNewTab: (name: string) => `${name} (nouvel onglet)`,
+    /** The version of a text is the day it changed (YYYY-MM-DD). */
+    versionDate: (version: string) =>
+      new Date(`${version}T12:00:00Z`).toLocaleDateString("fr-FR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
+    /**
+     * What changed in each version, shown on « Nos règles ont changé ». Add the lines of a new
+     * version here when CURRENT_VERSIONS changes (src/domain/consent.ts).
+     */
+    changes: {
+      "2026-12-06": [
+        "Nouvelles conditions d'utilisation : les règles du jeu, des fils et du chambrage, noir sur blanc.",
+        "Ton accord est gardé avec sa date, visible dans Réglages › Compte › Mes consentements.",
+        "Toujours pas de pub ni de mesure d'audience : seul le cookie de connexion est utilisé.",
+      ],
+    } as Record<string, readonly string[] | undefined>,
+    rulesChanged: {
+      title: "Nos règles ont changé",
+      intro: "Avant de reprendre tes pronos, jette un œil à ce qui bouge. C'est court, promis.",
+      changesTitle: (date: string) => `Ce qui change · version du ${date}`,
+      accept: "J'ai lu et j'accepte les nouvelles règles.",
+      submit: "J'accepte et je joue",
+      submitting: "Enregistrement…",
+      refuse: "Je refuse : supprimer mon compte",
+    },
+    mine: {
+      back: "‹ Réglages",
+      title: "📜 Mes consentements",
+      intro: "Ce que tu as accepté, et quand. On ne peut ni le modifier ni l'effacer à ta place.",
+      terms: "📄 Conditions d'utilisation",
+      privacy: "🔒 Politique de confidentialité",
+      read: "Lire",
+      /** « Acceptées le 6 décembre 2026 à 10 h 40 », in Paris time. */
+      acceptedOn: (text: "terms" | "privacy", at: Date) => {
+        const date = at.toLocaleDateString("fr-FR", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: "Europe/Paris",
+        });
+        const [hour, minute] = at
+          .toLocaleTimeString("fr-FR", {
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: "Europe/Paris",
+          })
+          .split(":");
+        return `${text === "terms" ? "Acceptées" : "Acceptée"} le ${date} à ${Number(hour)} h ${minute}`;
+      },
+      never: (text: "terms" | "privacy") =>
+        text === "terms" ? "Pas encore acceptées" : "Pas encore acceptée",
+      upToDate: "À jour",
+      newVersion: "Nouvelle version",
+      age: "🎂 15 ans ou plus",
+      ageValue: "Confirmé à l'inscription",
+      cookiesTitle: "🍪 Cookies",
+      cookies:
+        "Seul le cookie de connexion est utilisé, il est indispensable. Aucune mesure d'audience, aucune pub.",
+      delete: "🗑️ Supprimer mon compte",
+      unavailable: "Tes consentements n'ont pas pu être chargés. Réessaie dans un instant.",
+    },
   },
   /** The welcome tour (#1340): five cards right after the profile is created. */
   welcomeTour: {
@@ -4762,6 +4840,9 @@ export const messages = {
     EMAIL_UNCHANGED: "C'est déjà ton adresse de connexion.",
     EMAIL_TAKEN: "Cette adresse est déjà utilisée par un autre compte.",
     AGE_NOT_CONFIRMED: "Tu dois avoir 15 ans ou plus pour jouer.",
+    TERMS_NOT_ACCEPTED:
+      "Pour jouer, accepte les conditions d'utilisation et la politique de confidentialité.",
+    CONSENTS_UNAVAILABLE: "Ton accord n'a pas pu être enregistré. Réessaie dans un instant.",
     PSEUDO_INVALID:
       "Ce pseudo n'est pas valable : 2 à 24 caractères (lettres, chiffres, espace, _ - .).",
     PSEUDO_TAKEN: "Ce pseudo est déjà pris, essaie-en un autre.",
@@ -4995,6 +5076,7 @@ export const messages = {
     footer: {
       notice: "Mentions légales",
       privacy: "Confidentialité",
+      terms: "Conditions d'utilisation",
       contact: "Contact",
       contactHref: `mailto:${CONTACT_EMAIL}`,
       socialLabel: "FrenchTrack sur les réseaux",
@@ -5039,6 +5121,74 @@ export const messages = {
         },
       ],
     },
+    /** Draft written by the agent (#1341): the owner validates the final text before it ships. */
+    terms: {
+      title: "Conditions d'utilisation",
+      subtitle: "Les règles pour jouer ensemble, simplement.",
+      sections: [
+        {
+          heading: "Le jeu",
+          body: [
+            "French Track Prono est un jeu de pronostics d'athlétisme proposé par FrenchTrack. Tu pronostiques des podiums et des performances, tu gagnes des points selon les règles du jeu, et tu te compares aux autres joueurs et à tes amis dans des ligues.",
+            "Le jeu est réservé aux personnes de 15 ans ou plus.",
+          ],
+        },
+        {
+          heading: "Gratuit",
+          body: [
+            "Le jeu est gratuit. Aucun argent n'est engagé ni gagné : ce n'est pas un jeu d'argent, et les classements n'ont qu'une valeur amicale.",
+            "Des options payantes pourront venir plus tard. Elles seraient facultatives, présentées clairement avant tout paiement, et ces conditions seraient mises à jour d'abord.",
+          ],
+        },
+        {
+          heading: "Ton compte",
+          body: [
+            "Un compte par personne, lié à ton adresse e-mail. Tu es responsable de ce qui se fait depuis ton compte : garde l'accès à ta boîte mail pour toi.",
+            "Tu peux supprimer ton compte à tout moment depuis Réglages › Compte. Tout disparaît aussitôt.",
+          ],
+        },
+        {
+          heading: "Ton pseudo, les fils et le chambrage",
+          body: [
+            "Le chambrage fait partie du jeu, la méchanceté non. Pas d'insulte, de propos haineux, de harcèlement, de contenu sexuel ou violent, ni d'attaque contre un athlète ou un joueur.",
+            "Ton pseudo suit les mêmes règles, et ne se fait pas passer pour quelqu'un d'autre. Pas de publicité ni de lien vers un autre site.",
+            "Un message ou un pseudo qui ne respecte pas ces règles peut être retiré sans préavis.",
+          ],
+        },
+        {
+          heading: "Les pronos et les points",
+          body: [
+            "Les points sont calculés selon les règles du jeu publiées dans l'appli, à partir des résultats officiels. En cas d'erreur de saisie, l'équipe corrige le résultat et les points sont recalculés.",
+            "Un prono se pose avant l'heure de verrouillage de l'épreuve ; passé cette heure, il ne change plus. Tricher (plusieurs comptes, contourner le verrouillage) est interdit.",
+          ],
+        },
+        {
+          heading: "Suspension",
+          body: [
+            "Si ces règles ne sont pas respectées, l'équipe peut bloquer un compte : il ne peut alors plus pronostiquer ni rejoindre de ligue. Dans les cas graves ou répétés, le compte peut être supprimé.",
+            `Tu peux nous écrire à ${CONTACT_EMAIL} pour en savoir plus ou contester.`,
+          ],
+        },
+        {
+          heading: "Le service",
+          body: [
+            "On fait de notre mieux pour que le jeu marche, sans pouvoir le garantir à chaque instant : une panne, une épreuve annulée ou un résultat en retard peuvent arriver.",
+            "Les noms des athlètes et les résultats sont des informations publiques ; aucune photo d'athlète n'est utilisée.",
+          ],
+        },
+        {
+          heading: "Quand ces conditions changent",
+          body: [
+            "Elles portent la date de leur version. Si elles changent, l'appli te montre ce qui bouge et te demande de les accepter à nouveau avant de reprendre tes pronos. Si tu refuses, tu peux supprimer ton compte.",
+          ],
+        },
+        {
+          id: "contact",
+          heading: "Contact",
+          body: [`Une question sur ces conditions : ${CONTACT_EMAIL}.`],
+        },
+      ],
+    },
     privacy: {
       title: "Confidentialité",
       subtitle: "Ce qu'on garde sur toi, et comment tout effacer.",
@@ -5050,6 +5200,7 @@ export const messages = {
             "Ton pseudo et ton dossard (numéro et couleur), visibles des autres joueurs.",
             "Tes pronos (podiums et perfs), tes points, tes ligues et tes réactions. Tes pronos sont visibles des autres une fois l'épreuve verrouillée.",
             "La date à laquelle tu as confirmé avoir 15 ans ou plus.",
+            "La version des conditions d'utilisation et de cette politique que tu as acceptée, et quand : c'est la preuve de ton accord. Tu la vois dans Réglages › Compte › Mes consentements ; elle est effacée avec ton compte.",
             "Si tu actives les notifications : l'adresse d'envoi que ton navigateur nous donne pour cet appareil, supprimée dès que tu les désactives. Les notifications passent par le service de ton navigateur (Google, Apple ou Mozilla), qui les transmet chiffrées sans pouvoir les lire.",
           ],
         },
@@ -5057,8 +5208,21 @@ export const messages = {
           heading: "Pourquoi",
           body: [
             "Pour faire tourner le jeu : te connecter, calculer tes points, afficher les classements. Base légale : l'exécution du service que tu demandes en t'inscrivant.",
-            "Pas de publicité, pas de revente, pas de pistage : aucun cookie autre que celui qui garde ta session ouverte.",
+            "Pas de publicité, pas de revente, pas de pistage.",
             "Ton téléphone garde aussi deux petits réglages (astuces déjà vues, invitation à installer l'appli). Ils ne quittent jamais ton appareil.",
+          ],
+        },
+        {
+          heading: "Cookies",
+          body: [
+            "Un seul cookie : celui qui garde ta connexion ouverte. Il est indispensable au jeu, c'est pourquoi on ne te demande pas ton accord pour lui.",
+            "Aucune mesure d'audience, aucune publicité. Si un jour on en ajoutait, on te demanderait d'abord ton accord.",
+          ],
+        },
+        {
+          heading: "Quand cette politique change",
+          body: [
+            "Elle porte la date de sa version. Si elle change, l'appli te montre ce qui bouge et te demande de l'accepter à nouveau avant de reprendre tes pronos.",
           ],
         },
         {

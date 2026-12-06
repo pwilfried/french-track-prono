@@ -2,6 +2,8 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Profile } from "@/application/create-profile";
+import { UseCaseError } from "@/application/errors";
+import { CURRENT_VERSIONS, LEGAL_TEXTS, type Acceptance } from "@/domain/consent";
 import type { CurrentUser } from "@/infra";
 
 import { readProxiedSession, SESSION_HEADER } from "./app/proxied-session";
@@ -9,6 +11,7 @@ import { readProxiedSession, SESSION_HEADER } from "./app/proxied-session";
 const auth = vi.hoisted(() => ({
   user: null as CurrentUser | null,
   profile: null as Profile | null,
+  consents: [] as Acceptance[] | "broken",
   userChecks: 0,
 }));
 
@@ -19,6 +22,19 @@ vi.mock("@/infra", () => ({
     return auth.user;
   },
   createSupabaseProfileRepository: () => ({ find: async () => auth.profile }),
+  createSupabaseConsentRepository: () => ({
+    listMine: async () => {
+      if (auth.consents === "broken") throw new UseCaseError("CONSENTS_UNAVAILABLE");
+      return auth.consents;
+    },
+  }),
+}));
+
+/** Both texts accepted in their versions in force. */
+const upToDate: Acceptance[] = LEGAL_TEXTS.map((text) => ({
+  text,
+  version: CURRENT_VERSIONS[text],
+  acceptedAt: new Date("2026-12-06T10:00:00Z"),
 }));
 
 const { proxy } = await import("./proxy");
@@ -52,6 +68,7 @@ describe("proxy", () => {
   beforeEach(() => {
     auth.user = null;
     auth.profile = null;
+    auth.consents = upToDate;
     auth.userChecks = 0;
   });
 
@@ -77,6 +94,37 @@ describe("proxy", () => {
     const response = await proxy(request("/connexion"));
 
     expect(readProxiedSession(forwardedTo(response))).toEqual({ user: player });
+  });
+
+  it("sends a player who has not accepted the texts in force to « Nos règles ont changé »", async () => {
+    auth.user = player;
+    auth.profile = profile;
+    auth.consents = [];
+
+    const response = await proxy(request("/epreuves/100m-hommes?vue=pronos"));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "http://localhost/nouvelles-regles?next=%2Fepreuves%2F100m-hommes%3Fvue%3Dpronos",
+    );
+  });
+
+  it("lets a player who has not accepted read the texts or delete their account", async () => {
+    auth.user = player;
+    auth.profile = profile;
+    auth.consents = [];
+
+    for (const path of ["/nouvelles-regles", "/conditions-utilisation", "/profil/supprimer"]) {
+      expect((await proxy(request(path))).status).toBe(200);
+    }
+  });
+
+  it("lets the page load when the consents cannot be read", async () => {
+    auth.user = player;
+    auth.profile = profile;
+    auth.consents = "broken";
+
+    expect((await proxy(request("/profil"))).status).toBe(200);
   });
 
   it("drops a forged session header on a server action, which checks the user again", async () => {

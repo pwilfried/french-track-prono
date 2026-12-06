@@ -15,5 +15,6 @@ describe("requiresProfile", () => {
     "/auth/sign-out",
     "/mentions-legales",
     "/confidentialite",
+    "/conditions-utilisation",
   ])("does not need a profile on %s", (path) => expect(requiresProfile(path)).toBe(false));
 });

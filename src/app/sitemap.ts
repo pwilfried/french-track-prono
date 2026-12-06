@@ -10,5 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/connexion",
     "/mentions-legales",
     "/confidentialite",
+    "/conditions-utilisation",
   ].map((path) => ({ url: `${base}${path}` }));
 }

@@ -27,6 +27,13 @@ Pourquoi : chaque lecture coûte sur la limite hebdomadaire du plan Claude (#101
 - Les erreurs sont des codes énumérés, jamais des phrases ; les textes français vivent dans le
   fichier de messages de l'interface.
 - Pas d'argent, pas de photos d'athlètes, pas de chat libre (voir non-objectifs).
+- Cookies : l'app n'utilise que le cookie de session (strictement nécessaire), donc pas de
+  bannière. Tout outil de mesure d'audience ou de publicité passe d'abord par une bannière de
+  consentement (#1341).
+- Conditions d'utilisation et politique de confidentialité : chaque texte a une version
+  (`CURRENT_VERSIONS`, `src/domain/consent.ts`) ; on la change avec le texte, et on ajoute le
+  résumé des changements (`messages.consent.changes`) : chaque joueur les accepte à nouveau,
+  une fois (table `consents`, ajout seul).
 
 ## Before the launch
 

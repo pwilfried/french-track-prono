@@ -7,6 +7,15 @@ test("the legal pages are one tap away from the footer, signed in or not", async
   await expect(page).toHaveURL(/\/confidentialite$/);
   await expect(page.getByRole("heading", { name: "15 ans ou plus" })).toBeVisible();
 
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "Conditions d'utilisation" })
+    .click();
+  await expect(page).toHaveURL(/\/conditions-utilisation$/);
+  await expect(
+    page.getByRole("heading", { name: "Ton pseudo, les fils et le chambrage" }),
+  ).toBeVisible();
+
   await page.getByRole("contentinfo").getByRole("link", { name: "Mentions légales" }).click();
   await expect(page).toHaveURL(/\/mentions-legales$/);
   await expect(page.getByRole("heading", { name: "Contact" })).toBeVisible();

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { ConsentRepository } from "./consents";
 import { createProfile, type Profile, type ProfileRepository } from "./create-profile";
 import { UseCaseError } from "./errors";
 import { getProfile } from "./get-profile";
@@ -42,12 +43,27 @@ function fakeProfiles(): ProfileRepository {
   };
 }
 
+function fakeConsents(): ConsentRepository & { texts: Map<string, string[]> } {
+  const texts = new Map<string, string[]>();
+  return {
+    texts,
+    async listMine() {
+      return [];
+    },
+    async accept(userId, accepted) {
+      texts.set(userId, [...(texts.get(userId) ?? []), ...accepted.map((a) => a.text)]);
+    },
+  };
+}
+
 const now = new Date("2026-11-06T12:00:00Z");
 const setup = () => {
   const profiles = fakeProfiles();
+  const consents = fakeConsents();
   return {
     profiles,
-    create: createProfile({ profiles, now: () => now }),
+    consents,
+    create: createProfile({ profiles, consents, now: () => now }),
     get: getProfile({ profiles }),
   };
 };
@@ -57,6 +73,7 @@ const valid = {
   bibNumber: "42",
   bibColor: "red",
   ageConfirmed: true,
+  termsAccepted: true,
 };
 
 async function codeOf(promise: Promise<unknown>) {
@@ -93,6 +110,7 @@ describe("CreateProfile", () => {
       bibNumber: "7",
       bibColor: "gold",
       ageConfirmed: true,
+      termsAccepted: true,
     });
     // then they have a profile: sex, disciplines and club wait for « Modifier mon profil »
     expect(await get.execute({ userId: "u1" })).toMatchObject({ pseudo: "Gazelle" });
@@ -113,6 +131,24 @@ describe("CreateProfile", () => {
       "AGE_NOT_CONFIRMED",
     );
     expect(await get.execute({ userId: "u1" })).toBeNull();
+  });
+
+  it("refuses a profile when the terms box is not ticked, and records no consent", async () => {
+    const { create, get, consents } = setup();
+
+    expect(await codeOf(create.execute({ ...valid, termsAccepted: false }))).toBe(
+      "TERMS_NOT_ACCEPTED",
+    );
+    expect(await get.execute({ userId: "u1" })).toBeNull();
+    expect(consents.texts.get("u1")).toBeUndefined();
+  });
+
+  it("records the acceptance of the terms and the privacy policy with the profile", async () => {
+    const { create, consents } = setup();
+
+    await create.execute(valid);
+
+    expect(consents.texts.get("u1")).toEqual(["terms", "privacy"]);
   });
 
   it("refuses an invalid pseudo", async () => {
@@ -159,7 +195,7 @@ describe("GetProfile", () => {
 describe("a player changes their pseudo and bib", () => {
   async function withTwoPlayers() {
     const profiles = fakeProfiles();
-    const create = createProfile({ profiles });
+    const create = createProfile({ profiles, consents: fakeConsents() });
     await create.execute({ ...valid, userId: "u1", pseudo: "Gazelle" });
     await create.execute({ ...valid, userId: "u2", pseudo: "Guépard" });
     return profiles;

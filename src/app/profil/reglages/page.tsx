@@ -128,6 +128,10 @@ export default async function SettingsPage() {
           href="/profil/email"
           action={text.change}
         />
+        <Link href="/profil/consentements" className={ROW}>
+          <span className="font-bold">{text.consents}</span>
+          <span aria-hidden="true">›</span>
+        </Link>
       </Group>
 
       <Group id="settings-notifications" title={text.notifications}>
