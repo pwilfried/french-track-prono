@@ -35,6 +35,21 @@ export function enterResultToday(eventSlug: string) {
 }
 
 /**
+ * An official result for any event, so that its competition counts as one with a result: the
+ * season of a competition shown is the latest with a result (#1225), and pre-production already
+ * holds results of earlier seasons. Deleting the competition deletes the result.
+ */
+export function enterResult(eventSlug: string) {
+  sql(`with e as (
+      insert into entries (event_id, athlete_id)
+      select e.id, (select id from athletes where gender = 'F' order by id limit 1)
+      from events e where e.slug = '${eventSlug}'
+      returning event_id, athlete_id
+    )
+    insert into results (event_id, athlete_id, rank) select event_id, athlete_id, 1 from e`);
+}
+
+/**
  * The last day of today's athletics season (SQL date): a competition there is still to come, yet
  * its points count in the season the profile and its card add up (#1225). A date a year ahead fell
  * into the next season, which the app never shows before it starts.
