@@ -390,8 +390,8 @@ les quotas, les 2 places par famille, la taille du banc et le diviseur sont livr
 
 ### Reprise du dernier alignement (#1034)
 
-- Chaque minute, pg_cron lance `private.manager_carry_over_lineups()`
-  (`20261116140000_manager_lineup_carry_over.sql`) : pour chaque ligue et chaque compétition
+- Toutes les 5 minutes (#1410, `docs/decisions/taches-cron.md`), pg_cron lance
+  `private.manager_carry_over_lineups()` (`20261116140000_manager_lineup_carry_over.sql`) : pour chaque ligue et chaque compétition
   verrouillée, **une seule fois** (`manager_lineup_carry_overs`), un participant sans alignement
   reçoit une copie de son dernier alignement **validé par lui** (la compétition de la ligue
   verrouillée juste avant ; décision de l'agent : on ne recopie pas une copie, qui n'aurait que

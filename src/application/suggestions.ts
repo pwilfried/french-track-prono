@@ -74,7 +74,7 @@ export function getMySuggestions(ports: Ports) {
   };
 }
 
-export type InboxFilter = { kind?: SuggestionKind; status?: SuggestionStatus };
+type InboxFilter = { kind?: SuggestionKind; status?: SuggestionStatus };
 
 /**
  * « 📬 Boîte à idées »: the suggestions of the chosen kind and status, the count of each status

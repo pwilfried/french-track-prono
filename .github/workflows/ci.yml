@@ -173,6 +173,12 @@ jobs:
           NEXT_PUBLIC_VAPID_PUBLIC_KEY: BLPG-ATns5ecNrsztBZUK5mdAxlPfYsSMPkz24H7SBxl4RTTpZHGYMLX60hboJ2uWQhiXiZCv68QAg-x8V4TjqA
         run: npm run build
 
+      # The same demo set and year of history as the pre-production (#1400): a test that needs an
+      # empty database breaks here, in its PR, not an hour into the release (REX of 6 Dec. 2026).
+      - name: Load the pre-production demo set and history
+        if: steps.scope.outputs.e2e == 'true'
+        run: ci/e2e-load-history.sh
+
       # The pages follow the next competition by date; the tests create competitions of their own,
       # so the journeys are pinned on the seeded Ultimate Championship.
       - name: End-to-end test

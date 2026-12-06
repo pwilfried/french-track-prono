@@ -34,7 +34,7 @@ export function acceptLegalTexts(ports: Ports) {
   };
 }
 
-export type MyConsents = {
+type MyConsents = {
   pending: LegalText[];
   /** Each text, in the order of LEGAL_TEXTS, with its last acceptance (null: never accepted). */
   texts: { text: LegalText; last: Acceptance | null; upToDate: boolean }[];
