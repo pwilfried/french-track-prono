@@ -72,13 +72,22 @@ test("a visitor taps « Faire mon premier prono », signs up and lands on the fi
   await expect(page.getByRole("img", { name: "Dossard 42" })).toBeVisible();
   await page.getByRole("checkbox", { name: /15 ans/ }).check();
   await page.getByRole("button", { name: "C'est parti : mon premier prono" }).click();
+  // The welcome tour (#1340) ends on the event the player came from.
+  await page.waitForURL(/\/visite\?/);
+  await page.getByRole("button", { name: "Passer la visite" }).waitFor();
+  for (let card = 1; card < 5; card++) await page.getByRole("button", { name: "Suivant" }).click();
+  await page.getByRole("button", { name: "🎯 Faire mon premier prono" }).click();
   await page.waitForURL(new RegExp(`/epreuves/${slug}$`));
 
   const profile = `(select id from profiles where pseudo = '${player.pseudo}')`;
   expect(sql(`select bib_number || ' ' || bib_color from profiles where id = ${profile}`)).toBe(
     "42 red",
   );
-  expect(sql(`select count(*) from player_details where profile_id = ${profile}`)).toBe("0");
+  // Nothing private is asked at sign-up: only the tour's marker is kept.
+  expect(
+    sql(`select count(*) from player_details where profile_id = ${profile}
+         and (sex is not null or disciplines <> '{}')`),
+  ).toBe("0");
 });
 
 test("a new player without an event to go back to lands on the home", async ({ page }) => {

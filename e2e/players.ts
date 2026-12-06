@@ -18,9 +18,14 @@ export function newPlayer(tag: string) {
  * e-mail (#793): the account is made confirmed by the Auth admin API, then signed in through the
  * e-mail link (see openSignInLink). Then the profile. Ends on the page the sign-in was asked from.
  * Only « a visitor taps « Faire mon premier prono »… » (sign-up.spec.ts) goes through « Recevoir
- * mon code ».
+ * mon code ». The welcome tour that follows the profile (#1340) is skipped with « Passer », unless
+ * `keepTour` leaves the page on it.
  */
-export async function signUp(page: Page, player: { email: string; pseudo: string }) {
+export async function signUp(
+  page: Page,
+  player: { email: string; pseudo: string },
+  { keepTour = false }: { keepTour?: boolean } = {},
+) {
   const { error } = await adminClient().auth.admin.createUser({
     email: player.email,
     email_confirm: true,
@@ -33,7 +38,10 @@ export async function signUp(page: Page, player: { email: string; pseudo: string
   await page.getByRole("checkbox", { name: /15 ans/ }).check();
   await page.getByRole("button", { name: "C'est parti : mon premier prono" }).click();
   // The profile exists once the welcome page is left: tests may then change it in SQL.
-  await page.waitForURL((url) => !url.pathname.startsWith("/bienvenue"));
+  await page.waitForURL(/\/visite\?/);
+  if (keepTour) return;
+  await page.getByRole("button", { name: "Passer la visite" }).click();
+  await page.waitForURL((url) => url.pathname !== "/visite");
 }
 
 /** Signs an existing player in again from the sign-in page (already open), without any e-mail. */

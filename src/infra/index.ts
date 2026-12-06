@@ -165,3 +165,5 @@ export {
   type InMemoryWikidataAthleteStore,
 } from "./in-memory/wikidata-athlete-store";
 export { createSupabaseWikidataAthleteStore } from "./supabase/wikidata-athlete-store";
+export { createInMemoryWelcomeTourRepository } from "./in-memory/welcome-tour-repository";
+export { createSupabaseWelcomeTourRepository } from "./supabase/welcome-tour-repository";
