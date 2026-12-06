@@ -57,5 +57,5 @@ test("a player turns notifications on for this device, then off", async ({ page 
   await expect(toggle).toBeChecked();
   await toggle.click();
   await expect(toggle).not.toBeChecked();
-  expect(devices()).toBe("0");
+  await expect.poll(devices).toBe("0");
 });
