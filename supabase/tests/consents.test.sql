@@ -1,6 +1,6 @@
 -- pgTAP: the acceptance of the terms and the privacy policy is kept, add only (#1341).
 begin;
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('cccccccc-0000-0000-0000-000000001341', 'hana@example.test'),
@@ -36,8 +36,13 @@ select throws_ok(
   '42501', null, 'no direct insert through the API');
 
 -- Neither changed nor deleted by the player.
-update consents set accepted_at = '2020-01-01' where user_id = 'cccccccc-0000-0000-0000-000000001341';
-delete from consents where user_id = 'cccccccc-0000-0000-0000-000000001341';
+select throws_ok(
+  $$update consents set accepted_at = '2020-01-01'
+    where user_id = 'cccccccc-0000-0000-0000-000000001341'$$,
+  '42501', null, 'no update through the API');
+select throws_ok(
+  $$delete from consents where user_id = 'cccccccc-0000-0000-0000-000000001341'$$,
+  '42501', null, 'no delete through the API');
 reset role;
 select is((select count(*)::int from consents
   where user_id = 'cccccccc-0000-0000-0000-000000001341' and accepted_at > '2020-01-02'), 2,
