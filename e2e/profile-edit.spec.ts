@@ -69,13 +69,20 @@ test("a player changes pseudo and club, then signs in with a new address", async
   await expect(page.locator("main").getByRole("alert")).toContainText("pseudo n'est pas possible");
   await page.getByRole("link", { name: "Annuler" }).click();
 
-  // New sign-in address
+  // New sign-in address: a code from the current address, then one from the new one (#1278)
   const moved = `moved-${player.email}`;
   await clearMailbox(moved);
+  await clearMailbox(player.email);
   await page.getByRole("link", { name: /Changer : .*E-mail/ }).click();
   await page.getByLabel("Ta nouvelle adresse").fill(moved);
-  await page.getByRole("button", { name: "Recevoir un code" }).click();
-  await page.getByLabel("Code reçu").fill(await latestCodeFromMailbox(moved));
+  await page.getByRole("button", { name: "Recevoir les codes" }).click();
+  await page
+    .getByLabel("Code reçu sur ton adresse actuelle")
+    .fill(await latestCodeFromMailbox(player.email));
+  await page.getByRole("button", { name: "Valider ce code" }).click();
+  await page
+    .getByLabel("Code reçu sur ta nouvelle adresse")
+    .fill(await latestCodeFromMailbox(moved));
   await page.getByRole("button", { name: "Confirmer ma nouvelle adresse" }).click();
   await page.waitForURL(/\/profil\?email=1$/);
   await expect(page.getByText(messages.changeEmail.done)).toBeVisible();

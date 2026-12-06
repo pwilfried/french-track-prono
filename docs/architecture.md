@@ -782,8 +782,8 @@ doublon probable (`likelyDuplicate()` dans `src/domain/club.ts` : même départe
 mots distinctifs communs) et l'admin le fusionne (`admin_merge_club()`) : ses joueurs passent sur
 le bon club et reçoivent une notice « merged ». `profiles.club_id` est public (fiche minimale ouverte depuis
 un classement) ; sexe et disciplines vivent dans `player_details`, lisible par son seul
-propriétaire. L'e-mail de connexion se change avec un code envoyé sur la nouvelle adresse
-(`EmailChangeService`). Après la connexion, tout le monde, admin compris, arrive sur l'accueil
+propriétaire. L'e-mail de connexion se change avec un code envoyé sur l'ancienne adresse et un autre sur la
+nouvelle ; l'ancienne est prévenue une fois le changement fait (`EmailChangeService`, #1278). Après la connexion, tout le monde, admin compris, arrive sur l'accueil
 ou sur la page demandée (`next`, même une page `/admin`) : décision du 11 novembre 2026 (#477),
 qui remplace celle du 8 novembre (l'admin arrivait sur le back-office). Le back-office a un
 tableau de bord (`/admin/tableau-de-bord`, v0.11 #379, lien « Back-office » de l'en-tête : choses à faire, joueurs, préparation de la prochaine

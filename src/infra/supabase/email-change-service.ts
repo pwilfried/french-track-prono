@@ -3,7 +3,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EmailChangeService } from "@/application/change-email";
 import { UseCaseError } from "@/application/errors";
 
-/** The client must carry the player's session. Supabase sends the code to the new address. */
+/**
+ * The client must carry the player's session. With « Secure email change » on (#1278), Supabase
+ * sends a code to the current address and another to the new one; the address changes, and the
+ * old one is warned, once both are typed.
+ */
 export function createSupabaseEmailChangeService(client: SupabaseClient): EmailChangeService {
   return {
     async request(newEmail) {
@@ -13,15 +17,17 @@ export function createSupabaseEmailChangeService(client: SupabaseClient): EmailC
       throw new UseCaseError("AUTH_UNAVAILABLE");
     },
 
-    async confirm(newEmail, code) {
-      const { error } = await client.auth.verifyOtp({
-        email: newEmail,
+    async confirm(sentTo, code) {
+      const { data, error } = await client.auth.verifyOtp({
+        email: sentTo,
         token: code,
         type: "email_change",
       });
-      if (!error) return true;
+      // The first of the two codes is accepted without a session: the other one is still due.
+      if (!error) return data.session ? "changed" : "waiting";
       // A refused code answers with a 4xx status; no status or a 5xx means the service failed.
-      if (error.status !== undefined && error.status >= 400 && error.status < 500) return false;
+      if (error.status !== undefined && error.status >= 400 && error.status < 500)
+        return "invalid";
       throw new UseCaseError("AUTH_UNAVAILABLE");
     },
   };
