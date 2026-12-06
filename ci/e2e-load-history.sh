@@ -10,6 +10,9 @@ case "$url" in
   *127.0.0.1* | *localhost*) ;;
   *) echo "Refusing to load the history outside the local database" >&2; exit 1 ;;
 esac
+# Switched on by the file ci/e2e-history-on (REX of 6 Dec. 2026): the PR that adds it also makes the
+# e2e tests that needed an empty database robust, and its own CI checks them with the history.
+[ -f ci/e2e-history-on ] || { echo "History off (no ci/e2e-history-on): nothing loaded"; exit 0; }
 for file in supabase/preprod/demo.sql supabase/preprod/history.sql; do
   echo "Loading $file"
   psql "$url" -v ON_ERROR_STOP=1 -q -f "$file" > /dev/null
