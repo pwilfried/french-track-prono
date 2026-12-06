@@ -41,6 +41,37 @@ après celle du jour n'est jamais affichée (compétition de test loin dans le f
   le jour même, avec un résultat (`enterResultToday`, `e2e/competitions.ts`) : la saison affichée
   est alors celle du jour, quelle que soit la date, même autour du 1er octobre.
 
+## Ligues de pronos : une saison, un classement, la clôture (#1200)
+
+Décisions du propriétaire des 23 et 29 novembre 2026 (règle de relance du 29 nov., 9 h 27). Code :
+`src/domain/league-season.ts`, migration `20261206090000_league_seasons.sql`.
+
+- **La ligue survit d'une saison à l'autre** (mêmes membres, nom, code, fil) ; **son classement
+  repart à zéro chaque saison** : seules comptent les épreuves de ses compétitions de cette saison
+  (règles habituelles : entrée de la compétition, familles, jokers). Saison montrée d'abord : celle
+  de sa compétition pas encore finie la plus proche, sinon celle de la dernière
+  (`currentLeagueSeason`).
+- **Un seul classement par ligue et par saison** (`league_season_ranking(ligue, saison)`). Quand la
+  saison est finie et que toutes les épreuves de ses compétitions de la saison sont calculées, la
+  tâche quotidienne (`league-seasons`, 3 h 15 UTC) le fige une fois pour toutes dans
+  `league_season_rankings` : un calcul refait ensuite ne le change pas, personne ne l'écrit.
+  **Pas de clôture automatique** à la bascule.
+- **Clôture** : l'admin de la ligue (son créateur) ou l'admin de l'app (`close_league`), jamais un
+  membre, et seulement si aucune épreuve de la ligue n'est en cours (verrouillée, points pas encore
+  là : FT062). Le classement de la saison est figé, les trophées sont tirés (la ligue est « finie »
+  pour `admin_trophy_facts`), et la ligue passe en lecture seule (`leagues.closed_at`) : la base
+  refuse prono de ligue, joker et arrivée (FT063), même par un appel direct.
+- **Rouvrir** (clôturée dans la saison en cours, `reopen_league`) : la saison reprend avec ses
+  points ; le classement figé et les trophées de la clôture sont retirés, puis redonnés à la
+  prochaine clôture ou en fin de saison. **Relancer** (clôturée dans une saison finie, même
+  fonction) : la nouvelle saison part de zéro, l'ancien classement reste figé. Ajouter une
+  compétition à une ligue clôturée la rouvre ou la relance. Un classement figé d'une saison finie
+  n'est jamais touché.
+- **Trophées** : une étagère par saison ; une ligue est tirée pour chaque saison où elle a une
+  compétition, avec seulement les compétitions et jokers de cette saison.
+- Ligues de pronos seulement : les ligues Manager gardent leur fin de saison (`manager_honours`).
+- L'écran (sélecteur de saison, bouton de clôture, « Ligues terminées ») est l'issue #1201.
+
 ## Manager
 
 La saison d'une ligue Manager reste ses compétitions choisies. Les champs « Saison › Début / Fin »
