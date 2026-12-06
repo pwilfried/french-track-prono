@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { seasonStats, type SeasonLine } from "./player-season";
+import { averageCurve, seasonStats, type SeasonLine } from "./player-season";
 
 const line = (
   id: string,
@@ -38,7 +38,34 @@ describe("season stats of the profile", () => {
   });
 
   it("draws the cumulative points in the order of the events", () => {
-    expect(seasonStats(lines, 4).curve).toEqual([12, 12, 17, 20]);
+    expect(seasonStats(lines, 4).curve.map((p) => p.total)).toEqual([12, 12, 17, 20]);
+  });
+
+  it("gives each point of the curve its event, date, points and main reason", () => {
+    const curve = seasonStats(lines, 4).curve;
+    expect(curve[0]).toEqual({
+      eventId: "a",
+      startsAt: lines[0]!.eventStartsAt,
+      discipline: "100 m",
+      gender: "F",
+      points: 12,
+      total: 12,
+      reason: { kind: "perfect_podium" },
+    });
+    expect(curve[1]).toMatchObject({ points: 0, total: 12, reason: null });
+    expect(curve[2]?.reason).toEqual({ kind: "exact", slot: 1 });
+  });
+
+  it("picks the strongest reason of an event", () => {
+    const reasons: SeasonLine["reasons"] = [
+      { kind: "on_podium", slot: 2 },
+      { kind: "exact", slot: 3 },
+      { kind: "exact", slot: 2 },
+    ];
+    expect(seasonStats([line("x", 1, 9, reasons)], 1).curve[0]?.reason).toEqual({
+      kind: "exact",
+      slot: 2,
+    });
   });
 
   it("keeps the best shot with its perfect podium and its odds", () => {
@@ -74,7 +101,7 @@ describe("season stats of the profile", () => {
       fc.property(arbitraryLines, (rows) => {
         const stats = seasonStats(rows, rows.length);
         const total = rows.reduce((sum, r) => sum + r.points, 0);
-        expect(stats.curve.at(-1) ?? 0).toBe(total);
+        expect(stats.curve.at(-1)?.total ?? 0).toBe(total);
         expect(stats.successRate).toBeGreaterThanOrEqual(0);
         expect(stats.successRate).toBeLessThanOrEqual(100);
         expect(stats.bestStreak).toBeLessThanOrEqual(rows.length);
@@ -88,5 +115,23 @@ describe("season stats of the profile", () => {
         expect(seasonStats([...rows].reverse(), 3)).toEqual(seasonStats(rows, 3));
       }),
     );
+  });
+});
+
+describe("average curve of the players", () => {
+  it("averages the running total of every player on the same events", () => {
+    // given three players, a missing line counting for 0
+    const all = [
+      { eventId: "a", points: 12 },
+      { eventId: "a", points: 0 },
+      { eventId: "b", points: 6 },
+      { eventId: "z", points: 99 },
+    ];
+    // then only my events count, in my order
+    expect(averageCurve(["a", "b"], all, 3)).toEqual([4, 6]);
+  });
+
+  it("is empty without players", () => {
+    expect(averageCurve(["a"], [], 0)).toEqual([0]);
   });
 });
