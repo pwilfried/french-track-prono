@@ -14,7 +14,7 @@ export function SeasonTiles({ stats }: { stats: SeasonStats }) {
     [String(stats.winners), text.stat.winners],
     [`${stats.successRate} %`, text.stat.success],
     [String(stats.bestStreak), text.stat.streak],
-    [String(stats.curve.at(-1) ?? 0), text.stat.points],
+    [String(stats.curve.at(-1)?.total ?? 0), text.stat.points],
   ];
   return (
     <section aria-labelledby="my-stats" className="flex flex-col gap-2">
@@ -34,52 +34,6 @@ export function SeasonTiles({ stats }: { stats: SeasonStats }) {
           </div>
         ))}
       </dl>
-    </section>
-  );
-}
-
-/** « Ma saison »: the cumulative points, one step per computed event. */
-export function SeasonCurve({ curve }: { curve: number[] }) {
-  const total = curve.at(-1) ?? 0;
-  const top = Math.max(1, total);
-  const points = [0, ...curve].map((value, i, all) => {
-    const x = all.length === 1 ? 0 : (i / (all.length - 1)) * 350;
-    const y = 115 - (value / top) * 105;
-    return `${x.toFixed(1)} ${y.toFixed(1)}`;
-  });
-  return (
-    <section
-      aria-labelledby="my-season"
-      className="flex flex-col gap-2 rounded-card bg-brand-ink p-4 text-brand-foreground dark:bg-card dark:text-foreground"
-    >
-      <h2 id="my-season" className="font-display text-lg font-extrabold">
-        {text.mySeason}
-      </h2>
-      {curve.length === 0 ? (
-        <p className="text-sm opacity-80">{text.curveEmpty}</p>
-      ) : (
-        <svg
-          role="img"
-          aria-label={text.curve(curve.length, total)}
-          viewBox="0 0 350 120"
-          preserveAspectRatio="none"
-          className="h-28 w-full"
-        >
-          <path
-            d={`M${points.join(" L")} L350 120 L0 120 Z`}
-            className="fill-secondary"
-            opacity="0.15"
-          />
-          <path
-            d={`M${points.join(" L")}`}
-            fill="none"
-            strokeWidth="3"
-            strokeLinejoin="round"
-            className="stroke-secondary"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-      )}
     </section>
   );
 }

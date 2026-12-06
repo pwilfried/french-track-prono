@@ -21,7 +21,8 @@ import { TrophyCelebration } from "@/components/profile/trophy-celebration";
 import { TrophyShowcase } from "@/components/profile/trophy-showcase";
 import { ClubNotices } from "@/components/account/club-notices";
 import { LatestPredictions } from "@/components/profile/prediction-history";
-import { BestShot, SeasonCurve, SeasonTiles } from "@/components/profile/season-blocks";
+import { BestShot, SeasonTiles } from "@/components/profile/season-blocks";
+import { SeasonCurve } from "@/components/profile/season-curve";
 import { AnimalChange } from "@/components/band/animal-change";
 import { BandPoints } from "@/components/band/band-points";
 import { TIME_ZONE } from "@/domain/competition";
@@ -246,7 +247,7 @@ export default async function ProfilePage({
                       animal={season.animal}
                       toReach={season.toReach}
                     />
-                    <SeasonCurve curve={season.stats.curve} />
+                    <SeasonCurve curve={season.stats.curve} average={season.average} />
                     <BestShot best={season.stats.bestShot} />
                     {latest && latest.length > 0 && <LatestPredictions lines={latest} />}
                     {/* The club ranking lives in the rankings tab (#1132): one way to see it. */}
