@@ -3883,9 +3883,40 @@ export const messages = {
       points: "points",
     },
     mySeason: "Ma saison",
-    curve: (events: number, total: number) =>
-      `Points cumulés : de 0 à ${total} en ${events} ${events <= 1 ? "épreuve" : "épreuves"}`,
-    curveEmpty: "Ta courbe démarre après ta première épreuve calculée.",
+    /** « Ma saison » (#1279): the cumulative points, a point per computed event. */
+    curveView: {
+      compare: "👥 Comparer",
+      compareOn: (average: number) => `👥 Moyenne : ${pts(average)}`,
+      compareLabel: "Comparer avec la moyenne des joueurs",
+      total: (n: number) => pts(n),
+      since: (events: number, date: string) => `en ${eventsCount(events)} depuis le ${date}`,
+      lastEvening: (n: number) => `▲ ${gain(n)} · dernière soirée`,
+      chart: (events: number, total: number) =>
+        `Points cumulés : de 0 à ${total} en ${eventsCount(events)}. Choisis un point pour le détail.`,
+      pointLabel: (name: string, date: string, points: number, total: number) =>
+        `${name}, ${date} : ${gain(points)}, total ${pts(total)}`,
+      date: (iso: string) =>
+        new Date(iso).toLocaleDateString("fr-FR", {
+          day: "numeric",
+          month: "short",
+          timeZone: "Europe/Paris",
+        }),
+      detailTotal: (date: string, total: number) => `${date} · Total ${pts(total)}`,
+      nothing: "Rien cette fois : un palier plat.",
+      reason: {
+        perfect: "Podium parfait 🎯",
+        winner: "Le vainqueur",
+        second: "Le 2e",
+        third: "Le 3e",
+        onPodium: "Un athlète sur le podium",
+        flair: "Coup de flair",
+        odds: "Un outsider bien vu",
+        mark: "Performance juste",
+      },
+      help: "Chaque point = une épreuve corrigée. Plus ça monte, plus tu marques ; un palier plat = 0 pt. Touche un point pour le détail.",
+      emptyBody: "Ta courbe démarre après ta première épreuve corrigée…",
+      emptyAction: "Faire mon premier prono",
+    },
     bestShot: "Mon meilleur coup",
     bestPerfect: (event: string) => `Podium parfait au ${event}`,
     bestEvent: (event: string) => `${event}`,

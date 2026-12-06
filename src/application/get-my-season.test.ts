@@ -71,7 +71,13 @@ describe("my season on the profile", () => {
     }).execute({ userId: "me", competitionSlugs: ["uc", "fr"] });
     // then I am second of two with 15 points, my best shot is the perfect podium of the 100 m
     expect(season).toMatchObject({ rank: 2, players: 2, points: 15 });
-    expect(season.stats).toMatchObject({ predictions: 2, perfectPodiums: 1, curve: [12, 15] });
+    expect(season.stats).toMatchObject({ predictions: 2, perfectPodiums: 1 });
+    expect(season.stats.curve.map((p) => [p.eventId, p.points, p.total])).toEqual([
+      ["e1", 12, 12],
+      ["e2", 3, 15],
+    ]);
+    // and the average of the two players on my events: (12 + 20) / 2, then (3 + 0) / 2 more
+    expect(season.average).toEqual([16, 17.5]);
     expect(season.stats.bestShot).toMatchObject({
       eventId: "e1",
       discipline: "100 m",

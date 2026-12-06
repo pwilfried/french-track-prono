@@ -175,7 +175,7 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   await expect(page.getByRole("region", { name: "Mes stats" })).toContainText(
     "pronos qui rapportent",
   );
-  await expect(page.getByRole("img", { name: /Points cumulés : de 0 à \d+/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Points cumulés : de 0 à \d+/ })).toBeVisible();
 
   // My latest predictions (#387): the event with its points, then every prediction of the competition.
   const latest = page.getByRole("region", { name: "Mes derniers pronos" });

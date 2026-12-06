@@ -6,7 +6,7 @@ import {
   type BandPoints,
 } from "@/domain/band";
 import type { DisciplineFamily } from "@/domain/discipline";
-import { seasonStats, type SeasonStats } from "@/domain/player-season";
+import { averageCurve, seasonStats, type SeasonStats } from "@/domain/player-season";
 import { rankPlayers, totalsOf } from "@/domain/ranking";
 
 import type { DisciplineRepository } from "./disciplines";
@@ -22,6 +22,8 @@ export type MySeason = {
   players: number;
   points: number;
   stats: SeasonStats;
+  /** The players' average running total on the events of my curve, one value per point (#1279). */
+  average: number[];
   /** The player's animal (#768), null before the first point in a family of the band. */
   animal: Animal | null;
   /** The season's points per family of the band, every animal listed. */
@@ -68,11 +70,17 @@ export function getMySeason(ports: {
             family: event ? (familyOf.get(event.discipline) ?? null) : null,
           };
         });
+      const stats = seasonStats(mine, predictions.flat().length);
       return {
         rank: me?.rank ?? null,
         players: ranked.length,
         points: me?.points ?? 0,
-        stats: seasonStats(mine, predictions.flat().length),
+        stats,
+        average: averageCurve(
+          stats.curve.map((p) => p.eventId),
+          all.filter((l) => l.eventId !== ""),
+          ranked.length,
+        ),
         animal: playerAnimal(mine),
         band: bandPoints(mine),
         toReach: animalToReach(mine),
