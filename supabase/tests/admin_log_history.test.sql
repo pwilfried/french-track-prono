@@ -45,7 +45,8 @@ select admin_set_manager_rules(
   (select rules || '{"budget": 123}' from manager_rules where id),
   array(select c.slug from manager_competitions mc join competitions c on c.id = mc.competition_id));
 select is(
-  (select array[(before -> 'rules' ->> 'budget') is distinct from '123', after -> 'rules' ->> 'budget']
+  (select array[((before -> 'rules' ->> 'budget') is distinct from '123')::text,
+                after -> 'rules' ->> 'budget']
    from admin_actions
     where action = 'set_manager_rules' and admin_id = 'a1a10000-0000-0000-0000-000000000002'),
   array['true', '123'], 'a change of the Manager rules keeps the rules before and after');
