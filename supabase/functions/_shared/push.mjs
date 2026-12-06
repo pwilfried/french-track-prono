@@ -754,6 +754,27 @@ function communityOf(p, tag) {
 }
 
 /**
+ * A suggestion of the player marked done by the team (#1349), family « FrenchTrack »: the start of
+ * its text, a link to « Mes suggestions ».
+ * @param {{ what: "idea" | "bug" | "other", excerpt: string, link?: string }} p
+ * @param {string} tag
+ * @returns {Variants}
+ */
+function suggestionDoneOf(p, tag) {
+  const e = name(p.excerpt);
+  const noun = p.what === "bug" ? "Ton bug" : p.what === "idea" ? "Ton idée" : "Ta suggestion";
+  return {
+    url: p.link || "/profil/suggestions",
+    tag,
+    variants: [
+      text(title`✅🙌 ${noun} : c'est fait !`, body`« ${e} » est en ligne. Merci 🙌`),
+      text(title`🛠️✅ C'est fait grâce à toi`, body`${noun} « ${e} » est en ligne 💡`),
+      text(title`💡✅ FrenchTrack t'a écouté`, body`« ${e} » : c'est fait. Va voir 👀`),
+    ],
+  };
+}
+
+/**
  * Every variant of a notification due, with its link and tag.
  * @param {{ kind: string, evening: string, ref?: string, payload: any }} due
  * @param {number} [now]
@@ -783,6 +804,8 @@ export function notificationVariants(due, now = Date.now()) {
       return sabotagedOf(p, tag);
     case "community":
       return communityOf(p, tag);
+    case "suggestion_done":
+      return suggestionDoneOf(p, tag);
     case "admin_alert":
       return adminAlertOf(p, tag, now);
     case "forgotten":

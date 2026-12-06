@@ -2536,6 +2536,7 @@ export const messages = {
       lock_event: "Épreuve verrouillée par le résultat",
       reopen_event: "Pronos rouverts",
       set_season_cutover: "Début de saison modifié",
+      review_suggestion: "Suggestion traitée",
     },
     noEvent: "Épreuve supprimée",
     size: (
@@ -2557,38 +2558,41 @@ export const messages = {
         | "run_manager_scoring"
         | "lock_event"
         | "reopen_event"
-        | "set_season_cutover",
+        | "set_season_cutover"
+        | "review_suggestion",
       n: number,
     ) =>
-      kind === "set_season_cutover"
-        ? "début de saison"
-        : kind === "lock_event"
-          ? "verrou avancé"
-          : kind === "reopen_event"
-            ? "verrou repoussé"
-            : kind === "set_rule" || kind === "set_manager_rules"
-              ? "barème"
-              : kind === "moderate_league"
-                ? "ligue publique"
-                : kind === "moderate_player"
-                  ? "compte joueur"
-                  : kind === "create_discipline"
-                    ? "discipline"
-                    : kind === "moderate_club"
-                      ? "club"
-                      : kind === "set_tolerance"
-                        ? "barème"
-                        : kind === "edit_athlete"
-                          ? "fiche athlète"
-                          : kind === "edit_competition"
-                            ? "compétition"
-                            : kind === "set_odds"
-                              ? `${n} cotes`
-                              : kind === "run_scoring" || kind === "run_manager_scoring"
-                                ? playersCount(n)
-                                : kind === "set_results"
-                                  ? `${n} ${n <= 1 ? "ligne" : "lignes"}`
-                                  : athletesCount(n),
+      kind === "review_suggestion"
+        ? "boîte à idées"
+        : kind === "set_season_cutover"
+          ? "début de saison"
+          : kind === "lock_event"
+            ? "verrou avancé"
+            : kind === "reopen_event"
+              ? "verrou repoussé"
+              : kind === "set_rule" || kind === "set_manager_rules"
+                ? "barème"
+                : kind === "moderate_league"
+                  ? "ligue publique"
+                  : kind === "moderate_player"
+                    ? "compte joueur"
+                    : kind === "create_discipline"
+                      ? "discipline"
+                      : kind === "moderate_club"
+                        ? "club"
+                        : kind === "set_tolerance"
+                          ? "barème"
+                          : kind === "edit_athlete"
+                            ? "fiche athlète"
+                            : kind === "edit_competition"
+                              ? "compétition"
+                              : kind === "set_odds"
+                                ? `${n} cotes`
+                                : kind === "run_scoring" || kind === "run_manager_scoring"
+                                  ? playersCount(n)
+                                  : kind === "set_results"
+                                    ? `${n} ${n <= 1 ? "ligne" : "lignes"}`
+                                    : athletesCount(n),
     by: (pseudo: string | null) => (pseudo ? `par ${pseudo}` : "par un compte supprimé"),
   },
   import: {
@@ -3275,6 +3279,7 @@ export const messages = {
       clubs: "Clubs à valider",
       leagues: "Ligues signalées",
       challenges: "Défis à poser",
+      ideas: "Idées reçues",
     },
     tileHint: {
       results: "Toutes compétitions",
@@ -3282,6 +3287,7 @@ export const messages = {
       challenges: "Prochaine soirée",
       clubs: "Saisis par les joueurs",
       leagues: "Par les joueurs",
+      ideas: "Boîte à idées",
     },
     unavailable: "—",
     players: "Joueurs",
@@ -3369,6 +3375,7 @@ export const messages = {
       trophies: "Trophées",
       community: "Annonces et sondages",
       funFacts: "Le saviez-vous ?",
+      ideas: "📬 Boîte à idées",
       history: "Historique",
     },
     create: "+ Nouvelle compétition",
@@ -3984,7 +3991,10 @@ export const messages = {
         label: "Chambrage",
         hint: "Un ami te double, tu finis lanterne rouge… Au plus un message par soirée.",
       },
-      frenchtrack: { label: "FrenchTrack", hint: "Les nouveautés de FrenchTrack." },
+      frenchtrack: {
+        label: "FrenchTrack",
+        hint: "Les nouveautés de FrenchTrack, et tes idées quand elles sont faites.",
+      },
     },
     lead: "Prévenir avant le verrou",
     leadHint: "Pour « Pronos oubliés ». Au plus un message par soirée.",
@@ -4096,6 +4106,103 @@ export const messages = {
     tickBoth: "Coche les deux cases pour continuer.",
     privacyNote:
       "🔒 On garde seulement ce qu'il faut pour jouer. Pas de pub, pas de revente de tes données. Tu pourras tout supprimer depuis Réglages › Compte.",
+  },
+  /** « 💡 Une idée pour l'app ? », « Mes suggestions » and the « Boîte à idées » (#1349). */
+  suggestions: {
+    title: "💡 Une idée pour l'app ?",
+    backToSettings: "‹ Réglages › Appli",
+    back: "‹ Retour",
+    intro: "Une envie, un bug, un truc qui t'agace : dis-le-nous, on lit tout.",
+    kindLegend: "C'est…",
+    kind: { idea: "💡 Idée", bug: "🐞 Bug", other: "💬 Autre" },
+    message: "Ton message",
+    placeholder: "Ex. : pouvoir voir les pronos de ma ligue après le verrouillage…",
+    noPersonalData: "⚠️ N'écris pas d'informations personnelles.",
+    counter: (n: number, max: number) =>
+      `${n.toLocaleString("fr-FR")} / ${max.toLocaleString("fr-FR")}`,
+    counterLabel: (left: number) =>
+      left <= 1 ? `${left} caractère restant` : `${left} caractères restants`,
+    page: "Page concernée",
+    pageHint: "Remplie toute seule, tu peux la changer.",
+    send: "Envoyer",
+    sending: "Envoi en cours…",
+    mine: (n: number) => `📋 Mes suggestions (${n})`,
+    limitReached: "Tu as envoyé 5 suggestions aujourd'hui : reviens demain 🙏",
+    thanks: {
+      title: "Merci !",
+      text: "On lit tout. Tu suis ton idée dans « Mes suggestions », et on te prévient quand elle est faite.",
+      see: "Voir mes suggestions",
+      another: "Envoyer une autre idée",
+    },
+    list: {
+      title: "📋 Mes suggestions",
+      back: "‹ Une idée pour l'app ?",
+      summary: (sent: number, left: number) =>
+        `${sent} ${sent <= 1 ? "envoyée" : "envoyées"} · ${
+          left === 0
+            ? "plus d'envoi possible aujourd'hui"
+            : `tu peux encore en envoyer ${left} aujourd'hui`
+        }`,
+      empty: "Tu n'as encore rien proposé. Une idée, un bug ? On t'écoute.",
+      sentOn: (at: Date) =>
+        new Intl.DateTimeFormat("fr-FR", {
+          day: "numeric",
+          month: "short",
+          timeZone: "Europe/Paris",
+        }).format(at),
+      reply: "Réponse de l'équipe FrenchTrack",
+      legend: "Les statuts",
+      propose: "💡 Proposer une idée",
+      unavailable: "Tes suggestions n'ont pas pu être chargées. Réessaie dans un instant.",
+    },
+    status: {
+      received: "🆕 Reçue",
+      studying: "👀 À l'étude",
+      planned: "🛠️ Prévue",
+      done: "✅ Faite",
+      declined: "🙅 Pas pour l'instant",
+    },
+    statusHelp: {
+      received: "on l'a bien reçue",
+      studying: "on y réfléchit",
+      planned: "on va la faire",
+      done: "c'est en ligne",
+      declined: "pas pour le moment, mais on la garde",
+    },
+    /** The entries: Réglages › Appli, the footer, the end of the welcome tour. */
+    settingsEntry: "💡 Une idée pour l'app ?",
+    footerEntry: "💡 Une idée ?",
+    tourEntry: "💡 Une idée pour l'app ? Dis-le-nous",
+  },
+  adminSuggestions: {
+    title: "📬 Boîte à idées",
+    todo: (n: number) => `À faire · ${n}`,
+    shown: (n: number) => (n <= 1 ? `${n} suggestion` : `${n} suggestions`),
+    filters: "Filtrer les suggestions",
+    kind: "Type",
+    status: "Statut",
+    allKinds: "Tous",
+    allStatuses: "Tous",
+    statusOption: (label: string, n: number) => `${label} (${n})`,
+    apply: "Filtrer",
+    empty: "Aucune suggestion pour ces filtres.",
+    unknownAuthor: "Compte supprimé",
+    age: (at: Date, now: Date) => {
+      const minutes = Math.max(0, Math.round((now.getTime() - at.getTime()) / 60_000));
+      if (minutes < 60) return `il y a ${Math.max(1, minutes)} min`;
+      const hours = Math.round(minutes / 60);
+      if (hours < 24) return `il y a ${hours} h`;
+      const days = Math.round(hours / 24);
+      return days <= 1 ? "hier" : `il y a ${days} jours`;
+    },
+    page: (page: string) => `Page : ${page}`,
+    newStatus: "Nouveau statut",
+    reply: "Réponse au joueur (facultatif, 280 car.)",
+    save: "Enregistrer",
+    saving: "Enregistrement…",
+    saved: "✓ Statut enregistré.",
+    footnote:
+      "Chaque changement de statut est tracé dans l'Historique. Passer en ✅ Faite envoie une notification à l'auteur.",
   },
   /** Consent to the terms of use and the privacy policy (#1341). */
   consent: {
@@ -4843,6 +4950,10 @@ export const messages = {
     TERMS_NOT_ACCEPTED:
       "Pour jouer, accepte les conditions d'utilisation et la politique de confidentialité.",
     CONSENTS_UNAVAILABLE: "Ton accord n'a pas pu être enregistré. Réessaie dans un instant.",
+    SUGGESTION_INVALID: "Ton message doit faire entre 10 et 1 000 caractères.",
+    SUGGESTION_LIMIT: "Tu as envoyé 5 suggestions aujourd'hui : reviens demain 🙏",
+    SUGGESTION_UNKNOWN: "Cette suggestion n'existe plus.",
+    SUGGESTIONS_UNAVAILABLE: "La boîte à idées ne répond pas. Réessaie dans un instant.",
     PSEUDO_INVALID:
       "Ce pseudo n'est pas valable : 2 à 24 caractères (lettres, chiffres, espace, _ - .).",
     PSEUDO_TAKEN: "Ce pseudo est déjà pris, essaie-en un autre.",

@@ -152,7 +152,7 @@ export function DashboardView({
         >
           {text.todo}
         </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           <Tile
             href="/admin?etat=todo"
             count={todo?.results ?? null}
@@ -187,6 +187,12 @@ export function DashboardView({
             count={todo?.leagues ?? null}
             label={text.tiles.leagues}
             hint={text.tileHint.leagues}
+          />
+          <Tile
+            href="/admin/idees?statut=received"
+            count={todo?.ideas ?? null}
+            label={text.tiles.ideas}
+            hint={text.tileHint.ideas}
           />
         </div>
       </section>

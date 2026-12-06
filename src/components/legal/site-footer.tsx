@@ -3,6 +3,7 @@ import Link from "next/link";
 import { messages } from "@/app/messages.fr";
 
 import { FRENCHTRACK_ACCOUNTS, SocialIcon } from "./social-icons";
+import { SuggestionLink } from "./suggestion-link";
 
 const text = messages.legal.footer;
 
@@ -16,8 +17,9 @@ const SMALL_LINK =
   "flex min-h-11 items-center text-muted-foreground underline underline-offset-4 hover:text-foreground";
 
 /**
- * FrenchTrack's accounts, then the links to the legal pages and an e-mail to write to us. The
- * accounts are hidden where the page already lists them (`data-social-links="home"`, #711).
+ * FrenchTrack's accounts, then the links to the legal pages, « Une idée ? » (#1349) and an e-mail
+ * to write to us. The accounts are hidden where the page already lists them
+ * (`data-social-links="home"`, #711).
  */
 export function SiteFooter() {
   return (
@@ -48,6 +50,9 @@ export function SiteFooter() {
             </Link>
           </li>
         ))}
+        <li>
+          <SuggestionLink className={SMALL_LINK} />
+        </li>
         <li>
           <a href={text.contactHref} className={SMALL_LINK}>
             {text.contact}
