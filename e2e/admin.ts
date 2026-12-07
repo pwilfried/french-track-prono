@@ -41,4 +41,7 @@ export async function passSecondFactor(page: Page) {
   await code.fill(totpCode(appKey));
   await page.getByRole("button", { name: "Valider" }).click();
   await page.waitForURL((url) => url.pathname !== "/admin/securite");
+  // Let the redirect finish: a goto sent while it is still loading is aborted (ERR_ABORTED) on
+  // the slower pre-production.
+  await page.waitForLoadState("load");
 }
