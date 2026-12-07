@@ -7,6 +7,8 @@ import { newPlayer, signUp } from "./players";
 test("a new player sees the welcome tour once, and can replay it from the settings", async ({
   page,
 }) => {
+  // Sign-up, then a server action and a redirect: the pre-production can take over a minute.
+  test.slow();
   const player = newPlayer("tour");
   await page.goto("/connexion");
   await signUp(page, player, { keepTour: true });
@@ -27,7 +29,7 @@ test("a new player sees the welcome tour once, and can replay it from the settin
 
   // « Passer » leaves for the home, and the tour is marked as seen in the player's details.
   await page.getByRole("button", { name: "Passer la visite" }).click();
-  await page.waitForURL((url) => url.pathname === "/");
+  await page.waitForURL((url) => url.pathname === "/", { timeout: 90_000 });
   const profile = `(select id from profiles where pseudo = '${player.pseudo}')`;
   expect(
     sql(`select count(*) from player_details
