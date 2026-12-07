@@ -15,14 +15,14 @@ select is((select value from scoring_rules where key = 'mark_exact'), 5::numeric
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cececece-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"cececece-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select admin_set_scoring_rule('odds_exact', 4)$$, 'an admin changes a value');
 select is((select value from scoring_rules where key = 'odds_exact'), 4::numeric, 'the new value is kept');
 select throws_ok($$select admin_set_scoring_rule('odds_exact', 0)$$, '22023', null, 'a value is positive');
 select throws_ok($$select admin_set_scoring_rule('no_such_rule', 2)$$, 'FT007', null, 'an unknown rule is refused');
 
 select set_config('request.jwt.claims',
-  '{"sub":"cececece-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"cececece-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select admin_set_scoring_rule('odds_exact', 9)$$, '42501', null, 'a player cannot change the scale');
 
 select * from finish();

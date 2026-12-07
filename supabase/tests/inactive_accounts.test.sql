@@ -36,7 +36,7 @@ select is((select count(*)::int from profiles where pseudo in ('Revenu', 'Nouvea
 -- A player cannot touch the warning date.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"abababab-0000-0000-0000-000000000003","role":"authenticated"}', true);
+  '{"sub":"abababab-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$update profiles set inactivity_warned_at = now() where id = auth.uid()$$,
   '42501', null, 'a player cannot set the warning date');
 select throws_ok($$select private.purge_inactive_accounts()$$, '42501', null,

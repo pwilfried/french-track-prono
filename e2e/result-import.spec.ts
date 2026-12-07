@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("the admin pastes a World Athletics results table: the sheet is pre-filled, then saving scores the predictions", async ({
@@ -41,6 +42,7 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
   sql(`update events set starts_at = now() - interval '1 hour', lock_at = now() - interval '1 hour'
        where id = '${event}'`);
   sql(`update profiles set is_admin = true where id = '${adminId}'`);
+  await passSecondFactor(page);
 
   await page.goto(`/admin/${slug}/performances`);
   await page.getByText("Coller les résultats").click();

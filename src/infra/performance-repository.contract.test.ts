@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { createTestEvent, managerSeasonCompetitions, sql } from "./contract/database";
 import { performanceRepositoryContract } from "./contract/performance-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryPerformanceStore, createSupabasePerformanceRepository } from "./index";
 
 performanceRepositoryContract("in-memory fake", async () => {
@@ -26,7 +26,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   performanceRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const { eventId, athleteIds, outsiderId } = createTestEvent();
     return {
       eventId,

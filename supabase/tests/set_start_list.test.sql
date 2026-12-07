@@ -30,7 +30,7 @@ grant execute on function entry(int, text) to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"eeeeeeee-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"eeeeeeee-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select lives_ok(
   $$select set_start_list((select event_id from fixture),
@@ -70,7 +70,7 @@ select throws_ok(
   '23503', null, 'an athlete of the result cannot be removed');
 
 select set_config('request.jwt.claims',
-  '{"sub":"eeeeeeee-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"eeeeeeee-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select throws_ok(
   $$select set_start_list((select event_id from fixture), jsonb_build_array(entry(1)))$$,

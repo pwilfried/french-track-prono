@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("a player votes in a poll of the home, then sees the results", async ({ page }) => {
@@ -16,6 +17,7 @@ test("a player votes in a poll of the home, then sees the results", async ({ pag
 
   // The admin launches the poll from the back-office.
   sql(`update profiles set is_admin = true where id = '${playerId}'`);
+  await passSecondFactor(page);
   await page.goto("/admin/communaute");
   await page.getByLabel(/^Question/).fill(question);
   await page.getByLabel("Réponse 1", { exact: true }).fill(answers[0]);
@@ -62,6 +64,7 @@ test("an episode published by the admin shows in the podcast card, not in the bl
   try {
     // The admin announces the episode from the back-office.
     sql(`update profiles set is_admin = true where id = '${playerId}'`);
+    await passSecondFactor(page);
     await page.goto("/admin/communaute");
     await page.getByLabel("Type").selectOption("episode");
     await page.getByLabel(/^Titre/).fill(title);

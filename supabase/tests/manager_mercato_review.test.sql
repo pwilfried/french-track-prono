@@ -31,7 +31,7 @@ insert into manager_members (league_id, user_id) values
 
 create function pg_temp.as_player(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub',
-    'a1089000-0000-0000-0000-00000000000' || p_n, 'role', 'authenticated')::text, true)
+    'a1089000-0000-0000-0000-00000000000' || p_n, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 grant execute on function pg_temp.as_player(int) to authenticated;
 create function pg_temp.bid(p_n int, p_athlete int, p_amount int) returns void

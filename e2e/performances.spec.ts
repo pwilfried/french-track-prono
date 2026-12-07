@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { worldAthleticsPoints } from "../src/domain/world-athletics-points";
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("the admin saves one results sheet: prediction points and the Manager head-to-head follow, with no click on Calculer", async ({
@@ -65,6 +66,7 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   sql(`update events set starts_at = now() - interval '1 hour', lock_at = now() - interval '1 hour'
        where id = '${event}'`);
   sql(`update profiles set is_admin = true where id = '${adminId}'`);
+  await passSecondFactor(page);
 
   // One sheet per event, reached from the event.
   await page.goto(`/admin/${slug}`);

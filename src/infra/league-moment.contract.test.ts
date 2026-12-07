@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import { createTestEvent, sql } from "./contract/database";
 import { leagueMomentContract } from "./contract/league-moment.contract";
 import { fakeTestPlays, playTestJokers } from "./contract/league-plays";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import {
   createInMemoryLeagueMomentStore,
   createSupabaseLeagueJokerRepository,
@@ -59,7 +59,7 @@ if (url && key) {
       signedInPlayer(url, key),
       signedInPlayer(url, key),
     ]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const { competitionSlug, eventId } = createTestEvent();
     const leagueId = sql(`with l as (
         insert into leagues (name, owner_id) values ('Ligue du fil', '${member.userId}') returning id

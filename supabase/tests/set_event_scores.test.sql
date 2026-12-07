@@ -16,7 +16,7 @@ grant select on fixture to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"eeeeeeee-1111-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"eeeeeeee-1111-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select lives_ok(
   $$select set_event_scores((select event_id from fixture), jsonb_build_array(
@@ -34,7 +34,7 @@ select is(
   1, 'computing twice leaves one line per player (S12)');
 
 select set_config('request.jwt.claims',
-  '{"sub":"eeeeeeee-1111-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"eeeeeeee-1111-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select throws_ok(
   $$select set_event_scores((select event_id from fixture), '[]'::jsonb)$$,

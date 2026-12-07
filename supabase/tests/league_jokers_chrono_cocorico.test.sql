@@ -57,7 +57,7 @@ from predictions p join events e on e.id = p.event_id
 where e.slug like 'test-chrono-%';
 
 create function act_as(p_user text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true)
+  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 create function plays(p_event text, p_kind text, p_mark numeric default null) returns void
 language sql as $$

@@ -64,7 +64,7 @@ select league, 'f8750000-0000-0000-0000-000000000001', 'owner' from ctx;
 
 -- A participant reads the athlete won at the reveal and the duel, scores of both teams.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f8750000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f8750000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select is(
   (select jsonb_array_length(manager_feed(manager) -> 'wins') from ctx), 1,
@@ -86,7 +86,7 @@ select throws_ok($$
 
 -- The home player publishes a badge level only once they hold it, in each of their leagues.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f8750000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f8750000-0000-0000-0000-000000000001', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(
   publish_my_badge_moments(jsonb_build_array(jsonb_build_object(
     'key', 'badge:f8750000-0000-0000-0000-000000000001:foudre:bronze',
@@ -112,14 +112,14 @@ select is(
 
 -- The other participant reads the badge in the Manager feed.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f8750000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f8750000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(
   (select manager_feed(manager) #>> '{published,0,data,badge}' from ctx), 'foudre',
   'a participant reads the badge of another participant');
 
 -- Someone outside the Manager league reads nothing of its feed.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f8750000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f8750000-0000-0000-0000-000000000003', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select is(
   (select manager_feed(manager) from ctx),
   '{"published": [], "wins": [], "duels": [], "records": [], "transfers": []}'::jsonb,

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { worldAthleticsPoints } from "../src/domain/world-athletics-points";
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("the admin recomputes the Manager points and the participant reads them, substitute included", async ({
@@ -37,6 +38,7 @@ test("the admin recomputes the Manager points and the participant reads them, su
   await signUp(page, admin);
   const adminId = sql(`select id from auth.users where email = '${admin.email}'`);
   sql(`update profiles set is_admin = true where id = '${adminId}'`);
+  await passSecondFactor(page);
 
   // A Manager league whose mercato is over: the admin plays it and lines up Alpha and Bravo before
   // the start, Charlie on the bench as Bravo's substitute (#1036); then the competition starts.

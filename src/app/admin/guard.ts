@@ -1,16 +1,22 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
 import { requireAdmin } from "@/application/require-admin";
-import { createSupabaseProfileRepository } from "@/infra";
+import { adminAccess } from "@/domain/admin-second-factor";
+import { createSupabaseProfileRepository, readSecondFactor } from "@/infra";
 
 import { getCurrentUser, getSessionClient } from "../session";
 
+/** The page that sets up the authenticator app, or asks for its code (#1296). */
+export const SECOND_FACTOR_PAGE = "/admin/securite";
+/** Where the admin lands once the second factor is passed. */
+export const BACK_OFFICE_HOME = "/admin/tableau-de-bord";
+
 /**
- * The back-office is invisible to anyone but an admin: a visitor or a player gets the not-found
- * page, so the address reveals nothing. Returns the admin's id and session client.
+ * An admin, whatever their second factor: the back-office is invisible to anyone else (a visitor
+ * or a player gets the not-found page, so the address reveals nothing).
  */
-export async function adminOnly() {
+export async function adminSignedIn() {
   const user = await getCurrentUser();
   if (!user) notFound();
   const client = await getSessionClient();
@@ -23,4 +29,25 @@ export async function adminOnly() {
     throw error;
   }
   return { userId: user.userId, client };
+}
+
+/**
+ * Every back-office page and action: an admin who passed the second factor (session `aal2`),
+ * else the page that sets it up or asks for its code. `freshCode` (adding or removing an admin)
+ * also asks for a code typed a moment ago. Returns the admin's id and session client.
+ */
+export async function adminOnly({ freshCode = false }: { freshCode?: boolean } = {}) {
+  const admin = await adminSignedIn();
+  const access = await secondFactorAccess(admin.client, freshCode);
+  if (access !== "open") redirect(freshCode ? `${SECOND_FACTOR_PAGE}?frais=1` : SECOND_FACTOR_PAGE);
+  return admin;
+}
+
+/** Where the admin of this session stands with the second factor (see adminOnly). */
+export async function secondFactorAccess(
+  client: Awaited<ReturnType<typeof getSessionClient>>,
+  freshCode: boolean,
+) {
+  const state = await readSecondFactor(client);
+  return adminAccess(state, freshCode ? { now: Date.now() / 1000 } : undefined);
 }

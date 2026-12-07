@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("the admin finds a Manager league, removes a participant, renames it, then deletes it", async ({
@@ -33,6 +34,7 @@ test("the admin finds a Manager league, removes a participant, renames it, then 
   await page.goto("/connexion?next=/admin/ligues");
   await signUp(page, admin);
   sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
 
   await page.goto("/admin/ligues");
   await page.getByRole("tab", { name: "🏃 Manager" }).click();

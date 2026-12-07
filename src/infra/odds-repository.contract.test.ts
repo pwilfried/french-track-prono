@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { sql } from "./contract/database";
 import { oddsRepositoryContract } from "./contract/odds-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryOddsStore, createSupabaseOddsRepository } from "./index";
 
 oddsRepositoryContract("in-memory fake", async () => {
@@ -29,7 +29,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   oddsRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const tag = crypto.randomUUID().slice(0, 8);
     // An invented athlete with a PR of her own, so no seed record changes.
     const invented = sql(`insert into athletes (slug, name, country_code, gender)

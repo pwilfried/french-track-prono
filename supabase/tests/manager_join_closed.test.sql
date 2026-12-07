@@ -29,7 +29,7 @@ grant execute on function pg_temp.season(int) to authenticated;
 create function pg_temp.as_player(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub',
     'a781a781-0000-0000-0000-0000000000' || lpad(p_n::text, 2, '0'),
-    'role', 'authenticated')::text, true)
+    'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 grant execute on function pg_temp.as_player(int) to authenticated;
 

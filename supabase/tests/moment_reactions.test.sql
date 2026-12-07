@@ -31,7 +31,7 @@ select league, 'new_leader:e1:ana', 'new_leader', 'f6720000-0000-0000-0000-00000
 
 -- Bob, a member, reacts and sends a message.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6720000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6720000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select lives_ok($$ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'fire') $$,
   'a member reacts to a moment of their league');
@@ -75,7 +75,7 @@ update ctx set reaction = (select r.id from moment_reactions r, ctx c
 
 -- Cid, outside the league, neither reacts nor reads.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6720000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6720000-0000-0000-0000-000000000003', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select throws_ok(
   $$ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'fire') $$,
@@ -86,7 +86,7 @@ reset role;
 
 -- Ana reports Bob's message, twice: one report.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6720000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6720000-0000-0000-0000-000000000001', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select lives_ok($$ select report_moment_reaction((select reaction from ctx)) $$,
   'a member reports a message');
@@ -101,7 +101,7 @@ reset role;
 
 -- The admin hides it: nobody reads it any more.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6720000-0000-0000-0000-000000000004', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6720000-0000-0000-0000-000000000004', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select is((select count(*) from admin_list_moment_reports(), ctx c
            where reaction_id = c.reaction), 1::bigint,
@@ -110,7 +110,7 @@ select lives_ok($$ select admin_hide_moment_reaction((select reaction from ctx))
   'the admin hides it');
 reset role;
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6720000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6720000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select is((select count(*) from league_feed_reactions((select league from ctx))), 0::bigint,
   'a hidden message is read by no member, not even its author');
@@ -118,7 +118,7 @@ reset role;
 
 -- Bob reacts again: Ana, with a device and no quiet hours, gets one grouped notification.
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6720000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6720000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'clap');
 select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'wow');

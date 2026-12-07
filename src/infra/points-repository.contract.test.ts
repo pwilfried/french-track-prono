@@ -4,7 +4,7 @@ import { DEFAULT_RULES } from "@/domain/scoring";
 
 import { createTestEvent, sql } from "./contract/database";
 import { pointsRepositoryContract } from "./contract/points-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryPointsStore, createSupabasePointsRepository } from "./index";
 
 pointsRepositoryContract("in-memory fake", async () => {
@@ -39,7 +39,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   pointsRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     // An event of its own: open while the predictions are written, then locked, then its result.
     const { competitionSlug, eventId, athleteIds: ids } = createTestEvent();
     const [a1, a2, a3, a4] = ids as [string, string, string, string];

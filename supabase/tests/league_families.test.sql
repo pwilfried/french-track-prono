@@ -19,7 +19,7 @@ create temp table ctx (name text, league uuid, code text);
 grant all on ctx to authenticated;
 
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6130000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6130000-0000-0000-0000-000000000001', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 
 insert into ctx select 'sprint', * from create_league('Sprinteurs', array['test-families'], false,
@@ -65,7 +65,7 @@ reset role;
 insert into league_members (league_id, user_id)
 select league, 'f6130000-0000-0000-0000-000000000002' from ctx where name = 'sprint';
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6130000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6130000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select is((select count(*) from league_families where league_id = (select league from ctx where name = 'sprint')),
   3::bigint, 'a member reads the families of the league');
@@ -73,7 +73,7 @@ select throws_ok($$ select add_league_family((select league from ctx where name 
   '42501', null, 'only the creator adds a family');
 reset role;
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f6130000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f6130000-0000-0000-0000-000000000003', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select is((select count(*) from league_families where league_id = (select league from ctx where name = 'sprint')),
   0::bigint, 'a player outside the league reads nothing');

@@ -39,7 +39,7 @@ select l.id, c.id from leagues l join profiles p on p.id = l.owner_id, competiti
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cbcbcbcb-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"cbcbcbcb-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select lives_ok($$insert into predictions (user_id, event_id, p1, p2, p3)
   select 'cbcbcbcb-0000-0000-0000-000000000001', odds_event, athletes[1], null, athletes[2] from fixture$$,

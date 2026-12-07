@@ -20,13 +20,13 @@ select ok((select rules ? 'pricing' from manager_rules), 'the Manager rules carr
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"aeaeae10-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"aeaeae10-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(
   $$select admin_set_athlete_manager_profile('aeaeae10-0000-0000-0000-0000000000a1', 'out', 'rarely')$$,
   '42501', null, 'a player cannot set the condition of an athlete');
 
 select set_config('request.jwt.claims',
-  '{"sub":"aeaeae10-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"aeaeae10-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select lives_ok(
   $$select admin_set_athlete_manager_profile('aeaeae10-0000-0000-0000-0000000000a1', 'doubtful', 'rarely')$$,
   'the admin sets the condition and the presence in France');

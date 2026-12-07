@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("a result saved before the lock locks the event: predictions are refused and revealed", async ({
@@ -40,6 +41,7 @@ test("a result saved before the lock locks the event: predictions are refused an
   await signUp(page, admin);
   const adminId = sql(`select id from auth.users where email = '${admin.email}'`);
   sql(`update profiles set is_admin = true where id = '${adminId}'`);
+  await passSecondFactor(page);
 
   // The back-office warns before the result is saved, on the event and on the sheet.
   const warning =

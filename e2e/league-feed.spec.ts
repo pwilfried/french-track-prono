@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("a result entered tells « podium parfait » in the feed of the player's league", async ({
@@ -67,6 +68,7 @@ test("a result entered tells « podium parfait » in the feed of the player's le
 
   // The admin enters the results sheet: the podium is exactly the player's prediction.
   sql(`update profiles set is_admin = true where id = '${playerId}'`);
+  await passSecondFactor(page);
   await page.goto(`/admin/${slug}`);
   await page.getByRole("link", { name: "Saisir la feuille de résultats" }).click();
   const card = (name: string) => page.getByRole("listitem", { name, exact: true });

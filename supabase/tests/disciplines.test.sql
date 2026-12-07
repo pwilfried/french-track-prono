@@ -24,12 +24,12 @@ select throws_ok($$insert into events (competition_id, slug, discipline, gender,
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"efefefef-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"efefefef-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select set_discipline_tolerance('100 m', 0.03)$$, 'an admin changes the 100 m tolerance');
 select is((select tolerance from disciplines where name = '100 m'), 0.03, 'the new tolerance is stored');
 
 select set_config('request.jwt.claims',
-  '{"sub":"efefefef-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"efefefef-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select set_discipline_tolerance('100 m', 1)$$, '42501', null,
   'a player cannot change a tolerance');
 

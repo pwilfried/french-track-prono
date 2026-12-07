@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("an admin proposes athletes with their odds and another athlete's, a wrong line pointed out", async ({
@@ -27,6 +28,7 @@ test("an admin proposes athletes with their odds and another athlete's, a wrong 
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
 
   await page.goto(`/admin/${slug}-f-100m`);
   await page.getByRole("link", { name: "Cotes", exact: true }).click();
@@ -87,6 +89,7 @@ test("an admin applies the suggested odds to the open finals without odds, never
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
 
   await page.goto(`/admin/competitions/${slug}`);
   await page.getByText("Appliquer les cotes suggérées").click();

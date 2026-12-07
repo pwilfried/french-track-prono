@@ -30,7 +30,7 @@ set local role authenticated;
 
 -- A player cannot moderate, nor unblock themselves.
 select set_config('request.jwt.claims',
-  '{"sub":"eeeeeeee-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"eeeeeeee-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select * from admin_list_players()$$, '42501', null, 'a player cannot list players');
 select throws_ok($$select admin_set_player_blocked('eeeeeeee-0000-0000-0000-000000000003', true)$$,
   '42501', null, 'a player cannot block');
@@ -39,7 +39,7 @@ select throws_ok($$update profiles set blocked_at = now() where id = auth.uid()$
 
 -- The admin finds Fred without the accent, then blocks him.
 select set_config('request.jwt.claims',
-  '{"sub":"eeeeeeee-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"eeeeeeee-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select is((select points::int from admin_list_players() where pseudo = 'Frédo'), 10, 'the list gives the points of each player');
 select lives_ok($$select admin_set_player_blocked('eeeeeeee-0000-0000-0000-000000000002', true)$$,
   'the admin blocks a player');
@@ -51,7 +51,7 @@ select throws_ok($$select admin_set_player_blocked('eeeeeeee-0000-0000-0000-0000
 
 -- Gina no longer sees Fred in the rankings or in her league.
 select set_config('request.jwt.claims',
-  '{"sub":"eeeeeeee-0000-0000-0000-000000000003","role":"authenticated"}', true);
+  '{"sub":"eeeeeeee-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from score_events where user_id = 'eeeeeeee-0000-0000-0000-000000000002'),
   0, 'a blocked player leaves the rankings');
 select is((select count(*)::int from league_members where league_id = 'eeeeeeee-1111-0000-0000-000000000001'),
@@ -59,23 +59,23 @@ select is((select count(*)::int from league_members where league_id = 'eeeeeeee-
 
 -- Fred himself cannot join a league.
 select set_config('request.jwt.claims',
-  '{"sub":"eeeeeeee-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"eeeeeeee-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select create_league('Ligue de Fred', array['test-player-moderation'])$$, 'FT014', null,
   'a blocked player creates no league');
 
 -- Unblocked, he is back.
 select set_config('request.jwt.claims',
-  '{"sub":"eeeeeeee-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"eeeeeeee-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select admin_set_player_blocked('eeeeeeee-0000-0000-0000-000000000002', false)$$,
   'the admin unblocks');
 select set_config('request.jwt.claims',
-  '{"sub":"eeeeeeee-0000-0000-0000-000000000003","role":"authenticated"}', true);
+  '{"sub":"eeeeeeee-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from score_events where user_id = 'eeeeeeee-0000-0000-0000-000000000002'),
   1, 'an unblocked player is back in the rankings');
 
 -- The admin deletes Gina's account: her league goes to Fred.
 select set_config('request.jwt.claims',
-  '{"sub":"eeeeeeee-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"eeeeeeee-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select admin_delete_player('eeeeeeee-0000-0000-0000-000000000003')$$,
   'the admin deletes a player');
 reset role;

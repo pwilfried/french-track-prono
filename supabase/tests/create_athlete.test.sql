@@ -12,7 +12,7 @@ update profiles set is_admin = true where id = 'abababab-0000-0000-0000-00000000
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"abababab-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"abababab-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select isnt(create_athlete('Athlète Inventée', 'fra', 'F', 'athlete-inventee'), null,
   'an admin adds an athlete');
@@ -23,7 +23,7 @@ select is((select count(*)::int from athletes where slug like 'athlete-inventee%
   'a taken slug gets a number instead of failing');
 
 select set_config('request.jwt.claims',
-  '{"sub":"abababab-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"abababab-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select create_athlete('X', 'FRA', 'F', 'x-player')$$, '42501', null,
   'a player cannot add an athlete');
 

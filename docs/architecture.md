@@ -1042,6 +1042,9 @@ Fonctions SQL (#457) : règle pour toute nouvelle fonction, vérifiée par
   Une fonction appelée par une policy ouverte à `anon` doit y figurer, sinon les lectures publiques
   cassent ;
 - une fonction `admin_*` commence par `if not is_admin() then raise … using errcode = '42501'` ;
+  `is_admin()` n'est vrai que pour une session passée par la double vérification (claim `aal` du
+  JWT à `aal2`, #1296) : le drapeau `profiles.is_admin` ne suffit plus, un appel direct à l'API
+  avec le seul code e-mail est refusé comme la page (`adminOnly()`, `src/app/admin/guard.ts`) ;
   une fonction `security definer` qui écrit refuse d'abord un appelant sans identité
   (`auth.uid() is null`, 42501) puis vérifie ses droits (créateur, membre…) ;
 - une fonction réservée aux workflows (base de données en tant que propriétaire) vit dans le

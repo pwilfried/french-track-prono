@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { sql } from "./contract/database";
 import { leagueModerationContract } from "./contract/league-moderation.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import {
   createInMemoryLeagueStore,
   createSupabaseLeagueModerationRepository,
@@ -33,7 +33,7 @@ if (url && key) {
       signedInPlayer(url, key),
       signedInPlayer(url, key),
     ]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     sql(`insert into competitions (slug, name, starts_on, ends_on)
       values ('contract-league-coming', 'Test league coming', current_date + 400, current_date + 401)
       on conflict (slug) do nothing`);

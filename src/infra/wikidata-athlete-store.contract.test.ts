@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 
 import { sql } from "./contract/database";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { wikidataAthleteStoreContract } from "./contract/wikidata-athlete-store.contract";
 import { createInMemoryWikidataAthleteStore, createSupabaseWikidataAthleteStore } from "./index";
 
@@ -46,7 +46,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   wikidataAthleteStoreContract("Supabase (local)", async () => {
     const admin = await signedInPlayer(url, key);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const tag = crypto.randomUUID().slice(0, 8);
     const insert = (suffix: string, extra = "", values = "") =>
       sql(`insert into athletes (slug, name, country_code, gender${extra})

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("an admin imports a pasted start list, with fuzzy names and a new athlete", async ({
@@ -18,6 +19,7 @@ test("an admin imports a pasted start list, with fuzzy names and a new athlete",
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
 
   await page.goto(`/admin/${slug}/depart`);
   await page.getByRole("link", { name: "Importer une liste (CSV)" }).click();

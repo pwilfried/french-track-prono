@@ -19,7 +19,7 @@ insert into league_members (league_id, user_id, role) values
   ('eeeeeeee-0000-0000-0000-0000000000a2', 'eeee0000-0000-0000-0000-000000000001', 'owner');
 
 create function act_as(p_user text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true)
+  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 set local role authenticated;
 

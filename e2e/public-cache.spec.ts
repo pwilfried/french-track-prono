@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { createTestEvent, onPreprod, sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 // #693: competitions, events, disciplines and the scale are kept across requests. A change made
@@ -28,6 +29,7 @@ test("the event list comes from the cache, and the admin's new event time shows 
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
 
   const card = page.getByRole("link", { name: /^100\sm femmes,/ });
   await page.goto(`/competitions?competition=${competition}`);

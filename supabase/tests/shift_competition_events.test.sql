@@ -22,12 +22,12 @@ select id, 'shift-test-a', '100 m', 'F', '2099-10-24 16:35:00+00', '2099-10-24 1
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cfcfcfcf-0000-0000-0000-000000001071","role":"authenticated"}', true);
+  '{"sub":"cfcfcfcf-0000-0000-0000-000000001071","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select admin_shift_competition_events('shift-test', 7)$$, '42501', null,
   'a player cannot move the events');
 
 select set_config('request.jwt.claims',
-  '{"sub":"cfcfcfcf-0000-0000-0000-000000001070","role":"authenticated"}', true);
+  '{"sub":"cfcfcfcf-0000-0000-0000-000000001070","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select admin_shift_competition_events('no-such-competition', 7)$$, 'FT004', null,
   'an unknown competition is refused');
 select is(admin_shift_competition_events('shift-test', 7), 1, 'an admin moves the events of a competition');
@@ -40,7 +40,7 @@ select is((select starts_at - lock_at from events where slug = 'shift-test-a'),
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cfcfcfcf-0000-0000-0000-000000001070","role":"authenticated"}', true);
+  '{"sub":"cfcfcfcf-0000-0000-0000-000000001070","role":"authenticated","aal":"aal2"}', true);
 select is(admin_shift_competition_events('shift-test', -7), 1, 'the events move back as well');
 
 -- #1282: a competition under way. One event is already locked, one has a result (entered before
@@ -68,7 +68,7 @@ grant select on shift_live_before to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cfcfcfcf-0000-0000-0000-000000001070","role":"authenticated"}', true);
+  '{"sub":"cfcfcfcf-0000-0000-0000-000000001070","role":"authenticated","aal":"aal2"}', true);
 select is(admin_shift_competition_events('shift-live', 1), 3, 'an admin moves a competition under way');
 
 reset role;
@@ -82,7 +82,7 @@ select is((select starts_at - lock_at from events where slug = 'shift-live-open'
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cfcfcfcf-0000-0000-0000-000000001070","role":"authenticated"}', true);
+  '{"sub":"cfcfcfcf-0000-0000-0000-000000001070","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select admin_shift_competition_events('shift-live', -2)$$,
   'a competition under way moves back as well');
 reset role;

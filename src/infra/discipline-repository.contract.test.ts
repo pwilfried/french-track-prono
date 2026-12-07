@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { sql } from "./contract/database";
 import { disciplineRepositoryContract } from "./contract/discipline-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryDisciplineStore, createSupabaseDisciplineRepository } from "./index";
 
 disciplineRepositoryContract("in-memory fake", async () => {
@@ -30,7 +30,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   disciplineRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const before = sql("select tolerance from disciplines where name = '100 m'");
     return {
       admin: createSupabaseDisciplineRepository(admin.client),

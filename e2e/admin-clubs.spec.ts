@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { adminMenu } from "./admin";
+import { adminMenu, passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("the admin validates a club typed by a player, then renames it", async ({ page }) => {
@@ -13,6 +13,7 @@ test("the admin validates a club typed by a player, then renames it", async ({ p
   await signUp(page, admin);
   await page.waitForURL(/\/profil$/);
   sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
   sql(`insert into clubs (name, city, source) values ('${typed}', 'Nulle-Part', 'player')`);
 
   await page.goto("/admin/clubs");
@@ -73,6 +74,7 @@ test("the admin merges a typed club into the imported one and its player is told
   await signUp(page, admin);
   await page.waitForURL(/\/profil$/);
   sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
   await page.goto("/admin/clubs");
   await page.getByLabel("Nom ou ville").fill(`Zmerge${tag}`);
   const row = page

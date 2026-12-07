@@ -15,7 +15,7 @@ set local role authenticated;
 
 -- Hana accepts both texts.
 select set_config('request.jwt.claims',
-  '{"sub":"cccccccc-0000-0000-0000-000000001341","role":"authenticated"}', true);
+  '{"sub":"cccccccc-0000-0000-0000-000000001341","role":"authenticated","aal":"aal2"}', true);
 select lives_ok(
   $$select accept_legal_texts(array['terms', 'privacy'], array['2026-12-06', '2026-12-06'])$$,
   'a player accepts the terms and the privacy policy');
@@ -51,12 +51,12 @@ set local role authenticated;
 
 -- Ivo reads none of Hana's rows.
 select set_config('request.jwt.claims',
-  '{"sub":"cccccccc-0000-0000-0000-000000001342","role":"authenticated"}', true);
+  '{"sub":"cccccccc-0000-0000-0000-000000001342","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from consents), 0, 'a player reads only their own consents');
 
 -- An admin reads them all.
 select set_config('request.jwt.claims',
-  '{"sub":"cccccccc-0000-0000-0000-000000001343","role":"authenticated"}', true);
+  '{"sub":"cccccccc-0000-0000-0000-000000001343","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from consents
   where user_id = 'cccccccc-0000-0000-0000-000000001341'), 2, 'an admin reads them');
 
@@ -71,7 +71,7 @@ reset role;
 -- The consents go with the account.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cccccccc-0000-0000-0000-000000001341","role":"authenticated"}', true);
+  '{"sub":"cccccccc-0000-0000-0000-000000001341","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select delete_my_account()$$, 'the player deletes their account');
 reset role;
 select is((select count(*)::int from consents

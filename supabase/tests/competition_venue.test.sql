@@ -30,7 +30,7 @@ select is_empty($$select slug from competitions
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"ababab64-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"ababab64-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select is(admin_create_competition('venue-indoor-test', 'Venue salle', 'international', '', '',
   current_date + 30, current_date + 31, 'indoor'), 'venue-indoor-test', 'an admin creates an indoor competition');

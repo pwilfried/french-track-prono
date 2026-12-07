@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("the admin enters two results of an evening in a row, from the results page", async ({
@@ -38,6 +39,7 @@ test("the admin enters two results of an evening in a row, from the results page
   await signUp(page, admin);
   const adminId = sql(`select id from auth.users where email = '${admin.email}'`);
   sql(`update profiles set is_admin = true where id = '${adminId}'`);
+  await passSecondFactor(page);
 
   // The results page still lists the meeting once it is over, by evening, with its name.
   await page.goto("/admin");

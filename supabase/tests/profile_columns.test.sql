@@ -16,7 +16,7 @@ insert into profiles (id, pseudo, age_confirmed_at, is_admin) values
 -- Signed in as Anna ------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"c0c00000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"c0c00000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select lives_ok(
   $$select id, pseudo, bib_number, bib_color, club_id, created_at from profiles$$,
@@ -48,7 +48,7 @@ select is_empty(
 
 -- Signed in as the admin ---------------------------------------------------------
 select set_config('request.jwt.claims',
-  '{"sub":"c0c00000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+  '{"sub":"c0c00000-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}', true);
 
 select is(
   (select is_admin from read_profile('c0c00000-0000-0000-0000-000000000002')),

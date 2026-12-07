@@ -25,7 +25,7 @@ grant execute on function line(int, int) to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"dddddddd-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"dddddddd-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select lives_ok(
   $$select set_results((select event_id from fixture), jsonb_build_array(line(1, 3), line(2, 2), line(3, 1)))$$,
@@ -44,7 +44,7 @@ select is(
   'an event with an official result is finished (#488)');
 
 select set_config('request.jwt.claims',
-  '{"sub":"dddddddd-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"dddddddd-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select throws_ok(
   $$select set_results((select event_id from fixture), jsonb_build_array(line(1, 1)))$$,
@@ -59,7 +59,7 @@ select is(
   'the result is unchanged after refused attempts');
 
 select set_config('request.jwt.claims',
-  '{"sub":"dddddddd-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"dddddddd-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select lives_ok(
   $$select set_results((select event_id from fixture), '[]'::jsonb)$$,
