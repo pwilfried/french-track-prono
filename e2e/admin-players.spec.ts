@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("the admin blocks a player, who leaves the general ranking, then unblocks them", async ({
@@ -34,6 +35,7 @@ test("the admin blocks a player, who leaves the general ranking, then unblocks t
   await signUp(page, admin);
   await page.waitForURL(/\/classement$/);
   sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
   // Another player watches the general ranking (an admin still sees every line).
   const viewer = newPlayer("viewer");
   const viewerPage = await (await browser.newContext()).newPage();
@@ -88,6 +90,7 @@ test("the admin renames an offensive pseudo and the player is told on the home p
   await page.goto("/connexion?next=/admin/joueurs");
   await signUp(page, admin);
   sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
   const target = newPlayer("rude");
   const targetPage = await (await browser.newContext()).newPage();
   await targetPage.goto("/connexion?next=/");

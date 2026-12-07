@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { joinLeagueFor, newPlayer, signUp } from "./players";
 
 /** A day of the calendar, `days` after today (UTC), as YYYY-MM-DD. */
@@ -39,6 +40,7 @@ test("a competition moved in the back-office moves its events in the league (#10
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
   const leagueId = sql(`select l.id from leagues l
     join league_competitions lc on lc.league_id = l.id
     join competitions c on c.id = lc.competition_id

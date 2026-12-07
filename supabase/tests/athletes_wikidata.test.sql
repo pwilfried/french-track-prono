@@ -56,7 +56,7 @@ select ok(not admin_wikidata_save_record((select mel from fixture), 'Q999', '200
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"fbfbfbfb-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"fbfbfbfb-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select is((select count(*)::int from athlete_wikidata_candidates), 0, 'a player reads no candidate');
 select throws_ok($$select admin_link_athlete_wikidata((select sha from fixture), 'Q100')$$, '42501', null,
@@ -68,7 +68,7 @@ select throws_ok($$insert into athlete_wikidata_candidates (athlete_id, wikidata
 
 -- The admin.
 select set_config('request.jwt.claims',
-  '{"sub":"fbfbfbfb-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"fbfbfbfb-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select is((select count(*)::int from athlete_wikidata_candidates where athlete_id = (select sha from fixture)), 2,
   'the admin reads the candidates');

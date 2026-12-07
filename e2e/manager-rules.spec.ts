@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { openAdminSection } from "./admin";
+import { openAdminSection, passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("the admin sets the French Track Manager rules and its eligible competitions", async ({
@@ -17,6 +17,7 @@ test("the admin sets the French Track Manager rules and its eligible competition
   await signUp(page, admin);
   await page.waitForURL(/\/profil$/);
   sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
 
   try {
     await page.goto("/admin/tableau-de-bord");

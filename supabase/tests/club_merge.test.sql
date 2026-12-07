@@ -17,13 +17,13 @@ update profiles set club_id = 'cececece-1111-0000-0000-000000000001'
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cececece-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"cececece-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(
   $$select admin_merge_club('cececece-1111-0000-0000-000000000001', 'cececece-1111-0000-0000-000000000002')$$,
   '42501', null, 'a player cannot merge clubs');
 
 select set_config('request.jwt.claims',
-  '{"sub":"cececece-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"cececece-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select isnt((select created_at from admin_list_clubs('zmerge', false, 5000) limit 1), null,
   'the list gives the date of each club');
 select throws_ok(

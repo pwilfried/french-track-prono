@@ -18,7 +18,7 @@ select id from competitions where slug like 'tap-picker-%';
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"adadad00-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"adadad00-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select is(
   (select row(city, scope, venue, level)::text from list_manager_available_competitions()

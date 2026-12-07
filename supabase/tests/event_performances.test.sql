@@ -57,7 +57,7 @@ from (values (1, 'starter', 1), (3, 'starter', 2), (2, 'substitute', 1)) v(a, r,
 
 create function pg_temp.as_player(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub',
-    '9e400000-0000-0000-0000-00000000000' || p_n, 'role', 'authenticated')::text, true)
+    '9e400000-0000-0000-0000-00000000000' || p_n, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 grant execute on function pg_temp.as_player(int) to authenticated;
 

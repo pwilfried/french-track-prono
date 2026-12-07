@@ -36,7 +36,7 @@ select ('f913eeee-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid,
 from generate_series(1, 19) n;
 
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f9130000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'f9130000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 
 select lives_ok($$ select report_league('f913eeee-0000-0000-0000-000000000020') $$,

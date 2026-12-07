@@ -60,7 +60,7 @@ select is(pg_temp.told('eeee1216-0000-0000-0000-000000000001'), 1, 'a poll is to
 
 -- The admin reads the votes of every poll; a player may not.
 select set_config('request.jwt.claims',
-  '{"sub":"eeee1216-0000-0000-0000-000000000003","role":"authenticated"}', true);
+  '{"sub":"eeee1216-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}', true);
 set local role authenticated;
 select is((select count(*)::int from admin_polls(10) where id = 'eeee1216-0000-0000-0000-0000000000b1'), 1,
           'the admin reads the poll and its votes');

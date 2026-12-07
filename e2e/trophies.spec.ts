@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { openAdminSection } from "./admin";
+import { openAdminSection, passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("an admin sets the FrenchTrack account and draws the trophies; a player sees them on the shelf of their season", async ({
@@ -22,6 +22,7 @@ test("an admin sets the FrenchTrack account and draws the trophies; a player see
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
   try {
     await page.goto("/admin/tableau-de-bord");
     await openAdminSection(page, "Trophées");

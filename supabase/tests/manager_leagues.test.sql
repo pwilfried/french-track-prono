@@ -26,7 +26,7 @@ grant execute on function pg_temp.season(int) to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"acacac00-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"acacac00-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select create_manager_league('  Les   Sauteurs ', false, pg_temp.season(6))$$,
   'a player creates a league');
 select is((select name from manager_leagues), 'Les Sauteurs', 'its name is tidied');
@@ -47,7 +47,7 @@ select is((select (rules ->> 'budget')::int from manager_leagues), 120,
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"acacac00-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"acacac00-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from manager_leagues), 0, 'another player does not see the league');
 select is((select count(*)::int from manager_members), 0, 'nor its participants');
 

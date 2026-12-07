@@ -18,7 +18,7 @@ select ok((select count(*) from competition_athletes ca join competitions c on c
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"dededede-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"dededede-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select is(admin_create_competition('test-france-elite', 'Test Élite', 'france', 'Ville', 'fra',
   current_date + 30, current_date + 32), 'test-france-elite', 'an admin creates a competition');
@@ -39,7 +39,7 @@ select is((select count(*)::int from competition_athletes ca join competitions c
   where c.slug = 'test-france-elite'), 1, 'an admin enters an athlete');
 
 select set_config('request.jwt.claims',
-  '{"sub":"dededede-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"dededede-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select admin_create_competition('x', 'X', 'france', '', '', current_date, current_date)$$,
   '42501', null, 'a player cannot create a competition');
 select throws_ok($$select admin_set_competition_athlete('test-france-elite',

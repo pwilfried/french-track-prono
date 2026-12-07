@@ -14,7 +14,7 @@ insert into clubs (id, name, source, created_by) values
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cccccccc-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"cccccccc-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select lives_ok(
   $$insert into player_details (profile_id, sex, disciplines)
@@ -40,7 +40,7 @@ select throws_ok($$select propose_club('Club Officiel FFA')$$, 'FT013', null, 'b
 
 -- Eli sees neither Dina's details nor the club she typed.
 select set_config('request.jwt.claims',
-  '{"sub":"cccccccc-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"cccccccc-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from player_details), 0, 'sex and disciplines are private');
 select throws_ok(
   $$update profiles set club_id = 'dddddddd-0000-0000-0000-000000000001'

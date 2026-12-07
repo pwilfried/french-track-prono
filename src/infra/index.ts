@@ -20,6 +20,12 @@ export {
   type CurrentUser,
 } from "./supabase/session";
 export {
+  readSecondFactor,
+  startSecondFactorEnrolment,
+  verifySecondFactor,
+  type SecondFactorEnrolment,
+} from "./supabase/second-factor";
+export {
   createInMemoryPerformanceStore,
   type PerformanceEventFixture,
 } from "./in-memory/performance-repository";

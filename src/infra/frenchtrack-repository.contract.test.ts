@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { createTestCompetition, sql } from "./contract/database";
 import { frenchTrackRepositoryContract } from "./contract/frenchtrack-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryFrenchTrackStore, createSupabaseFrenchTrackRepository } from "./index";
 
 frenchTrackRepositoryContract("in-memory fake", async () => {
@@ -40,7 +40,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   frenchTrackRepositoryContract("Supabase (local)", async () => {
     const [admin, bob] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const { events, outsiderId } = createTestCompetition({ open: 2 });
     const first = events[0]!;
     const year = sql(`select season_of((starts_at at time zone 'Europe/Paris')::date)

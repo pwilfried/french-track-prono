@@ -33,12 +33,12 @@ insert into league_reports (league_id, user_id) values
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"efefefef-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"efefefef-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select * from admin_player_leagues('efefefef-0000-0000-0000-000000000003')$$,
   '42501', null, 'a player cannot read the leagues of another');
 
 select set_config('request.jwt.claims',
-  '{"sub":"efefefef-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"efefefef-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select is((select points::int from admin_list_players() where pseudo = 'Tard Zlist'), 12,
   'the list gives all the points of a player');
 select is((select leagues::int from admin_list_players() where pseudo = 'Tard Zlist'), 1,

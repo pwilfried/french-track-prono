@@ -36,19 +36,19 @@ grant execute on function pg_temp.season(int) to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"aeaeae00-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"aeaeae00-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select admin_set_athlete_price('aeaeae00-0000-0000-0000-0000000000a1', 12)$$,
   '42501', null, 'a player cannot price an athlete');
 
 select set_config('request.jwt.claims',
-  '{"sub":"aeaeae00-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"aeaeae00-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select admin_set_athlete_price('aeaeae00-0000-0000-0000-0000000000a1', 12)$$,
   'the admin prices an athlete');
 select throws_ok($$select admin_set_athlete_price('aeaeae00-0000-0000-0000-0000000000a2', 0)$$,
   '22023', null, 'a price is above 0');
 
 select set_config('request.jwt.claims',
-  '{"sub":"aeaeae00-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"aeaeae00-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select create_manager_league('Catalogue', false, pg_temp.season(6));
 reset role;
 create temp table t_league as select id from manager_leagues;
@@ -66,7 +66,7 @@ select is((select count(*)::int from manager_catalogue((select id from t_league)
   'an athlete without a price is not in the catalogue');
 
 select set_config('request.jwt.claims',
-  '{"sub":"aeaeae00-0000-0000-0000-000000000003","role":"authenticated"}', true);
+  '{"sub":"aeaeae00-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select * from manager_catalogue((select id from t_league))$$, '42501', null,
   'an outsider does not read the catalogue');
 update athletes set manager_price = 987654;

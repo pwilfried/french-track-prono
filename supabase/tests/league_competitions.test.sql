@@ -16,7 +16,7 @@ insert into profiles (id, pseudo, age_confirmed_at) values ('cccc0000-0000-0000-
 create temp table ctx (league uuid, code text);
 grant all on ctx to authenticated;
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'cccc0000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'cccc0000-0000-0000-0000-000000000001', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 
 insert into ctx select * from create_league('Deux compétitions', array['test-league-a', 'test-league-b', 'test-league-a']);
@@ -73,7 +73,7 @@ select throws_ok($$ select create_league('Inconnue', array['test-league-a', 'no-
   'P0002', null, 'an unknown competition is refused');
 reset role;
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'cccc0000-0000-0000-0000-000000000002', 'role', 'authenticated')::text, true);
+  json_build_object('sub', 'cccc0000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select throws_ok($$ select add_league_competition((select league from running), 'test-league-a') $$,
   '42501', null, 'only the creator adds a competition');

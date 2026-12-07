@@ -27,7 +27,7 @@ grant all on undo_ids to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"a1a10000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"a1a10000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 -- Before and after.
 select admin_set_scoring_rule('wrong_place',
@@ -123,20 +123,20 @@ select throws_ok($$update admin_actions set reason = 'oops'$$, '42501', null,
 select throws_ok($$delete from admin_actions$$, '42501', null, 'an admin cannot erase a line');
 
 select set_config('request.jwt.claims',
-  '{"sub":"a1a10000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"a1a10000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select admin_undo_action((select id from undo_ids where name = 'joker'))$$,
   '42501', null, 'a player cannot undo');
 
 select set_config('request.jwt.claims',
-  '{"sub":"a1a10000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+  '{"sub":"a1a10000-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}', true);
 select admin_log_security_event('export_personal_data', '{"player": "x"}');
 select set_config('request.jwt.claims',
-  '{"sub":"a1a10000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"a1a10000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select admin_set_scoring_rule('wrong_place', (select value from scoring_rules where key = 'wrong_place'));
 -- An event line, written through the log writer as an RPC does.
 reset role;
 select set_config('request.jwt.claims',
-  '{"sub":"a1a10000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"a1a10000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select private.log_admin_action('lock_event', (select id from events where slug = 'log-history-f'),
   '{}');
 

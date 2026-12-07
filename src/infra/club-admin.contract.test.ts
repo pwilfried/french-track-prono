@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { clubAdminContract } from "./contract/club-admin.contract";
 import { sql } from "./contract/database";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryClubAdminStore, createSupabaseClubAdminRepository } from "./index";
 
 clubAdminContract("in-memory fake", async () => {
@@ -41,7 +41,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   clubAdminContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     return {
       admin: createSupabaseClubAdminRepository(admin.client),
       notAdmin: createSupabaseClubAdminRepository(player.client),

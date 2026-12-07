@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { chooseSeason, createLeague, test } from "./manager-season";
 import { skipFirstMercatoGuide } from "./first-mercato";
 import { newPlayer, signUp } from "./players";
@@ -24,6 +25,7 @@ test("the admin prices an athlete, who then shows in the catalogue of a Manager 
   await signUp(page, admin);
   await page.waitForURL(/\/manager\/creer$/);
   sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
 
   try {
     // The admin sets the price on the athlete's page of the back-office.

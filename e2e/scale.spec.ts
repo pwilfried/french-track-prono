@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { adminMenu } from "./admin";
+import { adminMenu, passSecondFactor } from "./admin";
 import { newPlayer, signIn, signUp } from "./players";
 
 test("an admin adjusts the points of a mark within the tolerance", async ({ page }) => {
@@ -14,6 +14,7 @@ test("an admin adjusts the points of a mark within the tolerance", async ({ page
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
+  await passSecondFactor(page);
 
   // An admin may browse the player side: the header leads back to the back-office.
   await page.goto("/");
@@ -90,7 +91,10 @@ test("an admin adjusts the points of a mark within the tolerance", async ({ page
   await expect(page).toHaveURL(/\/$/);
   await page.goto(`/connexion?next=${encodeURIComponent("/admin/bareme")}`);
   await signIn(page, player.email);
-  await expect(page).toHaveURL(/\/admin\/bareme$/);
+  // A new session: the app's code comes first (#1296), then the back-office.
+  await expect(page).toHaveURL(/\/admin\/securite$/);
+  await passSecondFactor(page);
+  await page.goto("/admin/bareme");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Barème");
 
   sql(`update scoring_rules set value = ${before} where key = 'mark_exact'`);

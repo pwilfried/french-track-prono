@@ -16,13 +16,13 @@ select import_clubs('[{"name":"Club Importé Zqmod","city":"Ici","department":"7
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cdcdcdcd-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"cdcdcdcd-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select * from admin_list_clubs('')$$, '42501', null, 'a player cannot list clubs');
 select throws_ok($$select admin_delete_club('cdcdcdcd-1111-0000-0000-000000000001')$$, '42501', null,
   'a player cannot delete a club');
 
 select set_config('request.jwt.claims',
-  '{"sub":"cdcdcdcd-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"cdcdcdcd-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select is((select name from admin_list_clubs('zqmod', true)), 'Foulées Zqmod', 'clubs to validate are listed');
 select is((select player_count::int from admin_list_clubs('foulees zqmod')), 1, 'with their players');
 select lives_ok($$select admin_validate_club('cdcdcdcd-1111-0000-0000-000000000001')$$, 'the admin validates');

@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { competitionAdminRepositoryContract } from "./contract/competition-admin-repository.contract";
 import { sql } from "./contract/database";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import {
   createInMemoryCompetitionAdminStore,
   createSupabaseCompetitionAdminRepository,
@@ -28,7 +28,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   competitionAdminRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const athleteId = sql("select id from athletes where gender = 'F' order by id limit 1");
     return {
       admin: createSupabaseCompetitionAdminRepository(admin.client),

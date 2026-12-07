@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 // #1349: a player sends an idea from the app, an admin marks it done, the player reads the reply.
@@ -39,6 +40,7 @@ test("a player sends a suggestion, an admin marks it done with a reply, the play
 
   // The player becomes an admin: the inbox lists the suggestion, received.
   sql(`update profiles set is_admin = true where pseudo = '${player.pseudo}'`);
+  await passSecondFactor(page);
   await page.goto("/admin/idees?statut=received");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("📬 Boîte à idées");
   const item = page.getByRole("listitem").filter({ hasText: message });

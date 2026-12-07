@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { lockSharedRow, sql } from "./contract/database";
 import { managerRuleRepositoryContract } from "./contract/manager-rule-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryManagerRuleStore, createSupabaseManagerRuleRepository } from "./index";
 
 managerRuleRepositoryContract("in-memory fake", async () => {
@@ -54,7 +54,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   managerRuleRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const slug = `manager-${crypto.randomUUID().slice(0, 8)}`;
     sql(`insert into competitions (slug, name, starts_on, ends_on)
          values ('${slug}', 'Meeting Manager', '2027-06-01', '2027-06-01')`);

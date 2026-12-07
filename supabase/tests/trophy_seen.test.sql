@@ -19,7 +19,7 @@ select is((select count(*)::int from trophies where seen_at is null), 2,
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub": "7c0f0000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
+  '{"sub": "7c0f0000-0000-0000-0000-000000000001", "role": "authenticated", "aal": "aal2"}', true);
 select lives_ok($$select mark_my_trophies_seen()$$, 'a player marks their trophies as seen');
 select is((select count(*)::int from trophies
            where user_id = '7c0f0000-0000-0000-0000-000000000001' and seen_at is not null), 1,

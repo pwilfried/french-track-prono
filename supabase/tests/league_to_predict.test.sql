@@ -47,7 +47,7 @@ $$;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"dddd0000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"dddd0000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select lives_ok(
   $$insert into predictions (user_id, event_id, p1, p2, p3)
     values ('dddd0000-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-00000000000e',
@@ -55,7 +55,7 @@ select lives_ok(
   'a player in no league of the competition predicts too');
 
 select set_config('request.jwt.claims',
-  '{"sub":"dddd0000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"dddd0000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select lives_ok(
   $$insert into predictions (user_id, event_id, p1, p2, p3)
     values ('dddd0000-0000-0000-0000-000000000002', 'dddddddd-0000-0000-0000-00000000000e',

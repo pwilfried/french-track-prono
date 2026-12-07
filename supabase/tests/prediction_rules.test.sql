@@ -44,7 +44,7 @@ select l.id, c.id from leagues l join profiles p on p.id = l.owner_id, competiti
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 -- R1: write before the lock
 select lives_ok(
@@ -124,7 +124,7 @@ select lives_ok(
 
 -- R3: Bob cannot read Anna's predictions before the lock ------------------------------------
 select set_config('request.jwt.claims',
-  '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select is(
   (select count(*) from predictions where event_id in
@@ -145,7 +145,7 @@ select is(
 
 -- Back to Anna: change and delete are refused after the lock ----------------------------------
 select set_config('request.jwt.claims',
-  '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select throws_ok(
   $$update predictions set p1 = test_athlete(event_id, 2), p2 = test_athlete(event_id, 1)

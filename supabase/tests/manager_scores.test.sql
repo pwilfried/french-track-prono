@@ -84,7 +84,7 @@ insert into score_events (user_id, competition_id, event_id, source, points, rea
 
 create function pg_temp.as_player(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub',
-    pg_temp.player(p_n), 'role', 'authenticated')::text, true)
+    pg_temp.player(p_n), 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 grant execute on function pg_temp.as_player(int) to authenticated;
 

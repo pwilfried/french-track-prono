@@ -24,7 +24,7 @@ select 'f7f70000-0000-0000-0000-0000000000e1', athlete_id from entries
 where event_id = (select id from events where slug = 'f-100m');
 
 create function act_as(p_user text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true)
+  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 create function athlete(p_index int) returns uuid language sql as $$
   select athlete_id from entries where event_id = 'f7f70000-0000-0000-0000-0000000000e1'

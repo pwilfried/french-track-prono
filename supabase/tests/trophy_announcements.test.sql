@@ -118,7 +118,7 @@ select is((select count(*) from trophies t join first_rows f using (id) where t.
 -- Members read the moment, with the pseudos of the podium; an outsider reads nothing.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub": "7b0f0000-0000-0000-0000-000000000002", "role": "authenticated"}', true);
+  '{"sub": "7b0f0000-0000-0000-0000-000000000002", "role": "authenticated", "aal": "aal2"}', true);
 select is(
   (select data -> 'podium' from league_feed('7b0f1000-0000-0000-0000-000000000001')
    where kind = 'trophy'),
@@ -130,7 +130,7 @@ select throws_ok($$select * from admin_season_trophies(2032)$$, '42501', null,
   'a player cannot read every trophy of a season');
 select throws_ok($$select * from trophy_news$$, '42501', null, 'a player cannot read the news');
 select set_config('request.jwt.claims',
-  '{"sub": "7b0f0000-0000-0000-0000-000000000004", "role": "authenticated"}', true);
+  '{"sub": "7b0f0000-0000-0000-0000-000000000004", "role": "authenticated", "aal": "aal2"}', true);
 select is((select count(*) from league_moments where kind = 'trophy'
            and league_id = '7b0f1000-0000-0000-0000-000000000001'), 0::bigint,
   'someone outside the league does not read its trophy moments');

@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { adminLogRepositoryContract } from "./contract/admin-log-repository.contract";
 import { createTestCompetition, sql } from "./contract/database";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import {
   createInMemoryAdminLogStore,
   createSupabaseAdminLogRepository,
@@ -61,7 +61,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   adminLogRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const { events } = createTestCompetition({ open: 2 });
     const startLists = createSupabaseStartListRepository(admin.client);
     return {

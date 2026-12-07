@@ -48,7 +48,7 @@ from (values (1, 1, 10), (1, 2, 5), (2, 1, 13), (3, 3, 4)) b(n, a, amount);
 
 create function pg_temp.finish(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', pg_temp.player(p_n),
-    'role', 'authenticated')::text, true);
+    'role', 'authenticated', 'aal', 'aal2')::text, true);
   select finish_manager_round('c1093100-0000-0000-0000-0000000000f1');
 $$;
 grant execute on function pg_temp.finish(int) to authenticated;

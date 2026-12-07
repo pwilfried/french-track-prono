@@ -23,7 +23,7 @@ select is((select count(*) from fun_facts where source = '')::int, 0,
 -- The admin.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub": "7f0f0000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
+  '{"sub": "7f0f0000-0000-0000-0000-000000000001", "role": "authenticated", "aal": "aal2"}', true);
 
 select lives_ok($$select set_config('test.fact', admin_save_fun_fact(null, '{
   "title": "Fait de test", "body": "Un fait du meeting.", "tag": "predictions",
@@ -48,7 +48,7 @@ select lives_ok($$select admin_set_fun_facts_enabled(false)$$, 'the admin switch
 
 -- The player.
 select set_config('request.jwt.claims',
-  '{"sub": "7f0f0000-0000-0000-0000-000000000002", "role": "authenticated"}', true);
+  '{"sub": "7f0f0000-0000-0000-0000-000000000002", "role": "authenticated", "aal": "aal2"}', true);
 
 select is((select title from fun_facts where id = current_setting('test.fact')::uuid),
   'Fait de test', 'a player reads an active fact');
@@ -64,17 +64,17 @@ select throws_ok($$select admin_delete_fun_fact(current_setting('test.fact')::uu
 
 -- The admin disables, then deletes the fact.
 select set_config('request.jwt.claims',
-  '{"sub": "7f0f0000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
+  '{"sub": "7f0f0000-0000-0000-0000-000000000001", "role": "authenticated", "aal": "aal2"}', true);
 do $$ begin perform admin_save_fun_fact(current_setting('test.fact')::uuid, '{
   "title": "Fait de test", "body": "Un fait du meeting.", "tag": "predictions",
   "active": false}'::jsonb); end $$;
 select set_config('request.jwt.claims',
-  '{"sub": "7f0f0000-0000-0000-0000-000000000002", "role": "authenticated"}', true);
+  '{"sub": "7f0f0000-0000-0000-0000-000000000002", "role": "authenticated", "aal": "aal2"}', true);
 select is((select count(*) from fun_facts where id = current_setting('test.fact')::uuid)::int, 0,
   'a player does not read a disabled fact');
 
 select set_config('request.jwt.claims',
-  '{"sub": "7f0f0000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
+  '{"sub": "7f0f0000-0000-0000-0000-000000000001", "role": "authenticated", "aal": "aal2"}', true);
 do $$ begin perform admin_delete_fun_fact(current_setting('test.fact')::uuid); end $$;
 select is((select count(*) from jsonb_array_elements(admin_fun_facts()) f
            where f ->> 'id' = current_setting('test.fact'))::int, 0, 'the admin deletes a fact');

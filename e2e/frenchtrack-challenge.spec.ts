@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("the admin posts FrenchTrack's podium, a player predicts, the result is in and the player sees the verdict", async ({
@@ -47,6 +48,7 @@ test("the admin posts FrenchTrack's podium, a player predicts, the result is in 
     sql(
       `update profiles set is_admin = true where id = (select id from auth.users where email = '${admin.email}')`,
     );
+    await passSecondFactor(adminPage);
     await adminPage.goto(`/admin/${slug}`);
     await adminPage.getByRole("link", { name: "Battez FrenchTrack" }).click();
     await adminPage.getByLabel("1re place").selectOption(third);

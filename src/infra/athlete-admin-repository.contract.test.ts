@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { athleteAdminRepositoryContract } from "./contract/athlete-admin-repository.contract";
 import { sql } from "./contract/database";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryAthleteAdminStore, createSupabaseAthleteAdminRepository } from "./index";
 
 athleteAdminRepositoryContract("in-memory fake", async () => {
@@ -38,7 +38,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   athleteAdminRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    sql(`update profiles set is_admin = true where id = '${admin.userId}'`);
+    await promoteToAdmin(admin);
     const slug = `inventee-${crypto.randomUUID().slice(0, 8)}`;
     const athleteId = sql(`insert into athletes (slug, name, country_code, gender)
       values ('${slug}', 'Inventée', 'USA', 'F') returning id`);

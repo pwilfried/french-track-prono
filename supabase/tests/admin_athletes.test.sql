@@ -15,7 +15,7 @@ grant select on fixture to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"fafafafa-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  '{"sub":"fafafafa-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select admin_set_athlete_discipline((select athlete from fixture), '200 m', true);
 select is((select array_agg(discipline order by discipline) filter (where is_primary)
@@ -44,7 +44,7 @@ select is((select count(*)::int from athlete_disciplines
   where athlete_id = (select athlete from fixture) and discipline = '200 m'), 0, 'a discipline is removed');
 
 select set_config('request.jwt.claims',
-  '{"sub":"fafafafa-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  '{"sub":"fafafafa-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select admin_set_athlete_record((select athlete from fixture), '100 m', 'pr', '9.00', 9, null)$$,
   '42501', null, 'a player cannot enter a record');
 select throws_ok($$select admin_update_athlete((select athlete from fixture), 'X', 'FRA', 'F')$$,

@@ -19,7 +19,7 @@ insert into profiles (id, pseudo, age_confirmed_at, is_admin) values
   ('5ea50000-0000-0000-0000-000000000005', 'Arbitre', now(), true);
 
 create function act_as(p_user text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true)
+  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 
 -- The season now (S) and the one before (S - 1).
