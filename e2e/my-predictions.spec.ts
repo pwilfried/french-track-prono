@@ -43,8 +43,11 @@ test("a podium placed shows in « Posés », then in « Corrigés » with its po
     // « À faire »: the final, with « Pronostiquer » to its page.
     const chips = page.getByRole("navigation", { name: "Mes pronos à afficher" });
     await chips.getByRole("link", { name: /^À faire/ }).click();
+    // The chip navigates and the list streams in: wait for the settled page, not a duration.
+    await page.waitForURL(/puce=a-faire/);
+    await expect(page.locator('main:not([aria-busy="true"])')).toBeVisible({ timeout: 15_000 });
     const toDo = page.locator("main li").filter({ hasText: competitionName });
-    await expect(toDo).toContainText("100 m");
+    await expect(toDo).toContainText("100 m", { timeout: 15_000 });
     await expect(toDo.getByRole("link", { name: "Pronostiquer" })).toHaveAttribute(
       "href",
       `/epreuves/${slug}`,
