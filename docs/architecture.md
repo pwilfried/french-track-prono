@@ -469,6 +469,15 @@ joueur (port `MyPredictionsReader`, `src/application/my-predictions.ts`) : la RL
 reste la seule garde (test de contrat : un autre joueur ne lit pas un podium ouvert).
 `/mes-points` et `/profil/pronos` redirigent vers « Corrigés », compétition conservée.
 
+### Classement : ligues et familles (#1385, #1342)
+
+Vue « Ligues » de `/classement` : un bouton pleine largeur (`LeagueSelector`) ouvre la feuille
+« Mes ligues · n » (une ligne par ligue : nom, joueurs, ma place) ; il remplace la rangée de puces,
+qui ne reste que pour l'état sans ligue et pour la vue « Soirée ». Vue « Général » : une puce par
+famille de la bande du joueur, plus « Autre famille » (`OtherFamilySheet`). Le classement d'une
+famille ne montre que les joueurs qui ont accepté d'y paraître (`src/application/family-ranking.ts`,
+règle dans `src/domain/family-ranking.ts`) et attend assez de joueurs (`FamilyNotEnough`).
+
 ## Modèle de données
 
 Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
