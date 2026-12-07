@@ -11,7 +11,7 @@ export async function openAdminSection(page: Page, name: string) {
   const menu = adminMenu(page);
   const toggle = menu.locator("summary");
   if (await toggle.isVisible()) await toggle.click();
-  await menu.getByRole("link", { name, exact: true }).click();
+  await menu.getByRole("link", { name }).click();
 }
 
 /** The key of each test admin's authenticator app, read under the QR code. */

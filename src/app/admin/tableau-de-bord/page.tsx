@@ -9,6 +9,7 @@ import { playerStats } from "@/domain/admin-dashboard";
 import {
   createPublicSupabaseClient,
   createSupabaseAdminLogRepository,
+  createSupabaseAthleteAdminRepository,
   createSupabaseClubAdminRepository,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
@@ -55,6 +56,7 @@ export default async function AdminDashboardPage() {
         moderation: createSupabaseLeagueModerationRepository(client),
         feedReports: createSupabaseMomentReactionRepository(client),
         suggestions: createSupabaseSuggestionRepository(client),
+        athletes: createSupabaseAthleteAdminRepository(client),
       }).execute({ now }),
     ),
     orNull<CompetitionReadiness>(async () =>
