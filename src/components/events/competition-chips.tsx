@@ -3,8 +3,8 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
- * A row of competition chips (plain links), scrolling sideways: « Tous mes pronos », the Manager
- * catalogue, the admin competition list.
+ * A row of competition chips (plain links), scrolling sideways: the Manager catalogue, the admin
+ * competition list.
  */
 export function CompetitionChips({
   label,

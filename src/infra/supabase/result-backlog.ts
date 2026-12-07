@@ -70,6 +70,9 @@ export function createSupabaseResultBacklog(client: SupabaseClient): ResultBackl
           .returns<Row[]>(),
       );
       if (events.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
+      // Rows inserted while the pages are read can shift one onto the next page: keep each event once.
+      const seen = new Set<string>();
+      events.data = events.data.filter((e) => !seen.has(e.id) && seen.add(e.id));
       if (events.data.length === 0) return [];
       // The rounds leading to an event point to it (`parent_id`); ids in chunks, short URLs.
       type RoundRow = { slug: string; status: EventStatus; parent_id: string };
