@@ -55,9 +55,10 @@ test("a podium placed shows in « Posés », then in « Corrigés » with its po
     sql(`insert into predictions (user_id, event_id, p1, p2, p3)
          values ('${userId}', '${event}', '${ids[0]}', '${ids[1]}', '${ids[2]}')`);
 
-    // « Posés »: the podium, editable until the lock; no more in « À faire ».
+    // « Posés »: the podium, editable until the lock; no more in « À faire ». The card is the
+    // `ul > li`: the podium inside is an `ol` of `li` that would also match the name.
     await page.goto("/mes-pronos?puce=poses");
-    const placed = page.locator("main li").filter({ hasText: names[0]! });
+    const placed = page.locator("main ul > li").filter({ hasText: names[0]! });
     await expect(placed).toContainText(names[1]!);
     await expect(placed).toContainText(names[2]!);
     await expect(placed).toContainText("Modifiable jusqu'à");
@@ -98,7 +99,7 @@ test("a podium placed shows in « Posés », then in « Corrigés » with its po
     await page.waitForURL(
       new RegExp(`/mes-pronos\\?puce=corriges&competition=${competitionSlug}$`),
     );
-    const scored = page.locator("main li").filter({ hasText: names[0]! });
+    const scored = page.locator("main ul > li").filter({ hasText: names[0]! });
     await expect(scored).toContainText("+12 pts");
     await expect(scored).toContainText("Podium parfait 🎯");
     await expect(scored.getByText("bonne place")).toHaveCount(3);
