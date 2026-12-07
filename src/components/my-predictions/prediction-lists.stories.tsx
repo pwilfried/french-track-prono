@@ -64,7 +64,7 @@ export const ToDo: Story = {
     await expect(predict[0]).toHaveAttribute("href", "/epreuves/100m");
     await expect(predict[0]!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     await expect(canvas.getByText("Plus tard")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: /800 m femmes/ })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: /800\s+m femmes/ })).toHaveAttribute(
       "href",
       "/epreuves/800m",
     );

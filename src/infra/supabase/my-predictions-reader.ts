@@ -25,7 +25,8 @@ type FinalRow = {
 
 type PodiumRow = FinalRow & {
   predictions: { p1: string | null; p2: string | null; p3: string | null }[];
-  entries: { athlete_id: string; athletes: { name: string }; results: { rank: number }[] }[];
+  // A result shares the entry's key, so PostgREST embeds it as one object (or null), not a list.
+  entries: { athlete_id: string; athletes: { name: string }; results: { rank: number } | null }[];
   league_joker_plays: { kind: string }[];
   score_events: {
     points: number;
@@ -58,7 +59,7 @@ function podiumOf(row: PodiumRow): PlacedRow {
     athletes: row.entries.map((e) => ({
       athleteId: e.athlete_id,
       name: e.athletes.name,
-      rank: e.results[0]?.rank ?? null,
+      rank: e.results?.rank ?? null,
     })),
     jokers: row.league_joker_plays.map((j) => j.kind),
   };

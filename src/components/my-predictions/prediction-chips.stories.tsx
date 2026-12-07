@@ -28,7 +28,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { current: "true" })).toHaveTextContent("À faire · 3");
+    await expect(canvas.getByRole("link", { current: true })).toHaveTextContent("À faire · 3");
     await expect(canvas.getByRole("link", { name: "Posés · 5" })).toHaveAttribute(
       "href",
       "/mes-pronos?puce=poses",
@@ -45,7 +45,7 @@ export const Default: Story = {
 export const Scored: Story = {
   args: { selected: "scored" },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole("link", { current: "true" })).toHaveTextContent(
+    await expect(within(canvasElement).getByRole("link", { current: true })).toHaveTextContent(
       "Corrigés",
     );
   },
