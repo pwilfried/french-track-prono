@@ -114,6 +114,11 @@ export {
 } from "./in-memory/club-directory";
 export { createInMemoryPlayerDetailsRepository } from "./in-memory/player-details-repository";
 export { createSupabasePlayerDetailsRepository } from "./supabase/player-details-repository";
+export {
+  createInMemoryFamilyRankingRepository,
+  type InMemoryFamilyRankingRepository,
+} from "./in-memory/family-ranking-repository";
+export { createSupabaseFamilyRankingRepository } from "./supabase/family-ranking-repository";
 export { createInMemoryProfileReminderRepository } from "./in-memory/profile-reminder-repository";
 export { createSupabaseProfileReminderRepository } from "./supabase/profile-reminder-repository";
 export { createInMemoryConsentRepository } from "./in-memory/consent-repository";

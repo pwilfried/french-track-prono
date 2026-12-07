@@ -21,7 +21,12 @@ export function welcomeTourContract(name: string, world: () => Promise<WelcomeTo
 
     it("remembers when the tour was left, keeping the other details", async () => {
       const w = await world();
-      await w.details.save(w.userId, { sex: "F", disciplines: ["800 m"], clubId: null });
+      await w.details.save(w.userId, {
+        sex: "F",
+        disciplines: ["800 m"],
+        clubId: null,
+        familyRanking: false,
+      });
       const at = new Date("2026-12-06T12:00:00.000Z");
 
       await w.tours.markSeen(w.userId, at);
@@ -35,7 +40,12 @@ export function welcomeTourContract(name: string, world: () => Promise<WelcomeTo
       const at = new Date("2026-12-06T12:00:00.000Z");
       await w.tours.markSeen(w.userId, at);
 
-      await w.details.save(w.userId, { sex: null, disciplines: ["100 m"], clubId: null });
+      await w.details.save(w.userId, {
+        sex: null,
+        disciplines: ["100 m"],
+        clubId: null,
+        familyRanking: false,
+      });
 
       expect((await w.tours.seenAt(w.userId))?.toISOString()).toBe(at.toISOString());
     });

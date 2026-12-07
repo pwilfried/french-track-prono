@@ -1,6 +1,8 @@
 import Link from "next/link";
 
+import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError } from "@/application/errors";
+import { countFamilyPlayers, getFamilyRanking } from "@/application/family-ranking";
 import type { League } from "@/application/leagues";
 import { listEvents } from "@/application/list-events";
 import { getPlayerDetails } from "@/application/player-details";
@@ -13,8 +15,11 @@ import {
 } from "@/application/rankings";
 import { ErrorNotice } from "@/components/error-notice";
 import { ClubRanking } from "@/components/leaderboard/club-ranking";
+import { FamilyNotEnough } from "@/components/leaderboard/family-not-enough";
+import { CHOOSE_DISCIPLINE_HREF, FamilyReminder } from "@/components/leaderboard/family-reminder";
 import { Leaderboard } from "@/components/leaderboard/leaderboard";
 import { MyPlaceCard } from "@/components/leaderboard/my-place-card";
+import { OtherFamilySheet } from "@/components/leaderboard/other-family-sheet";
 import { Podium } from "@/components/leaderboard/podium";
 import {
   ALL_PLAYERS,
@@ -28,10 +33,14 @@ import { InviteBanner } from "@/components/leagues/invite-banner";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { buttonVariants } from "@/components/ui/button";
 import { tabPanelProps } from "@/components/ui/view-tabs";
+import { ANIMALS, BAND_ORDER, type Animal } from "@/domain/band";
 import { competitionDay, rankingStart } from "@/domain/competition";
+import { animalsOfDisciplines } from "@/domain/family-ranking";
 import { placeOf, previousCompetitionSlugs, rankingCompetitions } from "@/domain/ranking";
 import { seasonName } from "@/domain/season";
 import {
+  createSupabaseDisciplineRepository,
+  createSupabaseFamilyRankingRepository,
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueRepository,
   createSupabasePlayerDetailsRepository,
@@ -56,7 +65,8 @@ import { publicEventReader, publicRanking } from "../public-data";
  * another one from the scope sheet), « Ce soir » (points of tonight's finals in one of the player's
  * leagues or for all, or of the last evening on a day without finals, #1132; hidden before the
  * first competition) and « Général » (the whole athletics season, #1225, one competition with ?competition=, or the
- * clubs with ?clubs=1, #1132), cut around the player. One scope button opens the sheet; « Ta place » heads the list.
+ * clubs with ?clubs=1, #1132, or the players of a family of the band who agreed with ?famille=, #1342),
+ * cut around the player. One scope button opens the sheet; « Ta place » heads the list.
  * A visitor sees « Général » alone, with a link to sign in (#573). Alone in a league, the player
  * is asked to invite friends instead of seeing a ranking of one (#710).
  */
@@ -68,6 +78,7 @@ export default async function RankingPage({
     ligue?: string | string[];
     competition?: string | string[];
     clubs?: string | string[];
+    famille?: string | string[];
   }>;
 }) {
   const query = await searchParams;
@@ -83,10 +94,15 @@ export default async function RankingPage({
     : ["general"];
   const view = views.find((v) => v === paramText(query.vue)) ?? views[0]!;
   const clubs = view === "general" && paramText(query.clubs) === "1";
+  // A family of the band (#1342): for a player only, the database lists its members to them.
+  const famille: Animal | null =
+    view === "general" && !clubs && user
+      ? (ANIMALS.find((a) => a === paramText(query.famille)) ?? null)
+      : null;
   // One competition at a time: those with finals only, never a Manager test season (#1339).
   const rankable = rankingCompetitions(all);
   const chosen =
-    view === "general" && !clubs
+    view === "general" && !clubs && !famille
       ? (rankable.find((c) => c.slug === paramText(query.competition)) ?? null)
       : null;
 
@@ -103,6 +119,7 @@ export default async function RankingPage({
     ligue: view === "soir" ? (tonightLeague?.id ?? ALL_PLAYERS) : league?.id,
     competition: chosen?.slug,
     clubs,
+    famille: famille ?? undefined,
   });
 
   const today = currentCompetitionDay();
@@ -176,7 +193,7 @@ export default async function RankingPage({
   };
   const readRows = async (): Promise<RankingRow[] | "error" | null> => {
     try {
-      if (view === "general" && !clubs) {
+      if (view === "general" && !clubs && !famille) {
         const slugs = chosen ? [chosen.slug] : ofSeason.map((c) => c.slug);
         return await getGeneralRanking({ ranking }).execute({
           competitionSlugs: slugs,
@@ -201,25 +218,67 @@ export default async function RankingPage({
       return "error" as const;
     }
   };
-  const readMyClub = async () => {
-    if (!clubs || !user) return undefined;
-    const details = await readOr(
-      "ranking my club",
-      getPlayerDetails({ details: createSupabasePlayerDetailsRepository(client) }).execute({
-        userId: user.userId,
-      }),
-      null,
-    );
-    return details?.club?.validated ? details.club : null;
+  // The player's club, families and agreement, for « Général » (#1132, #1342).
+  const readMine = async () => {
+    if (view !== "general" || !user) return null;
+    const [details, disciplines] = await Promise.all([
+      readOr(
+        "ranking my details",
+        getPlayerDetails({ details: createSupabasePlayerDetailsRepository(client) }).execute({
+          userId: user.userId,
+        }),
+        null,
+      ),
+      readOr(
+        "ranking disciplines",
+        listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
+        [],
+      ),
+    ]);
+    if (!details) return null;
+    return {
+      club: details.club?.validated ? details.club : null,
+      animals: animalsOfDisciplines(details.disciplines, disciplines),
+      agreed: details.familyRanking,
+    };
+  };
+  const families = createSupabaseFamilyRankingRepository(client);
+  // How many players agreed in each family: the sheet « Autre famille » shows them.
+  const readFamilyCounts = async () =>
+    view === "general" && user
+      ? readOr("ranking family counts", countFamilyPlayers({ families }).execute(), null)
+      : null;
+  const readFamily = async () => {
+    if (!famille) return null;
+    const slugs = ofSeason.map((c) => c.slug);
+    try {
+      return await getFamilyRanking({ ranking, families }).execute({
+        animal: famille,
+        competitionSlugs: slugs,
+        previousSlugs: previousOf(slugs),
+      });
+    } catch (error) {
+      if (!(error instanceof UseCaseError)) throw error;
+      return "error" as const;
+    }
   };
   // The rankings do not depend on each other: read together.
-  const [leagueRows, otherRows, tonight, clubRows, myClub] = await Promise.all([
-    readLeagueRanking(),
-    readRows(),
-    readTonight(),
-    readClubs(),
-    readMyClub(),
-  ]);
+  const [leagueRows, generalRows, tonight, clubRows, mine, familyCounts, family] =
+    await Promise.all([
+      readLeagueRanking(),
+      readRows(),
+      readTonight(),
+      readClubs(),
+      readMine(),
+      readFamilyCounts(),
+      readFamily(),
+    ]);
+  const myClub = clubs && user ? (mine?.club ?? null) : undefined;
+  const otherRows: RankingRow[] | "error" | null = famille
+    ? family === "error"
+      ? "error"
+      : (family?.rows ?? null)
+    : generalRows;
   const rows: RankingRow[] | "error" | null =
     view === "ligue" ? leagueRows : tonight ? tonight.rows : otherRows;
   const meId = user?.userId;
@@ -233,18 +292,28 @@ export default async function RankingPage({
   const noEvening = evening === today && Array.isArray(rows) && rows.length === 0;
   const seasonLabel = text.scope.season(seasonName(season));
   const players = Array.isArray(rows) ? rows.length : null;
+  const familyText = messages.familyRanking;
+  const familyName = (animal: Animal) =>
+    familyText.name(messages.band.animals[animal], messages.band.families[animal]);
   const context =
-    view === "soir"
-      ? noFinal
-        ? text.noFinal(evening)
-        : text.scope.tonight(tonightLeague?.name ?? live?.name ?? null, today)
-      : clubs
-        ? text.context.clubs(seasonLabel.toLowerCase())
-        : view === "ligue"
-          ? league
-            ? text.context.league(league.name, league.memberCount)
-            : text.context.noLeague
-          : text.context.general(chosen?.name ?? seasonLabel.toLowerCase(), players);
+    famille && family && family !== "error"
+      ? familyText.context(familyName(famille), family.players, seasonName(season))
+      : view === "soir"
+        ? noFinal
+          ? text.noFinal(evening)
+          : text.scope.tonight(tonightLeague?.name ?? live?.name ?? null, today)
+        : clubs
+          ? text.context.clubs(seasonLabel.toLowerCase())
+          : view === "ligue"
+            ? league
+              ? text.context.league(league.name, league.memberCount)
+              : text.context.noLeague
+            : text.context.general(chosen?.name ?? seasonLabel.toLowerCase(), players);
+  const myAnimals = mine?.animals ?? [];
+  const chipAnimals =
+    famille && !myAnimals.includes(famille)
+      ? BAND_ORDER.filter((a) => a === famille || myAnimals.includes(a))
+      : myAnimals;
   const leagueChips = (shown: League | null): ScopeChip[] =>
     leagues.map((l) => ({
       id: l.id,
@@ -270,8 +339,16 @@ export default async function RankingPage({
               id: "season",
               label: text.chips.season,
               href: rankingHref("general"),
-              selected: !chosen && !clubs,
+              selected: !chosen && !clubs && !famille,
             },
+            // The player's families, and the one chosen in « Autre famille » (#1342).
+            ...chipAnimals.map((animal) => ({
+              id: `famille-${animal}`,
+              label: messages.band.families[animal],
+              animal,
+              href: rankingHref("general", { famille: animal }),
+              selected: animal === famille,
+            })),
             {
               id: "clubs",
               label: text.chips.clubs,
@@ -285,6 +362,14 @@ export default async function RankingPage({
               selected: c.slug === chosen?.slug,
             })),
           ];
+  // The other families, in the sheet « Autre famille », with how many players agreed (#1342).
+  const otherFamilies = familyCounts
+    ? BAND_ORDER.filter((a) => !chipAnimals.includes(a)).map((animal) => ({
+        animal,
+        players: familyCounts[animal],
+        href: rankingHref("general", { famille: animal }),
+      }))
+    : [];
   // The podium takes the first three with points; the list goes on after them.
   const podiumCount = Array.isArray(rows) ? rows.slice(0, 3).filter((r) => r.points > 0).length : 0;
 
@@ -310,11 +395,19 @@ export default async function RankingPage({
               extra={
                 view === "ligue" ? { label: text.chips.createOrJoin, href: "/ligues" } : undefined
               }
+              wrap={view === "general" && user !== null}
+              trailing={
+                view === "general" && user ? (
+                  <OtherFamilySheet families={otherFamilies} />
+                ) : undefined
+              }
             />
           )}
           <p className="text-sm font-semibold text-muted-foreground [overflow-wrap:anywhere]">
             {context}
           </p>
+          {/* No family ticked: a word to tick one, and be ranked with one's own (#1342). */}
+          {view === "general" && !clubs && mine && mine.animals.length === 0 && <FamilyReminder />}
 
           {start && (
             <section className="flex flex-col gap-3 rounded-card bg-brand p-4 text-brand-foreground">
@@ -358,6 +451,9 @@ export default async function RankingPage({
             />
           ) : rows === "error" ? (
             <ErrorNotice retryHref={here} message={messages.errors.RANKING_UNAVAILABLE} />
+          ) : famille && family && family !== "error" && family.rows === null ? (
+            // Too few players agreed in the family: no ranking yet, bring the club in (#1342).
+            <FamilyNotEnough animal={famille} players={family.players} />
           ) : rows === null ? null : start ? (
             // Before the first competition: the members of the league at 0, under the banner.
             rows.length > 0 && <Leaderboard rows={rows} meId={meId} retryHref={here} />
@@ -368,7 +464,19 @@ export default async function RankingPage({
             </p>
           ) : (
             <>
-              {place && <MyPlaceCard place={place} />}
+              {place && (
+                <MyPlaceCard
+                  place={place}
+                  title={
+                    famille
+                      ? familyText.placeTitle(
+                          familyText.plural[famille],
+                          messages.band.families[famille],
+                        )
+                      : undefined
+                  }
+                />
+              )}
               <Podium rows={rows} meId={meId} />
               <Leaderboard
                 rows={rows}
@@ -390,11 +498,23 @@ export default async function RankingPage({
                 </section>
               ) : (
                 !me &&
-                rows.length > 0 && (
+                rows.length > 0 &&
+                (famille && !(mine?.agreed && mine.animals.includes(famille)) ? (
+                  // Not in this family's ranking: tick the discipline and agree (#1342).
+                  <p className="flex flex-col gap-1 rounded-card bg-muted p-4 text-sm text-muted-foreground">
+                    {familyText.notIn}
+                    <Link
+                      href={CHOOSE_DISCIPLINE_HREF}
+                      className="inline-flex min-h-11 items-center self-start font-bold text-primary underline underline-offset-4"
+                    >
+                      {familyText.reminderLink}
+                    </Link>
+                  </p>
+                ) : (
                   <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
                     {view === "soir" ? text.notRankedTonight : text.notRanked}
                   </p>
-                )
+                ))
               )}
               {user && !me && view === "general" && (
                 <Link href="/competitions" className={`${buttonVariants()} w-full`}>

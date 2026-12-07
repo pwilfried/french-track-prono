@@ -8,16 +8,22 @@ export function createInMemoryPlayerDetailsRepository(
 ): PlayerDetailsRepository {
   const byUser = new Map<
     string,
-    { sex: PlayerDetails["sex"]; disciplines: string[]; clubId: string | null }
+    {
+      sex: PlayerDetails["sex"];
+      disciplines: string[];
+      clubId: string | null;
+      familyRanking: boolean;
+    }
   >();
   return {
     async find(userId) {
       const saved = byUser.get(userId);
-      if (!saved) return { sex: null, disciplines: [], club: null };
+      if (!saved) return { sex: null, disciplines: [], club: null, familyRanking: false };
       return {
         sex: saved.sex,
         disciplines: [...saved.disciplines],
         club: saved.clubId ? clubs.visible(saved.clubId) : null,
+        familyRanking: saved.familyRanking,
       };
     },
     async save(userId, details) {
