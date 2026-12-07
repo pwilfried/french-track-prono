@@ -779,7 +779,9 @@ met aussi en route les rappels automatiques de la préprod, #1150, voir « Prép
 ## Sentry (erreurs en prod)
 
 Optionnel : voir `docs/sentry.md` (compte UE, `NEXT_PUBLIC_SENTRY_DSN` dans Vercel, jeton pour
-les source maps dans l'environnement GitHub « production »).
+les source maps dans l'environnement GitHub « production »). Pour le bloc « Santé de l'app » du
+tableau de bord (#1294), Vercel (production) a aussi `SENTRY_READ_TOKEN` (jeton personnel, portée
+`org:read` seule) et `SENTRY_ORG` (`SENTRY_PROJECT` facultatif) ; sans eux, la ligne renvoie vers Sentry.
 
 ## Import des clubs d'athlétisme
 
