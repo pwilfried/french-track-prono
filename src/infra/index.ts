@@ -88,6 +88,8 @@ export { createInMemoryAdminLogStore } from "./in-memory/admin-log-repository";
 export { createSupabaseAdminLogRepository } from "./supabase/admin-log-repository";
 export { createInMemoryAdminTeamStore } from "./in-memory/admin-team-repository";
 export { createSupabaseAdminTeamRepository } from "./supabase/admin-team-repository";
+export { createInMemoryGamePulseStore } from "./in-memory/game-pulse-reader";
+export { createSupabaseGamePulseReader } from "./supabase/game-pulse-reader";
 export { createInMemoryAthleteReader } from "./in-memory/athlete-reader";
 export { createSupabaseAthleteReader } from "./supabase/athlete-reader";
 export { createInMemoryDisciplineStore } from "./in-memory/discipline-repository";

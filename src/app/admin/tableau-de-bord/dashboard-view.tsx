@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { AdminTodo } from "@/application/admin-todo";
 import type { CompetitionReadiness } from "@/application/competition-readiness";
 import type { AdminAction } from "@/application/list-admin-actions";
-import type { PlayerStats } from "@/domain/admin-dashboard";
+import type { GamePulse } from "@/domain/admin-dashboard";
 import { TIME_ZONE } from "@/domain/competition";
 import { cn } from "@/lib/utils";
 
@@ -65,50 +65,95 @@ function Gauge({ label, done, total }: { label: string; done: number; total: num
   );
 }
 
-function Players({ stats }: { stats: PlayerStats }) {
-  const top = Math.max(1, ...stats.newPerWeek);
+type Tone = "up" | "down" | "neutral";
+
+const toneOf = (change: number | null): Tone =>
+  change === null || change === 0 ? "neutral" : change > 0 ? "up" : "down";
+
+function PulseTile({
+  value,
+  label,
+  note,
+  tone = "neutral",
+}: {
+  value: string;
+  label: string;
+  note: string;
+  tone?: Tone;
+}) {
+  return (
+    <li className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-muted/50 p-3">
+      <span className="font-mono text-2xl font-bold">{value}</span>
+      <span className="text-sm font-semibold">{label}</span>
+      <span
+        className={cn(
+          "text-xs",
+          tone === "up"
+            ? "font-semibold text-success-text"
+            : tone === "down"
+              ? "font-semibold text-accent-text"
+              : "text-muted-foreground",
+        )}
+      >
+        <span aria-hidden="true">{tone === "up" ? "▲ " : tone === "down" ? "▼ " : ""}</span>
+        {note}
+      </span>
+    </li>
+  );
+}
+
+/** « Pouls du jeu » (#1293): six counts from the database, each with its trend. */
+function Pulse({ pulse }: { pulse: GamePulse }) {
+  const { turnout, active, newPlayers, manager, predictions } = pulse;
   return (
     <section
-      aria-labelledby="dash-players"
-      className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4"
+      aria-labelledby="dash-pulse"
+      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4"
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="dash-players" className="font-display text-xl font-extrabold">
-          {text.players}
-        </h2>
-        <span className="text-xs text-muted-foreground">{text.weeks}</span>
-      </div>
-      <dl className="grid grid-cols-3 gap-2">
-        {(
-          [
-            [String(stats.total), text.registered],
-            [String(stats.activeThisWeek), text.active],
-            [`${stats.predictedShare} %`, text.predicted],
-          ] as const
-        ).map(([value, label]) => (
-          <div key={label} className="flex flex-col">
-            <dd className="font-mono text-2xl font-bold">{value}</dd>
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-          </div>
-        ))}
-      </dl>
-      <div
-        role="img"
-        aria-label={text.chart(stats.newPerWeek.join(", "))}
-        className="flex h-20 items-end gap-1.5"
-      >
-        {stats.newPerWeek.map((count, i) => (
-          <span
-            key={i}
-            className={cn(
-              "flex-1 rounded-t-md",
-              i === 7 ? "bg-primary" : "bg-brand/60 dark:bg-secondary/60",
-            )}
-            style={{ height: `${Math.max(4, (count / top) * 100)}%` }}
-          />
-        ))}
-      </div>
-      <p className="text-xs text-muted-foreground">{text.newThisWeek(stats.newPerWeek[7] ?? 0)}</p>
+      <h2 id="dash-pulse" className="font-display text-xl font-extrabold">
+        {text.pulse}
+      </h2>
+      <ul className="grid grid-cols-2 gap-2">
+        <PulseTile
+          value={turnout.share === null ? text.unavailable : text.percent(turnout.share)}
+          label={text.pulseTiles.turnout}
+          note={
+            turnout.share === null
+              ? text.noEvening
+              : turnout.change === null
+                ? text.firstEvening
+                : text.vsPriorEvening(text.change(turnout.change))
+          }
+          tone={toneOf(turnout.change)}
+        />
+        <PulseTile
+          value={String(active.count)}
+          label={text.pulseTiles.active}
+          note={text.vsPriorWeek(text.change(active.change))}
+          tone={toneOf(active.change)}
+        />
+        <PulseTile
+          value={String(newPlayers.count)}
+          label={text.pulseTiles.newPlayers}
+          note={text.vsPriorWeek(text.change(newPlayers.change))}
+          tone={toneOf(newPlayers.change)}
+        />
+        <PulseTile
+          value={String(pulse.leagues)}
+          label={text.pulseTiles.leagues}
+          note={text.thisWeek}
+        />
+        <PulseTile
+          value={String(manager.teams)}
+          label={text.pulseTiles.manager}
+          note={text.mercatos(manager.mercatos)}
+        />
+        <PulseTile
+          value={String(predictions.count)}
+          label={text.pulseTiles.predictions}
+          note={text.eveningFinals(predictions.finals)}
+        />
+      </ul>
     </section>
   );
 }
@@ -119,14 +164,14 @@ export function DashboardView({
   daysLeft,
   todo,
   readiness,
-  stats,
+  pulse,
   recent,
 }: {
   competition: { slug: string; name: string; city: string | null };
   daysLeft: number;
   todo: AdminTodo | null;
   readiness: CompetitionReadiness | null;
-  stats: PlayerStats | null;
+  pulse: GamePulse | null;
   recent: AdminAction[];
 }) {
   const time = new Intl.DateTimeFormat("fr-FR", {
@@ -198,7 +243,7 @@ export function DashboardView({
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {stats && <Players stats={stats} />}
+        {pulse && <Pulse pulse={pulse} />}
         <section
           aria-labelledby="dash-next"
           className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4"

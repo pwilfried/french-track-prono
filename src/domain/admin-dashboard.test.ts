@@ -1,35 +1,55 @@
 import { describe, expect, it } from "vitest";
 
-import { playerStats } from "./admin-dashboard";
+import { gamePulse, ZERO_PULSE } from "./admin-dashboard";
 
-const NOW = new Date("2026-11-09T12:00:00Z");
-const daysAgo = (n: number) => new Date(NOW.getTime() - n * 24 * 3600 * 1000).toISOString();
-const player = (joined: number, active: number, predictions: number) => ({
-  joinedAt: daysAgo(joined),
-  lastActiveAt: daysAgo(active),
-  predictions,
-});
+const quiet = ZERO_PULSE;
 
-describe("player stats of the dashboard", () => {
-  it("counts the players, the active ones this week and the share who predicted", () => {
-    const stats = playerStats([player(30, 1, 3), player(20, 10, 0), player(2, 2, 1)], NOW);
-    expect(stats).toMatchObject({ total: 3, activeThisWeek: 2, predictedShare: 67 });
+describe("game pulse of the dashboard", () => {
+  it("gives the share of active players who played the last evening, and its change", () => {
+    const pulse = gamePulse({
+      ...quiet,
+      eveningPredictors: 2,
+      eveningPlayers: 3,
+      priorPredictors: 1,
+      priorPlayers: 4,
+    });
+    expect(pulse.turnout).toEqual({ share: 67, change: 42 });
   });
 
-  it("gives the new players of each of the last 8 weeks, the oldest first", () => {
-    const stats = playerStats(
-      [player(1, 1, 0), player(6, 6, 0), player(8, 8, 0), player(60, 1, 0)],
-      NOW,
-    );
-    expect(stats.newPerWeek).toEqual([0, 0, 0, 0, 0, 0, 1, 2]);
+  it("has no share and no change when there was no evening yet", () => {
+    expect(gamePulse(quiet).turnout).toEqual({ share: null, change: null });
   });
 
-  it("says 0 % when nobody signed up yet", () => {
-    expect(playerStats([], NOW)).toEqual({
-      total: 0,
-      activeThisWeek: 0,
-      predictedShare: 0,
-      newPerWeek: [0, 0, 0, 0, 0, 0, 0, 0],
+  it("has a share but no change after the very first evening", () => {
+    const pulse = gamePulse({ ...quiet, eveningPredictors: 1, eveningPlayers: 2 });
+    expect(pulse.turnout).toEqual({ share: 50, change: null });
+  });
+
+  it("compares the active and new players with the 7 days before", () => {
+    const pulse = gamePulse({
+      ...quiet,
+      activeWeek: 10,
+      activePriorWeek: 12,
+      newWeek: 5,
+      newPriorWeek: 1,
+    });
+    expect(pulse.active).toEqual({ count: 10, change: -2 });
+    expect(pulse.newPlayers).toEqual({ count: 5, change: 4 });
+  });
+
+  it("passes the leagues, the Manager teams and the predictions of the evening through", () => {
+    const pulse = gamePulse({
+      ...quiet,
+      leaguesWeek: 3,
+      managerTeams: 24,
+      mercatosOpen: 2,
+      eveningPredictions: 140,
+      eveningFinals: 6,
+    });
+    expect(pulse).toMatchObject({
+      leagues: 3,
+      manager: { teams: 24, mercatos: 2 },
+      predictions: { count: 140, finals: 6 },
     });
   });
 });
