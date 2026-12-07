@@ -115,3 +115,13 @@ export const LongText: Story = {
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
   },
 };
+
+/** In the ranking of a family of the band (#1342): its own title. */
+export const InAFamily: Story = {
+  args: { title: "Ta place chez les guépards (sprint)" },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("region", { name: "Ta place chez les guépards (sprint)" }),
+    ).toHaveTextContent("4e");
+  },
+};

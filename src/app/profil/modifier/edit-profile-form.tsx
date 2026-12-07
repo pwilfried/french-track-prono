@@ -6,12 +6,14 @@ import { useActionState, useRef, useState } from "react";
 import { BibPicker } from "@/components/account/bib-picker";
 import { ClubPicker } from "@/components/account/club-picker";
 import { DisciplinePicker } from "@/components/account/discipline-picker";
+import { FamilyRankingSwitch } from "@/components/account/family-ranking-switch";
 import { Field } from "@/components/account/field";
 import { SexPicker } from "@/components/account/sex-picker";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Bib } from "@/components/profile/bib";
 import { DEFAULT_BIB, isBibColor, validateBib, type Bib as BibValue } from "@/domain/bib";
 import type { Discipline } from "@/domain/discipline";
+import { animalsOfDisciplines } from "@/domain/family-ranking";
 
 import { messages } from "../../messages.fr";
 import type { Club } from "@/application/clubs";
@@ -47,6 +49,7 @@ export function EditProfileForm({
   clubValidated,
   save,
   searchClubs,
+  openPrivate = false,
 }: {
   /** The server action; a story passes a stand-in. */
   save: (state: EditProfileState, data: FormData) => Promise<EditProfileState>;
@@ -55,13 +58,15 @@ export function EditProfileForm({
   disciplines: Pick<Discipline, "name" | "family">[];
   /** Whether the club on file is validated (null: no club). */
   clubValidated: boolean | null;
+  /** Opens « Privé » at once: the player came to choose their discipline (#1342). */
+  openPrivate?: boolean;
 }) {
   const [state, action] = useActionState<EditProfileState, FormData>(save, initial);
   const form = useRef<HTMLFormElement>(null);
   const [pseudo, setPseudo] = useState(initial.pseudo);
   const [bib, setBib] = useState<BibValue>(() => startBib(initial));
   const [clubName, setClubName] = useState(initial.club?.name ?? initial.newClubName);
-  const [privateOpen, setPrivateOpen] = useState(false);
+  const [privateOpen, setPrivateOpen] = useState(openPrivate);
   const [summary, setSummary] = useState(() => summarise(initial.sex, initial.disciplines));
 
   const error = state.error;
@@ -142,7 +147,10 @@ export function EditProfileForm({
         />
       </section>
 
-      <section className="flex flex-col gap-3 rounded-card border-2 border-dashed border-border bg-muted p-4">
+      <section
+        id="ma-discipline"
+        className="flex flex-col gap-3 rounded-card border-2 border-dashed border-border bg-muted p-4"
+      >
         <button
           type="button"
           aria-expanded={privateShown}
@@ -166,6 +174,10 @@ export function EditProfileForm({
           <p className="text-sm text-muted-foreground">{text.privateHint}</p>
           <SexPicker chosen={state.sex} error={sexError} />
           <DisciplinePicker disciplines={disciplines} chosen={state.disciplines} />
+          <FamilyRankingSwitch
+            defaultOn={state.familyRanking}
+            animals={animalsOfDisciplines(state.disciplines, disciplines)}
+          />
         </div>
       </section>
 

@@ -65,11 +65,7 @@ test("two friends in the same league see the same ranking", async ({ browser }) 
   await annaPage.goto("/classement");
   await bobPage.goto("/classement");
   for (const page of [annaPage, bobPage]) {
-    await expect(
-      page.getByRole("navigation", { name: "Choisir le classement" }).getByRole("link", {
-        name: /Les Foulées E2E/,
-      }),
-    ).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("button", { name: /Les Foulées E2E.*Changer/ })).toBeVisible();
   }
   // Two players: both on the podium, the same for both (#1131).
   const tabByAnna = await annaPage.getByRole("list", { name: "Podium" }).innerText();

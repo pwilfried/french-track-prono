@@ -37,6 +37,18 @@ Décisions du propriétaire du 8 novembre 2026 (atelier #278, inscription #328, 
 Toucher un pseudo dans un classement ouvre une **fiche minimale** : pseudo, dossard, club et
 rang. Jamais l'e-mail, ni le sexe, ni les disciplines.
 
+## Classement par famille (#1342)
+
+Décision du 6 déc. 2026 : un classement par **famille de la bande** (les 7 animaux de
+`src/domain/band.ts`, les relais n'en ont pas), sur la saison du classement Général, avec
+**accord explicite**. L'interrupteur « Apparaître dans le classement de ma famille »
+(`player_details.family_ranking`) est **désactivé par défaut** ; il est proposé sur la carte
+« Complète ton profil » et dans « Modifier mon profil ». Les autres joueurs ne lisent jamais
+`player_details` : deux fonctions (`family_ranking_members`, `family_ranking_counts`) ne rendent
+que les identifiants des joueurs d'accord d'une famille et leur nombre par famille, ni le sexe ni
+les disciplines exactes. Une famille est classée à partir de 5 joueurs d'accord
+(`MIN_FAMILY_PLAYERS`, `src/domain/family-ranking.ts`).
+
 ## Mots interdits
 
 Une seule liste (insultes, noms qui feraient officiels, liens) pour les noms de ligues

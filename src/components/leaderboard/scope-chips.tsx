@@ -1,56 +1,84 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { Animal } from "@/components/band/animal";
+import type { Animal as AnimalName } from "@/domain/band";
 import { cn } from "@/lib/utils";
 
-export type ScopeChip = { id: string; label: string; href: string; selected: boolean };
+export type ScopeChip = {
+  id: string;
+  label: string;
+  href: string;
+  selected: boolean;
+  /** A family of the band (#1342): its drawing before the label. */
+  animal?: AnimalName;
+};
+
+/** The look of a chip, shared with the « ＋ Autre famille » button (#1342). */
+export const scopeChipClass =
+  "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** The dashed look of a chip that adds a scope rather than picks one. */
+export const addChipClass = cn(
+  scopeChipClass,
+  "border border-dashed border-border font-semibold text-foreground",
+);
 
 /**
  * The scope of the ranking as a row of buttons that scrolls sideways, without scrollbar (#1131):
- * one chip per league or competition. Each chip is a link, so the view stays in the URL. `extra`
- * is a last link that is no scope (« ＋ Créer ou rejoindre »).
+ * one chip per league or competition, or, with `wrap`, chips that go to the next line (« Général »
+ * with the families, #1342). Each chip is a link, so the view stays in the URL. `extra` is a last
+ * link that is no scope (« ＋ Créer ou rejoindre »); `trailing` a last element of any kind.
  */
 export function ScopeChips({
   chips,
   extra,
+  trailing,
+  wrap = false,
 }: {
   chips: ScopeChip[];
   extra?: { label: string; href: string };
+  trailing?: ReactNode;
+  wrap?: boolean;
 }) {
-  const base =
-    "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <nav aria-label={messages.ranking.scopeLabel}>
-      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul
+        className={cn(
+          "flex gap-2 py-0.5",
+          wrap
+            ? "flex-wrap"
+            : "-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        )}
+      >
         {chips.map((chip) => (
-          <li key={chip.id} className="flex">
+          <li key={chip.id} className={cn("flex", wrap && "min-w-0")}>
             <Link
               href={chip.href}
               aria-current={chip.selected ? "page" : undefined}
               className={cn(
-                base,
+                scopeChipClass,
+                chip.animal && "pl-1.5",
+                wrap && "max-w-full",
                 chip.selected
                   ? "bg-foreground font-bold text-background"
                   : "border border-border bg-card font-semibold text-foreground",
               )}
             >
-              {chip.label}
+              {chip.animal && <Animal kind={chip.animal} className="size-8" />}
+              <span className={cn(wrap && "truncate")}>{chip.label}</span>
             </Link>
           </li>
         ))}
         {extra && (
           <li className="flex">
-            <Link
-              href={extra.href}
-              className={cn(
-                base,
-                "border border-dashed border-border font-semibold text-foreground",
-              )}
-            >
+            <Link href={extra.href} className={addChipClass}>
               {extra.label}
             </Link>
           </li>
         )}
+        {trailing && <li className="flex">{trailing}</li>}
       </ul>
     </nav>
   );

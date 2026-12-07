@@ -19,6 +19,7 @@ const initial = {
   club: null,
   newClubName: "",
   newClubCity: "",
+  familyRanking: false,
 };
 
 const meta = {
@@ -71,6 +72,24 @@ export const PrivateOpenWhenItCarriesTheError: Story = {
       name: /Privé : sexe et disciplines/,
     });
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  },
+};
+
+/** Come from « Choisir ma discipline » (#1342): « Privé » opens, the switch off by default. */
+export const ChooseMyDiscipline: Story = {
+  args: { openPrivate: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const toggle = canvas.getByRole("button", { name: /Privé : sexe et disciplines/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const agreement = canvas.getByRole("switch", {
+      name: messages.familyRanking.switchLabel,
+    });
+    await expect(agreement).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(agreement);
+    await expect(
+      canvas.getByText("Activé : tu apparais chez les guépards et les kangourous."),
+    ).toBeVisible();
   },
 };
 

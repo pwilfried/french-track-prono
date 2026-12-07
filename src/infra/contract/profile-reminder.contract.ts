@@ -21,7 +21,12 @@ export function profileReminderContract(name: string, world: () => Promise<Profi
 
     it("remembers until when the card is hidden, keeping the other details", async () => {
       const w = await world();
-      await w.details.save(w.userId, { sex: "F", disciplines: ["800 m"], clubId: null });
+      await w.details.save(w.userId, {
+        sex: "F",
+        disciplines: ["800 m"],
+        clubId: null,
+        familyRanking: false,
+      });
       const until = new Date("2026-12-12T08:00:00.000Z");
 
       await w.reminders.hideUntil(w.userId, until);
@@ -35,7 +40,12 @@ export function profileReminderContract(name: string, world: () => Promise<Profi
       const until = new Date("2026-12-12T08:00:00.000Z");
       await w.reminders.hideUntil(w.userId, until);
 
-      await w.details.save(w.userId, { sex: null, disciplines: ["100 m"], clubId: null });
+      await w.details.save(w.userId, {
+        sex: null,
+        disciplines: ["100 m"],
+        clubId: null,
+        familyRanking: false,
+      });
 
       expect((await w.reminders.hiddenUntil(w.userId))?.toISOString()).toBe(until.toISOString());
     });
