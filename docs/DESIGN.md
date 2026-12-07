@@ -224,7 +224,7 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
 - **Onglet Classement** (#551, #661, #1131) : titre « 🏆 Classement » ; onglets en pastilles dans un
   rail (`RankingTabs`, l'actif plein) « 👥 Ligues » (ouvert par défaut), « 🌙 Ce soir »,
   « 🌍 Général » ; dessous, une rangée de puces qui défile sur le côté (`ScopeChips`, sans barre) :
-  une puce par ligue puis « ＋ Créer ou rejoindre », ou « Toute la saison » puis une puce par
+  dans « Ligues », un seul bouton pleine largeur (`LeagueSelector`, #1385 : 🏆, nom, « n joueurs · Toute la saison », « Changer ▾ ») qui ouvre une feuille « Mes ligues · n » (une ligne par ligue avec ma place, la ligue affichée encadrée en bleu, « ＋ Créer ou rejoindre une ligue » ; la dernière ligue choisie est retenue sur l'appareil) ; sans ligue, la puce « ＋ Créer ou rejoindre » ; dans « Général », « Toute la saison » puis une puce par
   compétition (les années de la saison vont de la première compétition à la dernière déjà
   commencée, jamais une compétition lointaine « 2099 », #924). Une ligne de contexte dessous :
   « <ligue> · 8 joueurs », « 🌍 Tous les joueurs · toute la saison 2026 · 1 243 joueurs ». « Ce

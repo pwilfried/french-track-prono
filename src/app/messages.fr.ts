@@ -2164,6 +2164,15 @@ export const messages = {
       all: "🌍 Tous",
       clubs: "🏟️ Clubs",
     },
+    /** The league selector of the « Ligues » view and its sheet (#1385). */
+    leagueSelector: {
+      change: "Changer ▾",
+      sheetTitle: (count: number) => `Mes ligues · ${count}`,
+      line: (members: number, isPublic: boolean) =>
+        `${playersCount(members)} · ${isPublic ? "publique" : "Toute la saison"}`,
+      place: ordinal,
+      createOrJoin: "＋ Créer ou rejoindre une ligue",
+    },
     /** The line under the chips: what the ranking below is made of. */
     context: {
       league: (name: string, members: number) => `${name} · ${playersCount(members)}`,

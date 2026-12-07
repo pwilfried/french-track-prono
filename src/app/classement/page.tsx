@@ -8,6 +8,7 @@ import {
   getClubRanking,
   getGeneralRanking,
   getLeagueRanking,
+  getMyLeaguePlaces,
   getTonightRanking,
   type RankingRow,
 } from "@/application/rankings";
@@ -23,6 +24,7 @@ import {
   type RankingView,
 } from "@/components/leaderboard/ranking-href";
 import { RankingTabs } from "@/components/leaderboard/ranking-tabs";
+import { LeagueSelector } from "@/components/leaderboard/league-selector";
 import { ScopeChips, type ScopeChip } from "@/components/leaderboard/scope-chips";
 import { InviteBanner } from "@/components/leagues/invite-banner";
 import { LeagueHero } from "@/components/leagues/league-hero";
@@ -136,6 +138,20 @@ export default async function RankingPage({
       return "error";
     }
   };
+  // My place in each league for the selector's sheet: the competitions are read once (#1385).
+  const readPlaces = async (): Promise<Record<string, number>> => {
+    if (view !== "ligue" || !user || leagues.length === 0) return {};
+    try {
+      return await getMyLeaguePlaces({
+        ranking,
+        leagues: createSupabaseLeagueRepository(client),
+        jokers: createSupabaseLeagueJokerRepository(client),
+      }).execute({ userId: user.userId, leagues });
+    } catch (error) {
+      if (!(error instanceof UseCaseError)) throw error;
+      return {};
+    }
+  };
   const live = all.find((c) => c.startsOn <= today && c.endsOn >= today);
   // Finals scheduled tonight: « Ce soir » waits for their results rather than showing another day.
   const readFinalsToday = async () => {
@@ -213,12 +229,13 @@ export default async function RankingPage({
     return details?.club?.validated ? details.club : null;
   };
   // The rankings do not depend on each other: read together.
-  const [leagueRows, otherRows, tonight, clubRows, myClub] = await Promise.all([
+  const [leagueRows, otherRows, tonight, clubRows, myClub, places] = await Promise.all([
     readLeagueRanking(),
     readRows(),
     readTonight(),
     readClubs(),
     readMyClub(),
+    readPlaces(),
   ]);
   const rows: RankingRow[] | "error" | null =
     view === "ligue" ? leagueRows : tonight ? tonight.rows : otherRows;
@@ -304,7 +321,22 @@ export default async function RankingPage({
           {...tabPanelProps(views.length, "vue", view)}
           className="flex flex-col gap-4"
         >
-          {(view !== "soir" || leagues.length > 0) && (
+          {view === "ligue" && league && (
+            <LeagueSelector
+              leagues={leagues.map((l) => ({
+                id: l.id,
+                name: l.name,
+                memberCount: l.memberCount,
+                isPublic: l.isPublic,
+                place: places[l.id],
+                href: rankingHref("ligue", { ligue: l.id }),
+              }))}
+              selectedId={league.id}
+              namedInUrl={asked !== undefined && leagues.some((l) => l.id === asked)}
+              createHref="/ligues"
+            />
+          )}
+          {!(view === "ligue" && league) && (view !== "soir" || leagues.length > 0) && (
             <ScopeChips
               chips={chips}
               extra={
