@@ -814,6 +814,15 @@ jamais une ligne de joueur ; port `GamePulseReader`, tendances dans `gamePulse`,
 `src/domain/admin-dashboard.ts`) : part des joueurs actifs qui ont joué la dernière soirée, actifs
 et nouveaux sur 7 jours face aux 7 jours d'avant, ligues créées, équipes Manager et mercatos en
 cours, pronos et finales de la dernière soirée. Le tableau de bord ne charge plus la liste des joueurs.
+La santé de l'app (#1294) : chaque tâche planifiée écrit son passage dans `job_runs` (lecture admin
+seulement, écriture par la clé `service_role`, l'Edge Function ou `private.cron_run`) — les scripts des
+workflows (`scripts/job-run.mjs`), l'Edge Function `push-notifications` (ses envois et échecs) et les
+tâches `pg_cron` (une ligne quand elles ont fait quelque chose ou ont échoué, sinon une par heure au
+plus ; purge à 60 jours). `admin_job_runs()` donne le dernier passage de chaque tâche et ses sommes sur
+7 jours (port `JobRunReader`) ; `jobsHealth` (`src/domain/app-health.ts`, catalogue `JOBS` et retard
+admis par tâche) dit « OK », « À voir » (en retard ou jamais lancée) ou « En échec ». Les erreurs Sentry
+des 24 h viennent du port `ErrorCounter` (jeton en lecture seule, `docs/sentry.md`) ; sans jeton, un
+lien vers Sentry. Une ligne qui n'est pas « OK » mène à GitHub Actions, Supabase ou Sentry.
 Les résultats à saisir comptent toutes les compétitions, même finies (#1208) : `ResultBacklogReader`
 lit en une requête les épreuves verrouillées sans résultat (`status <> 'finished'`, tenu par le
 trigger `results_sync_event_status`) ; la page Résultats les range par soirée (`competitionDay`), et

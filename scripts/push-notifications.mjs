@@ -4,6 +4,7 @@
 // Management API (same secrets as the migrations). Without the VAPID keys nothing is sent.
 import webpush from "web-push";
 import { sendDue, sendTest } from "../supabase/functions/_shared/push.mjs";
+import { jobRunSql } from "./job-run.mjs";
 
 const {
   SUPABASE_ACCESS_TOKEN,
@@ -67,6 +68,8 @@ async function main() {
     return;
   }
 
+  // #1294: the run is written in job_runs, as the Edge Function writes its own.
+  const startedAt = new Date();
   const report = await sendDue(
     {
       due: () => query("select * from private.reminder_due()"),
@@ -82,6 +85,15 @@ async function main() {
   );
   console.log(
     `${report.sent} notification(s) envoyée(s), ${report.forgotten} appareil(s) oublié(s).`,
+  );
+  await query(
+    jobRunSql({
+      job: "push-notifications",
+      startedAt,
+      result: "ok",
+      done: report.sent,
+      failed: report.failed,
+    }),
   );
   // A failed send makes the run fail: GitHub e-mails the owner (#195).
   if (report.failed) process.exitCode = 1;
