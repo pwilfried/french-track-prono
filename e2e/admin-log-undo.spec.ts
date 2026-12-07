@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("an admin undoes a change of the scale from the log, and the undo is a line of its own", async ({
@@ -12,6 +13,7 @@ test("an admin undoes a change of the scale from the log, and the undo is a line
   await page.waitForURL(/\/profil$/);
   const adminId = sql(`select id from auth.users where email = '${player.email}'`);
   sql(`update profiles set is_admin = true where id = '${adminId}'`);
+  await passSecondFactor(page);
 
   // A value of the scale saved as it is: a real, reversible change that no other test sees.
   await page.goto("/admin/bareme");
