@@ -29,10 +29,20 @@ type Row = {
 export function createSupabaseRankingRepository(client: SupabaseClient): RankingRepository {
   return {
     async competitionLines(competitionSlug) {
+      // The competition id first, then its score lines by the indexed competition_id (#1413): a
+      // filter on the embedded slug is not pushed into the scan, which then reads every score line
+      // of every season and checks each player's block, once per competition of the season.
+      const competition = await client
+        .from("competitions")
+        .select("id")
+        .eq("slug", competitionSlug)
+        .maybeSingle<{ id: string }>();
+      if (competition.error) throw new UseCaseError("RANKING_UNAVAILABLE");
+      if (!competition.data) return [];
       const { data, error } = await client
         .from("score_events")
-        .select("user_id, event_id, points, detail, profiles!inner(pseudo, bib_number, bib_color, club:clubs(id, name)), events!inner(starts_at, lock_at, disciplines(family), competitions!inner(slug))")
-        .eq("events.competitions.slug", competitionSlug)
+        .select("user_id, event_id, points, detail, profiles!inner(pseudo, bib_number, bib_color, club:clubs(id, name)), events!inner(starts_at, lock_at, disciplines(family))")
+        .eq("competition_id", competition.data.id)
         .returns<Row[]>();
       if (error) throw new UseCaseError("RANKING_UNAVAILABLE");
       return data.map(
