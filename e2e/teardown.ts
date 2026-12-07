@@ -2,11 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { onPreprod, sql } from "../src/infra/contract/database";
-import { expectNothingLeft } from "./leftovers";
+import { deleteCompetitionsOfTheRun, expectNothingLeft } from "./leftovers";
 
 /**
  * At the end of every run, failed or not, deletes what it made (#695): test accounts, « E2E »
- * leagues, test competitions (ci/preprod/cleanup-e2e.sql). Needed in pre-production, where the
+ * leagues, test competitions (ci/preprod/cleanup-e2e.sql, then every competition made since the
+ * set-up, #1435). Needed in pre-production, where the
  * database is never reset; run locally and in the CI of each PR too, so the cleanup is checked:
  * there, nothing the run made may be left (e2e/leftovers.ts, #947).
  *
@@ -17,6 +18,8 @@ import { expectNothingLeft } from "./leftovers";
  */
 export default function deleteTestData() {
   sql(readFileSync(join(__dirname, "../ci/preprod/cleanup-e2e.sql"), "utf8"));
+  // Any competition the run made, whatever its name, leaves the players' lists (#1435).
+  deleteCompetitionsOfTheRun();
   if (onPreprod()) {
     sql(readFileSync(join(__dirname, "../ci/preprod/restore-ultimate.sql"), "utf8"));
     sql(readFileSync(join(__dirname, "../supabase/seed.sql"), "utf8"));

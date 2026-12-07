@@ -107,15 +107,26 @@ test("the ranking opens on my league, and the general one adds up every competit
     await expect(page).toHaveURL(new RegExp(`ligue=${other}`));
     await expect(page.getByText(`Une autre ligue ${tag} · 1 joueur`)).toBeVisible();
 
-    // « Ce soir » opens on the first league, with a chip per league and « 🌍 Tous » (#1132).
+    // « Ce soir » keeps the league chosen in « Ligues », with the same selector and sheet, no row
+    // of chips (#1435); choosing a league there keeps it in « Ligues » too.
     await views.getByRole("tab", { name: "🌙 Ce soir" }).click();
-    await expect(page).toHaveURL(/vue=soir/);
-    const tonight = page.getByRole("navigation", { name: "Choisir le classement" });
-    await expect(tonight.getByRole("link", { name: /Ligue E2E/ })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    await tonight.getByRole("link", { name: "🌍 Tous" }).click();
+    await expect(page).toHaveURL(new RegExp(`vue=soir&ligue=${other}`));
+    await expect(page.getByRole("navigation", { name: "Choisir le classement" })).toHaveCount(0);
+    await page.getByRole("button", { name: new RegExp(`Une autre ligue ${tag}.*Changer`) }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("link", { name: /Ligue E2E/ })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`vue=soir&ligue=${leagueId}`));
+    await views.getByRole("tab", { name: "👥 Ligues" }).click();
+    await expect(page).toHaveURL(new RegExp(`vue=ligue&ligue=${leagueId}`));
+    await expect(page.getByText("Ligue E2E · 2 joueurs")).toBeVisible();
+    await views.getByRole("tab", { name: "🌙 Ce soir" }).click();
+    await page.getByRole("button", { name: /Ligue E2E.*Changer/ }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("link", { name: /Tous les joueurs/ })
+      .click();
     await expect(page).toHaveURL(/ligue=tous/);
     // No finals tonight here: the last evening with points, or tonight's, with or without points
     // yet, when the demo set or another test runs a live competition.
@@ -138,13 +149,22 @@ test("the ranking opens on my league, and the general one adds up every competit
     await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/\b73\spts/);
     await expect(page.getByRole("link", { name: /Battez FrenchTrack/ })).toBeVisible();
 
-    // The ranking of one finished competition, chosen with its chip, counts its points only (#376).
+    // The ranking of one finished competition, chosen in the sheet of « 🏟️ Une compétition ▾ »,
+    // counts its points only (#376, #1435): no chip per competition.
+    const scope = page.getByRole("navigation", { name: "Choisir le classement" });
+    await expect(scope.getByRole("link", { name: new RegExp(`Test général ${tag}`) })).toHaveCount(
+      0,
+    );
+    await scope.getByRole("button", { name: "🏟️ Une compétition ▾" }).click();
     await page
-      .getByRole("navigation", { name: "Choisir le classement" })
+      .getByRole("dialog")
       .getByRole("link", { name: new RegExp(`Test général ${tag} 0`) })
       .click();
     await expect(page).toHaveURL(new RegExp(`competition=${tag}-0$`));
     await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/\b40\spts/);
+    await expect(
+      scope.getByRole("button", { name: new RegExp(`🏟️ Test général ${tag} 0 ▾`) }),
+    ).toHaveAttribute("aria-current", "page");
 
     // Touching the pseudo shows the minimal card: club and rank, no e-mail (#342).
     sql(`update profiles set club_id = (select id from clubs where name = 'Athlé Club des Tests')
