@@ -17,6 +17,7 @@ const meta = {
   title: "Leaderboard/LeagueSelector",
   component: LeagueSelector,
   args: { selectedId: "l1", namedInUrl: true, createHref: "/ligues", leagues: [league(1)] },
+  parameters: { nextjs: { appDirectory: true } },
   decorators: [
     (Story) => (
       <div className="max-w-[390px] bg-background p-4">
