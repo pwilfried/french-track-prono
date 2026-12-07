@@ -12,6 +12,19 @@ export const SECOND_FACTOR_PAGE = "/admin/securite";
 /** Where the admin lands once the second factor is passed. */
 export const BACK_OFFICE_HOME = "/admin/tableau-de-bord";
 
+/** The pages a fresh code can bring the admin back to (`?retour=`), else the home. */
+const RETURNS = { equipe: "/admin/equipe", "equipe-ajout": "/admin/equipe?ajout=1" } as const;
+
+export function backOfficeReturn(key: string | undefined): string {
+  return key && Object.hasOwn(RETURNS, key)
+    ? RETURNS[key as keyof typeof RETURNS]
+    : BACK_OFFICE_HOME;
+}
+
+/** The second factor page asking a fresh code, then back to the page named `retour`. */
+export const freshCodePage = (retour: keyof typeof RETURNS) =>
+  `${SECOND_FACTOR_PAGE}?frais=1&retour=${retour}`;
+
 /**
  * An admin, whatever their second factor: the back-office is invisible to anyone else (a visitor
  * or a player gets the not-found page, so the address reveals nothing).

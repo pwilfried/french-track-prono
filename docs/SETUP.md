@@ -205,6 +205,14 @@ docker exec -i supabase_db_french-track-prono psql -U postgres -c "update profil
    chaque connexion demande le code e-mail puis celui de l'appli : sans lui, ni le back-office ni
    les fonctions SQL d'admin (`is_admin()`, claim `aal` = `aal2`) ne répondent.
 
+Équipe admin (#1297) : le **propriétaire** (un seul compte, `profiles.is_owner`) ajoute ou retire
+les autres admins depuis `/admin/equipe`, après un code frais de son appli ; chaque changement est
+une ligne « sécurité » de l'Historique, et le propriétaire ne peut pas être retiré. Personne ne se
+donne ces droits depuis l'API. À la migration, le premier admin devient propriétaire ; en préprod,
+c'est le compte du propriétaire (`ci/preprod/owner.sql`). Changer de propriétaire, en SQL seulement :
+`update profiles set is_owner = false where is_owner; update profiles set is_admin = true, is_owner = true where lower(pseudo) = lower('MonPseudo');`
+En local, l'étape 2 ci-dessus peut ajouter `, is_owner = true` pour ouvrir la page en propriétaire.
+
 Appli perdue (local, préprod ou prod) : on retire la double vérification du compte, qui la
 reconfigure à la connexion suivante. Dans Supabase, Authentication → Users → le compte → « Remove
 MFA factors », ou en SQL :
