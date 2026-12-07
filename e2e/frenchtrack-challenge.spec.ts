@@ -7,6 +7,8 @@ import { newPlayer, signUp } from "./players";
 test("the admin posts FrenchTrack's podium, a player predicts, the result is in and the player sees the verdict", async ({
   browser,
 }) => {
+  // Four sessions and two form round-trips: slower than the default on the shared pre-production.
+  test.slow();
   // An open final nobody predicted yet, the last one of the competition: the other tests take
   // the first ones (run `npm run db:open-events` first). It starts this season, Paris time: the
   // community block tells the challenges of the season only (#953).
@@ -72,6 +74,8 @@ test("the admin posts FrenchTrack's podium, a player predicts, the result is in 
     const names = [first, second, third].map((id) =>
       sql(`select name from athletes where id = '${id}'`),
     );
+    // The saved page may still be loading: a goto sent now is aborted (ERR_ABORTED) on pre-production.
+    await adminPage.waitForLoadState("load");
     await adminPage.goto(`/admin/${slug}`);
     await adminPage.getByRole("link", { name: "Saisir la feuille de résultats" }).click();
     for (const [index, name] of names.entries()) {
