@@ -1,8 +1,15 @@
 import Link from "next/link";
 
-import type { AdminTodo } from "@/application/admin-todo";
+import type {
+  AdminAgenda,
+  AgendaAction,
+  AgendaEntry,
+  TodoKind,
+  TodoLine,
+} from "@/application/admin-agenda";
 import type { CompetitionReadiness } from "@/application/competition-readiness";
 import type { AdminAction } from "@/application/list-admin-actions";
+import type { TodoLevel } from "@/domain/admin-agenda";
 import type { PlayerStats } from "@/domain/admin-dashboard";
 import { TIME_ZONE } from "@/domain/competition";
 import { cn } from "@/lib/utils";
@@ -11,40 +18,184 @@ import { messages } from "../../messages.fr";
 
 const text = messages.adminDashboard;
 
-function Tile({
-  href,
-  count,
-  label,
-  hint,
-  strong = false,
-}: {
-  href: string;
-  count: number | null;
-  label: string;
-  hint: string;
-  strong?: boolean;
-}) {
+/** The page that sets what an event of the 48 hours still needs. */
+const actionHref = (action: AgendaAction) =>
+  ({
+    promote: `/admin/${action.slug}`,
+    prepare: `/admin/${action.slug}/depart`,
+    odds: `/admin/${action.slug}/cotes`,
+    challenge: `/admin/${action.slug}/frenchtrack`,
+  })[action.kind];
+
+/** The page that settles a line of « À faire ». */
+function todoHref({ kind, target }: TodoLine): string {
+  const pages: Record<TodoKind, string> = {
+    results: "/admin?etat=todo",
+    odds: target ? `/admin/${target}/cotes` : "/admin?etat=open&cotes=manquantes",
+    nextRound: target ? `/admin/${target}` : "/admin",
+    challenges: target ? `/admin/${target}/frenchtrack` : "/admin",
+    reports: "/admin/ligues",
+    athletes: "/admin/athletes#to-link-title",
+    clubs: "/admin/clubs",
+    ideas: "/admin/idees?statut=received",
+  };
+  return pages[kind];
+}
+
+const dot: Record<TodoLevel, string> = {
+  urgent: "bg-primary",
+  todo: "bg-secondary",
+  info: "bg-brand dark:bg-brand-soft",
+};
+
+function Check({ label, ok }: { label: string; ok: boolean | null }) {
+  if (ok === null) return null;
   return (
-    <Link
-      href={href}
+    <li
+      aria-label={text.checkState(label, ok)}
       className={cn(
-        "flex min-h-28 flex-col gap-1 rounded-2xl p-4",
-        strong
-          ? "bg-brand-ink text-brand-foreground dark:bg-brand"
-          : "border border-border bg-card text-foreground",
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold",
+        ok ? "bg-success-soft text-success-ink" : "bg-primary-soft text-primary-ink",
       )}
     >
-      <span
-        className={cn(
-          "font-mono text-3xl font-bold",
-          strong ? "text-secondary" : count ? "text-accent-text" : "text-muted-foreground",
+      <span aria-hidden="true">{ok ? "✓" : "!"}</span>
+      {label}
+    </li>
+  );
+}
+
+function Entry({ entry, now }: { entry: AgendaEntry; now: Date }) {
+  const { event } = entry;
+  const minutes = Math.max(1, Math.ceil((Date.parse(event.lockAt) - now.getTime()) / 60_000));
+  const hour = new Intl.DateTimeFormat("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: TIME_ZONE,
+  });
+  return (
+    <li className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
+      <div className="flex items-start gap-3">
+        <time dateTime={event.startsAt} className="font-mono text-sm font-bold">
+          {hour.format(new Date(event.startsAt))}
+        </time>
+        <span className="min-w-0 flex-1">
+          <Link
+            href={`/admin/${event.slug}`}
+            className="block break-words font-bold underline-offset-2 hover:underline"
+          >
+            {messages.events.name(event.discipline, event.gender)}
+            {` · ${messages.rounds.name[event.round]}`}
+          </Link>
+          <span className="block break-words text-xs text-muted-foreground">
+            {event.competitionName}
+          </span>
+        </span>
+        <span
+          className={cn(
+            "shrink-0 rounded-full px-2 py-0.5 text-xs font-bold",
+            entry.urgent
+              ? "bg-countdown-very-soon text-countdown-very-soon-foreground"
+              : "bg-muted text-foreground",
+          )}
+        >
+          {text.lockIn(minutes)}
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ul className="flex flex-wrap gap-1.5">
+          <Check label={text.checks.startList} ok={entry.startList} />
+          <Check label={text.checks.odds} ok={entry.odds} />
+          <Check label={text.checks.frenchTrack} ok={entry.frenchTrack} />
+        </ul>
+        {entry.action && (
+          <Link
+            href={actionHref(entry.action)}
+            className="inline-flex min-h-11 items-center rounded-full border border-border px-3 text-sm font-bold text-brand dark:text-secondary"
+          >
+            {text.action[entry.action.kind]}
+          </Link>
         )}
-      >
-        {count ?? text.unavailable}
-      </span>
-      <span className="font-bold">{label}</span>
-      <span className={cn("text-xs", strong ? "opacity-80" : "text-muted-foreground")}>{hint}</span>
-    </Link>
+      </div>
+    </li>
+  );
+}
+
+function Next48h({ days, now }: { days: NonNullable<AdminAgenda["next48h"]>; now: Date }) {
+  const weekday = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "UTC" });
+  return (
+    <section aria-labelledby="dash-48h" className="flex flex-col gap-3">
+      <h2 id="dash-48h" className="font-display text-xl font-extrabold">
+        {text.next48h}
+      </h2>
+      {days.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{text.noLock}</p>
+      ) : (
+        days.map((day) => (
+          <section
+            key={day.day}
+            aria-labelledby={`dash-48h-${day.day}`}
+            className="flex flex-col gap-2"
+          >
+            <h3
+              id={`dash-48h-${day.day}`}
+              className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
+            >
+              {day.when === "later"
+                ? weekday.format(new Date(`${day.day}T12:00:00Z`))
+                : text.when[day.when]}
+            </h3>
+            <ul className="flex flex-col gap-2">
+              {day.entries.map((entry) => (
+                <Entry key={entry.event.id} entry={entry} now={now} />
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
+    </section>
+  );
+}
+
+function Todo({ agenda }: { agenda: AdminAgenda }) {
+  const total = agenda.todo.reduce((n, line) => n + line.count, 0);
+  return (
+    <section
+      aria-labelledby="dash-todo"
+      className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4"
+    >
+      <h2 id="dash-todo" className="flex items-baseline gap-2 font-display text-xl font-extrabold">
+        {text.todo}
+        {total > 0 && <span className="font-mono text-base text-muted-foreground">{total}</span>}
+      </h2>
+      {agenda.todo.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {agenda.partial ? text.partial : text.allDone}
+        </p>
+      ) : (
+        <>
+          <ul className="flex flex-col">
+            {agenda.todo.map((line) => (
+              <li key={line.kind} className="border-b border-border last:border-0">
+                <Link href={todoHref(line)} className="flex min-h-11 items-center gap-3 py-2">
+                  <span
+                    role="img"
+                    aria-label={text.todoLevel[line.level]}
+                    className={cn("size-2.5 shrink-0 rounded-full", dot[line.level])}
+                  />
+                  <span className="min-w-0 flex-1 break-words font-semibold">
+                    {text.todoLine[line.kind](line.count)}
+                  </span>
+                  <span aria-hidden="true" className="text-muted-foreground">
+                    ›
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {agenda.partial && <p className="text-xs text-muted-foreground">{text.partial}</p>}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -113,18 +264,22 @@ function Players({ stats }: { stats: PlayerStats }) {
   );
 }
 
-/** The blocks of the back-office home (#379); a block that could not be read is left out. */
+/**
+ * The blocks of the back-office home (#379, #1292); a block that could not be read is left out.
+ */
 export function DashboardView({
   competition,
   daysLeft,
-  todo,
+  now,
+  agenda,
   readiness,
   stats,
   recent,
 }: {
   competition: { slug: string; name: string; city: string | null };
   daysLeft: number;
-  todo: AdminTodo | null;
+  now: Date;
+  agenda: AdminAgenda | null;
   readiness: CompetitionReadiness | null;
   stats: PlayerStats | null;
   recent: AdminAction[];
@@ -138,64 +293,27 @@ export function DashboardView({
   });
   return (
     <>
-      <Link
-        href="/admin/competitions/nouvelle"
-        className="inline-flex min-h-11 items-center self-start rounded-full bg-primary px-4 font-bold text-primary-foreground"
-      >
-        {text.newCompetition}
-      </Link>
-
-      <section aria-labelledby="dash-todo" className="flex flex-col gap-3">
-        <h2
-          id="dash-todo"
-          className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href="/admin?etat=todo"
+          className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-bold text-primary-foreground"
         >
-          {text.todo}
-        </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <Tile
-            href="/admin?etat=todo"
-            count={todo?.results ?? null}
-            label={text.tiles.results}
-            hint={text.tileHint.results}
-            strong
-          />
-          <Tile
-            href="/admin?etat=open&cotes=manquantes"
-            count={readiness?.openWithoutOdds ?? null}
-            label={text.tiles.odds}
-            hint={text.tileHint.odds}
-          />
-          <Tile
-            href={
-              readiness?.challengesToSet[0]
-                ? `/admin/${readiness.challengesToSet[0]}/frenchtrack`
-                : `/admin/competitions/${competition.slug}?defi=sans`
-            }
-            count={readiness?.challengesToSet.length ?? null}
-            label={text.tiles.challenges}
-            hint={text.tileHint.challenges}
-          />
-          <Tile
-            href="/admin/clubs"
-            count={todo?.clubs ?? null}
-            label={text.tiles.clubs}
-            hint={text.tileHint.clubs}
-          />
-          <Tile
-            href="/admin/ligues"
-            count={todo?.leagues ?? null}
-            label={text.tiles.leagues}
-            hint={text.tileHint.leagues}
-          />
-          <Tile
-            href="/admin/idees?statut=received"
-            count={todo?.ideas ?? null}
-            label={text.tiles.ideas}
-            hint={text.tileHint.ideas}
-          />
+          {text.enterEvening}
+        </Link>
+        <Link
+          href="/admin/competitions/nouvelle"
+          className="inline-flex min-h-11 items-center rounded-full border-2 border-border px-4 font-bold"
+        >
+          {text.newCompetition}
+        </Link>
+      </div>
+
+      {agenda && (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {agenda.next48h && <Next48h days={agenda.next48h} now={now} />}
+          <Todo agenda={agenda} />
         </div>
-      </section>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {stats && <Players stats={stats} />}

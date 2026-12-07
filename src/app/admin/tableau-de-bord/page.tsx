@@ -1,4 +1,4 @@
-import { getAdminTodo, type AdminTodo } from "@/application/admin-todo";
+import { getAdminAgenda, type AdminAgenda } from "@/application/admin-agenda";
 import {
   getCompetitionReadiness,
   type CompetitionReadiness,
@@ -6,9 +6,11 @@ import {
 import { listAdminActions, type AdminAction } from "@/application/list-admin-actions";
 import { listAdminPlayers } from "@/application/player-moderation";
 import { playerStats } from "@/domain/admin-dashboard";
+import { competitionDay, daysBetween } from "@/domain/competition";
 import {
   createPublicSupabaseClient,
   createSupabaseAdminLogRepository,
+  createSupabaseAthleteAdminRepository,
   createSupabaseClubAdminRepository,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
@@ -41,28 +43,34 @@ async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
   }
 }
 
-/** Back-office home (#379): what is left to do, the players, the next competition, the log. */
+/**
+ * Back-office home (#379): the locks of the next 48 hours and what is left to do in every
+ * competition (#1292), the players, the next competition, the log.
+ */
 export default async function AdminDashboardPage() {
   const { client, userId } = await adminOnly();
-  const competition = await currentCompetition();
+  const [competition, cutover] = await Promise.all([currentCompetition(), loadSeasonCutover()]);
   const now = new Date();
-  const [profile, todo, readiness, players, log] = await Promise.all([
+  const publicClient = createPublicSupabaseClient();
+  const [profile, agenda, readiness, players, log] = await Promise.all([
     orNull(() => createSupabaseProfileRepository(client).find(userId)),
-    orNull<AdminTodo>(() =>
-      getAdminTodo({
-        backlog: createSupabaseResultBacklog(createPublicSupabaseClient()),
+    orNull<AdminAgenda>(() =>
+      getAdminAgenda({
+        backlog: createSupabaseResultBacklog(publicClient),
+        readiness: createSupabaseReadinessReader(publicClient),
+        frenchTrack: createSupabaseFrenchTrackRepository(client),
+        athletes: createSupabaseAthleteAdminRepository(client),
         clubs: createSupabaseClubAdminRepository(client),
         moderation: createSupabaseLeagueModerationRepository(client),
         feedReports: createSupabaseMomentReactionRepository(client),
         suggestions: createSupabaseSuggestionRepository(client),
-      }).execute({ now }),
+      }).execute({ now, cutover }),
     ),
-    orNull<CompetitionReadiness>(async () =>
+    orNull<CompetitionReadiness>(() =>
       getCompetitionReadiness({
-        events: createSupabaseEventReader(createPublicSupabaseClient()),
-        readiness: createSupabaseReadinessReader(createPublicSupabaseClient()),
-        frenchTrack: createSupabaseFrenchTrackRepository(client),
-      }).execute({ competitionSlug: competition.slug, now, cutover: await loadSeasonCutover() }),
+        events: createSupabaseEventReader(publicClient),
+        readiness: createSupabaseReadinessReader(publicClient),
+      }).execute({ competitionSlug: competition.slug }),
     ),
     orNull(() =>
       listAdminPlayers({ players: createSupabasePlayerModerationRepository(client) }).execute(),
@@ -76,13 +84,26 @@ export default async function AdminDashboardPage() {
     (Date.parse(`${competition.startsOn}T00:00:00Z`) - now.getTime()) / DAY,
   );
   const recent: AdminAction[] = log?.actions.slice(0, 5) ?? [];
+  // « jour n » while the current competition is under way.
+  const today = competitionDay(now.toISOString());
+  const day =
+    today >= competition.startsOn && today <= competition.endsOn
+      ? daysBetween(competition.startsOn, today) + 1
+      : null;
+  // Not counted when part of the list could not be read: « rien ne t'attend » would be wrong.
+  const waiting =
+    agenda && !agenda.partial ? agenda.todo.reduce((n, line) => n + line.count, 0) : null;
 
   return (
     <AdminShell title={text.title(profile?.pseudo ?? "")} section="dashboard" wide>
+      <p className="-mt-2 text-sm text-muted-foreground">
+        {text.subtitle(competition.name, day, waiting)}
+      </p>
       <DashboardView
         competition={competition}
         daysLeft={daysLeft}
-        todo={todo}
+        now={now}
+        agenda={agenda}
         readiness={readiness}
         stats={stats}
         recent={recent}

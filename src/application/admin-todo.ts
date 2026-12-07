@@ -5,7 +5,7 @@ import type { ResultBacklogReader } from "./result-backlog";
 import type { SuggestionRepository } from "./suggestions";
 
 export type AdminTodoPorts = {
-  backlog: ResultBacklogReader;
+  backlog: Pick<ResultBacklogReader, "listWithoutResult">;
   clubs: ClubAdminRepository;
   moderation: LeagueModerationRepository;
   /** The reported reactions and messages of the feeds (#672). */

@@ -1,5 +1,4 @@
 import { competitionDay } from "./competition";
-import { eventPhase } from "./countdown";
 import type { Round } from "./rounds";
 
 /** What the back-office needs of an event to sort its work (#1208). */
@@ -48,27 +47,4 @@ export function finalsWithoutChallenge<T extends Final>(
   challenged: ReadonlySet<string>,
 ): T[] {
   return events.filter((e) => e.round === "final" && !challenged.has(e.slug));
-}
-
-/**
- * « Défis à poser » (#1208): the finals of the next evening still open to predictions, with a start
- * list (FrenchTrack picks among it) and no FrenchTrack podium yet, in start order.
- * `withStartList` holds event ids, `challenged` event slugs.
- */
-export function challengesToSet<T extends Final & { lockAt: string }>(
-  events: readonly T[],
-  withStartList: ReadonlySet<string>,
-  challenged: ReadonlySet<string>,
-  now: Date,
-): T[] {
-  const open = events
-    .filter((e) => e.round === "final" && eventPhase(now, e.lockAt) === "open")
-    .sort(byStart);
-  const first = open[0];
-  if (!first) return [];
-  const evening = competitionDay(first.startsAt);
-  return finalsWithoutChallenge(
-    open.filter((e) => competitionDay(e.startsAt) === evening && withStartList.has(e.id)),
-    challenged,
-  );
 }

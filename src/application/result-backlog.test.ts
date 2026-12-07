@@ -29,7 +29,7 @@ function event(id: string, paris: string, competitionSlug: string): BacklogEvent
 }
 
 // Application tests do not import the infra layer: a few lines of fake are enough here.
-const reader = (events: BacklogEvent[]): ResultBacklogReader => ({
+const reader = (events: BacklogEvent[]): Pick<ResultBacklogReader, "listWithoutResult"> => ({
   async listWithoutResult() {
     return events;
   },

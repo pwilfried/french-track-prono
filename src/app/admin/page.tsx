@@ -92,7 +92,7 @@ export default async function AdminPage({
   const competition = await currentCompetition();
   const { etat, cotes } = await searchParams;
   const wanted = STATES.find((s) => s === etat) ?? "todo";
-  // « Finales sans cotes » on the dashboard (#1208): the open finals without odds only.
+  // The open finals without odds only (#1208).
   const oddsMissing = wanted === "open" && cotes === "manquantes";
   const now = new Date();
   const loaded = await load(client, now, oddsMissing);
