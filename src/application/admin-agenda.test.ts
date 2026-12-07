@@ -71,7 +71,10 @@ function ports(world: World = {}): AdminAgendaPorts {
         ),
     },
     readiness: {
-      readiness: async () => ({ withStartList: ids(world.startLists), withOdds: ids(world.odds) }),
+      readinessOf: async (eventIds) => ({
+        withStartList: ids(world.startLists).filter((id) => eventIds.includes(id)),
+        withOdds: ids(world.odds).filter((id) => eventIds.includes(id)),
+      }),
     },
     frenchTrack: { challenges: async () => (world.challenged ?? []).map(challenge) },
     athletes: {
@@ -202,13 +205,39 @@ describe("admin agenda", () => {
     ]);
   });
 
+  it("reads what is ready once, for the events of the window only, whatever their competitions", async () => {
+    // given three competitions locking events in the next 48 hours
+    const reads: string[][] = [];
+    const p = ports({
+      upcoming: [
+        event("euro-100m", "2026-08-10T20:00", "euro"),
+        event("meeting-200m", "2026-08-11T20:00", "meeting"),
+        event("cup-400m", "2026-08-11T21:00", "cup"),
+      ],
+    });
+    p.readiness = {
+      readinessOf: async (eventIds) => {
+        reads.push(eventIds);
+        return { withStartList: [], withOdds: [] };
+      },
+    };
+
+    // when the admin opens the dashboard
+    await run(p);
+
+    // then a single read covers the three events
+    expect(reads.map((ids) => [...ids].sort())).toEqual([
+      ["id-cup-400m", "id-euro-100m", "id-meeting-200m"],
+    ]);
+  });
+
   it("reads FrenchTrack's challenges from the athletics season, not the calendar year", async () => {
     // given a final in November, after the 1 October cutover, already a challenge of 2027
     const now = new Date(parisToUtc("2026-11-20T12:00"));
     const years: number[] = [];
     const p = ports({ upcoming: [event("indoor-60m", "2026-11-20T20:00", "indoor")] });
     p.readiness = {
-      readiness: async () => ({ withStartList: ["id-indoor-60m"], withOdds: ["id-indoor-60m"] }),
+      readinessOf: async () => ({ withStartList: ["id-indoor-60m"], withOdds: ["id-indoor-60m"] }),
     };
     p.frenchTrack = {
       challenges: async (year) => {

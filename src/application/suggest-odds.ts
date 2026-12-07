@@ -36,7 +36,7 @@ export function eventOddsSuggestion(input: {
  */
 export function applySuggestedOdds(ports: {
   events: EventReader;
-  readiness: ReadinessReader;
+  readiness: Pick<ReadinessReader, "readiness">;
   odds: OddsRepository;
 }) {
   return {

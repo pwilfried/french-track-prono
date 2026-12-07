@@ -6,8 +6,13 @@ import type { EventReader } from "./list-events";
  */
 export interface ReadinessReader {
   /** The ids of the competition's events with a start list, and with odds. */
-  readiness(competitionSlug: string): Promise<{ withStartList: string[]; withOdds: string[] }>;
+  readiness(competitionSlug: string): Promise<Readiness>;
+  /** The same, for the given events only, whatever their competition (#1292). */
+  readinessOf(eventIds: string[]): Promise<Readiness>;
 }
+
+/** Ids of events with a start list, and with odds. */
+export type Readiness = { withStartList: string[]; withOdds: string[] };
 
 /** Where the next competition stands, finals only: players predict finals. */
 export type CompetitionReadiness = {
@@ -18,7 +23,7 @@ export type CompetitionReadiness = {
 
 export function getCompetitionReadiness(ports: {
   events: EventReader;
-  readiness: ReadinessReader;
+  readiness: Pick<ReadinessReader, "readiness">;
 }) {
   return {
     async execute(input: { competitionSlug: string }): Promise<CompetitionReadiness> {

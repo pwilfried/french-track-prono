@@ -804,7 +804,7 @@ qui remplace celle du 8 novembre (l'admin arrivait sur le back-office). Le back-
 tableau de bord (`/admin/tableau-de-bord`, v0.11 #379, lien « Back-office » de l'en-tête : joueurs, préparation de la prochaine
 compétition via `ReadinessReader`, dernières actions). Depuis #1292, son haut d'écran vient de `getAdminAgenda`, toutes
 compétitions : « Prochaines 48 h » (les épreuves dont le verrou tombe dans les 48 h, lues par
-`ResultBacklogReader.listLockingBetween` avec leurs tours précédents, rangées « Ce soir » / « Demain » par
+`ResultBacklogReader.listLockingBetween` avec leurs tours précédents, départs et cotes lus pour ces seules épreuves par `ReadinessReader.readinessOf`, rangées « Ce soir » / « Demain » par
 `competitionDay`, pastilles Départ, Cotes, FrenchTrack et le lien vers ce qui manque ; étiquette rouge sous 3 h) et
 « À faire », une seule liste triée par urgence (`sortTodo`, `src/domain/admin-agenda.ts`), sans les lignes à zéro :
 résultats à saisir, cotes manquantes, passage au tour suivant, défis à poser, signalements, athlètes à relier,

@@ -58,28 +58,35 @@ export function createSupabaseResultBacklog(client: SupabaseClient): ResultBackl
       return data.map(toEvent);
     },
     async listLockingBetween(from, to) {
-      const events = await client
-        .from("events")
-        .select(COLUMNS)
-        .gt("lock_at", from.toISOString())
-        .lte("lock_at", to.toISOString())
-        .order("lock_at")
-        .returns<Row[]>();
+      const events = await readAll<Row>((first, last) =>
+        client
+          .from("events")
+          .select(COLUMNS)
+          .gt("lock_at", from.toISOString())
+          .lte("lock_at", to.toISOString())
+          .order("lock_at")
+          .order("id")
+          .range(first, last)
+          .returns<Row[]>(),
+      );
       if (events.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
       if (events.data.length === 0) return [];
-      // The rounds leading to an event point to it (`parent_id`).
-      const rounds = await client
-        .from("events")
-        .select("slug, status, parent_id")
-        .in(
-          "parent_id",
-          events.data.map((e) => e.id),
-        )
-        .returns<{ slug: string; status: EventStatus; parent_id: string }[]>();
-      if (rounds.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
+      // The rounds leading to an event point to it (`parent_id`); ids in chunks, short URLs.
+      type RoundRow = { slug: string; status: EventStatus; parent_id: string };
+      const ids = events.data.map((e) => e.id);
+      const rounds: RoundRow[] = [];
+      for (let i = 0; i < ids.length; i += 100) {
+        const chunk = await client
+          .from("events")
+          .select("slug, status, parent_id")
+          .in("parent_id", ids.slice(i, i + 100))
+          .returns<RoundRow[]>();
+        if (chunk.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
+        rounds.push(...chunk.data);
+      }
       return events.data.map((row) => ({
         ...toEvent(row),
-        previousRounds: rounds.data
+        previousRounds: rounds
           .filter((r) => r.parent_id === row.id)
           .map((r) => ({ slug: r.slug, status: r.status })),
       }));

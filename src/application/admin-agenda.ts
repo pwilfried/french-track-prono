@@ -18,7 +18,7 @@ import type { ResultBacklogReader, UpcomingEvent } from "./result-backlog";
 
 export type AdminAgendaPorts = AdminTodoPorts & {
   backlog: Pick<ResultBacklogReader, "listWithoutResult" | "listLockingBetween">;
-  readiness: ReadinessReader;
+  readiness: Pick<ReadinessReader, "readinessOf">;
   frenchTrack: Pick<FrenchTrackRepository, "challenges">;
   /** The athletes the Wikidata script could not link alone. */
   athletes: Pick<AthleteAdminRepository, "listToReview">;
@@ -79,7 +79,7 @@ async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
   }
 }
 
-/** The events of the window, each with what is ready, read once per competition and season. */
+/** The events of the window, each with what is ready: one read for them all, one per season. */
 async function prepare(
   ports: AdminAgendaPorts,
   now: Date,
@@ -90,14 +90,16 @@ async function prepare(
     new Date(now.getTime() + AGENDA_HOURS * HOUR),
   );
   const finals = events.filter((e) => e.round === "final");
-  const competitions = [...new Set(events.map((e) => e.competitionSlug))];
   const seasons = [...new Set(finals.map((e) => challengeSeasonOf(e.startsAt, cutover)))];
+  // Only the events of the window: a competition can hold hundreds of events.
   const [ready, challenges] = await Promise.all([
-    Promise.all(competitions.map((slug) => ports.readiness.readiness(slug))),
+    events.length > 0
+      ? ports.readiness.readinessOf(events.map((e) => e.id))
+      : { withStartList: [], withOdds: [] },
     Promise.all(seasons.map((year) => ports.frenchTrack.challenges(year))),
   ]);
-  const startLists = new Set(ready.flatMap((r) => r.withStartList));
-  const odds = new Set(ready.flatMap((r) => r.withOdds));
+  const startLists = new Set(ready.withStartList);
+  const odds = new Set(ready.withOdds);
   const challenged = new Set(challenges.flat().map((c) => c.slug));
 
   return events.map((event) => {
