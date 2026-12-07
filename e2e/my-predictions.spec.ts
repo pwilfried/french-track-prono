@@ -67,8 +67,10 @@ test("a podium placed shows in « Posés », then in « Corrigés » with its po
       `/epreuves/${slug}`,
     );
     await page.goto("/mes-pronos?puce=a-faire");
-    await expect(page.locator("main")).toBeVisible();
-    await expect(page.locator("main li").filter({ hasText: competitionName })).toHaveCount(0);
+    // The loading skeleton (`aria-busy`) can still sit next to the streamed page for a moment.
+    const toDo = page.locator('main:not([aria-busy="true"])');
+    await expect(toDo).toBeVisible();
+    await expect(toDo.locator("li").filter({ hasText: competitionName })).toHaveCount(0);
 
     // Another player, before the lock: their « Mes pronos » never holds the first one's podium,
     // and the final is still to do for them.
