@@ -8,6 +8,7 @@ import { getGamePulse } from "@/application/game-pulse";
 import {
   createPublicSupabaseClient,
   createSupabaseAdminLogRepository,
+  createSupabaseAthleteAdminRepository,
   createSupabaseClubAdminRepository,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
@@ -54,6 +55,7 @@ export default async function AdminDashboardPage() {
         moderation: createSupabaseLeagueModerationRepository(client),
         feedReports: createSupabaseMomentReactionRepository(client),
         suggestions: createSupabaseSuggestionRepository(client),
+        athletes: createSupabaseAthleteAdminRepository(client),
       }).execute({ now }),
     ),
     orNull<CompetitionReadiness>(async () =>

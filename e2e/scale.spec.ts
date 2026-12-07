@@ -33,29 +33,29 @@ test("an admin adjusts the points of a mark within the tolerance", async ({ page
   await expect(page.getByText("Nouveaux cette semaine")).toBeVisible();
   // Every section of the back-office is one tap away, as on the board.
   // On a phone, the menu is a drop-down that names the current section.
-  await expect(adminMenu(page).locator("summary")).toHaveText("Tableau de bord");
+  await expect(adminMenu(page).locator("summary")).toHaveText("🏠 Tableau de bord");
   await adminMenu(page).locator("summary").click();
   // 18 with « Joueurs démo »: the e2e app plays pre-production (#637, playwright.config.ts).
   // Each link is named after its page (#950).
   const sections = [
-    "Tableau de bord",
-    "Compétitions",
-    "Résultats",
-    "Barème",
-    "Jokers",
-    "Manager",
-    "Trophées",
-    "Athlètes",
-    "Disciplines",
-    "Clubs",
-    "Joueurs",
-    "Joueurs démo",
-    "Ligues",
-    "Annonces et sondages",
-    "Le saviez-vous ?",
+    "🏠 Tableau de bord",
+    "🌙 Soirées",
+    "🏟️ Compétitions",
+    "🎯 Barème",
+    "🃏 Jokers",
+    "🧩 Manager",
+    "🏆 Récompenses",
+    "🏃 Athlètes",
+    "📏 Disciplines",
+    "🏛️ Clubs",
+    "👥 Joueurs",
+    "🏅 Ligues",
+    "📣 Annonces et sondages",
+    "💡 Le saviez-vous ?",
     "📬 Boîte à idées",
     "🔐 Équipe admin",
-    "Historique",
+    "🕓 Historique",
+    "🧪 Outils de test",
   ];
   await expect(adminMenu(page).getByRole("link")).toHaveCount(sections.length);
   for (const name of sections) {

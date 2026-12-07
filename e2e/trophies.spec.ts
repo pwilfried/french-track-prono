@@ -25,8 +25,8 @@ test("an admin sets the FrenchTrack account and draws the trophies; a player see
   await passSecondFactor(page);
   try {
     await page.goto("/admin/tableau-de-bord");
-    await openAdminSection(page, "Trophées");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Trophées");
+    await openAdminSection(page, "Récompenses");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Récompenses");
 
     await page.getByLabel("Pseudo du compte (vide : aucun)").fill("Personne ne porte ce nom");
     await page.getByRole("button", { name: "Enregistrer" }).click();
