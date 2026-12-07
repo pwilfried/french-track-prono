@@ -40,9 +40,16 @@ export async function promoteToAdmin(player: { userId: string; client: SupabaseC
     friendlyName: `test ${crypto.randomUUID().slice(0, 8)}`,
   });
   if (error || !data) throw new Error(`could not set up the test admin's app: ${error?.message}`);
-  const verified = await player.client.auth.mfa.challengeAndVerify({
-    factorId: data.id,
-    code: totpCode(data.totp.secret),
-  });
-  if (verified.error) throw new Error(`second factor refused: ${verified.error.message}`);
+  // The local auth server sometimes answers a transient 500 under load: retry with a fresh code.
+  let lastError = "";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const verified = await player.client.auth.mfa.challengeAndVerify({
+      factorId: data.id,
+      code: totpCode(data.totp.secret),
+    });
+    if (!verified.error) return;
+    lastError = verified.error.message;
+    await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+  }
+  throw new Error(`second factor refused: ${lastError}`);
 }
