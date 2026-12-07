@@ -136,7 +136,8 @@ test("correcting the time of a locked event keeps it locked unless the admin reo
   await expect(saved).toContainText("Enregistré");
   expect(isLocked()).toBe("t");
 
-  // Reopening is a choice.
+  // Reopening is a choice. Back to the page without « Enregistré », so the next one is the new save.
+  await page.goto(`/admin/${event}`);
   await page.getByText("Modifier l'épreuve").click();
   await page.getByLabel("Rouvrir les pronos").check();
   await page.getByLabel("Verrouillage").selectOption("15");
