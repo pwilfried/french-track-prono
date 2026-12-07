@@ -535,16 +535,7 @@ export const messages = {
     rankOf: (rank: number, total: number) => `${ordinal(rank)} sur ${playersCount(total)}`,
   },
   points: {
-    title: "Mes points",
-    total: (points: number, events: number) =>
-      `${pointsWord(points)} · ${events} ${events === 1 ? "épreuve" : "épreuves"}`,
     line: (points: number) => gain(points),
-    emptyTitle: "Pas encore de points",
-    emptyText: "Fais tes pronos : tes points apparaîtront ici dès que les résultats seront saisis.",
-    seeEvents: "Voir les épreuves",
-    note: "Les points arrivent quand l'admin a saisi le résultat.",
-    profileLink: "Mes points",
-    leaguesLink: "Mes ligues",
     reasons: {
       winner: "Vainqueur trouvé",
       second: "2e trouvé",
@@ -3967,21 +3958,78 @@ export const messages = {
     fileName: "ma-saison-french-track-prono.png",
     shareTitle: "Ma saison sur French Track Prono",
   },
-  predictionHistory: {
-    latest: "Mes derniers pronos",
-    all: "Tous mes pronos",
-    title: "Tous mes pronos",
-    empty: "Pas encore de prono : choisis une épreuve et compose ton podium.",
-    emptyCompetition: "Aucun prono sur cette compétition.",
-    pending: "En attente",
-    other: "Autre athlète",
-    chooseCompetition: "Choisir la compétition",
-    hit: {
-      exact: "bonne place",
-      misplaced: "sur le podium, mauvaise place",
-      missed: "pas sur le podium",
-      pending: "",
+  /** The « Mes pronos » space next to the game (#1347): to do, placed, scored. */
+  myPredictions: {
+    title: "Mes pronos",
+    railLabel: "Le jeu",
+    rail: { competitions: "🏟️ Compétitions", mine: "🎯 Mes pronos" },
+    /** The red dot on « Mes pronos », for a screen reader. */
+    toDoCount: (n: number) => `${n} ${n <= 1 ? "finale" : "finales"} à pronostiquer`,
+    chipsLabel: "Mes pronos à afficher",
+    chips: { todo: "À faire", placed: "Posés", scored: "Corrigés" },
+    chipCount: (label: string, n: number) => `${label} · ${n}`,
+    unavailable: "Tes pronos ne sont pas disponibles pour le moment. Réessaie dans un instant.",
+    loading: "Chargement de tes pronos…",
+    toDo: {
+      intro: "Finales ouvertes sans ton podium, la plus proche d'abord.",
+      predict: "Pronostiquer",
+      laterTitle: "Plus tard",
+      empty: "Rien à faire : tous tes podiums sont posés.",
+      seeEvents: "Voir les épreuves",
     },
+    placed: {
+      empty: "Aucun prono en attente de résultat.",
+      editableUntil: (hour: string) => `Modifiable jusqu'à ${hour}`,
+      locked: "Verrouillé, en attente du résultat",
+      edit: "Modifier",
+      /** « 🔥 Double joué ». */
+      joker: (emoji: string, name: string) => `${emoji} ${name} joué`,
+    },
+    scored: {
+      competition: "Compétition",
+      all: "Toutes",
+      empty: "Pas encore de points : ils arrivent quand le résultat est saisi.",
+      headline: {
+        perfect: "Podium parfait 🎯",
+        /** « 2 sur le podium, pas à la bonne marche ». */
+        podium: (onPodium: number, exact: number) =>
+          `${onPodium} sur le podium, ${
+            exact === 0
+              ? "pas à la bonne marche"
+              : exact === onPodium
+                ? "à la bonne marche"
+                : `${exact} à la bonne marche`
+          }`,
+        none: "Personne sur le podium",
+      },
+      hit: {
+        exact: "✅",
+        misplaced: "🔄",
+        missed: "❌",
+      },
+      hitLabel: {
+        exact: "bonne place",
+        misplaced: "sur le podium, mauvaise place",
+        missed: "absent du podium",
+      },
+      /** The real place of an athlete off their slot, in grey: « · 2e ». */
+      place: (rank: number) => `· ${ordinal(rank)}`,
+      /** « 🔥 Double joué : +24 pts dans ta ligue », or « 💣 Sabotage joué ». */
+      joker: (emoji: string, name: string, points: number | null) =>
+        points === null
+          ? `${emoji} ${name} joué`
+          : `${emoji} ${name} joué : ${gain(points)} dans ta ligue`,
+      older: "Plus anciens",
+      newer: "Plus récents",
+    },
+    other: "Autre athlète",
+    /** The heading of an evening: « Ce soir · Meeting de Paris ». */
+    evening: (day: string, competition: string | null) =>
+      competition ? `${day} · ${competition}` : day,
+    tonight: "Ce soir",
+    lastNight: "Hier soir",
+    tomorrow: "Demain",
+    profileLink: "🎯 Voir tous mes pronos",
   },
   clubRanking: {
     title: "Classement des clubs",

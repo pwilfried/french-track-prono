@@ -10,6 +10,7 @@ import { DayProgress } from "@/components/events/day-progress";
 import { EventCard, type MyEventState } from "@/components/events/event-card";
 import { EventFilters } from "@/components/events/event-filters";
 import { ProgramPending } from "@/components/events/program-pending";
+import { GameRail } from "@/components/my-predictions/game-rail";
 import { InstallPrompt } from "@/components/shell/install-prompt";
 import { buttonVariants } from "@/components/ui/button";
 import { daysUntil, nextCompetition } from "@/domain/competition";
@@ -29,6 +30,7 @@ import {
 } from "../competition";
 import { loadFamilies, loadMyEventStates } from "../event-cards";
 import { messages } from "../messages.fr";
+import { loadMyToDo } from "../my-predictions-data";
 import { paramText } from "../search-params";
 import { getCurrentUser, getSessionClient } from "../session";
 import { ProgramAlertButton } from "./program-alert-button";
@@ -76,7 +78,7 @@ async function loadAlert(competition: ShownCompetition): Promise<boolean> {
 }
 
 /**
- * The « Compétitions » tab (#659): the competition shown as a card that opens the sheet to choose
+ * The « Compétitions » tab (#659): the rail to « Mes pronos » (#1347), the competition shown as a card that opens the sheet to choose
  * another, its days, my progress on one line, the filters, then the events of the day by session.
  * Without a programme yet: when it starts and « Me prévenir à la publication ».
  */
@@ -98,10 +100,11 @@ export default async function CompetitionsPage({
     getCurrentUser(),
   ]);
   const competition = await currentCompetition(paramText(search.competition) ?? choices.preferred);
-  const [loaded, mine, families] = await Promise.all([
+  const [loaded, mine, families, toDo] = await Promise.all([
     loadEvents(competition),
     loadMine(competition),
     loadFamilies(),
+    user ? loadMyToDo(user.userId) : null,
   ]);
   const events = loaded === "error" ? [] : loaded;
   const now = new Date();
@@ -117,7 +120,9 @@ export default async function CompetitionsPage({
 
   const head = (
     <header className="px-4 pb-1 pt-5">
-      <div className="mx-auto max-w-md md:max-w-5xl">
+      <div className="mx-auto flex max-w-md flex-col gap-3 md:max-w-5xl">
+        {/* The rail to « Mes pronos » (#1347), for a signed-in player. */}
+        {user && <GameRail selected="competitions" toDo={toDo?.length ?? null} />}
         <CompetitionSwitcher
           key={competition.slug}
           shown={competition}

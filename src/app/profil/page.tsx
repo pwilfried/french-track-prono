@@ -9,7 +9,6 @@ import { getPlayerDetails } from "@/application/player-details";
 import { getMySeason } from "@/application/get-my-season";
 import { getMyManagerHonours } from "@/application/manager-honours";
 import { getNewTrophies, getTrophyShowcase } from "@/application/trophies";
-import { getMyPredictionHistory } from "@/application/list-my-predictions";
 import { rankingHref } from "@/components/leaderboard/ranking-href";
 import { RankingTabs } from "@/components/leaderboard/ranking-tabs";
 import { AthleteCard } from "@/components/profile/athlete-card";
@@ -20,7 +19,6 @@ import { ProfileStart } from "@/components/profile/profile-start";
 import { TrophyCelebration } from "@/components/profile/trophy-celebration";
 import { TrophyShowcase } from "@/components/profile/trophy-showcase";
 import { ClubNotices } from "@/components/account/club-notices";
-import { LatestPredictions } from "@/components/profile/prediction-history";
 import { BestShot, SeasonTiles } from "@/components/profile/season-blocks";
 import { SeasonCurve } from "@/components/profile/season-curve";
 import { AnimalChange } from "@/components/band/animal-change";
@@ -32,7 +30,6 @@ import {
   createSupabaseClubNoticeRepository,
   createSupabaseManagerHonoursRepository,
   createSupabasePlayerDetailsRepository,
-  createSupabasePointsRepository,
   createSupabasePredictionRepository,
   createSupabaseTrophyRepository,
 } from "@/infra";
@@ -49,13 +46,13 @@ import { readOr } from "../read-or";
 const PROFILE_VIEWS = ["saison", "badges", "vitrine"] as const;
 
 /**
- * The season and the badges over every competition, the latest predictions: each read on its own, so one that fails only hides its own block (#763).
+ * The season and the badges over every competition: each read on its own, so one that fails only hides its own block (#763).
  */
 async function loadSeason(userId: string) {
   const slugs = await seasonCompetitionSlugs();
   const client = await getSessionClient();
   const events = publicEventReader();
-  const [season, badges, latest] = await Promise.all([
+  const [season, badges] = await Promise.all([
     readOr(
       "profile season",
       getMySeason({
@@ -71,17 +68,8 @@ async function loadSeason(userId: string) {
       getMyBadges(badgePorts(client)).execute({ userId, competitionSlugs: slugs }),
       null,
     ),
-    readOr(
-      "profile latest predictions",
-      getMyPredictionHistory({
-        predictions: createSupabasePredictionRepository(client),
-        events,
-        points: createSupabasePointsRepository(client),
-      }).execute({ userId, competitionSlugs: slugs, limit: 3 }),
-      null,
-    ),
   ]);
-  return { season, badges, latest };
+  return { season, badges };
 }
 
 /** The next open final of the current competition, for the card of a new profile (#799). */
@@ -112,7 +100,7 @@ export default async function ProfilePage({
     userId: user.userId,
   });
   if (!profile) redirect(`/bienvenue?next=${encodeURIComponent("/profil")}`);
-  const [{ season, badges, latest }, details, params, clubNotices, honours, shelves, newTrophies] =
+  const [{ season, badges }, details, params, clubNotices, honours, shelves, newTrophies] =
     await Promise.all([
       loadSeason(user.userId),
       readOr(
@@ -249,7 +237,14 @@ export default async function ProfilePage({
                     />
                     <SeasonCurve curve={season.stats.curve} average={season.average} />
                     <BestShot best={season.stats.bestShot} />
-                    {latest && latest.length > 0 && <LatestPredictions lines={latest} />}
+                    {/* All my predictions live next to the game (#1347). */}
+                    <Link
+                      href="/mes-pronos"
+                      className="flex min-h-11 items-center justify-between rounded-card border border-border bg-card px-4 font-semibold"
+                    >
+                      {messages.myPredictions.profileLink}
+                      <span aria-hidden="true">›</span>
+                    </Link>
                     {/* The club ranking lives in the rankings tab (#1132): one way to see it. */}
                     {details?.club?.validated && (
                       <Link

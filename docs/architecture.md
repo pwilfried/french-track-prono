@@ -305,7 +305,7 @@ règle en TypeScript : `expressTransferCheck()`.
 à 3, ex æquo compris : les athlètes partagent la place, décision du propriétaire), et
 l'enregistrement calcule tout de suite les points (`src/application/save-result-sheet.ts`) ; le
 bouton « Recalculer » relance le même calcul en secours. Le coup de flair est calculé sur tous les
-pronos de l'épreuve. Le joueur voit le détail dans `/mes-points`. Depuis #666, l'admin peut
+pronos de l'épreuve. Le joueur voit le détail dans « Mes pronos › Corrigés » (`/mes-pronos`, #1347). Depuis #666, l'admin peut
 coller le tableau de la page de résultats World Athletics : `src/domain/result-import.ts` le lit
 (place, nom, pays, marque, records, DNS / DNF / DQ) et le rapproche de la liste de départ par nom
 normalisé et pays ; la feuille est seulement pré-remplie, les lignes non reconnues sont listées à
@@ -453,6 +453,21 @@ navigateur : `revalidatePath`, `updateTag` (`publicDataChanged`) ou `refresh()` 
 Action (pronos, réactions, ligues, Manager, profil, rappels, e-mail) ; une connexion ou une
 déconnexion le vide aussi (cookies changés). Exception assumée : « badges vus » ne rafraîchit
 pas, pour ne pas couper la fête du lièvre.
+
+### Mes pronos (#1347)
+
+`/mes-pronos`, à côté du jeu : un rail « 🏟️ Compétitions · 🎯 Mes pronos » en haut de l'onglet
+Compétitions (pastille rouge : finales à faire), la barre du bas garde Compétitions actif. Trois
+puces (`?puce=a-faire|poses|corriges`) : **À faire** (finales ouvertes sans mon podium, la plus
+proche du verrou d'abord ; compte à rebours et « Pronostiquer » dans les 24 h, carte compacte
+au-delà), **Posés** (mes podiums sans points, épreuves commencées depuis moins de 7 jours, par
+soirée, jokers joués, « Modifiable jusqu'à HH:MM »), **Corrigés** (mes podiums calculés, du plus
+récent, par soirée avec le total ; ✅ / 🔄 / ❌ et place réelle, raison, effet du joker ; filtre
+`?competition=`, pages de 20, `?page=`). Une lecture PostgREST par puce, depuis `events` avec
+`predictions`, `score_events`, `league_joker_plays` et `entries` embarqués et filtrés sur le
+joueur (port `MyPredictionsReader`, `src/application/my-predictions.ts`) : la RLS des pronos
+reste la seule garde (test de contrat : un autre joueur ne lit pas un podium ouvert).
+`/mes-points` et `/profil/pronos` redirigent vers « Corrigés », compétition conservée.
 
 ## Modèle de données
 
@@ -866,8 +881,8 @@ TypeScript (`src/domain/trophies.ts`, décision B) quand l'admin les attribue de
 `/admin/trophees` et stockés dans `trophies`, lisibles par le joueur et les membres de ses ligues
 (`getTrophyShowcase`, port `TrophyRepository`) ; classement des clubs (`rankClubs`, `src/domain/club-ranking.ts`, #386 : moyenne des points
 des joueurs du club, 3 joueurs au moins ; affiché dans l'onglet Classement, « Général › 🏟️ Clubs »,
-#1132, le profil n'y fait qu'un lien ; les puces de compétition du général n'offrent que les compétitions avec des finales, `rankingCompetitions`, `src/domain/ranking.ts`, #1339 : une saison faite pour le Manager seul, comme les « Saison Manager N » des tests e2e, n'a pas de puce) ; derniers pronos et historique complet sur
-`/profil/pronos` (`pickHits`, `src/domain/prediction-history.ts`, #387) ; courbe « Ma saison » du profil (#1279, `src/components/profile/season-curve.tsx` : points cumulés,
+#1132, le profil n'y fait qu'un lien ; les puces de compétition du général n'offrent que les compétitions avec des finales, `rankingCompetitions`, `src/domain/ranking.ts`, #1339 : une saison faite pour le Manager seul, comme les « Saison Manager N » des tests e2e, n'a pas de puce) ; un lien « 🎯 Voir tous mes pronos » vers
+l'espace « Mes pronos » (#1347, voir plus bas) ; courbe « Ma saison » du profil (#1279, `src/components/profile/season-curve.tsx` : points cumulés,
 un palier par épreuve calculée, axes, détail au toucher d'un point ; `averageCurve` et `mainReason`
 dans `src/domain/player-season.ts`) ; carte « Ma saison »
 (`/profil/carte`, image 1080×1920 via `next/og`, #388) qui ne reprend que des données publiques

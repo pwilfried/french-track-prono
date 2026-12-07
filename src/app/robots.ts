@@ -15,6 +15,7 @@ export default function robots(): MetadataRoute.Robots {
         "/profil",
         "/bienvenue",
         "/mes-points",
+        "/mes-pronos",
         "/communaute",
         "/ligues",
         "/au-revoir",
