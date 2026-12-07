@@ -19,7 +19,7 @@ test("an admin moves the start of the season after a confirmation, written in th
   await passSecondFactor(page);
   try {
     await page.goto("/admin/tableau-de-bord");
-    await openAdminSection(page, "Trophées");
+    await openAdminSection(page, "Récompenses");
     const section = page.getByRole("region", { name: "Début de saison" });
     await expect(section).toContainText(
       /Saison en cours : \d{4}-\d{2}, depuis le 1 octobre \d{4}\./,
