@@ -83,18 +83,27 @@ test("the ranking opens on my league, and the general one adds up every competit
     await expect(myPlace).toContainText("1er");
     await expect(myPlace).toContainText("😎 40 pts d'avance");
 
-    // Another league: its chip switches to it (#1131).
+    // Another league: the selector's sheet switches to it, and it is kept for the next visit (#1385).
     const other = sql(`with u as (select id from auth.users where email = '${player.email}'),
       l as (insert into leagues (name, owner_id) select 'Une autre ligue ${tag}', id from u returning id, owner_id),
       m as (insert into league_members (league_id, user_id, role) select id, owner_id, 'owner' from l)
     select id from l`);
     await page.reload();
-    const scopes = page.getByRole("navigation", { name: "Choisir le classement" });
-    await expect(scopes.getByRole("link", { name: /Ligue E2E/ })).toHaveAttribute(
+    const selector = page.getByRole("button", { name: /Ligue E2E.*Changer/ });
+    await expect(selector).toHaveAttribute("aria-haspopup", "dialog");
+    await selector.click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("link", { name: /Ligue E2E/ })).toHaveAttribute(
       "aria-current",
-      "page",
+      "true",
     );
-    await scopes.getByRole("link", { name: `🏆 Une autre ligue ${tag}` }).click();
+    await sheet.getByRole("link", { name: new RegExp(`Une autre ligue ${tag}`) }).click();
+    await expect(page).toHaveURL(new RegExp(`ligue=${other}`));
+    await expect(page.getByText(`Une autre ligue ${tag} · 1 joueur`)).toBeVisible();
+    // Back on « Ligues » from another view, the league chosen is still the one shown.
+    await views.getByRole("tab", { name: "🌍 Général" }).click();
+    await expect(page).toHaveURL(/vue=general/);
+    await views.getByRole("tab", { name: "👥 Ligues" }).click();
     await expect(page).toHaveURL(new RegExp(`ligue=${other}`));
     await expect(page.getByText(`Une autre ligue ${tag} · 1 joueur`)).toBeVisible();
 

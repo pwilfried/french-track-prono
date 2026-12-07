@@ -7,6 +7,7 @@ import {
   getGeneralRanking,
   getClubRanking,
   getLeagueRanking,
+  getMyLeaguePlaces,
   getTonightRanking,
   standingIn,
   type RankingLine,
@@ -186,6 +187,42 @@ describe("rank movement since the last finished competition (#661)", () => {
       ["ana", -1],
       ["zoe", -1],
     ]);
+  });
+});
+
+describe("getMyLeaguePlaces", () => {
+  it("tells my place in each league, reading each competition once", async () => {
+    // given two leagues sharing a competition, and me behind Ana in the first only
+    const reads: string[] = [];
+    const byCompetition = { a: [line("ana", 9), line("me", 5)], b: [line("me", 7)] };
+    const repository: RankingRepository = {
+      competitionLines: async (slug) => {
+        reads.push(slug);
+        return byCompetition[slug as "a" | "b"];
+      },
+    };
+    // when the places are read
+    const places = await getMyLeaguePlaces({
+      ranking: repository,
+      leagues: leagues([member("ana"), member("me")]),
+    }).execute({
+      userId: "me",
+      leagues: [
+        { id: "l1", competitionSlugs: ["a"] },
+        { id: "l2", competitionSlugs: ["a", "b"] },
+      ],
+    });
+    // then each place comes from its own competitions, and each competition was read once
+    expect(places).toEqual({ l1: 2, l2: 1 });
+    expect(reads.sort()).toEqual(["a", "b"]);
+  });
+
+  it("leaves out a league that cannot be read", async () => {
+    const places = await getMyLeaguePlaces({
+      ranking: ranking([line("me", 1)]),
+      leagues: leagues(null),
+    }).execute({ userId: "me", leagues: [{ id: "l1", competitionSlugs: ["a"] }] });
+    expect(places).toEqual({});
   });
 });
 

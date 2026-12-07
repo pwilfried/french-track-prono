@@ -173,10 +173,14 @@ type LeaguePorts = {
 async function leagueScoreLines(
   ports: LeaguePorts,
   input: LeagueScope & { competitionSlugs: string[] },
+  /** Lines already read, tagged with their competition: those of the league are kept. */
+  readBefore?: RankingLine[],
 ): Promise<{ lines: RankingLine[]; members: LeagueMember[] }> {
   const [members, read, plays] = await Promise.all([
     ports.leagues.members(input.leagueId),
-    linesOf(ports.ranking, input.competitionSlugs),
+    readBefore
+      ? readBefore.filter((l) => input.competitionSlugs.includes(l.competitionSlug ?? ""))
+      : linesOf(ports.ranking, input.competitionSlugs),
     ports.jokers?.plays(input.leagueId) ?? [],
   ]);
   if (!members) throw new UseCaseError("LEAGUE_NOT_FOUND");
@@ -309,6 +313,45 @@ export function getLeagueRanking(ports: LeaguePorts) {
         const departure = departures.get(r.userId);
         return departure ? { ...r, departure } : r;
       });
+    },
+  };
+}
+
+/**
+ * My place in each of my leagues (#1385), for the league selector: the lines of every competition
+ * are read once, then each league is ranked from them. A league that cannot be read is left out.
+ */
+export function getMyLeaguePlaces(ports: LeaguePorts) {
+  return {
+    async execute(input: {
+      userId: string;
+      /** Leagues as listed for the player: `League` fits. */
+      leagues: {
+        id: string;
+        competitionSlugs: string[];
+        families?: LeagueFamilyRule[];
+        competitionAddedAt?: Record<string, string>;
+      }[];
+    }): Promise<Record<string, number>> {
+      const slugs = [...new Set(input.leagues.flatMap((l) => l.competitionSlugs))];
+      const read = await linesOf(ports.ranking, slugs);
+      const places: Record<string, number> = {};
+      await Promise.all(
+        input.leagues.map(async (league) => {
+          try {
+            const { lines } = await leagueScoreLines(
+              ports,
+              { ...league, leagueId: league.id },
+              read,
+            );
+            const mine = rank(lines).find((r) => r.userId === input.userId);
+            if (mine) places[league.id] = mine.rank;
+          } catch (error) {
+            if (!(error instanceof UseCaseError)) throw error;
+          }
+        }),
+      );
+      return places;
     },
   };
 }
