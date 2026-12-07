@@ -16,15 +16,16 @@ test("a podium placed shows in « Posés », then in « Corrigés » with its po
     sql(`insert into athletes (slug, name, country_code, gender)
          values ('my-predictions-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
   );
-  // A competition of its own: one final whose predictions lock in two hours.
+  // A competition of its own: one final whose predictions lock in half an hour: « À faire » reads the 200 first finals to lock, so
+  // it locks before the finals the other tests leave open (two hours).
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('${competitionSlug}', '${competitionName}', current_date, current_date + 1)
     returning id`);
   const slug = `my-predictions-100-${tag}`;
   const event =
     sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-    values ('${competition}', '${slug}', '100 m', 'F', now() + interval '2 hours 10 minutes',
-            now() + interval '2 hours') returning id`);
+    values ('${competition}', '${slug}', '100 m', 'F', now() + interval '40 minutes',
+            now() + interval '30 minutes') returning id`);
   sql(`insert into entries (event_id, athlete_id)
        select '${event}', id from athletes where slug like 'my-predictions-_-${tag}'`);
 
