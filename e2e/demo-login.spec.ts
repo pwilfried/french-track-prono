@@ -46,3 +46,35 @@ test("an admin of pre-production signs in as a demo player, then comes back to t
 
   sql(`delete from auth.users where email in ('${demo.email}', '${admin.email}')`);
 });
+
+test("an admin of pre-production opens the test tools from the phone menu and the computer menu (#1432)", async ({
+  page,
+}) => {
+  const admin = newPlayer("menu");
+  await page.goto("/connexion");
+  await signUp(page, admin);
+  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
+
+  // Phone: the drop-down, the entry is the last card, under the bottom bar if nothing makes room.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/tableau-de-bord");
+  await page.locator("nav details summary").click();
+  const phoneEntry = page.locator("nav details").getByRole("link", { name: /Outils de test/ });
+  await phoneEntry.scrollIntoViewIfNeeded();
+  await phoneEntry.click();
+  await expect(page).toHaveURL(/\/admin\/joueurs-demo$/);
+  await expect(page.getByRole("list", { name: "Joueurs démo" })).toBeVisible();
+
+  // Computer: the side column.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/admin/tableau-de-bord");
+  await page
+    .getByRole("navigation", { name: "Sections du back-office" })
+    .getByRole("link", { name: /Outils de test/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/admin\/joueurs-demo$/);
+
+  sql(`delete from auth.users where email = '${admin.email}'`);
+});
