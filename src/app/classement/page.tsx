@@ -16,6 +16,7 @@ import {
 } from "@/application/rankings";
 import { ErrorNotice } from "@/components/error-notice";
 import { ClubRanking } from "@/components/leaderboard/club-ranking";
+import { CompetitionSheet } from "@/components/leaderboard/competition-sheet";
 import { FamilyNotEnough } from "@/components/leaderboard/family-not-enough";
 import { CHOOSE_DISCIPLINE_HREF, FamilyReminder } from "@/components/leaderboard/family-reminder";
 import { Leaderboard } from "@/components/leaderboard/leaderboard";
@@ -155,9 +156,10 @@ export default async function RankingPage({
       return "error";
     }
   };
-  // My place in each league for the selector's sheet: the competitions are read once (#1385).
+  // My place in each league for the selector's sheet, in « Ligues » and « Ce soir »: the
+  // competitions are read once (#1385, #1435).
   const readPlaces = async (): Promise<Record<string, number>> => {
-    if (view !== "ligue" || !user || leagues.length === 0) return {};
+    if (view === "general" || !user || leagues.length === 0) return {};
     try {
       return await getMyLeaguePlaces({
         ranking,
@@ -331,54 +333,59 @@ export default async function RankingPage({
     famille && !myAnimals.includes(famille)
       ? BAND_ORDER.filter((a) => a === famille || myAnimals.includes(a))
       : myAnimals;
-  const leagueChips = (shown: League | null): ScopeChip[] =>
+  // « Ligues » and « Ce soir » pick their league with the same selector (#1385, #1435); « Général »
+  // its scope with chips: Tous, the player's families, Clubs, then two sheets (#1342, #1435).
+  const chips: ScopeChip[] =
+    view === "general"
+      ? [
+          {
+            id: "season",
+            label: text.chips.all,
+            href: rankingHref("general"),
+            selected: !chosen && !clubs && !famille,
+          },
+          // The player's families, and the one chosen in « Autre famille » (#1342).
+          ...chipAnimals.map((animal) => ({
+            id: `famille-${animal}`,
+            label: messages.band.families[animal],
+            animal,
+            href: rankingHref("general", { famille: animal }),
+            selected: animal === famille,
+          })),
+          {
+            id: "clubs",
+            label: text.chips.clubs,
+            href: rankingHref("general", { clubs: true }),
+            selected: clubs,
+          },
+        ]
+      : [];
+  // The competitions of the season with finals, the most recent first, in their sheet (#1435).
+  const seasonSlugs = new Set(ofSeason.map((c) => c.slug));
+  const seasonCompetitions = rankable
+    .filter((c) => seasonSlugs.has(c.slug))
+    .map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      href: rankingHref("general", { competition: c.slug }),
+    }));
+  // The league shown in « Ligues » or « Ce soir » stays the one shown in the other (#1435).
+  const shownLeague = view === "ligue" ? league : view === "soir" ? tonightLeague : null;
+  const tabHref = (v: RankingView) =>
+    v !== "general" && v !== view && shownLeague
+      ? rankingHref(v, { ligue: shownLeague.id })
+      : rankingHref(v);
+  const selectable = (target: "ligue" | "soir") =>
     leagues.map((l) => ({
       id: l.id,
-      label: text.chips.league(l.name),
-      href: rankingHref(view, { ligue: l.id }),
-      selected: l.id === shown?.id,
+      name: l.name,
+      memberCount: l.memberCount,
+      isPublic: l.isPublic,
+      place: places[l.id],
+      href: rankingHref(target, { ligue: l.id }),
     }));
-  const chips: ScopeChip[] =
-    view === "ligue"
-      ? leagueChips(league)
-      : view === "soir"
-        ? [
-            ...leagueChips(tonightLeague),
-            {
-              id: ALL_PLAYERS,
-              label: text.chips.all,
-              href: rankingHref("soir", { ligue: ALL_PLAYERS }),
-              selected: !tonightLeague,
-            },
-          ]
-        : [
-            {
-              id: "season",
-              label: text.chips.season,
-              href: rankingHref("general"),
-              selected: !chosen && !clubs && !famille,
-            },
-            // The player's families, and the one chosen in « Autre famille » (#1342).
-            ...chipAnimals.map((animal) => ({
-              id: `famille-${animal}`,
-              label: messages.band.families[animal],
-              animal,
-              href: rankingHref("general", { famille: animal }),
-              selected: animal === famille,
-            })),
-            {
-              id: "clubs",
-              label: text.chips.clubs,
-              href: rankingHref("general", { clubs: true }),
-              selected: clubs,
-            },
-            ...rankable.map((c) => ({
-              id: c.slug,
-              label: c.name,
-              href: rankingHref("general", { competition: c.slug }),
-              selected: c.slug === chosen?.slug,
-            })),
-          ];
+  const namedInUrl =
+    asked !== undefined && (asked === ALL_PLAYERS || leagues.some((l) => l.id === asked));
   // The other families, in the sheet « Autre famille », with how many players agreed (#1342).
   const otherFamilies = familyCounts
     ? BAND_ORDER.filter((a) => !chipAnimals.includes(a)).map((animal) => ({
@@ -396,7 +403,7 @@ export default async function RankingPage({
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
         <RankingTabs
           label={text.viewLabel}
-          tabs={views.map((v) => ({ id: v, label: text.view[v], href: rankingHref(v) }))}
+          tabs={views.map((v) => ({ id: v, label: text.view[v], href: tabHref(v) }))}
           selected={view}
           idPrefix="vue"
           panelId="classement-vue"
@@ -408,31 +415,41 @@ export default async function RankingPage({
         >
           {view === "ligue" && league && (
             <LeagueSelector
-              leagues={leagues.map((l) => ({
-                id: l.id,
-                name: l.name,
-                memberCount: l.memberCount,
-                isPublic: l.isPublic,
-                place: places[l.id],
-                href: rankingHref("ligue", { ligue: l.id }),
-              }))}
+              leagues={selectable("ligue")}
               selectedId={league.id}
-              namedInUrl={asked !== undefined && leagues.some((l) => l.id === asked)}
+              namedInUrl={namedInUrl}
               createHref="/ligues"
             />
           )}
-          {!(view === "ligue" && league) && (view !== "soir" || leagues.length > 0) && (
+          {view === "soir" && leagues.length > 0 && (
+            <LeagueSelector
+              leagues={selectable("soir")}
+              selectedId={tonightLeague?.id ?? null}
+              namedInUrl={namedInUrl}
+              createHref="/ligues"
+              everyone={{
+                href: rankingHref("soir", { ligue: ALL_PLAYERS }),
+                selected: !tonightLeague,
+              }}
+            />
+          )}
+          {view === "ligue" && !league && (
+            <ScopeChips chips={[]} extra={{ label: text.chips.createOrJoin, href: "/ligues" }} />
+          )}
+          {view === "general" && (
             <ScopeChips
               chips={chips}
-              extra={
-                view === "ligue" ? { label: text.chips.createOrJoin, href: "/ligues" } : undefined
-              }
-              wrap={view === "general" && user !== null}
-              trailing={
-                view === "general" && user ? (
-                  <OtherFamilySheet families={otherFamilies} />
-                ) : undefined
-              }
+              wrap
+              trailing={[
+                ...(user && otherFamilies.length > 0
+                  ? [<OtherFamilySheet key="families" families={otherFamilies} />]
+                  : []),
+                <CompetitionSheet
+                  key="competition"
+                  competitions={seasonCompetitions}
+                  chosen={chosen}
+                />,
+              ]}
             />
           )}
           <p className="text-sm font-semibold text-muted-foreground [overflow-wrap:anywhere]">

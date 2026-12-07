@@ -29,9 +29,11 @@ delete from competitions where slug like 'test-%' or slug like 'e2e-%';
 
 -- Competitions made by the Manager, feed and result-sheet tests (#788, #947), left behind when a
 -- test fails before its own cleanup: a prefix, then the run's number (mduel-1-123456,
--- align-bare-123456 « Meeting Vide … », feed-123456…).
+-- align-bare-123456 « Meeting Vide … », feed-123456…, « Meeting Joker 1 … » mjoker-1-123456,
+-- « Meeting Verrou … » early-123456, chain-123456, #1435). Any other competition a run makes goes
+-- at its teardown whatever its name (e2e/leftovers.ts, #1435).
 delete from competitions
-where slug ~ '^(align|align-bare|feed|mduel|mend|mchamp|mhome|mpts|sheet|paste|manager|manager-soon)-([0-9]+-)?[0-9]+$';
+where slug ~ '^(align|align-bare|chain|early|feed|mduel|mend|mchamp|mhome|mjoker|mpts|sheet|paste|manager|manager-soon)-([0-9]+-)?[0-9]+$';
 
 -- Athletes made by the tests (#947): a prefix, then the run's number (sheet-0-123456,
 -- mduel-a-3-123456, enchere-une-123456…); the invented ones of the admin and start-list tests.

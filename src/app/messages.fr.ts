@@ -2150,12 +2150,16 @@ export const messages = {
     scopeLabel: "Choisir le classement",
     chips: {
       createOrJoin: "＋ Créer ou rejoindre",
-      league: (name: string) => `🏆 ${name}`,
-      season: "Toute la saison",
       all: "🌍 Tous",
       clubs: "🏟️ Clubs",
     },
-    /** The league selector of the « Ligues » view and its sheet (#1385). */
+    /** « 🏟️ Une compétition ▾ », the last chip of « Général », and its sheet (#1435). */
+    competitionSheet: {
+      chip: (name: string | null) => `🏟️ ${name ?? "Une compétition"} ▾`,
+      sheetTitle: (count: number) => `Compétitions de la saison · ${count}`,
+      empty: "Pas encore de compétition avec des finales cette saison.",
+    },
+    /** The league selector of the « Ligues » and « Ce soir » views and its sheet (#1385, #1435). */
     leagueSelector: {
       change: "Changer ▾",
       sheetTitle: (count: number) => `Mes ligues · ${count}`,
@@ -2163,6 +2167,9 @@ export const messages = {
         `${playersCount(members)} · ${isPublic ? "publique" : "Toute la saison"}`,
       place: ordinal,
       createOrJoin: "＋ Créer ou rejoindre une ligue",
+      /** « Ce soir » of all players, the last choice of the sheet (#1435). */
+      everyone: "Tous les joueurs",
+      everyoneLine: "Les finales du soir, tout le site",
     },
     /** The line under the chips: what the ranking below is made of. */
     context: {

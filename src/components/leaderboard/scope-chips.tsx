@@ -29,7 +29,8 @@ export const addChipClass = cn(
  * The scope of the ranking as a row of buttons that scrolls sideways, without scrollbar (#1131):
  * one chip per league or competition, or, with `wrap`, chips that go to the next line (« Général »
  * with the families, #1342). Each chip is a link, so the view stays in the URL. `extra` is a last
- * link that is no scope (« ＋ Créer ou rejoindre »); `trailing` a last element of any kind.
+ * link that is no scope (« ＋ Créer ou rejoindre »); `trailing` last elements of any kind (the
+ * sheets « ＋ Autre famille » and « 🏟️ Une compétition ▾ », #1342, #1435).
  */
 export function ScopeChips({
   chips,
@@ -39,7 +40,7 @@ export function ScopeChips({
 }: {
   chips: ScopeChip[];
   extra?: { label: string; href: string };
-  trailing?: ReactNode;
+  trailing?: ReactNode[];
   wrap?: boolean;
 }) {
   return (
@@ -78,7 +79,11 @@ export function ScopeChips({
             </Link>
           </li>
         )}
-        {trailing && <li className="flex">{trailing}</li>}
+        {trailing?.map((element, i) => (
+          <li key={i} className="flex min-w-0">
+            {element}
+          </li>
+        ))}
       </ul>
     </nav>
   );
