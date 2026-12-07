@@ -26,16 +26,19 @@ test("an admin undoes a change of the scale from the log, and the undo is a line
     page.getByText("Toutes les actions des admins. Aucune ligne ne peut être modifiée ni effacée."),
   ).toBeVisible();
   const lines = page.getByRole("list", { name: "Actions" }).getByRole("listitem");
-  await expect(lines).toHaveCount(1);
+  // Their sign-in (second factor passed) is a line of its own, the scale change comes above it.
+  await expect(lines).toHaveCount(2);
   await expect(lines.first()).toContainText("Barème modifié");
   await expect(lines.first()).toContainText(player.pseudo);
+  await expect(lines.nth(1)).toContainText("Connexion admin");
 
-  // Only their own lines, and none of them is a security event.
+  // Only their own lines: the sign-in is the one security event.
   await page
     .getByRole("navigation", { name: "Type d'action" })
     .getByRole("link", { name: "🔒 Sécurité" })
     .click();
-  await expect(page.getByText("Aucune action pour ces filtres.")).toBeVisible();
+  await expect(lines).toHaveCount(1);
+  await expect(lines.first()).toContainText("Connexion admin");
   await page
     .getByRole("navigation", { name: "Type d'action" })
     .getByRole("link", { name: "Réglages" })
