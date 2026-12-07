@@ -108,10 +108,14 @@ test("the ranking opens on my league, and the general one adds up every competit
     );
     await tonight.getByRole("link", { name: "🌍 Tous" }).click();
     await expect(page).toHaveURL(/ligue=tous/);
-    // No finals tonight here: the last evening with points, or tonight's waiting for results
-    // when another test runs a live competition.
+    // No finals tonight here: the last evening with points, or tonight's, with or without points
+    // yet, when the demo set or another test runs a live competition.
     await expect(
-      page.getByText(/😴 Pas de finale ce soir|Points des finales de ce soir/).first(),
+      page
+        .getByText(
+          /😴 Pas de finale ce soir|Points des finales de ce soir|Pas encore de points ce soir/,
+        )
+        .first(),
     ).toBeVisible();
 
     // « Général » shows the player's place, whatever it is, and no sheet to open.
@@ -121,7 +125,8 @@ test("the ranking opens on my league, and the general one adds up every competit
       page.getByText(/Tous les joueurs · toute la saison .* · [\d\s\u202f\u00a0]+ joueurs?/),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /Changer de classement/ })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Ta place" })).toContainText("73");
+    // The player's points (40 + 33), never a rank: the history and the demo set rank others too.
+    await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/\b73\spts/);
     await expect(page.getByRole("link", { name: /Battez FrenchTrack/ })).toBeVisible();
 
     // The ranking of one finished competition, chosen with its chip, counts its points only (#376).
@@ -130,7 +135,7 @@ test("the ranking opens on my league, and the general one adds up every competit
       .getByRole("link", { name: new RegExp(`Test général ${tag} 0`) })
       .click();
     await expect(page).toHaveURL(new RegExp(`competition=${tag}-0$`));
-    await expect(page.getByRole("region", { name: "Ta place" })).toContainText("40");
+    await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/\b40\spts/);
 
     // Touching the pseudo shows the minimal card: club and rank, no e-mail (#342).
     sql(`update profiles set club_id = (select id from clubs where name = 'Athlé Club des Tests')
