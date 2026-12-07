@@ -184,9 +184,11 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   // All my predictions live next to the game (#1347): the profile links to them, and the old
   // « Tous mes pronos » page leads to « Corrigés », its competition kept.
   await page.getByRole("link", { name: /Voir tous mes pronos/ }).click();
-  await page.waitForURL(/\/mes-pronos/);
+  await expect(page).toHaveURL(/\/mes-pronos/);
   await page.goto("/profil/pronos?competition=ultimate-championship-2026");
-  await page.waitForURL(/\/mes-pronos\?puce=corriges&competition=ultimate-championship-2026$/);
+  await expect(page).toHaveURL(
+    /\/mes-pronos\?puce=corriges&competition=ultimate-championship-2026$/,
+  );
   const mine = page.locator("main").getByRole("link", { name: /\+12\spts/ });
   await expect(mine).toBeVisible();
   await expect(mine.getByText("bonne place")).toHaveCount(3);
