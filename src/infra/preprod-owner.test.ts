@@ -87,6 +87,7 @@ const toPredict = (league: string) => `(not exists (select 1 from league_competi
 const counts = `select json_build_object(
   'accounts', (select count(*) from auth.users where email = '${email}'),
   'admin', (select is_admin from profiles where id = ${owner}),
+  'owner', (select coalesce(bool_and(id = ${owner}), false) from profiles where is_owner),
   'pseudo', (select pseudo from profiles where id = ${owner}),
   'official', (select count(*) from leagues l join league_members m on m.league_id = l.id
                where l.is_official and m.user_id = ${owner})
@@ -123,7 +124,7 @@ if (url && key) {
         .map((line) => JSON.parse(line) as Counts);
 
       expect(second).toEqual(first);
-      expect(first).toMatchObject({ accounts: 1, admin: true, pseudo: "admin" });
+      expect(first).toMatchObject({ accounts: 1, admin: true, owner: true, pseudo: "admin" });
       expect(first).toMatchObject({
         official: true,
         closedMemberships: 0,

@@ -51,6 +51,9 @@ begin
         age_confirmed_at = coalesce(profiles.age_confirmed_at, now()),
         blocked_at = null,
         inactivity_warned_at = null;
+  -- The owner of the admin team (#1297): this account, and no other.
+  update profiles set is_owner = false where is_owner and id <> v_id;
+  update profiles set is_owner = true where id = v_id and not is_owner;
 
   -- The prediction leagues a player could join (as enter_league, #1202): the official one always;
   -- the others while an event is still to predict, under their cap (200 public, 50 private). A
