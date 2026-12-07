@@ -18,7 +18,12 @@ import { editProfileAction } from "./actions";
 import { EditProfileForm } from "./edit-profile-form";
 
 /** The player changes their pseudo, bib, sex, disciplines and club (#341, #537). */
-export default async function EditProfilePage() {
+export default async function EditProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string | string[] }>;
+}) {
+  const { section } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect(`/connexion?next=${encodeURIComponent("/profil/modifier")}`);
   const client = await getSessionClient();
@@ -42,6 +47,7 @@ export default async function EditProfilePage() {
           save={editProfileAction}
           searchClubs={findClubsAction}
           clubValidated={details.club ? details.club.validated : null}
+          openPrivate={section === "discipline"}
           disciplines={disciplines.map(({ name, family }) => ({ name, family }))}
           initial={{
             pseudo: profile.pseudo,
@@ -52,6 +58,7 @@ export default async function EditProfilePage() {
             club: details.club,
             newClubName: "",
             newClubCity: "",
+            familyRanking: details.familyRanking,
           }}
         />
       </div>

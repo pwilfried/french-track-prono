@@ -179,6 +179,21 @@ export const FamiliesChosen: Story = {
   },
 };
 
+/** The switch of the ranking by family, off by default, sends the agreement once on (#1342). */
+export const FamilyRankingAgreed: Story = {
+  args: { initial: { ...EMPTY_COMPLETE_PROFILE, families: ["sprint"] } },
+  play: async ({ canvasElement, args }) => {
+    const sheet = await openSheet(canvasElement);
+    await toFamilies(sheet);
+    const agreement = sheet.getByRole("switch", { name: messages.familyRanking.switchLabel });
+    await expect(agreement).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(agreement);
+    await userEvent.click(sheet.getByRole("button", { name: text.save }));
+    await waitFor(() => expect(args.save).toHaveBeenCalled());
+    await expect(args.save.mock.calls[0][1].get("familyRanking")).toBe("on");
+  },
+};
+
 /** Just after the first prediction: the green banner above the card. */
 export const FirstPodium: Story = {
   args: { firstPodium: true },

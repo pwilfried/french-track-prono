@@ -50,15 +50,27 @@ function world() {
       disciplines,
       details: {
         async find(userId: string) {
-          return saved.get(userId) ?? { sex: null, disciplines: [], club: null };
+          return (
+            saved.get(userId) ?? { sex: null, disciplines: [], club: null, familyRanking: false }
+          );
         },
         async save(
           userId: string,
-          d: { sex: "F" | "M" | null; disciplines: string[]; clubId: string | null },
+          d: {
+            sex: "F" | "M" | null;
+            disciplines: string[];
+            clubId: string | null;
+            familyRanking: boolean;
+          },
         ) {
           const club = clubs.find((c) => c.id === d.clubId) ?? null;
           if (d.clubId && !club) return "unknown_club" as const;
-          saved.set(userId, { sex: d.sex, disciplines: d.disciplines, club });
+          saved.set(userId, {
+            sex: d.sex,
+            disciplines: d.disciplines,
+            club,
+            familyRanking: d.familyRanking,
+          });
           return "saved" as const;
         },
       },
@@ -66,7 +78,14 @@ function world() {
   };
 }
 
-const empty = { sex: "", disciplines: [], clubId: "", newClubName: "", newClubCity: "" };
+const empty = {
+  sex: "",
+  disciplines: [],
+  clubId: "",
+  newClubName: "",
+  newClubCity: "",
+  familyRanking: false,
+};
 
 describe("a new player tells their sex, disciplines and club", () => {
   it("saves sex, two sprint disciplines and a club found in the list", async () => {
@@ -85,6 +104,7 @@ describe("a new player tells their sex, disciplines and club", () => {
       sex: "F",
       disciplines: ["100 m", "200 m"],
       club: expect.objectContaining({ name: "US Créteil" }),
+      familyRanking: false,
     });
   });
 
@@ -95,7 +115,24 @@ describe("a new player tells their sex, disciplines and club", () => {
       sex: null,
       disciplines: [],
       club: null,
+      familyRanking: false,
     });
+  });
+
+  it("keeps the player out of the family rankings until they agree", async () => {
+    // given a sprinter who did not tick the switch
+    const w = world();
+    await savePlayerDetails(w.ports).execute({ ...empty, userId: "u1", disciplines: ["100 m"] });
+    expect((await getPlayerDetails(w.ports).execute({ userId: "u1" })).familyRanking).toBe(false);
+    // when they tick « Apparaître dans le classement de ma famille »
+    await savePlayerDetails(w.ports).execute({
+      ...empty,
+      userId: "u1",
+      disciplines: ["100 m"],
+      familyRanking: true,
+    });
+    // then their agreement is saved
+    expect((await getPlayerDetails(w.ports).execute({ userId: "u1" })).familyRanking).toBe(true);
   });
 
   it("saves a club the player typed, to validate", async () => {

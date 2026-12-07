@@ -30,6 +30,7 @@ export async function completeProfileAction(
     newClubName: fields.newClubName,
     newClubCity: fields.newClubCity,
     families,
+    familyRanking: fields.familyRanking,
   };
 
   const user = await getCurrentUser();
@@ -47,6 +48,8 @@ export async function completeProfileAction(
       newClubName: fields.newClubName,
       newClubCity: fields.newClubCity,
       families,
+      // The switch is off by default on the card: an agreement given before is kept.
+      familyRanking: fields.familyRanking || undefined,
     });
   } catch (error) {
     // Only known error codes are expected here; anything else is a bug and stays visible.

@@ -21,7 +21,13 @@ function world(start: Partial<PlayerDetails> = {}) {
   const clubs: Club[] = [
     { id: "c1", name: "US Créteil", city: "Créteil", department: "94", validated: true },
   ];
-  let mine: PlayerDetails = { sex: null, disciplines: [], club: null, ...start };
+  let mine: PlayerDetails = {
+    sex: null,
+    disciplines: [],
+    club: null,
+    familyRanking: false,
+    ...start,
+  };
   let hiddenUntil: Date | null = null;
   const known: Discipline[] = (
     [
@@ -45,7 +51,7 @@ function world(start: Partial<PlayerDetails> = {}) {
     async save(_, d) {
       const club = clubs.find((c) => c.id === d.clubId) ?? null;
       if (d.clubId && !club) return "unknown_club";
-      mine = { sex: d.sex, disciplines: d.disciplines, club };
+      mine = { sex: d.sex, disciplines: d.disciplines, club, familyRanking: d.familyRanking };
       return "saved";
     },
   };
@@ -125,8 +131,26 @@ describe("a player with an incomplete profile is asked to complete it from the h
       sex: "F",
       disciplines: ["100 m", "200 m", "800 m"],
       club: expect.objectContaining({ id: "c1" }),
+      familyRanking: false,
     });
     expect(await askToCompleteProfile(w.ports).execute({ userId: "u1", now })).toBe(false);
+  });
+
+  it("saves the agreement to appear in the ranking of the families, ticked on the card", async () => {
+    const w = world();
+    await completeProfile(w.ports).execute({
+      ...card,
+      userId: "u1",
+      families: ["sprint"],
+      familyRanking: true,
+    });
+    expect(w.mine().familyRanking).toBe(true);
+  });
+
+  it("keeps the agreement when the card does not send it", async () => {
+    const w = world({ familyRanking: true });
+    await completeProfile(w.ports).execute({ ...card, userId: "u1", families: ["sprint"] });
+    expect(w.mine().familyRanking).toBe(true);
   });
 
   it("saves a club the player typed because it is missing", async () => {

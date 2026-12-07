@@ -7,6 +7,7 @@ import type { Club } from "@/application/clubs";
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
 import { ClubPicker, type ClubPickerValue } from "@/components/account/club-picker";
+import { FamilyRankingSwitch } from "@/components/account/family-ranking-switch";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Animal } from "@/components/band/animal";
 import { Bib } from "@/components/profile/bib";
@@ -21,6 +22,8 @@ const text = messages.playerHome.completeProfile;
 /** What the card holds, kept when the save fails. */
 export type CompleteProfileState = ClubPickerValue & {
   families: string[];
+  /** « Apparaître dans le classement de ma famille » (#1342), off by default. */
+  familyRanking?: boolean;
   done?: boolean;
   error?: ErrorCode;
 };
@@ -243,6 +246,7 @@ export function CompleteProfileCard({
                   {text.precise}
                 </Link>
               </fieldset>
+              <FamilyRankingSwitch defaultOn={state.familyRanking ?? false} />
               {error && !clubError ? (
                 <p role="alert" className="rounded-card bg-muted p-4 font-semibold">
                   {error}
