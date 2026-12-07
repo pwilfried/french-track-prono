@@ -53,7 +53,7 @@ export function ScopeChips({
         )}
       >
         {chips.map((chip) => (
-          <li key={chip.id} className="flex min-w-0">
+          <li key={chip.id} className={cn("flex", wrap && "min-w-0")}>
             <Link
               href={chip.href}
               aria-current={chip.selected ? "page" : undefined}
