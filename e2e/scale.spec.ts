@@ -28,6 +28,9 @@ test("an admin adjusts the points of a mark within the tolerance", async ({ page
     "/admin?etat=todo",
   );
   await expect(page.getByRole("heading", { name: "Prochaine compétition" })).toBeVisible();
+  // The game pulse is counted in the database (#1293), with no chart of the sign-ups.
+  await expect(page.getByRole("heading", { name: "📈 Pouls du jeu" })).toBeVisible();
+  await expect(page.getByText("Nouveaux cette semaine")).toBeVisible();
   // Every section of the back-office is one tap away, as on the board.
   // On a phone, the menu is a drop-down that names the current section.
   await expect(adminMenu(page).locator("summary")).toHaveText("🏠 Tableau de bord");

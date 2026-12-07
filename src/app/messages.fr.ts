@@ -3398,14 +3398,31 @@ export const messages = {
     },
     allDone: "Tout est à jour ✅",
     partial: "Une partie de la liste n'a pas pu être lue. Recharge la page.",
-    players: "Joueurs",
-    weeks: "8 dernières semaines",
-    registered: "inscrits",
-    active: "actifs cette semaine",
-    predicted: "ont fait au moins 1 prono",
-    newThisWeek: (n: number) => `Nouveaux inscrits par semaine · cette semaine : ${n}`,
-    chart: (counts: string) =>
-      `Nouveaux inscrits, de la plus ancienne semaine à cette semaine : ${counts}`,
+    unavailable: "—",
+    pulse: "📈 Pouls du jeu",
+    pulseTiles: {
+      turnout: "Ont joué la dernière soirée",
+      active: "Actifs sur 7 jours",
+      newPlayers: "Nouveaux cette semaine",
+      leagues: "Ligues créées",
+      manager: "Équipes Manager",
+      predictions: "Pronos la dernière soirée",
+    },
+    percent: (n: number) => `${n} %`,
+    /** A change, its sign always written: « +3 », « −2 », « 0 ». */
+    change: (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0"),
+    vsPriorEvening: (change: string) => `${change} pts vs soirée d'avant`,
+    vsPriorWeek: (change: string) => `${change} vs 7 jours d'avant`,
+    thisWeek: "Cette semaine",
+    noEvening: "Pas encore de soirée",
+    firstEvening: "Première soirée",
+    mercatos: (n: number) =>
+      n === 0
+        ? "Aucun mercato en cours"
+        : n === 1
+          ? "1 mercato en cours"
+          : `${n} mercatos en cours`,
+    eveningFinals: (n: number) => (n <= 1 ? `${n} finale` : `${n} finales`),
     next: "Prochaine compétition",
     daysLeft: (n: number) => (n <= 0 ? "En cours" : `J-${n}`),
     finals: (place: string, n: number) =>
@@ -5089,6 +5106,7 @@ export const messages = {
       "Ce code ne marche pas. Tape celui que ton appli affiche maintenant : il change toutes les 30 secondes.",
     SECOND_FACTOR_UNAVAILABLE: "La double vérification ne répond pas. Réessaie dans un instant.",
     ADMIN_TEAM_UNAVAILABLE: "L'équipe admin ne répond pas. Réessaie dans un instant.",
+    GAME_PULSE_UNAVAILABLE: "Le pouls du jeu ne répond pas. Réessaie dans un instant.",
     NOT_OWNER: "Seul le propriétaire ajoute ou retire un admin.",
     ADMIN_CONFIRM_REQUIRED: "Coche la case pour confirmer que tu donnes l'accès au back-office.",
     ADMIN_PLAYER_UNKNOWN: "Aucun joueur n'a ce pseudo : il doit d'abord créer son compte.",

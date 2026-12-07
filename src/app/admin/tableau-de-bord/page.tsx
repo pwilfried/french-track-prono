@@ -4,8 +4,7 @@ import {
   type CompetitionReadiness,
 } from "@/application/competition-readiness";
 import { listAdminActions, type AdminAction } from "@/application/list-admin-actions";
-import { listAdminPlayers } from "@/application/player-moderation";
-import { playerStats } from "@/domain/admin-dashboard";
+import { getGamePulse } from "@/application/game-pulse";
 import { competitionDay, daysBetween } from "@/domain/competition";
 import {
   createPublicSupabaseClient,
@@ -14,9 +13,9 @@ import {
   createSupabaseClubAdminRepository,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
+  createSupabaseGamePulseReader,
   createSupabaseLeagueModerationRepository,
   createSupabaseMomentReactionRepository,
-  createSupabasePlayerModerationRepository,
   createSupabaseProfileRepository,
   createSupabaseReadinessReader,
   createSupabaseResultBacklog,
@@ -45,14 +44,14 @@ async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
 
 /**
  * Back-office home (#379): the locks of the next 48 hours and what is left to do in every
- * competition (#1292), the players, the next competition, the log.
+ * competition (#1292), the game pulse (#1293), the next competition, the log.
  */
 export default async function AdminDashboardPage() {
   const { client, userId } = await adminOnly();
   const [competition, cutover] = await Promise.all([currentCompetition(), loadSeasonCutover()]);
   const now = new Date();
   const publicClient = createPublicSupabaseClient();
-  const [profile, agenda, readiness, players, log] = await Promise.all([
+  const [profile, agenda, readiness, pulse, log] = await Promise.all([
     orNull(() => createSupabaseProfileRepository(client).find(userId)),
     orNull<AdminAgenda>(() =>
       getAdminAgenda({
@@ -72,14 +71,11 @@ export default async function AdminDashboardPage() {
         readiness: createSupabaseReadinessReader(publicClient),
       }).execute({ competitionSlug: competition.slug }),
     ),
-    orNull(() =>
-      listAdminPlayers({ players: createSupabasePlayerModerationRepository(client) }).execute(),
-    ),
+    orNull(() => getGamePulse({ pulse: createSupabaseGamePulseReader(client) }).execute()),
     orNull(() =>
       listAdminActions({ log: createSupabaseAdminLogRepository(client) }).execute({ filter: {} }),
     ),
   ]);
-  const stats = players ? playerStats(players, now) : null;
   const daysLeft = Math.ceil(
     (Date.parse(`${competition.startsOn}T00:00:00Z`) - now.getTime()) / DAY,
   );
@@ -105,7 +101,7 @@ export default async function AdminDashboardPage() {
         now={now}
         agenda={agenda}
         readiness={readiness}
-        stats={stats}
+        pulse={pulse}
         recent={recent}
       />
     </AdminShell>
