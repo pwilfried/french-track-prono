@@ -1,4 +1,5 @@
 import { getAdminAgenda, type AdminAgenda } from "@/application/admin-agenda";
+import { getAppHealth } from "@/application/app-health";
 import {
   getCompetitionReadiness,
   type CompetitionReadiness,
@@ -13,7 +14,9 @@ import {
   createSupabaseClubAdminRepository,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
+  createSentryErrorCounter,
   createSupabaseGamePulseReader,
+  createSupabaseJobRunReader,
   createSupabaseLeagueModerationRepository,
   createSupabaseMomentReactionRepository,
   createSupabaseProfileRepository,
@@ -44,14 +47,25 @@ async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
 
 /**
  * Back-office home (#379): the locks of the next 48 hours and what is left to do in every
- * competition (#1292), the game pulse (#1293), the next competition, the log.
+ * competition (#1292), the game pulse (#1293), the next competition, the app health (#1294), the
+ * log.
  */
 export default async function AdminDashboardPage() {
   const { client, userId } = await adminOnly();
   const [competition, cutover] = await Promise.all([currentCompetition(), loadSeasonCutover()]);
   const now = new Date();
   const publicClient = createPublicSupabaseClient();
-  const [profile, agenda, readiness, pulse, log] = await Promise.all([
+  // Sentry (#1294): the errors are counted with a read-only token (SENTRY_READ_TOKEN, scope
+  // org:read, docs/sentry.md); without it, the line links to Sentry.
+  const sentry = {
+    token: process.env.SENTRY_READ_TOKEN,
+    org: process.env.SENTRY_ORG,
+    project: process.env.SENTRY_PROJECT,
+  };
+  const sentryUrl = sentry.org
+    ? `https://${encodeURIComponent(sentry.org)}.sentry.io/issues/?environment=production&statsPeriod=24h`
+    : "https://sentry.io/";
+  const [profile, agenda, readiness, pulse, health, log] = await Promise.all([
     orNull(() => createSupabaseProfileRepository(client).find(userId)),
     orNull<AdminAgenda>(() =>
       getAdminAgenda({
@@ -72,6 +86,12 @@ export default async function AdminDashboardPage() {
       }).execute({ competitionSlug: competition.slug }),
     ),
     orNull(() => getGamePulse({ pulse: createSupabaseGamePulseReader(client) }).execute()),
+    orNull(() =>
+      getAppHealth({
+        runs: createSupabaseJobRunReader(client),
+        errors: createSentryErrorCounter(sentry),
+      }).execute({ now }),
+    ),
     orNull(() =>
       listAdminActions({ log: createSupabaseAdminLogRepository(client) }).execute({ filter: {} }),
     ),
@@ -102,6 +122,8 @@ export default async function AdminDashboardPage() {
         agenda={agenda}
         readiness={readiness}
         pulse={pulse}
+        health={health}
+        sentryUrl={sentryUrl}
         recent={recent}
       />
     </AdminShell>

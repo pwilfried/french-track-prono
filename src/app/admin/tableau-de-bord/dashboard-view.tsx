@@ -8,9 +8,11 @@ import type {
   TodoLine,
 } from "@/application/admin-agenda";
 import type { CompetitionReadiness } from "@/application/competition-readiness";
+import type { AppHealth } from "@/application/app-health";
 import type { AdminAction } from "@/application/list-admin-actions";
 import type { TodoLevel } from "@/domain/admin-agenda";
 import type { GamePulse } from "@/domain/admin-dashboard";
+import { runMoment, type HealthState, type JobHealth } from "@/domain/app-health";
 import { TIME_ZONE } from "@/domain/competition";
 import { cn } from "@/lib/utils";
 
@@ -309,6 +311,134 @@ function Pulse({ pulse }: { pulse: GamePulse }) {
   );
 }
 
+/** Where a scheduled workflow's runs are, on GitHub Actions. */
+const GITHUB_ACTIONS = "https://github.com/pwilfried/french-track-prono/actions/workflows";
+/** The pg_cron jobs of the project (Supabase picks the project). */
+const SUPABASE_CRON = "https://supabase.com/dashboard/project/_/integrations/cron/jobs";
+
+const statePill: Record<HealthState, string> = {
+  ok: "bg-success-soft text-success-ink",
+  watch: "bg-gold-soft text-gold-ink",
+  failing: "bg-primary-soft text-primary-ink",
+};
+
+/** « Ce matin 4 h », « Il y a 12 min »… */
+function ranText(at: string, now: Date): string {
+  const moment = runMoment(at, now);
+  if (moment.kind === "minutes") return text.ran.minutes(moment.minutes);
+  const hour = text.hour(moment.hour, moment.minute);
+  if (moment.kind === "date") {
+    const date = new Intl.DateTimeFormat("fr-FR", {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    }).format(new Date(`${moment.day}T12:00:00Z`));
+    return text.ran.date(date, hour);
+  }
+  return text.ran[moment.kind](hour);
+}
+
+function jobNote({ job, state, last }: JobHealth, now: Date): string {
+  if (!last) return text.neverRan;
+  const done = job in text.jobDone ? text.jobDone[job as keyof typeof text.jobDone] : null;
+  return [
+    ranText(last.startedAt, now),
+    last.result === "failed"
+      ? text.failedRun
+      : state === "watch"
+        ? text.lateRun
+        : done && last.done > 0
+          ? done(last.done)
+          : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** One check: a label, a grey line, its state; a line not OK leads to the page that helps. */
+function HealthRow({
+  label,
+  note,
+  state,
+  help,
+}: {
+  label: string;
+  note: string;
+  state: HealthState | null;
+  help: { href: string; label: string } | null;
+}) {
+  return (
+    <li className="flex min-h-11 items-center gap-3 border-b border-border py-2 last:border-0">
+      <span className="min-w-0 flex-1">
+        <span className="block break-words font-semibold">{label}</span>
+        <span className="block break-words text-xs text-muted-foreground">{note}</span>
+        {help && (
+          <a
+            href={help.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center text-sm font-bold text-brand dark:text-secondary"
+          >
+            {help.label}
+          </a>
+        )}
+      </span>
+      {state && (
+        <span
+          className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-bold", statePill[state])}
+        >
+          {text.healthState[state]}
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** « Santé de l'app » (#1294): the production errors, the scheduled jobs, the notifications. */
+function Health({ health, now, sentryUrl }: { health: AppHealth; now: Date; sentryUrl: string }) {
+  const sentry = { href: sentryUrl, label: text.healthHelp.sentry };
+  const { errors, notifications } = health;
+  return (
+    <section
+      aria-labelledby="dash-health"
+      className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4"
+    >
+      <h2 id="dash-health" className="font-display text-xl font-extrabold">
+        {text.health}
+      </h2>
+      <ul className="flex flex-col">
+        <HealthRow
+          label={text.healthErrors}
+          note={errors.count === null ? text.errorsInSentry : text.errorsCount(errors.count)}
+          state={errors.state}
+          help={errors.state === "ok" ? null : sentry}
+        />
+        {health.jobs.map((line) => (
+          <HealthRow
+            key={line.job}
+            label={text.jobs[line.job]}
+            note={jobNote(line, now)}
+            state={line.state}
+            help={
+              line.state === "ok"
+                ? null
+                : line.source === "github"
+                  ? { href: `${GITHUB_ACTIONS}/${line.job}.yml`, label: text.healthHelp.github }
+                  : { href: SUPABASE_CRON, label: text.healthHelp.cron }
+            }
+          />
+        ))}
+        <HealthRow
+          label={text.notifications}
+          note={text.notificationsWeek(notifications.sent, notifications.failed)}
+          state={notifications.state}
+          help={notifications.state === "ok" ? null : sentry}
+        />
+      </ul>
+    </section>
+  );
+}
+
 /**
  * The blocks of the back-office home (#379, #1292); a block that could not be read is left out.
  */
@@ -319,6 +449,8 @@ export function DashboardView({
   agenda,
   readiness,
   pulse,
+  health,
+  sentryUrl,
   recent,
 }: {
   competition: { slug: string; name: string; city: string | null };
@@ -327,6 +459,8 @@ export function DashboardView({
   agenda: AdminAgenda | null;
   readiness: CompetitionReadiness | null;
   pulse: GamePulse | null;
+  health: AppHealth | null;
+  sentryUrl: string;
   recent: AdminAction[];
 }) {
   const time = new Intl.DateTimeFormat("fr-FR", {
@@ -395,6 +529,8 @@ export function DashboardView({
           )}
         </section>
       </div>
+
+      {health && <Health health={health} now={now} sentryUrl={sentryUrl} />}
 
       <section
         aria-labelledby="dash-recent"

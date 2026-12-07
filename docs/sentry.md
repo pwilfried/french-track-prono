@@ -62,6 +62,13 @@ Le DSN n'est pas un secret (il finit dans le navigateur) ; le jeton, si.
   lui, rien n'est signalé.
 - Les jobs planifiés de GitHub (comptes inactifs, import des clubs) échouent en cas de
   problème : GitHub prévient le propriétaire par e-mail.
+- Le tableau de bord du back-office (#1294, bloc « 🩺 Santé de l'app ») montre le nombre
+  d'erreurs de la prod sur 24 h, lu côté serveur (`src/infra/sentry/error-counter.ts`). Il lui
+  faut, dans Vercel (production) : `SENTRY_READ_TOKEN`, un jeton personnel Sentry (Settings →
+  Personal Tokens) avec **la seule portée `org:read`** (lecture, rien d'autre), et `SENTRY_ORG`
+  (l'identifiant court de l'organisation ; `SENTRY_PROJECT` en plus pour ne compter qu'un projet).
+  Le jeton ne va jamais dans le dépôt ni dans un message. Sans lui, la ligne renvoie vers Sentry au
+  lieu d'un chiffre.
 
 ## Vérifier
 

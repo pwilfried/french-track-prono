@@ -17,10 +17,13 @@ export function summaryLines(summary: WikidataUpdateSummary): string[] {
   ];
 }
 
-export async function updateAthletesFromWikidata(client: SupabaseClient): Promise<string[]> {
+/** The lines of the run, and how many athletes were linked or read again (#1294: job_runs). */
+export async function updateAthletesFromWikidata(
+  client: SupabaseClient,
+): Promise<{ lines: string[]; read: number }> {
   const summary = await updateFromWikidata({
     wikidata: createWikidataSource(),
     athletes: createSupabaseWikidataAthleteStore(client),
   }).execute();
-  return summaryLines(summary);
+  return { lines: summaryLines(summary), read: summary.linked + summary.refreshed };
 }

@@ -68,5 +68,15 @@ test("the dashboard lists the locks of the next 48 hours with what each event st
   const todo = page.getByRole("region", { name: /À faire/ });
   await expect(todo.getByRole("link", { name: /sans cotes avant le verrou/ })).toBeVisible();
 
+  // The app health (#1294): the production errors, one line per scheduled job, the notifications,
+  // each with its state. Only read: the states depend on the runs of the database.
+  const health = page.getByRole("region", { name: "🩺 Santé de l'app" });
+  for (const label of ["Erreurs (24 h)", "Trophées", "Tours du Manager", "Notifications"]) {
+    const line = health
+      .getByRole("listitem")
+      .filter({ has: page.getByText(label, { exact: true }) });
+    await expect(line).toContainText(/OK|À voir|En échec|Sentry/);
+  }
+
   deleteCompetition(slug);
 });

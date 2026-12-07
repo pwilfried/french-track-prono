@@ -10,16 +10,25 @@ import { createSupabaseRankingRepository } from "@/infra/supabase/ranking-reposi
 import { createSupabaseSeasonRepository } from "@/infra/supabase/season-repository";
 import { createSupabaseTrophyRepository } from "@/infra/supabase/trophy-repository";
 
-/** Draws the trophies due today, Paris time; one line of report per season. */
-export async function awardTrophies(client: SupabaseClient, now = new Date()): Promise<string[]> {
+/**
+ * Draws the trophies due today, Paris time: one line of report per season, and how many trophies
+ * are new (#1294: written in job_runs).
+ */
+export async function awardTrophies(
+  client: SupabaseClient,
+  now = new Date(),
+): Promise<{ lines: string[]; fresh: number }> {
   const done = await awardDueTrophies({
     trophies: createSupabaseTrophyRepository(client),
     ranking: createSupabaseRankingRepository(client),
     seasons: createSupabaseSeasonRepository(client),
     today: () => competitionDay(now.toISOString()),
   }).execute();
-  return done.map(
-    (d) =>
-      `Saison ${seasonName(d.season)} : ${d.awarded} trophée(s), ${d.fresh} nouveau(x) annoncé(s).`,
-  );
+  return {
+    lines: done.map(
+      (d) =>
+        `Saison ${seasonName(d.season)} : ${d.awarded} trophée(s), ${d.fresh} nouveau(x) annoncé(s).`,
+    ),
+    fresh: done.reduce((n, d) => n + d.fresh, 0),
+  };
 }
