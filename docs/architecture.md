@@ -598,7 +598,7 @@ seulement celles des ligues du joueur, et nomme le jour des autres finales (« c
 Ajouts nécessaires au schéma (à faire dans la version indiquée) :
 
 - `profiles.age_confirmed_at` : case « 15 ans ou plus » (v0.2, fait : obligatoire en base). Le pseudo est unique sans tenir compte de la casse.
-- `profiles.is_admin` : accès au back-office, réservé à toi (v0.4).
+- `profiles.is_admin` : accès au back-office (v0.4) ; depuis la v0.40 il ne suffit plus, voir « Sécurité du back-office » ci-dessous. `profiles.is_owner` : le propriétaire, un seul compte.
 - Suppression de compte et export des données : fonctions SQL (v0.7).
 - Les tables de questions bonus ne sont pas utilisées avant leur version. Les badges sont calculés ; `user_badges` garde seulement le niveau le plus haut gagné et montré (#821).
 
@@ -1103,7 +1103,35 @@ Chaque version livre quelque chose d'utilisable et devient un milestone GitHub.
 | v0.34 Nouveaux jokers | Jokers de ligue Sabotage, Miroir, Chrono et Cocorico (#1247, #1248), jokers Manager Record perso, Scout et Transfert express (#1249, #1250), Sabotage et Miroir racontés par une notification Chambrage, le fil et les moments (#1262, #1271) ; ordre de calcul : jokers, Sabotages, puis Miroirs | …un joueur pose un Sabotage, un Miroir, un Chrono ou un Cocorico sur une épreuve, un manager joue Record perso, Scout ou Transfert express, et chaque effet est compté et raconté dans la ligue |
 | v0.35 Back-office | Résultats à saisir sur toutes les compétitions, par soirée, saisie enchaînée (#1208), programme collé qui crée toutes les épreuves (#1209), épreuve modifiée qui reste verrouillée (#1207), lectures groupées des pseudos et recherche d'athlètes en base (#1210), cotes suggérées bornées de 1,3 à 8 (#1212) | …l'admin voit tout ce qui est à saisir, enchaîne les résultats d'une soirée, crée une compétition en collant son programme, corrige un horaire sans rouvrir les pronos et applique des cotes suggérées |
 | v0.36 Modération et données | Ligues Manager modérées par l'admin (renommer, retirer un participant, supprimer), signalements du fil comptés dans le menu, pseudo choquant remplacé (#1213) ; athlètes collés en bloc, fusion des doublons, suppression d'une fiche inutilisée (#1214) ; recalcul d'une compétition après un changement de barème (#1215) ; notification d'une annonce ou d'un sondage et résultats des sondages (#1216) | …l'admin modère les ligues Manager et les pseudos, charge des athlètes en les collant, fusionne un doublon, recalcule les points d'une compétition après un nouveau barème et prévient les joueurs d'une annonce |
+| v0.40 Back-office : sécurité | Double vérification TOTP du back-office (#1296), équipe admin et rôle propriétaire (#1297), appareils connus (#1298), historique en ajout seul avec annulation (#1299) | …aucun admin n'ouvre le back-office ni une fonction SQL d'admin sans son code d'appli, seul le propriétaire ajoute ou retire un admin, et l'Historique ne s'efface ni ne se modifie |
 | Plus tard | Carte « Mon podium du 100 m », questions bonus, connexion Google / Apple | à planifier |
+
+## Sécurité du back-office (v0.40)
+
+Résumé des quatre protections, posées par #1296, #1297, #1298 et #1299 :
+
+- **Double vérification (TOTP, #1296).** Le code e-mail ne suffit plus : l'admin ajoute son compte
+  dans une appli d'authentification et tape son code à chaque connexion. La page `/admin/securite`
+  l'enrôle ou demande le code ; le réglage Supabase « Multi-Factor → TOTP » doit être activé en
+  préprod et en prod (`docs/SETUP.md`, « Réglages Auth de la prod »). Deux gardes, une seule règle :
+  côté page, `adminOnly()` (`src/app/admin/guard.ts`, règle pure `adminAccess` dans
+  `src/domain/admin-second-factor.ts`) ; côté base, `is_admin()` n'est vrai que si le claim `aal`
+  du JWT vaut `aal2`. Un appel direct à l'API avec le seul code e-mail est donc refusé comme la page.
+  `adminSignedIn()` (admin, quel que soit son facteur) ne sert qu'à la page de double vérification.
+  Le visiteur ou le joueur qui ouvre `/admin` reçoit la page introuvable, jamais une redirection.
+- **Rôle propriétaire (#1297).** `profiles.is_owner` (un seul compte, changé en SQL seulement) est
+  seul à ajouter ou retirer un admin (`admin_add_admin()`, `admin_remove_admin()`, page
+  `/admin/equipe`), avec un code frais de moins de quelques minutes (`adminOnly({ freshCode: true })`).
+  Le propriétaire ne peut pas être retiré ; personne ne se donne ces droits depuis l'API.
+- **Appareils connus (#1298).** `admin_devices` garde une empreinte non réversible (navigateur et
+  plateforme, jamais l'adresse IP) ; un appareil jamais vu pour cet admin écrit une ligne
+  `admin_sign_in` marquée `new_device` dans l'Historique.
+- **Historique en ajout seul (#1299).** `admin_actions` refuse UPDATE, DELETE et TRUNCATE (FT067),
+  porte les valeurs avant et après et permet l'annulation (section « Back-office (v0.8) » plus haut).
+
+Tests : cas R15 (historique) et les tests pgTAP de droits des fonctions `admin_*` ; côté e2e, les
+comptes admin de test passent la double vérification comme une personne (`passSecondFactor`,
+`e2e/admin.ts`), sans clé gardée (`docs/SETUP.md`, « Préproduction »).
 
 ## Cas de test du cœur
 
