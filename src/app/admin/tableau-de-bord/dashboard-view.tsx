@@ -66,7 +66,7 @@ function Check({ label, ok }: { label: string; ok: boolean | null }) {
 
 function Entry({ entry, now }: { entry: AgendaEntry; now: Date }) {
   const { event } = entry;
-  const minutes = Math.max(1, Math.ceil((Date.parse(event.lockAt) - now.getTime()) / 60_000));
+  const minutes = Math.max(1, Math.floor((Date.parse(event.lockAt) - now.getTime()) / 60_000));
   const hour = new Intl.DateTimeFormat("fr-FR", {
     hour: "2-digit",
     minute: "2-digit",
