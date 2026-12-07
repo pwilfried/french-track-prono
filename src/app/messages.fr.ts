@@ -3992,6 +3992,48 @@ export const messages = {
     rule: (min: number) =>
       `Moyenne des points des joueurs du club, toutes compétitions, à partir de ${min} joueurs.`,
   },
+  /** The ranking by family of the band (#1342): only the players who agreed appear in it. */
+  familyRanking: {
+    /** The animals in the plural: « chez les guépards ». */
+    plural: {
+      lievre: "lièvres",
+      guepard: "guépards",
+      impala: "impalas",
+      kangourou: "kangourous",
+      chat: "chats",
+      ours: "ours",
+      renard: "renards",
+    },
+    other: "＋ Autre famille",
+    sheetTitle: "Voir une autre famille",
+    sheetPlayers: (n: number) => `${n.toLocaleString("fr-FR")} ${n <= 1 ? "joueur" : "joueurs"}`,
+    context: (family: string, players: number, season: string) =>
+      `${family} · ${players.toLocaleString("fr-FR")} ${players <= 1 ? "joueur d'accord" : "joueurs d'accord"} pour apparaître · saison ${season}`,
+    name: (animal: string, family: string) => `${animal} · ${family}`,
+    placeTitle: (plural: string, family: string) =>
+      `Ta place chez les ${plural} (${family.toLowerCase()})`,
+    notEnoughTitle: (plural: string) => `Pas encore assez de ${plural}`,
+    notEnoughText: (min: number, players: number) =>
+      `Le classement s'affiche à partir de ${min} joueurs. ${players <= 1 ? "Personne d'autre" : `Vous êtes ${players}`} pour l'instant : invite ton club !`,
+    gauge: (players: number, min: number) => `${players} / ${min}`,
+    gaugeLabel: (players: number, min: number) => `${players} joueurs d'accord sur ${min}`,
+    invite: "📣 Inviter mon club",
+    inviteText:
+      "Viens te mesurer aux athlètes de ta famille sur French Track Prono : pronostique les podiums de l'athlé !",
+    inviteCopied: "Lien copié : colle-le dans le groupe de ton club.",
+    reminder: "Tu cours ? 🏃 Coche ta discipline pour te mesurer aux tiens.",
+    notIn:
+      "Tu n'apparais pas ici : coche ta discipline et active « Apparaître dans le classement de ma famille » dans ton profil.",
+    reminderLink: "Choisir ma discipline ›",
+    switchLabel: "Apparaître dans le classement de ma famille",
+    switchOff: "Désactivé : tu n'apparais dans aucun classement de famille.",
+    switchOn: (plurals: string[]) =>
+      plurals.length === 0
+        ? "Activé : tu apparais dans le classement des familles que tu coches."
+        : `Activé : tu apparais chez les ${plurals.length === 1 ? plurals[0] : `${plurals.slice(0, -1).join(", les ")} et les ${plurals.at(-1)}`}.`,
+    privacy:
+      "🔒 Les autres voient seulement ton pseudo, ta famille et tes points. Jamais ton sexe ni le reste de ton profil. Tu peux couper à tout moment.",
+  },
   /** The settings page (#1137): account, notifications and app, out of the profile. */
   settings: {
     title: "⚙️ Réglages",
@@ -4222,7 +4264,8 @@ export const messages = {
     clubCard: "🏟️ Club",
     clubValidated: "✓ Club validé",
     privateTitle: "🔒 Privé : sexe et disciplines",
-    privateHint: "Sert seulement à te proposer tes épreuves en premier. Personne ne le voit.",
+    privateHint:
+      "Sert à te proposer tes épreuves en premier. Ce que tu pratiques reste privé, sauf si tu choisis d'apparaître dans le classement de ta famille.",
     privateNone: "Rien de renseigné",
     privateSummary: (parts: string[]) => parts.join(" · "),
     save: "Enregistrer",

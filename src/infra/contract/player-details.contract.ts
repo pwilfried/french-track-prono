@@ -25,7 +25,12 @@ export function playerDetailsContract(name: string, world: () => Promise<PlayerD
   describe(`PlayerDetailsRepository contract: ${name}`, () => {
     it("starts empty", async () => {
       const w = await world();
-      expect(await w.details.find(w.userId)).toEqual({ sex: null, disciplines: [], club: null });
+      expect(await w.details.find(w.userId)).toEqual({
+        sex: null,
+        disciplines: [],
+        club: null,
+        familyRanking: false,
+      });
     });
 
     it("saves sex, disciplines and an imported club", async () => {
@@ -34,7 +39,12 @@ export function playerDetailsContract(name: string, world: () => Promise<PlayerD
       const clubId = await w.importClub(club);
 
       expect(
-        await w.details.save(w.userId, { sex: "F", disciplines: ["100 m", "200 m"], clubId }),
+        await w.details.save(w.userId, {
+          sex: "F",
+          disciplines: ["100 m", "200 m"],
+          clubId,
+          familyRanking: false,
+        }),
       ).toBe("saved");
 
       const found = await w.details.find(w.userId);
@@ -51,9 +61,14 @@ export function playerDetailsContract(name: string, world: () => Promise<PlayerD
       expect(first !== "banned" && again !== "banned" && again.id === first.id).toBe(true);
       if (first === "banned") return;
 
-      expect(await w.details.save(w.userId, { sex: null, disciplines: [], clubId: first.id })).toBe(
-        "saved",
-      );
+      expect(
+        await w.details.save(w.userId, {
+          sex: null,
+          disciplines: [],
+          clubId: first.id,
+          familyRanking: false,
+        }),
+      ).toBe("saved");
       expect((await w.details.find(w.userId)).club).toMatchObject({
         id: first.id,
         validated: false,
@@ -64,6 +79,7 @@ export function playerDetailsContract(name: string, world: () => Promise<PlayerD
           sex: null,
           disciplines: [],
           clubId: first.id,
+          familyRanking: false,
         }),
       ).toBe("unknown_club");
     });
@@ -75,12 +91,37 @@ export function playerDetailsContract(name: string, world: () => Promise<PlayerD
 
     it("keeps sex and disciplines private", async () => {
       const w = await world();
-      await w.details.save(w.userId, { sex: "M", disciplines: ["400 m"], clubId: null });
+      await w.details.save(w.userId, {
+        sex: "M",
+        disciplines: ["400 m"],
+        clubId: null,
+        familyRanking: true,
+      });
       expect(await w.other.details.find(w.userId)).toEqual({
         sex: null,
         disciplines: [],
         club: null,
+        familyRanking: false,
       });
+    });
+
+    it("saves the agreement to appear in the ranking of the families, off by default", async () => {
+      const w = await world();
+      expect((await w.details.find(w.userId)).familyRanking).toBe(false);
+      await w.details.save(w.userId, {
+        sex: null,
+        disciplines: ["100 m"],
+        clubId: null,
+        familyRanking: true,
+      });
+      expect((await w.details.find(w.userId)).familyRanking).toBe(true);
+      await w.details.save(w.userId, {
+        sex: null,
+        disciplines: ["100 m"],
+        clubId: null,
+        familyRanking: false,
+      });
+      expect((await w.details.find(w.userId)).familyRanking).toBe(false);
     });
   });
 }

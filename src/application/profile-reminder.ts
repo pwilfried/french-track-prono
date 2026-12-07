@@ -52,6 +52,8 @@ export type CompleteProfileInput = {
   newClubCity: string;
   /** Profile families (sprint, hurdles…): each saves all of its disciplines. */
   families: string[];
+  /** Agrees to appear in the ranking of their families (#1342); absent: unchanged. */
+  familyRanking?: boolean;
 };
 
 /** The card sends a club and families; what the player already told is kept. */
@@ -78,6 +80,7 @@ export function completeProfile(ports: {
         clubId,
         newClubName: input.newClubName,
         newClubCity: input.newClubCity,
+        familyRanking: input.familyRanking ?? current.familyRanking,
       });
     },
   };

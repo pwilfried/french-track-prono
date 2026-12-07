@@ -19,9 +19,12 @@ function moveOf(change: number | null): { label: string; style: string } | null 
 export function MyPlaceCard({
   place,
   status = "ready",
+  title = text.title,
 }: {
   place: Place;
   status?: "ready" | "loading" | "error";
+  /** « Ta place chez les guépards (sprint) » in the ranking of a family (#1342). */
+  title?: string;
 }) {
   if (status === "loading") {
     return (
@@ -45,12 +48,12 @@ export function MyPlaceCard({
     : text.lead(place.lead ?? 0);
   return (
     <section
-      aria-label={text.title}
+      aria-label={title}
       className="flex flex-col gap-3 rounded-card bg-foreground p-4 text-background"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-xs font-bold uppercase tracking-wide opacity-80">{text.title}</h2>
+          <h2 className="text-xs font-bold uppercase tracking-wide opacity-80">{title}</h2>
           <p className="font-display text-6xl font-extrabold leading-none">
             {text.rank(place.rank)}
           </p>

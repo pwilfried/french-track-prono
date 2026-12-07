@@ -17,9 +17,13 @@ export function createSupabasePlayerDetailsRepository(
       const [details, profile] = await Promise.all([
         client
           .from("player_details")
-          .select("sex, disciplines")
+          .select("sex, disciplines, family_ranking")
           .eq("profile_id", userId)
-          .maybeSingle<{ sex: "F" | "M" | null; disciplines: string[] }>(),
+          .maybeSingle<{
+            sex: "F" | "M" | null;
+            disciplines: string[];
+            family_ranking: boolean;
+          }>(),
         client
           .from("profiles")
           .select("club:clubs(id, name, city, department, validated)")
@@ -31,6 +35,7 @@ export function createSupabasePlayerDetailsRepository(
         sex: details.data?.sex ?? null,
         disciplines: details.data?.disciplines ?? [],
         club: profile.data?.club ?? null,
+        familyRanking: details.data?.family_ranking ?? false,
       };
     },
 
@@ -39,7 +44,12 @@ export function createSupabasePlayerDetailsRepository(
       if (club.error) return club.error.code === "P0002" ? "unknown_club" : fail();
       const saved = await client
         .from("player_details")
-        .upsert({ profile_id: userId, sex: details.sex, disciplines: details.disciplines });
+        .upsert({
+          profile_id: userId,
+          sex: details.sex,
+          disciplines: details.disciplines,
+          family_ranking: details.familyRanking,
+        });
       if (saved.error) fail();
       return "saved";
     },

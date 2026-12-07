@@ -9,6 +9,8 @@ export type PlayerDetailsFields = {
   club: { id: string; name: string; city: string } | null;
   newClubName: string;
   newClubCity: string;
+  /** « Apparaître dans le classement de ma famille » (#1342). */
+  familyRanking: boolean;
 };
 
 /** Reads the sex, disciplines and club fields of a form (SexPicker, DisciplinePicker, ClubPicker). */
@@ -25,6 +27,7 @@ export function readPlayerDetails(data: FormData): {
       : null,
     newClubName: formText(data, "newClubName"),
     newClubCity: formText(data, "newClubCity"),
+    familyRanking: data.get("familyRanking") === "on",
   };
   return {
     fields,
@@ -34,6 +37,7 @@ export function readPlayerDetails(data: FormData): {
       clubId,
       newClubName: fields.newClubName,
       newClubCity: fields.newClubCity,
+      familyRanking: fields.familyRanking,
     },
   };
 }

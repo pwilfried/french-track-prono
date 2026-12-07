@@ -5,8 +5,16 @@ import type { Club, ClubDirectory } from "./clubs";
 import type { DisciplineRepository } from "./disciplines";
 import { UseCaseError, type ErrorCode } from "./errors";
 
-/** What a player told about themselves (#340). Sex and disciplines stay private. */
-export type PlayerDetails = { sex: Sex | null; disciplines: string[]; club: Club | null };
+/**
+ * What a player told about themselves (#340). Sex and disciplines stay private, unless the player
+ * agrees to appear in the ranking of their families (`familyRanking`, off by default, #1342).
+ */
+export type PlayerDetails = {
+  sex: Sex | null;
+  disciplines: string[];
+  club: Club | null;
+  familyRanking: boolean;
+};
 
 /** Port: the player's own details. Real adapter = Supabase, fake = in memory. */
 export interface PlayerDetailsRepository {
@@ -14,7 +22,12 @@ export interface PlayerDetailsRepository {
   find(userId: string): Promise<PlayerDetails>;
   save(
     userId: string,
-    details: { sex: Sex | null; disciplines: string[]; clubId: string | null },
+    details: {
+      sex: Sex | null;
+      disciplines: string[];
+      clubId: string | null;
+      familyRanking: boolean;
+    },
   ): Promise<"saved" | "unknown_club">;
 }
 
@@ -26,6 +39,8 @@ export type PlayerDetailsInput = {
   /** A club typed because it is not in the list (wins over clubId), or "". */
   newClubName: string;
   newClubCity: string;
+  /** The player agrees to appear in the ranking of their families (#1342). */
+  familyRanking: boolean;
 };
 
 /** The checks that need no database, to stop a sign-up before the profile is created. */
@@ -62,7 +77,12 @@ export function savePlayerDetails(ports: {
         clubId = proposed.id;
       }
 
-      const outcome = await ports.details.save(input.userId, { sex, disciplines, clubId });
+      const outcome = await ports.details.save(input.userId, {
+        sex,
+        disciplines,
+        clubId,
+        familyRanking: input.familyRanking,
+      });
       if (outcome === "unknown_club") throw new UseCaseError("CLUB_UNKNOWN");
     },
   };
