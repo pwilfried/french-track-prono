@@ -1,6 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
+
 import type { ErrorCode } from "@/application/errors";
+import { deviceFingerprint } from "@/domain/admin-device";
 import { readSecondFactorCode } from "@/domain/admin-second-factor";
 import {
   readSecondFactor,
@@ -39,6 +42,17 @@ export async function verifySecondFactorAction(
   const factorId = String(formData.get("factorId") ?? "").slice(0, 64) || undefined;
   if (!(await verifySecondFactor(client, code, factorId))) {
     return { error: "SECOND_FACTOR_CODE_INVALID" };
+  }
+  // Notes the device and writes the sign-in line; a failure must not lock the admin out.
+  try {
+    const requestHeaders = await headers();
+    const fingerprint = await deviceFingerprint({
+      userAgent: requestHeaders.get("user-agent") ?? "",
+      platform: requestHeaders.get("sec-ch-ua-platform") ?? "",
+    });
+    await client.rpc("admin_record_sign_in", { p_fingerprint: fingerprint });
+  } catch {
+    // The sign-in itself succeeded.
   }
   return { done: true };
 }
