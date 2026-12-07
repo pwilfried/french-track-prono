@@ -57,7 +57,7 @@ function world(events: EventDetail[], marks: Record<string, AthleteMarks[]>, odd
     listByCompetition: async () => events,
     findBySlug: async (_, slug) => events.find((e) => e.slug === slug) ?? null,
   };
-  const readiness: ReadinessReader = {
+  const readiness: Pick<ReadinessReader, "readiness"> = {
     readiness: async () => ({
       withStartList: events.filter((e) => e.entries.length > 0).map((e) => e.id),
       withOdds: odds,

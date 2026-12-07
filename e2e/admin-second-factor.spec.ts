@@ -34,7 +34,7 @@ test("an admin without a second factor sets up their app, then reaches the dashb
   await page.getByLabel("Code de l'appli").fill(totpCode(key));
   await page.getByRole("button", { name: "Valider" }).click();
   await page.waitForURL(/\/admin\/tableau-de-bord$/);
-  await expect(page.getByRole("heading", { name: `Bonjour ${admin.pseudo}` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Salut ${admin.pseudo} 👋` })).toBeVisible();
 
   // Signed in again: the e-mail code is not enough, the app's code is asked.
   await page.context().clearCookies();

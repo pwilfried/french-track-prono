@@ -13,13 +13,11 @@ resultBacklogContract("in-memory fake", async () => {
   const tag = crypto.randomUUID().slice(0, 8);
   const competitions = [0, 1].map((n) => ({ slug: `backlog-${n}-${tag}`, name: `Meeting ${n}` }));
   let count = 0;
-  return {
-    reader: store.reader(),
-    competitions,
-    async addEvent(competition, hoursAgo) {
-      const id = `e${++count}`;
-      const at = new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
-      store.add({
+  const add = (competition: number, hoursAgo: number, parentId?: string) => {
+    const id = `e${++count}`;
+    const at = new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
+    store.add(
+      {
         id,
         slug: id,
         discipline: "100 m",
@@ -28,14 +26,26 @@ resultBacklogContract("in-memory fake", async () => {
         lockAt: at,
         isFeatured: false,
         status: "upcoming",
-        round: "final",
+        round: parentId ? "series" : "final",
         competitionSlug: competitions[competition]!.slug,
         competitionName: competitions[competition]!.name,
-      });
-      return id;
+      },
+      parentId,
+    );
+    return id;
+  };
+  return {
+    reader: store.reader(),
+    competitions,
+    async addEvent(competition, hoursAgo) {
+      return add(competition, hoursAgo);
     },
     async enterResult(eventId) {
       store.enterResult(eventId);
+    },
+    async addRound(parentId) {
+      const id = add(0, 3, parentId);
+      return { id, slug: id };
     },
   };
 });
@@ -72,6 +82,15 @@ if (url && key) {
         sql(
           `insert into results (event_id, athlete_id, rank) values ('${eventId}', '${athlete}', 1)`,
         );
+      },
+      async addRound(parentId) {
+        const slug = `backlog-${tag}-${++count}`;
+        const at = `now() - interval '3 hours'`;
+        const id = sql(`insert into events
+            (competition_id, slug, discipline, gender, starts_at, lock_at, round, parent_id)
+          select competition_id, '${slug}', '100 m', 'F', ${at}, ${at}, 'series', id
+          from events where id = '${parentId}' returning id`);
+        return { id, slug };
       },
     };
   });

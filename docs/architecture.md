@@ -801,8 +801,14 @@ propriétaire. L'e-mail de connexion se change avec un code envoyé sur l'ancien
 nouvelle ; l'ancienne est prévenue une fois le changement fait (`EmailChangeService`, #1278). Après la connexion, tout le monde, admin compris, arrive sur l'accueil
 ou sur la page demandée (`next`, même une page `/admin`) : décision du 11 novembre 2026 (#477),
 qui remplace celle du 8 novembre (l'admin arrivait sur le back-office). Le back-office a un
-tableau de bord (`/admin/tableau-de-bord`, v0.11 #379, lien « Back-office » de l'en-tête : choses à faire, pouls du jeu, préparation de la prochaine
-compétition via `ReadinessReader`, dernières actions, « Défis à poser » de la prochaine soirée, #1208).
+tableau de bord (`/admin/tableau-de-bord`, v0.11 #379, lien « Back-office » de l'en-tête : pouls du jeu, préparation de la prochaine
+compétition via `ReadinessReader`, dernières actions). Depuis #1292, son haut d'écran vient de `getAdminAgenda`, toutes
+compétitions : « Prochaines 48 h » (les épreuves dont le verrou tombe dans les 48 h, lues par
+`ResultBacklogReader.listLockingBetween` avec leurs tours précédents, départs et cotes lus pour ces seules épreuves par `ReadinessReader.readinessOf`, rangées « Ce soir » / « Demain » par
+`competitionDay`, pastilles Départ, Cotes, FrenchTrack et le lien vers ce qui manque ; étiquette rouge sous 3 h) et
+« À faire », une seule liste triée par urgence (`sortTodo`, `src/domain/admin-agenda.ts`), sans les lignes à zéro :
+résultats à saisir, cotes manquantes, passage au tour suivant, défis à poser, signalements, athlètes à relier,
+clubs, idées. Une lecture en échec retire son bloc ou sa ligne, et la liste le dit.
 Le pouls du jeu (#1293) est compté en base par `admin_game_pulse()` (admin seulement, des comptes,
 jamais une ligne de joueur ; port `GamePulseReader`, tendances dans `gamePulse`,
 `src/domain/admin-dashboard.ts`) : part des joueurs actifs qui ont joué la dernière soirée, actifs

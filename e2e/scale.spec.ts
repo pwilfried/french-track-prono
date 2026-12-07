@@ -21,11 +21,11 @@ test("an admin adjusts the points of a mark within the tolerance", async ({ page
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.getByRole("banner").getByRole("link", { name: "Back-office" }).click();
   await expect(page).toHaveURL(/\/admin\/tableau-de-bord$/);
-  // The dashboard says what is left to do, each tile leading to its page.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Bonjour ${player.pseudo}`);
-  await expect(page.getByRole("link", { name: /Clubs à valider/ })).toHaveAttribute(
+  // The dashboard greets the admin and leads to the evening to enter (#1292).
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Salut ${player.pseudo} 👋`);
+  await expect(page.getByRole("link", { name: "🌙 Saisir la soirée" })).toHaveAttribute(
     "href",
-    "/admin/clubs",
+    "/admin?etat=todo",
   );
   await expect(page.getByRole("heading", { name: "Prochaine compétition" })).toBeVisible();
   // The game pulse is counted in the database (#1293), with no chart of the sign-ups.

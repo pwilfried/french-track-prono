@@ -3355,24 +3355,49 @@ export const messages = {
     ],
   },
   adminDashboard: {
-    title: (pseudo: string) => `Bonjour ${pseudo}`,
-    todo: "À faire",
-    tiles: {
-      results: "Résultats à saisir",
-      odds: "Finales sans cotes",
-      clubs: "Clubs à valider",
-      leagues: "Ligues signalées",
-      challenges: "Défis à poser",
-      ideas: "Idées reçues",
+    title: (pseudo: string) => `Salut ${pseudo} 👋`,
+    subtitle: (competition: string, day: number | null, waiting: number | null) =>
+      [
+        competition,
+        day === null ? null : `jour ${day}`,
+        waiting === null
+          ? null
+          : waiting === 0
+            ? "rien ne t'attend"
+            : `${waiting} ${waiting === 1 ? "chose t'attend" : "choses t'attendent"}`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    enterEvening: "🌙 Saisir la soirée",
+    newCompetition: "+ Compétition",
+    next48h: "⏱️ Prochaines 48 h",
+    noLock: "Aucun verrou dans les 48 h.",
+    when: { tonight: "Ce soir", tomorrow: "Demain" },
+    lockIn: (minutes: number) =>
+      minutes < 60 ? `verrou dans ${minutes} min` : `verrou dans ${Math.floor(minutes / 60)} h`,
+    checks: { startList: "Départ", odds: "Cotes", frenchTrack: "FrenchTrack" },
+    checkState: (label: string, ok: boolean) => `${label} : ${ok ? "prêt" : "manquant"}`,
+    action: {
+      promote: "Qualifier le tour suivant →",
+      prepare: "Préparer l'épreuve →",
+      odds: "Poser les cotes →",
+      challenge: "Poser le défi →",
     },
-    tileHint: {
-      results: "Toutes compétitions",
-      odds: "Ouvertes aux pronos",
-      challenges: "Prochaine soirée",
-      clubs: "Saisis par les joueurs",
-      leagues: "Par les joueurs",
-      ideas: "Boîte à idées",
+    todo: "✅ À faire",
+    todoLevel: { urgent: "Urgent", todo: "À faire", info: "À traiter" },
+    todoLine: {
+      results: (n: number) => `${n} ${n === 1 ? "résultat" : "résultats"} à saisir`,
+      odds: (n: number) => `${n} ${n === 1 ? "finale" : "finales"} sans cotes avant le verrou`,
+      nextRound: (n: number) => `${n} ${n === 1 ? "passage" : "passages"} au tour suivant à faire`,
+      challenges: (n: number) =>
+        `${n} ${n === 1 ? "défi" : "défis"} « Battez FrenchTrack » à poser`,
+      reports: (n: number) => `${n} ${n === 1 ? "signalement" : "signalements"} à traiter`,
+      athletes: (n: number) => `${n} ${n === 1 ? "athlète" : "athlètes"} à relier à Wikidata`,
+      clubs: (n: number) => `${n} ${n === 1 ? "club" : "clubs"} à valider`,
+      ideas: (n: number) => `${n} ${n === 1 ? "idée reçue" : "idées reçues"}`,
     },
+    allDone: "Tout est à jour ✅",
+    partial: "Une partie de la liste n'a pas pu être lue. Recharge la page.",
     unavailable: "—",
     pulse: "📈 Pouls du jeu",
     pulseTiles: {
@@ -3408,7 +3433,6 @@ export const messages = {
     recent: "Dernières actions",
     noAction: "Aucune action pour l'instant.",
     allActions: "Tout l'historique ›",
-    newCompetition: "+ Nouvelle compétition",
   },
   adminList: {
     filters: "Filtres",
