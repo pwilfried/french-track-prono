@@ -55,3 +55,29 @@ export const SheetOpen: Story = {
     );
   },
 };
+
+/** « Ce soir » (#1435): « Tous les joueurs » chosen, the last choice of the sheet. */
+export const TonightEveryone: Story = {
+  args: {
+    leagues: [1, 2, 3].map((n) => league(n)),
+    selectedId: null,
+    everyone: { href: "/classement?vue=soir&ligue=tous", selected: true },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /Tous les joueurs.*Changer/ }));
+    const sheet = within(await within(document.body).findByRole("dialog"));
+    const links = sheet.getAllByRole("link", { name: /Ligue|Tous les joueurs/ });
+    await expect(links).toHaveLength(4);
+    await expect(links[3]).toHaveAttribute("aria-current", "true");
+  },
+};
+
+/** « Ce soir » on one league: « Tous les joueurs » stays one touch away. */
+export const TonightLeague: Story = {
+  args: {
+    leagues: [1, 2].map((n) => league(n)),
+    selectedId: "l2",
+    everyone: { href: "/classement?vue=soir&ligue=tous", selected: false },
+  },
+};

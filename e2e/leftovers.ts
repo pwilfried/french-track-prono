@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -37,14 +37,35 @@ function column(table: string, name: string, where = "true"): string[] {
 }
 
 /**
- * Global set-up, locally and in the CI of each PR: notes what the database holds before the run.
- * Not in pre-production, where demo players make leagues during the run.
+ * Global set-up: notes what the database holds before the run. In pre-production, where demo
+ * players make leagues during the run, the competitions only: no player makes one (#1435).
  */
 export default function noteWhatIsThere(): void {
-  if (onPreprod()) return;
   const before: Snapshot = {};
-  for (const [table, { key }] of Object.entries(TABLES)) before[table] = column(table, key);
+  for (const [table, { key }] of Object.entries(TABLES)) {
+    if (!onPreprod() || table === "competitions") before[table] = column(table, key);
+  }
   writeFileSync(snapshotFile, JSON.stringify(before));
+}
+
+/**
+ * The statement that deletes the competitions made since the set-up, whatever their name (#1435):
+ * a test that fails before its own clean-up, under a name ci/preprod/cleanup-e2e.sql does not know
+ * (« Meeting Joker 1 … »), must not stay in front of the players. Null when the set-up noted
+ * nothing: never every competition.
+ */
+export function deleteNewCompetitions(before: readonly string[]): string | null {
+  if (before.length === 0) return null;
+  const keep = before.map((id) => `'${id.replaceAll("'", "''")}'`).join(", ");
+  return `delete from competitions where id::text not in (${keep})`;
+}
+
+/** Called by the global teardown, locally and in pre-production: see deleteNewCompetitions. */
+export function deleteCompetitionsOfTheRun(): void {
+  if (!existsSync(snapshotFile)) return;
+  const before = JSON.parse(readFileSync(snapshotFile, "utf8")) as Snapshot;
+  const statement = deleteNewCompetitions(before.competitions ?? []);
+  if (statement) sql(statement);
 }
 
 /**
