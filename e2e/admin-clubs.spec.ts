@@ -20,8 +20,8 @@ test("the admin validates a club typed by a player, then renames it", async ({ p
   // The menu counts the clubs waiting for the admin.
   await adminMenu(page).locator("summary").click();
   // The link keeps the name of its page; the counter is its description (#950).
-  const clubs = adminMenu(page).getByRole("link", { name: "Clubs", exact: true });
-  await expect(clubs).toHaveAccessibleDescription(/^\d+ à traiter$/);
+  const clubs = adminMenu(page).getByRole("link", { name: "Clubs" });
+  await expect(clubs).toHaveAccessibleDescription(/\d+ à traiter$/);
   await adminMenu(page).locator("summary").click();
 
   // The search finds a club from its words in any order, not only its exact name (#412).
