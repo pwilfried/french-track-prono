@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { byEvening, challengesToSet, finalsWithoutChallenge, nextToEnter } from "./admin-backlog";
+import { byEvening, finalsWithoutChallenge, nextToEnter } from "./admin-backlog";
 import { parisToUtc } from "./competition";
 import type { Round } from "./rounds";
 
@@ -95,31 +95,5 @@ describe("finalsWithoutChallenge", () => {
     expect(finalsWithoutChallenge(events, new Set(["picked"])).map((e) => e.slug)).toEqual([
       "free",
     ]);
-  });
-});
-
-describe("challengesToSet", () => {
-  const now = new Date(parisToUtc("2026-08-11T12:00"));
-
-  it("lists the open finals of the next evening with a start list and no FrenchTrack podium", () => {
-    const events = [
-      line("closed", "2026-08-11T10:00"),
-      line("tonight-ready", "2026-08-11T21:00"),
-      line("tonight-first", "2026-08-11T20:00"),
-      line("tonight-picked", "2026-08-11T20:30"),
-      line("tonight-no-list", "2026-08-11T22:00"),
-      line("tonight-heat", "2026-08-11T19:00", "meeting", "series"),
-      line("tomorrow", "2026-08-12T20:00"),
-    ];
-    const withStartList = new Set(events.map((e) => e.id).filter((id) => id !== "tonight-no-list"));
-    expect(
-      challengesToSet(events, withStartList, new Set(["tonight-picked"]), now).map((e) => e.slug),
-    ).toEqual(["tonight-first", "tonight-ready"]);
-  });
-
-  it("is empty once no final is open", () => {
-    expect(
-      challengesToSet([line("closed", "2026-08-11T10:00")], new Set(["closed"]), new Set(), now),
-    ).toEqual([]);
   });
 });

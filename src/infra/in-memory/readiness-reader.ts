@@ -17,6 +17,11 @@ export function createInMemoryReadinessStore() {
             withOdds: [...(odds.get(slug) ?? [])],
           };
         },
+        async readinessOf(eventIds) {
+          const of = (store: Map<string, Set<string>>) =>
+            [...store.values()].flatMap((ids) => [...ids]).filter((id) => eventIds.includes(id));
+          return { withStartList: of(startLists), withOdds: of(odds) };
+        },
       };
     },
   };

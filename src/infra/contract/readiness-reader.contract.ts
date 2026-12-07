@@ -29,6 +29,26 @@ export function readinessContract(name: string, world: () => Promise<ReadinessWo
       expect(ready.withOdds).toEqual([first]);
     });
 
+    it("tells the same for given events only", async () => {
+      const w = await world();
+      const [first, second] = w.competition.events;
+      expect(await w.reader.readinessOf([first, second])).toEqual({
+        withStartList: [],
+        withOdds: [],
+      });
+
+      await w.addStartList(first);
+      await w.addStartList(second);
+      await w.addOdds(second);
+      expect(await w.reader.readinessOf([first])).toEqual({
+        withStartList: [first],
+        withOdds: [],
+      });
+      const both = await w.reader.readinessOf([first, second]);
+      expect([...both.withStartList].sort()).toEqual([first, second].sort());
+      expect(both.withOdds).toEqual([second]);
+    });
+
     it("gives nothing for an unknown competition", async () => {
       const w = await world();
       expect(await w.reader.readiness("no-such-competition")).toEqual({

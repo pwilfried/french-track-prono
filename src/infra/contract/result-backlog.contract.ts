@@ -9,6 +9,8 @@ export type ResultBacklogWorld = {
   /** Adds an event to a competition (index), locked `hoursAgo` hours ago (negative: still open); returns its id. */
   addEvent(competition: number, hoursAgo: number): Promise<string>;
   enterResult(eventId: string): Promise<void>;
+  /** Adds a heat leading to an event, locked 3 hours ago. */
+  addRound(parentId: string): Promise<{ id: string; slug: string }>;
 };
 
 /** Contract of the ResultBacklogReader port (#1208), run against the fake AND Supabase. */
@@ -39,6 +41,36 @@ export function resultBacklogContract(name: string, world: () => Promise<ResultB
       const later = new Date(Date.now() + 6 * 3_600_000);
       expect((await w.reader.listWithoutResult(later)).map((e) => e.id)).toContain(soon);
       expect((await w.reader.listWithoutResult(new Date())).map((e) => e.id)).not.toContain(soon);
+    });
+
+    it("lists the events locking in a window of every competition, with the rounds leading to them", async () => {
+      const w = await world();
+      const soon = await w.addEvent(0, -2);
+      const tomorrow = await w.addEvent(1, -30);
+      const tooFar = await w.addEvent(0, -60);
+      const past = await w.addEvent(1, 1);
+      const heat = await w.addRound(soon);
+      const otherHeat = await w.addRound(soon);
+      await w.enterResult(heat.id);
+
+      const now = new Date();
+      const ours = (
+        await w.reader.listLockingBetween(now, new Date(now.getTime() + 48 * 3_600_000))
+      ).filter((e) => [soon, tomorrow, tooFar, past].includes(e.id));
+      expect(ours.map((e) => [e.id, e.competitionSlug]).sort()).toEqual(
+        [
+          [soon, w.competitions[0]!.slug],
+          [tomorrow, w.competitions[1]!.slug],
+        ].sort(),
+      );
+      const rounds = ours.find((e) => e.id === soon)!.previousRounds;
+      expect(rounds.map((r) => [r.slug, r.status]).sort()).toEqual(
+        [
+          [heat.slug, "finished"],
+          [otherHeat.slug, "upcoming"],
+        ].sort(),
+      );
+      expect(ours.find((e) => e.id === tomorrow)!.previousRounds).toEqual([]);
     });
   });
 }
