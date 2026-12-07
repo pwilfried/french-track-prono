@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+
+import type { MyPredictionsReader } from "@/application/my-predictions";
+
+/** An event of the world: its id and the four athletes of its start list. */
+export type WorldEvent = { eventId: string; athleteIds: string[] };
+
+export type MyPredictionsWorld = {
+  competitionSlug: string;
+  myId: string;
+  /** The reader of my session. */
+  mine: MyPredictionsReader;
+  /** The reader of another player's session, who predicted every event of the world too. */
+  theirs: MyPredictionsReader;
+  /** An open final I have not predicted. */
+  toDo: WorldEvent;
+  /**
+   * An open final where my podium is the first three athletes, with a « Double » played on it in a
+   * league of mine.
+   */
+  placed: WorldEvent;
+  /**
+   * A locked final where my podium is the first three athletes, its result 2nd, 1st, 4th (the
+   * fourth athlete 3rd), and my points computed: 7, two athletes on the podium.
+   */
+  scored: WorldEvent;
+};
+
+/**
+ * Contract of the MyPredictionsReader port (#1347), run against the in-memory fake AND the real
+ * Supabase adapter: a player reads their own predictions only, never another's before the lock.
+ */
+export function myPredictionsReaderContract(
+  name: string,
+  world: () => Promise<MyPredictionsWorld>,
+) {
+  describe(`MyPredictionsReader contract: ${name}`, () => {
+    it("lists an open final without my podium to do, and not the ones I predicted", async () => {
+      const w = await world();
+
+      const ids = (await w.mine.toDo(w.myId)).map((f) => f.eventId);
+
+      expect(ids).toContain(w.toDo.eventId);
+      expect(ids).not.toContain(w.placed.eventId);
+      expect(ids).not.toContain(w.scored.eventId);
+    });
+
+    it("lists my podium not scored yet, with the names of its start list and my joker", async () => {
+      const w = await world();
+
+      const placed = await w.mine.placed(w.myId);
+
+      expect(placed.map((p) => p.final.eventId)).toEqual([w.placed.eventId]);
+      const [a, b, c] = w.placed.athleteIds;
+      expect(placed[0]!.final.competitionSlug).toBe(w.competitionSlug);
+      expect(placed[0]!.podium).toEqual({ first: a, second: b, third: c });
+      expect(placed[0]!.athletes.map((x) => x.athleteId).sort()).toEqual(
+        [...w.placed.athleteIds].sort(),
+      );
+      expect(placed[0]!.athletes.every((x) => x.name.length > 0 && x.rank === null)).toBe(true);
+      expect(placed[0]!.jokers).toEqual(["double"]);
+    });
+
+    it("lists my scored podium with its points, its reasons and the official ranks", async () => {
+      const w = await world();
+
+      const scored = await w.mine.scored(w.myId, {
+        competitionSlug: w.competitionSlug,
+        offset: 0,
+        limit: 10,
+      });
+
+      expect(scored.map((s) => s.final.eventId)).toEqual([w.scored.eventId]);
+      const [a, b, c, d] = w.scored.athleteIds as [string, string, string, string];
+      const line = scored[0]!;
+      expect(line.points).toBe(7);
+      expect(line.reasons).toEqual([
+        { kind: "on_podium", slot: 1 },
+        { kind: "on_podium", slot: 2 },
+      ]);
+      expect(line.podium).toEqual({ first: a, second: b, third: c });
+      const rankOf = new Map(line.athletes.map((x) => [x.athleteId, x.rank]));
+      expect([a, b, c, d].map((id) => rankOf.get(id))).toEqual([2, 1, null, 3]);
+    });
+
+    it("reads one page of the scored podiums, of the competition asked", async () => {
+      const w = await world();
+
+      expect(
+        await w.mine.scored(w.myId, { competitionSlug: w.competitionSlug, offset: 1, limit: 10 }),
+      ).toEqual([]);
+      const everywhere = await w.mine.scored(w.myId, {
+        competitionSlug: null,
+        offset: 0,
+        limit: 10,
+      });
+      expect(everywhere.map((s) => s.final.eventId)).toEqual([w.scored.eventId]);
+      expect(
+        await w.mine.scored(w.myId, {
+          competitionSlug: "no-such-competition",
+          offset: 0,
+          limit: 10,
+        }),
+      ).toEqual([]);
+    });
+
+    it("never shows my open podium to another player", async () => {
+      const w = await world();
+
+      expect(await w.theirs.placed(w.myId)).toEqual([]);
+    });
+  });
+}

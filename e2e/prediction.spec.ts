@@ -103,10 +103,14 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   sql(
     `update profiles set is_admin = false where id = (select id from auth.users where email = '${player.email}')`,
   );
-  // The event's competition, asked for: pre-production follows a demo one by default (#830).
-  await page.goto("/mes-points?competition=ultimate-championship-2026");
-  await expect(page.locator('main:not([aria-busy="true"])')).toContainText("+12 pts");
-  await expect(page.locator('main:not([aria-busy="true"])')).toContainText("Podium parfait");
+  // « Mes pronos » › « Corrigés » (#1347), the event's competition asked for: pre-production
+  // follows a demo one by default (#830).
+  await page.goto("/mes-pronos?puce=corriges&competition=ultimate-championship-2026");
+  const scored = page
+    .locator("main li")
+    .filter({ has: page.locator(`a[href="/epreuves/${slug}"]`) });
+  await expect(scored).toContainText("+12 pts");
+  await expect(scored).toContainText("Podium parfait 🎯");
 
   // On the day of the event, « Terminées » shows it with my result and my points (#488, #546,
   // #659), and the progress line counts my points.
@@ -177,13 +181,12 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   );
   await expect(page.getByRole("group", { name: /Points cumulés : de 0 à \d+/ })).toBeVisible();
 
-  // My latest predictions (#387): the event with its points, then every prediction of the competition.
-  const latest = page.getByRole("region", { name: "Mes derniers pronos" });
-  await expect(latest.getByRole("listitem").first()).toContainText("+12 pts");
-  await latest.getByRole("link", { name: "Tous mes pronos" }).click();
-  await page.waitForURL(/\/profil\/pronos/);
-  // Other tests add competitions: open the one of this event.
+  // All my predictions live next to the game (#1347): the profile links to them, and the old
+  // « Tous mes pronos » page leads to « Corrigés », its competition kept.
+  await page.getByRole("link", { name: /Voir tous mes pronos/ }).click();
+  await page.waitForURL(/\/mes-pronos/);
   await page.goto("/profil/pronos?competition=ultimate-championship-2026");
+  await page.waitForURL(/\/mes-pronos\?puce=corriges&competition=ultimate-championship-2026$/);
   const mine = page.locator("main").getByRole("link", { name: /\+12\spts/ });
   await expect(mine).toBeVisible();
   await expect(mine.getByText("bonne place")).toHaveCount(3);

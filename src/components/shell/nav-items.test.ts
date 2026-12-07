@@ -30,4 +30,8 @@ describe("MOBILE_NAV", () => {
     expect(isItemActive(competitions, "/epreuves/f-100m")).toBe(true);
     expect(isItemActive(competitions, "/classement")).toBe(false);
   });
+
+  it("keeps the competitions tab active on « Mes pronos » (#1347)", () => {
+    expect(isItemActive(MOBILE_NAV[1]!, "/mes-pronos")).toBe(true);
+  });
 });

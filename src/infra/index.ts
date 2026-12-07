@@ -185,3 +185,5 @@ export {
 export { createSupabaseWikidataAthleteStore } from "./supabase/wikidata-athlete-store";
 export { createInMemoryWelcomeTourRepository } from "./in-memory/welcome-tour-repository";
 export { createSupabaseWelcomeTourRepository } from "./supabase/welcome-tour-repository";
+export { createInMemoryMyPredictionsStore } from "./in-memory/my-predictions-reader";
+export { createSupabaseMyPredictionsReader } from "./supabase/my-predictions-reader";

@@ -4,7 +4,7 @@ export type NavItem = {
   href: string;
   label: string;
   icon: "home" | "events" | "ranking" | "league" | "manager";
-  /** Other sections the tab stays active on: an event page belongs to « Compétitions » (#659). */
+  /** Other sections the tab stays active on: an event page belongs to « Compétitions » (#659), and so does « Mes pronos » (#1347). */
   also?: string[];
 };
 
@@ -12,7 +12,7 @@ const COMPETITIONS: NavItem = {
   href: "/competitions",
   label: messages.nav.events,
   icon: "events",
-  also: ["/epreuves"],
+  also: ["/epreuves", "/mes-pronos"],
 };
 
 /** The Manager is its own game, with its own entry next to the leagues (#471). */
