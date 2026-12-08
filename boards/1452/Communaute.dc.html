@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ma communauté</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#061B3F}
+a{color:#FFB4A8}a:hover{color:#fff}
+button{font-family:inherit}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #0A2A5E; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding: 14px 16px 2px">
+    <a href="Main.dc.html" aria-label="Retour à l'accueil" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 22px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; color: #FFFFFF">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 32px; font-weight: 800; line-height: 1">Ma communauté</h1>
+  </header>
+
+  <div role="tablist" aria-label="Filtrer" class="scroll" style="display: flex; gap: 6px; padding: 12px 16px 2px; overflow-x: auto; scrollbar-width: none">
+    <sc-for list="{{ chips }}" as="c" hint-placeholder-count="4">
+      <button role="tab" aria-selected="{{ c.on }}" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button>
+    </sc-for>
+  </div>
+
+  <main class="scroll" style="flex: 1; overflow-y: auto; padding: 4px 16px 28px; scrollbar-width: none">
+
+    <sc-if value="{{ showMe }}" hint-placeholder-val="{{ true }}">
+      <h2 style="margin: 18px 0 8px; font-size: 15px; font-weight: 700; color: #C9D6F0">Pour toi</h2>
+      <article style="background: rgba(255,90,69,0.14); border: 1px solid rgba(255,90,69,0.45); border-radius: 20px; padding: 14px">
+        <p style="margin: 0; font-size: 17px; font-weight: 800; line-height: 1.3">😤 Démo Foulée t'a doublé hier soir</p>
+        <p style="margin: 4px 0 0; font-size: 14px; color: #C9D6F0">Tu es 7e des Démos du Dimanche, à 5 points de la 6e place.</p>
+        <a href="#" style="display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 16px; border-radius: 14px; background: #FFFFFF; color: #0A2A5E; font-size: 14px; font-weight: 800; text-decoration: none">Voir le classement</a>
+      </article>
+    </sc-if>
+
+    <sc-if value="{{ showPoll }}" hint-placeholder-val="{{ true }}">
+      <article style="margin-top: 10px; background: rgba(255,255,255,0.06); border-radius: 20px; padding: 14px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: #F5C542">🗳️ Sondage, clôture vendredi à 20 h</p>
+        <p style="margin: 6px 0 10px; font-size: 16px; font-weight: 700; line-height: 1.3">Qui gagne le 100 m femmes à Lisbonne mardi prochain ?</p>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{ options }}" as="o" hint-placeholder-count="3">
+            <button onClick="{{ o.pick }}" aria-pressed="{{ o.mine }}" style="{{ o.style }}">
+              <span style="{{ o.barStyle }}"></span>
+              <span style="position: relative; flex: 1; text-align: left; font-size: 15px; font-weight: 700">{{ o.label }}</span>
+              <span style="position: relative; font-size: 14px; font-weight: 800">{{ o.right }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <p style="margin: 8px 0 0; font-size: 12px; color: #A9BCE0">{{ pollFoot }}</p>
+      </article>
+    </sc-if>
+
+    <sc-if value="{{ showLeagues }}" hint-placeholder-val="{{ true }}">
+      <h2 style="margin: 22px 0 8px; font-size: 15px; font-weight: 700; color: #C9D6F0">Dans tes ligues</h2>
+      <article style="background: rgba(255,255,255,0.06); border-radius: 20px; padding: 14px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: #F5C542">🏆 Fin de saison, hier</p>
+        <p style="margin: 4px 0 0; font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 800; line-height: 1.05">Ligue du 30 novembre</p>
+        <div aria-label="Podium final : 1er yuan, 2e Démo Direct, 3e FT" role="img" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end; margin-top: 14px">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <span style="font-size: 13px; font-weight: 700; white-space: nowrap">Démo Direct</span>
+            <span style="width: 100%; height: 46px; border-radius: 10px 10px 4px 4px; background: #D6DEEA; color: #0A2A5E; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 800">2</span>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <span style="font-size: 14px; font-weight: 800">yuan 🐆</span>
+            <span style="width: 100%; height: 66px; border-radius: 10px 10px 4px 4px; background: #F5C542; color: #2A1E00; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-size: 30px; font-weight: 800">1</span>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <span style="font-size: 13px; font-weight: 700">FT</span>
+            <span style="width: 100%; height: 34px; border-radius: 10px 10px 4px 4px; background: #E39A5C; color: #0A2A5E; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800">3</span>
+          </div>
+        </div>
+        <p style="margin: 12px 0 0; font-size: 14px; color: #C9D6F0">yuan repart avec le Guépard d'or. Toi, tu finis 4e.</p>
+        <button onClick="{{ toggleMore }}" aria-expanded="{{ moreOpen }}" style="width: 100%; min-height: 44px; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; padding: 0; background: none; border: 0; border-top: 1px solid rgba(255,255,255,0.08); color: #F5C542; font-size: 14px; font-weight: 700; cursor: pointer">3 trophées et badges de la soirée <span aria-hidden="true">{{ moreArrow }}</span></button>
+        <sc-if value="{{ moreOpen }}" hint-placeholder-val="{{ false }}">
+          <ul style="list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.4">
+            <li style="padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.06)">⏱️ <strong>Chrono figé</strong> pour yuan : 127 points en une soirée</li>
+            <li style="padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.06)">📜 <strong>Record de ligue</strong> pour yuan : 97 points sur une compétition</li>
+            <li style="padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.06)">🏅 <strong>Badge Chasseur bronze</strong> pour FT</li>
+          </ul>
+        </sc-if>
+      </article>
+      <a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 56px; margin-top: 6px; padding: 0 4px; border-bottom: 1px solid rgba(255,255,255,0.08); color: #FFFFFF; text-decoration: none">
+        <span style="flex: 1; min-width: 0">
+          <span style="display: block; font-size: 15px; font-weight: 700">🔥 Démo Sprint prend la tête</span>
+          <span style="display: block; font-size: 13px; color: #A9BCE0; margin-top: 2px">Les Démos du Dimanche, dimanche 6 déc.</span>
+        </span>
+        <span aria-hidden="true" style="color: #A9BCE0">›</span>
+      </a>
+    </sc-if>
+
+    <sc-if value="{{ showFt }}" hint-placeholder-val="{{ true }}">
+      <h2 style="margin: 22px 0 8px; font-size: 15px; font-weight: 700; color: #C9D6F0">FrenchTrack</h2>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 4px; border-bottom: 1px solid rgba(255,255,255,0.08); color: #FFFFFF; text-decoration: none">
+        <span aria-hidden="true" style="width: 40px; height: 40px; flex-shrink: 0; border-radius: 20px; background: #FF5A45; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg></span>
+        <span style="flex: 1; min-width: 0">
+          <span style="display: block; font-size: 15px; font-weight: 700">Antoine Ferranti, l'homme aux dix visages</span>
+          <span style="display: block; font-size: 13px; color: #A9BCE0; margin-top: 2px">Nouvel épisode du podcast, hier</span>
+        </span>
+      </a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 4px; border-bottom: 1px solid rgba(255,255,255,0.08); color: #FFFFFF; text-decoration: none">
+        <span aria-hidden="true" style="width: 40px; height: 40px; flex-shrink: 0; border-radius: 20px; background: rgba(255,255,255,0.10); display: flex; align-items: center; justify-content: center; font-size: 18px">🏟️</span>
+        <span style="flex: 1; min-width: 0">
+          <span style="display: block; font-size: 15px; font-weight: 700">Les Championnats démo de Lisbonne sont ouverts</span>
+          <span style="display: block; font-size: 13px; color: #A9BCE0; margin-top: 2px">18 finales à pronostiquer, dimanche 6 déc.</span>
+        </span>
+      </a>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { f: 'tout', vote: null, more: false }; }
+  renderVals() {
+    var s = this.state, self = this, v = s.vote, voted = v !== null;
+    var opts = [['a', 'Inès Varenne', 44], ['b', 'Ama Abena', 35], ['c', 'Une autre', 21]];
+    var options = opts.map(function (o) {
+      var mine = v === o[0], pct = voted ? o[2] + (mine ? 1 : 0) : 0;
+      return { label: o[1], mine: mine, right: voted ? pct + ' %' + (mine ? ' ✓' : '') : '',
+        pick: function () { if (!voted) self.setState({ vote: o[0] }); },
+        style: 'position: relative; overflow: hidden; width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 14px; color: #FFFFFF; cursor: ' + (voted ? 'default' : 'pointer') + '; ' +
+          (mine ? 'background: rgba(245,197,66,0.10); border: 1.5px solid #F5C542;' : 'background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.16);'),
+        barStyle: 'position: absolute; left: 0; top: 0; bottom: 0; width: ' + pct + '%; background: ' + (mine ? 'rgba(245,197,66,0.28)' : 'rgba(255,255,255,0.10)') };
+    });
+    var defs = [['tout', 'Tout'], ['moi', 'Pour toi'], ['ligues', 'Mes ligues'], ['ft', 'FrenchTrack']];
+    var chips = defs.map(function (c) {
+      var on = s.f === c[0];
+      return { label: c[1], on: on, pick: function () { self.setState({ f: c[0] }); },
+        style: 'flex-shrink: 0; min-height: 36px; padding: 0 14px; border-radius: 18px; font-size: 14px; font-weight: 700; cursor: pointer; ' +
+          (on ? 'background: #F5C542; color: #2A1E00; border: 1px solid #F5C542;' : 'background: transparent; color: #C9D6F0; border: 1px solid rgba(255,255,255,0.22);') };
+    });
+    var f = s.f;
+    return {
+      chips: chips, options: options,
+      pollFoot: voted ? 'Merci, ton vote est compté. 213 votes.' : 'Touche ta réponse : les résultats s’affichent après ton vote.',
+      showMe: f === 'tout' || f === 'moi', showPoll: f === 'tout' || f === 'moi',
+      showLeagues: f === 'tout' || f === 'ligues', showFt: f === 'tout' || f === 'ft',
+      moreOpen: s.more, moreArrow: s.more ? '▲' : '▼', toggleMore: function () { self.setState({ more: !s.more }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
