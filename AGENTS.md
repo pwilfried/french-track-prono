@@ -128,6 +128,12 @@ supabase/          migrations, seed, tests pgTAP (verrouillage, sécurité)
   erreur, texte long.
 - Les maquettes (« boards ») vivent sur la branche orpheline `boards`, jamais sur `main` ;
   une PR d'interface les référence par lien. Une issue `after-ui` attend la maquette validée.
+- Maquette validée : quand `boards/<issue>/` existe sur la branche `boards`, c'est la référence
+  visuelle de l'issue (source `.dc.html` de la maquette, captures PNG, `README.md`). Lis-la avant
+  de coder : `git fetch --depth 1 origin boards` puis `git show origin/boards:boards/<issue>/README.md`
+  (les captures s'ouvrent avec l'outil de lecture d'images). Reproduis l'écran avec les composants
+  et les jetons de l'app : ne copie pas le HTML de la maquette, dont les données sont inventées.
+  En cas d'écart entre la maquette et l'issue, l'issue décide ; signale l'écart dans la PR.
 
 ## Penser joueur (simple et intuitif)
 
