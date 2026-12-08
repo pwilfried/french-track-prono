@@ -69,7 +69,7 @@ quotidien depuis le 22 nov. 2026 (décision du propriétaire).
   mention du propriétaire (notification GitHub sur le téléphone). Si une issue ouverte suit déjà
   ce test, elle reçoit un commentaire au lieu d'une nouvelle issue.
 - **Vert** : aucune issue ; une issue ouverte dont les tests repassent reçoit une seule fois
-  « De nouveau vert ». Le propriétaire décide de la fermer.
+  « De nouveau vert » et se ferme seule, pour ne plus retenir le tag de son milestone (v0.39, v0.42).
 - Les comptes `e2e-…@example.test`, ligues « E2E … » et compétitions de test du passage sont
   supprimés à la fin, même en échec (`ci/preprod/cleanup-e2e.sql`, aussi lancé après chaque
   déploiement, #695).

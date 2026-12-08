@@ -7,7 +7,8 @@
 #   - failing tests without an open issue: one new `bug` issue listing them, in the current
 #     milestone, mentioning the owners;
 #   - failing test with an open issue: a comment on it, no new issue;
-#   - open issue whose tests all pass again: one « de nouveau vert » comment; the owner closes it.
+#   - open issue whose tests all pass again: one « de nouveau vert » comment, then the issue is
+#     closed, so it no longer holds its milestone back from the tag (v0.39, v0.42).
 # Each issue carries one hidden marker per test (a hash of « file › title »); its comments carry
 # a red or green marker, so a green issue is not told twice.
 set -euo pipefail
@@ -70,7 +71,7 @@ if [ -n "$new_list" ]; then
 ${new_list}
 [Rapport Playwright]($report) (captures et traces) · [run]($run_url)
 
-Un nouvel échec de ces tests commentera cette issue ; quand ils repasseront au vert, un commentaire le dira. À toi de la fermer.
+Un nouvel échec de ces tests commentera cette issue ; quand ils repasseront au vert, elle se fermera seule.
 
 ${new_markers}"
   args=(-X POST "repos/$repo/issues" -f "title=$title" -f "body=$body" -f "labels[]=bug")
@@ -85,5 +86,7 @@ for n in $open_issues; do
   last=$(comments_of "$n" | grep -oE '<!-- preprod-regression:(red|green) -->' | tail -n 1 || true)
   [ "$last" = "<!-- preprod-regression:green -->" ] && continue
   echo "Green again: #$n"
-  comment as_bot "$n" "<!-- preprod-regression:green -->De nouveau vert en préprod ([run]($run_url)). Tu peux fermer cette issue si c'est réglé."
+  comment as_bot "$n" "<!-- preprod-regression:green -->De nouveau vert en préprod ([run]($run_url)) : issue fermée."
+  # Closed as completed: an open one would keep its milestone from being tagged.
+  as_bot gh api -X PATCH "repos/$repo/issues/$n" -f state=closed -f state_reason=completed --jq '.html_url'
 done
