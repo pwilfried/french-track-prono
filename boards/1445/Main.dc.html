@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mes pronos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#061B3F}
+a{color:#FFB4A8}a:hover{color:#fff}
+button{font-family:inherit}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #0A2A5E; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px">
+    <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 22px; line-height: 0.9; letter-spacing: 0.5px">FRENCH<br><span style="color: #FF5A45">TRACK</span></div>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <a href="#" aria-label="Back-office" style="width: 40px; height: 40px; border-radius: 20px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; color: #C9D6F0">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"></path></svg>
+      </a>
+      <div style="height: 40px; border-radius: 20px; background: rgba(255,255,255,0.08); display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; font-size: 14px; font-weight: 600">admin <span style="background: #F5C542; color: #2A1E00; border-radius: 12px; padding: 4px 9px; font-weight: 800">49</span></div>
+    </div>
+  </header>
+
+  <nav aria-label="Compétitions ou mes pronos" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 4px 16px 0; padding: 4px; background: rgba(255,255,255,0.06); border-radius: 14px">
+    <a href="#" style="min-height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #C9D6F0; font-size: 14px; font-weight: 700; text-decoration: none">Compétitions</a>
+    <a href="#" aria-current="page" style="min-height: 40px; border-radius: 10px; background: #FFFFFF; color: #0A2A5E; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 700; text-decoration: none">Mes pronos <span style="background: #FF5A45; color: #FFFFFF; border-radius: 9px; padding: 1px 7px; font-size: 12px; font-weight: 800">{{ badge }}</span></a>
+  </nav>
+
+  <div role="tablist" aria-label="Filtrer mes pronos" style="display: flex; gap: 6px; padding: 14px 16px 0">
+    <sc-for list="{{ chips }}" as="c" hint-placeholder-count="3">
+      <button role="tab" aria-selected="{{ c.on }}" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button>
+    </sc-for>
+  </div>
+
+  <main class="scroll" style="flex: 1; overflow-y: auto; padding: 14px 16px 20px; scrollbar-width: none">
+
+    <sc-if value="{{ isTodo }}" hint-placeholder-val="{{ true }}">
+      <section style="background: linear-gradient(160deg, #1A4A9E 0%, #12397F 100%); border-radius: 22px; padding: 16px">
+        <div style="display: flex; align-items: center; gap: 14px">
+          <div role="img" aria-label="{{ ringLabel }}" style="{{ ringStyle }}">
+            <div style="width: 54px; height: 54px; border-radius: 27px; background: #12397F; display: flex; flex-direction: column; align-items: center; justify-content: center">
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 800; line-height: 1">{{ doneTonight }}/{{ totalTonight }}</span>
+            </div>
+          </div>
+          <div style="min-width: 0">
+            <div style="font-size: 12px; font-weight: 800; color: #F5C542; text-transform: uppercase; letter-spacing: 1px">Ce soir · Lisbonne</div>
+            <div style="font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 800; line-height: 1.05; margin-top: 2px">{{ heroTitle }}</div>
+            <div style="font-size: 13px; color: #C9D6F0; margin-top: 2px">Première fermeture dans 11 h 54</div>
+          </div>
+        </div>
+        <sc-if value="{{ hasLeft }}" hint-placeholder-val="{{ true }}">
+          <a href="#" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; margin-top: 14px; border-radius: 16px; background: #FF5A45; color: #FFFFFF; font-size: 16px; font-weight: 800; text-decoration: none">{{ ctaLabel }}
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+          </a>
+        </sc-if>
+
+        <ul style="list-style: none; margin: 12px 0 0; padding: 0">
+          <sc-for list="{{ tonight }}" as="e" hint-placeholder-count="6">
+            <li>
+              <button onClick="{{ e.toggle }}" style="width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 2px; background: none; border: 0; border-top: 1px solid rgba(255,255,255,0.08); color: #FFFFFF; cursor: pointer; text-align: left">
+                <dc-import name="Animal" kind="{{ e.animal }}" size="{{ 40 }}" hint-size="40px,40px"></dc-import>
+                <span style="flex: 1; min-width: 0">
+                  <span style="display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ e.name }}</span>
+                  <span style="display: block; font-size: 12px; color: #A9BCE0; margin-top: 1px">{{ e.sub }}</span>
+                </span>
+                <span style="{{ e.stateStyle }}">{{ e.state }}</span>
+              </button>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+
+      <h2 style="margin: 22px 4px 8px; font-size: 12px; font-weight: 800; color: #A9BCE0; text-transform: uppercase; letter-spacing: 1px">Plus tard</h2>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{ later }}" as="g" hint-placeholder-count="3">
+          <div style="background: rgba(255,255,255,0.06); border-radius: 18px">
+            <button onClick="{{ g.toggle }}" aria-expanded="{{ g.open }}" style="width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: none; border: 0; color: #FFFFFF; cursor: pointer; text-align: left">
+              <span style="flex: 1; min-width: 0">
+                <span style="display: block; font-size: 15px; font-weight: 700">{{ g.name }}</span>
+                <span style="display: block; font-size: 12px; color: #A9BCE0; margin-top: 2px">{{ g.sub }}</span>
+              </span>
+              <span style="background: rgba(245,197,66,0.16); color: #F5C542; border-radius: 10px; padding: 4px 9px; font-size: 12px; font-weight: 800; white-space: nowrap">{{ g.count }}</span>
+              <span style="font-size: 13px; color: #A9BCE0">{{ g.arrow }}</span>
+            </button>
+            <sc-if value="{{ g.open }}" hint-placeholder-val="{{ false }}">
+              <ul style="list-style: none; margin: 0; padding: 0 14px 8px">
+                <sc-for list="{{ g.items }}" as="i" hint-placeholder-count="4">
+                  <li style="display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid rgba(255,255,255,0.07)">
+                    <dc-import name="Animal" kind="{{ i.animal }}" size="{{ 28 }}" hint-size="28px,28px"></dc-import>
+                    <span style="flex: 1; font-size: 14px; font-weight: 600">{{ i.name }}</span>
+                    <span style="font-size: 12px; color: #A9BCE0">{{ i.when }}</span>
+                  </li>
+                </sc-for>
+              </ul>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <p style="margin: 14px 4px 0; font-size: 13px; color: #A9BCE0">149 finales ouvertes en tout. Pas de pression : commence par ce soir 😉</p>
+    </sc-if>
+
+    <sc-if value="{{ isPosed }}" hint-placeholder-val="{{ false }}">
+      <h2 style="margin: 0 4px 8px; font-size: 12px; font-weight: 800; color: #F5C542; text-transform: uppercase; letter-spacing: 1px">Ce soir · Lisbonne</h2>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{ posed }}" as="p" hint-placeholder-count="3">
+          <article style="background: rgba(255,255,255,0.06); border-radius: 18px; padding: 12px 14px">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+              <span style="display: flex; align-items: center; gap: 10px; min-width: 0"><dc-import name="Animal" kind="{{ p.animal }}" size="{{ 32 }}" hint-size="32px,32px"></dc-import><h3 style="margin: 0; font-size: 15px; font-weight: 700">{{ p.name }}</h3></span>
+              <a href="#" style="min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: #FFB4A8">Modifier</a>
+            </div>
+            <div style="display: flex; gap: 6px">
+              <sc-for list="{{ p.pick }}" as="a" hint-placeholder-count="3">
+                <span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.08); border-radius: 12px; padding: 7px 8px">
+                  <span style="{{ a.dot }}">{{ a.pos }}</span>
+                  <span style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ a.name }}</span>
+                </span>
+              </sc-for>
+            </div>
+            <div style="font-size: 12px; color: #A9BCE0; margin-top: 8px">{{ p.foot }}</div>
+          </article>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isScored }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 8px">
+        <h2 style="margin: 0; font-size: 12px; font-weight: 800; color: #A9BCE0; text-transform: uppercase; letter-spacing: 1px">Meeting démo de Rome · 1er déc.</h2>
+        <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 800; color: #7EE2A6">+21 pts</span>
+      </div>
+      <ul style="list-style: none; margin: 0; padding: 0">
+        <sc-for list="{{ scored }}" as="s" hint-placeholder-count="4">
+          <li style="display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid rgba(255,255,255,0.08)">
+            <dc-import name="Animal" kind="{{ s.animal }}" size="{{ 36 }}" hint-size="36px,36px"></dc-import>
+            <div style="flex: 1; min-width: 0">
+              <div style="font-size: 15px; font-weight: 700">{{ s.name }}</div>
+              <div style="font-size: 13px; color: #C9D6F0; margin-top: 2px">{{ s.marks }} · {{ s.why }}</div>
+            </div>
+            <span style="{{ s.ptsStyle }}">{{ s.pts }}</span>
+          </li>
+        </sc-for>
+      </ul>
+    </sc-if>
+  </main>
+
+  <footer style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid rgba(255,255,255,0.1); background: #082451; padding: 8px 0 22px">
+    <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #A9BCE0; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"></path></svg>Accueil</a>
+    <a href="#" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: #FF7A68; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Compétitions</a>
+    <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #A9BCE0; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V11M12 20V4M18 20v-6"></path></svg>Classement</a>
+    <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #A9BCE0; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"></path><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"></path></svg>Ligues</a>
+    <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #A9BCE0; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"></path></svg>Manager</a>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'todo', posed: { lj: false, jav: false, ljh: false, h400: false, tj: false, d800: false }, open: { lis: true } };
+  }
+  renderVals() {
+    var s = this.state;
+    var self = this;
+    var tn = [
+      ['lj', 'Saut en longueur femmes', '19:00', 'kangourou', '11 h 54'],
+      ['jav', 'Javelot femmes', '19:30', 'ours', '12 h 24'],
+      ['ljh', 'Saut en longueur hommes', '19:45', 'kangourou', '12 h 39'],
+      ['h400', '400 m haies femmes', '20:05', 'impala', '12 h 59'],
+      ['tj', 'Triple saut hommes', '20:15', 'kangourou', '13 h 09'],
+      ['d800', '800 m hommes', '20:30', 'lievre', '13 h 24']
+    ];
+    var done = 0;
+    var tonight = tn.map(function (e) {
+      var on = s.posed[e[0]];
+      if (on) done++;
+      return {
+        name: e[1], sub: 'Finale ' + e[2] + ' · ferme dans ' + e[4], animal: e[3],
+        state: on ? 'Posé ✓' : 'À faire',
+        stateStyle: 'flex-shrink: 0; border-radius: 10px; padding: 5px 9px; font-size: 12px; font-weight: 800; white-space: nowrap; ' +
+          (on ? 'background: rgba(90,214,140,0.16); color: #7EE2A6;' : 'background: rgba(245,197,66,0.16); color: #F5C542;'),
+        toggle: function () { var p = Object.assign({}, s.posed); p[e[0]] = !p[e[0]]; self.setState({ posed: p }); }
+      };
+    });
+    var total = tn.length;
+    var left = total - done;
+    var pct = Math.round(done / total * 360);
+    var groupsDef = [
+      { id: 'lis', name: 'Championnats démo de Lisbonne', sub: 'mar. 15 – mer. 16 déc.', count: '12 finales', items: [
+        ['Saut à la perche femmes', 'mar. 16:00', 'chat'], ['Javelot hommes', 'mar. 16:30', 'ours'], ['1500 m femmes', 'mar. 17:30', 'lievre'],
+        ['1500 m hommes', 'mar. 17:50', 'lievre'], ['100 m femmes', 'mar. 18:30', 'guepard'], ['100 m hommes', 'mar. 18:45', 'guepard'],
+        ['100 m haies femmes', 'mer. 17:00', 'impala'], ['110 m haies hommes', 'mer. 17:20', 'impala']] },
+      { id: 'par', name: 'Meeting démo de Paris', sub: 'sam. 19 déc.', count: '8 finales', items: [
+        ['200 m femmes', '19:40', 'guepard'], ['Hauteur hommes', '20:00', 'chat'], ['3000 m steeple femmes', '20:20', 'lievre']] },
+      { id: 'more', name: '6 autres compétitions', sub: 'jusqu’au 31 janv.', count: '123 finales', items: [] }
+    ];
+    var later = groupsDef.map(function (g) {
+      var op = !!s.open[g.id];
+      return {
+        name: g.name, sub: g.sub, count: g.count, open: op && g.items.length > 0, arrow: g.items.length ? (op ? '▲' : '▼') : '›',
+        toggle: function () { var o = Object.assign({}, s.open); o[g.id] = !o[g.id]; self.setState({ open: o }); },
+        items: g.items.map(function (i) { return { name: i[0], when: i[1], animal: i[2] }; })
+      };
+    });
+    var chipDefs = [['todo', 'À jouer · ' + left], ['posed', 'Posés · ' + (6 + done)], ['scored', 'Corrigés']];
+    var chips = chipDefs.map(function (c) {
+      var on = s.tab === c[0];
+      return {
+        label: c[1], on: on, pick: function () { self.setState({ tab: c[0] }); },
+        style: 'min-height: 36px; padding: 0 14px; border-radius: 18px; font-size: 14px; font-weight: 700; cursor: pointer; ' +
+          (on ? 'background: #F5C542; color: #2A1E00; border: 1px solid #F5C542;' : 'background: transparent; color: #C9D6F0; border: 1px solid rgba(255,255,255,0.22);')
+      };
+    });
+    var dots = ['#F5C542', '#D6DEEA', '#E39A5C'];
+    var mk = function (names) { return names.map(function (n, i) { return { pos: i + 1, name: n, dot: 'width: 20px; height: 20px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #0A2A5E; background: ' + dots[i] }; }); };
+    var posed = [
+      { name: '200 m hommes', animal: 'guepard', pick: mk(['Mensano', 'Lindqvist', 'Barret']), foot: '🃏 Double joué · modifiable jusqu’à 18:55' },
+      { name: 'Hauteur femmes', animal: 'chat', pick: mk(['Marchal', 'Okafor', 'Duval']), foot: 'Modifiable jusqu’à 19:10' },
+      { name: '5000 m femmes', animal: 'lievre', pick: mk(['Kiprop', 'Moreau', 'Abena']), foot: 'Modifiable jusqu’à 21:00' }
+    ];
+    var sc = [
+      ['Saut à la perche femmes', '✅✅✅', 'Podium parfait 🎯', 12, 'chat'],
+      ['100 m hommes', '✅🔄❌', 'Vainqueur trouvé', 6, 'guepard'],
+      ['Javelot hommes', '🔄🔄❌', '2 sur le podium', 3, 'ours'],
+      ['1500 m femmes', '❌❌❌', 'Raté cette fois', 0, 'lievre']
+    ];
+    var scored = sc.map(function (e) {
+      return {
+        name: e[0], animal: e[4], marks: e[1], why: e[2], pts: (e[3] > 0 ? '+' : '') + e[3],
+        ptsStyle: 'flex-shrink: 0; min-width: 44px; text-align: center; border-radius: 12px; padding: 6px 8px; font-family: Barlow Condensed, sans-serif; font-size: 20px; font-weight: 800; ' +
+          (e[3] > 0 ? 'background: rgba(90,214,140,0.16); color: #7EE2A6;' : 'background: rgba(255,255,255,0.07); color: #A9BCE0;')
+      };
+    });
+    return {
+      badge: left, chips: chips,
+      isTodo: s.tab === 'todo', isPosed: s.tab === 'posed', isScored: s.tab === 'scored',
+      tonight: tonight, doneTonight: done, totalTonight: total, hasLeft: left > 0,
+      heroTitle: left === 0 ? 'Tout est posé 🔥' : (left + ' podium' + (left > 1 ? 's' : '') + ' à faire'),
+      ctaLabel: 'Faire mes ' + left + ' podium' + (left > 1 ? 's' : ''),
+      ringLabel: done + ' sur ' + total + ' pronos posés ce soir',
+      ringStyle: 'width: 66px; height: 66px; flex-shrink: 0; border-radius: 33px; display: flex; align-items: center; justify-content: center; background: conic-gradient(#F5C542 ' + pct + 'deg, rgba(255,255,255,0.14) ' + pct + 'deg)',
+      later: later, posed: posed, scored: scored
+    };
+  }
+}
+</script>
+</body>
+</html>

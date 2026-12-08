@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Animal de famille</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 64 64" role="img" aria-label="{{ label }}" style="display: block; flex-shrink: 0">
+  <circle cx="32" cy="32" r="31" fill="{{ disc }}"></circle>
+  <sc-if value="{{ isLievre }}" hint-placeholder-val="{{ false }}">
+    <g>
+      <ellipse cx="24" cy="17" rx="5" ry="14" fill="#F3E3C7" transform="rotate(-8 24 17)"></ellipse>
+      <ellipse cx="40" cy="17" rx="5" ry="14" fill="#F3E3C7" transform="rotate(8 40 17)"></ellipse>
+      <ellipse cx="24" cy="18" rx="2.2" ry="10" fill="#F4A9A0" transform="rotate(-8 24 18)"></ellipse>
+      <ellipse cx="40" cy="18" rx="2.2" ry="10" fill="#F4A9A0" transform="rotate(8 40 18)"></ellipse>
+      <ellipse cx="32" cy="41" rx="14" ry="13" fill="#F3E3C7"></ellipse>
+      <circle cx="26" cy="38" r="2.4" fill="#052B5C"></circle><circle cx="38" cy="38" r="2.4" fill="#052B5C"></circle>
+      <path d="M29.5 44 h5 l-2.5 3 z" fill="#052B5C"></path>
+      <path d="M32 47 v2.5 M32 49.5 q-3 2 -5 0 M32 49.5 q3 2 5 0" stroke="#052B5C" stroke-width="1.2" fill="none" stroke-linecap="round"></path>
+    </g>
+  </sc-if>
+  <sc-if value="{{ isGuepard }}" hint-placeholder-val="{{ false }}">
+    <g>
+      <circle cx="19" cy="24" r="5.5" fill="#F2B33D"></circle><circle cx="45" cy="24" r="5.5" fill="#F2B33D"></circle>
+      <circle cx="19" cy="24" r="2.5" fill="#052B5C"></circle><circle cx="45" cy="24" r="2.5" fill="#052B5C"></circle>
+      <circle cx="32" cy="38" r="16" fill="#F2B33D"></circle>
+      <ellipse cx="32" cy="46" rx="8" ry="5.5" fill="#FFF3D6"></ellipse>
+      <path d="M25 38 q-1 6 2 11 M39 38 q1 6 -2 11" stroke="#052B5C" stroke-width="1.6" fill="none" stroke-linecap="round"></path>
+      <circle cx="22" cy="29" r="1.3" fill="#052B5C"></circle><circle cx="28" cy="26" r="1.3" fill="#052B5C"></circle><circle cx="36" cy="26" r="1.3" fill="#052B5C"></circle><circle cx="42" cy="29" r="1.3" fill="#052B5C"></circle>
+      <circle cx="26" cy="35" r="2.4" fill="#052B5C"></circle><circle cx="38" cy="35" r="2.4" fill="#052B5C"></circle>
+      <path d="M29.5 43 h5 l-2.5 3 z" fill="#052B5C"></path>
+    </g>
+  </sc-if>
+  <sc-if value="{{ isImpala }}" hint-placeholder-val="{{ false }}">
+    <g>
+      <path d="M27 25 C22 19 27 13 22 5 M37 25 C42 19 37 13 42 5" stroke="#052B5C" stroke-width="3" fill="none" stroke-linecap="round"></path>
+      <ellipse cx="18" cy="30" rx="7" ry="3.5" fill="#C8875A" transform="rotate(-20 18 30)"></ellipse>
+      <ellipse cx="46" cy="30" rx="7" ry="3.5" fill="#C8875A" transform="rotate(20 46 30)"></ellipse>
+      <ellipse cx="32" cy="39" rx="11" ry="16" fill="#C8875A"></ellipse>
+      <ellipse cx="32" cy="50" rx="7" ry="5" fill="#F6E7D6"></ellipse>
+      <circle cx="26.5" cy="35" r="2.4" fill="#052B5C"></circle><circle cx="37.5" cy="35" r="2.4" fill="#052B5C"></circle>
+      <ellipse cx="29.5" cy="50" rx="1.2" ry="0.9" fill="#052B5C"></ellipse><ellipse cx="34.5" cy="50" rx="1.2" ry="0.9" fill="#052B5C"></ellipse>
+    </g>
+  </sc-if>
+  <sc-if value="{{ isKangourou }}" hint-placeholder-val="{{ false }}">
+    <g>
+      <ellipse cx="21" cy="20" rx="5" ry="11" fill="#D9945E" transform="rotate(-22 21 20)"></ellipse>
+      <ellipse cx="43" cy="20" rx="5" ry="11" fill="#D9945E" transform="rotate(22 43 20)"></ellipse>
+      <ellipse cx="21" cy="21" rx="2.2" ry="7" fill="#F3C9A6" transform="rotate(-22 21 21)"></ellipse>
+      <ellipse cx="43" cy="21" rx="2.2" ry="7" fill="#F3C9A6" transform="rotate(22 43 21)"></ellipse>
+      <ellipse cx="32" cy="39" rx="13" ry="15" fill="#D9945E"></ellipse>
+      <ellipse cx="32" cy="47" rx="8.5" ry="6.5" fill="#F3C9A6"></ellipse>
+      <circle cx="26" cy="36" r="2.4" fill="#052B5C"></circle><circle cx="38" cy="36" r="2.4" fill="#052B5C"></circle>
+      <ellipse cx="32" cy="44.5" rx="3" ry="2" fill="#052B5C"></ellipse>
+      <path d="M32 46.5 v3" stroke="#052B5C" stroke-width="1.2" stroke-linecap="round"></path>
+    </g>
+  </sc-if>
+  <sc-if value="{{ isChat }}" hint-placeholder-val="{{ false }}">
+    <g>
+      <path d="M17 31 L19 13 L30 23 Z M47 31 L45 13 L34 23 Z" fill="#5B6B82"></path>
+      <path d="M20 26 L21 17 L26 22 Z M44 26 L43 17 L38 22 Z" fill="#F4A9A0"></path>
+      <circle cx="32" cy="38" r="16" fill="#5B6B82"></circle>
+      <ellipse cx="32" cy="45" rx="7" ry="5" fill="#E4E8EF"></ellipse>
+      <circle cx="26" cy="36" r="3.2" fill="#FFE07A"></circle><circle cx="38" cy="36" r="3.2" fill="#FFE07A"></circle>
+      <ellipse cx="26" cy="36" rx="1" ry="2.6" fill="#052B5C"></ellipse><ellipse cx="38" cy="36" rx="1" ry="2.6" fill="#052B5C"></ellipse>
+      <path d="M29.5 42 h5 l-2.5 3 z" fill="#052B5C"></path>
+      <path d="M24 45 h-9 M24 47 l-8 2 M40 45 h9 M40 47 l8 2" stroke="#FFFFFF" stroke-width="1" stroke-linecap="round"></path>
+    </g>
+  </sc-if>
+  <sc-if value="{{ isOurs }}" hint-placeholder-val="{{ false }}">
+    <g>
+      <circle cx="18" cy="24" r="7" fill="#8A5A3B"></circle><circle cx="46" cy="24" r="7" fill="#8A5A3B"></circle>
+      <circle cx="18" cy="24" r="3.5" fill="#C99772"></circle><circle cx="46" cy="24" r="3.5" fill="#C99772"></circle>
+      <circle cx="32" cy="38" r="17" fill="#8A5A3B"></circle>
+      <ellipse cx="32" cy="46" rx="9" ry="7" fill="#E3C2A0"></ellipse>
+      <circle cx="25.5" cy="35" r="2.6" fill="#FFFFFF"></circle><circle cx="38.5" cy="35" r="2.6" fill="#FFFFFF"></circle>
+      <circle cx="25.5" cy="35.4" r="1.6" fill="#052B5C"></circle><circle cx="38.5" cy="35.4" r="1.6" fill="#052B5C"></circle>
+      <ellipse cx="32" cy="43.5" rx="3.6" ry="2.4" fill="#052B5C"></ellipse>
+      <path d="M32 46 v2.5 M32 48.5 q-3 2 -5 0 M32 48.5 q3 2 5 0" stroke="#052B5C" stroke-width="1.2" fill="none" stroke-linecap="round"></path>
+    </g>
+  </sc-if>
+  <sc-if value="{{ isRenard }}" hint-placeholder-val="{{ false }}">
+    <g>
+      <path d="M15 32 L17 11 L30 24 Z M49 32 L47 11 L34 24 Z" fill="#E8672C"></path>
+      <path d="M18 25 L19 16 L26 22 Z M46 25 L45 16 L38 22 Z" fill="#052B5C"></path>
+      <path d="M14 30 Q32 18 50 30 L36 52 Q32 56 28 52 Z" fill="#E8672C"></path>
+      <path d="M14 30 Q22 40 32 42 Q42 40 50 30 L36 52 Q32 56 28 52 Z" fill="#FFFFFF"></path>
+      <circle cx="25" cy="34" r="2.4" fill="#052B5C"></circle><circle cx="39" cy="34" r="2.4" fill="#052B5C"></circle>
+      <ellipse cx="32" cy="51" rx="2.6" ry="2" fill="#052B5C"></ellipse>
+    </g>
+  </sc-if>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["lievre","guepard","impala","kangourou","chat","ours","renard"],"default":"kangourou"},"size":{"editor":"int","default":64},"$preview":{"width":64,"height":64}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var k = this.props.kind ?? 'kangourou';
+    var discs = { lievre: '#FFC857', guepard: '#084595', impala: '#2BB673', kangourou: '#E03020', chat: '#B8C2D3', ours: '#F3E3C7', renard: '#052B5C' };
+    var labels = { lievre: 'Lièvre, demi-fond', guepard: 'Guépard, sprint', impala: 'Impala, haies', kangourou: 'Kangourou, sauts horizontaux', chat: 'Chat, sauts verticaux', ours: 'Ours, lancers', renard: 'Renard, épreuves combinées' };
+    return {
+      size: this.props.size ?? 64, disc: discs[k], label: labels[k],
+      isLievre: k === 'lievre', isGuepard: k === 'guepard', isImpala: k === 'impala', isKangourou: k === 'kangourou',
+      isChat: k === 'chat', isOurs: k === 'ours', isRenard: k === 'renard'
+    };
+  }
+}
+</script>
+</body>
+</html>
