@@ -582,7 +582,7 @@ dans chaque ligue où son podium compte (jokers compris) et parmi tous les joueu
 ligue (`leagueSheet`, favori de la 1re place s'il est seul en tête, podiums parfaits, pronos du
 meilleur au moins bon) n'est lue qu'à son ouverture, par une action serveur, avec la session du
 joueur (RLS : membres seulement, après le verrou). « Tous les joueurs » ne montre que des agrégats
-(`consensus`) ; la répartition des points s'affiche à partir de 20 pronos (`DISTRIBUTION_MIN`). On entre dans une ligue de pronos tant qu'il y reste une épreuve à pronostiquer
+(`consensus`) ; la répartition des points s'affiche à partir de 20 pronos (`DISTRIBUTION_MIN`). Les tours précédents restent, repliés ; pas de réactions dans la feuille, qui suit la maquette sans emoji (décisions de Prince du 12 déc. 2026). On entre dans une ligue de pronos tant qu'il y reste une épreuve à pronostiquer
 (#1202, décisions du propriétaire des 23 et 29 nov. 2026, qui remplacent la fermeture au premier
 verrou de #780) : une épreuve pas encore verrouillée, ou une compétition sans épreuve annoncée
 (`private.league_has_event_to_predict`). Le nouveau ne compte que les épreuves verrouillées après
