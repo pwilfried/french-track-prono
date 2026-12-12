@@ -110,7 +110,11 @@ export const ManyFinals: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("link", { name: card.makePodium })).toHaveLength(5);
+    // The folded finals are in the page but not shown: only tonight's five are.
+    const shown = canvas
+      .getAllByRole("link", { name: card.makePodium })
+      .filter((link) => link.checkVisibility());
+    await expect(shown).toHaveLength(5);
     await userEvent.click(canvas.getByText(text.seeMore(24)));
     await expect(canvas.getByRole("region", { name: "Rome" })).toBeVisible();
   },

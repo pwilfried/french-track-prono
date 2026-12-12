@@ -80,7 +80,7 @@ test("a sprint league counts the 100 m and not the javelin, until its creator ad
   await page.getByRole("link", { name: "Lancers" }).click();
   await expect(page.getByRole("link", { name: /Javelot femmes/ })).toContainText("Compte");
   await page.getByRole("button", { name: "Ajouter Lancers" }).click();
-  await page.waitForURL(leagueUrl);
+  await page.waitForURL(`${leagueUrl}?onglet=classement`);
   await expect(page.getByText(/Lancers compte dans la ligue depuis le/)).toBeVisible();
   await expect(me).toContainText("14 points");
 

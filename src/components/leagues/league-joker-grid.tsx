@@ -45,6 +45,7 @@ export function LeagueJokerGrid({
               played={played}
               selected={selected === joker}
               onSelect={() => setSelected(joker)}
+              className="min-w-0 flex-1"
             />
           </li>
         ))}

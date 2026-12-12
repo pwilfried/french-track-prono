@@ -82,9 +82,9 @@ test("a podium composed from the home counts only in the league the player ticks
         .getByRole("list", { name: "Classement" })
         .getByRole("listitem")
         .filter({ hasText: player.pseudo });
-    await page.goto(`/ligues/${amisId}`);
+    await page.goto(`/ligues/${amisId}?onglet=classement`);
     await expect(myRow()).toContainText("12");
-    await page.goto(`/ligues/${clubId}`);
+    await page.goto(`/ligues/${clubId}?onglet=classement`);
     await expect(myRow().getByText("0 point", { exact: true })).toHaveCount(1);
   } finally {
     sql(`delete from score_events
@@ -129,7 +129,7 @@ test("a podium composed from a league counts there by default, then goes to the 
   const clubId = leagueOf(club);
 
   try {
-    await page.goto(`/ligues/${amisId}`);
+    await page.goto(`/ligues/${amisId}?onglet=classement`);
     // The league opens on « Pronos » (#1447): its open final waits for my podium.
     await page.getByRole("link", { name: "Faire mon podium" }).first().click();
     await page.waitForURL(/\/epreuves\/[^/?]+\?ligue=/);
