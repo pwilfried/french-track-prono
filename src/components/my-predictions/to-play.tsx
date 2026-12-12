@@ -102,7 +102,19 @@ function Ring({ placed, total }: { placed: number; total: number }) {
   );
 }
 
-function EveningCard({ evening, now }: { evening: MyEvening; now: Date }) {
+/**
+ * The evening card. `compact` is the home's (#1495): the finals of the evening as a row of band
+ * animals (44 px, ticked and dimmed once placed, each opening its final) instead of one line each.
+ */
+export function EveningCard({
+  evening,
+  now,
+  compact = false,
+}: {
+  evening: MyEvening;
+  now: Date;
+  compact?: boolean;
+}) {
   const toDo = evening.finals.filter((f) => !f.placed);
   const placed = evening.finals.length - toDo.length;
   return (
@@ -133,12 +145,42 @@ function EveningCard({ evening, now }: { evening: MyEvening; now: Date }) {
           <span aria-hidden="true">→</span>
         </Link>
       )}
-      <ul className="-mx-1 flex flex-col">
-        {evening.finals.map((f, i) => (
-          <EveningLine key={f.eventId} final={f} now={now} first={i === 0} />
-        ))}
-      </ul>
+      {compact ? (
+        <ul className="flex flex-wrap gap-2">
+          {evening.finals.map((f) => (
+            <EveningAnimal key={f.eventId} final={f} />
+          ))}
+        </ul>
+      ) : (
+        <ul className="-mx-1 flex flex-col">
+          {evening.finals.map((f, i) => (
+            <EveningLine key={f.eventId} final={f} now={now} first={i === 0} />
+          ))}
+        </ul>
+      )}
     </section>
+  );
+}
+
+function EveningAnimal({ final }: { final: EveningFinal }) {
+  return (
+    <li>
+      <Link
+        href={eventHref(final)}
+        aria-label={`${eventName(final)}, ${final.placed ? text.toDo.placedLabel : text.toDo.toDoLabel}`}
+        className={cn(
+          "relative grid size-11 place-items-center rounded-full bg-white/10",
+          final.placed && "opacity-50",
+        )}
+      >
+        <FinalAnimal final={final} className="size-10" />
+        {final.placed && (
+          <span className="absolute -right-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full bg-game-win text-game-night">
+            <CheckMark />
+          </span>
+        )}
+      </Link>
+    </li>
   );
 }
 

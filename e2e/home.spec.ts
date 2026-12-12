@@ -109,20 +109,20 @@ test("a new player without a league is asked for a first podium, then for a leag
 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Bienvenue, ${player.pseudo}`);
-  // One action first, the closest to its lock (#526).
-  const action = page.getByRole("region", { name: "Ta prochaine action" });
-  await expect(action).toContainText("Ton premier prono");
-  await expect(action).toContainText(/Verrouille dans/);
-  await expect(action).toContainText(/heure de Paris/);
-  const play = action.getByRole("link", { name: "Faire mon podium" });
-  // Any competition counts (#1149), and other specs create their own: only the shape is fixed.
-  await expect(play).toHaveAttribute("href", /^\/epreuves\/[^/]+$/);
+  // « À jouer » first (#1495): the evening card of « Mes pronos », its progress ring and the
+  // button chaining its finals. Other specs create their own finals: only the shape is fixed.
+  const evening = page.getByRole("region", { name: "La prochaine soirée" });
+  await expect(evening).toContainText(/Première fermeture dans/);
+  await expect(evening.getByRole("img", { name: /podiums? posés? sur \d+/ })).toBeVisible();
+  const play = evening.getByRole("link", { name: /^Faire (mon podium|mes \d+ podiums)/ });
+  await expect(play).toHaveAttribute("href", /^\/epreuves\/[^/]+/);
   await expect(play).toBeInViewport();
-  // The next action is the first block (#932).
-  const blocks = await page
-    .locator("main section[aria-labelledby]")
-    .evaluateAll((sections) => sections.map((s) => s.getAttribute("aria-labelledby")));
-  expect(blocks[0]).toBe("next-action-label");
+  // Each final of the evening is an animal, 44 px, opening its final.
+  const animal = evening.locator('a[href^="/epreuves/"][aria-label*="podium à faire"]').first();
+  expect((await animal.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  // The evening card is the first block (#932).
+  const first = page.locator("main section[aria-label], main section[aria-labelledby]").first();
+  await expect(first).toHaveAttribute("aria-label", "La prochaine soirée");
 
   // Before a first prediction, the three steps on one line (#476), closed with ×.
   const steps = page.getByRole("region", { name: "Comment ça marche" });
@@ -196,10 +196,11 @@ test("a player in a league sees their place in it and their next final after a p
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Salut ${player.pseudo}`);
   await expect(page.getByRole("region", { name: "Comment ça marche" })).toHaveCount(0);
-  // The final just predicted is no longer the next action.
-  const action = page.getByRole("region", { name: "Ta prochaine action" });
-  await expect(action).toContainText(/À toi de jouer|Prochaine compétition/);
-  await expect(action.locator(`a[href="/epreuves/${slug}"]`)).toHaveCount(0);
+  // The final just predicted, if it is in tonight's card, is ticked there; else not shown.
+  const evening = page.getByRole("region", { name: "La prochaine soirée" });
+  await expect(
+    evening.locator(`a[href="/epreuves/${slug}"][aria-label*="podium à faire"]`),
+  ).toHaveCount(0);
 
   const league = page.getByRole("region", { name: "Ma ligue" });
   await expect(league).toContainText("Ligue E2E");

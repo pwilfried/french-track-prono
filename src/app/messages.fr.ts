@@ -199,6 +199,10 @@ export const messages = {
   playerHome: {
     /** « Bienvenue » until a first prediction, then « Salut » (#526). */
     hello: (pseudo: string, isNew: boolean) => (isNew ? `Bienvenue, ${pseudo}` : `Salut ${pseudo}`),
+    /** « À jouer » of the home (#1495), under the evening card. */
+    evening: {
+      others: (n: number) => `${n} ${n <= 1 ? "autre finale" : "autres finales"} dans Mes pronos`,
+    },
     action: {
       label: "Ta prochaine action",
       yourTurn: "À toi de jouer",
