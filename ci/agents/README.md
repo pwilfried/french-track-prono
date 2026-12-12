@@ -12,7 +12,8 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    retire un label qui la retenait — `after-ui`, `agent:blocked`, `needs-human`… —, et toutes les
    heures) prend les issues ouvertes du milestone en cours, deux à la fois, et leur met
    `agent:claude`. Ordre : `milestone-plan`, puis les features (`p1` d'abord) une fois
-   `milestone-plan` fermée, puis `refactor-check`, puis `docs-check`. Le milestone
+   `milestone-plan` fermée, puis `refactor-check`, puis `break-check` (contrôle adversarial),
+   puis `docs-check`. Le milestone
    en cours est le plus petit `vX.Y` qui a encore une issue sans PR ouverte : une version dont
    toutes les issues attendent leur fusion ne bloque pas la suivante. Mais la chaîne ne travaille
    pas à plus d'une version d'avance sur la version à taguer (le plus petit milestone ouvert,
@@ -21,7 +22,7 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
 3. `agents.yml` lance Claude Code : il travaille sur une branche `claude/…`, la pousse, et le
    workflow ouvre la PR (`Closes #n`, labels et milestone de l'issue). Le modèle suit les labels
    (`model_for`, `lib.sh`, #1012) : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`,
-   `milestone-plan` ou `model:opus`, Sonnet pour le reste. Pour forcer Opus sur une issue `p3`,
+   `milestone-plan`, `break-check` ou `model:opus`, Sonnet pour le reste. Pour forcer Opus sur une issue `p3`,
    mets-lui le label `model:opus`.
 4. CI verte : la PR est fusionnée (squash), après y avoir fusionné `main` si elle était en retard,
    à deux conditions. Elle est de la version à taguer (ou sans milestone) : une PR d'une version
