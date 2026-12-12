@@ -52,16 +52,19 @@ test("a finished final shows my result, my leagues with a sheet each, and the co
   const league = sql(`with l as (
       insert into leagues (name, owner_id) values ('${leagueName}', '${ownerId}') returning id
     ), m as (
-      insert into league_members (league_id, user_id, role)
-      select l.id, u.id, (case when u.id = '${ownerId}' then 'owner' else 'member' end)::league_role
+      insert into league_members (league_id, user_id, role, joined_at)
+      select l.id, u.id, (case when u.id = '${ownerId}' then 'owner' else 'member' end)::league_role,
+             now() - interval '60 days'
       from l, unnest(array['${ownerId}', '${friendId}']::uuid[]) as u(id)
     ), c as (
       insert into league_competitions (league_id, competition_id)
       select l.id, e.competition_id from l, events e where e.id = '${event}'
     )
     select id from l`);
-  sql(`insert into league_predictions (league_id, user_id, event_id) values
-       ('${league}', '${friendId}', '${event}'), ('${league}', '${ownerId}', '${event}')`);
+  // Both joined long before the final locks: only what locks after joining counts in a league.
+  sql(`insert into league_predictions (league_id, user_id, event_id, added_at) values
+       ('${league}', '${friendId}', '${event}', now() - interval '2 days'),
+       ('${league}', '${ownerId}', '${event}', now() - interval '2 days')`);
 
   // Before the lock nobody sees a podium of the others: e2e/reveal.spec.ts. The final is not opened
   // before its result here: the public reads of the event are kept for two minutes.

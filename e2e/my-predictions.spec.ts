@@ -34,8 +34,8 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   };
   const slug100 = `my-predictions-100-${tag}`;
   const slug200 = `my-predictions-200-${tag}`;
-  const event100 = final("100 m", slug100, 30);
-  final("200 m", slug200, 32);
+  const event100 = final("100 m", slug100, 6);
+  final("200 m", slug200, 8);
   const name100 = /100\s+m femmes/;
   const name200 = /200\s+m femmes/;
 
