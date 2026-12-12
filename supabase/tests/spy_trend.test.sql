@@ -4,7 +4,7 @@
 -- consensus of the league is unchanged.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(13);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('eeee1493-0000-0000-0000-000000000001', 'anna@example.test'),
@@ -30,8 +30,9 @@ create function athlete(p_n int) returns uuid language sql stable as $$
   order by athlete_id offset p_n - 1 limit 1
 $$;
 
--- Anna (a b c), Bob (b a c), Cleo (a c b).
+-- Anna (a b c), Bob (b a c), Cleo (a c b); Dave (c b a), outside the league.
 insert into predictions (user_id, event_id, p1, p2, p3) values
+  ('eeee1493-0000-0000-0000-000000000004', 'eeee1493-0000-0000-0000-0000000000e1', athlete(3), athlete(2), athlete(1)),
   ('eeee1493-0000-0000-0000-000000000001', 'eeee1493-0000-0000-0000-0000000000e1', athlete(1), athlete(2), athlete(3)),
   ('eeee1493-0000-0000-0000-000000000002', 'eeee1493-0000-0000-0000-0000000000e1', athlete(2), athlete(1), athlete(3)),
   ('eeee1493-0000-0000-0000-000000000003', 'eeee1493-0000-0000-0000-0000000000e1', athlete(1), athlete(3), athlete(2));
@@ -47,6 +48,19 @@ on conflict do nothing;
 insert into league_joker_plays (league_id, user_id, event_id, kind) values
   ('eeee1493-0000-0000-0000-0000000000a1', 'eeee1493-0000-0000-0000-000000000001',
    'eeee1493-0000-0000-0000-0000000000e1', 'spy');
+
+-- Break check v0.43 (#1503): a second league of Bob and Anna, where Anna played no spy, and a
+-- second open event of the seed competition.
+insert into leagues (id, name, owner_id) values
+  ('eeee1493-0000-0000-0000-0000000000a2', 'Duo', 'eeee1493-0000-0000-0000-000000000002');
+insert into league_members (league_id, user_id)
+select 'eeee1493-0000-0000-0000-0000000000a2', u
+from unnest(array['eeee1493-0000-0000-0000-000000000001', 'eeee1493-0000-0000-0000-000000000002']::uuid[]) u
+on conflict do nothing;
+insert into events (id, competition_id, slug, discipline, gender, starts_at, lock_at)
+select 'eeee1493-0000-0000-0000-0000000000e2', c.id, 'test-spy-2', '100 m', 'M',
+       now() + interval '1 day', now() + interval '1 hour'
+from competitions c where c.slug = 'ultimate-championship-2026';
 
 create function act_as(p_user text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true)
@@ -88,6 +102,19 @@ select is((select array_agg(athlete order by place) from trend() t where mine),
           array[athlete(1), athlete(2), athlete(3)], 'the spy sees which picks are hers');
 select is((select count(*)::int from trend() t where t.picks = 1 and not t.mine), 4,
           'the other podiums come back as counts per place, never as rows');
+select ok(not exists (select 1 from trend() t where place = 1 and athlete = athlete(3)),
+          'the podium of a player outside the league is not in its trend');
+
+-- Break check v0.43 (#1503): the spy of a league and an event opens nothing else.
+select throws_ok(
+  $$select * from league_spy_trend('eeee1493-0000-0000-0000-0000000000a2', 'eeee1493-0000-0000-0000-0000000000e1')$$,
+  'FT033', null, 'the spy played in one league gives no trend of another league of the player');
+select throws_ok(
+  $$select * from league_spy_trend('eeee1493-0000-0000-0000-0000000000a1', 'eeee1493-0000-0000-0000-0000000000e2')$$,
+  'FT033', null, 'the spy played on one event gives no trend of another event');
+select throws_ok(
+  $$select * from league_spy_trend('eeee1493-0000-0000-0000-0000000000a1', 'not-a-uuid')$$,
+  '22P02', null, 'a malformed event id is refused');
 
 select act_as('eeee1493-0000-0000-0000-000000000002');
 select throws_ok(
@@ -108,6 +135,19 @@ select act_as('eeee1493-0000-0000-0000-000000000002');
 select is((select count(*)::int from event_consensus('eeee1493-0000-0000-0000-0000000000e1',
                                                      'eeee1493-0000-0000-0000-0000000000a1')), 3,
           'after the lock, the members read the podiums of the league');
+
+-- Break check v0.43 (#1503): a player who left the league keeps no trend, spy played or not.
+reset role;
+update events set lock_at = now() + interval '1 hour', starts_at = now() + interval '1 day'
+where id = 'eeee1493-0000-0000-0000-0000000000e1';
+update league_memberships set left_at = now()
+where league_id = 'eeee1493-0000-0000-0000-0000000000a1'
+  and user_id = 'eeee1493-0000-0000-0000-000000000001';
+set local role authenticated;
+select act_as('eeee1493-0000-0000-0000-000000000001');
+select throws_ok(
+  $$select * from league_spy_trend('eeee1493-0000-0000-0000-0000000000a1', 'eeee1493-0000-0000-0000-0000000000e1')$$,
+  '42501', null, 'a player who left the league reads no trend of it');
 
 select * from finish();
 rollback;
