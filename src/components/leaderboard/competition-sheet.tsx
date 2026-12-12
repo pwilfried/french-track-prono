@@ -66,9 +66,7 @@ export function CompetitionSheet({
                     onClick={() => setOpen(false)}
                     className={cn(
                       "flex min-h-14 items-center rounded-card px-4 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]",
-                      selected
-                        ? "border-2 border-game-gold"
-                        : "border border-border",
+                      selected ? "border-2 border-game-gold" : "border border-border",
                     )}
                   >
                     {competition.name}
