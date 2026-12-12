@@ -14,7 +14,34 @@
 
 Charte tirée du logo FrenchTrack : un bleu profond en dégradé, un rouge vif, du blanc.
 
-**Direction « Officiel »** (adoptée par le propriétaire le 7 nov. 2026, proposée dans #185) :
+**Direction « Jeu »** (validée par le propriétaire le 12 déc. 2026, maquettes dans `boards/<issue>/jeu/`) :
+l'app se lit comme un jeu d'athlétisme, inspirée des jeux de fantasy foot pour le rythme, mais avec
+ses propres objets : la piste, le dossard, le débardeur, la ligne d'arrivée. Elle remplace le look
+« Officiel » écran par écran, à mesure que les issues de refonte sont codées ; la palette FrenchTrack
+reste la même.
+
+- **Fonds** : nuit `#052B5C` pour la page, cartes `#0A3A7A`, barre de navigation `#041F45`, sections
+  secondaires (banc, réserve, historique) en `#041F45` avec leur titre en gris bleu `#7E93B8`.
+- **Piste** : tartan `#C24A33` à lignes de couloir blanches, ligne d'arrivée en damier blanc et
+  `#111214`. Elle porte les moments forts (podium, course du classement, stade du Manager), pas le
+  décor de chaque carte.
+- **Couleurs à sens unique** : rouge `#E03020` pour l'action principale (ombre portée `#9E1F14`),
+  or `#FFC857` pour les points, la moyenne et la sélection active, vert `#2BB673` seulement pour des
+  points gagnés, médailles `#E9B949` / `#C9CDD3` / `#B9774A`. Le reste en blanc et bleus neutres
+  (`#F8F8F8`, `#B7C6E0`, `#9DB0D0`).
+- **Typo** : titres en Barlow Condensed 900 en capitales (titre de page et de section seulement) ;
+  chiffres en Barlow Condensed à chiffres tabulaires ; texte et libellés en Inter, en minuscules
+  (pas d'étiquettes en capitales).
+- **Objets du jeu** : le dossard blanc à numéro noir pour le joueur et son rang ; les animaux de Ma
+  bande pour les disciplines ; les jokers en cartes crème avec bandeau rouge « Joker n/5 » et un
+  dessin d'objet d'athlé (témoins croisés, pistolet de départ, tapis de perche, jumelles,
+  starting-blocks) ; au Manager, les athlètes en débardeur aux couleurs de leur pays, code pays
+  devant le nom.
+- **Pas d'emoji dans l'interface** (décision du 12 déc. 2026) : icônes au trait, dessins de Ma bande.
+- Reste valable plus bas sauf contradiction : règles de contraste, points, unités, sélecteurs, icône
+  de l'appli.
+
+**Direction « Officiel »** (remplacée peu à peu par la direction « Jeu » ; adoptée par le propriétaire le 7 nov. 2026, proposée dans #185) :
 le logo FrenchTrack (`public/brand/frenchtrack.png`, version contour pour les en-têtes bleus)
 suivi de l'étiquette rouge « Prono » ; des étiquettes de statut (`ChipStatus`, six tons :
 neutre, marque, or, ok, chaud, discret) sur des fonds doux (`--*-soft` / `--*-ink`, contrastes
@@ -69,7 +96,6 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   PNG de `public/icons/` et `public/favicon.ico` se régénèrent par
   `node scripts/app-icons.mjs` (lièvre + `public/brand/frenchtrack-light.png`). L'en-tête et la
   page d'accueil gardent le logo FrenchTrack.
-- **Mascotte** (idée) : un petit sprinter-emoji qui réagit (🏃 😎 🤯 🔥).
 
 ## Écrans de la V1
 
