@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
 import { ChipStatus } from "@/components/ui/chip-status";
+import type { DisciplineFamily } from "@/domain/discipline";
 import { cn } from "@/lib/utils";
 
 const text = messages.leagues;
@@ -11,6 +12,9 @@ export type LeagueEventItem = {
   slug: string;
   /** « 100 m hommes ». */
   name: string;
+  /** Its competition and the family of its discipline (the « Pronos » tab, #1447). */
+  competitionSlug?: string;
+  family?: DisciplineFamily | null;
   /** ISO 8601. */
   startsAt: string;
   /** ISO 8601: predictions close then. */

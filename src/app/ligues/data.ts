@@ -1,15 +1,12 @@
 import { redirect } from "next/navigation";
 
-import { UseCaseError } from "@/application/errors";
 import { listLeagueEvents } from "@/application/league-events";
-import { getLeaguePredict } from "@/application/league-predict";
 import type { LeagueFamily, LeagueFamilyRule } from "@/domain/league-families";
 import {
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueMomentRepository,
   createSupabaseLeagueRepository,
   createSupabaseMomentReactionRepository,
-  createSupabasePredictionRepository,
 } from "@/infra";
 
 import { messages } from "../messages.fr";
@@ -55,6 +52,8 @@ export async function loadLeagueEvents(input: {
     id: e.id,
     slug: e.slug,
     name: messages.events.name(e.discipline, e.gender),
+    competitionSlug: e.competitionSlug,
+    family: e.disciplineFamily,
     startsAt: e.startsAt,
     lockAt: e.lockAt,
     counts: e.counts,
@@ -65,26 +64,4 @@ export async function loadLeagueEvents(input: {
         : ("upcoming" as const),
     winner: e.winner?.name ?? null,
   }));
-}
-
-/**
- * The « Pronostiquer » block of a league (#1069) for the signed-in player; null, so no block, when
- * it cannot be read.
- */
-export async function loadLeaguePredict<C extends { slug: string; startsOn: string }>(input: {
-  userId: string;
-  competitionSlugs: string[];
-  families: LeagueFamilyRule[];
-  competitions: C[];
-}) {
-  try {
-    return await getLeaguePredict({
-      events: publicEventReader(),
-      disciplines: publicDisciplines(),
-      predictions: createSupabasePredictionRepository(await getSessionClient()),
-    }).execute({ ...input, now: new Date() });
-  } catch (error) {
-    if (error instanceof UseCaseError) return null;
-    throw error;
-  }
 }

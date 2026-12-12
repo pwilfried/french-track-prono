@@ -54,7 +54,7 @@ test("a sprint league counts the 100 m and not the javelin, until its creator ad
   const friend = addFriendTo(leagueUrl, tag);
 
   // Only the 100 m counts in the league; the javelin is listed « Hors ligue ».
-  await page.goto(leagueUrl);
+  await page.goto(`${leagueUrl}?onglet=classement`);
   await expect(page.getByLabel("Épreuves qui comptent : Sprint")).toBeVisible();
   const me = page
     .getByRole("list", { name: "Classement" })
@@ -74,13 +74,13 @@ test("a sprint league counts the 100 m and not the javelin, until its creator ad
   ).toContainText("14");
 
   // The creator adds the throws: the javelin has not started, so it counts from now on.
-  await page.goto(leagueUrl);
+  await page.goto(`${leagueUrl}?onglet=classement`);
   await page.getByRole("link", { name: "+ Ajouter une famille" }).click();
   await expect(page.getByLabel("Sprint, déjà dans la ligue")).toBeVisible();
   await page.getByRole("link", { name: "Lancers" }).click();
   await expect(page.getByRole("link", { name: /Javelot femmes/ })).toContainText("Compte");
   await page.getByRole("button", { name: "Ajouter Lancers" }).click();
-  await page.waitForURL(leagueUrl);
+  await page.waitForURL(`${leagueUrl}?onglet=classement`);
   await expect(page.getByText(/Lancers compte dans la ligue depuis le/)).toBeVisible();
   await expect(me).toContainText("14 points");
 

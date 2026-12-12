@@ -169,7 +169,7 @@ test("the ranking opens on my league, and the general one adds up every competit
     // Touching the pseudo shows the minimal card: club and rank, no e-mail (#342).
     sql(`update profiles set club_id = (select id from clubs where name = 'Athlé Club des Tests')
        where pseudo = '${player.pseudo}'`);
-    await page.goto(`/ligues/${leagueId}`);
+    await page.goto(`/ligues/${leagueId}?onglet=classement`);
     await page.getByRole("button", { name: `Voir la fiche de ${player.pseudo}` }).click();
     const card = page.getByRole("region", { name: `Fiche de ${player.pseudo}` });
     await expect(card).toContainText("Athlé Club des Tests");

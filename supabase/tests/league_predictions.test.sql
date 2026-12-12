@@ -2,7 +2,7 @@
 -- prediction, only before the lock, only in a league of theirs that counts the competition.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('eeee1068-0000-0000-0000-000000000001', 'anna@example.test'),
@@ -46,6 +46,16 @@ from competitions c,
                   'eeee1068-0000-0000-0000-0000000000a2']::uuid[]) l
 where c.slug = 'ultimate-championship-2026';
 
+-- A league of Bob only, counting the competition: Anna is not a member (#1447).
+insert into leagues (id, name, owner_id) values
+  ('eeee1068-0000-0000-0000-0000000000a4', 'Bob seul', 'eeee1068-0000-0000-0000-000000000002');
+insert into league_members (league_id, user_id)
+values ('eeee1068-0000-0000-0000-0000000000a4', 'eeee1068-0000-0000-0000-000000000002')
+on conflict do nothing;
+insert into league_competitions (league_id, competition_id)
+select 'eeee1068-0000-0000-0000-0000000000a4', c.id
+from competitions c where c.slug = 'ultimate-championship-2026';
+
 create function act_as(p_user text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
@@ -74,6 +84,11 @@ select throws_ok(
   $$select set_prediction_leagues('eeee1068-0000-0000-0000-0000000000e1',
                                   array['eeee1068-0000-0000-0000-0000000000a3']::uuid[])$$,
   '42501', null, 'a league that does not count the competition takes nothing');
+
+select throws_ok(
+  $$select set_prediction_leagues('eeee1068-0000-0000-0000-0000000000e1',
+                                  array['eeee1068-0000-0000-0000-0000000000a4']::uuid[])$$,
+  '23503', null, 'a league the player is not a member of takes nothing, even asked directly');
 
 select lives_ok(
   $$select set_prediction_leagues('eeee1068-0000-0000-0000-0000000000e1',

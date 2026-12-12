@@ -50,7 +50,7 @@ test("two friends in the same league see the same ranking", async ({ browser }) 
   countInLeagues(competition);
 
   // Both see the same ranking: Anna first, Bob second.
-  await annaPage.goto(leagueUrl);
+  await annaPage.goto(`${leagueUrl}?onglet=classement`);
   await bobPage.reload();
   const seenByAnna = await annaPage.getByRole("list", { name: "Classement" }).innerText();
   const seenByBob = await bobPage.getByRole("list", { name: "Classement" }).innerText();
@@ -93,7 +93,7 @@ test("a player alone in a league invites a friend, who joins by the link", async
   const leagueUrl = ownerPage.url().split("?")[0]!;
 
   // Alone: the banner asks to invite friends, no ranking yet.
-  await ownerPage.goto(leagueUrl);
+  await ownerPage.goto(`${leagueUrl}?onglet=classement`);
   const banner = ownerPage.getByRole("region", { name: "Tu es seul pour l'instant" });
   await expect(banner.getByRole("button", { name: "Inviter mes amis" })).toBeVisible();
   await expect(ownerPage.getByRole("list", { name: "Classement" })).toHaveCount(0);

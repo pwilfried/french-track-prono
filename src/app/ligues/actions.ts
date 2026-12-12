@@ -164,7 +164,7 @@ export async function rejoinLeagueAction(
     throw error;
   }
   refresh();
-  redirect(`/ligues/${leagueId}`);
+  redirect(`/ligues/${leagueId}?onglet=classement`);
 }
 
 /** The creator changes the invite code (#1202): the old one no longer lets anyone in. */
@@ -236,7 +236,7 @@ export async function addLeagueFamilyAction(
     throw error;
   }
   revalidatePath(`/ligues/${leagueId}`);
-  redirect(`/ligues/${leagueId}`);
+  redirect(`/ligues/${leagueId}?onglet=classement`);
 }
 
 /** Joins a public league from the list, then opens it. */

@@ -135,6 +135,41 @@
   }
 }
 
+/* A screen redone in the game direction (#1447) sits on the night in both themes: inside it, the
+   theme tokens take their dark values, so the blocks it keeps from the « Officiel » look (season,
+   feed, members, forms) stay readable on the night. Same values as the dark theme above. */
+.game-night {
+  color-scheme: dark;
+  --background: #052b5c;
+  --foreground: #f8f8f8;
+  --card: #0a3a7a;
+  --card-foreground: #f8f8f8;
+  --muted: #0b3a78;
+  --muted-foreground: #a9bbd8;
+  --accent-text: #ff6b5b;
+  --success-text: #2bb673;
+  --border: #1b4c94;
+  --ring: #ffc857;
+  --countdown-soon: #7a4a00;
+  --countdown-soon-foreground: #ffe3b0;
+  --countdown-locked: #a9bbd8;
+  --countdown-locked-foreground: #052b5c;
+  --win: #0f5c36;
+  --win-foreground: #ffffff;
+  --brand-soft: #16305e;
+  --brand-ink: #bfd4f3;
+  --primary-soft: #3d1210;
+  --primary-ink: #ffb4a9;
+  --success-soft: #0e2e1b;
+  --success-ink: #8ce4ac;
+  --gold-soft: #3a2a0b;
+  --gold-ink: #f7d37b;
+  --track: #8e3626;
+  --field: #1f5a32;
+  background: var(--game-night);
+  color: var(--game-ink);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

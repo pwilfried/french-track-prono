@@ -243,6 +243,47 @@ export function getLeague(ports: Ports) {
   };
 }
 
+/**
+ * In which of my leagues each of my podiums counts (#1447): the league counts the competition and
+ * I added the podium to it (#1068). By event id; a podium counted nowhere is left out.
+ */
+export function listPredictionLeagues(ports: Ports) {
+  return {
+    async execute(input: {
+      userId: string;
+      events: { id: string; competitionSlug: string }[];
+    }): Promise<Record<string, string[]>> {
+      if (input.events.length === 0) return {};
+      const slugs = new Set(input.events.map((e) => e.competitionSlug));
+      const mine = (await ports.leagues.listMine()).filter((l) =>
+        l.competitionSlugs.some((slug) => slugs.has(slug)),
+      );
+      const counted = await Promise.all(
+        mine.map(async (league) => {
+          const me = (await ports.leagues.members(league.id))?.find(
+            (m) => m.userId === input.userId,
+          );
+          return { league, me };
+        }),
+      );
+      const where: Record<string, string[]> = {};
+      for (const event of input.events) {
+        const ids = counted
+          .filter(
+            ({ league, me }) =>
+              me !== undefined &&
+              !me.leftAt &&
+              league.competitionSlugs.includes(event.competitionSlug) &&
+              (!me.countedEvents || me.countedEvents.includes(event.id)),
+          )
+          .map(({ league }) => league.id);
+        if (ids.length > 0) where[event.id] = ids;
+      }
+      return where;
+    },
+  };
+}
+
 export function leaveLeague(ports: Ports) {
   return {
     async execute(input: { leagueId: string }): Promise<void> {

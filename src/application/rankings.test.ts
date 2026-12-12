@@ -7,6 +7,7 @@ import {
   getGeneralRanking,
   getClubRanking,
   getLeagueRanking,
+  getLeagueStanding,
   getMyEventStandings,
   getMyLeagueEvenings,
   getMyLeaguePlaces,
@@ -917,6 +918,35 @@ describe("a league limited to event families counts only their events (#613)", (
       ["BOB", 9],
       ["ANA", 6],
     ]);
+  });
+});
+
+describe("getLeagueStanding (#1447)", () => {
+  it("gives the league ranking and the points each final made me in the league, jokers counted", async () => {
+    // given my Double on e1 in the league, a plain e2, and Bob's points
+    const lines = [
+      {
+        ...line("ana", 12, true, "e1"),
+        jokers: { double: 24, all_or_nothing: 36, safety_net: 12, spy: 12, outsider: 12 },
+      },
+      line("ana", 0, false, "e2", "2026-11-24T19:00:00.000Z"),
+      line("bob", 15, false, "e1"),
+    ];
+    const jokers = {
+      plays: async () => [{ userId: "ana", eventId: "e1", joker: "double" as const }],
+    };
+    // when the standing is read for Ana
+    const standing = await getLeagueStanding({
+      ranking: ranking(lines),
+      leagues: leagues([member("ana"), member("bob")]),
+      jokers,
+    }).execute({ leagueId: "l1", competitionSlugs: ["c"], userId: "ana" });
+    // then the rows are the league ranking and her points are per final, with the joker
+    expect(standing.rows.map((r) => [r.userId, r.points])).toEqual([
+      ["ana", 24],
+      ["bob", 15],
+    ]);
+    expect(standing.mine).toEqual({ e1: 24, e2: 0 });
   });
 });
 
