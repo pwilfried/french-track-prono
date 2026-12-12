@@ -93,7 +93,8 @@ l'interface, à regarder en préprod), reste la vérification humaine.
 
 - Un milestone par version (`vX.Y …`). Sa description est le critère « It works when… ».
 - Chaque milestone contient trois issues de pilotage : `milestone-plan` (découper la version),
-  `refactor-check` (revue des doublons et du code mort), `docs-check` (docs à jour).
+  `refactor-check` (revue des doublons et du code mort, puis contrôle adversarial : voir
+  « Closing a milestone »), `docs-check` (docs à jour).
 - Labels : type (`feature`, `bug`, `chore`, `docs`, `spike`), zone (`zone:domain`,
   `zone:application`, `zone:infra`, `zone:app`, `zone:db`, `zone:ci`), composant métier
   (`c:scoring`, `c:predictions`, `c:leagues`, `c:leaderboard`, `c:auth`, `c:admin`),
@@ -223,6 +224,27 @@ Quand on ouvre un milestone : l'issue `milestone-plan` découpe la version en is
 construit d'abord le plus petit parcours bout en bout, puis on enrichit. Le plan est validé par
 le propriétaire : tant que l'issue `milestone-plan` est ouverte, la chaîne ne prend aucune
 feature du milestone.
+
+## Closing a milestone: adversarial check
+
+Décision du propriétaire du 12 déc. 2026. L'agent qui traite `refactor-check` (toutes les features
+du milestone sont fermées) se pose la question : « si j'étais un joueur qui voulait casser ce
+milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté par le milestone :
+
+1. **Lister les attaques** : agir sans être connecté ou au nom d'un autre joueur (auth, RLS) ;
+   contourner l'interface en appelant directement l'API ou Supabase (validation côté serveur,
+   verrouillage après l'heure limite) ; saisies hors bornes (vide, très long, négatif, caractères
+   spéciaux, doublons) ; répéter ou enchaîner une action (double envoi, course entre deux onglets,
+   volume) ; voir les données d'une ligue ou d'un joueur auquel on n'a pas droit.
+2. **Les tester pour de vrai**, jamais contre la prod ni sur des données réelles : un test qui
+   rejoue l'attaque au plus bas niveau possible (pgTAP pour la RLS et les droits, Vitest pour le
+   domaine et les cas d'usage, `e2e/` pour un parcours). Une attaque repoussée garde son test.
+3. **Consigner chaque faille** dans une issue (`bug`, zone, composant, titre qui commence par
+   `Security:` si c'en est une) : dans ce milestone si elle casse son critère ou touche la
+   sécurité (le tag attend), sinon dans le milestone suivant. Une faille à régler avant
+   l'ouverture au public reçoit aussi `launch-checklist`.
+4. **Écrire le bilan** dans le commentaire de clôture de `refactor-check` : attaques tentées,
+   résultat, issues ouvertes.
 
 ## Commands
 

@@ -558,7 +558,13 @@ puis « Tous ») : points des épreuves du jour (`competitionDay`, nuit jusqu'à
 dans la ligue et jokers de ligue compris ; sa flèche est le mouvement de la soirée au classement de
 la ligue (ou au général pour « Tous », `movesOverEvening`). Un jour sans finale, il montre la
 dernière soirée avec des points (`lastEvening`). Les autres pages (ligues, accueil)
-gardent l'évolution depuis la veille. On entre dans une ligue de pronos tant qu'il y reste une épreuve à pronostiquer
+gardent l'évolution depuis la veille. Pour « Toi et tes potes » (accueil) et « Pour toi » (Ma
+communauté), `getMyLeagueEvenings` rend pour chaque ligue du joueur, en une seule lecture des
+compétitions, sa place avant et après la dernière soirée avec des points, au plus trois joueurs qui
+l'ont dépassé, ses deux voisins du dessus et l'écart avec celui juste au-dessus (`eveningRecap`,
+#1450). Le calcul est en TypeScript, pas en SQL (décision de Prince du 12 déc. 2026) : il reprend
+les lignes et le `rankPlayers` du classement de ligue affiché (jokers, périodes de membre,
+familles, égalités R9, joueurs bloqués exclus par la RLS), donc même ordre et mêmes égalités. On entre dans une ligue de pronos tant qu'il y reste une épreuve à pronostiquer
 (#1202, décisions du propriétaire des 23 et 29 nov. 2026, qui remplacent la fermeture au premier
 verrou de #780) : une épreuve pas encore verrouillée, ou une compétition sans épreuve annoncée
 (`private.league_has_event_to_predict`). Le nouveau ne compte que les épreuves verrouillées après
