@@ -21,6 +21,12 @@ leagueJokerContract("in-memory fake", async () => {
       },
     ],
     events,
+    podiums: Object.fromEntries(
+      ["e1", "e2", "e3"].map((id) => [
+        id,
+        [{ userId: "anna", podium: { first: "a", second: "b", third: "c" } }],
+      ]),
+    ),
     counted: ["amis:anna:e1", "amis:anna:e2"],
   });
   return {

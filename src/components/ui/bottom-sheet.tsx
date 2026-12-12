@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { cn } from "@/lib/utils";
 
 /**
  * A bottom sheet over the page (#659, #661), in a modal dialog: the browser keeps the focus inside,
@@ -15,12 +16,15 @@ export function BottomSheet({
   title,
   header,
   children,
+  className,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   header?: ReactNode;
   children: ReactNode;
+  /** Its colours, for a screen of the game direction (#1453). */
+  className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -51,7 +55,10 @@ export function BottomSheet({
         // A touch on the backdrop lands on the dialog itself, outside the sheet.
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-background p-0 text-foreground backdrop:bg-black/50 md:mx-auto md:mb-auto md:max-w-lg md:rounded-3xl"
+      className={cn(
+        "m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-background p-0 text-foreground backdrop:bg-black/50 md:mx-auto md:mb-auto md:max-w-lg md:rounded-3xl",
+        className,
+      )}
     >
       <div className="flex max-h-[85dvh] flex-col">
         <div className="flex flex-col gap-3 border-b border-border px-4 pb-3 pt-4">

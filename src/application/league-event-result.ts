@@ -1,4 +1,6 @@
+import { consensus } from "@/domain/consensus";
 import { rankByPoints } from "@/domain/event-result";
+import { firstPlaceFavourite } from "@/domain/final-result";
 import { pointsWithJoker, type PredictionJoker } from "@/domain/league-jokers";
 
 import { UseCaseError } from "./errors";
@@ -113,5 +115,29 @@ export function getLeagueEventResult(ports: {
         without: members.filter((m) => !predicted.has(m.userId) && !m.leftAt).sort(byPseudo),
       };
     },
+  };
+}
+
+/** The sheet of a league on a final once its result is in (#1453). */
+export type LeagueSheet = {
+  lines: LeagueResultLine[];
+  /** The athlete the league put first the most, alone at the top; null when shared. */
+  favourite: { athleteId: string; count: number; total: number; right: boolean } | null;
+  perfect: { count: number; total: number };
+};
+
+/** A league's result on a final told as its sheet: its favourite, its perfect podiums, its lines. */
+export function leagueSheet(
+  result: LeagueEventResult,
+  official: { athleteId: string; rank: number }[],
+): LeagueSheet {
+  const c = consensus(
+    result.lines.map((l) => ({ podium: l.podium, mine: false })),
+    official,
+  );
+  return {
+    lines: result.lines,
+    favourite: firstPlaceFavourite(c, official),
+    perfect: { count: c.perfect?.count ?? 0, total: c.total },
   };
 }

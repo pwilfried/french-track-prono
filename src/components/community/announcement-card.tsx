@@ -16,15 +16,18 @@ export function AnnouncementLink({
   link,
   label,
   className,
+  children,
 }: {
   link: string;
   label: string;
   className: string;
+  /** What the link shows instead of its label (the label still names it). */
+  children?: React.ReactNode;
 }) {
   if (link.startsWith("/")) {
     return (
       <Link href={link} className={className}>
-        {label}
+        {children ?? label}
       </Link>
     );
   }
@@ -36,7 +39,7 @@ export function AnnouncementLink({
       aria-label={messages.legal.footer.opensNewTab(label)}
       className={className}
     >
-      {label}
+      {children ?? label}
     </a>
   );
 }

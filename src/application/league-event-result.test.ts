@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { UseCaseError } from "./errors";
-import { getLeagueEventResult } from "./league-event-result";
+import { getLeagueEventResult, leagueSheet } from "./league-event-result";
 import type { LeagueJokerPlay } from "./league-jokers";
 import type { LeagueMember, LeagueRepository } from "./leagues";
 import type { RankingLine } from "./rankings";
@@ -150,5 +150,48 @@ describe("getLeagueEventResult", () => {
     await expect(
       world({ predictions: [], members: null }).execute({ leagueId: "l1", eventId: "e1", league }),
     ).rejects.toEqual(new UseCaseError("LEAGUE_NOT_FOUND"));
+  });
+});
+
+describe("leagueSheet (#1453)", () => {
+  const official = [
+    { athleteId: "a", rank: 1 },
+    { athleteId: "b", rank: 2 },
+    { athleteId: "c", rank: 3 },
+  ];
+  const withPodium = (userId: string, first: string, points: number) => ({
+    ...prediction(userId, { points, reasons: [] }),
+    podium: { first, second: "b", third: "c" },
+  });
+
+  it("tells the league's favourite for the first place and its perfect podiums", async () => {
+    // Given three members of a league, two of them on Ana first
+    const members = ["ana", "bob", "cid"].map((id) => member(id));
+    const result = await world({
+      predictions: [
+        withPodium("ana", "a", 30),
+        withPodium("bob", "a", 30),
+        withPodium("cid", "d", 6),
+      ],
+      members,
+    }).execute({ leagueId: "l1", eventId: "e1", league });
+
+    // When its sheet is made
+    const sheet = leagueSheet(result, official);
+
+    // Then « a » is the favourite, right, and two of three found the perfect podium
+    expect(sheet.favourite).toEqual({ athleteId: "a", count: 2, total: 3, right: true });
+    expect(sheet.perfect).toEqual({ count: 2, total: 3 });
+    expect(sheet.lines.map((l) => l.userId)).toEqual(["ana", "bob", "cid"]);
+  });
+
+  it("has no favourite when the first place is shared", async () => {
+    const members = ["ana", "bob"].map((id) => member(id));
+    const result = await world({
+      predictions: [withPodium("ana", "a", 30), withPodium("bob", "d", 6)],
+      members,
+    }).execute({ leagueId: "l1", eventId: "e1", league });
+
+    expect(leagueSheet(result, official).favourite).toBeNull();
   });
 });

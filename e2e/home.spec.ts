@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
 import { defaultCompetitionSlug } from "./competitions";
-import { joinLeagueFor, newPlayer, signUp, skipLeagueSheet } from "./players";
+import { addFriendTo, joinLeagueFor, newPlayer, signUp, skipLeagueSheet } from "./players";
 
 test("a visitor sees one main action above the fold, how to play and the next competition", async ({
   page,
@@ -128,34 +128,29 @@ test("a new player without a league is asked for a first podium, then for a leag
   const steps = page.getByRole("region", { name: "Comment ça marche" });
   await expect(steps.locator("ol > li")).toHaveCount(3);
 
-  // Without a league, the friends' game; the Manager; FrenchTrack.
+  // Without a league, « Toi et tes potes » proposes one (#1451).
   const league = page.getByRole("region", { name: "C'est entre amis que ça se joue" });
   await expect(league.getByRole("link", { name: "Créer ma ligue" })).toHaveAttribute(
     "href",
     "/ligues/creer",
   );
   await expect(league.getByRole("link", { name: "Ou rejoindre une ligue publique" })).toBeVisible();
-  const manager = page.getByRole("region", { name: "French Track Manager" });
-  await expect(manager.getByRole("link", { name: "Ouvrir le Manager" })).toHaveAttribute(
+  // One community card, and « Tout voir » to its page.
+  const community = page.getByRole("region", { name: "Ma communauté" });
+  await expect(community.getByRole("link", { name: /^Tout voir/ })).toHaveAttribute(
+    "href",
+    "/communaute",
+  );
+  // The rest folded: the Manager opens in one tap.
+  const more = page.getByRole("region", { name: "Plus pour toi" });
+  await more.getByText("Manager", { exact: true }).click();
+  await expect(more.getByRole("link", { name: "Ouvrir le Manager" })).toHaveAttribute(
     "href",
     "/manager",
   );
-  // One « Écouter » link: the latest episode published, else the podcast (pre-production may
-  // have a real episode, #953).
-  const frenchTrack = page.getByRole("region", { name: "Le podcast FrenchTrack" });
-  await expect(
-    frenchTrack.getByRole("link", {
-      name: /^Écouter (le dernier épisode|l'épisode) \(nouvel onglet\)$/,
-    }),
-  ).toHaveCount(1);
-  for (const name of ["Instagram", "YouTube", "TikTok"]) {
-    await expect(frenchTrack.getByRole("link", { name: `${name} (nouvel onglet)` })).toBeVisible();
-  }
-  // The accounts appear once (#711): the footer leaves them out, keeps the legal links.
+  // No podcast card any more: the footer keeps FrenchTrack's accounts and the legal links.
   const footer = page.getByRole("contentinfo");
-  for (const name of ["Instagram", "YouTube", "TikTok", "Le podcast"]) {
-    await expect(footer.getByRole("link", { name: `${name} (nouvel onglet)` })).toBeHidden();
-  }
+  await expect(footer.getByRole("link", { name: "Instagram (nouvel onglet)" })).toBeVisible();
   await expect(footer.getByRole("link", { name: "Mentions légales" })).toBeVisible();
   await expect(footer.getByRole("link", { name: "Confidentialité" })).toBeVisible();
 
@@ -164,7 +159,14 @@ test("a new player without a league is asked for a first podium, then for a leag
   await expect(main).not.toContainText("Aucune");
   await expect(main).not.toContainText("Choisis ta compétition");
   await expect(main).not.toContainText("Prochaines compétitions");
-  await expect(page.getByRole("region", { name: "Dernier résultat" })).toHaveCount(0);
+  for (const name of [
+    "Dernier résultat",
+    "Battez FrenchTrack",
+    "Le podcast FrenchTrack",
+    "French Track Manager",
+  ]) {
+    await expect(page.getByRole("region", { name })).toHaveCount(0);
+  }
 
   await steps.getByRole("button", { name: "Masquer « Comment ça marche »" }).click();
   await expect(steps).toHaveCount(0);
@@ -176,7 +178,7 @@ test("a new player without a league is asked for a first podium, then for a leag
   await expect(page).toHaveURL(/\/epreuves\/[^/]+$/);
 });
 
-test("a player in a league sees their place in it and their next final after a prediction", async ({
+test("a player in a league sees their place among their friends and their next final after a prediction", async ({
   page,
 }) => {
   const slug = closestFinal("ultimate-championship-2026", "3 minutes");
@@ -202,15 +204,23 @@ test("a player in a league sees their place in it and their next final after a p
     evening.locator(`a[href="/epreuves/${slug}"][aria-label*="podium à faire"]`),
   ).toHaveCount(0);
 
-  const league = page.getByRole("region", { name: "Ma ligue" });
-  await expect(league).toContainText("Ligue E2E");
-  await expect(league).toContainText("1er sur 1");
-  await expect(league).toContainText("Tu es en tête");
-  await expect(league.locator('li[aria-current="true"]')).toContainText(player.pseudo);
-  await expect(league.getByRole("link", { name: "Classement" })).toHaveAttribute(
-    "href",
-    /^\/ligues\/.+$/,
-  );
+  // « Toi et tes potes » (#1451): the league, my place, my line highlighted, its ranking.
+  const leagueId = sql(`select lm.league_id from league_members lm
+    join auth.users u on u.id = lm.user_id where u.email = '${player.email}' limit 1`);
+  const friend = addFriendTo(`/ligues/${leagueId}`, `home-${Date.now() % 1000000}`);
+  try {
+    await page.reload();
+    const league = page.getByRole("region", { name: "Toi et tes potes" });
+    await expect(league).toContainText("Ligue E2E");
+    await expect(league).toContainText("sur 2");
+    await expect(league.locator('li[aria-current="true"]')).toContainText("Toi");
+    await expect(league.getByRole("link", { name: "Voir le classement" })).toHaveAttribute(
+      "href",
+      `/ligues/${leagueId}`,
+    );
+  } finally {
+    sql(`delete from auth.users where email = '${friend}'`);
+  }
   await expect(page.locator("main")).not.toContainText("Aucune");
 });
 

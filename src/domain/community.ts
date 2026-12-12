@@ -132,6 +132,42 @@ export function pollResults(votes: number[]): {
   return { total, answers: votes.map((v, i) => ({ votes: v, percent: percents[i] })) };
 }
 
+/** The one card « Ma communauté » shows on the home (#1451). */
+export type HomeCommunityCard =
+  | { kind: "poll"; poll: Poll }
+  | { kind: "episode"; announcement: Announcement }
+  | { kind: "announcement"; announcement: Announcement }
+  | { kind: "season_end"; moment: CommunityMoment };
+
+/**
+ * The most useful card of the moment for the home (#1451): a poll the player can still vote in
+ * (one tap), else the latest podcast episode, else the latest announcement, else the latest end of
+ * season of one of their leagues. Null when there is none of these.
+ */
+export function homeCommunityCard(
+  community: { polls: Poll[]; announcements: Announcement[]; moments: CommunityMoment[] },
+  now: Date,
+): HomeCommunityCard | null {
+  const poll = community.polls.find((p) => pollPhase(p, now) === "open");
+  if (poll) return { kind: "poll", poll };
+  const episode = latestEpisode(community.announcements);
+  if (episode) return { kind: "episode", announcement: episode };
+  const announcement = latestOf(community.announcements, (a) => a.publishedAt);
+  if (announcement) return { kind: "announcement", announcement };
+  const moment = latestOf(
+    community.moments.filter((m) => m.kind === "trophy" && m.trophy?.kind === "league"),
+    (m) => m.happenedAt,
+  );
+  return moment ? { kind: "season_end", moment } : null;
+}
+
+function latestOf<T>(items: T[], at: (item: T) => string): T | null {
+  return items.reduce<T | null>(
+    (latest, item) => (!latest || Date.parse(at(item)) > Date.parse(at(latest)) ? item : latest),
+    null,
+  );
+}
+
 /**
  * The moments of several leagues in one list, latest first, each with its league; at most `limit`.
  * The order of the leagues changes nothing.
@@ -151,4 +187,61 @@ export function communityMoments(
         a.key.localeCompare(b.key),
     )
     .slice(0, Math.max(0, limit));
+}
+
+/**
+ * One evening of one league (#1452): everything that happened there the same competition day, as
+ * one card. A season end (a league trophy with its podium) leads the card and folds the other
+ * trophies and badges of the evening under it (`awards`); otherwise every moment is a simple line.
+ */
+export type LeagueEvening = {
+  id: string;
+  leagueId: string;
+  leagueName: string;
+  /** The competition day (Paris time), `YYYY-MM-DD`. */
+  day: string;
+  /** ISO 8601: the latest moment of the evening. */
+  happenedAt: string;
+  seasonEnd: CommunityMoment | null;
+  awards: CommunityMoment[];
+  lines: CommunityMoment[];
+};
+
+const isAward = (m: CommunityMoment) => m.kind === "trophy" || m.kind === "badge";
+const isSeasonEnd = (m: CommunityMoment) =>
+  m.kind === "trophy" && m.trophy?.kind === "league" && (m.trophy.podium?.length ?? 0) > 0;
+
+/**
+ * Groups the moments by league and competition day, latest evening first; the order of the input
+ * changes nothing.
+ */
+export function leagueEvenings(
+  moments: CommunityMoment[],
+  dayOf: (instant: string) => string,
+): LeagueEvening[] {
+  const sorted = [...moments].sort(
+    (a, b) =>
+      b.happenedAt.localeCompare(a.happenedAt) ||
+      a.leagueId.localeCompare(b.leagueId) ||
+      a.key.localeCompare(b.key),
+  );
+  const groups = new Map<string, CommunityMoment[]>();
+  for (const moment of sorted) {
+    const id = `${moment.leagueId}:${dayOf(moment.happenedAt)}`;
+    groups.set(id, [...(groups.get(id) ?? []), moment]);
+  }
+  return [...groups.entries()].map(([id, group]) => {
+    const seasonEnd = group.find(isSeasonEnd) ?? null;
+    const rest = group.filter((m) => m !== seasonEnd);
+    return {
+      id,
+      leagueId: group[0].leagueId,
+      leagueName: group[0].leagueName,
+      day: dayOf(group[0].happenedAt),
+      happenedAt: group[0].happenedAt,
+      seasonEnd,
+      awards: seasonEnd ? rest.filter(isAward) : [],
+      lines: seasonEnd ? rest.filter((m) => !isAward(m)) : rest,
+    };
+  });
 }

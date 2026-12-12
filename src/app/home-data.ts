@@ -1,5 +1,4 @@
 import { getClubNotices, type ClubNotice } from "@/application/club-notices";
-import { getCommunityTrend, type CommunityTrend } from "@/application/community-trend";
 import { UseCaseError } from "@/application/errors";
 import { getHomeChallenge } from "@/application/frenchtrack";
 import { getFunFacts } from "@/application/fun-facts";
@@ -10,16 +9,15 @@ import { listEvents } from "@/application/list-events";
 import { countPredictions, listMyPredictions } from "@/application/list-my-predictions";
 import { isMercatoOpenForMe } from "@/application/manager-bids";
 import { askToCompleteProfile } from "@/application/profile-reminder";
-import { getLeagueRanking } from "@/application/rankings";
+import { getMyLeagueEvenings } from "@/application/rankings";
 import type { PlayerHomeProps } from "@/components/home/player-home";
 import type { Bib } from "@/domain/bib";
 import { competitionDay } from "@/domain/competition";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
 import type { FunFact } from "@/domain/fun-facts";
-import { leagueStanding, nextAction } from "@/domain/home";
+import { eveningNews, mainLeague, nextAction } from "@/domain/home";
 import {
   createSupabaseClubNoticeRepository,
-  createSupabaseConsensusRepository,
   createSupabaseFrenchTrackRepository,
   createSupabaseFunFactRepository,
   createSupabaseLeagueJokerRepository,
@@ -48,7 +46,7 @@ import { publicEventReader, publicRanking } from "./public-data";
 /** Everything the signed-in player's home shows (#526); each part empty when it cannot be read. */
 export type PlayerHome = Omit<
   PlayerHomeProps,
-  "userId" | "now" | "exactPoints" | "perfectPoints" | "completeProfile" | "funFact"
+  "now" | "exactPoints" | "perfectPoints" | "completeProfile" | "funFact" | "community"
 > & {
   clubNotices: ClubNotice[];
   /** « Le saviez-vous ? » (#766), in the order of the day; empty when off or unreadable. */
@@ -58,8 +56,6 @@ export type PlayerHome = Omit<
    * « Plus tard » hides it; the card stays mounted so its confirmation survives the save (#889).
    */
   completeProfile: { ask: boolean; firstPodium: boolean; bib: Bib; pseudo: string };
-  /** « La communauté » (#1080): the trend of the last locked final; null without one. */
-  trend: CommunityTrend | null;
 };
 
 async function safely<T>(load: () => Promise<T>): Promise<T | null> {
@@ -95,14 +91,13 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     events,
     mine,
     myPoints,
-    rankings,
+    evenings,
     clubNotices,
     predictionCount,
     mercatoOpen,
     askProfile,
     scale,
     challenge,
-    trend,
     extraEvents,
   ] = await Promise.all([
     safely(() =>
@@ -119,23 +114,12 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
         competitionSlug: competition.slug,
       }),
     ),
-    Promise.all(
-      leagues.map(async (league) => ({
-        id: league.id,
-        rows:
-          (await safely(() =>
-            getLeagueRanking({
-              ranking,
-              leagues: leagueRepository,
-              jokers: createSupabaseLeagueJokerRepository(client),
-            }).execute({
-              leagueId: league.id,
-              competitionSlugs: league.competitionSlugs,
-              families: league.families,
-              competitionAddedAt: league.competitionAddedAt,
-            }),
-          )) ?? [],
-      })),
+    safely(() =>
+      getMyLeagueEvenings({
+        ranking,
+        leagues: leagueRepository,
+        jokers: createSupabaseLeagueJokerRepository(client),
+      }).execute({ userId, today: competitionDay(now.toISOString()), leagues }),
     ),
     safely(() => getClubNotices({ notices: createSupabaseClubNoticeRepository(client) }).execute()),
     safely(() =>
@@ -162,12 +146,6 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
         year: challengeSeasonOf(now.toISOString(), await loadSeasonCutover()),
         now,
       }),
-    ),
-    safely(() =>
-      getCommunityTrend({
-        events: publicEventReader(),
-        consensus: createSupabaseConsensusRepository(client),
-      }).execute({ competitionSlug: competition.slug, now }),
     ),
     Promise.all(
       extra.map(async (c) => ({
@@ -251,8 +229,12 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
       }
     : null;
 
-  const standing = leagueStanding(rankings, userId);
-  const shownLeague = leagues.find((l) => l.id === standing?.leagueId) ?? leagues[0];
+  const friends = leagues.flatMap((league) => {
+    const recap = evenings?.[league.id];
+    return recap
+      ? [{ id: league.id, name: league.name, recap, news: eveningNews(recap, day) }]
+      : [];
+  });
   const scored = new Map((myPoints?.events ?? []).map((e) => [e.eventId, e]));
   const last = (events ?? [])
     .filter((event) => event.status === "finished" && scored.has(event.id))
@@ -262,7 +244,6 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
   return {
     clubNotices: clubNotices ?? [],
     funFacts: funFacts ?? [],
-    trend,
     pseudo: profile.pseudo,
     // When it cannot be read, the steps stay hidden rather than shown to a seasoned player.
     isNew: predictionCount === 0,
@@ -276,13 +257,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     evening,
     competitionSlug:
       (action?.kind === "predict" && slugOf.get(action.final.id)) || competition.slug,
-    league: shownLeague
-      ? {
-          id: shownLeague.id,
-          name: shownLeague.name,
-          standing: standing?.leagueId === shownLeague.id ? standing : null,
-        }
-      : null,
+    friends: leagues.length > 0 ? { leagues: friends, initialId: mainLeague(friends) } : null,
     lastResult:
       last && lastPoints
         ? {
@@ -293,6 +268,14 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
           }
         : null,
     mercatoOpen: mercatoOpen ?? false,
-    challenge,
+    challenge: challenge && {
+      slug: challenge.slug,
+      discipline: challenge.discipline,
+      gender: challenge.gender,
+      open: Date.parse(challenge.lockAt) > now.getTime(),
+      points: challenge.points,
+      mine: challenge.mine,
+      verdict: challenge.verdict,
+    },
   };
 }

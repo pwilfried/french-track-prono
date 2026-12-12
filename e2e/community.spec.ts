@@ -28,9 +28,10 @@ test("a player votes in a poll of the home, then sees the results", async ({ pag
   await expect(page.getByText("Sondage lancé.")).toBeVisible();
   sql(`update profiles set is_admin = false where id = '${playerId}'`);
 
-  // On the home, the poll shows its answers but no result before the vote.
+  // On the home, the one community card is the poll to vote in (#1451): its answers, no result
+  // before the vote.
   await page.goto("/");
-  const block = page.getByRole("region", { name: "Dans ma communauté" });
+  const block = page.getByRole("region", { name: "Ma communauté" });
   const poll = block.getByRole("article", { name: question });
   await expect(poll).toBeVisible();
   await expect(poll.getByText(/\d+ %/)).toHaveCount(0);
@@ -41,17 +42,17 @@ test("a player votes in a poll of the home, then sees the results", async ({ pag
   await expect(poll.getByLabel(`${answers[1]} : 100 %, ton vote`)).toBeVisible();
   await expect(poll.getByText("1 vote", { exact: true })).toBeVisible();
 
-  // Back later, the vote is kept: the results, no answer to tap.
-  await page.reload();
-  await expect(poll.getByLabel(`${answers[0]} : 0 %`)).toBeVisible();
-  await expect(poll.getByRole("button")).toHaveCount(0);
+  // Back later, the vote is kept: the community page shows the results, no answer to tap; the home
+  // card moves on to something else.
+  await page.goto("/communaute");
+  const voted = page.getByRole("article", { name: question });
+  await expect(voted.getByLabel(`${answers[0]} : 0 %`)).toBeVisible();
+  await expect(voted.getByRole("button")).toHaveCount(0);
 
   sql(`delete from polls where question = '${question}'`);
 });
 
-test("an episode published by the admin shows in the podcast card, not in the block", async ({
-  page,
-}) => {
+test("an episode published by the admin is the community card of the home", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const title = `E2E Épisode ${Date.now() % 1000000}`;
   const link = "https://example.test/e2e-episode";
@@ -73,24 +74,23 @@ test("an episode published by the admin shows in the podcast card, not in the bl
     await expect(page.getByText("Annonce publiée.")).toBeVisible();
     sql(`update profiles set is_admin = false where id = '${playerId}'`);
 
-    // On the home, the podcast card shows it, with the one « Écouter » button of the page.
+    // On the home, the one community card (#1451): an open poll would come first, and the shared
+    // pre-production may hold one, so the episode is looked for only without one.
     await page.goto("/");
-    const podcast = page.getByRole("region", { name: "Le podcast FrenchTrack" });
-    await expect(podcast.getByText("Nouvel épisode")).toBeVisible();
-    await expect(podcast.getByRole("heading", { name: title })).toBeVisible();
-    await expect(
-      podcast.getByRole("link", { name: "Écouter l'épisode (nouvel onglet)" }),
-    ).toHaveAttribute("href", link);
-    await expect(podcast.getByRole("link", { name: "Instagram (nouvel onglet)" })).toBeVisible();
-    await expect(page.locator("main").getByRole("link", { name: /Écouter/ })).toHaveCount(1);
-    const block = page.getByRole("region", { name: "Dans ma communauté" });
+    const block = page.getByRole("region", { name: "Ma communauté" });
     await expect(block).toBeVisible();
-    await expect(block.getByText(title)).toHaveCount(0);
+    if (sql("select count(*) from polls where closes_at > now()") === "0") {
+      await expect(block.getByText("Nouvel épisode")).toBeVisible();
+      await expect(block.getByRole("heading", { name: title })).toBeVisible();
+      await expect(
+        block.getByRole("link", { name: "Écouter l'épisode (nouvel onglet)" }),
+      ).toHaveAttribute("href", link);
+    }
 
     // « Tout voir » keeps every announcement, the episode with it.
-    await block.getByRole("link", { name: "Tout voir" }).click();
+    await block.getByRole("link", { name: /^Tout voir/ }).click();
     await expect(page).toHaveURL(/\/communaute$/);
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByText(title)).toBeVisible();
   } finally {
     sql(`delete from announcements where title = '${title}'`);
   }
