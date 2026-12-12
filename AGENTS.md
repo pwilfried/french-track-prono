@@ -124,7 +124,8 @@ supabase/          migrations, seed, tests pgTAP (verrouillage, sécurité)
 - Palette et typographie : `docs/DESIGN.md`. Mode sombre obligatoire.
 - Animations courtes, `prefers-reduced-motion` respecté.
 - Composants Storybook : ceux du design system « Officiel » (podium, classement, compte à rebours,
-  étiquettes de statut, carte d'épreuve, marque) ; pas les pages. Chaque état : vide, chargement,
+  étiquettes de statut, carte d'épreuve, marque) et les objets de la direction « Jeu » (dossard,
+  débardeur, carte joker : `src/components/game/`) ; pas les pages. Chaque état : vide, chargement,
   erreur, texte long.
 - Les maquettes (« boards ») vivent sur la branche orpheline `boards`, jamais sur `main` ;
   une PR d'interface les référence par lien. Une issue `after-ui` attend la maquette validée.

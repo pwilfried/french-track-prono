@@ -2694,6 +2694,18 @@ export const messages = {
   },
   /** The league jokers (#1090): their names and what they do, one way of saying each. */
   /** The jokers of the Manager leagues (#1091). */
+  /** The objects of the game direction (#1456): bib, singlet, joker card. No emoji. */
+  game: {
+    bib: (n: string) => `Dossard ${n}`,
+    bibUnknown: "Dossard sans numéro",
+    bibLoading: "Chargement du dossard…",
+    singletLoading: "Chargement du débardeur…",
+    jokerBanner: "Joker",
+    jokerCount: (n: number, total: number) => `${n}/${total}`,
+    jokerLabel: (name: string, n: number, total: number) => `${name}, joker ${n} sur ${total}`,
+    jokerPlayed: "Joué",
+    jokerLoading: "Chargement du joker…",
+  },
   /** A hand of joker cards (#1121), predictions and Manager. */
   jokerHand: {
     title: "Ta main",

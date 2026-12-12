@@ -67,6 +67,30 @@
   --spot-field: #ffffff;
   --spot-ink: #052b5c;
   --spot-field-label: #c42818;
+  /* Game direction (docs/DESIGN.md, 12 Dec 2026, #1456): one set for both themes, the screens
+     redone in it sit on the night. Contrasts checked in src/app/game-tokens.test.ts: inks AA on
+     night, card and nav; the section title on nav only; the green of points won AA on night and
+     nav, large numbers only on a card; red never as text. */
+  --game-night: #052b5c;
+  --game-card: #0a3a7a;
+  --game-nav: #041f45;
+  --game-section-title: #7e93b8;
+  --game-tartan: #c24a33;
+  --game-lane: #ffffff;
+  --game-finish: #111214;
+  --game-action: #e03020;
+  --game-action-shadow: #9e1f14;
+  --game-gold: #ffc857;
+  --game-win: #2bb673;
+  --game-medal-gold: #e9b949;
+  --game-medal-silver: #c9cdd3;
+  --game-medal-bronze: #b9774a;
+  --game-ink: #f8f8f8;
+  --game-ink-soft: #b7c6e0;
+  --game-ink-muted: #9db0d0;
+  --game-cream: #fdfbf5;
+  --game-alert: #ff8a7d;
+  --game-bib-ink: #111214;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -142,10 +166,33 @@
   --color-spot-field: var(--spot-field);
   --color-spot-ink: var(--spot-ink);
   --color-spot-field-label: var(--spot-field-label);
+  --color-game-night: var(--game-night);
+  --color-game-card: var(--game-card);
+  --color-game-nav: var(--game-nav);
+  --color-game-section-title: var(--game-section-title);
+  --color-game-tartan: var(--game-tartan);
+  --color-game-lane: var(--game-lane);
+  --color-game-finish: var(--game-finish);
+  --color-game-action: var(--game-action);
+  --color-game-action-shadow: var(--game-action-shadow);
+  --color-game-gold: var(--game-gold);
+  --color-game-win: var(--game-win);
+  --color-game-medal-gold: var(--game-medal-gold);
+  --color-game-medal-silver: var(--game-medal-silver);
+  --color-game-medal-bronze: var(--game-medal-bronze);
+  --color-game-ink: var(--game-ink);
+  --color-game-ink-soft: var(--game-ink-soft);
+  --color-game-ink-muted: var(--game-ink-muted);
+  --color-game-cream: var(--game-cream);
+  --color-game-alert: var(--game-alert);
+  --color-game-bib-ink: var(--game-bib-ink);
   --radius-card: var(--radius);
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-bricolage), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  /* Game direction: titles (900, capitals) and numbers (tabular). Storybook has no next/font, so
+     the family name of the @fontsource package stands in. */
+  --font-game: var(--font-barlow, "Barlow Condensed"), system-ui, sans-serif;
   /* The hare hops twice to celebrate a badge level (#821). */
   --animate-hare-hop: hare-hop 0.5s ease-out 2;
   @keyframes hare-hop {
