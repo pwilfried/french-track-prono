@@ -53,19 +53,21 @@ label release-go         0E8A16 "A finished version waits for the owner's go"
 label after-ui           C5DEF5 "Wait for the validated UI board"
 label milestone-plan     5319E7 "Steering: break the version into issues"
 label refactor-check     5319E7 "Steering: duplicates and dead code review"
+label break-check        5319E7 "Steering: try to break the version (adversarial check)"
 label docs-check         5319E7 "Steering: docs are up to date"
 
-# 4. Milestones (+ the 3 steering issues each)
+# 4. Milestones (+ the 4 steering issues each)
 existing() { gh api "repos/$REPO/milestones?state=all&per_page=100" --jq ".[] | select(.title==\"$1\") | .number"; }
 milestone() {
   title="$1"; desc="$2"
   num=$(existing "$title")
   if [ -z "$num" ]; then
     gh api "repos/$REPO/milestones" -f title="$title" -f description="$desc" >/dev/null
-    for kind in milestone-plan refactor-check docs-check; do
+    for kind in milestone-plan refactor-check break-check docs-check; do
       case "$kind" in
         milestone-plan)  t="Plan $title: break the version into small issues" ;;
         refactor-check)  t="Refactor check for $title" ;;
+        break-check)     t="Break check for $title" ;;
         docs-check)      t="Docs check for $title" ;;
       esac
       gh issue create --repo "$REPO" --title "$t" --label "$kind" --milestone "$title" \
