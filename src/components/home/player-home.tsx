@@ -1,4 +1,9 @@
+import Link from "next/link";
+
+import type { MyEvening } from "@/application/my-predictions";
 import { messages } from "@/app/messages.fr";
+import { myPredictionsHref } from "@/components/my-predictions/href";
+import { EveningCard } from "@/components/my-predictions/to-play";
 import type { NextAction } from "@/domain/home";
 
 import { DismissibleHowItWorks } from "./dismissible-how-it-works";
@@ -16,6 +21,11 @@ export type PlayerHomeProps = {
   /** Null: nothing to predict and no competition to come, the card is left out. */
   action: NextAction<ActionCompetition> | null;
   competitionSlug: string;
+  /**
+   * The next evening of « Mes pronos » (#1445), shown as « À jouer » in place of the next action
+   * (#1495); `others` counts the open finals outside it. Null: the next action card.
+   */
+  evening?: { evening: MyEvening; others: number } | null;
   /** The scale, for « Comment ça marche ». */
   exactPoints: number;
   perfectPoints: number;
@@ -47,7 +57,19 @@ export function PlayerHome(props: PlayerHomeProps) {
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
       <div className="flex min-w-0 flex-col gap-5">
         <h1 className="text-lg font-bold text-muted-foreground">{text.hello(pseudo, isNew)}</h1>
-        {action ? (
+        {props.evening ? (
+          <div className="flex flex-col gap-2">
+            <EveningCard evening={props.evening.evening} now={now} compact />
+            {props.evening.others > 0 ? (
+              <Link
+                href={myPredictionsHref("todo")}
+                className="inline-flex min-h-11 items-center self-center text-sm font-bold underline underline-offset-4"
+              >
+                {text.evening.others(props.evening.others)}
+              </Link>
+            ) : null}
+          </div>
+        ) : action ? (
           <NextActionCard
             action={action}
             firstPrediction={isNew}

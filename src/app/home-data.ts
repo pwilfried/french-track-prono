@@ -3,6 +3,7 @@ import { UseCaseError } from "@/application/errors";
 import { getHomeChallenge } from "@/application/frenchtrack";
 import { getFunFacts } from "@/application/fun-facts";
 import { getMyPoints } from "@/application/get-my-points";
+import { getMyPlacedPredictions, myToPlay } from "@/application/my-predictions";
 import { getProfile } from "@/application/get-profile";
 import { listEvents } from "@/application/list-events";
 import { countPredictions, listMyPredictions } from "@/application/list-my-predictions";
@@ -36,6 +37,7 @@ import {
   loadSeasonCutover,
   playerCompetitions,
 } from "./competition";
+import { loadMyToDo, myPredictionsReader } from "./my-predictions-data";
 import { gameFunFacts } from "./fun-facts";
 import { loadScale } from "./scale";
 import { getSessionClient, getSessionProfiles } from "./session";
@@ -204,6 +206,29 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     }),
   );
 
+  // « À jouer » (#1495): the evening card of « Mes pronos », the same reads and the same
+  // calculation; null when nothing is to play or the reads fail (the next action card stays).
+  const [toDo, placedEvenings] = await Promise.all([
+    loadMyToDo(userId),
+    safely(async () =>
+      getMyPlacedPredictions({ reader: await myPredictionsReader() }).execute({ userId }),
+    ),
+  ]);
+  const toPlay =
+    toDo && placedEvenings
+      ? myToPlay(
+          toDo,
+          placedEvenings.flatMap((e) => e.lines),
+          now,
+        )
+      : null;
+  const evening = toPlay?.evening
+    ? {
+        evening: toPlay.evening,
+        others: toPlay.total - toPlay.evening.finals.filter((f) => !f.placed).length,
+      }
+    : null;
+
   const friends = leagues.flatMap((league) => {
     const recap = evenings?.[league.id];
     return recap
@@ -229,6 +254,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
       pseudo: profile.pseudo,
     },
     action,
+    evening,
     competitionSlug:
       (action?.kind === "predict" && slugOf.get(action.final.id)) || competition.slug,
     friends: leagues.length > 0 ? { leagues: friends, initialId: mainLeague(friends) } : null,
