@@ -54,7 +54,7 @@ test("two friends in the same league see the same ranking", async ({ browser }) 
   await bobPage.reload();
   const seenByAnna = await annaPage.getByRole("list", { name: "Classement" }).innerText();
   const seenByBob = await bobPage.getByRole("list", { name: "Classement" }).innerText();
-  expect(seenByAnna.replace("Toi · ", "")).toBe(seenByBob.replace("Toi · ", ""));
+  expect(seenByAnna.replace("Toi, ", "")).toBe(seenByBob.replace("Toi, ", ""));
   const rows = annaPage.getByRole("list", { name: "Classement" }).getByRole("listitem");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText(anna.pseudo);
@@ -72,7 +72,7 @@ test("two friends in the same league see the same ranking", async ({ browser }) 
   const tabByBob = await bobPage.getByRole("list", { name: "Podium" }).innerText();
   expect(tabByAnna).toBe(tabByBob);
   // « Ta place »: Bob is 9 points behind Anna.
-  await expect(bobPage.getByRole("region", { name: "Ta place" })).toContainText("🎯 9 pts du 1er");
+  await expect(bobPage.getByRole("region", { name: "Ta place" })).toContainText("9 pts du 1er");
 
   deleteCompetition(competition);
 });

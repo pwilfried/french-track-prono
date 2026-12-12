@@ -6,6 +6,7 @@ import { messages } from "@/app/messages.fr";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Badge, BadgeLevel } from "@/domain/badges";
+import { Animal } from "@/components/band/animal";
 
 const text = messages.profile;
 
@@ -35,17 +36,18 @@ export function BadgeCelebration({
       aria-labelledby="badge-celebration"
       className="flex items-start gap-3 rounded-card bg-gold-soft p-4 text-gold-ink"
     >
-      <span aria-hidden="true" className="text-4xl motion-safe:animate-hare-hop">
-        🐇
-      </span>
+      <Animal
+        kind="lievre"
+        size="large"
+        className="size-12 shrink-0 motion-safe:animate-hare-hop"
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <h2 id="badge-celebration" className="font-display text-lg font-extrabold break-words">
+        <h2 id="badge-celebration" className="font-game text-lg font-black break-words">
           {text.celebrationTitle}
         </h2>
         <ul className="flex flex-col gap-1 text-sm font-semibold">
           {raised.map((r) => (
             <li key={r.badge} className="break-words">
-              <span aria-hidden="true">{messages.badges[r.badge].emoji} </span>
               {text.celebrationLevel(
                 messages.badges[r.badge].name,
                 messages.badgeLevels.name[r.level],

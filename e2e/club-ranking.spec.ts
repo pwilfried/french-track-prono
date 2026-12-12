@@ -55,16 +55,13 @@ test("the ranking tab shows my club, the clubs, and unfolds the players of a clu
   await page.getByRole("link", { name: /Classement des clubs/ }).click();
   await expect(page).toHaveURL(/vue=general&clubs=1/);
   const chips = page.getByRole("navigation", { name: "Choisir le classement" });
-  await expect(chips.getByRole("link", { name: "🏟️ Clubs" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(chips.getByRole("link", { name: "Clubs" })).toHaveAttribute("aria-current", "page");
 
   const myClub = page.getByRole("region", { name: "Ton club" });
   await expect(myClub).toContainText(club);
   await expect(myClub).toContainText("1er sur");
   await expect(myClub).toContainText("900 pts de moyenne");
-  await expect(myClub).toContainText("👟 Tu en apportes 900");
+  await expect(myClub).toContainText("Tu en apportes 900");
 
   const list = page.getByRole("list", { name: "Classement des clubs" });
   const first = list.getByRole("listitem").first();

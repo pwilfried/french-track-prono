@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import type { AdminPlayer, PlayerLeague } from "@/application/player-moderation";
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import {
   AdminList,
   type DetailContext,
@@ -52,7 +52,7 @@ const columns: ListColumn<PlayerRow>[] = [
     sort: (a, b) => a.pseudo.localeCompare(b.pseudo, "fr"),
     cell: (p) => (
       <span className="inline-flex items-center gap-2">
-        <Bib bib={p.bib} />
+        <Bib number={String(p.bib.number)} band={p.bib.color} size="sm" />
         <span className="break-words">{p.pseudo}</span>
         {p.blocked && (
           <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-bold text-accent-text">
@@ -202,7 +202,12 @@ function PlayerSheet({ player, context }: { player: PlayerRow; context: DetailCo
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        <Bib bib={player.bib} className="mr-1.5 align-middle" />
+        <Bib
+          number={String(player.bib.number)}
+          band={player.bib.color}
+          size="sm"
+          className="mr-1.5 align-middle"
+        />
         {text.since(player.joinedLabel)} · {player.club ?? text.noClub}
       </p>
       <dl className="grid grid-cols-3 gap-2">

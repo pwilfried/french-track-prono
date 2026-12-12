@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { messages } from "@/app/messages.fr";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { cn } from "@/lib/utils";
+import { ChevronRight, Cup } from "@/components/game/icons";
 
 export type SelectableLeague = {
   id: string;
@@ -23,7 +24,7 @@ const STORAGE_KEY = "ftp:last-league";
 /** One choice of the sheet, and the frame of the one chosen. */
 const choiceClass =
   "flex min-h-14 items-center gap-3 rounded-card px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const selectedClass = "border-2 border-[#084595] dark:border-[#6ea8ff]";
+const selectedClass = "border-2 border-game-gold";
 
 /** « Tous les joueurs » of « Ce soir » (#1435): one more choice, last in the sheet. */
 export type EveryoneChoice = { href: string; selected: boolean };
@@ -70,14 +71,17 @@ export function LeagueSelector({
         onClick={() => setOpen(true)}
         className="flex min-h-[60px] w-full items-center gap-3 rounded-card border border-foreground/30 px-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span aria-hidden="true">{selected ? "🏆" : "🌍"}</span>
+        <Cup className="size-5 shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col">
           <strong className="truncate font-bold">{selected?.name ?? text.everyone}</strong>
           <span className="truncate text-xs text-muted-foreground">
             {selected ? text.line(selected.memberCount, selected.isPublic) : text.everyoneLine}
           </span>
         </span>
-        <span className="shrink-0 text-sm font-bold text-gold-ink">{text.change}</span>
+        <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-gold-ink">
+          {text.change}
+          <ChevronRight className="size-4" />
+        </span>
       </button>
       <BottomSheet
         open={open}
@@ -106,7 +110,7 @@ export function LeagueSelector({
                   </span>
                 </span>
                 {league.place !== undefined && (
-                  <span className="shrink-0 font-mono font-bold tabular-nums">
+                  <span className="shrink-0 font-game font-bold tabular-nums">
                     {text.place(league.place)}
                   </span>
                 )}
@@ -121,7 +125,7 @@ export function LeagueSelector({
                 onClick={() => setOpen(false)}
                 className={cn(choiceClass, all ? selectedClass : "border border-border")}
               >
-                <span aria-hidden="true">🌍</span>
+                <Cup className="size-5 shrink-0" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <strong className="truncate font-bold">{text.everyone}</strong>
                   <span className="text-xs text-muted-foreground">{text.everyoneLine}</span>

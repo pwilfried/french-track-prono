@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useState, type ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
 
@@ -11,23 +11,27 @@ export function RankingItem({
   id,
   className,
   current,
-  cardId,
   card,
   children,
 }: {
   id?: string;
   className: string;
   current: boolean;
-  cardId: string;
   card: ReactNode;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // Never the player's id: this HTML is public (#1487).
+  const cardId = useId();
   return (
     <CardState.Provider value={{ open, toggle: () => setOpen((value) => !value), cardId }}>
       <li id={id} aria-current={current ? "true" : undefined} className={className}>
         <div className="flex min-h-14 items-center gap-2.5">{children}</div>
-        {open ? <div className="pb-1.5">{card}</div> : null}
+        {open ? (
+          <div id={cardId} className="pb-1.5">
+            {card}
+          </div>
+        ) : null}
       </li>
     </CardState.Provider>
   );

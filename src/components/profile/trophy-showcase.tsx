@@ -3,6 +3,7 @@ import { Statuette, type StatuetteShape } from "@/components/band/statuette";
 import { seasonName } from "@/domain/season";
 import { trophyKey, type Trophy, type TrophyKind, type TrophyShelf } from "@/domain/trophies";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.trophies;
 
@@ -96,10 +97,7 @@ export function TrophyShowcase({
 }) {
   return (
     <section aria-labelledby="trophies" className="flex flex-col gap-2">
-      <h2
-        id="trophies"
-        className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-      >
+      <h2 id="trophies" className={SECTION_TITLE}>
         {text.title}
       </h2>
       {shelves.length === 0 ? (

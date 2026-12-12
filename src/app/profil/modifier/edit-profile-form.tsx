@@ -10,7 +10,7 @@ import { FamilyRankingSwitch } from "@/components/account/family-ranking-switch"
 import { Field } from "@/components/account/field";
 import { SexPicker } from "@/components/account/sex-picker";
 import { SubmitButton } from "@/components/account/submit-button";
-import { Bib } from "@/components/profile/bib";
+import { BibPreview } from "@/components/profile/bib-preview";
 import { DEFAULT_BIB, isBibColor, validateBib, type Bib as BibValue } from "@/domain/bib";
 import type { Discipline } from "@/domain/discipline";
 import { animalsOfDisciplines } from "@/domain/family-ranking";
@@ -19,6 +19,7 @@ import { messages } from "../../messages.fr";
 import type { Club } from "@/application/clubs";
 
 import type { EditProfileState } from "./actions";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.editProfile;
 
@@ -93,9 +94,8 @@ export function EditProfileForm({
   return (
     <form ref={form} action={action} noValidate className="flex flex-col gap-4">
       <section aria-label={text.previewLabel} className="flex justify-center py-2">
-        <Bib
+        <BibPreview
           bib={bib}
-          size="large"
           pseudo={pseudo.trim() === "" ? text.emptyPseudo : pseudo}
           club={clubName || undefined}
           className="max-w-65"
@@ -103,9 +103,7 @@ export function EditProfileForm({
       </section>
 
       <section className="flex flex-col gap-4 rounded-card border border-border bg-card p-4">
-        <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-          {text.bibCard}
-        </h2>
+        <h2 className={SECTION_TITLE}>{text.bibCard}</h2>
         <Field
           id="pseudo"
           name="pseudo"
@@ -127,9 +125,7 @@ export function EditProfileForm({
       </section>
 
       <section className="flex flex-col gap-3 rounded-card border border-border bg-card p-4">
-        <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-          {text.clubCard}
-        </h2>
+        <h2 className={SECTION_TITLE}>{text.clubCard}</h2>
         {statusShown ? (
           <p className="text-sm font-semibold">
             {clubValidated ? text.clubValidated : text.toValidate}

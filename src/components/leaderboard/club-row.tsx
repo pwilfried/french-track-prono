@@ -6,15 +6,15 @@ import { messages } from "@/app/messages.fr";
 import type { RankedClub } from "@/domain/club-ranking";
 
 import { decimal } from "./decimal";
+import { ChevronDown, ChevronUp } from "@/components/game/icons";
 
 const text = messages.clubRanking;
-const medals = ["🥇", "🥈", "🥉"];
 
 /** A player of a club, as the unfolded line lists them. */
 export type ClubMember = { userId: string; pseudo: string; points: number };
 
 /**
- * One club of the ranking (#1132): rank (a medal for the first three), name, players and average.
+ * One club of the ranking (#1132): rank (the first three on the podium), name, players and average.
  * Touching it unfolds its players with their points; the player's club is highlighted.
  */
 export function ClubRow({
@@ -42,8 +42,8 @@ export function ClubRow({
         onClick={() => setOpen((o) => !o)}
         className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <span aria-hidden="true" className="w-7 shrink-0 text-center font-mono text-lg font-bold">
-          {medals[club.rank - 1] ?? club.rank}
+        <span aria-hidden="true" className="w-7 shrink-0 text-center font-game text-lg font-bold">
+          {club.rank}
         </span>
         <span className="sr-only">{text.rank(club.rank)}</span>
         <span className="min-w-0 flex-1">
@@ -51,12 +51,14 @@ export function ClubRow({
           <span className="text-xs opacity-80">{text.players(club.players)}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end leading-tight">
-          <span className="font-mono font-bold tabular-nums">{decimal(club.average)}</span>
+          <span className="font-game font-bold tabular-nums">{decimal(club.average)}</span>
           <span className="text-xs opacity-80">{text.averageShort}</span>
         </span>
-        <span aria-hidden="true" className="shrink-0 text-xs opacity-70">
-          {open ? "▲" : "▼"}
-        </span>
+        {open ? (
+          <ChevronUp className="size-4 shrink-0 opacity-70" />
+        ) : (
+          <ChevronDown className="size-4 shrink-0 opacity-70" />
+        )}
       </button>
       {open && (
         <ul id={listId} aria-label={text.membersOf(club.name)} className="flex flex-col px-4 pb-3">
@@ -66,7 +68,7 @@ export function ClubRow({
               className={`flex min-h-9 items-center justify-between gap-3 border-t border-border/60 pl-10 text-sm ${m.userId === meId ? "font-bold" : ""}`}
             >
               <span className="min-w-0 [overflow-wrap:anywhere]">{m.pseudo}</span>
-              <span className="shrink-0 font-mono tabular-nums">{text.points(m.points)}</span>
+              <span className="shrink-0 font-game tabular-nums">{text.points(m.points)}</span>
             </li>
           ))}
         </ul>

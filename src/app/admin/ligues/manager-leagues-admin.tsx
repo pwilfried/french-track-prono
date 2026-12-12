@@ -13,7 +13,7 @@ import {
   type ListColumn,
   type ListFeedback,
 } from "@/components/admin/admin-list";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { LEAGUE_NAME_MAX } from "@/domain/league";
 
 import {
@@ -215,7 +215,7 @@ function ManagerLeagueSheet({
           <ul aria-label={text.membersTitle} className="flex flex-col gap-1">
             {members.map((member) => (
               <li key={member.userId} className="flex min-h-11 items-center gap-2 text-sm">
-                <Bib bib={member.bib} />
+                <Bib number={String(member.bib.number)} band={member.bib.color} size="sm" />
                 <span className="min-w-0 flex-1 break-words font-semibold">
                   {member.pseudo}
                   {member.isOwner && (

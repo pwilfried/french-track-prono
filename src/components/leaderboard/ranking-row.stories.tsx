@@ -40,7 +40,7 @@ export const Me: Story = {
     const item = within(canvasElement).getByRole("listitem");
     await expect(item).toHaveAttribute("aria-current", "true");
     await expect(item).toHaveAttribute("id", "moi");
-    await expect(item).toHaveTextContent("Toi · 🎯 1 podium parfait");
+    await expect(item).toHaveTextContent("Toi, 1 podium parfait");
   },
 };
 

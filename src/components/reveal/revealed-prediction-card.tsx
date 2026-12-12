@@ -1,5 +1,5 @@
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import type { Bib as BibValue } from "@/domain/bib";
 import type { Podium } from "@/domain/podium-draft";
 
@@ -37,7 +37,7 @@ export function RevealedPredictionCard({
       }`}
     >
       <div className="flex min-w-0 items-center gap-2.5 font-bold">
-        <Bib bib={bib} />
+        <Bib number={String(bib.number)} band={bib.color} size="sm" />
         <span className="min-w-0 flex-1 truncate">{mine ? messages.reveal.me : pseudo}</span>
         {flair && (
           <span className="shrink-0 rounded-full bg-success px-2 py-0.5 text-xs font-extrabold text-nuit">

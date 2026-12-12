@@ -17,6 +17,8 @@ import { messages } from "../../messages.fr";
 import { turnOffNotificationsAction, turnOnNotificationsAction } from "../../push-actions";
 import { readOr } from "../../read-or";
 import { getCurrentUser, getSessionClient, getSessionProfiles } from "../../session";
+import { ChevronRight } from "@/components/game/icons";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.settings;
 const CARD = "flex flex-col divide-y divide-border rounded-card border border-border bg-card";
@@ -27,7 +29,7 @@ const ACTION =
 function Group({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h2 id={id} className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+      <h2 id={id} className={SECTION_TITLE}>
         {title}
       </h2>
       <div className={CARD}>{children}</div>
@@ -104,7 +106,7 @@ export default async function SettingsPage() {
       >
         {text.back}
       </Link>
-      <h1 className="font-display text-2xl font-extrabold">{text.title}</h1>
+      <h1 className="font-game text-3xl leading-none font-black uppercase">{text.title}</h1>
 
       <Group id="settings-account" title={text.account}>
         <ValueRow
@@ -130,7 +132,7 @@ export default async function SettingsPage() {
         />
         <Link href="/profil/consentements" className={ROW}>
           <span className="font-bold">{text.consents}</span>
-          <span aria-hidden="true">›</span>
+          <ChevronRight className="size-5 shrink-0" />
         </Link>
       </Group>
 
@@ -149,7 +151,7 @@ export default async function SettingsPage() {
               </span>
             )}
           </span>
-          <span aria-hidden="true">›</span>
+          <ChevronRight className="size-5 shrink-0" />
         </Link>
       </Group>
 
@@ -157,15 +159,15 @@ export default async function SettingsPage() {
         <InstallEntry grouped />
         <Link href="/regles" className={ROW}>
           <span className="font-bold">{text.rules}</span>
-          <span aria-hidden="true">›</span>
+          <ChevronRight className="size-5 shrink-0" />
         </Link>
         <Link href="/visite?revoir=1&next=%2Fprofil%2Freglages" className={ROW}>
           <span className="font-bold">{text.replayTour}</span>
-          <span aria-hidden="true">›</span>
+          <ChevronRight className="size-5 shrink-0" />
         </Link>
         <Link href="/profil/idee" className={ROW}>
           <span className="font-bold">{messages.suggestions.settingsEntry}</span>
-          <span aria-hidden="true">›</span>
+          <ChevronRight className="size-5 shrink-0" />
         </Link>
       </Group>
 

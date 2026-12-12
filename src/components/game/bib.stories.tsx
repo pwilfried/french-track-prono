@@ -83,3 +83,11 @@ export const LongText: Story = {
     await expect(bib.scrollWidth).toBeLessThanOrEqual(bib.clientWidth + 1);
   },
 };
+
+/** The colour the player chose paints the top band only; the paper stays white (#1487). */
+export const PlayerBand: Story = {
+  args: { band: "blue", size: "lg" },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("[data-band='blue']")).not.toBeNull();
+  },
+};

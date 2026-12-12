@@ -33,7 +33,7 @@ test("the ranking opens on my league, and the general one adds up every competit
 
     // The tab opens on « Ligues » (#551): without a league, create or join one.
     const views = page.getByRole("tablist", { name: "Vue du classement" });
-    await expect(views.getByRole("tab", { name: "👥 Ligues" })).toHaveAttribute(
+    await expect(views.getByRole("tab", { name: "Ligues" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -81,7 +81,7 @@ test("the ranking opens on my league, and the general one adds up every competit
     // « Ta place » is the one place card (#661): first of the league, with the lead.
     const myPlace = page.getByRole("region", { name: "Ta place" });
     await expect(myPlace).toContainText("1er");
-    await expect(myPlace).toContainText("😎 40 pts d'avance");
+    await expect(myPlace).toContainText("40 pts d'avance");
 
     // Another league: the selector's sheet switches to it, and it is kept for the next visit (#1385).
     const other = sql(`with u as (select id from auth.users where email = '${player.email}'),
@@ -99,17 +99,17 @@ test("the ranking opens on my league, and the general one adds up every competit
     );
     await sheet.getByRole("link", { name: new RegExp(`Une autre ligue ${tag}`) }).click();
     await expect(page).toHaveURL(new RegExp(`ligue=${other}`));
-    await expect(page.getByText(`Une autre ligue ${tag} · 1 joueur`)).toBeVisible();
+    await expect(page.getByText(`Une autre ligue ${tag}, 1 joueur`)).toBeVisible();
     // Back on « Ligues » from another view, the league chosen is still the one shown.
-    await views.getByRole("tab", { name: "🌍 Général" }).click();
+    await views.getByRole("tab", { name: "Général" }).click();
     await expect(page).toHaveURL(/vue=general/);
-    await views.getByRole("tab", { name: "👥 Ligues" }).click();
+    await views.getByRole("tab", { name: "Ligues" }).click();
     await expect(page).toHaveURL(new RegExp(`ligue=${other}`));
-    await expect(page.getByText(`Une autre ligue ${tag} · 1 joueur`)).toBeVisible();
+    await expect(page.getByText(`Une autre ligue ${tag}, 1 joueur`)).toBeVisible();
 
     // « Ce soir » keeps the league chosen in « Ligues », with the same selector and sheet, no row
     // of chips (#1435); choosing a league there keeps it in « Ligues » too.
-    await views.getByRole("tab", { name: "🌙 Ce soir" }).click();
+    await views.getByRole("tab", { name: "Ce soir" }).click();
     await expect(page).toHaveURL(new RegExp(`vue=soir&ligue=${other}`));
     await expect(page.getByRole("navigation", { name: "Choisir le classement" })).toHaveCount(0);
     await page.getByRole("button", { name: new RegExp(`Une autre ligue ${tag}.*Changer`) }).click();
@@ -118,10 +118,10 @@ test("the ranking opens on my league, and the general one adds up every competit
       .getByRole("link", { name: /Ligue E2E/ })
       .click();
     await expect(page).toHaveURL(new RegExp(`vue=soir&ligue=${leagueId}`));
-    await views.getByRole("tab", { name: "👥 Ligues" }).click();
+    await views.getByRole("tab", { name: "Ligues" }).click();
     await expect(page).toHaveURL(new RegExp(`vue=ligue&ligue=${leagueId}`));
     await expect(page.getByText("Ligue E2E · 2 joueurs")).toBeVisible();
-    await views.getByRole("tab", { name: "🌙 Ce soir" }).click();
+    await views.getByRole("tab", { name: "Ce soir" }).click();
     await page.getByRole("button", { name: /Ligue E2E.*Changer/ }).click();
     await page
       .getByRole("dialog")
@@ -133,29 +133,29 @@ test("the ranking opens on my league, and the general one adds up every competit
     await expect(
       page
         .getByText(
-          /😴 Pas de finale ce soir|Points des finales de ce soir|Pas encore de points ce soir/,
+          /Pas de finale ce soir|Points des finales de ce soir|Pas encore de points ce soir/,
         )
         .first(),
     ).toBeVisible();
 
     // « Général » shows the player's place, whatever it is, and no sheet to open.
-    await views.getByRole("tab", { name: "🌍 Général" }).click();
+    await views.getByRole("tab", { name: "Général" }).click();
     await expect(page).toHaveURL(/vue=general/);
     await expect(
-      page.getByText(/Tous les joueurs · toute la saison .* · [\d\s\u202f\u00a0]+ joueurs?/),
+      page.getByText(/Tous les joueurs, toute la saison .*, [\d\s\u202f\u00a0]+ joueurs?/),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /Changer de classement/ })).toHaveCount(0);
     // The player's points (40 + 33), never a rank: the history and the demo set rank others too.
     await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/\b73\spts/);
     await expect(page.getByRole("link", { name: /Battez FrenchTrack/ })).toBeVisible();
 
-    // The ranking of one finished competition, chosen in the sheet of « 🏟️ Une compétition ▾ »,
+    // The ranking of one finished competition, chosen in the sheet of « Une compétition »,
     // counts its points only (#376, #1435): no chip per competition.
     const scope = page.getByRole("navigation", { name: "Choisir le classement" });
     await expect(scope.getByRole("link", { name: new RegExp(`Test général ${tag}`) })).toHaveCount(
       0,
     );
-    await scope.getByRole("button", { name: "🏟️ Une compétition ▾" }).click();
+    await scope.getByRole("button", { name: "Une compétition" }).click();
     await page
       .getByRole("dialog")
       .getByRole("link", { name: new RegExp(`Test général ${tag} 0`) })

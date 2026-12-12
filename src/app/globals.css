@@ -102,6 +102,7 @@
   --game-cream: #fdfbf5;
   --game-alert: #ff8a7d;
   --game-bib-ink: #111214;
+  --game-bib-blue: #084595;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -232,6 +233,7 @@
   --color-game-cream: var(--game-cream);
   --color-game-alert: var(--game-alert);
   --color-game-bib-ink: var(--game-bib-ink);
+  --color-game-bib-blue: var(--game-bib-blue);
   --radius-card: var(--radius);
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-bricolage), system-ui, sans-serif;

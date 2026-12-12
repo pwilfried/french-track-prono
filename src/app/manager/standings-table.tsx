@@ -1,6 +1,6 @@
 import type { StandingRow } from "@/domain/manager-championship";
 import type { ManagerParticipant } from "@/application/manager-leagues";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 
 import { messages } from "../messages.fr";
 
@@ -63,7 +63,11 @@ export function StandingsTable({
               </td>
               <th scope="row" className={`${cell} px-1 py-2.5 text-left font-semibold`}>
                 <span className="flex min-w-0 items-center gap-2">
-                  <Bib bib={r.participant.bib} />
+                  <Bib
+                    number={String(r.participant.bib.number)}
+                    band={r.participant.bib.color}
+                    size="sm"
+                  />
                   <span className="min-w-0 break-words">
                     {r.participant.pseudo}
                     {r.mine && <span className="font-normal"> ({me})</span>}

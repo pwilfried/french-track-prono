@@ -4,7 +4,7 @@ import { messages } from "@/app/messages.fr";
 import { isAdmin } from "@/app/landing";
 import { getCurrentUser, getSessionClient, getSessionProfiles } from "@/app/session";
 import { lookUpProfile } from "@/application/get-profile";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { buttonVariants } from "@/components/ui/button";
 
 /** Right side of the top bar: sign-in link for a visitor, pseudo and bib for a player, plus a way
@@ -61,7 +61,7 @@ export async function AccountMenu({ returnTo }: { returnTo: string }) {
         className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-border bg-card py-1 pl-4 pr-2 text-sm font-bold text-card-foreground"
       >
         <span className="truncate">{profile.pseudo}</span>
-        <Bib bib={profile.bib} />
+        <Bib number={String(profile.bib.number)} band={profile.bib.color} size="sm" />
       </Link>
     </div>
   );

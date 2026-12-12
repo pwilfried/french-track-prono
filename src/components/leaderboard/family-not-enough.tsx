@@ -39,7 +39,7 @@ export function FamilyNotEnough({
       <Animal kind={animal} size="large" />
       <h2
         id={titleId}
-        className="font-display text-lg font-extrabold uppercase leading-tight [overflow-wrap:anywhere]"
+        className="font-game text-lg font-black uppercase leading-tight [overflow-wrap:anywhere]"
       >
         {text.notEnoughTitle(text.plural[animal])}
       </h2>
@@ -55,7 +55,7 @@ export function FamilyNotEnough({
         >
           <div className="h-full rounded-full bg-secondary" style={{ width: `${filled}%` }} />
         </div>
-        <span className="font-mono text-sm font-bold tabular-nums">{text.gauge(players, min)}</span>
+        <span className="font-game text-sm font-bold tabular-nums">{text.gauge(players, min)}</span>
       </div>
       <button type="button" onClick={share} className={`${buttonVariants()} w-full`}>
         {text.invite}

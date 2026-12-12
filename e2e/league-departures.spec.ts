@@ -75,7 +75,7 @@ test("a member who leaves stays in the ranking, and the creator removes a member
   await ownerPage.goto(`${leagueUrl}?onglet=classement`);
   const ranking = ownerPage.getByRole("list", { name: "Classement" });
   const leaverRow = ranking.getByRole("listitem").filter({ hasText: leaver.pseudo });
-  await expect(leaverRow).toContainText("🚪 a quitté la ligue · points gardés");
+  await expect(leaverRow).toContainText("a quitté la ligue, points gardés");
   await expect(leaverRow).toContainText("10");
 
   // The creator removes the other friend: their points stay too, a place frees up.
@@ -90,7 +90,7 @@ test("a member who leaves stays in the ranking, and the creator removes a member
   ).toBeVisible();
   await ownerPage.goto(`${leagueUrl}?onglet=classement`);
   await expect(ranking.getByRole("listitem").filter({ hasText: removed.pseudo })).toContainText(
-    "🚪 retiré de la ligue · points gardés",
+    "retiré de la ligue, points gardés",
   );
 
   // The member removed no longer sees the league.

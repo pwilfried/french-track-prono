@@ -30,7 +30,7 @@ type Story = StoryObj<typeof meta>;
 /** No competition chosen: the chip invites to pick one. */
 export const NoneChosen: Story = {
   play: async ({ canvasElement }) => {
-    const chip = within(canvasElement).getByRole("button", { name: "🏟️ Une compétition ▾" });
+    const chip = within(canvasElement).getByRole("button", { name: "Une compétition" });
     await expect(chip).not.toHaveAttribute("aria-current");
   },
 };

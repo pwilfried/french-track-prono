@@ -1,5 +1,5 @@
 import { messages } from "@/app/messages.fr";
-import { Dossard } from "@/components/band/dossard";
+import { BadgeMedal } from "./badge-medal";
 import {
   BADGE_FAMILIES,
   FAMILY_BADGES,
@@ -10,6 +10,8 @@ import {
   type FamilyBadge,
 } from "@/domain/badges";
 import { animalOrHare, type Animal } from "@/domain/band";
+import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.profile;
 const levels = messages.badgeLevels;
@@ -27,7 +29,7 @@ export function badgeLeft(badge: Badge, left: number): string {
   return isFamily(badge) ? messages.format.pts(left) : String(left);
 }
 
-function BadgeTile({ p, number }: { p: BadgeProgress; number: number }) {
+function BadgeTile({ p }: { p: BadgeProgress }) {
   const b = messages.badges[p.badge];
   const next = nextLevel(p.level);
   return (
@@ -36,12 +38,7 @@ function BadgeTile({ p, number }: { p: BadgeProgress; number: number }) {
       data-level={p.level ?? "none"}
       className="flex min-w-0 flex-col items-center gap-1 text-center"
     >
-      <Dossard
-        animal={animalFor(p.badge)}
-        number={String(number).padStart(2, "0")}
-        name={b.name}
-        level={p.level}
-      />
+      <BadgeMedal animal={animalFor(p.badge)} name={b.name} level={p.level} />
       {p.level && <span className="sr-only">{text.badgeLevel(levels.name[p.level])}</span>}
       <span className="text-[11px] leading-tight break-words text-muted-foreground">
         {b.counts}
@@ -63,30 +60,26 @@ export function BadgeGrid({ progress }: { progress: BadgeProgress[] }) {
   const family = progress.filter((p) => isFamily(p.badge));
   return (
     <section aria-labelledby="badges" className="flex flex-col gap-2">
-      <h2 id="badges" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+      <h2 id="badges" className={SECTION_TITLE}>
         {text.badges}
       </h2>
       <p className="rounded-card bg-brand-ink p-3 text-sm font-semibold text-brand-foreground dark:bg-card dark:text-foreground">
-        <span aria-hidden="true">{text.nextBanner} </span>
         {nextBadgeText(progress)}
       </p>
       <ul aria-labelledby="badges" className="grid grid-cols-3 gap-2">
-        {game.map((p, i) => (
-          <BadgeTile key={p.badge} p={p} number={i + 1} />
+        {game.map((p) => (
+          <BadgeTile key={p.badge} p={p} />
         ))}
       </ul>
       {family.length > 0 && (
         <>
-          <h3
-            id="family-badges"
-            className="mt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground"
-          >
+          <h3 id="family-badges" className={cn("mt-2", SECTION_TITLE)}>
             {text.familyBadges}
           </h3>
           <p className="text-xs text-muted-foreground">{text.familyBadgesHint}</p>
           <ul aria-labelledby="family-badges" className="grid grid-cols-3 gap-2">
-            {family.map((p, i) => (
-              <BadgeTile key={p.badge} p={p} number={game.length + i + 1} />
+            {family.map((p) => (
+              <BadgeTile key={p.badge} p={p} />
             ))}
           </ul>
         </>

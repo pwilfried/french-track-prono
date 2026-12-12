@@ -22,7 +22,7 @@ import { LeagueRulesSheet } from "@/components/manager/league-rules-sheet";
 import { MySeasonCard } from "@/components/manager/manager-home";
 import { HEAD_STAGES, SeasonHeadBlocks } from "@/components/manager/season-head";
 import { managerPhase } from "@/components/manager/manager-league-card";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { buttonVariants } from "@/components/ui/button";
 import { competitionDay, utcToParis } from "@/domain/competition";
 import type { FeedGroup } from "@/domain/league-moments";
@@ -360,7 +360,7 @@ export default async function ManagerLeaguePage({
                     key={p.userId}
                     className="flex min-h-12 items-center gap-3 rounded-2xl border border-border bg-card px-3.5"
                   >
-                    <Bib bib={p.bib} />
+                    <Bib number={String(p.bib.number)} band={p.bib.color} size="sm" />
                     <span className="min-w-0 flex-1 break-words font-semibold">{p.pseudo}</span>
                     {p.userId === league.ownerId && (
                       <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground">

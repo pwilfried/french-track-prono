@@ -7,13 +7,14 @@ import { REMINDER_LEADS, SHOWN_REMINDER_FAMILIES } from "@/domain/reminders";
 
 import { messages } from "../../messages.fr";
 import { saveReminderSettingsAction, type ReminderSettingsState } from "./actions";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.reminders;
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
-const legend = "text-sm font-bold uppercase tracking-wide text-muted-foreground";
+const legend = SECTION_TITLE;
 const select =
-  "min-h-11 w-full rounded-card border-2 border-border bg-card px-3 font-mono font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring";
+  "min-h-11 w-full rounded-card border-2 border-border bg-card px-3 font-game font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring";
 
 /** « Mes rappels »: a switch per family, the lead before a lock, the quiet hours (#681). */
 export function RemindersForm({ initial }: { initial: ReminderSettingsState }) {

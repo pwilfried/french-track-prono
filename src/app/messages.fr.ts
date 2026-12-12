@@ -584,25 +584,24 @@ export const messages = {
           : "garde sa place",
     label: "Classement",
     podium: "Podium",
-    medals: ["🥇", "🥈", "🥉"] as const,
     podiumPlace: (rank: number, pseudo: string, total: number) =>
       `${ordinal(rank)} : ${pseudo}, ${points(total)}`,
     me: "Toi",
     tie: "ex æquo",
     position: (rank: number) => ordinal(rank),
     points,
-    perfect: (n: number) => (n === 1 ? "🎯 1 podium parfait" : `🎯 ${n} podiums parfaits`),
+    perfect: (n: number) => (n === 1 ? "1 podium parfait" : `${n} podiums parfaits`),
     winners: (n: number) => (n === 1 ? "1 vainqueur trouvé" : `${n} vainqueurs trouvés`),
     /** Header of the points column, so the column can show bare figures (#706). */
     pointsColumn: "Pts",
     empty: "Pas encore de classement : il apparaît dès que les premiers résultats sont saisis.",
     /** A league member gone keeps their place (#1202). */
     departure: {
-      left: "🚪 a quitté la ligue · points gardés",
-      removed: "🚪 retiré de la ligue · points gardés",
+      left: "a quitté la ligue, points gardés",
+      removed: "retiré de la ligue, points gardés",
     },
     departureNote:
-      "🚪 Un membre parti garde sa place et ses points d'avant. Il ne compte plus les épreuves suivantes et sort des défis et du chambrage.",
+      "Un membre parti garde sa place et ses points d'avant. Il ne compte plus les épreuves suivantes et sort des défis et du chambrage.",
     loading: "Chargement du classement…",
     error: "Le classement n'est pas disponible pour le moment. Réessaie dans un instant.",
   },
@@ -2281,27 +2280,27 @@ export const messages = {
       })} : seules ses épreuves suivantes rapportent des points.`,
   },
   ranking: {
-    title: "🏆 Classement",
+    title: "Classement",
     viewLabel: "Vue du classement",
-    view: { ligue: "👥 Ligues", soir: "🌙 Ce soir", general: "🌍 Général" },
+    view: { ligue: "Ligues", soir: "Ce soir", general: "Général" },
     scopeLabel: "Choisir le classement",
     chips: {
       createOrJoin: "＋ Créer ou rejoindre",
-      all: "🌍 Tous",
-      clubs: "🏟️ Clubs",
+      all: "Tous",
+      clubs: "Clubs",
     },
     /** « 🏟️ Une compétition ▾ », the last chip of « Général », and its sheet (#1435). */
     competitionSheet: {
-      chip: (name: string | null) => `🏟️ ${name ?? "Une compétition"} ▾`,
-      sheetTitle: (count: number) => `Compétitions de la saison · ${count}`,
+      chip: (name: string | null) => `${name ?? "Une compétition"}`,
+      sheetTitle: (count: number) => `Compétitions de la saison, ${count}`,
       empty: "Pas encore de compétition avec des finales cette saison.",
     },
     /** The league selector of the « Ligues » and « Ce soir » views and its sheet (#1385, #1435). */
     leagueSelector: {
-      change: "Changer ▾",
-      sheetTitle: (count: number) => `Mes ligues · ${count}`,
+      change: "Changer",
+      sheetTitle: (count: number) => `Mes ligues, ${count}`,
       line: (members: number, isPublic: boolean) =>
-        `${playersCount(members)} · ${isPublic ? "publique" : "Toute la saison"}`,
+        `${playersCount(members)}, ${isPublic ? "publique" : "Toute la saison"}`,
       place: ordinal,
       createOrJoin: "＋ Créer ou rejoindre une ligue",
       /** « Ce soir » of all players, the last choice of the sheet (#1435). */
@@ -2310,11 +2309,11 @@ export const messages = {
     },
     /** The line under the chips: what the ranking below is made of. */
     context: {
-      league: (name: string, members: number) => `${name} · ${playersCount(members)}`,
+      league: (name: string, members: number) => `${name}, ${playersCount(members)}`,
       general: (scope: string, players: number | null) =>
-        `🌍 Tous les joueurs · ${scope}${players === null ? "" : ` · ${players.toLocaleString("fr-FR")} ${players <= 1 ? "joueur" : "joueurs"}`}`,
+        `Tous les joueurs, ${scope}${players === null ? "" : `, ${players.toLocaleString("fr-FR")} ${players <= 1 ? "joueur" : "joueurs"}`}`,
       noLeague: "Joue contre tes amis",
-      clubs: (scope: string) => `🏟️ Clubs · ${scope}`,
+      clubs: (scope: string) => `Clubs, ${scope}`,
     },
     scope: {
       season: (season: string) => `Toute la saison ${season}`,
@@ -2326,42 +2325,40 @@ export const messages = {
           timeZone: "UTC",
         });
         return competition
-          ? `Points des finales de ce soir · ${competition}, ${date}`
-          : `Points des finales de ce soir · ${date}`;
+          ? `Points des finales de ce soir, ${competition}, ${date}`
+          : `Points des finales de ce soir, ${date}`;
       },
     },
     place: {
       title: "Ta place",
       rank: (rank: number) => ordinal(rank),
       points: pts,
-      medal: (rank: number) =>
-        rank === 1 ? "👑" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank <= 10 ? "🔥" : "💪",
-      up: (n: number) => `🚀 +${n} ${n === 1 ? "place" : "places"}`,
-      down: (n: number) => `📉 -${n} ${n === 1 ? "place" : "places"}`,
-      same: "➡️ Même place",
+      up: (n: number) => `+${n} ${n === 1 ? "place" : "places"}`,
+      down: (n: number) => `-${n} ${n === 1 ? "place" : "places"}`,
+      same: "Même place",
       gap: (gap: number, rank: number) =>
-        gap === 0 ? `🎯 À égalité avec le ${ordinal(rank)}` : `🎯 ${pts(gap)} du ${ordinal(rank)}`,
-      lead: (lead: number) => (lead === 0 ? "😎 À égalité en tête" : `😎 ${pts(lead)} d'avance`),
+        gap === 0 ? `À égalité avec le ${ordinal(rank)}` : `${pts(gap)} du ${ordinal(rank)}`,
+      lead: (lead: number) => (lead === 0 ? "À égalité en tête" : `${pts(lead)} d'avance`),
       loading: "Chargement de ta place…",
       error: "Ta place n'est pas disponible pour le moment.",
     },
-    challenge: "🎙️ Battez FrenchTrack",
+    challenge: "Battez FrenchTrack",
     challengeHint: "Qui bat FrenchTrack le plus souvent ?",
-    gap: (hidden: number) => `· · · ${playersCount(hidden)} · · ·`,
-    lantern: "🏮 Lanterne rouge",
+    gap: (hidden: number) => playersCount(hidden),
+    lantern: "Lanterne rouge",
     notRanked: "Tu n'as pas encore de points : fais tes pronos pour entrer au classement.",
     tonightEmpty:
       "Pas encore de points ce soir : ils arrivent dès que les résultats des finales du jour sont saisis.",
     /** A day without finals: « Ce soir » shows the last evening with points (#1132). */
     noFinal: (lastDay: string | null) => {
-      if (!lastDay) return "😴 Pas de finale ce soir";
+      if (!lastDay) return "Pas de finale ce soir";
       const date = new Date(`${lastDay}T12:00:00Z`).toLocaleDateString("fr-FR", {
         weekday: "long",
         day: "numeric",
         month: "short",
         timeZone: "UTC",
       });
-      return `😴 Pas de finale ce soir · dernière soirée : ${date}`;
+      return `Pas de finale ce soir, dernière soirée : ${date}`;
     },
     notRankedTonight: "Pas de points pour toi ce soir.",
     predict: "Faire mes pronos",
@@ -2373,7 +2370,7 @@ export const messages = {
         month: "short",
         timeZone: "UTC",
       });
-      return `Le classement démarre · ${day} · ${days === 1 ? "Demain" : `Dans ${days} jours`}`;
+      return `Le classement démarre, ${day}, ${days === 1 ? "Demain" : `Dans ${days} jours`}`;
     },
     firstPodiums: "Poser mes premiers podiums",
   },
@@ -4015,19 +4012,19 @@ export const messages = {
     metals: { gold: "d'or", silver: "d'argent", bronze: "de bronze" },
   },
   badges: {
-    nostradamus: { emoji: "🔮", name: "Nostradamus", counts: "Podiums parfaits" },
-    chasseur: { emoji: "🎯", name: "Chasseur", counts: "Vainqueurs trouvés" },
-    flair: { emoji: "🦊", name: "Flair", counts: "Coups de flair" },
-    serie: { emoji: "🔥", name: "Série", counts: "Épreuves de suite avec des points" },
-    bleus: { emoji: "🇫🇷", name: "Bleus", counts: "Vainqueurs français trouvés" },
-    fidele: { emoji: "📅", name: "Fidèle", counts: "Journées pronostiquées en entier" },
-    foudre: { emoji: "🐆", name: "Foudre", counts: "Sprint" },
-    haies: { emoji: "🦌", name: "Haies hautes", counts: "Haies" },
-    train: { emoji: "🐇", name: "Train d'enfer", counts: "Demi-fond et fond" },
-    bond: { emoji: "🦘", name: "Grand bond", counts: "Longueur et triple saut" },
-    envol: { emoji: "🐈", name: "Envol", counts: "Perche et hauteur" },
-    force: { emoji: "🐻", name: "Force tranquille", counts: "Lancers" },
-    touche: { emoji: "🦊", name: "Touche-à-tout", counts: "Épreuves combinées" },
+    nostradamus: { name: "Nostradamus", counts: "Podiums parfaits" },
+    chasseur: { name: "Chasseur", counts: "Vainqueurs trouvés" },
+    flair: { name: "Flair", counts: "Coups de flair" },
+    serie: { name: "Série", counts: "Épreuves de suite avec des points" },
+    bleus: { name: "Bleus", counts: "Vainqueurs français trouvés" },
+    fidele: { name: "Fidèle", counts: "Journées pronostiquées en entier" },
+    foudre: { name: "Foudre", counts: "Sprint" },
+    haies: { name: "Haies hautes", counts: "Haies" },
+    train: { name: "Train d'enfer", counts: "Demi-fond et fond" },
+    bond: { name: "Grand bond", counts: "Longueur et triple saut" },
+    envol: { name: "Envol", counts: "Perche et hauteur" },
+    force: { name: "Force tranquille", counts: "Lancers" },
+    touche: { name: "Touche-à-tout", counts: "Épreuves combinées" },
   },
   badgeLevels: {
     name: { bronze: "Bronze", silver: "Argent", gold: "Or" },
@@ -4043,11 +4040,11 @@ export const messages = {
     count: (n: number) => `${n} trophée${n > 1 ? "s" : ""}`,
     empty:
       "Pas encore de trophée. Termine sur le podium d'une ligue d'au moins 4 joueurs pour poser ta première statuette.",
-    managerDetail: (league: string) => `Manager · ${league}`,
+    managerDetail: (league: string) => `Manager, ${league}`,
     /** The celebration of the new trophies, full screen on the profile (#1135). */
     celebration: {
       label: "Nouveau trophée",
-      badge: "🏆 Nouveau trophée !",
+      badge: "Nouveau trophée !",
       counter: (index: number, total: number) => `${index} / ${total}`,
       step: (index: number, total: number) => `Trophée ${index} sur ${total}`,
       place: { gold: "1er", silver: "2e", bronze: "3e" },
@@ -4060,18 +4057,18 @@ export const messages = {
         witness: "Devant le compte FrenchTrack",
       },
       tease: {
-        general: "Le haut du classement, c'est chez toi. 🌟",
-        league: "Le podium, c'est chez toi. ⚡",
-        manager: "Quel flair de manager. 🧠",
-        chrono: "Quelle soirée ! ⏱️",
-        record: "Le record a changé de mains. 💥",
-        witness: "Tu as battu la maison. 🎯",
+        general: "Le haut du classement, c'est chez toi.",
+        league: "Le podium, c'est chez toi.",
+        manager: "Quel flair de manager.",
+        chrono: "Quelle soirée !",
+        record: "Le record a changé de mains.",
+        witness: "Tu as battu la maison.",
       },
-      next: "Suivant 👉",
-      last: "Poser dans ma vitrine 🏆",
+      next: "Suivant",
+      last: "Poser dans ma vitrine",
       later: "Plus tard",
       saving: "… en cours",
-      fresh: "Nouveau ✨",
+      fresh: "Nouveau",
     },
     kinds: {
       general: { name: "Laurier", detail: "Classement général" },
@@ -4208,10 +4205,10 @@ export const messages = {
   clubRanking: {
     title: "Classement des clubs",
     myClubTitle: "Ton club",
-    myClubRank: (rank: number, clubs: number) => `🏟️ ${ordinal(rank)} sur ${clubs}`,
+    myClubRank: (rank: number, clubs: number) => `${ordinal(rank)} sur ${clubs}`,
     average: (points: string) => `${points} pts de moyenne`,
     averageShort: "moy.",
-    brings: (points: number) => `👟 Tu en apportes ${points}`,
+    brings: (points: number) => `Tu en apportes ${points}`,
     notRanked: (name: string, min: number) =>
       `${name} n'est pas encore classé : il faut ${min} joueurs du club avec des points.`,
     addClub: "Ajoute ton club pour le faire grimper",
@@ -4239,8 +4236,8 @@ export const messages = {
     sheetTitle: "Voir une autre famille",
     sheetPlayers: (n: number) => `${n.toLocaleString("fr-FR")} ${n <= 1 ? "joueur" : "joueurs"}`,
     context: (family: string, players: number, season: string) =>
-      `${family} · ${players.toLocaleString("fr-FR")} ${players <= 1 ? "joueur d'accord" : "joueurs d'accord"} pour apparaître · saison ${season}`,
-    name: (animal: string, family: string) => `${animal} · ${family}`,
+      `${family}, ${players.toLocaleString("fr-FR")} ${players <= 1 ? "joueur d'accord" : "joueurs d'accord"} pour apparaître, saison ${season}`,
+    name: (animal: string, family: string) => `${animal}, ${family}`,
     placeTitle: (plural: string, family: string) =>
       `Ta place chez les ${plural} (${family.toLowerCase()})`,
     notEnoughTitle: (plural: string) => `Pas encore assez de ${plural}`,
@@ -4248,14 +4245,14 @@ export const messages = {
       `Le classement s'affiche à partir de ${min} joueurs. ${players <= 1 ? "Personne d'autre" : `Vous êtes ${players}`} pour l'instant : invite ton club !`,
     gauge: (players: number, min: number) => `${players} / ${min}`,
     gaugeLabel: (players: number, min: number) => `${players} joueurs d'accord sur ${min}`,
-    invite: "📣 Inviter mon club",
+    invite: "Inviter mon club",
     inviteText:
       "Viens te mesurer aux athlètes de ta famille sur French Track Prono : pronostique les podiums de l'athlé !",
     inviteCopied: "Lien copié : colle-le dans le groupe de ton club.",
-    reminder: "Tu cours ? 🏃 Coche ta discipline pour te mesurer aux tiens.",
+    reminder: "Tu cours ? Coche ta discipline pour te mesurer aux tiens.",
     notIn:
       "Tu n'apparais pas ici : coche ta discipline et active « Apparaître dans le classement de ma famille » dans ton profil.",
-    reminderLink: "Choisir ma discipline ›",
+    reminderLink: "Choisir ma discipline",
     switchLabel: "Apparaître dans le classement de ma famille",
     switchOff: "Désactivé : tu n'apparais dans aucun classement de famille.",
     switchOn: (plurals: string[]) =>
@@ -4263,61 +4260,59 @@ export const messages = {
         ? "Activé : tu apparais dans le classement des familles que tu coches."
         : `Activé : tu apparais chez les ${plurals.length === 1 ? plurals[0] : `${plurals.slice(0, -1).join(", les ")} et les ${plurals.at(-1)}`}.`,
     privacy:
-      "🔒 Les autres voient seulement ton pseudo, ta famille et tes points. Jamais ton sexe ni le reste de ton profil. Tu peux couper à tout moment.",
+      "Les autres voient seulement ton pseudo, ta famille et tes points. Jamais ton sexe ni le reste de ton profil. Tu peux couper à tout moment.",
   },
   /** The settings page (#1137): account, notifications and app, out of the profile. */
   settings: {
-    title: "⚙️ Réglages",
+    title: "Réglages",
     open: "Réglages",
-    profileTitle: "👤 Profil",
-    back: "‹ Profil",
-    account: "👤 Compte",
-    notifications: "🔔 Notifications",
-    app: "📱 Appli",
-    pseudo: "🎽 Pseudo et dossard",
-    pseudoValue: (pseudo: string, bib: number) => `${pseudo} · n° ${bib}`,
+    profileTitle: "Profil",
+    back: "Profil",
+    account: "Compte",
+    notifications: "Notifications",
+    app: "Appli",
+    pseudo: "Pseudo et dossard",
+    pseudoValue: (pseudo: string, bib: number) => `${pseudo}, n° ${bib}`,
     edit: "Modifier",
-    club: "🏟️ Club",
+    club: "Club",
     clubValue: (name: string, validated: boolean) =>
-      `${name} · ${validated ? "validé" : "à valider"}`,
+      `${name}, ${validated ? "validé" : "à valider"}`,
     noClub: "Aucun club",
     change: "Changer",
-    email: "✉️ E-mail",
+    email: "E-mail",
     private: "privé",
-    phone: "📲 Notifications sur ce téléphone",
+    phone: "Notifications sur ce téléphone",
     reminders: "⏰ Mes rappels",
     remindersSummary: (on: number, total: number) =>
       on === 0 ? "Tout est coupé" : on === total ? "Tout est allumé" : `${on} sur ${total} allumés`,
-    install: "⬇️ Installer l'appli",
-    rules: "📖 Règles du jeu",
-    consents: "📜 Mes consentements",
-    replayTour: "👋 Revoir la visite",
+    install: "Installer l'appli",
+    rules: "Règles du jeu",
+    consents: "Mes consentements",
+    replayTour: "Revoir la visite",
     privacy:
-      "🔒 Ton e-mail, ton sexe et tes disciplines restent privés : ils n'apparaissent jamais dans l'application.",
-    signOut: "👋 Se déconnecter",
+      "Ton e-mail, ton sexe et tes disciplines restent privés : ils n'apparaissent jamais dans l'application.",
+    signOut: "Se déconnecter",
     signingOut: "Déconnexion en cours…",
     deleteLink: "Supprimer mon compte",
   },
   profile: {
     title: "Mon profil",
     season: "Saison",
-    clubRanking: "🏟️ Classement des clubs",
+    clubRanking: "Classement des clubs",
     /** The athlete card and the three tabs of the profile showcase (#1138). */
     card: {
       editBib: "Modifier mon dossard",
-      edit: "✏️ Modifier",
-      share: "📸 Partager",
+      edit: "Modifier",
+      share: "Partager",
       points: "points",
       rank: (rank: number) => ordinal(rank),
       outOf: (players: number) => `sur ${players.toLocaleString("fr-FR")} joueurs`,
       notRanked: "Pas encore classé",
-      since: (club: string | null, date: string) =>
-        `${club ? `🏟️ ${club} · ` : ""}depuis le ${date}`,
+      since: (club: string | null, date: string) => `${club ? `${club}, ` : ""}depuis le ${date}`,
     },
     tabsLabel: "Mon profil",
-    tabs: { saison: "📊 Saison", badges: "🏅 Badges", vitrine: "🏆 Vitrine" },
+    tabs: { saison: "Saison", badges: "Badges", vitrine: "Vitrine" },
     unavailable: "Cette partie est momentanément indisponible.",
-    nextBanner: "🎯",
     account: "Compte",
     pseudo: "Pseudo",
     email: "E-mail",
@@ -4366,12 +4361,12 @@ export const messages = {
     mySeason: "Ma saison",
     /** « Ma saison » (#1279): the cumulative points, a point per computed event. */
     curveView: {
-      compare: "👥 Comparer",
-      compareOn: (average: number) => `👥 Moyenne : ${pts(average)}`,
+      compare: "Comparer",
+      compareOn: (average: number) => `Moyenne : ${pts(average)}`,
       compareLabel: "Comparer avec la moyenne des joueurs",
       total: (n: number) => pts(n),
       since: (events: number, date: string) => `en ${eventsCount(events)} depuis le ${date}`,
-      lastEvening: (n: number) => `▲ ${gain(n)} · dernière soirée`,
+      lastEvening: (n: number) => `+${gain(n)}, dernière soirée`,
       chart: (events: number, total: number) =>
         `Points cumulés : de 0 à ${total} en ${eventsCount(events)}. Choisis un point pour le détail.`,
       pointLabel: (name: string, date: string, points: number, total: number) =>
@@ -4382,10 +4377,10 @@ export const messages = {
           month: "short",
           timeZone: "Europe/Paris",
         }),
-      detailTotal: (date: string, total: number) => `${date} · Total ${pts(total)}`,
+      detailTotal: (date: string, total: number) => `${date}, Total ${pts(total)}`,
       nothing: "Rien cette fois : un palier plat.",
       reason: {
-        perfect: "Podium parfait 🎯",
+        perfect: "Podium parfait",
         winner: "Le vainqueur",
         second: "Le 2e",
         third: "Le 3e",

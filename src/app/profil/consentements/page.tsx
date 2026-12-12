@@ -48,7 +48,7 @@ export default async function MyConsentsPage() {
         {text.back}
       </Link>
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-extrabold">{text.title}</h1>
+        <h1 className="font-game text-3xl leading-none font-black uppercase">{text.title}</h1>
         <p className="text-muted-foreground">{text.intro}</p>
       </div>
 

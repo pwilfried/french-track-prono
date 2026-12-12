@@ -8,6 +8,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { cn } from "@/lib/utils";
 
 import { scopeChipClass } from "./scope-chips";
+import { ChevronDown } from "@/components/game/icons";
 
 /** A competition the sheet offers, and where its ranking is. */
 export type RankableCompetition = { slug: string; name: string; href: string };
@@ -44,6 +45,7 @@ export function CompetitionSheet({
         )}
       >
         <span className="truncate">{text.chip(chosen?.name ?? null)}</span>
+        <ChevronDown className="size-4 shrink-0" />
       </button>
       <BottomSheet
         open={open}
@@ -65,7 +67,7 @@ export function CompetitionSheet({
                     className={cn(
                       "flex min-h-14 items-center rounded-card px-4 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]",
                       selected
-                        ? "border-2 border-[#084595] dark:border-[#6ea8ff]"
+                        ? "border-2 border-game-gold"
                         : "border border-border",
                     )}
                   >
