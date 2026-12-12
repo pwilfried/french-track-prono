@@ -70,8 +70,8 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    à chaque fusion : une fois par version, avant le tag (décision du propriétaire du 15 nov. 2026,
    #743 : elle épuisait la base gratuite de préprod). Plus de passage quotidien (décision du
    propriétaire du 22 nov. 2026).
-5. Quand toutes les issues d'un milestone sont fermées (`refactor-check` et `docs-check` comprises)
-   et que `main` est vert, `release.sh` lance la suite e2e complète contre la préprod ; si le
+5. Quand toutes les issues d'un milestone sont fermées (`refactor-check`, `break-check` et
+   `docs-check` comprises) et que `main` est vert, `release.sh` lance la suite e2e complète contre la préprod ; si le
    déploiement ou cette suite échoue, la version attend un nouveau commit (pas de relance
    automatique). Si ce commit ne touche que `e2e/`, seuls les tests ratés repartent (« e2e partiel »,
    #1396) ; sinon la suite entière. Un partiel vert sans commit depuis = test instable, pas de tag. Sur le passage vert, le propriétaire donne le go (décision du 22 nov. 2026, remplace celle du 13 nov.) : `release.sh` ouvre l'issue « Go prod vX.Y.Z » (labels `needs-human`, `release-go`) qui liste le critère et les écrans à regarder en préprod ; la fermer comme terminée pose le tag, la fermer comme « not planned » garde la version hors de la prod. Le tag (`vX.Y.0`, ou `vX.Y.Z` pour un
@@ -92,9 +92,9 @@ l'interface, à regarder en préprod), reste la vérification humaine.
 ## Issues and milestones
 
 - Un milestone par version (`vX.Y …`). Sa description est le critère « It works when… ».
-- Chaque milestone contient trois issues de pilotage : `milestone-plan` (découper la version),
-  `refactor-check` (revue des doublons et du code mort, puis contrôle adversarial : voir
-  « Closing a milestone »), `docs-check` (docs à jour).
+- Chaque milestone contient quatre issues de pilotage : `milestone-plan` (découper la version),
+  `refactor-check` (revue des doublons et du code mort), `break-check` (contrôle adversarial :
+  voir « Closing a milestone »), `docs-check` (docs à jour).
 - Labels : type (`feature`, `bug`, `chore`, `docs`, `spike`), zone (`zone:domain`,
   `zone:application`, `zone:infra`, `zone:app`, `zone:db`, `zone:ci`), composant métier
   (`c:scoring`, `c:predictions`, `c:leagues`, `c:leaderboard`, `c:auth`, `c:admin`),
@@ -184,7 +184,7 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   cours, `agent:ready` ou non (décision du propriétaire du 13 nov. 2026).
 - Deux issues à la fois (`AGENTS_CLAUDE_SLOTS`), dans le milestone en cours : `milestone-plan`,
   puis les features (`p1` d'abord) une fois `milestone-plan` fermée, puis `refactor-check`, puis
-  `docs-check`. Jamais une issue
+  `break-check`, puis `docs-check`. Jamais une issue
   `needs-human`, `agent:blocked`, `after-ui`, `agent:local`, assignée à quelqu'un (une personne
   la traite), ou bloquée par une issue ouverte.
 - Une session Claude Code locale qui prend une issue y pose `agent:local` avant d'écrire la moindre
@@ -199,8 +199,8 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
 - Rouge : renvoyée à Claude 2 fois, puis au propriétaire ; si l'échec vient
   de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. En
   conflit : renvoyée à Claude 3 fois, puis au propriétaire (#1012).
-- Modèle : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`, `milestone-plan` ou le label `model:opus` ;
-  Sonnet pour le reste (`p3`, refactor-check, docs-check), pour ménager la limite hebdomadaire.
+- Modèle : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`, `milestone-plan`, `break-check` ou le
+  label `model:opus` ; Sonnet pour le reste (`p3`, refactor-check, docs-check), pour ménager la limite hebdomadaire.
 - Milestone fini et `main` vert (préprod comprise) : tag `vX.Y.0` (ou `vX.Y.Z` pour un milestone
   correctif) posé avec `AGENTS_PAT` (sinon il ne déclencherait pas le déploiement), après le go
   du propriétaire (issue « Go prod vX.Y.Z » fermée comme terminée, ou ligne « Go prod : donné »
@@ -227,8 +227,8 @@ feature du milestone.
 
 ## Closing a milestone: adversarial check
 
-Décision du propriétaire du 12 déc. 2026. L'agent qui traite `refactor-check` (toutes les features
-du milestone sont fermées) se pose la question : « si j'étais un joueur qui voulait casser ce
+Décision du propriétaire du 12 déc. 2026. L'agent qui traite `break-check` (après `refactor-check`,
+avant `docs-check`, sur Opus) se pose la question : « si j'étais un joueur qui voulait casser ce
 milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté par le milestone :
 
 1. **Lister les attaques** : agir sans être connecté ou au nom d'un autre joueur (auth, RLS) ;
@@ -243,7 +243,7 @@ milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté
    `Security:` si c'en est une) : dans ce milestone si elle casse son critère ou touche la
    sécurité (le tag attend), sinon dans le milestone suivant. Une faille à régler avant
    l'ouverture au public reçoit aussi `launch-checklist`.
-4. **Écrire le bilan** dans le commentaire de clôture de `refactor-check` : attaques tentées,
+4. **Écrire le bilan** dans le commentaire de clôture de `break-check` : attaques tentées,
    résultat, issues ouvertes.
 
 ## Commands

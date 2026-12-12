@@ -32,11 +32,12 @@ comment() { local who=$1 n=$2 body=$3; "$who" gh api "repos/$repo/issues/$n/comm
 comments_of() { as_bot gh api --paginate "repos/$repo/issues/$1/comments" --jq '.[].body'; }
 
 # The Claude model for an issue or PR from its labels (comma-separated), to spare the weekly
-# usage (#1012): Opus where a mistake costs (p1, p2, database, scoring, a milestone plan, or the
-# owner's model:opus), Sonnet for the rest (p3, refactor-check, docs-check).
+# usage (#1012): Opus where a mistake costs (p1, p2, database, scoring, a milestone plan, the
+# adversarial break-check, or the owner's model:opus), Sonnet for the rest (p3, refactor-check,
+# docs-check).
 model_for() {
   case ",$1," in
-    *,p1,* | *,p2,* | *,zone:db,* | *,c:scoring,* | *,milestone-plan,* | *,model:opus,*) echo claude-opus-5-5 ;;
+    *,p1,* | *,p2,* | *,zone:db,* | *,c:scoring,* | *,milestone-plan,* | *,break-check,* | *,model:opus,*) echo claude-opus-5-5 ;;
     *) echo claude-sonnet-5-5 ;;
   esac
 }
