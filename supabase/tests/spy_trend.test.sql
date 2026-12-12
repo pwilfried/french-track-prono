@@ -58,7 +58,7 @@ select 'eeee1493-0000-0000-0000-0000000000a2', u
 from unnest(array['eeee1493-0000-0000-0000-000000000001', 'eeee1493-0000-0000-0000-000000000002']::uuid[]) u
 on conflict do nothing;
 insert into events (id, competition_id, slug, discipline, gender, starts_at, lock_at)
-select 'eeee1493-0000-0000-0000-0000000000e2', c.id, 'test-spy-2', '100 m', 'H',
+select 'eeee1493-0000-0000-0000-0000000000e2', c.id, 'test-spy-2', '100 m', 'M',
        now() + interval '1 day', now() + interval '1 hour'
 from competitions c where c.slug = 'ultimate-championship-2026';
 
