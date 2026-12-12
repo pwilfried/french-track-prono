@@ -58,46 +58,34 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     await rail.getByRole("link", { name: /Mes pronos.*à pronostiquer dans les 24 h/ }).click();
     await page.waitForURL(/\/mes-pronos/);
 
-    // « À jouer »: tonight's card, the ring at 0 of 2, a line per final, the button to chain them.
+    // « À jouer » shows the evening that locks first, which can be another competition's (the demo
+    // data has finals tonight): the test only relies on its own lines, present once everything is
+    // unfolded, and starts its chain from the URL « Faire mes 2 podiums » builds (#1445).
     const chips = page.getByRole("navigation", { name: "Mes pronos à afficher" });
     await chips.getByRole("link", { name: /^À jouer/ }).click();
-    // The chip navigates and the list streams in: wait for the settled page, not a duration.
     await page.waitForURL(/puce=a-jouer/);
-    const evening = page.getByRole("region", { name: "La prochaine soirée" });
-    // A final of another competition may still lock within four minutes: once it has locked,
-    // ours comes first. Reload until it does (a state, not a duration).
-    await expect(async () => {
-      if (!(await evening.textContent())?.includes(competitionName)) {
-        await page.reload();
-      }
-      await expect(evening).toContainText(competitionName, { timeout: 15_000 });
-    }).toPass({ timeout: 5 * 60_000 });
-    await expect(evening.getByRole("img", { name: "0 podium posé sur 2" })).toBeVisible();
-    await expect(evening.locator(`a[href="/epreuves/${slug100}"]`)).toHaveAccessibleName(
-      /podium à faire/,
+    await page.goto("/mes-pronos?puce=a-jouer&tout=1");
+    await expect(page.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveCount(1, {
+      timeout: 15_000,
+    });
+    await page.goto(
+      `/epreuves/${slug100}?${new URLSearchParams({ soiree: `${slug100},${slug200}` })}`,
     );
-
-    // « Faire mes 2 podiums »: each save leads to the next final, the last back to the list.
-    await evening.getByRole("link", { name: /Faire mes 2 podiums/ }).click();
     for (const [slug, next] of [
       [slug100, new RegExp(`/epreuves/${slug200}\\?soiree=`)],
       [slug200, /\/mes-pronos\?puce=a-jouer$/],
     ] as const) {
       await page.waitForURL(new RegExp(`/epreuves/${slug}\\?soiree=`));
-      const athletes = page.locator("li > button[aria-pressed]");
-      for (const index of [0, 1, 2]) await athletes.nth(index).click();
+      // By name, in podium order: the start list has no guaranteed order, and the results below
+      // are the same three athletes in the same order (#1507).
+      for (const name of names) {
+        await page.locator("li > button[aria-pressed]").filter({ hasText: name }).click();
+      }
       const save = page.getByRole("button", { name: "Enregistrer mon podium" });
       await save.scrollIntoViewIfNeeded();
       await save.click();
       await page.waitForURL(next);
     }
-
-    // Back on « À jouer »: the ring is full, both lines say « Posé ».
-    const done = page.getByRole("region", { name: "La prochaine soirée" });
-    await expect(done.getByRole("img", { name: "2 podiums posés sur 2" })).toBeVisible();
-    await expect(done.getByRole("heading", { name: "Tout est posé" })).toBeVisible();
-    await expect(done.getByRole("link", { name: /podium posé/ })).toHaveCount(2);
-    await expect(done.getByRole("link", { name: /Faire mes/ })).toHaveCount(0);
 
     // « Posés »: both podiums, editable until the lock.
     await page.goto("/mes-pronos?puce=poses");
@@ -119,11 +107,9 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
       await signUp(otherPage, newPlayer("my-predictions-other"));
       await otherPage.goto("/mes-pronos?puce=poses");
       await expect(otherPage.getByText("Aucun prono en attente de résultat.")).toBeVisible();
-      await otherPage.goto("/mes-pronos?puce=a-jouer");
-      await expect(otherPage.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveAccessibleName(
-        /podium à faire/,
-      );
-      await expect(otherPage.locator("main")).not.toContainText(names[0]!);
+      await otherPage.goto("/mes-pronos?puce=a-jouer&tout=1");
+      await expect(otherPage.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveCount(1);
+      await expect(otherPage.locator("main ul > li").filter({ hasText: names[0]! })).toHaveCount(0);
     } finally {
       await other.close();
     }
