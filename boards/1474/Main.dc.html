@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, fiche compétition</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1720px; position: relative; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 0">
+    <button type="button" onClick="{{openMenu}}" style="min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>Menu
+      <span class="num" style="min-width: 22px; height: 22px; border-radius: 11px; background: #FFC857; color: #052B5C; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">9</span>
+    </button>
+    <a href="#" style="min-height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 8px; color: {{c.sub}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Compétitions</a>
+  </div>
+
+  <div style="padding: 14px 16px 0">
+    <h1 class="ttl" style="font-size: 38px">Championnats de France</h1>
+    <p style="margin: 8px 0 0; color: {{c.sub}}; font-size: 14px">du jeudi 15 au samedi 17 juillet 2027, publiée</p>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px">
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1">{{evTotal}}</div><div style="font-size: 13px; color: {{c.sub}}">épreuves</div></div>
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1">{{pTotalTxt}}</div><div style="font-size: 13px; color: {{c.sub}}">engagés</div></div>
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1; color: {{c.red}}">{{todoCount}}</div><div style="font-size: 13px; color: {{c.sub}}">à saisir</div></div>
+    </div>
+  </div>
+
+  <div role="tablist" aria-label="Vues de la compétition" style="margin: 18px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: {{c.track}}">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+      <button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 44px; border: 0; border-radius: 9px; background: {{t.bg}}; color: {{t.color}}; font-size: 15px; font-weight: {{t.weight}}; display: flex; align-items: center; justify-content: center; gap: 8px">{{t.label}}<span class="num" style="font-size: 17px; font-weight: 700; opacity: .75">{{t.n}}</span></button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{isEvents}}" hint-placeholder-val="{{ true }}">
+    <nav aria-label="Filtres" class="chips" style="display: flex; gap: 8px; overflow-x: auto; padding: 14px 16px 2px; scrollbar-width: none">
+      <sc-for list="{{chips}}" as="f" hint-placeholder-count="5">
+        <a href="#" aria-current="{{f.cur}}" onClick="{{f.pick}}" style="flex: none; min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 22px; box-sizing: border-box; background: {{f.bg}}; color: {{f.color}}; border: {{f.border}}; font-size: 14px; font-weight: 600; white-space: nowrap">{{f.label}}<span class="num" style="font-size: 16px; font-weight: 700">{{f.n}}</span></a>
+      </sc-for>
+    </nav>
+    <sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+      <section style="margin: 12px 16px 0">
+        <button type="button" aria-expanded="{{d.open}}" onClick="{{d.toggle}}" style="width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 4px; border: 0; background: transparent; text-align: left">
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 700; font-size: 16px">{{d.label}}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{d.meta}}</span></span>
+          <sc-if value="{{d.todo}}" hint-placeholder-val="{{ false }}"><span class="num" style="min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; background: #E03020; color: #FFFFFF; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">{{d.todo}}</span></sc-if>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: {{d.rot}}; color: {{c.sub}}"><path d="M6 9l6 6 6-6"></path></svg>
+        </button>
+        <sc-if value="{{d.open}}" hint-placeholder-val="{{ true }}">
+          <ul style="list-style: none; margin: 0; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+            <sc-for list="{{d.events}}" as="e" hint-placeholder-count="6">
+              <li style="border-top: {{e.sep}}">
+                <a href="#" style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 12px">
+                  <span class="num" style="width: 46px; font-size: 20px; font-weight: 700">{{e.time}}</span>
+                  <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.name}}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{e.meta}}</span></span>
+                  <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: {{e.stColor}}"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: {{e.dot}}"></span>{{e.status}}</span>
+                </a>
+              </li>
+            </sc-for>
+          </ul>
+        </sc-if>
+      </section>
+    </sc-for>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+      <p style="margin: 16px; color: {{c.sub}}">Aucune épreuve dans ce filtre. <a href="#" style="color: {{c.text}}; font-weight: 600; text-decoration: underline">Voir toutes les épreuves</a></p>
+    </sc-if>
+    <div style="padding: 16px"><a href="#" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #E03020; box-shadow: 0 3px 0 #9E1F14; color: #FFFFFF; font-weight: 700">Ajouter une épreuve</a></div>
+  </sc-if>
+
+  <sc-if value="{{isPeople}}" hint-placeholder-val="{{ false }}">
+    <div style="padding: 14px 16px 0">
+      <label style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: 12px; background: {{c.card}}; color: {{c.sub}}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"></path></svg>
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Chercher un engagé</span>
+        <input type="search" maxlength="60" placeholder="Nom ou épreuve" onInput="{{onQ}}" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: {{c.text}}; font-size: 16px">
+      </label>
+    </div>
+    <nav aria-label="Jours" style="display: flex; gap: 8px; padding: 12px 16px 0">
+      <sc-for list="{{pDays}}" as="f" hint-placeholder-count="3">
+        <a href="#" aria-current="{{f.cur}}" onClick="{{f.pick}}" style="flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 22px; box-sizing: border-box; background: {{f.bg}}; color: {{f.color}}; border: {{f.border}}; font-size: 14px; font-weight: 600; white-space: nowrap">{{f.label}}<span class="num" style="font-size: 16px; font-weight: 700">{{f.n}}</span></a>
+      </sc-for>
+    </nav>
+    <p style="margin: 10px 20px 0; font-size: 13px; color: {{c.sub}}">{{pMeta}}</p>
+    <sc-for list="{{groupsP}}" as="g" hint-placeholder-count="8">
+      <section style="margin: 8px 16px 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+        <button type="button" aria-expanded="{{g.open}}" onClick="{{g.toggle}}" style="width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 0; background: transparent; text-align: left">
+          <span style="flex: 1; min-width: 0; font-weight: 600">{{g.name}}</span>
+          <span class="num" style="font-size: 18px; font-weight: 700; color: {{c.sub}}">{{g.n}}</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: {{g.rot}}; color: {{c.sub}}"><path d="M6 9l6 6 6-6"></path></svg>
+        </button>
+        <sc-if value="{{g.open}}" hint-placeholder-val="{{ false }}">
+          <ul style="list-style: none; margin: 0; padding: 0">
+            <sc-for list="{{g.people}}" as="p" hint-placeholder-count="6">
+              <li style="min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 12px; border-top: {{c.sep}}">
+                <span class="num" style="width: 38px; font-size: 16px; font-weight: 700; color: {{c.sub}}">{{p.cc}}</span>
+                <span style="flex: 1; min-width: 0; font-weight: 600">{{p.name}}</span>
+                <button type="button" style="min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: {{c.sub}}; font-size: 14px; font-weight: 600">Retirer</button>
+              </li>
+            </sc-for>
+          </ul>
+        </sc-if>
+      </section>
+    </sc-for>
+    <sc-if value="{{pEmpty}}" hint-placeholder-val="{{ false }}"><p style="margin: 16px 20px; color: {{c.sub}}">Aucun engagé ni épreuve ne correspond.</p></sc-if>
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 16px">
+            <a href="#" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #E03020; box-shadow: 0 3px 0 #9E1F14; color: #FFFFFF; font-weight: 700">Coller une liste d'engagés</a>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+    <div role="dialog" aria-label="Menu du back-office" style="position: absolute; inset: 0; background: {{c.page}}; padding-bottom: 24px">
+      <div style="display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 8px 0 16px; border-bottom: 1px solid {{c.line}}">
+        <h2 class="ttl" style="font-size: 28px">Back-office</h2>
+        <button type="button" aria-label="Fermer le menu" onClick="{{closeMenu}}" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+        <div style="padding: 6px 12px 0">
+          <sc-if value="{{g.title}}" hint-placeholder-val="{{ true }}"><p style="margin: 10px 4px 4px; font-size: 13px; color: {{c.sub}}">{{g.title}}</p></sc-if>
+          <sc-for list="{{g.items}}" as="i" hint-placeholder-count="3">
+            <a href="#" aria-current="{{i.cur}}" onClick="{{closeMenu}}" style="min-height: 50px; display: flex; align-items: center; gap: 12px; padding: 4px 10px; border-radius: 12px; background: {{i.bg}}; color: {{i.color}}">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.d}}"></path></svg>
+              <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600; line-height: 1.2">{{i.label}}</span><span style="display: block; font-size: 13px; line-height: 1.3; opacity: .8">{{i.help}}</span></span>
+              <sc-if value="{{i.n}}" hint-placeholder-val="{{ false }}"><span class="num" style="min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; background: #FFC857; color: #052B5C; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">{{i.n}}</span></sc-if>
+            </a>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1720}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0, filter: 0, menu: false, days: { 1: true }, openP: {}, q: '', pDay: 1 }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', track: '#0A3A7A', onBg: '#F8F8F8', onTx: '#052B5C', red: '#FF6B5B', green: '#5FD39A' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', track: '#E1E7F0', onBg: '#052B5C', onTx: '#FFFFFF', red: '#C42818', green: '#1E7F4F' };
+    var st = { todo: ['à saisir', c.red, c.red], open: ['ouverte', c.sub, c.sub], locked: ['verrouillée', c.sub, c.line], done: ['corrigée', c.green, c.green] };
+    var DAYS = ['Jeudi 15 juillet', 'Vendredi 16 juillet', 'Samedi 17 juillet'];
+    var DISC = ['100 m', '200 m', '400 m', '800 m', '1500 m', '5000 m', '100 m haies', '110 m haies', '400 m haies', '3000 m steeple', 'Hauteur', 'Perche', 'Longueur', 'Triple saut', 'Poids', 'Disque', 'Marteau', 'Javelot', '4x100 m'];
+    var raw = [];
+    for (var k = 0; k < 38; k++) {
+      var day = k < 12 ? 0 : k < 25 ? 1 : 2, idx = day === 0 ? k : day === 1 ? k - 12 : k - 25;
+      var status = day === 0 ? 'done' : day === 2 ? 'open' : idx < 7 ? (idx === 3 || idx === 5 ? 'todo' : 'done') : idx < 10 ? 'locked' : 'open';
+      var h = 14 + Math.floor(idx * 35 / 60), m = (idx * 35) % 60;
+      raw.push({ day: day, time: h + ':' + (m < 10 ? '0' : '') + m, name: DISC[k % DISC.length] + (k % 2 ? ' femmes' : ' hommes'), n: 8 + (k * 7) % 17, st: status, defi: k % 5 !== 2 });
+    }
+    var defs = [['Toutes', function () { return true; }], ['À saisir', function (r) { return r.st === 'todo'; }], ['Ouvertes', function (r) { return r.st === 'open'; }], ['Verrouillées', function (r) { return r.st === 'locked'; }], ['Corrigées', function (r) { return r.st === 'done'; }], ['Sans défi', function (r) { return !r.defi; }]];
+    var chips = defs.map(function (d, i) { var on = s.filter === i; return { label: d[0], n: raw.filter(d[1]).length, cur: on ? 'page' : null, bg: on ? '#FFC857' : 'transparent', color: on ? '#052B5C' : c.text, border: on ? '1px solid #FFC857' : '1px solid ' + c.line, pick: function (ev) { if (ev) ev.preventDefault(); self.setState({ filter: i }); } }; });
+    var shown = raw.filter(defs[s.filter][1]);
+    var days = DAYS.map(function (label, di) {
+      var all = raw.filter(function (r) { return r.day === di; });
+      var ev = shown.filter(function (r) { return r.day === di; });
+      var todo = all.filter(function (r) { return r.st === 'todo'; }).length;
+      var done = all.every(function (r) { return r.st === 'done'; });
+      var open = s.filter !== 0 ? ev.length > 0 : !!s.days[di];
+      return { label: label + (di === 1 ? ", aujourd'hui" : ''), meta: done ? all.length + ' épreuves, toutes corrigées' : ev.length + ' épreuves' + (todo ? ', ' + todo + ' à saisir' : ''), todo: todo || null, open: open, rot: open ? 'rotate(180deg)' : 'none',
+        toggle: function () { var o = Object.assign({}, self.state.days); o[di] = !o[di]; self.setState({ days: o, filter: 0 }); },
+        events: ev.map(function (r, i) { var x = st[r.st]; return { time: r.time, name: r.name, meta: 'finale, ' + r.n + ' engagés' + (r.defi ? '' : ', sans défi'), status: x[0], stColor: x[1], dot: x[2], sep: i ? c.sep : '0' }; }) };
+    }).filter(function (d) { return d.events.length || s.filter === 0; });
+    var FIRST = ['Inès', 'Malo', 'Léna', 'Yanis', 'Camille', 'Noé', 'Maëlle', 'Ilyes', 'Romane', 'Sacha', 'Anouk', 'Timéo'];
+    var LAST = ['Valadier', 'Kerbrat', 'Dubreuil', 'Ndiaye-Morel', 'Lacombe', 'Fourcade', 'Rivière', 'Benali', 'Castagné', 'Ollivier', 'Marchetti', 'Le Goff'];
+    var CLUB = ['FRA', 'FRA', 'FRA', 'GUA', 'MTQ', 'REU'];
+    var total = 0;
+    var gp = raw.map(function (r, gi) {
+      var ppl = []; for (var j = 0; j < r.n; j++) ppl.push({ cc: CLUB[(gi + j) % CLUB.length], name: FIRST[(gi * 3 + j) % 12] + ' ' + LAST[(gi + j * 5 + Math.floor(j / 12) * 7) % 12] });
+      total += r.n; return { gi: gi, day: r.day, name: r.name, people: ppl };
+    });
+    var q = (s.q || '').trim().toLowerCase();
+    var pDays = ['Jeu. 15', 'Ven. 16', 'Sam. 17'].map(function (l, i) { var on = !q && s.pDay === i; return { label: l, n: gp.filter(function (g) { return g.day === i; }).reduce(function (a, g) { return a + g.people.length; }, 0), cur: on ? 'page' : null, bg: on ? '#FFC857' : 'transparent', color: on ? '#052B5C' : c.text, border: on ? '1px solid #FFC857' : '1px solid ' + c.line, pick: function (ev) { if (ev) ev.preventDefault(); self.setState({ pDay: i }); } }; });
+    var groupsP = gp.map(function (g) {
+      var byEvent = !q || g.name.toLowerCase().indexOf(q) >= 0;
+      var ppl = byEvent ? g.people : g.people.filter(function (p) { return p.name.toLowerCase().indexOf(q) >= 0; });
+      var open = q ? ppl.length > 0 && (!byEvent || q.length > 2) : !!s.openP[g.gi];
+      return { name: g.name, n: ppl.length, people: ppl, open: open, rot: open ? 'rotate(180deg)' : 'none', show: ppl.length > 0,
+        toggle: function () { var o = Object.assign({}, self.state.openP); o[g.gi] = !o[g.gi]; self.setState({ openP: o }); } };
+    }).filter(function (g, i) { return g.show && (q || gp[i].day === s.pDay); });
+    var matchN = groupsP.reduce(function (a, g) { return a + g.n; }, 0);
+    var tabs = [['Épreuves', raw.length], ['Engagés', total]].map(function (t, i) { var on = s.tab === i; return { label: t[0], n: t[1], on: on, bg: on ? c.onBg : 'transparent', color: on ? c.onTx : c.sub, weight: on ? 700 : 600, pick: function () { self.setState({ tab: i }); } }; });
+    var ic = { home: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', flag: 'M5 21V4h11l-2 4 2 4H5', target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', card: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', team: 'M16 21v-2a4 4 0 0 0-8 0v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', cup: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z', run: 'M13 4a1.5 1.5 0 1 0 0-.1M10 21l2-6 3 3v3M7 12l3-4 4 1 3 3', ruler: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2', home2: 'M4 21V9l8-5 8 5v12M9 21v-6h6v6', user: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z', medal: 'M12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8 11L5 3h4l3 6 3-6h4l-3 8', mega: 'M3 10v4h4l6 5V5L7 10zM17 9a4 4 0 0 1 0 6', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z', box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', lock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4', clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z' };
+    var G = [
+      [null, [['Tableau de bord', "Ce qu'il reste à faire", 'home', 9]]],
+      ['Jeu', [['Soirées', 'Saisir les résultats des finales', 'moon', 6], ['Compétitions', 'Épreuves, engagés et cotes', 'flag', 0], ['Barème', 'Les points de chaque prono', 'target', 0], ['Jokers', 'Les jokers des joueurs', 'card', 0], ['Manager', 'Les ligues Manager', 'team', 0], ['Récompenses', 'Attribuer les statuettes', 'cup', 0]]],
+      ['Données', [['Athlètes', 'Fiches et liens Wikidata', 'run', 0], ['Disciplines', "Les épreuves de l'athlé", 'ruler', 0], ['Clubs', 'Valider et fusionner', 'home2', 2]]],
+      ['Communauté', [['Joueurs', 'Comptes et modération', 'user', 0], ['Ligues', 'Ligues et signalements', 'medal', 1], ['Annonces et sondages', 'Messages et votes pour les joueurs', 'mega', 0], ['Le saviez-vous', "Les anecdotes de l'accueil", 'bulb', 0], ['Boîte à idées', 'Les suggestions des joueurs', 'box', 0]]],
+      ['Administration', [['Équipe admin', "Qui administre l'app", 'lock', 0], ['Historique', 'Toutes les actions des admins', 'clock', 0]]]
+    ];
+    var groups = G.map(function (g) { return { title: g[0], items: g[1].map(function (i) { var cur = i[0] === 'Compétitions'; return { label: i[0], help: i[1], d: ic[i[2]], n: i[3] || null, cur: cur ? 'page' : null, bg: cur ? c.onBg : 'transparent', color: cur ? c.onTx : c.text }; }) }; });
+    return { c: c, tabs: tabs, chips: chips, days: days, empty: shown.length === 0, groupsP: groupsP, pDays: pDays, pEmpty: groupsP.length === 0, groups: groups,
+      pMeta: q ? matchN + ' engagés trouvés dans ' + groupsP.length + ' épreuves' : 'La recherche porte sur les 3 jours. Touchez une épreuve pour voir ses engagés.',
+      evTotal: raw.length, pTotalTxt: total, onQ: function (ev) { self.setState({ q: ev.target.value }); },
+      isEvents: s.tab === 0, isPeople: s.tab === 1, menu: s.menu, todoCount: raw.filter(defs[1][1]).length,
+      openMenu: function () { self.setState({ menu: true }); }, closeMenu: function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); self.setState({ menu: false }); } };
+  }
+}
+</script>
+</body>
+</html>
