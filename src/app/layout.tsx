@@ -14,7 +14,7 @@ import { appViewport } from "./viewport";
 import { messages } from "./messages.fr";
 import "./globals.css";
 
-// Self-hosted variable fonts (npm packages @fontsource-variable/*): no request to Google at runtime.
+// Self-hosted fonts (npm packages @fontsource-variable/* and @fontsource/*): no request to Google at runtime.
 const display = localFont({
   src: "../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2",
   variable: "--font-bricolage",
@@ -31,6 +31,27 @@ const mono = localFont({
   src: "../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2",
   variable: "--font-jetbrains",
   weight: "100 800",
+});
+
+// The game direction (#1456): Barlow Condensed for titles and numbers, static weights only. Not
+// preloaded while no page uses it yet: the redesigned screens turn the preload on.
+const game = localFont({
+  preload: false,
+  src: [
+    {
+      path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2",
+      weight: "700",
+    },
+    {
+      path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2",
+      weight: "800",
+    },
+    {
+      path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-900-normal.woff2",
+      weight: "900",
+    },
+  ],
+  variable: "--font-barlow",
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -71,7 +92,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="fr"
-      className={`${display.variable} ${inter.variable} ${mono.variable} h-full antialiased`}
+      className={`${display.variable} ${inter.variable} ${mono.variable} ${game.variable} h-full antialiased`}
     >
       <body className="relative isolate min-h-full flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
         <TrackBackground />
