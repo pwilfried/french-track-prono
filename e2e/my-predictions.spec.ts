@@ -34,8 +34,15 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   };
   const slug100 = `my-predictions-100-${tag}`;
   const slug200 = `my-predictions-200-${tag}`;
-  const event100 = final("100 m", slug100, 30);
-  final("200 m", slug200, 32);
+  // The demo set locks at fixed Paris hours, so the time left before the earliest other open lock
+  // changes with the hour of the run: lock before it (never under 3 minutes, never over 30).
+  const otherLock = Number(
+    sql(`select coalesce(floor(extract(epoch from min(lock_at) - now()) / 60), 60)
+         from events where lock_at > now() and competition_id <> '${competition}'`),
+  );
+  const first = Math.max(3, Math.min(30, otherLock - 2));
+  const event100 = final("100 m", slug100, first);
+  final("200 m", slug200, first + 1);
   const name100 = /100\s+m femmes/;
   const name200 = /200\s+m femmes/;
 
