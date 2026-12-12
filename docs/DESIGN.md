@@ -38,6 +38,15 @@ reste la même.
   starting-blocks) ; au Manager, les athlètes en débardeur aux couleurs de leur pays, code pays
   devant le nom.
 - **Pas d'emoji dans l'interface** (décision du 12 déc. 2026) : icônes au trait, dessins de Ma bande.
+- **Briques communes** (#1456) : police Barlow Condensed hébergée dans le projet (graisses 700 à 900,
+  paquet `@fontsource/barlow-condensed`, classe `font-game`) ; jetons `--game-*` dans
+  `src/app/globals.css`, les mêmes dans les deux thèmes, contrastes vérifiés par
+  `src/app/game-tokens.test.ts` (le gris bleu des titres de section seulement sur `#041F45`, le vert
+  des points gagnés en gros chiffres seulement sur une carte, un refus en `--game-alert`
+  `#FF8A7D`) ; composants de `src/components/game/` : `Bib` (dossard blanc à bande rouge, or pour
+  les premiers, nuit cerclée d'or pour le joueur), `Singlet` (débardeur par code CIO, neutre gris
+  bleu pour un code inconnu, table `singlet-kits.ts`), `JokerCard` et ses cinq dessins `JokerArt`
+  (sous 60 px de large, le bandeau garde « n/5 » seul). Stories « Game/* ».
 - Reste valable plus bas sauf contradiction : règles de contraste, points, unités, sélecteurs, icône
   de l'appli.
 
