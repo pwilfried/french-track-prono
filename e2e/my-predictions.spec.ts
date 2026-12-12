@@ -16,7 +16,7 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     sql(`insert into athletes (slug, name, country_code, gender)
          values ('my-predictions-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
   );
-  // A competition of its own: two finals of one evening whose predictions lock in half an hour:
+  // A competition of its own: two finals of one evening whose predictions lock in a few minutes, before the demo finals (their lock time only gets closer as a long run goes on):
   // « À jouer » reads the 200 first finals to lock and puts first the evening of the first one,
   // so they lock before the finals the other tests leave open (two hours).
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
@@ -34,8 +34,8 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   };
   const slug100 = `my-predictions-100-${tag}`;
   const slug200 = `my-predictions-200-${tag}`;
-  const event100 = final("100 m", slug100, 30);
-  final("200 m", slug200, 32);
+  const event100 = final("100 m", slug100, 5);
+  final("200 m", slug200, 7);
   const name100 = /100\s+m femmes/;
   const name200 = /200\s+m femmes/;
 
