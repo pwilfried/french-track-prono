@@ -102,7 +102,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Meilleur prono : Démo Direct, +30 pts")).toBeVisible();
+    // The league and all the players tell their best prediction.
+    await expect(canvas.getAllByText("Meilleur prono : Démo Direct, +30 pts")).toHaveLength(2);
     await expect(canvas.getByText("Tu as le meilleur prono de la ligue")).toBeVisible();
     await expect(canvas.getByText("Tu es le seul prono de la ligue")).toBeVisible();
     await expect(canvas.getAllByRole("button")).toHaveLength(3);
@@ -110,7 +111,7 @@ export const Default: Story = {
     await expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     await userEvent.click(row);
     const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog");
-    await expect(within(dialog).getByText("Démo Portal 1er")).toBeVisible();
+    await expect(await within(dialog).findByText("Démo Portal 1er")).toBeVisible();
     await expect(within(dialog).getByText("Toi")).toBeVisible();
     await userEvent.click(within(dialog).getByRole("button", { name: "Fermer" }));
     await expect(canvasElement.ownerDocument.querySelector("dialog[open]")).toBeNull();
