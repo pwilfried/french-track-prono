@@ -14,6 +14,8 @@ const RANK: Record<Place, 1 | 2 | 3> = { first: 1, second: 2, third: 3 };
  */
 export type EventStanding = {
   rank: number;
+  /** My points there. */
+  points: number;
   count: number;
   best: { pseudo: string; points: number };
   mineBest: boolean;
@@ -32,6 +34,7 @@ export function eventStanding(
   if (!mine || !best) return null;
   return {
     rank: mine.rank,
+    points: mine.points,
     count: ranked.length,
     best: { pseudo: best.pseudo, points: best.points },
     mineBest: mine.rank === 1,

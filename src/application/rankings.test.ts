@@ -962,6 +962,7 @@ describe("getMyEventStandings (#1453)", () => {
     // then each league tells my place there, its jokers counted, and all the players theirs
     expect(standings.leagues.l1).toEqual({
       rank: 2,
+      points: 15,
       count: 2,
       best: { pseudo: "ANA", points: 30 },
       mineBest: false,

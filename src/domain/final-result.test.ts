@@ -26,6 +26,7 @@ describe("eventStanding", () => {
   it("tells my place among the predictions and the best one", () => {
     expect(eventStanding(lines, "me")).toEqual({
       rank: 2,
+      points: 15,
       count: 3,
       best: { pseudo: "Zoé", points: 30 },
       mineBest: false,
