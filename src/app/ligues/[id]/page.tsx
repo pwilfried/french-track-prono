@@ -5,11 +5,10 @@ import { UseCaseError } from "@/application/errors";
 import { getLeagueEventResult, type LeagueCounting } from "@/application/league-event-result";
 import { getMyLeagueJokers } from "@/application/league-jokers";
 import { getLeagueFeed } from "@/application/league-moments";
-import { getLeague } from "@/application/leagues";
+import { getLeague, listPredictionLeagues } from "@/application/leagues";
 import { getMomentReactions } from "@/application/moment-reactions";
-import { departureOf, getLeagueRanking } from "@/application/rankings";
+import { departureOf, getLeagueStanding } from "@/application/rankings";
 import { ErrorNotice } from "@/components/error-notice";
-import { Leaderboard } from "@/components/leaderboard/leaderboard";
 import {
   AddLeagueCompetitionForm,
   ChangeLeagueCodeForm,
@@ -18,6 +17,7 @@ import {
   ReportLeagueForm,
 } from "@/components/leagues/league-forms";
 import { FamilyBadge } from "@/components/leagues/family-badge";
+import { CompetitionPicker, type CompetitionChoice } from "@/components/leagues/competition-picker";
 import { LeagueCompetitions } from "@/components/leagues/league-competitions";
 import { LatestResult } from "@/components/leagues/latest-result";
 import { LeagueEventList, type LeagueEventItem } from "@/components/leagues/league-event-list";
@@ -30,39 +30,50 @@ import {
   NewSeasonCard,
   SeasonPicker,
 } from "@/components/leagues/league-season";
-import { LeagueHero } from "@/components/leagues/league-hero";
-import { MyJokers, type PlayedJoker } from "@/components/leagues/league-jokers";
-import { LeaguePredict } from "@/components/leagues/league-predict";
-import { LeagueTabs } from "@/components/leagues/league-tabs";
+import { LeagueHeader } from "@/components/leagues/league-header";
+import { LeagueJokerGrid } from "@/components/leagues/league-joker-grid";
+import { PlayedJokers, type PlayedJoker } from "@/components/leagues/league-jokers";
+import { LeaguePronos, type PronoFinal } from "@/components/leagues/league-pronos";
+import { LeagueRanking } from "@/components/leagues/league-ranking";
 import { ShareInvite } from "@/components/leagues/share-invite";
 import { Bib } from "@/components/profile/bib";
 import { buttonVariants } from "@/components/ui/button";
+import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
+import type { MyEventState } from "@/components/events/event-card";
 import { isOpenToLeagues } from "@/domain/league";
+import { PREDICTION_JOKERS } from "@/domain/league-jokers";
 import { closedLeagueAction, currentLeagueSeason, leagueSeasons } from "@/domain/league-season";
 import { competitionSeason, seasonName, seasonOf, seasonOver } from "@/domain/season";
 import { addableFamilies } from "@/domain/league-families";
 import { leagueProgress } from "@/domain/league-list";
+import {
+  competitionGroups,
+  leaguePronos,
+  leagueTabOf,
+  LEAGUE_TABS,
+  nearestEvening,
+  nowCompetitions,
+  toPlayCount,
+} from "@/domain/league-pronos";
 import { createSupabaseRevealRepository } from "@/infra";
 
 import { currentCompetitionDay, loadCompetitions, loadSeasonCutover } from "../../competition";
+import { loadMyEventStates } from "../../event-cards";
 import { messages } from "../../messages.fr";
 import { publicEventReader } from "../../public-data";
 import { getSessionClient } from "../../session";
-import { leaguePorts, loadLeagueEvents, loadLeaguePredict } from "../data";
+import { leaguePorts, loadLeagueEvents } from "../data";
 import {
   reactToMomentAction,
   reportMomentReactionAction,
   sendMomentMessageAction,
 } from "./reaction-actions";
 
-const TABS = ["classement", "fil", "membres", "inviter"] as const;
-type Tab = (typeof TABS)[number];
-/** The tabs in the bar; « inviter » opens from the « Inviter » button of the header (#552). */
-const BAR: { tab: Tab; label: string }[] = [
-  { tab: "classement", label: messages.leagues.tabs.ranking },
-  { tab: "fil", label: messages.leagues.tabs.feed },
-  { tab: "membres", label: messages.leagues.tabs.members },
-];
+/** Views reached from « Plus sur la ligue » under the ranking (#1447): no longer in the bar. */
+const VIEWS = ["fil", "membres", "inviter"] as const;
+type View = (typeof VIEWS)[number];
+/** The events shown in « À pronostiquer » before « Voir les N autres » (#1447). */
+const EVENING_MAX = 5;
 
 async function load(
   id: string,
@@ -87,18 +98,36 @@ async function load(
       counted.length > 0
         ? counted.filter((c) => competitionSeason(c, cutover) === season).map((c) => c.slug)
         : found.league.competitionSlugs;
-    const ranking = await getLeagueRanking(ports).execute({
+    const { rows: ranking, mine: myPoints } = await getLeagueStanding(ports).execute({
       leagueId: id,
       competitionSlugs: seasonSlugs,
       families: found.league.families,
       competitionAddedAt: found.league.competitionAddedAt,
       today: currentCompetitionDay(),
+      userId: ports.userId,
     });
     // A league limited to families lists its events, the others greyed « Hors ligue » (#613);
     // every league lists its finals closed or finished, each opening its result (#1155).
     const families = found.league.families ?? [];
-    const events = await loadLeagueEvents({ competitionSlugs: seasonSlugs, families });
-    return { ...found, ranking, events, seasons, current, season, cutover, today };
+    // Every final of the league for « Pronos » and « À jouer » (#1447), those of the season shown
+    // for the ranking side.
+    const allEvents = await loadLeagueEvents({
+      competitionSlugs: found.league.competitionSlugs,
+      families,
+    });
+    const events = allEvents.filter((e) => seasonSlugs.includes(e.competitionSlug));
+    return {
+      ...found,
+      ranking,
+      myPoints,
+      events,
+      allEvents,
+      seasons,
+      current,
+      season,
+      cutover,
+      today,
+    };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "LEAGUE_NOT_FOUND") notFound();
@@ -140,9 +169,44 @@ async function loadMyJokers(
           : null,
       };
     });
-    return { remaining: hand.remaining, used };
+    // The joker on each event (« Pronos »), and the league's jokers in the catalogue order.
+    const onEvent = new Map(hand.used.map((play) => [play.eventId, play.joker]));
+    const played = new Set(hand.used.map((play) => play.joker));
+    const all = PREDICTION_JOKERS.filter((j) => played.has(j) || hand.remaining.includes(j)).map(
+      (joker) => ({ joker, played: played.has(joker) }),
+    );
+    return { remaining: hand.remaining, used, onEvent, all };
   } catch (error) {
     if (error instanceof UseCaseError) return null;
+    throw error;
+  }
+}
+
+/**
+ * My podiums in the competitions given, by event id (#1447): the « Pronos » tab and « À jouer »;
+ * empty when they cannot be read.
+ */
+async function loadMyPodiums(userId: string, competitionSlugs: string[]) {
+  const states = await Promise.all(
+    competitionSlugs.map((slug) =>
+      loadMyEventStates(userId, slug).catch((error) => {
+        if (error instanceof UseCaseError) return new Map<string, MyEventState>();
+        throw error;
+      }),
+    ),
+  );
+  return new Map(states.flatMap((state) => [...state]));
+}
+
+/** Where each of my open podiums counts besides this league (#1447); empty when unreadable. */
+async function loadOtherLeagues(
+  ports: Awaited<ReturnType<typeof leaguePorts>>,
+  events: { id: string; competitionSlug: string }[],
+) {
+  try {
+    return await listPredictionLeagues(ports).execute({ userId: ports.userId, events });
+  } catch (error) {
+    if (error instanceof UseCaseError) return {};
     throw error;
   }
 }
@@ -189,7 +253,10 @@ export default async function LeaguePage({
 }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
+    /** « classement », « pronos », « jokers » (#1447), or a view under the ranking. */
     onglet?: string;
+    /** The competition of « Pronos » (#1447); absent: « Tout ce qui se joue maintenant ». */
+    competition?: string;
     nouvelle?: string;
     /** « 1 »: the player just joined (#1256). */
     bienvenue?: string;
@@ -208,13 +275,13 @@ export default async function LeaguePage({
   // A league id is a UUID: anything else cannot be a league.
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const query = await searchParams;
-  const tab = TABS.find((t) => t === query.onglet) ?? "classement";
+  const view: View | null = VIEWS.find((v) => v === query.onglet) ?? null;
   const ports = await leaguePorts(`/ligues/${id}`);
   const [loaded, competitions, feed] = await Promise.all([
     load(id, ports, query.saison),
     loadCompetitions(),
-    // The feed and its reactions are read only on its tab (#671, #672).
-    tab === "fil"
+    // The feed and its reactions are read only on its view (#671, #672).
+    view === "fil"
       ? Promise.all([
           getLeagueFeed(ports).execute({ leagueId: id }),
           getMomentReactions(ports).execute({ leagueId: id }),
@@ -230,25 +297,50 @@ export default async function LeaguePage({
     );
   }
 
-  const { league, members, ranking, events, seasons, current, season, cutover, today } = loaded;
-  const [jokers, latest] =
-    tab === "classement"
-      ? await Promise.all([
-          loadMyJokers(id, league.competitionSlugs, ports),
-          loadLatestResult(id, league, events, ports),
-        ])
-      : [null, null];
+  const {
+    league,
+    members,
+    ranking,
+    myPoints,
+    events,
+    allEvents,
+    seasons,
+    current,
+    season,
+    cutover,
+    today,
+  } = loaded;
+  const now = new Date();
+  const known = [...competitions.coming, ...competitions.past];
+  const counted = known.filter((c) => league.competitionSlugs.includes(c.slug));
+  const seasonCompetitions = counted.filter((c) => competitionSeason(c, cutover) === season);
+
+  // My podiums where a final is still open or under way: « À jouer », « Pronos » (#1447).
+  const pending = [
+    ...new Set(allEvents.filter((e) => e.phase !== "finished").map((e) => e.competitionSlug)),
+  ].filter(Boolean);
+  const podiums = await loadMyPodiums(ports.userId, pending);
+  const finals = allEvents;
+  const predicted = new Set(podiums.keys());
+  const toPlay = league.closedAt !== undefined ? 0 : toPlayCount(finals, predicted, now);
+  // The tab in the URL; a link back from the season, a closure or a join opens the ranking.
+  const asked =
+    query.onglet ??
+    (query.saison || query.cloturee || query.ajoutee || query.bienvenue ? "classement" : undefined);
+  const tab = view ? "classement" : leagueTabOf(asked, toPlay);
+
+  const [jokers, latest] = await Promise.all([
+    tab === "classement" ? null : loadMyJokers(id, league.competitionSlugs, ports),
+    tab === "classement" && !view ? loadLatestResult(id, league, events, ports) : null,
+  ]);
+
   const isOwner = league.ownerId === ports.userId;
   const families = league.families ?? [];
   const canAddFamily = isOwner && addableFamilies(families).length > 0;
-  const known = [...competitions.coming, ...competitions.past];
-  const counted = known.filter((c) => league.competitionSlugs.includes(c.slug));
   // Only competitions not finished can be added (#614; the database checks it too).
-  const now = new Date().toISOString();
   const addable = competitions.coming.filter(
-    (c) => !league.competitionSlugs.includes(c.slug) && isOpenToLeagues(c, now),
+    (c) => !league.competitionSlugs.includes(c.slug) && isOpenToLeagues(c, now.toISOString()),
   );
-  const owner = members.find((m) => m.userId === league.ownerId);
   // Seasons, closure and the end of a season (#1201); predictions leagues, not the official one.
   const closed = league.closedAt !== undefined;
   const seasonName_ = seasonName(season);
@@ -264,7 +356,7 @@ export default async function LeaguePage({
     .sort((a, b) => (a === current ? -1 : b === current ? 1 : b - a))
     .map((s) => ({
       name: seasonName(s),
-      href: `/ligues/${id}?saison=${s}`,
+      href: `/ligues/${id}?onglet=classement&saison=${s}`,
       active: s === season,
       state:
         s === current
@@ -282,16 +374,7 @@ export default async function LeaguePage({
   const closedAction = league.closedAt
     ? closedLeagueAction(league.closedAt.slice(0, 10), today, cutover)
     : null;
-  const subtitle = [
-    messages.leagues.players(league.memberCount),
-    isOwner
-      ? messages.leagues.createdByMe
-      : owner
-        ? messages.leagues.createdBy(owner.pseudo)
-        : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const owner = members.find((m) => m.userId === league.ownerId);
   const alone = league.memberCount <= 1;
   // The members present first, then the ones gone, greyed (#1202).
   const present = members.filter((m) => !m.leftAt);
@@ -299,16 +382,6 @@ export default async function LeaguePage({
   const pointsOf = (userId: string) => ranking.find((r) => r.userId === userId)?.points ?? 0;
   const myRow = ranking.find((r) => r.userId === ports.userId);
   const removed = query.retire ? gone.find((m) => m.userId === query.retire) : undefined;
-  // Not on « Inviter »: it is about the friends, not my predictions (#1069).
-  const predict =
-    tab === "inviter"
-      ? null
-      : await loadLeaguePredict({
-          userId: ports.userId,
-          competitionSlugs: league.competitionSlugs,
-          families,
-          competitions: competitions.coming,
-        });
 
   // Just joined a league under way (#1256): where I stand and the event to predict next.
   const progress = leagueProgress(events);
@@ -327,301 +400,452 @@ export default async function LeaguePage({
         }
       : null;
 
-  return (
-    <main id="main" className="flex flex-1 flex-col">
-      <LeagueHero
-        title={league.name}
-        subtitle={subtitle}
-        back={{ href: "/ligues", label: messages.leagues.back }}
-        icon="🏆"
-        action={
-          <Link
-            href={`/ligues/${id}?onglet=inviter`}
-            aria-current={tab === "inviter" ? "page" : undefined}
-            className={`${buttonVariants({ variant: "outline" })} px-4 text-sm`}
-          >
-            {messages.leagues.invite}
-          </Link>
+  // « Pronos » (#1447): the competition chosen, its finals in three sections.
+  const pronosHref = (competition?: string) =>
+    `/ligues/${id}?${new URLSearchParams({ onglet: "pronos", ...(competition ? { competition } : {}) })}`;
+  const nowSlugs = nowCompetitions(counted, today);
+  const chosen = counted.find((c) => c.slug === query.competition);
+  const pronos =
+    tab === "pronos"
+      ? leaguePronos(finals, { now, competitions: chosen ? [chosen.slug] : nowSlugs })
+      : null;
+  const competitionName = (slug: string) => {
+    const c = known.find((k) => k.slug === slug);
+    return c ? (c.city ?? c.name) : "";
+  };
+  const evening = pronos ? nearestEvening(pronos.open, EVENING_MAX) : null;
+  const others =
+    pronos && !closed
+      ? await loadOtherLeagues(
+          ports,
+          pronos.open.filter((e) => predicted.has(e.id)),
+        )
+      : {};
+  const jokerName = (eventId: string) => {
+    const joker = jokers?.onEvent.get(eventId);
+    return joker ? messages.leagueJokers.name[joker] : null;
+  };
+  const athleteNames = (eventId: string) =>
+    podiums.get(eventId)?.podium?.map((a) => (a ? a.name : null)) ?? null;
+  const prono = (e: (typeof finals)[number]): PronoFinal => ({
+    id: e.id,
+    slug: e.slug,
+    name: e.name,
+    family: e.family ?? null,
+    competition: competitionName(e.competitionSlug),
+    startsAt: e.startsAt,
+    lockAt: e.lockAt,
+    podium: predicted.has(e.id) ? (athleteNames(e.id) ?? [null, null, null]) : null,
+    leagues: predicted.has(e.id)
+      ? {
+          others: (others[e.id] ?? []).filter((l) => l !== id).length,
+          joker: jokerName(e.id),
         }
+      : undefined,
+    winner: e.winner ?? null,
+    points: e.phase === "finished" ? (myPoints[e.id] ?? null) : null,
+  });
+  const choice = (c: (typeof counted)[number]): CompetitionChoice => {
+    const theirs = finals.filter((e) => e.competitionSlug === c.slug && e.counts);
+    const finished = theirs.filter((e) => e.phase === "finished");
+    return {
+      key: c.slug,
+      name: c.name,
+      sub: messages.leagues.pronos.competitionSub(
+        messages.competition.dates(c.startsOn, c.endsOn),
+        theirs.length,
+        toPlayCount(theirs, predicted, now),
+        finished.length > 0 ? finished.reduce((n, e) => n + (myPoints[e.id] ?? 0), 0) : null,
+      ),
+      href: pronosHref(c.slug),
+    };
+  };
+  const nowChoice: CompetitionChoice = {
+    key: "",
+    name: messages.leagues.pronos.now,
+    sub: messages.leagues.pronos.nowSub(
+      toPlayCount(
+        finals.filter((e) => nowSlugs.includes(e.competitionSlug)),
+        predicted,
+        now,
+      ),
+    ),
+    href: pronosHref(),
+  };
+  const groups = competitionGroups(counted, today);
+
+  const page = messages.leagues.page;
+  const tabs = LEAGUE_TABS.map((t) => ({
+    id: t,
+    label: page.tabs[t],
+    href: `/ligues/${id}?onglet=${t}`,
+    ...(t === "pronos" ? { badge: { count: toPlay, srLabel: page.tabBadge(toPlay) } } : {}),
+  }));
+  const status = (message: string) => (
+    <p
+      role="status"
+      className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+    >
+      {message}
+    </p>
+  );
+
+  // « Plus sur la ligue » (#1447): the feed, the members and the invitation, under the ranking.
+  const more = (
+    <nav aria-label={page.moreLabel} className="grid grid-cols-3 gap-2">
+      {(
+        [
+          ["fil", page.more.feed],
+          ["membres", page.more.members(league.memberCount)],
+          ["inviter", page.more.invite],
+        ] as const
+      ).map(([v, label]) => (
+        <Link
+          key={v}
+          href={`/ligues/${id}?onglet=${v}`}
+          aria-current={v === view ? "page" : undefined}
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-game-card px-2 text-center text-sm font-bold text-game-ink focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none aria-[current=page]:bg-white aria-[current=page]:text-game-night"
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+
+  return (
+    <main id="main" className="game-night relative z-0 flex flex-1 flex-col">
+      <LeagueHeader
+        name={league.name}
+        isPublic={league.isPublic}
+        players={league.memberCount}
+        createdBy={
+          isOwner
+            ? messages.leagues.createdByMe
+            : owner
+              ? messages.leagues.createdBy(owner.pseudo)
+              : null
+        }
+        rank={myRow && myRow.points > 0 ? myRow.rank : null}
+        points={myRow?.points ?? 0}
+        toPlay={toPlay}
+        toPlayHref={pronosHref()}
+        back={{ href: "/ligues", label: messages.leagues.back }}
       />
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
-        {tab !== "inviter" && !closed && (
-          <LeaguePredict call={predict} now={new Date()} leagueId={id} />
-        )}
-        <LeagueTabs
-          label={league.name}
-          tabs={BAR.map(({ tab: t, label }) => ({
-            href: `/ligues/${id}?onglet=${t}`,
-            label: t === "membres" ? `${label} (${league.memberCount})` : label,
-            active: t === tab,
-          }))}
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-4">
+        <ViewTabs
+          label={page.tabsLabel(league.name)}
+          tabs={tabs}
+          selected={tab}
+          idPrefix="league-tab"
+          panelId="league-panel"
+          tone="game"
         />
 
-        {tab === "classement" && (
-          <>
-            {query.cloturee === "1" && closed && (
-              <p
-                role="status"
-                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-              >
-                {messages.leagues.seasons.closedDone}
-              </p>
-            )}
-            {closed && (
-              <ClosedBanner mine={myRow ? { rank: myRow.rank, points: myRow.points } : null} />
-            )}
-            <SeasonPicker seasons={seasonChips} />
-            {frozen && members.length > 1 && <FinalPodium season={seasonName_} rows={frozenRows} />}
-            {seasonFinished && !closed && season === lastSeason && (
-              <NewSeasonCard
-                nextSeason={seasonName(season + 1)}
-                finishedSeason={seasonName_}
-                isOwner={isOwner}
-                myRank={myRow?.rank ?? null}
-              >
-                {isOwner && <AddLeagueCompetitionForm leagueId={id} choices={addable} />}
-              </NewSeasonCard>
-            )}
-            {query.bienvenue === "1" && welcome && (
-              <section
-                role="status"
-                className="flex flex-col gap-3 rounded-card border border-border bg-success/15 p-4 text-sm"
-              >
-                <p>
-                  <strong className="block break-words text-foreground">
-                    {messages.leagues.welcomeTitle}
-                  </strong>
-                  {welcome.text}
-                </p>
-                {welcome.href && (
-                  <Link href={welcome.href} className={buttonVariants()}>
-                    {messages.leagues.welcomePredict}
-                  </Link>
-                )}
-              </section>
-            )}
-            {query.ajoutee === "1" && (
-              <p
-                role="status"
-                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-              >
-                {messages.leagues.added}
-              </p>
-            )}
-            {families.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <FamilyBadge families={families.map((f) => f.family)} className="text-sm" />
-                {canAddFamily && (
-                  <Link
-                    href={`/ligues/${id}/familles`}
-                    className="inline-flex min-h-11 items-center px-1 text-sm font-bold"
-                  >
-                    {messages.leagues.addFamily}
-                  </Link>
-                )}
-              </div>
-            )}
-            {latest && <LatestResult {...latest} />}
-            {families
-              .filter((f) => f.addedAt !== null)
-              .map((f) => (
-                <p
-                  key={f.family}
-                  role="status"
-                  className="rounded-2xl bg-brand-soft px-3.5 py-3 text-sm font-semibold text-brand-ink"
+        <div
+          id="league-panel"
+          {...tabPanelProps(tabs.length, "league-tab", tab)}
+          className="flex flex-col gap-4"
+        >
+          {view !== null && more}
+          {tab === "classement" && view !== null && (
+            <Link
+              href={`/ligues/${id}?onglet=classement`}
+              className="inline-flex min-h-11 items-center self-start font-semibold text-game-ink-soft"
+            >
+              ‹ {page.backToRanking}
+            </Link>
+          )}
+
+          {tab === "classement" && view === null && (
+            <>
+              {query.cloturee === "1" && closed && status(messages.leagues.seasons.closedDone)}
+              {closed && (
+                <ClosedBanner mine={myRow ? { rank: myRow.rank, points: myRow.points } : null} />
+              )}
+              <SeasonPicker seasons={seasonChips} />
+              {frozen && members.length > 1 && (
+                <FinalPodium season={seasonName_} rows={frozenRows} />
+              )}
+              {seasonFinished && !closed && season === lastSeason && (
+                <NewSeasonCard
+                  nextSeason={seasonName(season + 1)}
+                  finishedSeason={seasonName_}
+                  isOwner={isOwner}
+                  myRank={myRow?.rank ?? null}
                 >
-                  {messages.leagues.familyAdded(messages.leagues.family[f.family], f.addedAt!)}
+                  {isOwner && <AddLeagueCompetitionForm leagueId={id} choices={addable} />}
+                </NewSeasonCard>
+              )}
+              {query.bienvenue === "1" && welcome && (
+                <section
+                  role="status"
+                  className="flex flex-col gap-3 rounded-card border border-border bg-success/15 p-4 text-sm"
+                >
+                  <p>
+                    <strong className="block break-words text-foreground">
+                      {messages.leagues.welcomeTitle}
+                    </strong>
+                    {welcome.text}
+                  </p>
+                  {welcome.href && (
+                    <Link href={welcome.href} className={buttonVariants()}>
+                      {messages.leagues.welcomePredict}
+                    </Link>
+                  )}
+                </section>
+              )}
+              {query.ajoutee === "1" && status(messages.leagues.added)}
+              {families.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <FamilyBadge families={families.map((f) => f.family)} className="text-sm" />
+                  {canAddFamily && (
+                    <Link
+                      href={`/ligues/${id}/familles`}
+                      className="inline-flex min-h-11 items-center px-1 text-sm font-bold"
+                    >
+                      {messages.leagues.addFamily}
+                    </Link>
+                  )}
+                </div>
+              )}
+              {families
+                .filter((f) => f.addedAt !== null)
+                .map((f) => (
+                  <p
+                    key={f.family}
+                    role="status"
+                    className="rounded-2xl bg-brand-soft px-3.5 py-3 text-sm font-semibold text-brand-ink"
+                  >
+                    {messages.leagues.familyAdded(messages.leagues.family[f.family], f.addedAt!)}
+                  </p>
+                ))}
+              {alone && (
+                <InviteBanner
+                  code={league.inviteCode}
+                  leagueName={league.name}
+                  isPublic={league.isPublic}
+                />
+              )}
+              {members.length > 1 && (
+                <>
+                  <LeagueRanking rows={ranking} meId={ports.userId} />
+                  <details className="group self-end text-right">
+                    <summary className="ml-auto grid size-11 cursor-pointer list-none place-items-center rounded-full border border-border font-extrabold [&::-webkit-details-marker]:hidden">
+                      <span aria-hidden>?</span>
+                      <span className="sr-only">{messages.leagues.tieHelp}</span>
+                    </summary>
+                    <p className="mt-2 rounded-card bg-muted p-4 text-left text-sm text-muted-foreground">
+                      {messages.leagues.tieRule}
+                    </p>
+                  </details>
+                </>
+              )}
+              {latest && <LatestResult {...latest} />}
+              {families.length > 0 && (
+                <LeagueEventList
+                  events={events}
+                  title={messages.leagues.eventsTitle}
+                  leagueId={id}
+                />
+              )}
+              {more}
+              <LeagueCompetitions
+                competitions={seasonCompetitions}
+                addableCount={addable.length}
+                isOwner={isOwner}
+              >
+                <AddLeagueCompetitionForm leagueId={id} choices={addable} />
+              </LeagueCompetitions>
+              {canClose && closedAction && (
+                <LeagueClosureForm
+                  leagueId={id}
+                  leagueName={league.name}
+                  kind={closedAction}
+                  nextSeason={seasonName(seasonOf(today, cutover))}
+                />
+              )}
+              {canClose && !closed && (
+                <LeagueClosureForm
+                  leagueId={id}
+                  leagueName={league.name}
+                  kind="close"
+                  disabledNote={inProgress ? messages.leagues.seasons.closeBlocked : undefined}
+                />
+              )}
+            </>
+          )}
+
+          {tab === "pronos" && pronos && evening && (
+            <LeaguePronos
+              leagueId={id}
+              now={now}
+              picker={
+                <CompetitionPicker
+                  current={chosen ? choice(chosen) : nowChoice}
+                  now={nowChoice}
+                  groups={{
+                    current: groups.current.map(choice),
+                    coming: groups.coming.map(choice),
+                    finished: groups.finished.map(choice),
+                  }}
+                />
+              }
+              first={closed ? [] : evening.first.map(prono)}
+              rest={
+                closed
+                  ? []
+                  : evening.rest.map((g) => ({
+                      competition: competitionName(g.competitionSlug),
+                      events: g.events.map(prono),
+                    }))
+              }
+              live={pronos.live.map(prono)}
+              finished={pronos.finished.map(prono)}
+            />
+          )}
+
+          {tab === "jokers" &&
+            (jokers ? (
+              <>
+                <LeagueJokerGrid jokers={jokers.all} />
+                <PlayedJokers used={jokers.used} />
+              </>
+            ) : (
+              <p className="rounded-2xl bg-game-card p-4 text-sm text-game-ink-soft">
+                {messages.leagues.jokersTab.none}
+              </p>
+            ))}
+
+          {view === "fil" &&
+            (feed === "error" ? (
+              <ErrorNotice
+                retryHref={`/ligues/${id}?onglet=fil`}
+                message={messages.errors.LEAGUES_UNAVAILABLE}
+              />
+            ) : (
+              <LeagueFeed
+                groups={feed?.[0] ?? []}
+                reactions={
+                  feed
+                    ? {
+                        leagueId: id,
+                        byMoment: feed[1],
+                        actions: {
+                          react: reactToMomentAction,
+                          send: sendMomentMessageAction,
+                          report: reportMomentReactionAction,
+                        },
+                      }
+                    : undefined
+                }
+              />
+            ))}
+          {view === "membres" && (
+            <>
+              {removed && (
+                <p
+                  role="status"
+                  className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+                >
+                  {messages.leagues.removedDone(removed.pseudo)}
                 </p>
-              ))}
-            {alone && (
-              <InviteBanner
+              )}
+              <ul aria-label={messages.leagues.tabs.members} className="flex flex-col">
+                {[...present, ...gone].map((m) => {
+                  const departure = departureOf(m);
+                  return (
+                    <li
+                      key={m.userId}
+                      className={`flex min-h-13 flex-wrap items-center gap-3 border-b py-2 ${
+                        departure
+                          ? "border-dashed border-border text-muted-foreground"
+                          : "border-border"
+                      }`}
+                    >
+                      <Bib bib={m.bib} />
+                      <span className="min-w-0 flex-1 break-words font-bold">
+                        {m.pseudo}
+                        {departure && (
+                          <span className="block text-xs font-semibold">
+                            {messages.leagues.memberGone[departure]}
+                          </span>
+                        )}
+                      </span>
+                      {m.userId === league.ownerId && (
+                        <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-extrabold text-secondary-foreground">
+                          {messages.leagues.owner}
+                        </span>
+                      )}
+                      {isOwner && !departure && m.userId !== ports.userId && (
+                        <RemoveMemberForm
+                          leagueId={id}
+                          userId={m.userId}
+                          pseudo={m.pseudo}
+                          points={pointsOf(m.userId)}
+                        />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <h2 className="pt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {messages.leagues.actions}
+              </h2>
+              {isOwner && league.memberCount > 1 ? (
+                <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border p-3.5">
+                  <p className="text-sm">{messages.leagues.ownerStays}</p>
+                  <Link
+                    href={`/ligues/${id}/confier`}
+                    className={`${buttonVariants({ variant: "outline" })} w-full`}
+                  >
+                    {messages.leagues.handOver}
+                  </Link>
+                </div>
+              ) : (
+                <LeaveLeagueForm
+                  leagueId={id}
+                  confirm={
+                    isOwner
+                      ? undefined
+                      : {
+                          leagueName: league.name,
+                          rank: myRow?.rank ?? null,
+                          points: myRow?.points ?? 0,
+                        }
+                  }
+                />
+              )}
+              {league.isPublic && !isOwner && <ReportLeagueForm leagueId={id} name={league.name} />}
+            </>
+          )}
+
+          {view === "inviter" && (
+            <>
+              {query.nouvelle === "1" && (
+                <p
+                  role="status"
+                  className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+                >
+                  {messages.leagues.created}
+                </p>
+              )}
+              {query.code === "nouveau" && (
+                <p
+                  role="status"
+                  className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+                >
+                  {messages.leagues.codeChanged}
+                </p>
+              )}
+              <ShareInvite
                 code={league.inviteCode}
                 leagueName={league.name}
                 isPublic={league.isPublic}
               />
-            )}
-            <LeagueCompetitions
-              competitions={counted.filter((c) => competitionSeason(c, cutover) === season)}
-              addableCount={addable.length}
-              isOwner={isOwner}
-            >
-              <AddLeagueCompetitionForm leagueId={id} choices={addable} />
-            </LeagueCompetitions>
-            {families.length > 0 && (
-              <LeagueEventList events={events} title={messages.leagues.eventsTitle} leagueId={id} />
-            )}
-            {members.length > 1 && (
-              <>
-                <Leaderboard rows={ranking} meId={ports.userId} retryHref={`/ligues/${id}`} />
-                <details className="group self-end text-right">
-                  <summary className="ml-auto grid size-11 cursor-pointer list-none place-items-center rounded-full border border-border font-extrabold [&::-webkit-details-marker]:hidden">
-                    <span aria-hidden>?</span>
-                    <span className="sr-only">{messages.leagues.tieHelp}</span>
-                  </summary>
-                  <p className="mt-2 rounded-card bg-muted p-4 text-left text-sm text-muted-foreground">
-                    {messages.leagues.tieRule}
-                  </p>
-                </details>
-              </>
-            )}
-            {/* Whole competitions: only the finals closed or finished; the others are to predict. */}
-            {families.length === 0 && events.some((e) => e.phase !== "upcoming") && (
-              <LeagueEventList
-                events={events.filter((e) => e.phase !== "upcoming")}
-                title={messages.leagues.finalsTitle}
-                leagueId={id}
-              />
-            )}
-            {canClose && closedAction && (
-              <LeagueClosureForm
-                leagueId={id}
-                leagueName={league.name}
-                kind={closedAction}
-                nextSeason={seasonName(seasonOf(today, cutover))}
-              />
-            )}
-            {canClose && !closed && (
-              <LeagueClosureForm
-                leagueId={id}
-                leagueName={league.name}
-                kind="close"
-                disabledNote={inProgress ? messages.leagues.seasons.closeBlocked : undefined}
-              />
-            )}
-            {jokers && <MyJokers remaining={jokers.remaining} used={jokers.used} />}
-          </>
-        )}
-
-        {tab === "fil" &&
-          (feed === "error" ? (
-            <ErrorNotice
-              retryHref={`/ligues/${id}?onglet=fil`}
-              message={messages.errors.LEAGUES_UNAVAILABLE}
-            />
-          ) : (
-            <LeagueFeed
-              groups={feed?.[0] ?? []}
-              reactions={
-                feed
-                  ? {
-                      leagueId: id,
-                      byMoment: feed[1],
-                      actions: {
-                        react: reactToMomentAction,
-                        send: sendMomentMessageAction,
-                        report: reportMomentReactionAction,
-                      },
-                    }
-                  : undefined
-              }
-            />
-          ))}
-
-        {tab === "membres" && (
-          <>
-            {removed && (
-              <p
-                role="status"
-                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-              >
-                {messages.leagues.removedDone(removed.pseudo)}
-              </p>
-            )}
-            <ul aria-label={messages.leagues.tabs.members} className="flex flex-col">
-              {[...present, ...gone].map((m) => {
-                const departure = departureOf(m);
-                return (
-                  <li
-                    key={m.userId}
-                    className={`flex min-h-13 flex-wrap items-center gap-3 border-b py-2 ${
-                      departure
-                        ? "border-dashed border-border text-muted-foreground"
-                        : "border-border"
-                    }`}
-                  >
-                    <Bib bib={m.bib} />
-                    <span className="min-w-0 flex-1 break-words font-bold">
-                      {m.pseudo}
-                      {departure && (
-                        <span className="block text-xs font-semibold">
-                          {messages.leagues.memberGone[departure]}
-                        </span>
-                      )}
-                    </span>
-                    {m.userId === league.ownerId && (
-                      <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-extrabold text-secondary-foreground">
-                        {messages.leagues.owner}
-                      </span>
-                    )}
-                    {isOwner && !departure && m.userId !== ports.userId && (
-                      <RemoveMemberForm
-                        leagueId={id}
-                        userId={m.userId}
-                        pseudo={m.pseudo}
-                        points={pointsOf(m.userId)}
-                      />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            <h2 className="pt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              {messages.leagues.actions}
-            </h2>
-            {isOwner && league.memberCount > 1 ? (
-              <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border p-3.5">
-                <p className="text-sm">{messages.leagues.ownerStays}</p>
-                <Link
-                  href={`/ligues/${id}/confier`}
-                  className={`${buttonVariants({ variant: "outline" })} w-full`}
-                >
-                  {messages.leagues.handOver}
-                </Link>
-              </div>
-            ) : (
-              <LeaveLeagueForm
-                leagueId={id}
-                confirm={
-                  isOwner
-                    ? undefined
-                    : {
-                        leagueName: league.name,
-                        rank: myRow?.rank ?? null,
-                        points: myRow?.points ?? 0,
-                      }
-                }
-              />
-            )}
-            {league.isPublic && !isOwner && <ReportLeagueForm leagueId={id} name={league.name} />}
-          </>
-        )}
-
-        {tab === "inviter" && (
-          <>
-            {query.nouvelle === "1" && (
-              <p
-                role="status"
-                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-              >
-                {messages.leagues.created}
-              </p>
-            )}
-            {query.code === "nouveau" && (
-              <p
-                role="status"
-                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-              >
-                {messages.leagues.codeChanged}
-              </p>
-            )}
-            <ShareInvite
-              code={league.inviteCode}
-              leagueName={league.name}
-              isPublic={league.isPublic}
-            />
-            {isOwner && !league.isOfficial && <ChangeLeagueCodeForm leagueId={id} />}
-          </>
-        )}
+              {isOwner && !league.isOfficial && <ChangeLeagueCodeForm leagueId={id} />}
+            </>
+          )}
+        </div>
       </div>
     </main>
   );

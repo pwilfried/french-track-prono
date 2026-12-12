@@ -1,3 +1,4 @@
+import type { DisciplineFamily } from "@/domain/discipline";
 import { compareEvents, type EventSummary } from "@/domain/event";
 import {
   countsForFamilies,
@@ -14,6 +15,8 @@ export type LeagueEvent = EventSummary & {
   competitionSlug: string;
   /** Null when the discipline is unknown. */
   family: LeagueFamily | null;
+  /** The family of its discipline, for its animal of Ma bande (#1447); null when unknown. */
+  disciplineFamily: DisciplineFamily | null;
   counts: boolean;
 };
 
@@ -52,6 +55,7 @@ export function listLeagueEvents(ports: {
               ...e,
               competitionSlug: input.competitionSlugs[i]!,
               family: family ? leagueFamilyOf(family) : null,
+              disciplineFamily: family ?? null,
               counts: countsForFamilies(rules, { family, startsAt: e.startsAt }),
             };
           }),

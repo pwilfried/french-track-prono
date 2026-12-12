@@ -43,7 +43,7 @@ test("a league counts only the points scored once the player joined", async ({ p
   // Even added to the league (#1068), a podium of before the friend joined does not count there.
   countInLeagues(competition);
 
-  await page.goto(`/ligues/${league}`);
+  await page.goto(`/ligues/${league}?onglet=classement`);
   const row = page
     .getByRole("list", { name: "Classement" })
     .getByRole("listitem")

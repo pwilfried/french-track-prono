@@ -1769,28 +1769,6 @@ export const messages = {
   },
   leagues: {
     title: "Mes ligues",
-    /** The « Pronostiquer » block on top of a league (#1069). */
-    predict: {
-      label: "Pronostiquer dans cette ligue",
-      next: "Ton prochain prono",
-      nextMany: "Tes prochains pronos",
-      open: "Ouvert",
-      openCount: (n: number) => `${n} ouvertes`,
-      today: "Aujourd'hui",
-      tomorrow: "Demain",
-      startsAt: (day: string, time: string, left: string) => `${day} ${time} · ferme dans ${left}`,
-      manyFinals: (day: string, n: number) => `${day}, ${n} finales à pronostiquer`,
-      firstLocksIn: (left: string) => `La première ferme dans ${left}`,
-      play: "Pronostiquer",
-      doneTitle: "Mes pronos sont posés",
-      done: (n: number, until: string) =>
-        `${n} ${n === 1 ? "podium" : "podiums"} sur ${n} · ${n === 1 ? "modifiable" : "modifiables"} jusqu'${until}`,
-      untilTime: (time: string) => `à ${time}`,
-      untilDay: (day: string, time: string) => `au ${day} à ${time}`,
-      see: "Voir",
-      seeLabel: "Voir mes pronos",
-      none: "Aucun prono ouvert. Prochaine ouverture",
-    },
     back: "Mes ligues",
     players: playersCount,
     createdByMe: "créée par toi",
@@ -1933,6 +1911,84 @@ export const messages = {
     publicLinkNote:
       "Cette ligue est publique : elle se trouve aussi dans « Découvrir ». Partage le lien pour y inviter tes amis.",
     tabs: { ranking: "Classement", members: "Membres", feed: "Fil" },
+    /** The league page redone (#1447): header, three tiles, three tabs. */
+    page: {
+      overline: (isPublic: boolean, players: number, createdBy: string | null = null) =>
+        [isPublic ? "Ligue publique" : "Ligue privée", playersCount(players), createdBy]
+          .filter(Boolean)
+          .join(" · "),
+      tilesLabel: "Ma ligue en chiffres",
+      place: "Ta place",
+      placeNone: "–",
+      placeLabel: (rank: number | null, total: number) =>
+        rank === null ? "Pas encore classé" : `${ordinal(rank)} sur ${total}`,
+      points: "Points",
+      pointsLabel: (n: number) => points(n),
+      toPlay: "À jouer",
+      toPlayLabel: (n: number) =>
+        n === 0
+          ? "Aucun podium à faire : ouvrir Pronos"
+          : `${n} ${n === 1 ? "podium" : "podiums"} à faire : ouvrir Pronos`,
+      tabsLabel: (league: string) => `Onglets de ${league}`,
+      tabs: { classement: "Classement", pronos: "Pronos", jokers: "Jokers" },
+      tabBadge: (n: number) => `, ${n} ${n === 1 ? "podium" : "podiums"} à faire`,
+      moreLabel: "Plus sur la ligue",
+      more: {
+        feed: "Fil de la ligue",
+        members: (n: number) => `Membres (${n})`,
+        invite: "Inviter",
+      },
+      backToRanking: "Retour au classement",
+      legendLabel: "Légende",
+      perfect: "podium parfait",
+      winner: "vainqueur trouvé",
+      perfectLabel: (n: number) => (n === 1 ? "1 podium parfait" : `${n} podiums parfaits`),
+    },
+    /** The « Pronos » tab (#1447). */
+    pronos: {
+      competition: "Compétition",
+      change: "Changer",
+      changeLabel: (name: string) => `Compétition : ${name}. Changer`,
+      now: "Tout ce qui se joue maintenant",
+      nowSub: (n: number) =>
+        n === 0 ? "Toutes les compétitions en cours" : `${eventsCount(n)} à pronostiquer`,
+      sheetTitle: "Choisir une compétition",
+      search: "Chercher une compétition",
+      searchEmpty: "Aucune compétition ne correspond.",
+      groups: { current: "En cours", coming: "À venir", finished: "Terminées" },
+      competitionSub: (dates: string, finals: number, toDo: number, won: number | null) =>
+        [
+          dates,
+          toDo > 0
+            ? `${toDo} ${toDo === 1 ? "podium" : "podiums"} à faire`
+            : `${finals} ${finals <= 1 ? "finale" : "finales"}`,
+          won === null ? null : `${gain(won)} gagnés`,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      toPredict: "À pronostiquer",
+      toPredictEmpty: "Rien à pronostiquer ici pour l'instant.",
+      seeMore: (n: number) => (n === 1 ? "Voir l'autre finale" : `Voir les ${n} autres finales`),
+      live: "En cours · pronos fermés",
+      myPodium: (names: string) => `Ton podium : ${names}`,
+      noPodium: "Ton podium : pas de prono",
+      other: "autre athlète",
+      finished: (n: number) => `Terminées (${n})`,
+      winner: (name: string) => `Vainqueur : ${name}`,
+      gain: (n: number) => gain(n),
+      gainLabel: (n: number) => `${points(n)} gagnés dans la ligue`,
+      empty: "Aucune finale dans cette compétition.",
+    },
+    /** The « Jokers » tab (#1447). */
+    jokersTab: {
+      intro: (n: number) =>
+        n === 0
+          ? "Tous tes jokers sont joués. Touche une carte pour relire sa règle."
+          : `${n} ${n === 1 ? "joker" : "jokers"} à jouer, un seul par épreuve. Touche une carte pour lire la règle.`,
+      where: "Il se pose depuis la carte d'une épreuve, au moment du prono.",
+      gridLabel: "Les jokers de la ligue",
+      none: "Aucun joker dans cette ligue.",
+    },
     /** The feed of a league (#671): the app tells the moments, nobody writes in it. */
     feed: {
       title: "Les moments de la ligue",
@@ -2976,9 +3032,7 @@ export const messages = {
     },
     /** The block of the league page and the event page. */
     title: "Mes jokers",
-    remaining: "À jouer",
     used: "Joués",
-    noneLeft: "Tous tes jokers sont joués.",
     noneUsed: "Aucun joker joué pour l'instant.",
     usedOn: (event: string) => `sur ${event}`,
     /** The jokers of a league being created, read only. */
@@ -4772,6 +4826,21 @@ export const messages = {
     newNameHint: "Il sera vérifié par l'équipe avant d'apparaître dans la liste.",
     newCityLabel: "Ville du club",
     backToSearch: "Chercher dans la liste",
+  },
+  /** The card of a final to predict (#1447), shared with « Mes pronos » (#1445). */
+  predictCard: {
+    closesIn: (duration: string) => `ferme dans ${duration}`,
+    closesInLabel: (duration: string) => `Les pronos ferment dans ${duration}`,
+    final: (competition: string, time: string) => `${competition} · finale ${time}`,
+    slotsLabel: "Ton podium, encore vide",
+    slot: (place: number) => `${ordinal(place)} place`,
+    makePodium: "Faire mon podium",
+    podiumLabel: "Ton podium",
+    other: "Autre athlète",
+    countsHere: "Compte ici + au général",
+    otherLeagues: (n: number, joker: string | null) =>
+      `${n > 0 ? `+ ${n} ${n === 1 ? "autre ligue" : "autres ligues"}` : "Cette ligue seulement"} · ${joker ? `joker ${joker}` : "sans joker"}`,
+    modify: "Modifier · ligues et jokers",
   },
   countdown: {
     locksIn: (duration: string) => `Verrouillage dans ${duration}`,

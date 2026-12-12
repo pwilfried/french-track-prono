@@ -68,6 +68,20 @@ describe("listLeagueEvents (#613)", () => {
     ]);
   });
 
+  it("gives each final the family of its discipline, for its animal (#1447)", async () => {
+    const p = ports({
+      c: [
+        event("high", "Saut en hauteur", "2026-09-12T19:00:00Z"),
+        event("odd", "Course inconnue", "2026-09-12T20:00:00Z"),
+      ],
+    });
+    const events = await listLeagueEvents(p).execute({ competitionSlugs: ["c"], families: [] });
+    expect(events.map((e) => [e.slug, e.disciplineFamily])).toEqual([
+      ["high", "vertical_jumps"],
+      ["odd", null],
+    ]);
+  });
+
   it("counts every event in a league on all events", async () => {
     const p = ports({ c: [event("javelin", "Javelot", "2026-09-12T19:00:00Z")] });
     const events = await listLeagueEvents(p).execute({ competitionSlugs: ["c"], families: [] });

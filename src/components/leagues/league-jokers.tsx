@@ -26,53 +26,34 @@ export function JokerList({ jokers }: { jokers: readonly PredictionJoker[] }) {
 /** A joker played, with the event it was played on (null: no longer listed). */
 export type PlayedJoker = { joker: PredictionJoker; event: { name: string; href: string } | null };
 
-/** « Mes jokers » in a league: the ones left, the ones played and on which event. */
-export function MyJokers({
-  remaining,
-  used,
-}: {
-  remaining: readonly PredictionJoker[];
-  used: PlayedJoker[];
-}) {
+/** « Joués »: the jokers played in a league and on which event (#1090, #1447). */
+export function PlayedJokers({ used, className }: { used: PlayedJoker[]; className?: string }) {
   return (
-    <section aria-labelledby="my-jokers" className="flex flex-col gap-3">
-      <h2 id="my-jokers" className="font-display text-xl font-extrabold">
-        {text.title}
-      </h2>
-      <div className="flex flex-col gap-1.5">
-        <h3 className={heading}>{text.remaining}</h3>
-        {remaining.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{text.noneLeft}</p>
-        ) : (
-          <JokerList jokers={remaining} />
-        )}
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <h3 className={heading}>{text.used}</h3>
-        {used.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{text.noneUsed}</p>
-        ) : (
-          <ul className="flex flex-col gap-1.5">
-            {used.map(({ joker, event }) => (
-              <li
-                key={joker}
-                className="flex min-h-11 flex-wrap items-center gap-x-2 rounded-2xl border border-border px-3.5 py-2"
-              >
-                <span className="font-extrabold">🃏 {text.name[joker]}</span>
-                {event && (
-                  <Link
-                    href={event.href}
-                    className="inline-flex min-h-11 min-w-0 items-center break-words text-sm font-semibold underline underline-offset-2"
-                  >
-                    {text.usedOn(event.name)}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
+    <div className={className ?? "flex flex-col gap-1.5"}>
+      <h3 className={heading}>{text.used}</h3>
+      {used.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{text.noneUsed}</p>
+      ) : (
+        <ul className="flex flex-col gap-1.5">
+          {used.map(({ joker, event }) => (
+            <li
+              key={joker}
+              className="flex min-h-11 flex-wrap items-center gap-x-2 rounded-2xl border border-border px-3.5 py-2"
+            >
+              <span className="font-extrabold">{text.name[joker]}</span>
+              {event && (
+                <Link
+                  href={event.href}
+                  className="inline-flex min-h-11 min-w-0 items-center break-words text-sm font-semibold underline underline-offset-2"
+                >
+                  {text.usedOn(event.name)}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

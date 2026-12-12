@@ -36,9 +36,23 @@ export async function AccountMenu({ returnTo }: { returnTo: string }) {
       {admin && (
         <Link
           href="/admin/tableau-de-bord"
-          className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary px-3.5 text-sm font-bold text-primary-foreground"
+          aria-label={messages.account.backOffice}
+          title={messages.account.backOffice}
+          className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-card text-card-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {messages.account.backOffice}
+          {/* A small round shield (#1447): the admin's way back, no longer the loudest button. */}
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6L12 3Z" />
+          </svg>
         </Link>
       )}
       <Link

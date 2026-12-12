@@ -311,12 +311,33 @@ export function getLeagueRanking(ports: LeaguePorts) {
     async execute(
       input: LeagueScope & { competitionSlugs: string[] } & MovesInput,
     ): Promise<RankingRow[]> {
+      const { rows } = await getLeagueStanding(ports).execute({ ...input, userId: "" });
+      return rows;
+    },
+  };
+}
+
+/**
+ * The league ranking and the points each final made `userId` in the league, jokers counted
+ * (#1447): the « Terminées » list of the « Pronos » tab, read with the ranking in one go.
+ */
+export function getLeagueStanding(ports: LeaguePorts) {
+  return {
+    async execute(
+      input: LeagueScope & { competitionSlugs: string[]; userId: string } & MovesInput,
+    ): Promise<{ rows: RankingRow[]; mine: Record<string, number> }> {
       const { lines, members } = await leagueScoreLines(ports, input);
       const departures = new Map(members.map((m) => [m.userId, departureOf(m)]));
-      return rank(lines, input).map((r) => {
+      const rows = rank(lines, input).map((r) => {
         const departure = departures.get(r.userId);
         return departure ? { ...r, departure } : r;
       });
+      const mine: Record<string, number> = {};
+      for (const l of lines) {
+        if (l.userId !== input.userId || l.eventId === "") continue;
+        mine[l.eventId] = (mine[l.eventId] ?? 0) + l.points;
+      }
+      return { rows, mine };
     },
   };
 }

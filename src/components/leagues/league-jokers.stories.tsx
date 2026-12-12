@@ -2,42 +2,37 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
-import { PREDICTION_JOKERS } from "@/domain/league-jokers";
 
-import { MyJokers } from "./league-jokers";
+import { PlayedJokers } from "./league-jokers";
 
 const text = messages.leagueJokers;
-const all = [...PREDICTION_JOKERS];
 
 const meta = {
-  title: "Leagues/LeagueJokers",
-  component: MyJokers,
-  args: { remaining: all, used: [] },
+  title: "Leagues/PlayedJokers",
+  component: PlayedJokers,
+  args: { used: [] },
   decorators: [
     (Story) => (
-      <div className="max-w-[390px] bg-background p-4 text-foreground">
+      <div className="game-night max-w-[390px] p-4">
         <Story />
       </div>
     ),
   ],
-} satisfies Meta<typeof MyJokers>;
+} satisfies Meta<typeof PlayedJokers>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** No joker played yet: the five to play, each with what it does. */
+/** No joker played yet. */
 export const NonePlayed: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText(text.noneUsed)).toBeVisible();
-    for (const joker of all) await expect(canvas.getByText(text.explain[joker])).toBeVisible();
+    await expect(within(canvasElement).getByText(text.noneUsed)).toBeVisible();
   },
 };
 
-/** Every joker played, one on an event no longer listed; a long event name (dark theme). */
-export const AllPlayedDark: Story = {
+/** Jokers played, one on an event no longer listed; a long event name. */
+export const LongEventName: Story = {
   args: {
-    remaining: [],
     used: [
       {
         joker: "double",
@@ -47,19 +42,12 @@ export const AllPlayedDark: Story = {
       { joker: "outsider", event: null },
     ],
   },
-  decorators: [
-    (Story) => (
-      <div className="dark">
-        <Story />
-      </div>
-    ),
-  ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(text.noneLeft)).toBeVisible();
     await expect(canvas.getByRole("link", { name: /steeple-chase/ })).toHaveAttribute(
       "href",
       "/epreuves/x",
     );
+    await expect(canvas.getByText(text.name.outsider)).toBeVisible();
   },
 };

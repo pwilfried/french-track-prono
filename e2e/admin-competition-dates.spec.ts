@@ -47,7 +47,8 @@ test("a competition moved in the back-office moves its events in the league (#10
     where c.slug = '${slug}'`);
 
   await page.goto(`/ligues/${leagueId}`);
-  const block = page.getByRole("region", { name: "Pronostiquer dans cette ligue" });
+  // The card of the final in « Pronos » (#1447) gives its day.
+  const block = page.getByRole("article", { name: "100 m femmes" });
   await expect(block).toContainText(shortDay(`${startsOn}T16:35:00Z`));
 
   // The admin moves the competition a week later; its events follow (ticked by default).

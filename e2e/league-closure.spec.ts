@@ -20,7 +20,7 @@ test("the admin closes a league, then reopens it", async ({ page }) => {
   const leagueUrl = page.url().split("?")[0]!;
 
   // « Annuler » keeps the league open; « Clôturer » asks, then closes it.
-  await page.goto(leagueUrl);
+  await page.goto(`${leagueUrl}?onglet=classement`);
   await page.getByRole("button", { name: "🏁 Clôturer la ligue" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("Le classement sera figé");
   await page.getByRole("button", { name: "Annuler" }).click();
@@ -35,7 +35,7 @@ test("the admin closes a league, then reopens it", async ({ page }) => {
   await expect(page.getByText("Les Clôturés E2E")).toBeVisible();
 
   // Reopened in the same season: the banner goes.
-  await page.goto(leagueUrl);
+  await page.goto(`${leagueUrl}?onglet=classement`);
   await page.getByRole("button", { name: "🔓 Rouvrir la ligue" }).click();
   await page.getByRole("button", { name: "🔓 Rouvrir la ligue" }).last().click();
   await expect(page.getByText("🏁 Ligue terminée")).toBeHidden();

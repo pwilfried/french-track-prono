@@ -67,7 +67,7 @@ test("a player picks two French competitions in the season picker and his league
 
   // The ranking shows once a friend is in the league (alone, the player is asked to invite).
   const friend = addFriendTo(leagueUrl, tag);
-  await page.goto(leagueUrl);
+  await page.goto(`${leagueUrl}?onglet=classement`);
   const rows = page.getByRole("list", { name: "Classement" }).getByRole("listitem");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText(player.pseudo);
@@ -130,7 +130,7 @@ test("a league needs a competition; on one under way, only the events locked aft
        where league_id = '${leagueUrl.split("/").pop()}'`);
   // Both podiums added to the league (#1068): the entry of the competition still leaves one out.
   countInLeagues(tag);
-  await page.goto(leagueUrl);
+  await page.goto(`${leagueUrl}?onglet=classement`);
   const rows = page.getByRole("list", { name: "Classement" }).getByRole("listitem");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText(player.pseudo);
