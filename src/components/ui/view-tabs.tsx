@@ -25,19 +25,24 @@ export function ViewTabs({
   selected,
   idPrefix,
   panelId,
+  tone = "theme",
 }: {
   label: string;
-  tabs: readonly { id: string; label: string; href: string }[];
+  /** `badge`: a red count after the label (« Pronos 2 », #1447), `badgeLabel` saying it in words. */
+  tabs: readonly { id: string; label: string; href: string; badge?: number; badgeLabel?: string }[];
   selected: string;
   idPrefix: string;
   panelId: string;
+  /** « game »: on the night of the game direction (#1447), the active view on white. */
+  tone?: "theme" | "game";
 }) {
   if (tabs.length < 2) return null;
+  const game = tone === "game";
   return (
     <div
       role="tablist"
       aria-label={label}
-      className={segmentedTrack}
+      className={game ? "grid gap-1 rounded-2xl bg-game-card p-1" : segmentedTrack}
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
       {tabs.map((t) => (
@@ -49,12 +54,23 @@ export function ViewTabs({
           aria-controls={panelId}
           id={`${idPrefix}-${t.id}`}
           className={cn(
-            "inline-flex min-h-11 min-w-0 items-center justify-center rounded-full px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            segmentSurface(t.id === selected),
+            "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 px-2 text-sm focus-visible:outline-none focus-visible:ring-2",
+            game
+              ? cn(
+                  "rounded-xl focus-visible:ring-game-gold",
+                  t.id === selected ? "bg-white text-game-night shadow-sm" : "text-game-ink-soft",
+                )
+              : cn("rounded-full focus-visible:ring-ring", segmentSurface(t.id === selected)),
             t.id === selected ? "font-bold" : "font-medium",
           )}
         >
           <span className="truncate">{t.label}</span>
+          {t.badge !== undefined && t.badge > 0 && (
+            <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-game-action px-1 text-xs font-bold text-white tabular-nums">
+              <span aria-hidden>{t.badge}</span>
+              {t.badgeLabel && <span className="sr-only">{t.badgeLabel}</span>}
+            </span>
+          )}
         </Link>
       ))}
     </div>

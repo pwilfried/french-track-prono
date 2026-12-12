@@ -72,7 +72,7 @@ test("a member who leaves stays in the ranking, and the creator removes a member
   ).toBeVisible();
 
   // The others still see them in the ranking, with their points and the mention.
-  await ownerPage.goto(leagueUrl);
+  await ownerPage.goto(`${leagueUrl}?onglet=classement`);
   const ranking = ownerPage.getByRole("list", { name: "Classement" });
   const leaverRow = ranking.getByRole("listitem").filter({ hasText: leaver.pseudo });
   await expect(leaverRow).toContainText("🚪 a quitté la ligue · points gardés");
@@ -88,13 +88,13 @@ test("a member who leaves stays in the ranking, and the creator removes a member
   await expect(
     ownerPage.getByText(`✅ ${removed.pseudo} a été retiré.`, { exact: false }),
   ).toBeVisible();
-  await ownerPage.goto(leagueUrl);
+  await ownerPage.goto(`${leagueUrl}?onglet=classement`);
   await expect(ranking.getByRole("listitem").filter({ hasText: removed.pseudo })).toContainText(
     "🚪 retiré de la ligue · points gardés",
   );
 
   // The member removed no longer sees the league.
-  await removedPage.goto(leagueUrl);
+  await removedPage.goto(`${leagueUrl}?onglet=classement`);
   await expect(removedPage.getByRole("list", { name: "Classement" })).toHaveCount(0);
 
   // The member who left comes back in one tap: present again, the points of before kept.

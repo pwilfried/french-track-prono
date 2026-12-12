@@ -292,6 +292,23 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   (plusieurs à la fois) ; « Créer » reste inactif tant qu'aucune puce n'est cochée.
 - **FamilyBadge** (#613) : « Sprint · Haies », pastille bleu doux sur la carte et la page d'une
   ligue limitée ; rien pour une ligue sur toutes les épreuves.
+- **Page d'une ligue de pronos** (#1447, direction « Jeu », `src/app/ligues/[id]/page.tsx`) : fond
+  nuit dans les deux thèmes (classe `game-night` : les jetons du thème y prennent leurs valeurs
+  sombres) ; en-tête « Ligue privée · 7 joueurs · créée par … », nom en Barlow Condensed capitales,
+  trois tuiles (« Ta place » rouge, « Points », « À jouer » or qui ouvre « Pronos »). Onglets
+  segmentés **Classement · Pronos · Jokers** (`ViewTabs` ton « game », pastille rouge des podiums à
+  faire), dans l'URL (`?onglet=`) ; ouverture sur Pronos s'il reste un podium à faire, sinon sur
+  Classement (`src/domain/league-pronos.ts`). Classement : `LeagueRanking` (lignes fines, rangs or /
+  argent / bronze, cible = podium parfait, médaille = vainqueur trouvé, légende ; flèches seulement
+  s'il y a un mouvement) ; dessous, « Plus sur la ligue » (Fil, Membres, Inviter, en sous-vues
+  `?onglet=fil|membres|inviter`), compétitions, saison, clôture. Pronos : `CompetitionPicker`
+  (feuille « Choisir une compétition », recherche, En cours / À venir / Terminées, « Tout ce qui se
+  joue maintenant » par défaut), « À pronostiquer » (`PredictCard`, partagée avec « Mes pronos » :
+  la soirée la plus proche, 5 cartes au plus, puis « Voir les N autres » par compétition), « En
+  cours · pronos fermés », « Terminées » repliées avec les points gagnés dans la ligue. Jokers :
+  `LeagueJokerGrid` (cartes `JokerCard`, 3 par ligne, la règle de la carte touchée dessous) et
+  « Joués ». Écart avec la maquette du 8 déc. : pas d'emoji (décision du 12 déc.), cibles de
+  44 px (l'icône « Back-office » aussi).
 - **SeasonPicker** (#1201, `src/components/leagues/league-season.tsx`) : sur la page d'une ligue de pronos
   qui a plus d'une saison, des pastilles qui défilent de côté, la saison en cours d'abord, nommées
   « 2026-27 » ; la choisie est pleine, les autres cernées ; rien pour une seule saison. Autour :

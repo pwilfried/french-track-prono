@@ -123,17 +123,19 @@ test("a joker played on a podium of a league counts in that league only, and sho
       where u.email = '${player.email}' and e.slug = '${tag}-100m'`);
 
     // The league counts the joker, and « Mes jokers » says where it was played.
-    await page.goto(`/ligues/${leagueId}`);
+    await page.goto(`/ligues/${leagueId}?onglet=classement`);
     await expect(
       page
         .getByRole("list", { name: "Classement" })
         .getByRole("listitem")
         .filter({ hasText: player.pseudo }),
     ).toContainText("24");
-    const mine = page.getByRole("region", { name: "Mes jokers" });
-    await expect(mine).toContainText("Double");
-    await expect(mine.getByRole("link", { name: /sur 100 m/ })).toHaveAttribute("href", event);
-    await expect(mine).toContainText("Tout ou rien");
+    // The « Jokers » tab (#1447): the cards left, and « Joués » says where each was played.
+    await page.goto(`/ligues/${leagueId}?onglet=jokers`);
+    await expect(page.getByRole("button", { name: /^Double,/ })).toBeDisabled();
+    await expect(page.getByRole("link", { name: /sur 100 m/ })).toHaveAttribute("href", event);
+    await page.getByRole("button", { name: /^Tout ou rien,/ }).click();
+    await expect(page.getByText("Podium parfait : points × 3")).toBeVisible();
   } finally {
     sql(`delete from score_events
          where user_id = (select id from auth.users where email = '${player.email}')`);

@@ -11,6 +11,7 @@ import {
   listPublicLeagues,
   reportLeague,
   getLeague,
+  listPredictionLeagues,
   handOverLeague,
   joinLeague,
   leagueInvite,
@@ -543,5 +544,60 @@ describe("departures from a league (#1202)", () => {
     const leagues = repository({ rejoin: async () => ({ outcome }) });
 
     expect(await codeOf(rejoinLeague({ leagues }).execute({ leagueId: "a" }))).toBe(code);
+  });
+});
+
+describe("listPredictionLeagues (#1447)", () => {
+  it("tells in which of my leagues each prediction counts: competition counted and prediction added", async () => {
+    // given three leagues of mine on Paris, one of them where I did not add the 100 m
+    const mine = [
+      { ...league("here", "Ici"), competitionSlugs: ["paris"] },
+      { ...league("friends", "Potes"), competitionSlugs: ["paris"] },
+      { ...league("office", "Bureau"), competitionSlugs: ["paris"] },
+      { ...league("rome", "Rome"), competitionSlugs: ["rome"] },
+    ];
+    const counted: Record<string, string[]> = {
+      here: ["100m", "200m"],
+      friends: ["100m"],
+      office: ["200m"],
+      rome: ["100m"],
+    };
+    const leagues = repository({
+      listMine: async () => mine,
+      members: async (id) => [
+        {
+          userId: "me",
+          pseudo: "ME",
+          bib: { number: 7, color: "blue" },
+          countedEvents: counted[id],
+        },
+        { userId: "ana", pseudo: "ANA", bib: { number: 8, color: "blue" }, countedEvents: [] },
+      ],
+    });
+    // when the leagues of my podiums are read
+    const where = await listPredictionLeagues({ leagues }).execute({
+      userId: "me",
+      events: [
+        { id: "100m", competitionSlug: "paris" },
+        { id: "200m", competitionSlug: "paris" },
+      ],
+    });
+    // then each podium lists the leagues it counts in, never one without the competition
+    expect(where).toEqual({ "100m": ["here", "friends"], "200m": ["here", "office"] });
+  });
+
+  it("reads no member list when there is no podium to tell about", async () => {
+    let read = 0;
+    const leagues = repository({
+      listMine: async () => [league("here", "Ici")],
+      members: async () => {
+        read += 1;
+        return [];
+      },
+    });
+    expect(await listPredictionLeagues({ leagues }).execute({ userId: "me", events: [] })).toEqual(
+      {},
+    );
+    expect(read).toBe(0);
   });
 });

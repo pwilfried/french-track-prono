@@ -130,10 +130,8 @@ test("a podium composed from a league counts there by default, then goes to the 
 
   try {
     await page.goto(`/ligues/${amisId}`);
-    await page
-      .getByRole("region", { name: "Pronostiquer dans cette ligue" })
-      .getByRole("link", { name: /Pronostiquer/ })
-      .click();
+    // The league opens on « Pronos » (#1447): its open final waits for my podium.
+    await page.getByRole("link", { name: "Faire mon podium" }).first().click();
     await page.waitForURL(/\/epreuves\/[^/?]+\?ligue=/);
     const athletes = page.locator("li > button[aria-pressed]");
     for (const index of [0, 1, 2]) await athletes.nth(index).click();

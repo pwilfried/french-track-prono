@@ -83,7 +83,7 @@ test("a result entered tells « podium parfait » in the feed of the player's le
 
   // The feed of the league tells the perfect podium, under tonight's competition.
   await page.goto(`/ligues/${league}?onglet=fil`);
-  await expect(page.getByRole("link", { name: "Fil", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Fil de la ligue", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
   );
