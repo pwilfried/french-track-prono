@@ -1,7 +1,27 @@
 import { describe, expect, it } from "vitest";
 
 import type { EventSummary } from "./event";
-import { firstFinalToPredict, leagueStanding, nextAction, openFinals, sameDayWhen } from "./home";
+import {
+  eveningNews,
+  firstFinalToPredict,
+  mainLeague,
+  nextAction,
+  openFinals,
+  sameDayWhen,
+} from "./home";
+import type { EveningRecap } from "./ranking";
+
+const recap = (over: Partial<EveningRecap> = {}): EveningRecap => ({
+  day: "2026-11-23",
+  rank: 1,
+  points: 0,
+  players: 4,
+  rankBefore: 1,
+  passedBy: [],
+  above: [],
+  gap: null,
+  ...over,
+});
 
 const event = (
   id: string,
@@ -193,55 +213,83 @@ describe("nextAction", () => {
   });
 });
 
-describe("leagueStanding", () => {
-  const row = (userId: string, rank: number, points: number) => ({
-    userId,
-    pseudo: userId,
-    rank,
-    points,
+describe("mainLeague", () => {
+  it("picks the league where the player ranks best, the first one on a tie", () => {
+    expect(
+      mainLeague([
+        { id: "low", recap: recap({ rank: 3 }) },
+        { id: "high", recap: recap({ rank: 2 }) },
+        { id: "same", recap: recap({ rank: 2 }) },
+      ]),
+    ).toBe("high");
   });
-  const league = (id: string, rows: ReturnType<typeof row>[]) => ({ id, rows });
 
-  it("picks the league where the player ranks best, with the one ahead and the one behind", () => {
-    const standing = leagueStanding(
-      [
-        league("low", [row("a", 1, 30), row("b", 2, 20), row("me", 3, 10)]),
-        league("high", [row("x", 1, 40), row("me", 2, 35), row("y", 3, 30), row("z", 4, 10)]),
+  it("is null without a league", () => {
+    expect(mainLeague([])).toBeNull();
+  });
+});
+
+describe("eveningNews", () => {
+  const TODAY = "2026-11-24";
+
+  it("tells who passed the player last night and the points to take back", () => {
+    expect(
+      eveningNews(
+        recap({
+          day: "2026-11-23",
+          rank: 7,
+          rankBefore: 6,
+          passedBy: [{ pseudo: "Foulée", rank: 6 }],
+          gap: 5,
+        }),
+        TODAY,
+      ),
+    ).toEqual({ kind: "passed", pseudo: "Foulée", others: 0, gap: 5, when: "yesterday" });
+  });
+
+  it("counts the other players who passed too, and says tonight or an older evening", () => {
+    const passed = recap({
+      rank: 5,
+      rankBefore: 3,
+      passedBy: [
+        { pseudo: "A", rank: 3 },
+        { pseudo: "B", rank: 4 },
       ],
-      "me",
-    );
-    expect(standing).toEqual({
-      leagueId: "high",
-      rank: 2,
-      total: 4,
-      gap: 5,
-      rows: [row("x", 1, 40), row("me", 2, 35), row("y", 3, 30)],
+      gap: 0,
+    });
+    expect(eveningNews({ ...passed, day: TODAY }, TODAY)).toMatchObject({
+      pseudo: "A",
+      others: 1,
+      gap: 0,
+      when: "tonight",
+    });
+    expect(eveningNews({ ...passed, day: "2026-11-20" }, TODAY)).toMatchObject({
+      when: "earlier",
     });
   });
 
-  it("shows the first two behind a leader, with no gap", () => {
-    const standing = leagueStanding(
-      [league("l", [row("me", 1, 40), row("a", 2, 30), row("b", 3, 20), row("c", 4, 10)])],
-      "me",
-    );
-    expect(standing).toMatchObject({ rank: 1, gap: null });
-    expect(standing?.rows.map((r) => r.userId)).toEqual(["me", "a", "b"]);
+  it("tells the places won when nobody passed the player", () => {
+    expect(eveningNews(recap({ day: TODAY, rank: 2, rankBefore: 5 }), TODAY)).toEqual({
+      kind: "gained",
+      places: 3,
+      when: "tonight",
+    });
   });
 
-  it("shows the last three around the last player", () => {
-    const standing = leagueStanding(
-      [league("l", [row("a", 1, 40), row("b", 2, 30), row("me", 3, 20)])],
-      "me",
-    );
-    expect(standing?.rows.map((r) => r.userId)).toEqual(["a", "b", "me"]);
+  it("tells the player kept their place", () => {
+    expect(eveningNews(recap({ day: "2026-11-23", rank: 4, rankBefore: 4 }), TODAY)).toEqual({
+      kind: "held",
+      when: "yesterday",
+    });
   });
 
-  it("prefers the first league on a tie, and is null when the player is in no ranking", () => {
-    expect(
-      leagueStanding([league("one", [row("me", 1, 0)]), league("two", [row("me", 1, 0)])], "me")
-        ?.leagueId,
-    ).toBe("one");
-    expect(leagueStanding([league("l", [row("a", 1, 3)])], "me")).toBeNull();
+  it("says the player is alone in the league", () => {
+    expect(eveningNews(recap({ players: 1 }), TODAY)).toEqual({ kind: "alone" });
+  });
+
+  it("says nothing before any evening, or when the player was not ranked before it", () => {
+    expect(eveningNews(recap({ day: null }), TODAY)).toBeNull();
+    expect(eveningNews(recap({ day: TODAY, rankBefore: null }), TODAY)).toBeNull();
   });
 });
 

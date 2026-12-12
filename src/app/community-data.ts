@@ -10,6 +10,9 @@ import {
 import { loadMyLeagues, loadSeasonCutover } from "./competition";
 import { getSessionClient } from "./session";
 
+/** The moments of my leagues the community page lists, and the home counts (#1451). */
+export const COMMUNITY_MOMENTS = 30;
+
 /**
  * The « Dans ma communauté » block of the signed-in player (#673): the latest `momentLimit`
  * moments of all their leagues, the « Battez FrenchTrack » challenges of the season once computed,

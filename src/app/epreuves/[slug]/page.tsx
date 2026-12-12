@@ -14,7 +14,6 @@ import { CountryFlag } from "@/components/athletes/country-flag";
 import { buttonVariants } from "@/components/ui/button";
 import { LockBanner } from "@/components/countdown/lock-banner";
 import { ErrorNotice } from "@/components/error-notice";
-import { REVEAL_ANCHOR } from "@/components/community/trend-card";
 import { AddToMyLeagueForm } from "@/components/leagues/league-forms";
 import {
   PredictionLeaguesBlock,
@@ -216,6 +215,9 @@ async function loadEventJokers(
 }
 
 /** « samedi 23 novembre à 19:00 », Paris time: the start of the event, its lock. */
+/** The anchor of « Ce qu'ont pronostiqué les joueurs ». */
+const REVEAL_ANCHOR = "pronos-joueurs";
+
 const parisDateTime = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
   day: "numeric",
