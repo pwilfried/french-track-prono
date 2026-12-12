@@ -7,6 +7,7 @@ import {
   getGeneralRanking,
   getClubRanking,
   getLeagueRanking,
+  getMyLeagueEvenings,
   getMyLeaguePlaces,
   getTonightRanking,
   standingIn,
@@ -223,6 +224,67 @@ describe("getMyLeaguePlaces", () => {
       leagues: leagues(null),
     }).execute({ userId: "me", leagues: [{ id: "l1", competitionSlugs: ["a"] }] });
     expect(places).toEqual({});
+  });
+});
+
+describe("getMyLeagueEvenings (#1450)", () => {
+  it("tells, for each of my leagues, who passed me over the last evening, reading each competition once", async () => {
+    // given Ana ahead of me before the evening of the 24th, Bob passing me that evening
+    const reads: string[] = [];
+    const byCompetition = {
+      a: [
+        line("ana", 9, false, "e1"),
+        line("me", 5, false, "e1"),
+        line("bob", 8, false, "e2", "2026-11-24T19:00:00.000Z"),
+      ],
+      b: [line("me", 7, false, "e3")],
+    };
+    const repository: RankingRepository = {
+      competitionLines: async (slug) => {
+        reads.push(slug);
+        return byCompetition[slug as "a" | "b"];
+      },
+    };
+    // when my evenings are read on the 25th
+    const evenings = await getMyLeagueEvenings({
+      ranking: repository,
+      leagues: leagues([member("ana"), member("bob"), member("me")]),
+    }).execute({
+      userId: "me",
+      today: "2026-11-25",
+      leagues: [
+        { id: "l1", competitionSlugs: ["a"] },
+        { id: "l2", competitionSlugs: ["a", "b"] },
+      ],
+    });
+    // then each league tells its own evening, and each competition was read once
+    expect(evenings.l1).toMatchObject({
+      day: "2026-11-24",
+      rank: 3,
+      points: 5,
+      players: 3,
+      rankBefore: 2,
+      passedBy: [{ pseudo: "BOB", rank: 2 }],
+      above: [
+        { pseudo: "ANA", rank: 1, points: 9 },
+        { pseudo: "BOB", rank: 2, points: 8 },
+      ],
+      gap: 3,
+    });
+    expect(evenings.l2).toMatchObject({ rank: 1, points: 12, rankBefore: 1, passedBy: [] });
+    expect(reads.sort()).toEqual(["a", "b"]);
+  });
+
+  it("leaves out a league I am not a member of", async () => {
+    const evenings = await getMyLeagueEvenings({
+      ranking: ranking([line("me", 1)]),
+      leagues: leagues(null),
+    }).execute({
+      userId: "me",
+      today: "2026-11-25",
+      leagues: [{ id: "l1", competitionSlugs: ["a"] }],
+    });
+    expect(evenings).toEqual({});
   });
 });
 

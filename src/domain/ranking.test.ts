@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   aroundMe,
+  eveningRecap,
   lastEvening,
   linesOfDay,
   movesOverEvening,
@@ -324,6 +325,136 @@ describe("movesOverEvening (#1132)", () => {
 
     expect(moves.get("zoe")).toBeNull();
     expect(moves.get("ana")).toBe(0);
+  });
+});
+
+describe("eveningRecap (#1450)", () => {
+  const line = (userId: string, startsAt: string, points: number) => ({
+    userId,
+    eventStartsAt: startsAt,
+    points,
+    reasons: [],
+  });
+  // A league member at 0: the line every member gets, without an event.
+  const zero = (userId: string) => line(userId, "", 0);
+  const pseudoOf = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
+  const before = "2026-11-20T19:00:00Z";
+  const evening = "2026-11-21T19:00:00Z";
+  const today = "2026-11-23";
+
+  it("has no evening and no place before while nobody has scored yet", () => {
+    const recap = eveningRecap([zero("ana"), zero("me")], pseudoOf, "me", today);
+
+    expect(recap).toEqual({
+      day: null,
+      rank: 1,
+      points: 0,
+      players: 2,
+      rankBefore: null,
+      passedBy: [],
+      above: [],
+      gap: null,
+    });
+  });
+
+  it("puts a player alone first, with nobody above", () => {
+    const recap = eveningRecap([zero("me"), line("me", evening, 7)], pseudoOf, "me", today);
+
+    expect(recap).toEqual({
+      day: "2026-11-21",
+      rank: 1,
+      points: 7,
+      players: 1,
+      rankBefore: 1,
+      passedBy: [],
+      above: [],
+      gap: null,
+    });
+  });
+
+  it("tells the players who passed me over the evening, the best first, at most three", () => {
+    const lines = [
+      ...["ana", "bob", "cid", "dan", "eve", "me"].map(zero),
+      line("me", before, 10),
+      line("ana", evening, 11),
+      line("bob", evening, 14),
+      line("cid", evening, 12),
+      line("dan", evening, 13),
+      line("eve", evening, 3),
+    ];
+
+    const recap = eveningRecap(lines, pseudoOf, "me", today);
+
+    expect(recap?.rankBefore).toBe(1);
+    expect(recap?.rank).toBe(5);
+    expect(recap?.passedBy).toEqual([
+      { pseudo: "Bob", rank: 1 },
+      { pseudo: "Dan", rank: 2 },
+      { pseudo: "Cid", rank: 3 },
+    ]);
+    expect(recap?.above).toEqual([
+      { pseudo: "Cid", rank: 3, points: 12 },
+      { pseudo: "Ana", rank: 4, points: 11 },
+    ]);
+    expect(recap?.gap).toBe(1);
+  });
+
+  it("names nobody when I won places over the evening", () => {
+    const lines = [
+      ...["ana", "bob", "me"].map(zero),
+      line("ana", before, 10),
+      line("bob", before, 8),
+      line("me", before, 2),
+      line("me", evening, 7),
+    ];
+
+    const recap = eveningRecap(lines, pseudoOf, "me", today);
+
+    expect(recap).toMatchObject({ rankBefore: 3, rank: 2, points: 9, passedBy: [] });
+    expect(recap?.above).toEqual([{ pseudo: "Ana", rank: 1, points: 10 }]);
+    expect(recap?.gap).toBe(1);
+  });
+
+  it("keeps the ties of the ranking shown: a tied player is neither above nor a passer", () => {
+    const lines = [
+      ...["ana", "bob", "me"].map(zero),
+      line("ana", before, 9),
+      line("me", before, 5),
+      line("bob", before, 1),
+      line("bob", evening, 4), // catches me up: tied, not ahead
+    ];
+
+    const recap = eveningRecap(lines, pseudoOf, "me", today);
+
+    // Bob and I share the 2nd place, Bob listed first by pseudo.
+    expect(recap).toMatchObject({ rank: 2, rankBefore: 2, passedBy: [], gap: 4 });
+    expect(recap?.above).toEqual([{ pseudo: "Ana", rank: 1, points: 9 }]);
+  });
+
+  it("counts a player tied with me before the evening, now ahead, as passing me", () => {
+    const lines = [...["ana", "me"].map(zero), line("ana", evening, 3)];
+
+    const recap = eveningRecap(lines, pseudoOf, "me", today);
+
+    expect(recap).toMatchObject({ rankBefore: 1, rank: 2, gap: 3 });
+    expect(recap?.passedBy).toEqual([{ pseudo: "Ana", rank: 1 }]);
+  });
+
+  it("leaves a later day out of the evening but not out of the places now", () => {
+    const lines = [
+      ...["ana", "me"].map(zero),
+      line("me", before, 4),
+      line("ana", evening, 6),
+      line("me", "2026-11-25T19:00:00Z", 0), // after today, no points
+    ];
+
+    const recap = eveningRecap(lines, pseudoOf, "me", today);
+
+    expect(recap).toMatchObject({ day: "2026-11-21", rankBefore: 1, rank: 2, gap: 2 });
+  });
+
+  it("is null for a player who is not in the ranking", () => {
+    expect(eveningRecap([zero("ana")], pseudoOf, "me", today)).toBeNull();
   });
 });
 
