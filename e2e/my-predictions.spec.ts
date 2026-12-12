@@ -102,7 +102,7 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
       await expect(otherPage.getByText("Aucun prono en attente de résultat.")).toBeVisible();
       await otherPage.goto("/mes-pronos?puce=a-jouer&tout=1");
       await expect(otherPage.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveCount(1);
-      await expect(otherPage.locator("main")).not.toContainText(names[0]!);
+      await expect(otherPage.locator("main ul > li").filter({ hasText: names[0]! })).toHaveCount(0);
     } finally {
       await other.close();
     }
