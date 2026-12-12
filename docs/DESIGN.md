@@ -170,11 +170,20 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   mois et année écrits une fois (« 11–13 sept. 2026 », « 30 sept. – 2 oct. 2026 »).
 - **DayProgress** (#659) : une ligne, les épreuves à pronostiquer du jour affiché, les podiums
   posés sur toute la compétition et les points gagnés.
-- **Sélecteurs segmentés** (#708) : vues (`ViewTabs`), filtres de l'onglet Compétitions
-  (`EventFilters`, un segment par filtre avec son nombre) et portées des feuilles du bas partagent
-  la même piste (`segmentedTrack`) et la même surface (`segmentSurface`,
-  `src/components/ui/view-tabs.tsx`) : le segment choisi est surélevé et cerné d'un anneau
-  `--border`, lisible en clair comme en sombre ; les autres sont atténués.
+- **Sélecteurs segmentés** (#708, style Jeu #1473) : vues (`ViewTabs`), filtres de l'onglet
+  Compétitions (`EventFilters`, un segment par filtre avec son nombre) et portées des feuilles du
+  bas partagent la même piste (`segmentedTrack`) et la même surface (`segmentSurface`,
+  `src/components/ui/view-tabs.tsx`) : piste aux coins de 12 px, bleu carte la nuit
+  (`--game-card`), bleu doux en clair (`--brand-soft`) ; segment choisi plein et en gras (blanc,
+  texte nuit, la nuit ; nuit, texte blanc, en clair), les autres en encre douce ; 44 px de haut
+  (les maquettes disent 40). Un onglet peut porter une pastille rouge de compte (« Pronos 2 »),
+  chiffre en Barlow Condensed, lue « 2 à faire ». Contrastes vérifiés dans
+  `src/components/ui/segmented-contrast.test.ts`.
+- **FilterChips** (#1473, `src/components/ui/filter-chips.tsx`) : les puces de filtre partagées
+  par l'app et le back-office. Active en or, texte nuit, en gras ; les autres en contour (blanc
+  22 % la nuit) ; le nombre suit le libellé sans « · », en Barlow Condensed. Liens avec
+  `aria-current` quand le filtre vit dans l'URL, sinon boutons avec `aria-pressed` ; la rangée
+  défile de côté plutôt que de couper un libellé à 320 px. Aucune emoji.
 - **AthleteChip** : drapeau, nom, record de saison.
 - **CountryFlag** (#948) : le pays d'un athlète s'écrit d'une seule façon partout (podium à
   composer, podium officiel, défi, catalogue) : son drapeau, ou son code CIO en petites capitales
