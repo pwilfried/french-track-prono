@@ -30,7 +30,7 @@ import {
 } from "../competition";
 import { loadFamilies, loadMyEventStates } from "../event-cards";
 import { messages } from "../messages.fr";
-import { loadMyToDo } from "../my-predictions-data";
+import { loadMyToDo, railDot } from "../my-predictions-data";
 import { paramText } from "../search-params";
 import { getCurrentUser, getSessionClient } from "../session";
 import { ProgramAlertButton } from "./program-alert-button";
@@ -122,7 +122,7 @@ export default async function CompetitionsPage({
     <header className="px-4 pb-1 pt-5">
       <div className="mx-auto flex max-w-md flex-col gap-3 md:max-w-5xl">
         {/* The rail to « Mes pronos » (#1347), for a signed-in player. */}
-        {user && <GameRail selected="competitions" toDo={toDo?.length ?? null} />}
+        {user && <GameRail selected="competitions" toDo={railDot(toDo, now)} />}
         <CompetitionSwitcher
           key={competition.slug}
           shown={competition}

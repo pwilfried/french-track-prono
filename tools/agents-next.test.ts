@@ -122,6 +122,23 @@ it("picks refactor-check once no feature is left, docs-check after it (#655)", (
   expect(next([{ number: 61, labels: label("docs-check") }])).toContain("Next: #61");
 });
 
+it("picks break-check after refactor-check and before docs-check", () => {
+  const out = next([
+    { number: 70, labels: label("refactor-check") },
+    { number: 71, labels: label("break-check") },
+    { number: 72, labels: label("docs-check") },
+  ]);
+  expect(out).toContain("Next: #70");
+  expect(out).toContain("#71: break-check waits for refactor-check");
+  expect(out).toContain("#72: docs-check waits for the rest");
+  const later = next([
+    { number: 71, labels: label("break-check") },
+    { number: 72, labels: label("docs-check") },
+  ]);
+  expect(later).toContain("Next: #71");
+  expect(later).toContain("#72: docs-check waits for the rest");
+});
+
 it("starts no zone:db issue while another one has an open PR (#1095)", () => {
   const out = next(
     [

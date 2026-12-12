@@ -10,8 +10,8 @@ export type PredictionChip = "todo" | "placed" | "scored";
 export const PREDICTION_CHIPS: PredictionChip[] = ["todo", "placed", "scored"];
 
 /**
- * The three chips of « Mes pronos » (#1347): « À faire · n », « Posés · n », « Corrigés », as
- * equal radio-like links; the one shown in gold, the others outlined.
+ * The three chips of « Mes pronos » (#1347, #1445): « À jouer · n », « Posés · n », « Corrigés »,
+ * light pills (36 px drawn, 44 px to touch); the one shown in gold, the others outlined.
  */
 export function PredictionChips({
   selected,
@@ -25,7 +25,7 @@ export function PredictionChips({
 }) {
   return (
     <nav aria-label={text.chipsLabel}>
-      <ul className="grid grid-cols-3 gap-2">
+      <ul className="flex flex-wrap gap-x-2">
         {PREDICTION_CHIPS.map((chip) => {
           const active = chip === selected;
           const count = counts[chip];
@@ -35,14 +35,18 @@ export function PredictionChips({
               <Link
                 href={hrefOf(chip)}
                 aria-current={active ? "true" : undefined}
-                className={cn(
-                  "flex min-h-11 items-center justify-center whitespace-nowrap rounded-full border px-1 text-[13px] font-semibold",
-                  active
-                    ? "border-secondary bg-secondary text-secondary-foreground"
-                    : "border-border text-foreground",
-                )}
+                className="group flex min-h-11 items-center"
               >
-                {count === undefined ? label : text.chipCount(label, count)}
+                <span
+                  className={cn(
+                    "flex h-9 items-center rounded-full px-4 text-sm font-bold whitespace-nowrap",
+                    active
+                      ? "bg-game-gold text-game-night"
+                      : "text-game-ink ring-1 ring-white/[0.22] ring-inset group-hover:bg-white/5",
+                  )}
+                >
+                  {count === undefined ? label : text.chipCount(label, count)}
+                </span>
               </Link>
             </li>
           );

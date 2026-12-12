@@ -22,6 +22,7 @@ import {
 } from "@/components/leagues/prediction-leagues";
 import { PodiumMedals } from "@/components/podium/podium-medals";
 import { PodiumPicker, type PickerAthlete } from "@/components/podium/podium-picker";
+import { eveningChainNext, type ChainNext } from "@/components/my-predictions/href";
 import { animalOrHare } from "@/domain/band";
 import { competitionDay, TIME_ZONE } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
@@ -47,6 +48,7 @@ import {
 import { currentCompetition } from "../../competition";
 import { messages } from "../../messages.fr";
 import { loadScale } from "../../scale";
+import { paramText } from "../../search-params";
 import { getCurrentUser, getSessionClient } from "../../session";
 import { playLeagueJokerAction, savePredictionLeaguesAction } from "./actions";
 import { ChallengeSection } from "./challenge-section";
@@ -293,6 +295,7 @@ async function PredictionSection({
   predictionLeagues,
   requestedLeague,
   national,
+  chainNext,
 }: {
   event: EventDetail;
   slug: string;
@@ -311,6 +314,8 @@ async function PredictionSection({
   requestedLeague?: string;
   /** A national competition (« France »): no Cocorico there (#1248). */
   national: boolean;
+  /** Chaining the evening of « Mes pronos » (#1445): where a save leads. */
+  chainNext?: ChainNext;
 }) {
   const back = `/epreuves/${slug}`;
 
@@ -383,6 +388,7 @@ async function PredictionSection({
           discipline={event.discipline}
           tolerance={event.tolerance}
           scale={scale}
+          chainNext={chainNext}
           leagues={
             predictionLeagues && {
               list: predictionLeagues,
@@ -438,11 +444,12 @@ export default async function EventPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ ligue?: string | string[] }>;
+  searchParams: Promise<{ ligue?: string | string[]; soiree?: string | string[] }>;
 }) {
   const { slug } = await params;
-  const { ligue } = await searchParams;
+  const { ligue, soiree } = await searchParams;
   const requestedLeague = typeof ligue === "string" && ligue !== "" ? ligue : undefined;
+  const chainNext = eveningChainNext(paramText(soiree), slug);
   // The player is read while the event is.
   const [loaded, user] = await Promise.all([loadEvent(slug), getCurrentUser()]);
 
@@ -620,6 +627,7 @@ export default async function EventPage({
                 predictionLeagues={predictionLeagues}
                 requestedLeague={requestedLeague}
                 national={competition.scope === "france"}
+                chainNext={chainNext}
               />
             )}
           </section>

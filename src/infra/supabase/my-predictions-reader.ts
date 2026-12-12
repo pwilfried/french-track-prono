@@ -7,6 +7,7 @@ import {
   type MyPredictionsReader,
   type PlacedRow,
 } from "@/application/my-predictions";
+import type { DisciplineFamily } from "@/domain/discipline";
 import type { EventGender } from "@/domain/event";
 import type { LineJoker } from "@/domain/league-jokers";
 import type { ScoreReason } from "@/domain/scoring";
@@ -21,6 +22,7 @@ type FinalRow = {
   starts_at: string;
   lock_at: string;
   competitions: { slug: string; name: string };
+  disciplines: { family: DisciplineFamily } | null;
 };
 
 type PodiumRow = FinalRow & {
@@ -34,7 +36,8 @@ type PodiumRow = FinalRow & {
   }[];
 };
 
-const FINAL = "id, slug, discipline, gender, starts_at, lock_at, competitions!inner(slug, name)";
+const FINAL =
+  "id, slug, discipline, gender, starts_at, lock_at, competitions!inner(slug, name), disciplines(family)";
 /** My podium, the start list with the official ranks, my jokers: everything a card shows. */
 const PODIUM = `${FINAL}, predictions!inner(p1, p2, p3), entries(athlete_id, athletes(name), results(rank)), league_joker_plays(kind)`;
 
@@ -46,6 +49,7 @@ function finalOf(row: FinalRow): MyFinal {
     competitionName: row.competitions.name,
     discipline: row.discipline,
     gender: row.gender,
+    family: row.disciplines?.family ?? null,
     startsAt: new Date(row.starts_at).toISOString(),
     lockAt: new Date(row.lock_at).toISOString(),
   };

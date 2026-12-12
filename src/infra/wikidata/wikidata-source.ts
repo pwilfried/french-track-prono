@@ -82,7 +82,11 @@ export function createWikidataSource(http: WikidataHttp = {}): WikidataSource {
         }
       }
       const apiError = answer?.error?.code;
-      const busy = apiError === "maxlag" || response.status === 429 || response.status === 503;
+      const busy =
+        apiError === "maxlag" ||
+        apiError === "cirrussearch-too-busy-error" ||
+        response.status === 429 ||
+        response.status === 503;
       const retryAfter = Number(response.headers.get("Retry-After"));
       const waitFor = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null;
       if (busy && attempt < WIKIDATA_TRIES) {
