@@ -112,6 +112,9 @@ describe("Wikidata adapter", () => {
       "HTTP 429, Retry-After 2, after 6 tries",
     );
     expect(await cause(lagged)).toBe("HTTP 200, API error maxlag, Retry-After 7, after 6 tries");
+    expect(await cause(json({ error: { code: "cirrussearch-too-busy-error", info: "…" } }))).toBe(
+      "HTTP 200, API error cirrussearch-too-busy-error, after 6 tries",
+    );
     expect(await cause(json({ error: { code: "missingparam", info: "…" } }))).toBe(
       "HTTP 200, API error missingparam",
     );

@@ -9,19 +9,22 @@ const text = messages.myPredictions;
 export type GameView = "competitions" | "mine";
 
 /**
- * The rail at the top of the « Compétitions » tab (#1347): « 🏟️ Compétitions · 🎯 Mes pronos »,
- * the finals to predict counted in a red dot on « Mes pronos ». Plain links, so the pages stay
- * server components; the bottom bar keeps « Compétitions » active on both.
+ * The rail at the top of the « Compétitions » tab (#1347): « Compétitions · Mes pronos », the
+ * finals to predict within 24 hours counted in a red dot on « Mes pronos » (#1445). Plain links,
+ * so the pages stay server components; the bottom bar keeps « Compétitions » active on both.
+ * `game` draws it on the night of the game direction (« Mes pronos »).
  */
 export function GameRail({
   selected,
   toDo,
   competitionsHref = "/competitions",
+  game = false,
 }: {
   selected: GameView;
-  /** The finals to predict; null when unknown (no dot). */
+  /** The finals to predict within 24 hours; null when unknown (no dot). */
   toDo: number | null;
   competitionsHref?: string;
+  game?: boolean;
 }) {
   const views: { id: GameView; href: string; label: string }[] = [
     { id: "competitions", href: competitionsHref, label: text.rail.competitions },
@@ -29,7 +32,12 @@ export function GameRail({
   ];
   return (
     <nav aria-label={text.railLabel}>
-      <ul className={cn(segmentedTrack, "grid-cols-2")}>
+      <ul
+        className={cn(
+          game ? "grid gap-1 rounded-xl bg-game-card p-1" : segmentedTrack,
+          "grid-cols-2",
+        )}
+      >
         {views.map((view) => {
           const active = view.id === selected;
           return (
@@ -38,14 +46,26 @@ export function GameRail({
                 href={view.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-sm",
-                  segmentSurface(active),
+                  "flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap px-2 text-sm",
+                  game
+                    ? cn(
+                        "rounded-lg",
+                        active ? "bg-game-ink text-game-night" : "text-game-ink-soft",
+                      )
+                    : cn("rounded-full", segmentSurface(active)),
                   active ? "font-bold" : "font-semibold",
                 )}
               >
                 {view.label}
                 {view.id === "mine" && toDo !== null && toDo > 0 && (
-                  <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-xs font-bold tabular-nums text-primary-foreground">
+                  <span
+                    className={cn(
+                      "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
+                      game
+                        ? "bg-game-action font-game text-sm text-white"
+                        : "bg-primary font-mono text-primary-foreground",
+                    )}
+                  >
                     <span aria-hidden="true">{toDo}</span>
                     <span className="sr-only">{text.toDoCount(toDo)}</span>
                   </span>

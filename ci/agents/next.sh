@@ -8,8 +8,8 @@
 # other agent:* label (agent:ready aside), and every blocker is closed (GitHub's "blocked by"
 # links, or "Blocked by #n" lines in its body).
 # Order: milestone-plan, then features (p1, p2, p3, then the oldest) once no milestone-plan is
-# open (the plan is validated first), then refactor-check once no feature is left, then docs-check
-# last. A zone:db issue waits while another one is in progress (one migration at a time), and
+# open (the plan is validated first), then refactor-check once no feature is left, then break-check
+# (the adversarial check, 12 Dec 2026), then docs-check last. A zone:db issue waits while another one is in progress (one migration at a time), and
 # nothing starts more than one version ahead of the version to tag (#1062).
 # It labels each picked issue agent:claude as an owner (AGENTS_PAT), which starts Claude.
 # Env: BOT_TOKEN, PAT_TOKEN, AGENTS_CLAUDE_SLOTS.
@@ -55,9 +55,9 @@ if [ -n "$milestones" ]; then
 fi
 issues=$(as_bot gh issue list -R "$repo" --milestone "$current" --state open --limit 100 \
   --json number,title,labels,body,blockedBy,assignees)
-kind='([.labels[].name] | if index("milestone-plan") then "plan" elif index("refactor-check") then "refactor" elif index("docs-check") then "docs" else "feature" end)'
+kind='([.labels[].name] | if index("milestone-plan") then "plan" elif index("refactor-check") then "refactor" elif index("break-check") then "break" elif index("docs-check") then "docs" else "feature" end)'
 count() { jq --arg k "$1" "[.[] | select($kind == \$k)] | length" <<< "$issues"; }
-features=$(count feature) plans=$(count plan) refactors=$(count refactor)
+features=$(count feature) plans=$(count plan) refactors=$(count refactor) breaks=$(count break)
 
 # One migration at a time (#1095, #1124): two branches that each add one take the same or a
 # misordered number, or rewrite a SQL function from a stale version. A zone:db issue waits while
@@ -79,7 +79,8 @@ while read -r i; do
   case $k in
     feature) [ "$plans" -gt 0 ] && { echo "#$n: features wait for the milestone-plan"; continue; } ;;
     refactor) { [ "$features" -gt 0 ] || [ "$plans" -gt 0 ]; } && { echo "#$n: refactor-check waits for the features"; continue; } ;;
-    docs) { [ "$features" -gt 0 ] || [ "$plans" -gt 0 ] || [ "$refactors" -gt 0 ]; } && { echo "#$n: docs-check waits for the rest"; continue; } ;;
+    break) { [ "$features" -gt 0 ] || [ "$plans" -gt 0 ] || [ "$refactors" -gt 0 ]; } && { echo "#$n: break-check waits for refactor-check"; continue; } ;;
+    docs) { [ "$features" -gt 0 ] || [ "$plans" -gt 0 ] || [ "$refactors" -gt 0 ] || [ "$breaks" -gt 0 ]; } && { echo "#$n: docs-check waits for the rest"; continue; } ;;
   esac
   blockers=$( { jq -r '(.blockedBy.nodes // .blockedBy // [])[]? | .number? // empty' <<< "$i"
                 jq -r '.body // ""' <<< "$i" | grep -iE 'blocked by' | grep -oE '#[0-9]+' | tr -d '#' || true; } | sort -u)

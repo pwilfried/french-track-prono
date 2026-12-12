@@ -7,7 +7,7 @@ import { slotFromRow } from "./podium-slot";
 
 type Row = { p1: string | null; p2: string | null; p3: string | null; mine: boolean };
 
-/** The client carries the player's session: `event_consensus` refuses before the lock (FT033). */
+/** The client carries the player's session: `event_consensus` refuses before the lock (FT033), spy or not (#1493). */
 export function createSupabaseConsensusRepository(client: SupabaseClient): ConsensusRepository {
   return {
     async podiums(eventId, leagueId) {

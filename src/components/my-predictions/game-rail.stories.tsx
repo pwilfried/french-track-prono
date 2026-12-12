@@ -27,14 +27,21 @@ export const Default: Story = {
     await expect(current).toHaveTextContent("Compétitions");
     const mine = canvas.getByRole("link", { name: /Mes pronos/ });
     await expect(mine).toHaveAttribute("href", "/mes-pronos");
-    await expect(mine).toHaveAccessibleName(/3 finales à pronostiquer/);
+    await expect(mine).toHaveAccessibleName(/3 finales à pronostiquer dans les 24 h/);
     await expect(mine.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   },
 };
 
-/** On « Mes pronos ». */
+/** On « Mes pronos », on the night of the game direction (#1445). */
 export const Mine: Story = {
-  args: { selected: "mine", toDo: 1 },
+  args: { selected: "mine", toDo: 1, game: true },
+  decorators: [
+    (Story) => (
+      <div className="max-w-[390px] bg-game-night p-4">
+        <Story />
+      </div>
+    ),
+  ],
   play: async ({ canvasElement }) => {
     const current = within(canvasElement).getByRole("link", { current: "page" });
     await expect(current).toHaveAccessibleName(/Mes pronos.*1 finale à pronostiquer/);
@@ -54,7 +61,7 @@ export const Unknown: Story = {
   args: { toDo: null },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByRole("link", { name: "🎯 Mes pronos" }),
+      within(canvasElement).getByRole("link", { name: "Mes pronos" }),
     ).toBeInTheDocument();
   },
 };

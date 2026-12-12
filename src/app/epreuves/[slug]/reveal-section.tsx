@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { getEventConsensus, type EventConsensus } from "@/application/consensus";
 import { UseCaseError } from "@/application/errors";
-import { eventPointsInLeague, rankLeaguePredictions } from "@/application/league-event-result";
 import { listMyLeagues, type League } from "@/application/leagues";
 import {
   ALL_PLAYERS,
@@ -15,10 +14,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/error-notice";
 import { ReactionBar, ReactionSummary } from "@/components/reveal/reaction-bar";
 import { ConsensusBlock } from "@/components/reveal/consensus-block";
-import { PointsStats } from "@/components/reveal/points-stats";
 import { RevealedPredictionCard } from "@/components/reveal/revealed-prediction-card";
 import type { EventDetail } from "@/domain/event";
-import { eventPointsStats, type BreakdownRules } from "@/domain/event-result";
 import { OTHER_ATHLETE } from "@/domain/podium-draft";
 import { reactionCounts, type Reaction } from "@/domain/reveal";
 import type { PredictionJoker } from "@/domain/league-jokers";
@@ -31,10 +28,6 @@ import {
 } from "@/infra";
 
 import { messages } from "../../messages.fr";
-import { breakdownRules } from "../../points-labels";
-import { publicRanking } from "../../public-data";
-import { loadScale } from "../../scale";
-import { ScoredPredictionList } from "../../scored-predictions";
 import { getSessionClient } from "../../session";
 
 import { reactAction } from "./react-action";
@@ -49,10 +42,6 @@ async function load(
         leagueId?: string;
         /** The joker each member played on the event in the league shown (#1090). */
         jokers: Map<string, PredictionJoker>;
-        /** Each member's points on the event in the league shown, as its ranking (#1262). */
-        points: Map<string, number>;
-        /** The scale, for the detail of the points once the result is in (#1155). */
-        rules: BreakdownRules | null;
       })
   | "error"
 > {
@@ -62,7 +51,7 @@ async function load(
     const leagues = await listMyLeagues({ leagues: leagueRepository }).execute();
     const leagueIds = leagues.map((league) => league.id);
     const leagueId = revealFilter(requested, leagueIds);
-    const [reveal, consensus, plays, scale] = await Promise.all([
+    const [reveal, consensus, plays] = await Promise.all([
       listEventPredictions({
         reveal: createSupabaseRevealRepository(client),
         leagues: leagueRepository,
@@ -76,34 +65,16 @@ async function load(
         official: event.results,
       }),
       leagueId ? createSupabaseLeagueJokerRepository(client).plays(leagueId) : [],
-      event.results.length > 0 ? loadScale() : null,
     ]);
     const jokers = new Map(
       plays.filter((p) => p.eventId === event.id).map((p) => [p.userId, p.joker] as const),
     );
-    const league = leagues.find((l) => l.id === leagueId);
-    const members =
-      league && reveal.predictions.some((p) => p.score)
-        ? await leagueRepository.members(league.id)
-        : null;
-    const points =
-      league && members
-        ? await eventPointsInLeague({
-            ranking: publicRanking(),
-            league,
-            members,
-            plays,
-            eventId: event.id,
-          })
-        : new Map<string, number>();
     return {
       ...reveal,
       ...consensus,
       leagues,
       leagueId,
       jokers,
-      points,
-      rules: scale && breakdownRules(scale),
     };
   } catch (error) {
     if (error instanceof UseCaseError) return "error";
@@ -113,9 +84,8 @@ async function load(
 
 /**
  * Once the event is locked: what the players predicted (#680), with a filter on each of my leagues,
- * opened on my first league (#984). A league shows its members' podiums, ranked by points with
- * their detail once the result is in (#1155). « Tous » shows only stats, never the list of
- * podiums: once the result is in, the spread of the points, my rank and the 3 best predictions.
+ * opened on my first league (#984), until the result is in: then the page of the final takes over
+ * (#1453). A league shows its members' podiums; « Tous » only what they predicted, never the list.
  * `ligue`: the filter asked in the URL, a league id or « tous ».
  */
 export async function RevealSection({
@@ -142,7 +112,7 @@ export async function RevealSection({
     );
   }
 
-  const { predictions, consensus, counts, leagues, leagueId, jokers, points, rules } = loaded;
+  const { predictions, consensus, counts, leagues, leagueId, jokers } = loaded;
   const names = new Map(event.entries.map((entry) => [entry.athleteId, entry.name]));
   names.set(OTHER_ATHLETE, messages.picker.other);
   const nameOf = (athleteId: string) => names.get(athleteId) ?? "?";
@@ -160,7 +130,6 @@ export async function RevealSection({
       current: league.id === leagueId,
     })),
   ];
-  const scored = rules ? predictions.filter((p) => p.score) : [];
 
   return (
     <div className="flex flex-col gap-3">
@@ -197,18 +166,6 @@ export async function RevealSection({
           </ul>
         </nav>
       )}
-      {!leagueId && scored.length > 0 && (
-        <PointsStats
-          stats={eventPointsStats(
-            scored.map((p) => ({
-              userId: p.userId,
-              points: p.score!.points,
-              perfect: p.score!.reasons.some((r) => r.kind === "perfect_podium"),
-            })),
-            user.userId,
-          )}
-        />
-      )}
       {consensus.total > 0 && (
         <ConsensusBlock consensus={consensus} nameOf={nameOf} official={event.results} />
       )}
@@ -226,40 +183,11 @@ export async function RevealSection({
           </Link>
         </div>
       ) : !leagueId ? (
-        <>
-          {rules && scored.length > 0 && (
-            <section className="mx-4 flex flex-col gap-2">
-              <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-                {messages.pointsStats.topTitle}
-              </h3>
-              <ScoredPredictionList
-                lines={rankLeaguePredictions(scored, new Map()).slice(0, 3)}
-                official={event.results}
-                nameOf={nameOf}
-                rules={rules}
-                meId={user.userId}
-                group="top"
-              />
-            </section>
-          )}
-          <p className="mx-4 rounded-card bg-muted p-4 text-sm text-muted-foreground">
-            {leagues.length > 0
-              ? messages.pointsStats.leaguesHint
-              : messages.pointsStats.noLeagueHint}
-          </p>
-        </>
-      ) : rules ? (
-        <div className="mx-4">
-          <ScoredPredictionList
-            lines={rankLeaguePredictions(predictions, jokers, points)}
-            official={event.results}
-            nameOf={nameOf}
-            rules={rules}
-            meId={user.userId}
-            group={`ligue-${leagueId}`}
-            extra={(line) => <Reactions prediction={line} slug={slug} user={user} />}
-          />
-        </div>
+        <p className="mx-4 rounded-card bg-muted p-4 text-sm text-muted-foreground">
+          {leagues.length > 0
+            ? messages.pointsStats.leaguesHint
+            : messages.pointsStats.noLeagueHint}
+        </p>
       ) : (
         <PredictionList
           predictions={predictions}

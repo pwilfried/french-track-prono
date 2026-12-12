@@ -4,6 +4,17 @@ import { UseCaseError } from "@/application/errors";
 import type { JokerOutcome, LeagueJokerRepository } from "@/application/league-jokers";
 
 import { leaguePlaysOf, type LeaguePlayRow } from "./league-plays";
+import { slotFromRow } from "./podium-slot";
+
+/** A row of `league_spy_trend` (#1493): a place (1 to 3), an athlete picked there, counts. */
+type SpyTrendRow = {
+  place: number;
+  athlete: string | null;
+  picks: number;
+  mine: boolean;
+  total: number;
+};
+const PLACES = ["first", "second", "third"] as const;
 
 /** What `play_league_joker` and `remove_league_joker` raise, as outcomes. */
 const OUTCOMES: Record<string, JokerOutcome> = {
@@ -90,6 +101,28 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
         p_event: eventId,
       });
       return outcomeOf(error);
+    },
+
+    async spyTrend(leagueId, eventId) {
+      const { data, error } = await client.rpc("league_spy_trend", {
+        p_league: leagueId,
+        p_event: eventId,
+      });
+      if (error?.code === "FT033") throw new UseCaseError("JOKER_NOT_AVAILABLE");
+      if (error?.code === "42501" || error?.code === "22P02") {
+        throw new UseCaseError("LEAGUE_NOT_FOUND");
+      }
+      if (error) fail();
+      const rows = (data ?? []) as SpyTrendRow[];
+      return {
+        total: rows[0]?.total ?? 0,
+        picks: rows.map((row) => ({
+          place: PLACES[row.place - 1]!,
+          athleteId: slotFromRow(row.athlete),
+          count: row.picks,
+          mine: row.mine,
+        })),
+      };
     },
   };
 }

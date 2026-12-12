@@ -15,11 +15,13 @@ import {
   type EveningRecap,
   type RankedPlayer,
 } from "@/domain/ranking";
+import { eventStanding, type EventStanding } from "@/domain/final-result";
 import {
   leaguePoints,
   type JokerMember,
   type JokerPoints,
   type LeaguePlay,
+  type PredictionJoker,
 } from "@/domain/league-jokers";
 import type { ScoreReason } from "@/domain/scoring";
 
@@ -177,7 +179,7 @@ async function leagueScoreLines(
   input: LeagueScope & { competitionSlugs: string[] },
   /** Lines already read, tagged with their competition: those of the league are kept. */
   readBefore?: RankingLine[],
-): Promise<{ lines: RankingLine[]; members: LeagueMember[] }> {
+): Promise<{ lines: RankingLine[]; members: LeagueMember[]; plays: LeaguePlay[] }> {
   const [members, read, plays] = await Promise.all([
     ports.leagues.members(input.leagueId),
     readBefore
@@ -205,7 +207,7 @@ async function leagueScoreLines(
     eventId: "",
     eventStartsAt: "",
   }));
-  return { lines: [...zero, ...lines], members };
+  return { lines: [...zero, ...lines], members, plays };
 }
 
 /** « Ce soir »: the evening shown and its ranking. */
@@ -404,6 +406,76 @@ export function getMyLeagueEvenings(ports: LeaguePorts) {
       return eachOfMyLeagues(ports, input.leagues, (lines) =>
         eveningRecap(lines, pseudos(lines).pseudoOf, input.userId, input.today),
       );
+    },
+  };
+}
+
+/** My place on one final in each of my leagues counting it and among all the players (#1453). */
+export type MyEventStandings = {
+  /** By league id: only the leagues where my podium of the final counts. */
+  leagues: Record<string, EventStanding>;
+  all: EventStanding | null;
+  /** Every player's points on the final, for its spread. */
+  scores: { userId: string; points: number; perfect: boolean }[];
+  /** The joker I played on the final, by league id. */
+  jokers: Record<string, PredictionJoker>;
+};
+
+/**
+ * The page of a final once its result is in (#1453): my place on it in each of my leagues counting
+ * its competition, their jokers counted, and among all the players. Like the evenings (#1450), the
+ * lines of the competitions are read once for all the leagues; a league that cannot be read is
+ * left out.
+ */
+export function getMyEventStandings(ports: LeaguePorts) {
+  return {
+    async execute(input: {
+      userId: string;
+      eventId: string;
+      competitionSlug: string;
+      leagues: MyLeague[];
+    }): Promise<MyEventStandings> {
+      const counting = input.leagues.filter((l) =>
+        l.competitionSlugs.includes(input.competitionSlug),
+      );
+      const slugs = [
+        ...new Set([input.competitionSlug, ...counting.flatMap((l) => l.competitionSlugs)]),
+      ];
+      const read = await linesOf(ports.ranking, slugs);
+      const onEvent = <T extends RankingLine>(lines: T[]) =>
+        lines.filter((l) => l.eventId === input.eventId);
+      const general = onEvent(read);
+      const found: MyEventStandings = {
+        leagues: {},
+        all: eventStanding(general, input.userId),
+        scores: general.map((l) => ({
+          userId: l.userId,
+          points: l.points,
+          perfect: l.reasons.some((r) => r.kind === "perfect_podium"),
+        })),
+        jokers: {},
+      };
+      await Promise.all(
+        counting.map(async (league) => {
+          try {
+            const { lines, plays } = await leagueScoreLines(
+              ports,
+              { ...league, leagueId: league.id },
+              read,
+            );
+            const standing = eventStanding(onEvent(lines), input.userId);
+            if (!standing) return;
+            found.leagues[league.id] = standing;
+            const mine = plays.find(
+              (p) => p.userId === input.userId && p.eventId === input.eventId,
+            );
+            if (mine) found.jokers[league.id] = mine.joker;
+          } catch (error) {
+            if (!(error instanceof UseCaseError)) throw error;
+          }
+        }),
+      );
+      return found;
     },
   };
 }

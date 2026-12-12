@@ -44,6 +44,7 @@ export function createInMemoryMyPredictionsStore(
     competitionName: e.competitionName,
     discipline: e.discipline,
     gender: e.gender,
+    family: e.family,
     startsAt: e.startsAt,
     lockAt: e.lockAt,
   });

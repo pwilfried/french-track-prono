@@ -25,10 +25,7 @@ export function CompetitionSelect({
   const [pending, startTransition] = useTransition();
   return (
     <div className="flex flex-col gap-1">
-      <label
-        htmlFor={id}
-        className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-      >
+      <label htmlFor={id} className="text-xs font-bold uppercase tracking-wide text-game-ink-muted">
         {text.competition}
       </label>
       <select
@@ -40,7 +37,7 @@ export function CompetitionSelect({
           const slug = event.target.value || null;
           startTransition(() => router.push(myPredictionsHref("scored", { competition: slug })));
         }}
-        className="min-h-11 w-full rounded-card border border-border bg-card px-3 text-sm font-semibold disabled:opacity-60"
+        className="min-h-11 w-full rounded-xl bg-game-card px-3 text-sm font-semibold text-game-ink ring-1 ring-white/10 ring-inset disabled:opacity-60"
       >
         <option value="">{text.all}</option>
         {competitions.map((c) => (

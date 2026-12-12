@@ -5,6 +5,7 @@ import {
   checkAnnouncement,
   checkPoll,
   communityMoments,
+  homeCommunityCard,
   latestEpisode,
   pollPhase,
   type Announcement,
@@ -215,5 +216,84 @@ describe("pollResults", () => {
         expect(answers.every((a) => a.percent >= 0 && a.percent <= 100)).toBe(true);
       }),
     );
+  });
+});
+
+describe("homeCommunityCard", () => {
+  const announcement = (
+    id: string,
+    kind: Announcement["kind"],
+    publishedAt: string,
+  ): Announcement => ({ id, kind, title: id, subtitle: null, link: null, publishedAt });
+  const poll = (id: string, over: Partial<Poll> = {}): Poll => ({
+    id,
+    question: id,
+    options: ["a", "b"],
+    closesAt: "2026-11-20T12:00:00.000Z",
+    myChoice: null,
+    votes: null,
+    ...over,
+  });
+  const seasonEnd = (key: string, happenedAt: string) => ({
+    ...moment(key, happenedAt),
+    kind: "trophy" as const,
+    trophy: { kind: "league" as const, podium: [{ pseudo: key, metal: "gold" as const }] },
+    leagueId: "l",
+    leagueName: "Amis",
+  });
+  const episode = announcement("ep", "episode", "2026-11-14T08:00:00.000Z");
+  const news = announcement("news", "schedule", "2026-11-14T09:00:00.000Z");
+  const all = {
+    polls: [poll("voted", { myChoice: 0, votes: [1, 0] }), poll("open")],
+    announcements: [news, episode],
+    moments: [seasonEnd("end", "2026-11-14T10:00:00.000Z")],
+  };
+
+  it("puts first a poll the player can still vote in", () => {
+    expect(homeCommunityCard(all, NOW)).toEqual({ kind: "poll", poll: all.polls[1] });
+  });
+
+  it("then the latest podcast episode", () => {
+    expect(
+      homeCommunityCard(
+        { ...all, polls: [poll("closed", { closesAt: "2026-11-01T00:00:00Z" })] },
+        NOW,
+      ),
+    ).toEqual({
+      kind: "episode",
+      announcement: episode,
+    });
+  });
+
+  it("then the latest announcement", () => {
+    const older = announcement("old", "competition_open", "2026-11-01T09:00:00.000Z");
+    expect(homeCommunityCard({ ...all, polls: [], announcements: [older, news] }, NOW)).toEqual({
+      kind: "announcement",
+      announcement: news,
+    });
+  });
+
+  it("then the latest end of season of one of the player's leagues", () => {
+    const later = seasonEnd("later", "2026-11-14T11:00:00.000Z");
+    const other = {
+      ...moment("podium", "2026-11-14T12:00:00.000Z"),
+      leagueId: "l",
+      leagueName: "Amis",
+    };
+    expect(
+      homeCommunityCard(
+        { polls: [], announcements: [], moments: [other, all.moments[0]!, later] },
+        NOW,
+      ),
+    ).toEqual({ kind: "season_end", moment: later });
+  });
+
+  it("is null when there is nothing of the kind", () => {
+    const other = {
+      ...moment("podium", "2026-11-14T12:00:00.000Z"),
+      leagueId: "l",
+      leagueName: "Amis",
+    };
+    expect(homeCommunityCard({ polls: [], announcements: [], moments: [other] }, NOW)).toBeNull();
   });
 });

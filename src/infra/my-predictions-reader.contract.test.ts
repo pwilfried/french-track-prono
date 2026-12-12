@@ -19,6 +19,7 @@ myPredictionsReaderContract("in-memory fake", async () => {
     competitionName: "Test",
     discipline: "100 m",
     gender: "F" as const,
+    family: "sprint" as const,
     startsAt: at(lockIn),
     lockAt: at(lockIn),
     athletes: athleteIds.map((athleteId, i) => ({

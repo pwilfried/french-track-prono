@@ -25,6 +25,11 @@ it("runs Opus where a mistake costs: p1, p2, database, scoring, a plan, or model
     expect(modelFor(labels), labels).toBe("claude-opus-5-5");
 });
 
+it("runs Opus for the adversarial break-check", () => {
+  for (const labels of ["chore,break-check", "chore,p3,break-check"])
+    expect(modelFor(labels), labels).toBe("claude-opus-5-5");
+});
+
 it("runs Sonnet for the rest: p3, refactor-check, docs-check (#1012)", () => {
   for (const labels of ["feature,zone:app,p3", "chore,refactor-check", "docs,docs-check", ""])
     expect(modelFor(labels), labels).toBe("claude-sonnet-5-5");

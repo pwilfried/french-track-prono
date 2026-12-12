@@ -479,7 +479,7 @@ export default async function LeaguePage({
     id: t,
     label: page.tabs[t],
     href: `/ligues/${id}?onglet=${t}`,
-    ...(t === "pronos" ? { badge: toPlay, badgeLabel: page.tabBadge(toPlay) } : {}),
+    ...(t === "pronos" ? { badge: { count: toPlay, srLabel: page.tabBadge(toPlay) } } : {}),
   }));
   const status = (message: string) => (
     <p

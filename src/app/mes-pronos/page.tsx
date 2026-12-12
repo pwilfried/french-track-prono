@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { getMyPlacedPredictions, getMyScoredPredictions } from "@/application/my-predictions";
+import {
+  getMyPlacedPredictions,
+  getMyScoredPredictions,
+  myToPlay,
+} from "@/application/my-predictions";
 import { ErrorNotice } from "@/components/error-notice";
 import { CompetitionSelect } from "@/components/my-predictions/competition-select";
 import { GameRail } from "@/components/my-predictions/game-rail";
@@ -12,12 +16,12 @@ import {
   PredictionChips,
   type PredictionChip,
 } from "@/components/my-predictions/prediction-chips";
-import { PlacedList, ScoredList, ToDoList } from "@/components/my-predictions/prediction-lists";
-import { buttonVariants } from "@/components/ui/button";
+import { PlacedList, ScoredList } from "@/components/my-predictions/prediction-lists";
+import { ToPlayList } from "@/components/my-predictions/to-play";
 
 import { loadCompetitions } from "../competition";
 import { messages } from "../messages.fr";
-import { loadMyToDo, myPredictionsReader } from "../my-predictions-data";
+import { loadMyToDo, myPredictionsReader, railDot } from "../my-predictions-data";
 import { readOr } from "../read-or";
 import { paramText } from "../search-params";
 import { getCurrentUser } from "../session";
@@ -30,14 +34,16 @@ type Search = {
   puce?: string | string[];
   competition?: string | string[];
   page?: string | string[];
+  tout?: string | string[];
 };
 
 const chipOf = (param: string | undefined): PredictionChip | undefined =>
   PREDICTION_CHIPS.find((chip) => CHIP_PARAM[chip] === param);
 
 /**
- * « Mes pronos » (#1347), next to the game: what is left to predict, the podiums placed, the
- * podiums scored. One read for each chip; the player's own predictions only.
+ * « Mes pronos » (#1347, #1445), next to the game, on the night of the game direction: the next
+ * evening to play and the rest by competition, the podiums placed, the podiums scored. One read
+ * for each chip; the player's own predictions only.
  */
 export default async function MyPredictionsPage({
   searchParams,
@@ -70,7 +76,20 @@ export default async function MyPredictionsPage({
 
   let body: React.ReactNode;
   if (chip === "todo") {
-    body = toDo ? <ToDoList finals={toDo} now={now} /> : <Failed chip={chip} />;
+    body =
+      toDo && placed ? (
+        <ToPlayList
+          view={myToPlay(
+            toDo,
+            placed.flatMap((e) => e.lines),
+            now,
+          )}
+          now={now}
+          all={paramText(search.tout) === "1"}
+        />
+      ) : (
+        <Failed chip={chip} />
+      );
   } else if (chip === "placed") {
     body = placed ? <PlacedList evenings={placed} now={now} /> : <Failed chip={chip} />;
   } else {
@@ -102,7 +121,7 @@ export default async function MyPredictionsPage({
                 {page > 1 ? (
                   <Link
                     href={myPredictionsHref("scored", { competition, page: page - 1 })}
-                    className={buttonVariants({ variant: "outline" })}
+                    className={pagerLink}
                   >
                     {text.scored.newer}
                   </Link>
@@ -112,7 +131,7 @@ export default async function MyPredictionsPage({
                 {scored.more && (
                   <Link
                     href={myPredictionsHref("scored", { competition, page: page + 1 })}
-                    className={buttonVariants({ variant: "outline" })}
+                    className={pagerLink}
                   >
                     {text.scored.older}
                   </Link>
@@ -128,12 +147,10 @@ export default async function MyPredictionsPage({
   }
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
-        <GameRail selected="mine" toDo={toDo?.length ?? null} />
-        <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight">
-          {text.title}
-        </h1>
+    <main id="main" className="flex flex-1 flex-col bg-game-night text-game-ink">
+      <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pt-3 pb-6">
+        <h1 className="sr-only">{text.title}</h1>
+        <GameRail selected="mine" toDo={railDot(toDo, now)} game />
         <PredictionChips
           selected={chip}
           counts={{
@@ -147,6 +164,9 @@ export default async function MyPredictionsPage({
     </main>
   );
 }
+
+const pagerLink =
+  "flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold text-game-ink ring-1 ring-white/25 ring-inset";
 
 function Failed({ chip }: { chip: PredictionChip }) {
   return <ErrorNotice retryHref={myPredictionsHref(chip)} message={text.unavailable} />;

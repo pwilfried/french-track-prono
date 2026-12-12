@@ -4,6 +4,8 @@ import type {
   LeagueJokerPlay,
   LeagueJokerRepository,
 } from "@/application/league-jokers";
+import { UseCaseError } from "@/application/errors";
+import { placePicks } from "@/domain/consensus";
 import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
 import {
   cocoricoAllowed,
@@ -14,6 +16,7 @@ import {
   type JokerGame,
 } from "@/domain/league-jokers";
 import { isInRange, markRange } from "@/domain/mark-range";
+import type { Podium } from "@/domain/podium-draft";
 
 /** What the fake knows: the catalogue, the leagues of the players, the events and their predictions. */
 export type LeagueJokerWorld = {
@@ -44,6 +47,8 @@ export type LeagueJokerWorld = {
   }[];
   /** The events whose points exist: the sabotages there are told (#1247), a chrono given back. */
   scored?: string[];
+  /** The podiums predicted on each event, by player, which the spy counts (#1493). */
+  podiums?: Record<string, { userId: string; podium: Podium }[]>;
   /** The predictions added to a league, as `league:user:event`. */
   counted: string[];
   now?: () => Date;
@@ -57,7 +62,8 @@ const HUNDRED_METRES = { name: "100 m", family: "sprint", unit: "time" } as cons
  * lock, never the spy taken back; the others see a joker once locked, a sabotage once its event
  * is scored; a sabotage aims at another member, a missed one goes back to the hand; the mirror is
  * refused to the top 3 (#1247); a chrono needs a plausible mark, and goes back to the hand once the
- * event is scored without the winner's mark; the cocorico is refused where it is greyed (#1248).
+ * event is scored without the winner's mark; the cocorico is refused where it is greyed (#1248);
+ * the spy reads counts per place, never a podium (#1493).
  * One store shared by every session, one session per player.
  */
 export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
@@ -207,6 +213,22 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
           if (onEvent?.joker === "spy") return "spy_spent";
           if (onEvent) plays.splice(plays.indexOf(onEvent), 1);
           return "done";
+        },
+        async spyTrend(leagueId, eventId) {
+          const league = leagueOf(leagueId);
+          if (!league) throw new UseCaseError("LEAGUE_NOT_FOUND");
+          const spied = plays.some(
+            (p) =>
+              p.leagueId === leagueId &&
+              p.userId === userId &&
+              p.eventId === eventId &&
+              p.joker === "spy",
+          );
+          if (!spied) throw new UseCaseError("JOKER_NOT_AVAILABLE");
+          const podiums = (world.podiums?.[eventId] ?? [])
+            .filter((p) => league.members.includes(p.userId))
+            .map((p) => ({ podium: p.podium, mine: p.userId === userId }));
+          return { total: podiums.length, picks: placePicks(podiums) };
         },
       };
     },

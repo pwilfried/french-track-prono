@@ -213,7 +213,8 @@ création (`league_jokers`, instantané figé), une ligue existante garde les si
 de joker demande du code. Ligues de pronos : Double (×2), Tout ou rien (×3 sur un podium parfait,
 0 sinon), Filet (un athlète du podium mal placé compte bien placé, points et cote ; le bonus podium
 parfait reste pour un vrai), Espion (avant le verrou, la tendance des pronos des membres de la
-ligue sur l'épreuve, `event_consensus` filtré à la ligue ; sans effet sur les points, joué dès qu'il
+ligue sur l'épreuve, des agrégats seulement : `league_spy_trend(ligue, épreuve)` rend, par place,
+chaque athlète choisi et son nombre de pronos, plus le total, jamais un podium (#1493) ; sans effet sur les points, joué dès qu'il
 est activé) et Outsider (points de cote de « Autre athlète » ×2). Un joker se pose par (prono,
 ligue) dans `league_joker_plays` : une seule fois dans la ligue, un par épreuve (l'Espion compte),
 sur un prono ajouté à la ligue (#1068 ; l'Espion aussi depuis #1121), changé ou retiré jusqu'au verrou
@@ -343,12 +344,13 @@ de podiums parfaits (un athlète ex æquo compte à la place qu'il partage). Les
 joueurs · N » puis une ligue par onglet (« nom · N ») filtrent le bloc comme les podiums. Calcul :
 `consensus()` dans `src/domain/consensus.ts` ; données : `event_consensus(événement, ligue)`, qui
 rend les podiums sans nom (seulement « le mien »), refuse une épreuve non verrouillée (FT033,
-aucune fuite avant le verrou, même par l'API) et une ligue dont on n'est pas membre (42501).
+aucune fuite avant le verrou, même par l'API, même avec l'Espion) et une ligue dont on n'est pas membre (42501).
 
 **Battez FrenchTrack (v0.19, #674).** Sur une grande finale, l'admin (le compte FrenchTrack) pose
 le podium de FrenchTrack depuis `/admin/<épreuve>/frenchtrack`, avant le verrouillage : l'épreuve
-devient un défi. Le joueur voit la carte « Battez FrenchTrack » sur l'épreuve et à l'accueil (le
-défi ouvert qui verrouille le premier, sinon le dernier joué) : avant le verrouillage, « posé,
+devient un défi. Le joueur voit la carte « Battez FrenchTrack » sur l'épreuve, et une ligne dans
+« Toi et tes potes » à l'accueil (#1451 ; le défi ouvert qui verrouille le premier, sinon le
+dernier joué) : avant le verrouillage, « posé,
 dévoilé au verrouillage » ; après le résultat, les deux podiums côte à côte avec leurs points, le
 verdict (« Tu as battu FrenchTrack », « FrenchTrack gagne », « Égalité », pas de prono), la part
 des joueurs qui l'ont battu et « Partager ». Les points de FrenchTrack sont calculés avec ceux des
@@ -454,19 +456,30 @@ Action (pronos, réactions, ligues, Manager, profil, rappels, e-mail) ; une conn
 déconnexion le vide aussi (cookies changés). Exception assumée : « badges vus » ne rafraîchit
 pas, pour ne pas couper la fête du lièvre.
 
-### Mes pronos (#1347)
+### Mes pronos (#1347, #1445)
 
-`/mes-pronos`, à côté du jeu : un rail « 🏟️ Compétitions · 🎯 Mes pronos » en haut de l'onglet
-Compétitions (pastille rouge : finales à faire), la barre du bas garde Compétitions actif. Trois
-puces (`?puce=a-faire|poses|corriges`) : **À faire** (finales ouvertes sans mon podium, la plus
-proche du verrou d'abord ; compte à rebours et « Pronostiquer » dans les 24 h, carte compacte
-au-delà), **Posés** (mes podiums sans points, épreuves commencées depuis moins de 7 jours, par
-soirée, jokers joués, « Modifiable jusqu'à HH:MM »), **Corrigés** (mes podiums calculés, du plus
-récent, par soirée avec le total ; ✅ / 🔄 / ❌ et place réelle, raison, effet du joker ; filtre
-`?competition=`, pages de 20, `?page=`). Une lecture PostgREST par puce, depuis `events` avec
+`/mes-pronos`, à côté du jeu, sur la nuit de la direction « Jeu » : un rail « Compétitions · Mes
+pronos » en haut de l'onglet Compétitions (pastille rouge : finales sans podium qui ferment dans
+les 24 h, `closingWithinADay`), la barre du bas garde Compétitions actif. Trois puces
+(`?puce=a-jouer|poses|corriges`) : **À jouer** (#1445 : carte de la prochaine soirée, c'est-à-dire
+la compétition et la journée de la première finale ouverte à fermer, avec son anneau « posés /
+total », « Faire mes n podiums » et une ligne par finale, posée ou à faire ; puis « Plus tard »,
+une carte repliable par compétition (`<details>`), deux au plus puis « n autres compétitions »
+vers `?tout=1` ; règles dans `src/domain/my-evening.ts`, vue `myToPlay`), **Posés** (mes podiums
+sans points, épreuves commencées depuis moins de 7 jours, par soirée, jokers joués, « Modifiable
+jusqu'à HH:MM »), **Corrigés** (mes podiums calculés, du plus récent, par soirée avec le total ;
+bonne place / mauvaise marche / absent dessinés, raison, effet du joker ; filtre
+`?competition=`, pages de 20, `?page=`). Chaque finale porte l'animal de sa famille (`family`,
+lu avec `disciplines(family)`). Une lecture PostgREST par puce, depuis `events` avec
 `predictions`, `score_events`, `league_joker_plays` et `entries` embarqués et filtrés sur le
 joueur (port `MyPredictionsReader`, `src/application/my-predictions.ts`) : la RLS des pronos
-reste la seule garde (test de contrat : un autre joueur ne lit pas un podium ouvert).
+reste la seule garde (test de contrat : un autre joueur ne lit pas un podium ouvert). « À jouer »
+réutilise les lectures « à faire » et « posés ».
+
+Enchaînement de la soirée : « Faire mes n podiums » ouvre `/epreuves/<première>?soiree=a,b,c`
+(slugs valides, sans doublon, 40 au plus : `readEveningChain`) ; après l'envoi (et la feuille des
+ligues fermée), le formulaire passe à la finale suivante, puis revient à « À jouer » après la
+dernière (`eveningChainNext`, `src/components/my-predictions/href.ts`).
 `/mes-points` et `/profil/pronos` redirigent vers « Corrigés », compétition conservée.
 
 ### Classement : ligues et familles (#1385, #1342)
@@ -490,7 +503,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Communauté (v0.19) | `league_moments`, `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
 | Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts` |
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
-| Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
+| Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `league_spy_trend()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
 | Prévues, hors v0.x en cours | `bonus_questions`, `bonus_answers` |
 
 Garanties portées par la base : pronostic impossible après `lock_at`, pronos des autres
@@ -564,7 +577,14 @@ compétitions, sa place avant et après la dernière soirée avec des points, au
 l'ont dépassé, ses deux voisins du dessus et l'écart avec celui juste au-dessus (`eveningRecap`,
 #1450). Le calcul est en TypeScript, pas en SQL (décision de Prince du 12 déc. 2026) : il reprend
 les lignes et le `rankPlayers` du classement de ligue affiché (jokers, périodes de membre,
-familles, égalités R9, joueurs bloqués exclus par la RLS), donc même ordre et mêmes égalités. On entre dans une ligue de pronos tant qu'il y reste une épreuve à pronostiquer
+familles, égalités R9, joueurs bloqués exclus par la RLS), donc même ordre et mêmes égalités. La page
+d'une finale une fois le résultat saisi (#1453) suit la même méthode : `getMyEventStandings` lit les
+lignes des compétitions une fois pour toutes les ligues du joueur et rend sa place sur cette finale
+dans chaque ligue où son podium compte (jokers compris) et parmi tous les joueurs ; la feuille d'une
+ligue (`leagueSheet`, favori de la 1re place s'il est seul en tête, podiums parfaits, pronos du
+meilleur au moins bon) n'est lue qu'à son ouverture, par une action serveur, avec la session du
+joueur (RLS : membres seulement, après le verrou). « Tous les joueurs » ne montre que des agrégats
+(`consensus`) ; la répartition des points s'affiche à partir de 20 pronos (`DISTRIBUTION_MIN`). Les tours précédents restent, repliés ; pas de réactions dans la feuille, qui suit la maquette sans emoji (décisions de Prince du 12 déc. 2026). On entre dans une ligue de pronos tant qu'il y reste une épreuve à pronostiquer
 (#1202, décisions du propriétaire des 23 et 29 nov. 2026, qui remplacent la fermeture au premier
 verrou de #780) : une épreuve pas encore verrouillée, ou une compétition sans épreuve annoncée
 (`private.league_has_event_to_predict`). Le nouveau ne compte que les épreuves verrouillées après
@@ -905,7 +925,7 @@ dans `src/domain/player-season.ts`) ; carte « Ma saison »
 aux couleurs de l'animal, sans dossard depuis #900)
 et se partage par le partage natif du téléphone, ou se télécharge à défaut.
 
-« Le saviez-vous ? » (v0.19, #766) : une carte sur l'accueil du joueur, juste sous « Ta prochaine action » (#932), un fait d'athlé,
+« Le saviez-vous ? » (v0.19, #766) : une carte dorée sur l'accueil du joueur (#1451), un fait d'athlé,
 son étiquette (« Pour tes pronos », « Insolite », « Pour briller au bar »), « Un autre » et × qui la
 ferme jusqu'au lendemain (jour de Paris, retenu sur l'appareil). La banque vit dans `fun_facts`
 (48 faits de départ chargés par la migration, chacun avec sa source, lue par l'admin seul) ;
@@ -941,6 +961,17 @@ clôture à venir. Les joueurs n'écrivent aucun texte : ils votent une fois par
 (`poll_votes`, clé joueur + sondage) ; `community_polls()` ne donne les votes qu'après le vote du
 joueur ou la clôture (l'admin les voit toujours). Les parts s'affichent en pourcentages entiers
 qui font 100 (`pollResults`, plus fort reste).
+
+Accueil en quatre blocs (v0.43, #1451) : après « Salut », « À jouer » (`NextActionCard`),
+« Toi et tes potes » (ma place dans une de mes ligues, la meilleure d'abord : `mainLeague` ; les
+autres au sélecteur ; ce qui a bougé à la dernière soirée : `eveningNews`, `src/domain/home.ts`,
+d'après `getMyLeagueEvenings` ; mes deux voisins du dessus et moi ; une ligne « Battez
+FrenchTrack »), « Le saviez-vous ? », « Ma communauté » et « Plus pour toi » replié (dernier
+résultat, Manager). « Ma communauté » n'y montre qu'une carte, la plus utile du moment
+(`homeCommunityCard`, `src/domain/community.ts`) : un sondage où voter, sinon le dernier épisode
+du podcast, sinon la dernière annonce, sinon la dernière fin de saison d'une de mes ligues ;
+« Tout voir (n) » ouvre `/communaute`, qui garde tout. Plus de carte podcast, de défi ni de
+tendance séparés : les comptes FrenchTrack restent dans le pied de page.
 
 Réactions au fil (v0.19, #672) : les membres d'une ligue réagissent à ses moments sans texte libre.
 Quatre emojis (🔥 👏 😮 😂, une réaction de chaque sorte par joueur, retirable, avec compteurs) et

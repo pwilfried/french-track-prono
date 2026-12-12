@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* `dark:` follows the system theme; a `.dark` wrapper forces it in a story (#1473). The tokens
+   themselves stay on the system theme, so only `dark:` utilities change under the wrapper. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    @slot;
+  }
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+}
+
 /*
  * Design tokens (docs/DESIGN.md), taken from the FrenchTrack logo:
  * bleu #084595 (gradient to nuit #052B5C), rouge #E03020, blanc #F8F8F8.

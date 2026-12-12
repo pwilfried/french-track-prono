@@ -107,8 +107,8 @@ select lives_ok($$select anna_plays('e3', 'spy')$$, 'the spy is played once the 
 select throws_ok(
   $$select remove_league_joker('eeee1090-0000-0000-0000-0000000000a1', 'eeee1090-0000-0000-0000-0000000000e3')$$,
   'FT046', null, 'the spy is spent once played');
-select ok(exists (select 1 from event_consensus('eeee1090-0000-0000-0000-0000000000e3',
-                                                'eeee1090-0000-0000-0000-0000000000a1')),
+select ok(exists (select 1 from league_spy_trend('eeee1090-0000-0000-0000-0000000000a1',
+                                                 'eeee1090-0000-0000-0000-0000000000e3')),
           'the spy shows the trend of the league before the lock');
 
 -- Bob sees nothing of Anna's jokers before the lock, and no trend without a spy.
@@ -117,7 +117,7 @@ select is((select count(*)::int from league_joker_plays
            where user_id = 'eeee1090-0000-0000-0000-000000000001'), 0,
           'the others do not see a joker before the lock');
 select throws_ok(
-  $$select * from event_consensus('eeee1090-0000-0000-0000-0000000000e2', 'eeee1090-0000-0000-0000-0000000000a1')$$,
+  $$select * from league_spy_trend('eeee1090-0000-0000-0000-0000000000a1', 'eeee1090-0000-0000-0000-0000000000e2')$$,
   'FT033', null, 'no trend before the lock without the spy');
 
 -- Cleo, not a member, plays nothing.
