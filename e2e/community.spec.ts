@@ -90,7 +90,7 @@ test("an episode published by the admin shows in the podcast card, not in the bl
     // « Tout voir » keeps every announcement, the episode with it.
     await block.getByRole("link", { name: "Tout voir" }).click();
     await expect(page).toHaveURL(/\/communaute$/);
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByText(title)).toBeVisible();
   } finally {
     sql(`delete from announcements where title = '${title}'`);
   }

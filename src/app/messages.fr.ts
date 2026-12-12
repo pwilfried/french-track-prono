@@ -294,6 +294,43 @@ export const messages = {
     empty:
       "Rien de neuf pour l'instant. Les moments de tes ligues, les annonces FrenchTrack et les sondages arriveront ici.",
     momentsTitle: "Dans mes ligues",
+    /** The page feed (#1452): filters, one card per league evening. */
+    feed: {
+      back: "Retour",
+      title: "Ma communauté",
+      filtersLabel: "Filtrer le fil",
+      filters: {
+        all: "Tout",
+        forYou: "Pour toi",
+        leagues: "Mes ligues",
+        frenchtrack: "FrenchTrack",
+      },
+      forYouTitle: "Pour toi",
+      leaguesTitle: "Dans tes ligues",
+      frenchtrackTitle: "FrenchTrack",
+      empty:
+        "Rien ici pour l'instant. Les nouvelles de tes ligues arriveront après la prochaine soirée.",
+      emptyAction: "Voir les compétitions",
+      seasonEnd: (day: string) => `🏆 Fin de saison, ${day}`,
+      winnerLine: (pseudo: string, trophy: string) => `${pseudo} repart avec le ${trophy}.`,
+      awards: (n: number) =>
+        n <= 1 ? `${n} trophée ou badge de la soirée` : `${n} trophées et badges de la soirée`,
+      podiumLabel: "Podium",
+      places: { gold: "1er", silver: "2e", bronze: "3e" },
+      lineMeta: (league: string, day: string) => `${league}, ${day}`,
+      episode: "Nouvel épisode du podcast",
+      ago: (iso: string, now: Date) => {
+        const days = Math.floor((now.getTime() - Date.parse(iso)) / 86_400_000);
+        return days <= 0 ? "aujourd'hui" : days === 1 ? "hier" : `il y a ${days} jours`;
+      },
+      day: (iso: string) =>
+        new Date(iso).toLocaleDateString("fr-FR", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          timeZone: "Europe/Paris",
+        }),
+    },
     announcementsTitle: "FrenchTrack",
     pollsTitle: "Sondages",
     announcement: {

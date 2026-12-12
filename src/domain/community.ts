@@ -152,3 +152,60 @@ export function communityMoments(
     )
     .slice(0, Math.max(0, limit));
 }
+
+/**
+ * One evening of one league (#1452): everything that happened there the same competition day, as
+ * one card. A season end (a league trophy with its podium) leads the card and folds the other
+ * trophies and badges of the evening under it (`awards`); otherwise every moment is a simple line.
+ */
+export type LeagueEvening = {
+  id: string;
+  leagueId: string;
+  leagueName: string;
+  /** The competition day (Paris time), `YYYY-MM-DD`. */
+  day: string;
+  /** ISO 8601: the latest moment of the evening. */
+  happenedAt: string;
+  seasonEnd: CommunityMoment | null;
+  awards: CommunityMoment[];
+  lines: CommunityMoment[];
+};
+
+const isAward = (m: CommunityMoment) => m.kind === "trophy" || m.kind === "badge";
+const isSeasonEnd = (m: CommunityMoment) =>
+  m.kind === "trophy" && m.trophy?.kind === "league" && (m.trophy.podium?.length ?? 0) > 0;
+
+/**
+ * Groups the moments by league and competition day, latest evening first; the order of the input
+ * changes nothing.
+ */
+export function leagueEvenings(
+  moments: CommunityMoment[],
+  dayOf: (instant: string) => string,
+): LeagueEvening[] {
+  const sorted = [...moments].sort(
+    (a, b) =>
+      b.happenedAt.localeCompare(a.happenedAt) ||
+      a.leagueId.localeCompare(b.leagueId) ||
+      a.key.localeCompare(b.key),
+  );
+  const groups = new Map<string, CommunityMoment[]>();
+  for (const moment of sorted) {
+    const id = `${moment.leagueId}:${dayOf(moment.happenedAt)}`;
+    groups.set(id, [...(groups.get(id) ?? []), moment]);
+  }
+  return [...groups.entries()].map(([id, group]) => {
+    const seasonEnd = group.find(isSeasonEnd) ?? null;
+    const rest = group.filter((m) => m !== seasonEnd);
+    return {
+      id,
+      leagueId: group[0].leagueId,
+      leagueName: group[0].leagueName,
+      day: dayOf(group[0].happenedAt),
+      happenedAt: group[0].happenedAt,
+      seasonEnd,
+      awards: seasonEnd ? rest.filter(isAward) : [],
+      lines: seasonEnd ? rest.filter((m) => !isAward(m)) : rest,
+    };
+  });
+}
