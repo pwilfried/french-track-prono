@@ -203,9 +203,7 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   le joker s'il en change le compte, puis le total. Une seule ouverte à la fois, la mienne ouverte
   d'abord, fond jaune pâle et bordure dorée. **NoPredictionCard** : un membre sans prono, en bas,
   en pointillés gris, « 🦗 Pas de prono ».
-- **PointsStats** (#1155) : sur « Tous les joueurs » après le résultat, la carte bleu nuit « Ta place
-  sur cette finale » (rang, « Top N % », moyenne), puis la répartition des points en barres (0 pt,
-  1-5, 6-10, 11-15, 16 +, ma tranche en jaune) et le nombre de podiums parfaits.
+- **PointsStats** (#1155) : retirée en v0.43 (#1453) ; la page du résultat d'une finale montre ces chiffres dans ses quatre blocs.
 - **LatestResult** (#1155) : en haut d'une ligue, carte bleu nuit « 🏁 Dernier résultat » sur sa
   dernière finale terminée : 👑 premier de la ligue, 🃏 ma place (tuile jaune), 🎯 podiums parfaits,
   bouton « Voir les pronos de la ligue › ».

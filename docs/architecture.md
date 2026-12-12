@@ -948,11 +948,12 @@ celles de ses ligues, aucune écriture hors des fonctions ; aucun texte stocké,
 étiquettes sont dans `messages.fr.ts`. Onglet « Fil » de la page d'une ligue, groupé « Ce soir ·
 <compétition> », « Hier », puis par jour (`feedGroups`, heure de Paris).
 
-Communauté de l'accueil (v0.19, #673, décision `docs/decisions/communaute.md`) : le bloc « Dans
-ma communauté » rassemble les derniers moments de toutes mes ligues (`getCommunity` fusionne les
+Communauté (v0.19, #673, décision `docs/decisions/communaute.md` ; page `/communaute` refaite en
+v0.43, #1452 : une carte par soirée de ligue, « Pour toi » d'abord, filtres) : `/communaute`
+rassemble les derniers moments de toutes mes ligues (`getCommunity` fusionne les
 fils de chaque ligue, du plus récent au plus ancien, avec le nom de la ligue :
 `communityMoments`, `src/domain/community.ts`), les annonces FrenchTrack et les sondages ; « Tout
-voir » ouvre `/communaute`. Port `CommunityRepository` (Supabase + fake). Annonces et sondages
+voir » de l'accueil l'ouvre. Port `CommunityRepository` (Supabase + fake). Annonces et sondages
 viennent de l'admin seul (`/admin/communaute`, fonctions `admin_publish_announcement()`,
 `admin_create_poll()`, `admin_remove_…()`) : une annonce a un type énuméré (nouvel épisode, avec
 lien d'écoute obligatoire ; compétition qui ouvre ; programme publié), un titre (60 caractères) et
