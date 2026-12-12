@@ -4,6 +4,7 @@ import type { DisciplineFamily } from "@/domain/discipline";
 import { countsForMember, countsSinceEntry, type MembershipPeriods } from "@/domain/league";
 import { countsForFamilies, type LeagueFamilyRule } from "@/domain/league-families";
 import {
+  eveningRecap,
   lastEvening,
   linesOfDay,
   movesOverEvening,
@@ -11,6 +12,7 @@ import {
   movesSinceYesterday,
   rankPlayers,
   totalsOf,
+  type EveningRecap,
   type RankedPlayer,
 } from "@/domain/ranking";
 import {
@@ -317,41 +319,70 @@ export function getLeagueRanking(ports: LeaguePorts) {
   };
 }
 
+/** Leagues as listed for the player: `League` fits. */
+type MyLeague = {
+  id: string;
+  competitionSlugs: string[];
+  families?: LeagueFamilyRule[];
+  competitionAddedAt?: Record<string, string>;
+};
+
 /**
- * My place in each of my leagues (#1385), for the league selector: the lines of every competition
- * are read once, then each league is ranked from them. A league that cannot be read is left out.
+ * Something about each of the player's leagues, from its score lines: the lines of every
+ * competition are read once for all the leagues (#1385). A league that cannot be read is left out,
+ * as is one where `of` gives null.
  */
+async function eachOfMyLeagues<T>(
+  ports: LeaguePorts,
+  leagues: MyLeague[],
+  of: (lines: RankingLine[]) => T | null,
+): Promise<Record<string, T>> {
+  const slugs = [...new Set(leagues.flatMap((l) => l.competitionSlugs))];
+  const read = await linesOf(ports.ranking, slugs);
+  const found: Record<string, T> = {};
+  await Promise.all(
+    leagues.map(async (league) => {
+      try {
+        const { lines } = await leagueScoreLines(ports, { ...league, leagueId: league.id }, read);
+        const value = of(lines);
+        if (value !== null) found[league.id] = value;
+      } catch (error) {
+        if (!(error instanceof UseCaseError)) throw error;
+      }
+    }),
+  );
+  return found;
+}
+
+/** My place in each of my leagues (#1385), for the league selector. */
 export function getMyLeaguePlaces(ports: LeaguePorts) {
+  return {
+    async execute(input: { userId: string; leagues: MyLeague[] }): Promise<Record<string, number>> {
+      return eachOfMyLeagues(
+        ports,
+        input.leagues,
+        (lines) => rank(lines).find((r) => r.userId === input.userId)?.rank ?? null,
+      );
+    },
+  };
+}
+
+/**
+ * What moved for me in each of my leagues over its last evening with points (#1450), for « Toi et
+ * tes potes » and « Pour toi »: my place now and before, who passed me, my two neighbours ahead.
+ * Ranked as the league ranking shown (blocked players out, same ties); one read for all leagues.
+ */
+export function getMyLeagueEvenings(ports: LeaguePorts) {
   return {
     async execute(input: {
       userId: string;
-      /** Leagues as listed for the player: `League` fits. */
-      leagues: {
-        id: string;
-        competitionSlugs: string[];
-        families?: LeagueFamilyRule[];
-        competitionAddedAt?: Record<string, string>;
-      }[];
-    }): Promise<Record<string, number>> {
-      const slugs = [...new Set(input.leagues.flatMap((l) => l.competitionSlugs))];
-      const read = await linesOf(ports.ranking, slugs);
-      const places: Record<string, number> = {};
-      await Promise.all(
-        input.leagues.map(async (league) => {
-          try {
-            const { lines } = await leagueScoreLines(
-              ports,
-              { ...league, leagueId: league.id },
-              read,
-            );
-            const mine = rank(lines).find((r) => r.userId === input.userId);
-            if (mine) places[league.id] = mine.rank;
-          } catch (error) {
-            if (!(error instanceof UseCaseError)) throw error;
-          }
-        }),
+      /** The competition day, YYYY-MM-DD (Paris time, the night up to 6 am included). */
+      today: string;
+      leagues: MyLeague[];
+    }): Promise<Record<string, EveningRecap>> {
+      return eachOfMyLeagues(ports, input.leagues, (lines) =>
+        eveningRecap(lines, pseudos(lines).pseudoOf, input.userId, input.today),
       );
-      return places;
     },
   };
 }

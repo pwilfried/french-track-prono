@@ -214,6 +214,78 @@ export function movesOverEvening(
   );
 }
 
+/** What moved for a player over the last evening of a ranking (#1450). */
+export type EveningRecap = {
+  /** The last competition day with points, up to today; null before any. */
+  day: string | null;
+  rank: number;
+  points: number;
+  /** How many players the ranking has. */
+  players: number;
+  /** The player's rank before that evening; null without an evening or when not ranked then. */
+  rankBefore: number | null;
+  /** Players not ahead before the evening and ahead now, the best first, at most three. */
+  passedBy: { pseudo: string; rank: number }[];
+  /** The two closest players strictly ahead, in the order of the ranking. */
+  above: { pseudo: string; rank: number; points: number }[];
+  /** Points between the player just ahead and the player; null when first. */
+  gap: number | null;
+};
+
+const PASSED_BY = 3;
+const ABOVE = 2;
+
+/**
+ * Where a player stands now and before the last evening with points (#1450), for « Toi et tes
+ * potes »: the ranking before is the one made of the lines before that evening, in the same order
+ * and with the same ties as the ranking shown. Null for a player not ranked.
+ */
+export function eveningRecap(
+  lines: DatedLine[],
+  pseudoOf: (userId: string) => string,
+  userId: string,
+  today: string,
+): EveningRecap | null {
+  const rows = rankPlayers(totalsOf(lines, pseudoOf));
+  const index = rows.findIndex((r) => r.userId === userId);
+  const me = rows[index];
+  if (!me) return null;
+  const day = lastEvening(lines, today);
+  const before = day
+    ? new Map(
+        rankPlayers(
+          totalsOf(
+            lines.filter((l) => !l.eventStartsAt || competitionDay(l.eventStartsAt) < day),
+            pseudoOf,
+          ),
+        ).map((p) => [p.userId, p.rank]),
+      )
+    : new Map<string, number>();
+  const rankBefore = before.get(userId) ?? null;
+  const passedBy =
+    rankBefore === null
+      ? []
+      : rows
+          .filter((r) => r.rank < me.rank && (before.get(r.userId) ?? Infinity) >= rankBefore)
+          .slice(0, PASSED_BY)
+          .map((r) => ({ pseudo: r.pseudo, rank: r.rank }));
+  const above = rows
+    .slice(0, index)
+    .filter((r) => r.rank < me.rank)
+    .slice(-ABOVE);
+  const next = above.at(-1);
+  return {
+    day,
+    rank: me.rank,
+    points: me.points,
+    players: rows.length,
+    rankBefore,
+    passedBy,
+    above: above.map((r) => ({ pseudo: r.pseudo, rank: r.rank, points: r.points })),
+    gap: next ? next.points - me.points : null,
+  };
+}
+
 /** Players shown at the top of a long ranking, and on each side of the player (#551). */
 const TOP = 10;
 const NEIGHBOURS = 2;
