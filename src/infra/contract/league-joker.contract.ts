@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { UseCaseError } from "@/application/errors";
 import type { LeagueJokerPlay, LeagueJokerRepository } from "@/application/league-jokers";
 
 /** The plays without when they were put down: each adapter has its own clock. */
@@ -13,7 +14,7 @@ const seen = (plays: LeagueJokerPlay[]) =>
 /**
  * A league of its own with Anna and Bob, every joker, counting three open events: Anna's
  * predictions of `first` and `second` are added to the league, the one of `third` is not. Cleo is
- * not in the league. The events are 100 m. `lock` locks an event, `national` makes the competition
+ * not in the league; Bob predicted nothing. The events are 100 m. `lock` locks an event, `national` makes the competition
  * a national one (#1248).
  */
 export type LeagueJokerWorld = {
@@ -87,6 +88,29 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
       expect(await w.anna.play(w.leagueId, w.second, "spy")).toBe("done");
       expect(await w.anna.remove(w.leagueId, w.second)).toBe("spy_spent");
       expect((await w.anna.plays(w.leagueId)).map((p) => p.joker)).toEqual(["spy"]);
+    });
+
+    it("gives the spy counts per place, never a podium, and nothing to the others", async () => {
+      const w = await world();
+
+      await expect(w.bob.spyTrend(w.leagueId, w.second)).rejects.toEqual(
+        new UseCaseError("JOKER_NOT_AVAILABLE"),
+      );
+      await expect(w.cleo.spyTrend(w.leagueId, w.second)).rejects.toEqual(
+        new UseCaseError("LEAGUE_NOT_FOUND"),
+      );
+      expect(await w.anna.play(w.leagueId, w.second, "spy")).toBe("done");
+      const trend = await w.anna.spyTrend(w.leagueId, w.second);
+
+      expect(trend.total).toBe(1);
+      expect(trend.picks.map((p) => [p.place, p.count, p.mine])).toEqual([
+        ["first", 1, true],
+        ["second", 1, true],
+        ["third", 1, true],
+      ]);
+      await expect(w.bob.spyTrend(w.leagueId, w.second)).rejects.toEqual(
+        new UseCaseError("JOKER_NOT_AVAILABLE"),
+      );
     });
 
     it("shows a joker to the other members once the event is locked, and fixes it", async () => {
