@@ -129,8 +129,8 @@ test("a podium composed from a league counts there by default, then goes to the 
   const clubId = leagueOf(club);
 
   try {
-    await page.goto(`/ligues/${amisId}?onglet=classement`);
-    // The league opens on « Pronos » (#1447): its open final waits for my podium.
+    // The « Pronos » tab (#1447): its open final waits for my podium.
+    await page.goto(`/ligues/${amisId}?onglet=pronos`);
     await page.getByRole("link", { name: "Faire mon podium" }).first().click();
     await page.waitForURL(/\/epreuves\/[^/?]+\?ligue=/);
     const athletes = page.locator("li > button[aria-pressed]");
