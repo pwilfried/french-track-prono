@@ -2,13 +2,14 @@ import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
 import { AnnouncementCard } from "@/components/community/announcement-card";
-import { PollCard, type VoteAction } from "@/components/community/poll-card";
+import type { VoteAction } from "@/components/community/poll-card";
 import { ErrorNotice } from "@/components/error-notice";
 import { FRENCHTRACK_ACCOUNTS } from "@/components/legal/social-icons";
 import { MomentCard } from "@/components/leagues/moment-card";
 import type { HomeCommunityCard } from "@/domain/community";
 import { cn } from "@/lib/utils";
 
+import { HeldPoll } from "./held-poll";
 import { homeCard, homeHeading } from "./home-styles";
 
 const text = messages.community;
@@ -48,18 +49,20 @@ export function CommunityCard({
       </div>
       {card === undefined ? (
         <ErrorNotice retryHref="/" message={messages.errors.COMMUNITY_UNAVAILABLE} />
-      ) : card === null ? (
-        <p className="text-sm text-muted-foreground">{text.empty}</p>
-      ) : card.kind === "poll" ? (
-        <PollCard poll={card.poll} now={now} vote={vote} />
-      ) : card.kind === "episode" ? (
-        <AnnouncementCard
-          announcement={{ ...card.announcement, link: card.announcement.link ?? PODCAST.href }}
-        />
-      ) : card.kind === "announcement" ? (
-        <AnnouncementCard announcement={card.announcement} />
       ) : (
-        <MomentCard moment={card.moment} leagueName={card.moment.leagueName} />
+        <HeldPoll poll={card?.kind === "poll" ? card.poll : undefined} now={now} vote={vote}>
+          {card === null ? (
+            <p className="text-sm text-muted-foreground">{text.empty}</p>
+          ) : card.kind === "episode" ? (
+            <AnnouncementCard
+              announcement={{ ...card.announcement, link: card.announcement.link ?? PODCAST.href }}
+            />
+          ) : card.kind === "announcement" ? (
+            <AnnouncementCard announcement={card.announcement} />
+          ) : card.kind === "season_end" ? (
+            <MomentCard moment={card.moment} leagueName={card.moment.leagueName} />
+          ) : null}
+        </HeldPoll>
       )}
     </section>
   );

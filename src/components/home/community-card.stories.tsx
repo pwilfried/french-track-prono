@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, within } from "storybook/test";
+import { useState } from "react";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 import { competitionOpen, episode, NOW, poll } from "@/components/community/fixtures";
+
+import type { HomeCommunityCard } from "@/domain/community";
 
 import { CommunityCard } from "./community-card";
 
@@ -34,6 +37,33 @@ export const Poll: Story = {
       "href",
       "/communaute",
     );
+  },
+};
+
+/**
+ * After the vote the home is drawn again and its card moves on (the poll is no longer open for the
+ * player); the poll stays where the player is, with its results and the thanks, until the next visit.
+ */
+export const VotedPollStays: Story = {
+  render: function Render(args) {
+    const [card, setCard] = useState<HomeCommunityCard | null>(args.card ?? null);
+    return (
+      <CommunityCard
+        {...args}
+        card={card}
+        vote={async () => {
+          setCard({ kind: "episode", announcement: episode });
+          return { poll: { ...poll, myChoice: 0, votes: poll.options.map((_, i) => (i ? 0 : 1)) } };
+        }}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: poll.options[0] }));
+    await expect(await canvas.findByRole("status")).toHaveTextContent(text.poll.voted);
+    await expect(canvas.getByText(poll.question)).toBeVisible();
+    await expect(canvas.queryByText(episode.title)).toBeNull();
   },
 };
 
