@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
-import type { MyFinal } from "@/application/my-predictions";
+import type { MyFinal, MyPick } from "@/application/my-predictions";
 import { Animal } from "@/components/band/animal";
 import { animalOrHare } from "@/domain/band";
 import { competitionDay, TIME_ZONE } from "@/domain/competition";
@@ -102,5 +102,33 @@ export function CheckMark({ className }: { className?: string }) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+/** How a pick turned out, drawn: a check, two arrows (on the podium, wrong step), a cross. */
+export function HitMark({ hit }: { hit: MyPick["hit"] }) {
+  if (hit === "pending") return null;
+  return (
+    <span className="mr-1 inline-flex align-[-2px]">
+      {hit === "exact" ? (
+        <CheckMark className="text-game-win" />
+      ) : (
+        <svg
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+          className={cn("size-3.5", hit === "misplaced" ? "text-game-gold" : "text-game-alert")}
+        >
+          <path
+            d={hit === "misplaced" ? "M3 6h9l-2.5-2.5M13 10H4l2.5 2.5" : "M4 4l8 8M12 4l-8 8"}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+      <span className="sr-only">{text.scored.hitLabel[hit]}</span>
+    </span>
   );
 }

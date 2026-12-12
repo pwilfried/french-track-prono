@@ -4798,15 +4798,97 @@ export const messages = {
     hint: "Touche les athlètes dans l'ordre : 1er, 2e, 3e.",
     hintComplete: "Touche un athlète déjà placé pour le retirer, ou une marche pour la changer.",
   },
-  result: {
-    eyebrow: (name: string) => `Résultat · ${name}`,
-    winner: (name: string) => `${name} s'impose`,
-    points: (points: number) => gain(points),
-    notComputed: "Les points de cette épreuve ne sont pas encore calculés.",
-    vsTitle: "Ton prono vs officiel",
-    outcome: { exact: "exact", on_podium: "podium", off: "hors podium" },
-    total: "Total",
-    totalPoints: pts,
+  /** The page of a final once its result is in (#1453), game direction: no emoji. */
+  finalResult: {
+    /** « Meeting de Rome, mardi 1er déc., finale terminée ». */
+    subtitle: (competition: string, day: string) => `${competition}, ${day}, finale terminée`,
+    podiumLabel: "Podium officiel",
+    /** Over a step: « Italie 2,33 ». */
+    step: (countryCode: string, mark: string | null) =>
+      mark ? `${countryCode} ${mark}` : countryCode,
+    stepLabel: (place: number, names: string) => `${ordinal(place)} : ${names}`,
+    mine: {
+      title: "Ton résultat",
+      points: gain,
+      notComputed: "Les points de cette finale ne sont pas encore calculés.",
+      pickLabel: (place: number, name: string) => `Ton ${ordinal(place)} : ${name}`,
+      hit: {
+        exact: "bien placé",
+        misplaced: (place: number | null) => (place ? `finit ${ordinal(place)}` : "sur le podium"),
+        missed: "pas sur le podium",
+      },
+      why: (points: number) => `D'où viennent tes ${pts(points)}`,
+      lines: {
+        exact: (slot: 1 | 2 | 3) => `${slot === 1 ? "1re" : `${slot}e`} place trouvée`,
+        misplaced: (count: number) =>
+          count === 1
+            ? "1 athlète sur le podium, pas à la bonne place"
+            : `${count} athlètes sur le podium, pas à la bonne place`,
+        perfect: "Podium parfait",
+        flair: "Coup de flair",
+        odds: "Bonus : tu as misé sur des outsiders",
+        marks: "Performances bien estimées",
+        none: "Aucun de tes athlètes sur le podium",
+      },
+      /** A league joker played on the final: « Joker Double dans Les Démos : +24 pts ». */
+      joker: (name: string, league: string) => `Joker ${name} dans ${league}`,
+      total: "Total",
+      none: "Tu n'avais pas de prono sur cette finale.",
+      nextOpen: "Pronostiquer la prochaine finale",
+    },
+    leagues: {
+      title: "Toi dans tes ligues sur cette finale",
+      all: "Tous les joueurs",
+      best: (pseudo: string, points: number) => `Meilleur prono : ${pseudo}, ${gain(points)}`,
+      mineBest: "Tu as le meilleur prono de la ligue",
+      mineBestAll: "Tu as le meilleur prono",
+      alone: "Tu es le seul prono de la ligue",
+      /** The place: « 2e » big, « sur 7 » small. */
+      rank: (rank: number) => ordinal(rank),
+      of: (count: number) => `sur ${count}`,
+      rowLabel: (league: string, rank: number, count: number) =>
+        `${league} : ${ordinal(rank)} sur ${count}, voir les pronos`,
+    },
+    sheet: {
+      close: "Fermer",
+      loading: "Chargement des pronos…",
+      error: "Les pronos de cette ligue ne se chargent pas. Réessaie dans un instant.",
+      /** « Portal 1er », its tile. */
+      favourite: (name: string) => `${name} 1er`,
+      favouriteText: (count: number, total: number, right: boolean) =>
+        `favori de la ligue (${count} sur ${total})${right ? ", et il a gagné" : ""}`,
+      shared: "Partagés",
+      sharedText: "pas de favori pour la 1re place",
+      perfect: (count: number, total: number) => `${count} sur ${total}`,
+      perfectText: "podium parfait dans la ligue",
+      listTitle: "Les pronos de la ligue, du meilleur au moins bon",
+      me: "Toi",
+      picks: "Son podium",
+      points: gain,
+      pending: "Points pas encore calculés",
+    },
+    community: {
+      title: "Ce qu'a joué la communauté",
+      count: (n: number) =>
+        n <= 1 ? `${n} prono sur cette finale` : `${n} pronos sur cette finale`,
+      favourite: (place: number, name: string) => `${ordinal(place)}, favori ${name}`,
+      percent: (percent: number) => `${percent} %`,
+      right: "bonne place",
+      perfect: (percent: number) => `${percent} %`,
+      perfectText: "ont trouvé le podium parfait",
+      alone: "Seul",
+      aloneText: (name: string, place: number) => `à avoir mis ${name} ${ordinal(place)}`,
+      sameText: (name: string, place: number) => `ont mis ${name} ${ordinal(place)} comme toi`,
+      spreadTitle: "Répartition des points",
+      spreadLater: (min: number) =>
+        `La répartition des points s'affiche à partir de ${min} pronos.`,
+      range: (min: number, max: number | null) =>
+        max === null ? `${min} et +` : min === max ? pts(min) : `${min} à ${max}`,
+      rangeLabel: (range: string, count: number, percent: number, mine: boolean) =>
+        `${range} : ${count} ${count <= 1 ? "prono" : "pronos"}, ${percent} %${mine ? ", ta tranche" : ""}`,
+      empty: "Personne n'a pronostiqué cette finale.",
+    },
+    entries: (n: number) => `Engagés (${n})`,
   },
   reveal: {
     title: "Les pronos",
@@ -4901,24 +4983,6 @@ export const messages = {
   },
   /** The « Tous » view of a revealed event: stats, never the list of podiums (#1155). */
   pointsStats: {
-    myPlaceTitle: "Ta place sur cette finale",
-    myPlace: (rank: number, total: number) => `${ordinal(rank)} sur ${playersCount(total)}`,
-    top: (percent: number) => `🔥 Top ${percent} %`,
-    mean: (mean: number) => `📊 Moyenne : ${String(mean).replace(".", ",")} ${ptsUnit(mean)}`,
-    meanOnly: (mean: number) => `Moyenne : ${String(mean).replace(".", ",")} ${ptsUnit(mean)}`,
-    spreadTitle: "Répartition des points",
-    range: (min: number, max: number | null) =>
-      max === null ? `${min} +` : min === max ? pts(min) : `${min}-${max}`,
-    rangeRow: (range: string, count: number, percent: number, mine: boolean) =>
-      `${range} : ${playersCount(count)}, ${percent} %${mine ? " (ta tranche)" : ""}`,
-    percent: (percent: number) => `${percent} %`,
-    perfect: (n: number) =>
-      n === 0
-        ? "Personne n'a trouvé le podium parfait."
-        : n === 1
-          ? "🎯 1 podium parfait"
-          : `🎯 ${n} podiums parfaits`,
-    topTitle: "🏆 Les 3 meilleurs pronos",
     leaguesHint:
       "👥 Les pronos un par un se regardent dans tes ligues : choisis une ligue en haut.",
     noLeagueHint: "👥 Les pronos un par un se regardent dans une ligue, entre amis.",
