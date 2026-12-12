@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Manager, alignement esprit MPG</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.9;margin:0}
+.sec{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.95;margin:0;font-size:26px;color:#7E93B8}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1980px; box-sizing: border-box; background: #052B5C; color: #F8F8F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 120px; position: relative">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 0 8px">
+    <a href="#" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="flex: 1">
+      <h1 class="ttl" style="font-size: 32px">Journée 3</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; color: #B7C6E0">Duel contre Les Pointes Rouges, verrou mardi <span class="num" style="font-size: 15px; font-weight: 700; color: #FFFFFF">15:55</span></p>
+    </div>
+    <span class="num" style="height: 28px; padding: 0 10px; margin-right: 8px; border-radius: 14px; background: #2BB673; color: #052B5C; font-size: 17px; font-weight: 800; display: inline-flex; align-items: center">8/8</span>
+  </header>
+
+  <div aria-label="Moyennes de l'équipe" style="display: flex; gap: 6px; margin: 14px 16px 0; overflow: hidden">
+    <sc-for list="{{avgs}}" as="a" hint-placeholder-count="5">
+      <div style="flex: 1; min-width: 0; height: 48px; border-radius: 8px; background: #0A3A7A; display: flex; flex-direction: column; align-items: center; justify-content: center">
+        <span style="font-size: 11px; color: #B7C6E0; white-space: nowrap">{{a.label}}</span>
+        <span class="num" style="height: 20px; min-width: 34px; margin-top: 2px; padding: 0 6px; border-radius: 10px; background: #FFC857; color: #052B5C; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center">{{a.v}}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <section aria-label="Les titulaires sur le stade" style="position: relative; margin: 14px 0 0; height: 640px; overflow: hidden; background: #C24A33">
+    <div aria-hidden="true" style="position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.55) 46px 47px)"></div>
+    <div aria-hidden="true" style="position: absolute; left: 34px; right: 34px; top: 52px; bottom: 52px; border-radius: 150px; background: repeating-linear-gradient(180deg, #1E6E3B 0 44px, #237A43 44px 88px); box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 16px #C24A33, 0 0 0 17px rgba(255,255,255,.6), 0 0 0 30px #C24A33, 0 0 0 31px rgba(255,255,255,.6)"></div>
+    <div aria-hidden="true" style="position: absolute; left: 34px; right: 34px; top: 52px; bottom: 52px; border-radius: 150px; overflow: hidden">
+      <div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255,255,255,.35)"></div>
+      <div style="position: absolute; left: 50%; top: 50%; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35)"></div>
+    </div>
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 10px; background: repeating-linear-gradient(90deg, #FFFFFF 0 10px, #111214 10px 20px)"></div>
+    <span style="position: absolute; left: 14px; top: 20px; font-size: 12px; font-weight: 600; color: #FFFFFF">Sprint et haies</span>
+    <span style="position: absolute; left: 50%; top: 168px; transform: translateX(-50%); font-size: 12px; font-weight: 600; color: rgba(255,255,255,.8)">Sauts</span>
+    <span style="position: absolute; left: 50%; top: 330px; transform: translateX(-50%); font-size: 12px; font-weight: 600; color: rgba(255,255,255,.8)">Lancers</span>
+    <span style="position: absolute; left: 50%; top: 482px; transform: translateX(-50%); font-size: 12px; font-weight: 600; color: rgba(255,255,255,.8)">Demi-fond et fond</span>
+
+    <sc-for list="{{spots}}" as="c" hint-placeholder-count="8">
+      <button type="button" aria-label="{{c.aria}}" style="position: absolute; left: {{c.x}}; top: {{c.y}}; width: 120px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center">
+        <span style="position: relative; display: block">
+          <dc-import name="Singlet" c1="{{c.k1}}" c2="{{c.k2}}" c3="{{c.k3}}" pattern="{{c.pat}}" bib="{{c.bib}}" size="{{ 52 }}" hint-size="52px,55px"></dc-import>
+          <span class="num" style="position: absolute; right: -18px; top: -2px; height: 22px; min-width: 26px; padding: 0 5px; box-sizing: border-box; border-radius: 11px; background: #FFC857; color: #052B5C; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 rgba(0,0,0,.25)">{{c.avg}}</span>
+          <sc-if value="{{c.hasSub}}" hint-placeholder-val="{{ false }}">
+            <span aria-hidden="true" style="position: absolute; left: -18px; top: 0; width: 22px; height: 22px; border-radius: 11px; background: #FFFFFF; color: #052B5C; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13l-4-4M20 15H7l4 4"></path></svg></span>
+          </sc-if>
+        </span>
+        <span aria-hidden="true" style="display: flex; gap: 2px; align-items: flex-end; height: 10px; margin-top: 3px">
+          <sc-for list="{{c.form}}" as="f" hint-placeholder-count="5"><span style="width: 7px; height: {{f.h}}; border-radius: 1px; background: {{f.bg}}"></span></sc-for>
+        </span>
+        <span style="margin-top: 3px; max-width: 120px; padding: 2px 8px 1px; border-radius: 4px; background: #041F45; font-family: 'Barlow Condensed', system-ui, sans-serif; font-size: 17px; font-weight: 800; text-transform: uppercase; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: #B7C6E0; font-weight: 700; margin-right: 4px">{{c.kit}}</span>{{c.last}}</span>
+        <span style="margin-top: 3px; height: 22px; padding: 0 8px 0 3px; border-radius: 11px; background: #FFFFFF; color: #052B5C; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap"><dc-import name="Animal" kind="{{c.kind}}" size="{{ 18 }}" disc="#FFFFFF" hint-size="18px,18px"></dc-import>{{c.event}}</span>
+      </button>
+    </sc-for>
+  </section>
+
+  <div role="status" style="margin: 12px 16px 0; height: 44px; border-radius: 8px; background: #FFFFFF; color: #052B5C; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 14px; font-weight: 600">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2BB673" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+    Enregistré mardi <span class="num" style="font-size: 16px; font-weight: 800">14:02</span>
+  </div>
+
+  <section aria-labelledby="t-tac" style="margin-top: 24px; background: #041F45; padding: 20px 16px">
+    <div style="display: flex; align-items: baseline; justify-content: space-between">
+      <h2 id="t-tac" class="sec">Mes remplaçants prévus</h2>
+      <span class="num" style="font-size: 20px; font-weight: 800; color: #7E93B8">2/4</span>
+    </div>
+    <p style="margin: 6px 0 14px; font-size: 13px; color: #B7C6E0">Si ton titulaire fait moins bien que le seuil, le remplaçant prend sa place</p>
+    <sc-for list="{{tactics}}" as="t" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; gap: 8px; min-height: 64px; border-top: {{t.line}}">
+        <div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px">
+          <dc-import name="Singlet" c1="{{t.a.k1}}" c2="{{t.a.k2}}" c3="{{t.a.k3}}" pattern="{{t.a.pat}}" bib="{{t.a.bib}}" size="{{ 32 }}" hint-size="32px,34px"></dc-import>
+          <span style="font-family: 'Barlow Condensed', system-ui, sans-serif; font-size: 16px; font-weight: 800; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{t.a.color}}">{{t.a.last}}</span>
+        </div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7E93B8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 9h13l-4-4M20 15H7l4 4"></path></svg>
+        <div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px">
+          <dc-import name="Singlet" c1="{{t.b.k1}}" c2="{{t.b.k2}}" c3="{{t.b.k3}}" pattern="{{t.b.pat}}" bib="{{t.b.bib}}" size="{{ 32 }}" hint-size="32px,34px"></dc-import>
+          <span style="font-family: 'Barlow Condensed', system-ui, sans-serif; font-size: 16px; font-weight: 800; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{t.b.color}}">{{t.b.last}}</span>
+        </div>
+        <button type="button" class="num" style="flex: none; min-width: 76px; height: 32px; border-radius: 16px; border: {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font-size: 15px; font-weight: 800; padding: 0 10px">{{t.rule}}</button>
+      </div>
+    </sc-for>
+  </section>
+
+  <section aria-labelledby="t-banc" style="margin-top: 2px; background: #041F45; padding: 20px 16px">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px">
+      <h2 id="t-banc" class="sec">Mon banc</h2>
+      <span class="num" style="font-size: 20px; font-weight: 800; color: #7E93B8">4/4</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px">
+      <sc-for list="{{bench}}" as="b" hint-placeholder-count="4">
+        <button type="button" style="border: 0; border-radius: 8px; background: #0A3A7A; padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0">
+          <dc-import name="Singlet" c1="{{b.k1}}" c2="{{b.k2}}" c3="{{b.k3}}" pattern="{{b.pat}}" bib="{{b.bib}}" size="{{ 40 }}" hint-size="40px,43px"></dc-import>
+          <span style="max-width: 100%; font-family: 'Barlow Condensed', system-ui, sans-serif; font-size: 15px; font-weight: 800; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{b.last}}</span>
+          <span style="display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: #B7C6E0; white-space: nowrap"><dc-import name="Animal" kind="{{b.kind}}" size="{{ 14 }}" disc="#FFFFFF" hint-size="14px,14px"></dc-import>{{b.event}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-res" style="margin-top: 2px; background: #041F45; padding: 20px 16px">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px">
+      <h2 id="t-res" class="sec">Ma réserve</h2>
+      <span class="num" style="font-size: 20px; font-weight: 800; color: #7E93B8">8</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px">
+      <sc-for list="{{reserve}}" as="r" hint-placeholder-count="8">
+        <div style="border-radius: 8px; background: rgba(255,255,255,.04); padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; position: relative">
+          <span style="opacity: {{r.op}}"><dc-import name="Singlet" c1="{{r.k1}}" c2="{{r.k2}}" c3="{{r.k3}}" pattern="{{r.pat}}" bib="{{r.bib}}" size="{{ 36 }}" hint-size="36px,38px"></dc-import></span>
+          <sc-if value="{{r.out}}" hint-placeholder-val="{{ false }}">
+            <span style="position: absolute; top: 6px; right: 6px; height: 18px; padding: 0 6px; border-radius: 9px; background: #E03020; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center">{{r.status}}</span>
+          </sc-if>
+          <span style="max-width: 100%; font-family: 'Barlow Condensed', system-ui, sans-serif; font-size: 15px; font-weight: 800; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #B7C6E0">{{r.last}}</span>
+          <span style="font-size: 11px; color: #7E93B8; white-space: nowrap">{{r.event}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-hist" style="margin-top: 2px; background: #041F45; padding: 20px 16px 24px">
+    <h2 id="t-hist" class="sec">Historique des duels</h2>
+    <p style="margin: 6px 0 16px; font-size: 13px; color: #B7C6E0">Contre Les Pointes Rouges, 6 duels</p>
+    <div style="display: flex; align-items: center; gap: 20px">
+      <div style="position: relative; width: 120px; height: 120px; flex: none">
+        <div aria-hidden="true" style="position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#FFC857 0 50%, #7E93B8 50% 66.6%, #E03020 66.6% 100%)"></div>
+        <div style="position: absolute; inset: 16px; border-radius: 50%; background: #041F45; display: flex; flex-direction: column; align-items: center; justify-content: center">
+          <span class="num" style="font-size: 34px; font-weight: 900; line-height: 1">3-1-2</span>
+          <span style="font-size: 11px; color: #B7C6E0">V, N, D</span>
+        </div>
+      </div>
+      <ul style="list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 14px">
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 2px; background: #FFC857"></span>Victoires <span class="num" style="font-size: 18px; font-weight: 800">50 %</span></li>
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 2px; background: #7E93B8"></span>Nul <span class="num" style="font-size: 18px; font-weight: 800">17 %</span></li>
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 2px; background: #E03020"></span>Défaites <span class="num" style="font-size: 18px; font-weight: 800">33 %</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 24px; background: #052B5C; box-shadow: 0 -1px 0 rgba(255,255,255,.1)">
+    <button type="button" style="width: 100%; height: 52px; border: 0; border-radius: 10px; background: #E03020; color: #FFFFFF; font-family: 'Barlow Condensed', system-ui, sans-serif; font-size: 22px; font-weight: 900; text-transform: uppercase; box-shadow: 0 3px 0 #9E1F14">Valider mon alignement</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var kits = {
+      FRA: ['#0055A4', '#FFFFFF', '#EF4135', 'band'],
+      POR: ['#DA291C', '#046A38', '#DA291C', 'diag'],
+      SWE: ['#006AA7', '#FECC00', '#006AA7', 'band'],
+      GHA: ['#006B3F', '#FCD116', '#CE1126', 'band'],
+      BEL: ['#111214', '#FDDA24', '#EF3340', 'band'],
+      KEN: ['#BB0000', '#111214', '#006600', 'band'],
+      ALG: ['#FFFFFF', '#006233', '#D21034', 'diag'],
+      GBR: ['#012169', '#FFFFFF', '#C8102E', 'band'],
+      BRA: ['#FEDD00', '#009739', '#FEDD00', 'diag'],
+      NGR: ['#008751', '#FFFFFF', '#008751', 'side'],
+      ITA: ['#0064AA', '#FFFFFF', '#0064AA', 'band'],
+      DEN: ['#C8102E', '#FFFFFF', '#C8102E', 'band'],
+      MAR: ['#C1272D', '#006233', '#C1272D', 'band'],
+      JAM: ['#111214', '#FED100', '#009B3A', 'diag']
+    };
+    function kit(o) { var k = kits[o.kit]; return Object.assign({ k1: k[0], k2: k[1], k3: k[2], pat: k[3] }, o); }
+    function form(arr) { return arr.map(function (v) { return { h: (3 + v) + 'px', bg: v >= 5 ? '#FFC857' : 'rgba(255,255,255,.55)' }; }); }
+    var spots = [
+      { x: '32px', y: '36px', kit: 'POR', bib: '214', last: 'Ferreira', kind: 'guepard', event: '100 m H', avg: 14, f: [6, 7, 4, 7, 7] },
+      { x: '238px', y: '36px', kit: 'FRA', bib: '87', last: 'Zaroual', kind: 'impala', event: '400 m haies F', avg: 9, f: [3, 5, 2, 4, 3], hasSub: true },
+      { x: '72px', y: '190px', kit: 'SWE', bib: '305', last: 'Lindqvist', kind: 'chat', event: 'Hauteur H', avg: 11, f: [5, 4, 6, 5, 4] },
+      { x: '198px', y: '190px', kit: 'GHA', bib: '42', last: 'Owusu', kind: 'kangourou', event: 'Longueur F', avg: 12, f: [4, 6, 6, 7, 5] },
+      { x: '72px', y: '352px', kit: 'FRA', bib: '118', last: 'Kerbrat', kind: 'ours', event: 'Javelot H', avg: 8, f: [2, 4, 3, 5, 2] },
+      { x: '198px', y: '352px', kit: 'BEL', bib: '76', last: 'Dubreuil', kind: 'ours', event: 'Marteau F', avg: 10, f: [5, 3, 5, 4, 6] },
+      { x: '32px', y: '506px', kit: 'KEN', bib: '531', last: 'Cheruto', kind: 'lievre', event: '1500 m F', avg: 13, f: [6, 5, 7, 6, 6] },
+      { x: '238px', y: '506px', kit: 'ALG', bib: '9', last: 'Belkacem', kind: 'lievre', event: '5000 m H', avg: 7, f: [4, 2, 3, 1, 4] }
+    ].map(function (c) { var o = kit(c); o.form = form(c.f); o.hasSub = !!c.hasSub; o.aria = c.last + ', ' + c.kit + ', ' + c.event + ', moyenne ' + c.avg + ' points'; return o; });
+    var avgs = [
+      { label: 'Équipe', v: '10,5' }, { label: 'Sprint', v: '11,5' }, { label: 'Sauts', v: '11,5' }, { label: 'Lancers', v: '9' }, { label: 'Fond', v: '10' }
+    ];
+    var b = {
+      ellery: kit({ kit: 'GBR', bib: '63', last: 'Ellery', kind: 'impala', event: '400 m H F' }),
+      guillemot: kit({ kit: 'FRA', bib: '402', last: 'Guillemot', kind: 'lievre', event: '1500 m F' }),
+      pereira: kit({ kit: 'BRA', bib: '25', last: 'Pereira', kind: 'guepard', event: '200 m H' }),
+      okonkwo: kit({ kit: 'NGR', bib: '190', last: 'Okonkwo', kind: 'chat', event: 'Perche F' })
+    };
+    var bench = [b.ellery, b.guillemot, b.pereira, b.okonkwo];
+    var sp = {}; spots.forEach(function (s) { sp[s.last] = s; });
+    function side(o, on) { return Object.assign({}, o, { color: on ? '#F8F8F8' : '#7E93B8' }); }
+    var tactics = [
+      { a: side(sp.Zaroual, true), b: side(b.ellery, true), rule: 'Si > 55,00', on: true },
+      { a: side(sp.Cheruto, true), b: side(b.guillemot, true), rule: 'Si > 4:05', on: true },
+      { a: side(sp.Ferreira, false), b: side(b.pereira, false), rule: 'Choisir', on: false },
+      { a: side(sp.Lindqvist, false), b: side(b.okonkwo, false), rule: 'Choisir', on: false }
+    ].map(function (t, i) { return Object.assign(t, { line: i ? '1px solid rgba(255,255,255,.08)' : '0', bg: t.on ? '#FFC857' : 'transparent', fg: t.on ? '#052B5C' : '#B7C6E0', border: t.on ? '0' : '1px dashed rgba(255,255,255,.35)' }); });
+    var reserve = [
+      { kit: 'ITA', bib: '12', last: 'Marchetti', event: '110 m haies H' },
+      { kit: 'NGR', bib: '340', last: 'Nkemelu', event: 'Triple saut F', out: true, status: 'Blessée' },
+      { kit: 'DEN', bib: '77', last: 'Rasmussen', event: 'Disque H' },
+      { kit: 'FRA', bib: '268', last: 'Aubertin', event: '800 m F' },
+      { kit: 'POR', bib: '5', last: 'Tavares', event: '400 m H', out: true, status: 'Forfait' },
+      { kit: 'FRA', bib: '149', last: 'Lefeuvre', event: 'Poids F' },
+      { kit: 'MAR', bib: '230', last: 'Haddad', event: '3000 m st. H' },
+      { kit: 'JAM', bib: '61', last: 'Coulibaly', event: 'Heptathlon F' }
+    ].map(function (r) { var o = kit(r); o.out = !!r.out; o.op = r.out ? 0.45 : 0.85; return o; });
+    return { avgs: avgs, spots: spots, tactics: tactics, bench: bench, reserve: reserve };
+  }
+}
+</script>
+</body>
+</html>

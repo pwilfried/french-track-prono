@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche discipline pour néophytes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.9;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 1100px; position: relative; overflow: hidden; background: #021733; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45; color: #F8F8F8">
+  <div aria-hidden="true" style="padding: 20px 16px; opacity: .35">
+    <p class="ttl" style="font-size: 32px">400 m haies F</p>
+    <p style="margin: 6px 0 0; font-size: 13px">Albi, finale 19:00. Ton podium en cours…</p>
+  </div>
+
+  <section role="dialog" aria-label="C'est quoi, le 400 m haies ?" style="position: absolute; left: 0; right: 0; top: 96px; bottom: 0; border-radius: 20px 20px 0 0; background: #052B5C; box-shadow: 0 -8px 24px rgba(0,0,0,.4)">
+    <div style="display: flex; justify-content: center; padding-top: 8px"><span style="width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.3)"></span></div>
+    <button type="button" aria-label="Fermer" style="position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+
+    <div style="position: relative; margin-top: 12px; height: 132px; background: #C24A33; overflow: hidden">
+      <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 44px; height: 1px; background: rgba(255,255,255,.7)"></div>
+      <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 88px; height: 1px; background: rgba(255,255,255,.7)"></div>
+      <svg width="390" height="132" viewBox="0 0 390 132" aria-hidden="true" style="position: absolute; inset: 0" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round">
+        <path d="M150 70v34M178 70v34M146 70h36"></path><path d="M250 70v34M278 70v34M246 70h36"></path><path d="M350 70v34M378 70v34M346 70h36"></path>
+      </svg>
+      <div style="position: absolute; left: 40px; top: 26px"><dc-import name="Animal" kind="impala" size="{{ 80 }}" disc="#FFFFFF" hint-size="80px,80px"></dc-import></div>
+    </div>
+
+    <div style="padding: 16px">
+      <h1 class="ttl" style="font-size: 44px">400 m haies</h1>
+      <p style="margin: 10px 0 0">Un tour de piste complet avec 10 haies à franchir, une tous les 35 mètres. Elles mesurent 76,2 cm chez les femmes et 91,4 cm chez les hommes. Il faut de la vitesse, de l'endurance et un rythme régulier entre les haies.</p>
+
+      <h2 class="ttl" style="font-size: 26px; margin-top: 22px">Records</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px">
+        <div style="border-radius: 10px; background: #0A3A7A; padding: 10px 12px"><p style="margin: 0; font-size: 12px; color: #B7C6E0">Monde</p><p class="num" style="margin: 2px 0 0; font-size: 24px; font-weight: 900">[chrono]</p><p style="margin: 0; font-size: 12px; color: #B7C6E0">[athlète, année]</p></div>
+        <div style="border-radius: 10px; background: #0A3A7A; padding: 10px 12px"><p style="margin: 0; font-size: 12px; color: #B7C6E0">France</p><p class="num" style="margin: 2px 0 0; font-size: 24px; font-weight: 900">[chrono]</p><p style="margin: 0; font-size: 12px; color: #B7C6E0">[athlète, année]</p></div>
+      </div>
+
+      <h2 class="ttl" style="font-size: 26px; margin-top: 22px">Les favorites ce soir</h2>
+      <div style="margin-top: 10px; border-radius: 12px; overflow: hidden; background: #0A3A7A">
+        <sc-for list="{{favs}}" as="f" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px; border-top: {{f.line}}">
+            <span class="num" style="width: 30px; height: 26px; border-radius: 4px; background: #FFFFFF; color: #052B5C; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 900">{{f.no}}</span>
+            <span style="flex: 1; font-weight: 600">{{f.name}}</span>
+            <span style="font-size: 12px; color: #B7C6E0; text-align: right">SB <span class="num" style="font-size: 16px; font-weight: 800; color: #FFFFFF">{{f.sb}}</span><br>cote <span class="num" style="font-size: 15px; font-weight: 800; color: #FFC857">{{f.odds}}</span></span>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="margin-top: 14px; border-radius: 12px; background: #FFC857; color: #052B5C; padding: 12px 14px">
+        <p class="ttl" style="font-size: 20px">Le conseil</p>
+        <p style="margin: 4px 0 0; font-size: 14px">Sur 400 m haies, les surprises viennent souvent du dernier virage : une athlète qui a mal géré son rythme peut tout perdre sur les deux dernières haies. Mise sur la régularité plutôt que sur le meilleur chrono de la saison.</p>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var favs = [['1', 'Emma Zaroual', '53,84', '2,1'], ['2', 'Grace Ellery', '54,10', '3,4'], ['3', 'Nadia Fontaine', '54,62', '5,0']]
+      .map(function (f, i) { return { no: f[0], name: f[1], sb: f[2], odds: f[3], line: i ? '1px solid rgba(255,255,255,.1)' : '0' }; });
+    return { favs: favs };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ma ligue, direction jeu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.9;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1080px; position: relative; box-sizing: border-box; background: #052B5C; color: #F8F8F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 100px">
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 8px">
+    <a href="#" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <a href="#" aria-label="Réglages de la ligue" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #B7C6E0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg></a>
+  </header>
+  <div style="display: flex; align-items: center; gap: 14px; padding: 4px 16px 0">
+    <div style="flex: 1; min-width: 0">
+      <p style="margin: 0 0 4px; font-size: 13px; color: #B7C6E0">Ligue privée, 7 joueurs</p>
+      <h1 class="ttl" style="font-size: 42px">Les Démos du Dimanche</h1>
+    </div>
+    <div aria-label="Ta place : 7e sur 7" style="position: relative; width: 84px; flex-shrink: 0; border-radius: 6px; background: #FFFFFF; color: #052B5C; text-align: center; padding: 10px 0 8px; box-shadow: inset 0 7px 0 #E03020">
+      <span class="num" style="display: block; font-size: 48px; font-weight: 900; line-height: .9; padding-top: 4px">7<span style="font-size: 22px">e</span></span>
+      <span style="display: block; font-size: 11px; font-weight: 600">sur 7, 9 pts</span>
+    </div>
+  </div>
+
+  <div role="tablist" style="margin: 18px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #0A3A7A">
+    <sc-for list="{{tabsTop}}" as="t" hint-placeholder-count="3">
+      <button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="height: 40px; border: 0; border-radius: 9px; background: {{t.bg}}; color: {{t.color}}; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px">{{t.label}}<sc-if value="{{t.badge}}" hint-placeholder-val="{{ false }}"><span class="num" style="min-width: 20px; height: 20px; border-radius: 10px; background: #E03020; color: #FFFFFF; font-size: 14px; display: inline-flex; align-items: center; justify-content: center">2</span></sc-if></button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{isRank}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; margin: 22px 16px 10px">
+      <h2 class="ttl" style="font-size: 28px">La course</h2>
+      <span style="font-size: 13px; color: #B7C6E0">après Rome, 1er déc.</span>
+    </div>
+    <section style="position: relative; background: #C24A33">
+      <div aria-hidden="true" style="position: absolute; right: 30px; top: 0; bottom: 0; width: 6px; background: repeating-linear-gradient(#FFFFFF 0 6px, #111214 6px 12px)"></div>
+      <sc-for list="{{race}}" as="r" hint-placeholder-count="7">
+        <a href="#" style="position: relative; display: block; height: 52px; border-top: {{r.line}}">
+          <span class="num" style="position: absolute; left: 8px; top: 14px; font-size: 20px; font-weight: 800; color: rgba(255,255,255,.85)">{{r.rank}}</span>
+          <span style="position: absolute; left: 32px; top: 15px; font-size: 14px; font-weight: {{r.weight}}; color: #FFFFFF">{{r.name}}</span>
+          <span class="num" style="position: absolute; top: 9px; left: {{r.x}}; width: 44px; height: 34px; border-radius: 4px; background: {{r.bib}}; color: {{r.bibTx}}; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,.25)">{{r.pts}}</span>
+        </a>
+      </sc-for>
+    </section>
+    <p style="margin: 12px 16px 0; font-size: 14px; color: #DCE5F3">Le dossard avance avec tes points. Démo Foulée est à <span class="num" style="font-size: 17px; font-weight: 800; color: #FFC857">5 pts</span> devant toi.</p>
+  </sc-if>
+
+  <sc-if value="{{isPronos}}" hint-placeholder-val="{{ false }}">
+    <h2 class="ttl" style="font-size: 28px; margin: 22px 16px 10px">À pronostiquer</h2>
+    <section style="margin: 0 16px; border-radius: 14px; background: #0A3A7A; padding: 14px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <dc-import name="Animal" kind="guepard" size="{{ 40 }}" disc="#FFFFFF" hint-size="40px,40px"></dc-import>
+        <span style="flex: 1"><span style="display: block; font-weight: 700">200 m femmes</span><span style="display: block; font-size: 13px; color: #B7C6E0">Lisbonne, finale <span class="num" style="font-size: 15px">19:40</span></span></span>
+        <span class="num" style="height: 28px; padding: 0 10px; border-radius: 14px; background: #E03020; font-size: 16px; font-weight: 800; display: flex; align-items: center">48 min</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0">
+        <sc-for list="{{slots}}" as="m" hint-placeholder-count="3">
+          <span style="height: 72px; border-radius: 6px; border: 2px dashed rgba(255,255,255,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+            <span class="num" style="font-size: 30px; font-weight: 900; line-height: 1; color: {{m.medal}}">{{m.place}}</span>
+            <span style="font-size: 11px; color: #B7C6E0">choisir</span>
+          </span>
+        </sc-for>
+      </div>
+      <a href="#" class="num" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 12px; background: #E03020; font-weight: 800; font-size: 22px; text-transform: uppercase">Je joue</a>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{isJokers}}" hint-placeholder-val="{{ false }}">
+    <h2 class="ttl" style="font-size: 28px; margin: 22px 16px 4px">Ta main</h2>
+    <p style="margin: 0 16px 14px; font-size: 14px; color: #B7C6E0">5 jokers, un seul par épreuve. Touche une carte.</p>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; padding: 6px 16px 0">
+      <sc-for list="{{jokers}}" as="j" hint-placeholder-count="5">
+        <button type="button" onClick="{{j.pick}}" aria-pressed="{{j.on}}" aria-label="{{j.name}}" style="aspect-ratio: 2 / 3; border-radius: 10px; border: 0; padding: 0; overflow: hidden; background: #FDFBF5; color: #052B5C; display: flex; flex-direction: column; transform: {{j.lift}}; box-shadow: {{j.shadow}}; transition: transform 220ms cubic-bezier(.2,0,0,1), box-shadow 220ms cubic-bezier(.2,0,0,1)">
+          <span class="num" style="height: 22px; flex-shrink: 0; padding: 0 8px; background: #E03020; color: #FFFFFF; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: space-between">Joker <span>{{j.no}}/5</span></span>
+          <span style="flex: 1; display: flex; align-items: center; justify-content: center"><dc-import name="JokerArt" kind="{{j.art}}" size="{{ 56 }}" hint-size="56px,56px"></dc-import></span>
+          <span class="num" style="font-size: 18px; font-weight: 900; text-transform: uppercase; line-height: 1">{{j.name}}</span>
+          <span style="font-size: 11px; font-weight: 600; color: #4A5A78; padding: 2px 4px 10px">{{j.effect}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <section style="margin: 16px 16px 0; border-radius: 14px; overflow: hidden; background: #0A3A7A">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px 0">
+        <span style="width: 48px; height: 48px; border-radius: 10px; background: #FDFBF5; display: flex; align-items: center; justify-content: center"><dc-import name="JokerArt" kind="{{joker.art}}" size="{{ 40 }}" hint-size="40px,40px"></dc-import></span>
+        <span class="num" style="font-size: 26px; font-weight: 900; text-transform: uppercase">{{joker.name}}</span>
+      </div>
+      <p style="margin: 0; padding: 12px 14px 14px; font-size: 14px">{{joker.rule}}</p>
+    </section>
+  </sc-if>
+
+  <nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #041F45; border-top: 1px solid rgba(255,255,255,.1); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: 12px; box-sizing: border-box">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+      <a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: {{t.color}}">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"></path></svg>{{t.label}}</a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0, joker: 0 }; }
+  renderVals() {
+    var s = this.state, self = this;
+    var race = [['Démo Starter', 25], ['Démo Perche', 25], ['Démo Sprint', 22], ['Démo Disque', 17], ['Démo Direct', 17], ['Démo Foulée', 14], ['Toi', 9]].map(function (r, i) {
+      var me = r[0] === 'Toi';
+      return { rank: i + 1, name: r[0], pts: r[1], x: Math.round(150 + r[1] / 25 * 172) + 'px', line: i ? '1px solid rgba(255,255,255,.75)' : '0',
+        bib: me ? '#052B5C' : i === 0 || i === 1 ? '#FFC857' : '#FFFFFF', bibTx: me ? '#FFFFFF' : '#052B5C', weight: me ? 800 : 600 };
+    });
+    var slots = [['1', '#E9B949'], ['2', '#C9CDD3'], ['3', '#D08B5B']].map(function (m) { return { place: m[0], medal: m[1] }; });
+    var jk = [
+      { no: 1, art: 'double', name: 'Double', effect: 'Points ×2', rule: 'Le relais passe deux fois : les points de l\u2019épreuve comptent double.' },
+      { no: 2, art: 'all', name: 'Tout ou rien', effect: '×3 ou 0', rule: 'Un seul coup de pistolet. Podium parfait : points × 3. Sinon, 0.' },
+      { no: 3, art: 'net', name: 'Filet', effect: 'Le tapis te rattrape', rule: 'Un athlète sur le podium mais à la mauvaise place compte comme bien placé. Le bonus podium parfait reste pour un vrai podium parfait.' },
+      { no: 4, art: 'spy', name: 'Espion', effect: 'Vois la tendance', rule: 'Depuis la tribune : avant le verrouillage, montre la tendance des pronos de la ligue sur l\u2019épreuve. Sans effet sur les points.' },
+      { no: 5, art: 'out', name: 'Outsider', effect: 'Cote ×2', rule: 'Le couloir 8 peut gagner : les points de cote de « Autre athlète » sont doublés.' }
+    ];
+    var jokers = jk.map(function (j, i) { var on = s.joker === i; return Object.assign({}, j, { on: on, lift: on ? 'translateY(-6px) rotate(-2deg)' : 'none', shadow: on ? '0 12px 24px rgba(0,0,0,.45), 0 0 0 3px #FFC857' : '0 2px 6px rgba(0,0,0,.3)', pick: function () { self.setState({ joker: i }); } }); });
+    var tabsTop = [['Classement', 0], ['Pronos', 1], ['Jokers', 2]].map(function (t) {
+      var on = s.tab === t[1];
+      return { label: t[0], on: on, badge: t[1] === 1, bg: on ? '#F8F8F8' : 'transparent', color: on ? '#052B5C' : '#B7C6E0', pick: function () { self.setState({ tab: t[1] }); } };
+    });
+    var tabs = [
+      { label: 'Accueil', d: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
+      { label: 'Compétitions', d: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z' },
+      { label: 'Classement', d: 'M5 20V10M12 20V4M19 20v-7' },
+      { label: 'Ligues', d: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4' },
+      { label: 'Manager', d: 'M16 21v-2a4 4 0 0 0-8 0v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M2 21v-2a4 4 0 0 1 3-3.9' }
+    ].map(function (x, i) { return Object.assign(x, { color: i === 3 ? '#FFC857' : '#9DB0D0' }); });
+    return { isRank: s.tab === 0, isPronos: s.tab === 1, isJokers: s.tab === 2, tabsTop: tabsTop, race: race, slots: slots, jokers: jokers, joker: jk[s.joker], tabs: tabs };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Carte à partager après la soirée</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.88;margin:0}
+</style>
+</helmet>
+<div style="width: 360px; height: 640px; position: relative; overflow: hidden; box-sizing: border-box; background: #052B5C; color: #F8F8F8; font-family: Inter, system-ui, sans-serif">
+  <svg width="360" height="640" viewBox="0 0 360 640" aria-hidden="true" style="position: absolute; inset: 0">
+    <g fill="none" stroke="#FFFFFF" stroke-opacity=".12" stroke-width="1.5">
+      <path d="M-40 520 C 40 250, 240 120, 420 110"></path><path d="M-40 566 C 50 284, 250 160, 420 152"></path><path d="M-40 612 C 60 318, 260 200, 420 194"></path><path d="M-40 658 C 70 352, 270 240, 420 236"></path>
+    </g>
+  </svg>
+  <div style="position: relative; padding: 28px 24px 0">
+    <div class="num" style="font-weight: 900; font-size: 22px; line-height: .9">FRENCH<br><span style="color: #E03020">TRACK</span> <span style="font-size: 14px; color: #FFC857">PRONO</span></div>
+    <p style="margin: 28px 0 0; font-size: 14px; color: #B7C6E0">Ma soirée à Albi, mardi 16 déc.</p>
+    <p class="ttl" style="font-size: 150px; color: #FFC857">+24</p>
+    <p class="ttl" style="font-size: 34px; margin-top: 2px">points en 20 finales</p>
+  </div>
+
+  <div style="position: relative; margin: 22px 24px 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: #FDFBF5; color: #052B5C">
+    <dc-import name="Animal" kind="guepard" size="{{ 48 }}" disc="#052B5C" hint-size="48px,48px"></dc-import>
+    <div>
+      <p style="margin: 0; font-size: 11px; font-weight: 600; color: #4A5A78">Mon meilleur coup</p>
+      <p class="num" style="margin: 0; font-size: 22px; font-weight: 900; line-height: 1">Podium parfait sur le 100 m H</p>
+    </div>
+  </div>
+
+  <div style="position: relative; margin: 10px 24px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <div style="border-radius: 10px; background: #0A3A7A; padding: 10px 12px">
+      <p style="margin: 0; font-size: 11px; color: #B7C6E0">Démos du Dimanche</p>
+      <p class="num" style="margin: 2px 0 0; font-size: 34px; font-weight: 900; line-height: 1">5e <span style="font-size: 18px; color: #4AD394">+2 places</span></p>
+    </div>
+    <div style="border-radius: 10px; background: #0A3A7A; padding: 10px 12px; display: flex; align-items: center; gap: 10px">
+      <span style="width: 38px; height: 54px; border-radius: 5px; background: #FDFBF5; overflow: hidden; display: flex; flex-direction: column; align-items: center">
+        <span style="width: 100%; height: 9px; background: #E03020"></span>
+        <dc-import name="JokerArt" kind="double" size="{{ 32 }}" hint-size="32px,32px"></dc-import>
+      </span>
+      <span><span style="display: block; font-size: 11px; color: #B7C6E0">Joker joué</span><span class="num" style="display: block; font-size: 20px; font-weight: 900; text-transform: uppercase; line-height: 1">Double</span></span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 104px; background: #C24A33">
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 6px; background: repeating-linear-gradient(90deg, #FFFFFF 0 6px, #111214 6px 12px)"></div>
+    <div style="position: absolute; left: 24px; right: 24px; top: 26px; display: flex; align-items: center; justify-content: space-between">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span class="num" style="width: 56px; height: 40px; border-radius: 4px; background: #FFFFFF; color: #052B5C; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; box-shadow: inset 0 -6px 0 #052B5C">112</span>
+        <span class="num" style="font-size: 22px; font-weight: 800">Vif Loup 169</span>
+      </div>
+      <span style="font-size: 12px; font-weight: 600; text-align: right">Joue avec moi<br>frenchtrackprono.com</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

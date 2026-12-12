@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Page d'une finale, direction jeu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.9;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1500px; box-sizing: border-box; background: #052B5C; color: #F8F8F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 40px">
+  <header style="display: flex; align-items: center; height: 48px; padding: 0 8px">
+    <a href="#" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+  </header>
+  <div style="display: flex; align-items: flex-end; gap: 12px; padding: 0 16px">
+    <div style="flex: 1">
+      <p style="margin: 0 0 6px; font-size: 13px; color: #B7C6E0">Rome, mardi 1er déc. Finale terminée.</p>
+      <h1 class="ttl" style="font-size: 48px">Saut en hauteur hommes</h1>
+    </div>
+    <dc-import name="Animal" kind="chat" size="{{ 88 }}" disc="#FFFFFF" hint-size="88px,88px"></dc-import>
+  </div>
+
+  <section aria-label="Podium" style="margin-top: 20px; background: #C24A33; padding: 18px 16px 0">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end">
+      <sc-for list="{{podium}}" as="p" hint-placeholder-count="3">
+        <div style="text-align: center">
+          <p style="margin: 0; font-size: 14px; font-weight: 700; line-height: 1.15">{{p.name}}</p>
+          <p style="margin: 2px 0 8px; font-size: 12px; color: rgba(255,255,255,.85)">{{p.country}} <span class="num" style="font-size: 15px; font-weight: 800; color: #FFFFFF">{{p.mark}}</span></p>
+          <div class="num" style="height: {{p.h}}; background: #FFFFFF; color: #052B5C; border-radius: 4px 4px 0 0; box-shadow: inset 0 8px 0 {{p.medal}}; display: flex; align-items: flex-start; justify-content: center; padding-top: 14px; box-sizing: border-box; font-size: 44px; font-weight: 900; line-height: 1">{{p.place}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="margin: 20px 16px 0; border-radius: 14px; overflow: hidden; background: #0A3A7A">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px">
+      <h2 class="ttl" style="font-size: 28px">Ton podium</h2>
+      <span class="num" style="height: 44px; padding: 0 14px; border-radius: 22px; background: #2BB673; color: #052B5C; font-size: 32px; font-weight: 900; display: flex; align-items: center">+15</span>
+    </div>
+    <sc-for list="{{picks}}" as="k" hint-placeholder-count="3">
+      <div style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 14px; border-top: 1px solid rgba(255,255,255,.1)">
+        <span class="num" style="width: 34px; height: 28px; border-radius: 4px; background: #FFFFFF; color: #052B5C; box-shadow: inset 0 4px 0 {{k.medal}}; display: flex; align-items: center; justify-content: center; padding-top: 3px; box-sizing: border-box; font-size: 18px; font-weight: 900">{{k.place}}</span>
+        <span style="flex: 1; font-weight: 600">{{k.name}}</span>
+        <span class="num" style="height: 26px; padding: 0 10px; border-radius: 13px; background: {{k.bg}}; color: {{k.tx}}; font-size: 15px; font-weight: 800; display: flex; align-items: center">{{k.result}}</span>
+      </div>
+    </sc-for>
+    <button type="button" onClick="{{toggleWhy}}" aria-expanded="{{why}}" style="width: 100%; display: flex; align-items: center; height: 48px; padding: 0 14px; border: 0; border-top: 1px solid rgba(255,255,255,.1); background: transparent; text-align: left; font-size: 14px; font-weight: 600; color: #B7C6E0">
+      <span style="flex: 1">D'où viennent tes 15 points</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: {{whyRot}}; transition: transform 200ms cubic-bezier(.2,0,0,1)"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <sc-if value="{{why}}" hint-placeholder-val="{{ false }}">
+      <p style="margin: 0; padding: 0 14px 14px; font-size: 14px; color: #DCE5F3">[Détail du barème pour ce podium, tiré de messages.fr.ts]</p>
+    </sc-if>
+  </section>
+
+  <h2 class="ttl" style="font-size: 28px; margin: 28px 16px 10px">Dans tes ligues</h2>
+  <div style="margin: 0 16px; border-radius: 14px; overflow: hidden; background: #0A3A7A">
+    <sc-for list="{{leagues}}" as="l" hint-placeholder-count="3">
+      <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px; border-top: {{l.line}}; box-sizing: border-box">
+        <span class="num" style="width: 52px; height: 40px; flex-shrink: 0; border-radius: 4px; background: {{l.bib}}; color: #052B5C; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900">{{l.rank}}<span style="font-size: 14px">{{l.suf}}</span></span>
+        <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{l.name}}</span><span style="display: block; font-size: 13px; color: #B7C6E0">{{l.note}}</span></span>
+        <span style="font-size: 13px; color: #B7C6E0">sur <span class="num" style="font-size: 16px; font-weight: 800; color: #FFFFFF">{{l.of}}</span></span>
+      </a>
+    </sc-for>
+  </div>
+
+  <h2 class="ttl" style="font-size: 28px; margin: 28px 16px 4px">Ce qu'a joué la commu</h2>
+  <p style="margin: 0 16px 12px; font-size: 13px; color: #B7C6E0">4 pronos sur cette finale</p>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 16px">
+    <div style="border-radius: 14px; background: #0A3A7A; padding: 12px 14px">
+      <p class="num" style="margin: 0; font-size: 40px; font-weight: 900; line-height: .9">50 %</p>
+      <p style="margin: 6px 0 0; font-size: 13px; font-weight: 600">ont trouvé le podium parfait</p>
+    </div>
+    <div style="border-radius: 14px; background: #0A3A7A; padding: 12px 14px">
+      <p class="num" style="margin: 0; font-size: 40px; font-weight: 900; line-height: .9; text-transform: uppercase">Seul</p>
+      <p style="margin: 6px 0 0; font-size: 13px; font-weight: 600">à avoir mis Harrow 1er</p>
+    </div>
+  </div>
+  <div style="margin: 8px 16px 0; border-radius: 14px; background: #0A3A7A; padding: 14px">
+    <sc-for list="{{trend}}" as="t" hint-placeholder-count="3">
+      <div style="margin-bottom: 12px">
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>{{t.label}}</span><span class="num" style="font-size: 17px; font-weight: 800">{{t.pct}}</span></div>
+        <div style="height: 8px; margin-top: 6px; border-radius: 4px; background: #052B5C"><div style="height: 8px; border-radius: 4px; width: {{t.w}}; background: {{t.color}}"></div></div>
+      </div>
+    </sc-for>
+    <p style="margin: 0; font-size: 12px; color: #B7C6E0">La répartition des points s'affiche à partir de 20 pronos.</p>
+  </div>
+
+  <a href="#" style="display: flex; align-items: center; justify-content: space-between; margin: 16px 16px 0; height: 52px; padding: 0 14px; border-radius: 14px; background: #0A3A7A; font-weight: 600">Engagés <span class="num" style="font-size: 18px; font-weight: 800">12</span></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { why: false }; }
+  renderVals() {
+    var self = this;
+    var podium = [
+      { place: 2, name: 'Gian Tamaro', country: 'Italie', mark: '2,33', h: '92px', medal: '#C9CDD3' },
+      { place: 1, name: 'Erik Portal', country: 'Mexique', mark: '2,36', h: '124px', medal: '#E9B949' },
+      { place: 3, name: 'Jalen Harrow', country: 'États-Unis', mark: '2,30', h: '72px', medal: '#B9774A' }
+    ];
+    var picks = [
+      { place: 1, name: 'Jalen Harrow', medal: '#E9B949', result: 'Finit 3e', bg: 'rgba(255,255,255,.12)', tx: '#DCE5F3' },
+      { place: 2, name: 'Gian Tamaro', medal: '#C9CDD3', result: 'Bien placé', bg: '#2BB673', tx: '#052B5C' },
+      { place: 3, name: 'Erik Portal', medal: '#B9774A', result: 'Finit 1er', bg: 'rgba(255,255,255,.12)', tx: '#DCE5F3' }
+    ];
+    var leagues = [
+      { name: 'Les Démos du Dimanche', note: 'Meilleur prono : Démo Direct, +30', rank: 2, suf: 'e', of: 7, bib: '#FFFFFF' },
+      { name: 'Démo Club du jeudi', note: 'Tu as le meilleur prono', rank: 1, suf: 'er', of: 2, bib: '#FFFFFF' },
+      { name: 'Tous les joueurs', note: 'Le classement général', rank: 4, suf: 'e', of: 4, bib: '#FFFFFF' }
+    ].map(function (l, i) { return Object.assign(l, { line: i ? '1px solid rgba(255,255,255,.1)' : '0' }); });
+    var trend = [
+      { label: '1er, favori Erik Portal', pct: '50 %', w: '50%', color: '#B7C6E0' },
+      { label: '2e, favori Gian Tamaro', pct: '50 %', w: '50%', color: '#B7C6E0' },
+      { label: '3e, favori Jalen Harrow', pct: '75 %', w: '75%', color: '#B7C6E0' }
+    ];
+    return { podium: podium, picks: picks, leagues: leagues, trend: trend, why: this.state.why,
+      whyRot: this.state.why ? 'rotate(180deg)' : 'none', toggleWhy: function () { self.setState({ why: !self.state.why }); } };
+  }
+}
+</script>
+</body>
+</html>
