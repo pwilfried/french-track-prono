@@ -333,11 +333,12 @@ Single-context ; décisions dans `docs/decisions/`. Voir `docs/agents/domain.md`
 
 ### Skills du dépôt (`.claude/skills/`)
 
-Copiés de supermatt (licence MIT, `.claude/skills/LICENSE-supermatt`). Les agents de la chaîne les chargent avec l'outil Skill :
+Copiés de supermatt (licence MIT, `.claude/skills/LICENSE-supermatt`), sauf `mobile-native`. Les agents de la chaîne les chargent avec l'outil Skill :
 
 - **`tdd`** : pour toute issue `feature` ou toute correction de bug, écrire d'abord le test qui échoue, puis le code.
 - **`diagnosing-bugs`** : quand une CI est rouge, qu'un test échoue sans cause évidente ou qu'une issue décrit un bug.
 - **`dependency-vetting`** : avant d'ajouter, de mettre à jour ou de recommander un paquet npm (sécurité de la chaîne d'approvisionnement).
+- **`mobile-native`** (Emil Kowalski, licence MIT, `.claude/skills/LICENSE-mobile-native`) : pour tout écran ou composant tactile (feuilles, carrousels, champs de saisie, barres fixes). Deux règles fermes : ne jamais bloquer le zoom (`user-scalable=no`, `maximum-scale=1`) et ne jamais mettre `user-select: none` sur `body`. Ses réglages se vérifient sur un vrai téléphone : l'émulation ne reproduit ni l'encoche, ni le zoom des champs, ni le survol collé.
 
 Les scripts fournis par ces skills (`scripts/*.sh`) ne sont pas autorisés dans la chaîne : suivre la démarche sans les lancer.
 
