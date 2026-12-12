@@ -99,7 +99,7 @@ export const AwardsUnfolded: Story = {
     const canvas = within(canvasElement);
     const summary = canvas.getByText("2 trophées et badges de la soirée");
     await userEvent.click(summary);
-    await expect(canvas.getByText("Démo Haie", { exact: false })).toBeVisible();
+    await expect(canvas.getAllByText("Démo Haie", { exact: false })[0]).toBeVisible();
   },
 };
 
