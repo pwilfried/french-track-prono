@@ -1,6 +1,7 @@
 // The signed-in player's home (#346): the next final to predict and the next ones after it.
 import { competitionDay, daysBetween, daysUntil, utcToParis } from "./competition";
 import { compareEvents, type EventSummary } from "./event";
+import type { EveningRecap } from "./ranking";
 
 export type OpenFinal = EventSummary & { predicted: boolean };
 
@@ -96,43 +97,47 @@ export function nextAction<C extends { startsOn: string }>(input: {
     : null;
 }
 
-type Ranked = { userId: string; rank: number; points: number };
+/** The league « Toi et tes potes » opens on: the one where the player ranks best, the first on a tie. */
+export function mainLeague(leagues: { id: string; recap: { rank: number } }[]): string | null {
+  let best: (typeof leagues)[number] | null = null;
+  for (const league of leagues) if (!best || league.recap.rank < best.recap.rank) best = league;
+  return best?.id ?? null;
+}
 
-/** Where the player stands in one league: three lines around them and the gap to the one ahead. */
-export type LeagueStanding<R> = {
-  leagueId: string;
-  rank: number;
-  total: number;
-  /** Points behind the player just ahead; null for a leader. */
-  gap: number | null;
-  rows: R[];
-};
+/** When the last evening with points was, from today: tonight, last night or an older one. */
+export type EveningWhen = "tonight" | "yesterday" | "earlier";
 
-/** The league where the player ranks best (the first one on a tie); null when in no ranking. */
-export function leagueStanding<R extends Ranked>(
-  leagues: { id: string; rows: R[] }[],
-  userId: string,
-): LeagueStanding<R> | null {
-  let best: { id: string; rows: R[]; index: number } | null = null;
-  for (const league of leagues) {
-    const index = league.rows.findIndex((row) => row.userId === userId);
-    if (index < 0) continue;
-    if (!best || league.rows[index]!.rank < best.rows[best.index]!.rank) {
-      best = { ...league, index };
-    }
+/**
+ * What moved for the player over the last evening of a league (#1451, « Toi et tes potes »): who
+ * passed them (the best placed, the others counted) and the points to the one just ahead, else
+ * the places won, else the place held. Alone in the league: said so. Null before any evening, or
+ * when the player was not ranked before it (they just joined).
+ */
+export type EveningNews =
+  | { kind: "passed"; pseudo: string; others: number; gap: number; when: EveningWhen }
+  | { kind: "gained"; places: number; when: EveningWhen }
+  | { kind: "held"; when: EveningWhen }
+  | { kind: "alone" };
+
+export function eveningNews(recap: EveningRecap, today: string): EveningNews | null {
+  if (recap.players <= 1) return { kind: "alone" };
+  if (recap.day === null || recap.rankBefore === null) return null;
+  const gap = daysBetween(recap.day, today);
+  const when: EveningWhen = gap <= 0 ? "tonight" : gap === 1 ? "yesterday" : "earlier";
+  const [first, ...others] = recap.passedBy;
+  if (first) {
+    return {
+      kind: "passed",
+      pseudo: first.pseudo,
+      others: others.length,
+      gap: recap.gap ?? 0,
+      when,
+    };
   }
-  if (!best) return null;
-  const { rows, index } = best;
-  const me = rows[index]!;
-  const ahead = rows[index - 1];
-  const start = Math.max(0, Math.min(index - 1, rows.length - 3));
-  return {
-    leagueId: best.id,
-    rank: me.rank,
-    total: rows.length,
-    gap: ahead ? ahead.points - me.points : null,
-    rows: rows.slice(start, start + 3),
-  };
+  if (recap.rank < recap.rankBefore) {
+    return { kind: "gained", places: recap.rankBefore - recap.rank, when };
+  }
+  return { kind: "held", when };
 }
 
 /** The slug of the final a visitor's « Faire mon premier prono » leads to (#439); null when none. */

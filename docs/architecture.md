@@ -347,8 +347,9 @@ aucune fuite avant le verrou, même par l'API) et une ligue dont on n'est pas me
 
 **Battez FrenchTrack (v0.19, #674).** Sur une grande finale, l'admin (le compte FrenchTrack) pose
 le podium de FrenchTrack depuis `/admin/<épreuve>/frenchtrack`, avant le verrouillage : l'épreuve
-devient un défi. Le joueur voit la carte « Battez FrenchTrack » sur l'épreuve et à l'accueil (le
-défi ouvert qui verrouille le premier, sinon le dernier joué) : avant le verrouillage, « posé,
+devient un défi. Le joueur voit la carte « Battez FrenchTrack » sur l'épreuve, et une ligne dans
+« Toi et tes potes » à l'accueil (#1451 ; le défi ouvert qui verrouille le premier, sinon le
+dernier joué) : avant le verrouillage, « posé,
 dévoilé au verrouillage » ; après le résultat, les deux podiums côte à côte avec leurs points, le
 verdict (« Tu as battu FrenchTrack », « FrenchTrack gagne », « Égalité », pas de prono), la part
 des joueurs qui l'ont battu et « Partager ». Les points de FrenchTrack sont calculés avec ceux des
@@ -905,7 +906,7 @@ dans `src/domain/player-season.ts`) ; carte « Ma saison »
 aux couleurs de l'animal, sans dossard depuis #900)
 et se partage par le partage natif du téléphone, ou se télécharge à défaut.
 
-« Le saviez-vous ? » (v0.19, #766) : une carte sur l'accueil du joueur, juste sous « Ta prochaine action » (#932), un fait d'athlé,
+« Le saviez-vous ? » (v0.19, #766) : une carte dorée sur l'accueil du joueur (#1451), un fait d'athlé,
 son étiquette (« Pour tes pronos », « Insolite », « Pour briller au bar »), « Un autre » et × qui la
 ferme jusqu'au lendemain (jour de Paris, retenu sur l'appareil). La banque vit dans `fun_facts`
 (48 faits de départ chargés par la migration, chacun avec sa source, lue par l'admin seul) ;
@@ -941,6 +942,17 @@ clôture à venir. Les joueurs n'écrivent aucun texte : ils votent une fois par
 (`poll_votes`, clé joueur + sondage) ; `community_polls()` ne donne les votes qu'après le vote du
 joueur ou la clôture (l'admin les voit toujours). Les parts s'affichent en pourcentages entiers
 qui font 100 (`pollResults`, plus fort reste).
+
+Accueil en quatre blocs (v0.43, #1451) : après « Salut », « À jouer » (`NextActionCard`),
+« Toi et tes potes » (ma place dans une de mes ligues, la meilleure d'abord : `mainLeague` ; les
+autres au sélecteur ; ce qui a bougé à la dernière soirée : `eveningNews`, `src/domain/home.ts`,
+d'après `getMyLeagueEvenings` ; mes deux voisins du dessus et moi ; une ligne « Battez
+FrenchTrack »), « Le saviez-vous ? », « Ma communauté » et « Plus pour toi » replié (dernier
+résultat, Manager). « Ma communauté » n'y montre qu'une carte, la plus utile du moment
+(`homeCommunityCard`, `src/domain/community.ts`) : un sondage où voter, sinon le dernier épisode
+du podcast, sinon la dernière annonce, sinon la dernière fin de saison d'une de mes ligues ;
+« Tout voir (n) » ouvre `/communaute`, qui garde tout. Plus de carte podcast, de défi ni de
+tendance séparés : les comptes FrenchTrack restent dans le pied de page.
 
 Réactions au fil (v0.19, #672) : les membres d'une ligue réagissent à ses moments sans texte libre.
 Quatre emojis (🔥 👏 😮 😂, une réaction de chaque sorte par joueur, retirable, avec compteurs) et

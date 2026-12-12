@@ -1,18 +1,18 @@
 import { UseCaseError } from "@/application/errors";
 import { listEvents } from "@/application/list-events";
 import { ClubNotices } from "@/components/account/club-notices";
-import { CommunityBlock } from "@/components/community/community-block";
+import { CommunityCard } from "@/components/home/community-card";
 import { CompleteProfileCard } from "@/components/home/complete-profile-card";
 import { FunFactCard } from "@/components/home/fun-fact-card";
 import { PlayerHome } from "@/components/home/player-home";
 import { VisitorHome } from "@/components/home/visitor-home";
-import { latestEpisode } from "@/domain/community";
+import { homeCommunityCard } from "@/domain/community";
 import { daysUntil } from "@/domain/competition";
 import { firstFinalToPredict } from "@/domain/home";
 
 import { findClubsAction } from "../club-actions";
 import { votePollAction } from "../community-actions";
-import { loadCommunity } from "../community-data";
+import { COMMUNITY_MOMENTS, loadCommunity } from "../community-data";
 import { completeProfileAction, completeProfileLaterAction } from "../complete-profile-actions";
 import {
   currentCompetition,
@@ -24,9 +24,6 @@ import { loadPlayerHome } from "../home-data";
 import { loadScale } from "../scale";
 import { getCurrentUser } from "../session";
 import { publicEventReader } from "../public-data";
-
-/** The moments of my leagues the community block of the home shows (#673). */
-const HOME_MOMENTS = 3;
 
 /** The points « Comment ça marche » reads from the scale. */
 function stepPoints(scale: Record<string, number>) {
@@ -74,9 +71,9 @@ async function Visitor({ coming, today }: { coming: ShownCompetition[]; today: s
 }
 
 /**
- * Home: a running track behind (#346). A signed-in player sees the one thing to do next, then their
- * league, their last result, the Manager and FrenchTrack (#526); a visitor sees how to play and one
- * button to a first prediction (#439).
+ * Home: a running track behind (#346). A signed-in player sees four blocks, what to play, their
+ * friends, a fact and one community card, and the rest folded (#1451); a visitor sees how to play
+ * and one button to a first prediction (#439).
  */
 export default async function Home() {
   const today = currentDay();
@@ -86,7 +83,7 @@ export default async function Home() {
     loadCompetitions(),
     user ? loadPlayerHome(user.userId, now) : Promise.resolve(null),
     loadScale(),
-    user ? loadCommunity(HOME_MOMENTS) : Promise.resolve(null),
+    user ? loadCommunity(COMMUNITY_MOMENTS) : Promise.resolve(null),
   ]);
 
   if (!user || !player) {
@@ -99,26 +96,30 @@ export default async function Home() {
     );
   }
 
-  const { clubNotices, completeProfile, funFacts, trend, ...home } = player;
+  const { clubNotices, completeProfile, funFacts, ...home } = player;
   return (
     <main id="main" className="flex flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6 lg:max-w-5xl">
         <ClubNotices notices={clubNotices} />
         <PlayerHome
-          userId={user.userId}
           now={now}
           {...stepPoints(scale)}
           {...home}
           community={
-            <CommunityBlock
-              community={community}
+            <CommunityCard
+              card={community ? homeCommunityCard(community, now) : undefined}
+              count={
+                community
+                  ? community.announcements.length +
+                    community.challenges.length +
+                    community.polls.length +
+                    community.moments.length
+                  : 0
+              }
               now={now}
               vote={votePollAction}
-              trend={trend}
-              compact
             />
           }
-          episode={latestEpisode(community?.announcements ?? [])}
           funFact={<FunFactCard facts={funFacts} />}
           completeProfile={
             <CompleteProfileCard
