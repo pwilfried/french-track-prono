@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { consensus, roundedShares, type ConsensusPodium } from "./consensus";
+import { consensus, placePicks, roundedShares, trend, type ConsensusPodium } from "./consensus";
 
 const podium = (first: string, second: string, third: string, mine = false): ConsensusPodium => ({
   podium: { first, second, third },
@@ -166,6 +166,47 @@ describe("consensus", () => {
         const result = withResult ? official : undefined;
         expect(consensus([...podiums].reverse(), result)).toEqual(consensus(podiums, result));
       }),
+    );
+  });
+});
+
+describe("trend", () => {
+  it("ranks the athletes of each place from the counts alone, as the spy reads them", () => {
+    const result = trend({
+      total: 3,
+      picks: [
+        { place: "first", athleteId: "b", count: 1, mine: false },
+        { place: "first", athleteId: "a", count: 2, mine: true },
+        { place: "second", athleteId: "b", count: 3, mine: true },
+        { place: "third", athleteId: "c", count: 3, mine: true },
+      ],
+    });
+
+    expect(result.total).toBe(3);
+    expect(result.places.first).toEqual([
+      { athleteId: "a", count: 2, percent: 67, mine: true },
+      { athleteId: "b", count: 1, percent: 33, mine: false },
+    ]);
+    expect(result.places.second).toEqual([{ athleteId: "b", count: 3, percent: 100, mine: true }]);
+  });
+
+  it("gives the same percentages as the consensus of the same podiums", () => {
+    const athlete = fc.constantFrom("a", "b", "c", "d");
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(athlete, athlete, athlete, fc.boolean()), { maxLength: 12 }),
+        (rows) => {
+          let mineSeen = false;
+          const podiums = rows.map(([first, second, third, mine]) => {
+            const only = mine && !mineSeen;
+            mineSeen ||= only;
+            return podium(first, second, third, only);
+          });
+          const counts = { total: podiums.length, picks: placePicks(podiums) };
+
+          expect(trend(counts).places).toEqual(consensus(podiums).places);
+        },
+      ),
     );
   });
 });

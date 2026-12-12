@@ -37,7 +37,6 @@ import { draftFromPodium, emptyDraft, OTHER_ATHLETE, type Podium } from "@/domai
 import { athleteHref } from "@/domain/redirect";
 import {
   createPublicSupabaseClient,
-  createSupabaseConsensusRepository,
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueRepository,
   createSupabaseOddsRepository,
@@ -180,9 +179,12 @@ async function loadEventJokers(
 ): Promise<Record<string, LeagueJokersView>> {
   try {
     const client = await getSessionClient();
-    const found = await getEventLeagueJokers({
-      jokers: createSupabaseLeagueJokerRepository(client),
-    }).execute({ userId, leagueIds: leagues.map((l) => l.id), event: { id: eventId, open: true } });
+    const jokers = createSupabaseLeagueJokerRepository(client);
+    const found = await getEventLeagueJokers({ jokers }).execute({
+      userId,
+      leagueIds: leagues.map((l) => l.id),
+      event: { id: eventId, open: true },
+    });
     const nameOf = (id: string) =>
       id === OTHER_ATHLETE
         ? messages.leagueJokers.other
@@ -191,10 +193,7 @@ async function loadEventJokers(
       found.map(async ({ leagueId, hand }) => {
         const trend =
           hand.onEvent === "spy"
-            ? await getSpyTrend({ consensus: createSupabaseConsensusRepository(client) }).execute({
-                leagueId,
-                eventId,
-              })
+            ? await getSpyTrend({ jokers }).execute({ leagueId, eventId })
             : null;
         const view: LeagueJokersView = {
           hand,

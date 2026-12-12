@@ -213,7 +213,8 @@ création (`league_jokers`, instantané figé), une ligue existante garde les si
 de joker demande du code. Ligues de pronos : Double (×2), Tout ou rien (×3 sur un podium parfait,
 0 sinon), Filet (un athlète du podium mal placé compte bien placé, points et cote ; le bonus podium
 parfait reste pour un vrai), Espion (avant le verrou, la tendance des pronos des membres de la
-ligue sur l'épreuve, `event_consensus` filtré à la ligue ; sans effet sur les points, joué dès qu'il
+ligue sur l'épreuve, des agrégats seulement : `league_spy_trend(ligue, épreuve)` rend, par place,
+chaque athlète choisi et son nombre de pronos, plus le total, jamais un podium (#1493) ; sans effet sur les points, joué dès qu'il
 est activé) et Outsider (points de cote de « Autre athlète » ×2). Un joker se pose par (prono,
 ligue) dans `league_joker_plays` : une seule fois dans la ligue, un par épreuve (l'Espion compte),
 sur un prono ajouté à la ligue (#1068 ; l'Espion aussi depuis #1121), changé ou retiré jusqu'au verrou
@@ -343,7 +344,7 @@ de podiums parfaits (un athlète ex æquo compte à la place qu'il partage). Les
 joueurs · N » puis une ligue par onglet (« nom · N ») filtrent le bloc comme les podiums. Calcul :
 `consensus()` dans `src/domain/consensus.ts` ; données : `event_consensus(événement, ligue)`, qui
 rend les podiums sans nom (seulement « le mien »), refuse une épreuve non verrouillée (FT033,
-aucune fuite avant le verrou, même par l'API) et une ligue dont on n'est pas membre (42501).
+aucune fuite avant le verrou, même par l'API, même avec l'Espion) et une ligue dont on n'est pas membre (42501).
 
 **Battez FrenchTrack (v0.19, #674).** Sur une grande finale, l'admin (le compte FrenchTrack) pose
 le podium de FrenchTrack depuis `/admin/<épreuve>/frenchtrack`, avant le verrouillage : l'épreuve
@@ -501,7 +502,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Communauté (v0.19) | `league_moments`, `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
 | Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts` |
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
-| Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
+| Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `league_spy_trend()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
 | Prévues, hors v0.x en cours | `bonus_questions`, `bonus_answers` |
 
 Garanties portées par la base : pronostic impossible après `lock_at`, pronos des autres
