@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Classement de la ligue Manager</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1220px; position: relative; box-sizing: border-box; background: #052B5C; color: #F8F8F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 40px">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 0 8px">
+    <a href="Main.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="flex: 1; min-width: 0">
+      <h1 class="ttl" style="font-size: 34px">Classement</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; color: #B7C6E0">Les Pointes du Jeudi, après 4 journées sur 8</p>
+    </div>
+  </header>
+
+  <section aria-label="La course des 10 joueurs" style="position: relative; margin-top: 16px; background: #C24A33">
+    <div aria-hidden="true" style="position: absolute; right: 22px; top: 0; bottom: 0; width: 6px; background: repeating-linear-gradient(#FFFFFF 0 6px, #111214 6px 12px)"></div>
+    <ol style="list-style: none; margin: 0; padding: 0">
+      <sc-for list="{{race}}" as="r" hint-placeholder-count="10">
+        <li style="position: relative; height: 62px; border-top: {{r.line}}; background: {{r.rowBg}}">
+          <span class="num" style="position: absolute; left: 10px; top: 16px; width: 22px; text-align: center; font-size: 24px; font-weight: 900; color: {{r.rankColor}}">{{r.rank}}</span>
+          <span style="position: absolute; left: 42px; top: 50%; transform: translateY(-50%); max-width: 150px; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: {{r.weight}}; color: #FFFFFF; line-height: 1.15; overflow-wrap: anywhere">{{r.name}}</span><span class="num" style="font-size: 14px; color: rgba(255,255,255,.85)">{{r.vnd}}</span></span>
+          <span class="num" style="position: absolute; top: 12px; left: {{r.x}}; width: 44px; height: 36px; border-radius: 4px; background: {{r.bib}}; color: {{r.bibTx}}; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,.25)">{{r.pts}}</span>
+        </li>
+      </sc-for>
+    </ol>
+  </section>
+  <p style="margin: 12px 16px 0; font-size: 13px; color: #B7C6E0">3 points par victoire, 1 par nul. À égalité, le total des points marqués par tes athlètes départage. Le dossard avance avec les points.</p>
+
+  <h2 class="ttl" style="font-size: 26px; margin: 26px 16px 10px">Prochaine journée</h2>
+  <ul style="list-style: none; margin: 0 16px; padding: 0; border-radius: 14px; background: #0A3A7A">
+    <sc-for list="{{next}}" as="d" hint-placeholder-count="5">
+      <li style="display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); align-items: center; gap: 6px; min-height: 52px; padding: 6px 12px; border-top: {{d.line}}; font-size: 14px; font-weight: {{d.weight}}">
+        <span style="overflow-wrap: anywhere">{{d.a}}</span>
+        <span class="num" style="text-align: center; color: #B7C6E0; font-size: 15px">contre</span>
+        <span style="text-align: right; overflow-wrap: anywhere">{{d.b}}</span>
+      </li>
+    </sc-for>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1220}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var players = [['Les Spikes Fous', 12, '4 V, 0 N, 0 D'], ['Tartan Express', 10, '3 V, 1 N, 0 D'], ['Turbo Granit', 9, '3 V, 0 N, 1 D'], ['Toi', 7, '2 V, 1 N, 1 D'], ['Foulée Légère', 7, '2 V, 1 N, 1 D'], ['Les Perchistes Anonymes du Nord', 6, '2 V, 0 N, 2 D'], ['Starting Block', 4, '1 V, 1 N, 2 D'], ['Couloir 8', 3, '1 V, 0 N, 3 D'], ['Javelot Club', 1, '0 V, 1 N, 3 D'], ['Les Retardataires', 0, '0 V, 0 N, 4 D']];
+    var medal = ['#E9B949', '#C9CDD3', '#D08B5B'];
+    var race = players.map(function (r, i) {
+      var me = r[0] === 'Toi';
+      return { rank: i + 1, name: r[0], vnd: r[2], pts: r[1], x: Math.round(206 + r[1] / 12 * 110) + 'px', line: i ? '1px solid rgba(255,255,255,.7)' : '0',
+        rankColor: i < 3 ? medal[i] : 'rgba(255,255,255,.85)', rowBg: me ? 'rgba(5,43,92,.35)' : 'transparent',
+        bib: me ? '#FFC857' : '#FFFFFF', bibTx: '#052B5C', weight: me ? 800 : 600 };
+    });
+    var next = [['Toi', 'Les Spikes Fous', true], ['Tartan Express', 'Couloir 8'], ['Turbo Granit', 'Foulée Légère'], ['Starting Block', 'Les Perchistes Anonymes du Nord'], ['Javelot Club', 'Les Retardataires']].map(function (d, i) { return { a: d[0], b: d[1], line: i ? '1px solid rgba(255,255,255,.08)' : '0', weight: d[2] ? 800 : 500 }; });
+    return { race: race, next: next };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mercato, mes enchères</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1320px; position: relative; box-sizing: border-box; background: #052B5C; color: #F8F8F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 40px">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 0 8px">
+    <a href="Catalogue.dc.html" aria-label="Retour au catalogue" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="flex: 1; min-width: 0">
+      <h1 class="ttl" style="font-size: 34px">Mes enchères</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; color: #B7C6E0">Bureau Athlé, clôture lundi <span class="num" style="font-size: 15px; font-weight: 700; color: #FFFFFF">20:00</span></p>
+    </div>
+  </header>
+
+  <h2 class="ttl" style="font-size: 26px; margin: 22px 16px 10px; color: #FFFFFF">Ton équipe se monte</h2>
+  <section aria-label="Athlètes par famille" style="margin: 0 16px; border-radius: 14px; background: #0A3A7A; padding: 6px 14px">
+    <sc-for list="{{fams}}" as="f" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: {{f.line}}">
+        <dc-import name="Animal" kind="{{f.kind}}" size="{{ 34 }}" disc="#FFFFFF" hint-size="34px,34px"></dc-import>
+        <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 700">{{f.label}}</span><span style="display: block; font-size: 13px; color: {{f.noteColor}}">{{f.note}}</span></span>
+        <span class="num" style="font-size: 24px; font-weight: 900">{{f.have}}<span style="font-size: 15px; color: #B7C6E0"> / {{f.min}} min.</span></span>
+      </div>
+    </sc-for>
+  </section>
+
+  <div style="display: flex; align-items: baseline; justify-content: space-between; margin: 26px 16px 10px">
+    <h2 class="ttl" style="font-size: 26px">En cours</h2>
+    <span style="font-size: 13px; color: #B7C6E0">5 enchères, 41 cr. engagés</span>
+  </div>
+  <ul style="list-style: none; margin: 0; padding: 0">
+    <sc-for list="{{bids}}" as="b" hint-placeholder-count="5">
+      <li style="display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 8px 16px; border-top: 1px solid rgba(255,255,255,.08); background: {{b.bg}}">
+        <dc-import name="Singlet" c1="{{b.k1}}" c2="{{b.k2}}" c3="{{b.k3}}" pattern="{{b.pat}}" bib="" size="{{ 40 }}" hint-size="40px,43px"></dc-import>
+        <span style="flex: 1; min-width: 0">
+          <span class="num" style="display: block; font-size: 19px; font-weight: 800; text-transform: uppercase; line-height: 1.05"><span style="color: #B7C6E0; margin-right: 4px">{{b.c}}</span>{{b.name}}</span>
+          <span style="display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 13px; font-weight: 700; color: {{b.color}}">
+            <sc-if value="{{b.lead}}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+            <sc-if value="{{b.beaten}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg></sc-if>
+            {{b.state}}</span>
+        </span>
+        <span class="num" style="font-size: 22px; font-weight: 900; color: #FFC857">{{b.amount}} cr.</span>
+        <sc-if value="{{b.beaten}}" hint-placeholder-val="{{ false }}">
+          <a href="Catalogue.dc.html" style="height: 44px; padding: 0 12px; border-radius: 22px; background: #E03020; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center">Relancer</a>
+        </sc-if>
+      </li>
+    </sc-for>
+  </ul>
+  <p style="margin: 10px 16px 0; font-size: 13px; color: #B7C6E0">Tu vois seulement tes montants. Ceux des autres s'affichent à la clôture.</p>
+
+  <h2 class="ttl" style="font-size: 26px; margin: 26px 16px 10px">Déjà signés</h2>
+  <div style="margin: 0 16px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 6px">
+    <sc-for list="{{signed}}" as="s" hint-placeholder-count="10">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
+        <dc-import name="Singlet" c1="{{s.k1}}" c2="{{s.k2}}" c3="{{s.k3}}" pattern="{{s.pat}}" bib="" size="{{ 40 }}" hint-size="40px,43px"></dc-import>
+        <span class="num" style="max-width: 64px; font-size: 13px; font-weight: 800; text-transform: uppercase; text-align: center; line-height: 1.05; overflow-wrap: anywhere">{{s.name}}</span>
+      </div>
+    </sc-for>
+  </div>
+  <a href="MonEquipe.dc.html" style="margin: 14px 16px 0; min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; color: #FFC857">Voir les 14 signés dans Mon équipe</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var kits = { FRA: ['#0055A4', '#FFFFFF', '#EF4135', 'band'], KEN: ['#BB0000', '#111214', '#006600', 'band'], JAM: ['#111214', '#FED100', '#009B3A', 'diag'], SWE: ['#006AA7', '#FECC00', '#006AA7', 'band'], USA: ['#0A3161', '#FFFFFF', '#B31942', 'band'], ETH: ['#078930', '#FCDD09', '#DA121A', 'band'], GER: ['#111214', '#DD0000', '#FFCE00', 'band'], ITA: ['#0064AA', '#FFFFFF', '#0064AA', 'band'], CUB: ['#002A8F', '#FFFFFF', '#CF142B', 'side'], BRA: ['#FEDD00', '#009739', '#FEDD00', 'diag'], GBR: ['#012169', '#FFFFFF', '#C8102E', 'band'], NGR: ['#008751', '#FFFFFF', '#008751', 'side'] };
+    function kit(c) { var k = kits[c]; return { k1: k[0], k2: k[1], k3: k[2], pat: k[3] }; }
+    var fams = [['guepard', 'Sprint et haies', 4, 2], ['lievre', 'Demi-fond et fond', 4, 2], ['kangourou', 'Sauts', 0, 2], ['ours', 'Lancers', 1, 2]].map(function (f, i) {
+      var ok = f[2] >= f[3];
+      return { kind: f[0], label: f[1], have: f[2], min: f[3], line: i ? '1px solid rgba(255,255,255,.08)' : '0', note: ok ? 'Assez pour aligner' : 'Il en manque ' + (f[3] - f[2]), noteColor: ok ? '#B7C6E0' : '#FF8A7D' };
+    });
+    var bids = [
+      ['JAM', 'Ashcombe-Delacroix', 20, 'lead'], ['KEN', 'Wanjiru', 16, 'beaten'], ['CUB', 'Quintero', 11, 'lead'], ['ITA', 'Benedetti', 8, 'lead'], ['GER', 'Krause', 6, 'beaten']
+    ].map(function (b) { var lead = b[3] === 'lead'; return Object.assign(kit(b[0]), { c: b[0], name: b[1], amount: b[2], lead: lead, beaten: !lead, state: lead ? 'Tu es en tête' : 'Battue', color: lead ? '#2BB673' : '#FF8A7D', bg: lead ? 'transparent' : 'rgba(224,48,32,.10)' }); });
+    var signed = [['USA', 'Bramwell'], ['FRA', 'Lemaréchal'], ['BRA', 'Pereira'], ['GBR', 'Ellery'], ['ETH', 'Gebre'], ['FRA', 'Guillemot'], ['KEN', 'Cheruto'], ['JAM', 'Thompson-Reid'], ['KEN', 'Kiprotich'], ['FRA', 'Kerbrat']].map(function (s) { return Object.assign(kit(s[0]), { name: s[1] }); });
+    return { fams: fams, bids: bids, signed: signed };
+  }
+}
+</script>
+</body>
+</html>

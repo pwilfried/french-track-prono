@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mercato, catalogue des athlètes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1500px; position: relative; box-sizing: border-box; background: #052B5C; color: #F8F8F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 40px; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 0 8px">
+    <a href="Accueil.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="flex: 1; min-width: 0">
+      <h1 class="ttl" style="font-size: 34px">Mercato</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; color: #B7C6E0">Bureau Athlé, clôture lundi <span class="num" style="font-size: 15px; font-weight: 700; color: #FFFFFF">20:00</span></p>
+    </div>
+    <a href="Encheres.dc.html" style="min-height: 44px; padding: 0 8px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; color: #FFC857">Mes enchères</a>
+  </header>
+
+  <section aria-label="Ton budget" style="margin: 12px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+    <div style="border-radius: 10px; background: #0A3A7A; padding: 8px 10px"><span style="display: block; font-size: 12px; color: #B7C6E0">Restant</span><span class="num" style="font-size: 28px; font-weight: 900; color: #FFC857; line-height: 1">{{left}}</span><span style="font-size: 12px; color: #B7C6E0"> cr.</span></div>
+    <div style="border-radius: 10px; background: #0A3A7A; padding: 8px 10px"><span style="display: block; font-size: 12px; color: #B7C6E0">Effectif</span><span class="num" style="font-size: 28px; font-weight: 900; line-height: 1">14</span><span style="font-size: 12px; color: #B7C6E0"> sur 25</span></div>
+    <div style="border-radius: 10px; background: #0A3A7A; padding: 8px 10px"><span style="display: block; font-size: 12px; color: #B7C6E0">En cours</span><span class="num" style="font-size: 28px; font-weight: 900; line-height: 1">{{bids}}</span><span style="font-size: 12px; color: #B7C6E0"> enchères</span></div>
+  </section>
+  <p style="margin: 8px 16px 0; font-size: 13px; color: #DCE5F3">Il te manque 1 lanceur et 2 sauteurs pour pouvoir aligner 2 athlètes par famille.</p>
+
+  <div style="margin: 16px 16px 0; position: relative">
+    <label for="q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Chercher un athlète ou une épreuve</label>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9DB0D0" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 14px; top: 15px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+    <input id="q" maxlength="40" placeholder="Nom ou épreuve" style="width: 100%; height: 48px; box-sizing: border-box; border-radius: 12px; border: 2px solid rgba(255,255,255,.22); background: #041F45; padding: 0 14px 0 40px; font-size: 16px">
+  </div>
+  <div role="group" aria-label="Filtrer par famille" style="scrollbar-width: none; display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 2px">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+      <button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="flex-shrink: 0; height: 44px; padding: 0 14px; border-radius: 22px; border: {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap">{{c.label}} <span class="num" style="font-size: 16px; font-weight: 800; opacity: .8">{{c.n}}</span></button>
+    </sc-for>
+  </div>
+  <label style="margin: 6px 16px 0; min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 14px">
+    <input type="checkbox" checked="{{freeOnly}}" onChange="{{toggleFree}}" style="width: 20px; height: 20px; accent-color: #FFC857; margin: 0">Seulement les athlètes libres
+  </label>
+
+  <ul style="list-style: none; margin: 4px 0 0; padding: 0">
+    <sc-for list="{{rows}}" as="a" hint-placeholder-count="10">
+      <li style="border-top: 1px solid rgba(255,255,255,.08)">
+        <button type="button" onClick="{{a.open}}" aria-label="{{a.aria}}" style="width: 100%; min-height: 72px; border: 0; background: {{a.rowBg}}; padding: 10px 16px; display: flex; align-items: center; gap: 12px; text-align: left; opacity: {{a.op}}">
+          <dc-import name="Singlet" c1="{{a.k1}}" c2="{{a.k2}}" c3="{{a.k3}}" pattern="{{a.pat}}" bib="" size="{{ 40 }}" hint-size="40px,43px"></dc-import>
+          <span style="flex: 1; min-width: 0">
+            <span class="num" style="display: block; font-size: 19px; font-weight: 800; text-transform: uppercase; line-height: 1.05"><span style="color: #B7C6E0; margin-right: 4px">{{a.c}}</span>{{a.name}}</span>
+            <span style="display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 13px; color: #DCE5F3"><dc-import name="Animal" kind="{{a.kind}}" size="{{ 18 }}" disc="#FFFFFF" hint-size="18px,18px"></dc-import>{{a.event}}<span class="num" style="font-size: 15px; color: #B7C6E0; margin-left: 4px">{{a.pb}}</span></span>
+            <sc-if value="{{a.hasNote}}" hint-placeholder-val="{{ false }}"><span style="display: block; margin-top: 3px; font-size: 12px; font-weight: 700; color: {{a.noteColor}}">{{a.note}}</span></sc-if>
+          </span>
+          <span class="num" style="flex-shrink: 0; min-width: 52px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 15px; background: {{a.priceBg}}; color: {{a.priceFg}}; font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{a.price}} cr.</span>
+        </button>
+      </li>
+    </sc-for>
+  </ul>
+  <button type="button" style="margin: 12px 16px 0; width: calc(100% - 32px); height: 48px; border-radius: 12px; border: 2px solid rgba(255,255,255,.22); background: transparent; font-weight: 700">Voir 20 athlètes de plus</button>
+  <p style="margin: 8px 16px 0; font-size: 13px; color: #B7C6E0; text-align: center">{{count}}</p>
+
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(4,15,35,.6)" onClick="{{close}}"></div>
+    <section role="dialog" aria-modal="true" aria-labelledby="bid-title" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 20px 20px 0 0; background: #0A3A7A; padding: 8px 16px 28px; box-shadow: 0 -12px 30px rgba(0,0,0,.4)">
+      <div aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.3); margin: 0 auto 10px"></div>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <dc-import name="Singlet" c1="{{cur.k1}}" c2="{{cur.k2}}" c3="{{cur.k3}}" pattern="{{cur.pat}}" bib="" size="{{ 52 }}" hint-size="52px,55px"></dc-import>
+        <div style="flex: 1; min-width: 0">
+          <h2 id="bid-title" class="ttl" style="font-size: 28px"><span style="color: #B7C6E0">{{cur.c}}</span> {{cur.name}}</h2>
+          <p style="margin: 2px 0 0; font-size: 13px; color: #B7C6E0">{{cur.event}}, record perso <span class="num" style="font-size: 15px; color: #FFFFFF">{{cur.pb}}</span></p>
+        </div>
+        <button type="button" aria-label="Fermer" onClick="{{close}}" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
+        <p style="margin: 16px 0 8px; font-size: 14px; color: #DCE5F3">Ton enchère, entre <span class="num" style="font-size: 16px; font-weight: 700">{{cur.price}}</span> et <span class="num" style="font-size: 16px; font-weight: 700">{{max}}</span> crédits</p>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <button type="button" aria-label="Moins 1 crédit" onClick="{{minus}}" style="width: 52px; height: 52px; border-radius: 12px; border: 2px solid rgba(255,255,255,.28); background: transparent; font-size: 26px; font-weight: 700">−</button>
+          <span class="num" aria-live="polite" style="flex: 1; height: 52px; border-radius: 12px; background: #041F45; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; color: #FFC857">{{amount}} cr.</span>
+          <button type="button" aria-label="Plus 1 crédit" onClick="{{plus}}" style="width: 52px; height: 52px; border-radius: 12px; border: 2px solid rgba(255,255,255,.28); background: transparent; font-size: 26px; font-weight: 700">+</button>
+        </div>
+        <p style="margin: 10px 0 14px; font-size: 13px; color: #B7C6E0">Il te restera <span class="num" style="font-size: 15px; color: #FFFFFF">{{after}} cr.</span> Les autres joueurs ne voient pas ton montant avant la clôture.</p>
+        <button type="button" onClick="{{send}}" disabled="{{sending}}" class="num" style="width: 100%; height: 52px; border: 0; border-radius: 12px; background: {{sendBg}}; box-shadow: 0 3px 0 #9E1F14; color: #FFFFFF; font-weight: 800; font-size: 22px; text-transform: uppercase">{{sendLabel}}</button>
+      </sc-if>
+      <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+        <p role="status" style="margin: 16px 0 0; border-radius: 12px; background: rgba(43,182,115,.16); padding: 14px; display: flex; gap: 10px; align-items: center; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2BB673" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Enchère posée : <span class="num" style="font-size: 18px; color: #FFC857">{{amount}} cr.</span> Tu la retrouves dans Mes enchères.</p>
+      </sc-if>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { fam: 'all', free: false, open: -1, amount: 0, sending: false, done: false, placed: {} }; }
+  renderVals() {
+    var self = this, s = this.state;
+    var kits = { FRA: ['#0055A4', '#FFFFFF', '#EF4135', 'band'], KEN: ['#BB0000', '#111214', '#006600', 'band'], JAM: ['#111214', '#FED100', '#009B3A', 'diag'], SWE: ['#006AA7', '#FECC00', '#006AA7', 'band'], USA: ['#0A3161', '#FFFFFF', '#B31942', 'band'], ETH: ['#078930', '#FCDD09', '#DA121A', 'band'], NED: ['#AE1C28', '#FFFFFF', '#21468B', 'band'], GER: ['#111214', '#DD0000', '#FFCE00', 'band'], POL: ['#FFFFFF', '#DC143C', '#FFFFFF', 'band'], ITA: ['#0064AA', '#FFFFFF', '#0064AA', 'band'], CUB: ['#002A8F', '#FFFFFF', '#CF142B', 'side'], NOR: ['#BA0C2F', '#FFFFFF', '#00205B', 'band'] };
+    var list = [
+      ['USA', 'Bramwell', 'guepard', 'sprint', '100 m H', '9,91', 22, 'free'],
+      ['JAM', 'Ashcombe-Delacroix', 'guepard', 'sprint', '200 m F', '21,98', 18, 'mine'],
+      ['FRA', 'Lemaréchal', 'impala', 'sprint', '400 m haies H', '47,30', 12, 'free'],
+      ['KEN', 'Wanjiru', 'lievre', 'distance', '1500 m F', '3:56,40', 16, 'beaten'],
+      ['ETH', 'Gebremariam', 'lievre', 'distance', '5000 m H', '12:51,02', 14, 'free'],
+      ['NOR', 'Haugland', 'lievre', 'distance', '800 m H', '1:43,90', 9, 'taken'],
+      ['SWE', 'Lindqvist', 'chat', 'jumps', 'Perche H', '6,05', 20, 'free'],
+      ['CUB', 'Quintero', 'kangourou', 'jumps', 'Triple saut F', '14,92', 11, 'free'],
+      ['ITA', 'Benedetti', 'chat', 'jumps', 'Hauteur F', '2,01', 8, 'free'],
+      ['POL', 'Wiśniewska', 'ours', 'throws', 'Marteau F', '77,10', 10, 'free'],
+      ['GER', 'Hoffmeister', 'ours', 'throws', 'Javelot H', '88,45', 13, 'taken'],
+      ['NED', 'van der Berg', 'ours', 'throws', 'Disque F', '67,30', 7, 'free']
+    ];
+    var famLabels = [['all', 'Tous', 312], ['sprint', 'Sprint et haies', 96], ['distance', 'Demi-fond et fond', 88], ['jumps', 'Sauts', 64], ['throws', 'Lancers', 64]];
+    var chips = famLabels.map(function (f) { var on = s.fam === f[0]; return { label: f[1], n: f[2], on: on, bg: on ? '#FFC857' : 'transparent', fg: on ? '#052B5C' : '#F8F8F8', border: on ? '0' : '1px solid rgba(255,255,255,.22)', pick: function () { self.setState({ fam: f[0] }); } }; });
+    var all = list.map(function (a, i) {
+      var k = kits[a[0]], st = s.placed[i] ? 'mine' : a[7];
+      var o = { c: a[0], name: a[1], kind: a[2], fam: a[3], event: a[4], pb: a[5], price: a[6], st: st, k1: k[0], k2: k[1], k3: k[2], pat: k[3] };
+      o.hasNote = st !== 'free';
+      o.note = st === 'mine' ? 'Tu es en tête, ' + (s.placed[i] || a[6] + 2) + ' cr.' : st === 'beaten' ? 'Enchère battue, relance avant lundi' : 'Pris par Couloir 8';
+      o.noteColor = st === 'mine' ? '#2BB673' : st === 'beaten' ? '#FF8A7D' : '#9DB0D0';
+      o.op = st === 'taken' ? 0.5 : 1;
+      o.rowBg = st === 'mine' ? 'rgba(255,200,87,.08)' : 'transparent';
+      o.priceBg = st === 'taken' ? 'rgba(255,255,255,.12)' : '#FFC857';
+      o.priceFg = st === 'taken' ? '#B7C6E0' : '#052B5C';
+      o.aria = a[0] + ' ' + a[1] + ', ' + a[4] + ', ' + a[6] + ' crédits' + (o.hasNote ? ', ' + o.note : '');
+      o.open = function () { if (st !== 'taken') self.setState({ open: i, amount: a[6], done: false, sending: false }); };
+      return o;
+    });
+    var rows = all.filter(function (a) { return (s.fam === 'all' || a.fam === s.fam) && (!s.free || a.st !== 'taken'); });
+    var cur = s.open >= 0 ? all[s.open] : all[0];
+    var left = 38 - Object.keys(s.placed).reduce(function (t, k) { return t + s.placed[k]; }, 0);
+    var max = Math.max(cur.price, left);
+    return {
+      chips: chips, rows: rows, freeOnly: s.free, toggleFree: function () { self.setState({ free: !s.free }); },
+      count: 'Tu vois ' + rows.length + ' athlètes sur ' + (s.fam === 'all' ? 312 : famLabels.filter(function (f) { return f[0] === s.fam; })[0][2]) + '.',
+      left: left, bids: 3 + Object.keys(s.placed).length,
+      sheet: s.open >= 0, cur: cur, amount: s.amount, max: max, after: left - s.amount,
+      notDone: !s.done, done: s.done, sending: s.sending,
+      sendLabel: s.sending ? 'Envoi en cours…' : 'Enchérir ' + s.amount + ' cr.', sendBg: s.sending ? '#8A3A33' : '#E03020',
+      minus: function () { self.setState({ amount: Math.max(cur.price, s.amount - 1) }); },
+      plus: function () { self.setState({ amount: Math.min(max, s.amount + 1) }); },
+      close: function () { self.setState({ open: -1 }); },
+      send: function () { self.setState({ sending: true }); setTimeout(function () { var p = Object.assign({}, self.state.placed); p[s.open] = self.state.amount; self.setState({ sending: false, done: true, placed: p }); }, 800); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Duel d'une journée</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1280px; position: relative; box-sizing: border-box; background: #052B5C; color: #F8F8F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 40px">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 0 8px">
+    <a href="Main.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="flex: 1; min-width: 0">
+      <h1 class="ttl" style="font-size: 34px">{{title}}</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; color: #B7C6E0">{{sub}}</p>
+    </div>
+  </header>
+  <nav aria-label="Journées" style="scrollbar-width: none; display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 2px">
+    <sc-for list="{{days}}" as="d" hint-placeholder-count="8">
+      <button type="button" aria-current="{{d.cur}}" onClick="{{d.pick}}" class="num" style="flex-shrink: 0; min-width: 52px; height: 44px; padding: 0 10px; border-radius: 22px; border: {{d.border}}; background: {{d.bg}}; color: {{d.fg}}; font-size: 17px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 5px">{{d.label}}<span style="width: 8px; height: 8px; border-radius: 4px; background: {{d.dot}}"></span></button>
+    </sc-for>
+  </nav>
+
+  <sc-if value="{{isSecret}}" hint-placeholder-val="{{ false }}">
+    <section style="margin: 18px 16px 0; border-radius: 14px; background: #0A3A7A; padding: 18px 16px">
+      <h2 class="ttl" style="font-size: 26px">Alignements secrets</h2>
+      <p style="margin: 8px 0 14px; font-size: 14px; color: #DCE5F3">Tu verras celui des Spikes Fous au verrou, jeudi <span class="num" style="font-size: 16px; font-weight: 700">18:55</span>. Eux non plus ne voient pas le tien.</p>
+      <a href="Alignement.dc.html" class="num" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 12px; background: #E03020; box-shadow: 0 3px 0 #9E1F14; font-weight: 800; font-size: 22px; text-transform: uppercase">Finir mon alignement</a>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{isPlayed}}" hint-placeholder-val="{{ true }}">
+    <section aria-label="{{scoreAria}}" style="position: relative; margin: 16px 0 0; background: #C24A33; padding: 18px 16px 16px; overflow: hidden">
+      <div aria-hidden="true" style="position: absolute; inset: 0; background: repeating-linear-gradient(180deg, transparent 0 38px, rgba(255,255,255,.4) 38px 39px)"></div>
+      <div aria-hidden="true" style="position: absolute; left: 50%; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: repeating-linear-gradient(#FFFFFF 0 8px, #111214 8px 16px)"></div>
+      <div style="position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; text-align: center">
+        <div>
+          <p style="margin: 0; font-weight: 700; font-size: 14px">Toi</p>
+          <p class="num" style="margin: 2px 0 0; font-size: 64px; font-weight: 900; line-height: .9; color: {{meColor}}">{{me}}</p>
+          <p style="margin: 4px 0 0; font-size: 12px">Domicile</p>
+        </div>
+        <div>
+          <p style="margin: 0; font-weight: 700; font-size: 14px">{{opp}}</p>
+          <p class="num" style="margin: 2px 0 0; font-size: 64px; font-weight: 900; line-height: .9; color: {{oppColor}}">{{them}}</p>
+          <p style="margin: 4px 0 0; font-size: 12px">Extérieur</p>
+        </div>
+      </div>
+      <p style="position: relative; margin: 14px auto 0; width: fit-content; height: 30px; padding: 0 14px; border-radius: 15px; background: {{tagBg}}; color: #052B5C; font-weight: 800; display: flex; align-items: center">{{tag}}</p>
+    </section>
+
+    <div style="display: flex; align-items: baseline; justify-content: space-between; margin: 24px 16px 8px">
+      <h2 class="ttl" style="font-size: 26px">Place par place</h2>
+      <span class="num" style="font-size: 18px; font-weight: 800; color: #B7C6E0">{{wins}} places gagnées</span>
+    </div>
+    <ol style="list-style: none; margin: 0; padding: 0">
+      <sc-for list="{{places}}" as="p" hint-placeholder-count="8">
+        <li style="border-top: 1px solid rgba(255,255,255,.08); padding: 10px 16px">
+          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; color: #B7C6E0"><dc-import name="Animal" kind="{{p.kind}}" size="{{ 18 }}" disc="#FFFFFF" hint-size="18px,18px"></dc-import>{{p.fam}}</div>
+          <div style="display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: 6px; align-items: center">
+            <div style="display: flex; align-items: center; gap: 8px; min-width: 0">
+              <dc-import name="Singlet" c1="{{p.a.k1}}" c2="{{p.a.k2}}" c3="{{p.a.k3}}" pattern="{{p.a.pat}}" bib="" size="{{ 30 }}" hint-size="30px,32px"></dc-import>
+              <span style="min-width: 0"><span class="num" style="display: block; font-size: 16px; font-weight: 800; text-transform: uppercase; line-height: 1.05; overflow-wrap: anywhere">{{p.a.name}}</span><span class="num" style="font-size: 14px; color: #B7C6E0">{{p.a.mark}}</span></span>
+              <span class="num" style="margin-left: auto; font-size: 22px; font-weight: 900; color: {{p.a.color}}">{{p.a.pts}}</span>
+            </div>
+            <span aria-label="{{p.who}}" style="display: flex; justify-content: center; color: #2BB673"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: {{p.rot}}"><path d="M15 6l-6 6 6 6"></path></svg></span>
+            <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-direction: row-reverse; text-align: right">
+              <dc-import name="Singlet" c1="{{p.b.k1}}" c2="{{p.b.k2}}" c3="{{p.b.k3}}" pattern="{{p.b.pat}}" bib="" size="{{ 30 }}" hint-size="30px,32px"></dc-import>
+              <span style="min-width: 0"><span class="num" style="display: block; font-size: 16px; font-weight: 800; text-transform: uppercase; line-height: 1.05; overflow-wrap: anywhere">{{p.b.name}}</span><span class="num" style="font-size: 14px; color: #B7C6E0">{{p.b.mark}}</span></span>
+              <span class="num" style="margin-right: auto; font-size: 22px; font-weight: 900; color: {{p.b.color}}">{{p.b.pts}}</span>
+            </div>
+          </div>
+          <sc-if value="{{p.hasNote}}" hint-placeholder-val="{{ false }}">
+            <p style="margin: 8px 0 0; display: flex; gap: 6px; align-items: flex-start; font-size: 13px; color: #FFC857"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"></path></svg>{{p.note}}</p>
+          </sc-if>
+        </li>
+      </sc-for>
+    </ol>
+    <p style="margin: 10px 16px 0; font-size: 13px; color: #B7C6E0">Points des tables divisés par 10, plus les bonus. La flèche verte montre qui gagne la place.</p>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1280}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { day: 4 }; }
+  renderVals() {
+    var self = this, s = this.state;
+    var res = { 1: 'V', 2: 'D', 3: 'V', 4: 'N' };
+    var opps = { 1: 'Starting Block', 2: 'Tartan Express', 3: 'Javelot Club', 4: 'Turbo Granit', 5: 'Les Spikes Fous' };
+    var cities = { 1: 'Doha', 2: 'Rabat', 3: 'Oslo', 4: 'Paris', 5: 'Rome', 6: 'Monaco', 7: 'Londres', 8: 'Zurich' };
+    var days = [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) {
+      var on = s.day === n, r = res[n];
+      return { n: n, label: 'J' + n, cur: on ? 'page' : 'false', bg: on ? '#FFC857' : 'transparent', fg: on ? '#052B5C' : n > 5 ? '#9DB0D0' : '#F8F8F8', border: on ? '0' : '1px solid rgba(255,255,255,.22)',
+        dot: r === 'V' ? '#2BB673' : r === 'D' ? '#FF8A7D' : r === 'N' ? '#B7C6E0' : 'transparent', pick: function () { if (n <= 5) self.setState({ day: n }); } };
+    });
+    var kits = { FRA: ['#0055A4', '#FFFFFF', '#EF4135', 'band'], KEN: ['#BB0000', '#111214', '#006600', 'band'], JAM: ['#111214', '#FED100', '#009B3A', 'diag'], SWE: ['#006AA7', '#FECC00', '#006AA7', 'band'], USA: ['#0A3161', '#FFFFFF', '#B31942', 'band'], ETH: ['#078930', '#FCDD09', '#DA121A', 'band'], GER: ['#111214', '#DD0000', '#FFCE00', 'band'], POR: ['#DA291C', '#046A38', '#DA291C', 'diag'], GHA: ['#006B3F', '#FCD116', '#CE1126', 'band'], BEL: ['#111214', '#FDDA24', '#EF3340', 'band'], ALG: ['#FFFFFF', '#006233', '#D21034', 'diag'], NGR: ['#008751', '#FFFFFF', '#008751', 'side'], CUB: ['#002A8F', '#FFFFFF', '#CF142B', 'side'], POL: ['#FFFFFF', '#DC143C', '#FFFFFF', 'band'], GBR: ['#012169', '#FFFFFF', '#C8102E', 'band'], NED: ['#AE1C28', '#FFFFFF', '#21468B', 'band'] };
+    function side(c, name, mark, pts, win) { var k = kits[c]; return { k1: k[0], k2: k[1], k3: k[2], pat: k[3], name: c + ' ' + name, mark: mark, pts: pts, color: win ? '#2BB673' : '#F8F8F8' }; }
+    var rows = [
+      ['guepard', 'Sprint et haies', ['POR', 'Ferreira', '10,02', 14], ['USA', 'Okafor', '10,11', 12]],
+      ['impala', 'Sprint et haies', ['GBR', 'Ellery', '54,80', 11], ['NED', 'Brandt', '54,12', 13], 'Zaroual a couru 55,40, plus lente que 55,00. Ellery est entrée à sa place.'],
+      ['chat', 'Sauts', ['SWE', 'Lindqvist', '5,92', 15], ['FRA', 'Moreau-Lefèvre', '5,80', 12]],
+      ['kangourou', 'Sauts', ['GHA', 'Owusu', '6,71', 10], ['CUB', 'Santos', '6,88', 13]],
+      ['ours', 'Lancers', ['FRA', 'Kerbrat', '84,10', 12], ['POL', 'Kowalczyk', '79,40', 9]],
+      ['ours', 'Lancers', ['BEL', 'Dubreuil', '74,02', 11], ['GER', 'Ivanova', '74,02', 11]],
+      ['lievre', 'Demi-fond et fond', ['KEN', 'Cheruto', '3:58,10', 13], ['KEN', 'Rotich', '4:01,30', 10]],
+      ['lievre', 'Demi-fond et fond', ['ALG', 'Belkacem', '13:12,40', 6], ['ETH', 'Aït-Ali', '13:02,90', 12]]
+    ];
+    var scale = { 1: 1.15, 2: 0.85, 3: 1.1, 4: 1 }[s.day] || 1;
+    var me = 0, them = 0, wins = 0;
+    var places = rows.map(function (r) {
+      var a = r[2].slice(), b = r[3].slice(); a[3] = Math.round(a[3] * scale); b[3] = Math.round(b[3] * (2 - scale)); me += a[3]; them += b[3];
+      var aw = a[3] > b[3], bw = b[3] > a[3]; if (aw) wins++;
+      return { kind: r[0], fam: r[1], a: side(a[0], a[1], a[2], a[3], aw), b: side(b[0], b[1], b[2], b[3], bw),
+        rot: aw ? 'none' : bw ? 'rotate(180deg)' : 'scale(0)', who: aw ? 'place gagnée par toi' : bw ? 'place gagnée par l’adversaire' : 'égalité', hasNote: !!r[4], note: r[4] || '' };
+    });
+    var meS = me, themS = them;
+    var r = res[s.day];
+    return {
+      days: days, isSecret: s.day === 5, isPlayed: s.day !== 5,
+      title: 'Journée ' + s.day + ', ' + cities[s.day],
+      sub: s.day === 5 ? 'Contre Les Spikes Fous, verrou jeudi 18:55' : 'Contre ' + opps[s.day] + ', terminée',
+      opp: opps[s.day], me: meS, them: themS, meColor: r === 'V' ? '#FFC857' : '#F8F8F8', oppColor: r === 'D' ? '#FFC857' : '#F8F8F8',
+      tag: r === 'V' ? 'Victoire, 3 points' : r === 'D' ? 'Défaite, 0 point' : 'Match nul, 1 point', tagBg: r === 'V' ? '#2BB673' : r === 'D' ? '#FF8A7D' : '#F8F8F8',
+      scoreAria: 'Toi ' + meS + ', ' + opps[s.day] + ' ' + themS,
+      places: places, wins: wins
+    };
+  }
+}
+</script>
+</body>
+</html>

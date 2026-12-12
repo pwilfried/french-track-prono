@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Jokers Manager</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1080px; position: relative; box-sizing: border-box; background: #052B5C; color: #F8F8F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 40px">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 0 8px">
+    <a href="Main.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="flex: 1; min-width: 0">
+      <h1 class="ttl" style="font-size: 34px">Ta carte, journée 5</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; color: #B7C6E0">Une carte par duel, chacune une fois dans la saison</p>
+    </div>
+  </header>
+  <p style="margin: 12px 16px 0; font-size: 14px; color: #DCE5F3">Les Spikes Fous découvrent ta carte au verrou, avec ton équipe. Touche une carte.</p>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; padding: 16px 16px 0">
+    <sc-for list="{{cards}}" as="j" hint-placeholder-count="8">
+      <button type="button" onClick="{{j.pick}}" aria-pressed="{{j.on}}" aria-label="{{j.aria}}" style="position: relative; aspect-ratio: 2 / 3; border-radius: 8px; border: 0; padding: 0; overflow: hidden; background: #FDFBF5; color: #052B5C; display: flex; flex-direction: column; opacity: {{j.op}}; transform: {{j.lift}}; box-shadow: {{j.shadow}}; transition: transform 200ms cubic-bezier(.2,0,0,1), box-shadow 200ms cubic-bezier(.2,0,0,1)">
+        <span style="height: 8px; flex-shrink: 0; background: {{j.band}}"></span>
+        <span style="flex: 1; display: flex; align-items: center; justify-content: center"><dc-import name="MJoker" kind="{{j.kind}}" size="{{ 44 }}" hint-size="44px,44px"></dc-import></span>
+        <span class="num" style="font-size: 14px; font-weight: 900; text-transform: uppercase; line-height: 1; padding: 0 3px 8px">{{j.name}}</span>
+        <sc-if value="{{j.hasTag}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; top: 38%; background: #052B5C; color: #F8F8F8; font-size: 11px; font-weight: 700; padding: 3px 0">{{j.tag}}</span></sc-if>
+      </button>
+    </sc-for>
+  </div>
+
+  <section aria-live="polite" style="margin: 22px 16px 0; border-radius: 14px; overflow: hidden; background: #0A3A7A">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 14px 14px 0">
+      <span style="width: 52px; height: 72px; flex-shrink: 0; border-radius: 6px; background: #FDFBF5; box-shadow: inset 0 7px 0 #E03020; display: flex; align-items: center; justify-content: center; padding-top: 6px; box-sizing: border-box"><dc-import name="MJoker" kind="{{cur.kind}}" size="{{ 42 }}" hint-size="42px,42px"></dc-import></span>
+      <h2 class="ttl" style="font-size: 30px">{{cur.name}}</h2>
+    </div>
+    <p style="margin: 0; padding: 12px 14px 0; font-size: 14px">{{cur.rule}}</p>
+    <sc-if value="{{cur.needsTarget}}" hint-placeholder-val="{{ true }}">
+      <p style="margin: 14px 14px 8px; font-size: 13px; font-weight: 600; color: #B7C6E0">{{cur.ask}}</p>
+      <div role="group" aria-label="{{cur.ask}}" style="display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px">
+        <sc-for list="{{targets}}" as="t" hint-placeholder-count="8">
+          <button type="button" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="height: 44px; padding: 0 12px 0 6px; border-radius: 22px; border: {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700">
+            <dc-import name="Animal" kind="{{t.kind}}" size="{{ 26 }}" disc="#FFFFFF" hint-size="26px,26px"></dc-import>{{t.name}}</button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <div style="padding: 16px 14px 14px">
+      <sc-if value="{{notPlayed}}" hint-placeholder-val="{{ true }}">
+        <button type="button" onClick="{{play}}" disabled="{{cantPlay}}" class="num" style="width: 100%; height: 52px; border: 0; border-radius: 12px; background: {{playBg}}; box-shadow: 0 3px 0 #9E1F14; color: #FFFFFF; font-weight: 800; font-size: 22px; text-transform: uppercase">{{playLabel}}</button>
+      </sc-if>
+      <sc-if value="{{played}}" hint-placeholder-val="{{ false }}">
+        <p role="status" style="margin: 0; border-radius: 12px; background: rgba(43,182,115,.16); padding: 12px 14px; display: flex; gap: 10px; align-items: center; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2BB673" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>{{doneText}}</p>
+        <button type="button" onClick="{{undo}}" style="margin-top: 8px; min-height: 44px; border: 0; background: transparent; font-size: 14px; font-weight: 600; color: #FFC857; padding: 0">Reprendre ma carte avant le verrou</button>
+      </sc-if>
+    </div>
+  </section>
+
+  <h2 class="ttl" style="font-size: 24px; margin: 26px 16px 10px">Au verrou de la journée 4</h2>
+  <div style="margin: 0 16px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center">
+    <div style="border-radius: 10px; background: #0A3A7A; padding: 10px; display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 48px; flex-shrink: 0; border-radius: 5px; background: #FDFBF5; box-shadow: inset 0 5px 0 #E03020; display: flex; align-items: center; justify-content: center; padding-top: 4px; box-sizing: border-box"><dc-import name="MJoker" kind="personal_best" size="{{ 26 }}" hint-size="26px,26px"></dc-import></span><span style="font-size: 13px; line-height: 1.25"><strong>Toi</strong><br>Record perso</span></div>
+    <span class="num" style="font-size: 20px; font-weight: 900; color: #B7C6E0">contre</span>
+    <div style="border-radius: 10px; background: #0A3A7A; padding: 10px; display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 48px; flex-shrink: 0; border-radius: 5px; background: #FDFBF5; box-shadow: inset 0 5px 0 #E03020; display: flex; align-items: center; justify-content: center; padding-top: 4px; box-sizing: border-box"><dc-import name="MJoker" kind="captain" size="{{ 26 }}" hint-size="26px,26px"></dc-import></span><span style="font-size: 13px; line-height: 1.25"><strong>Couloir 8</strong><br>Capitaine</span></div>
+  </div>
+  <p style="margin: 10px 16px 0; font-size: 14px; color: #DCE5F3">Carte contre carte : que le meilleur gagne.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pick: 0, target: -1, played: false, sending: false }; }
+  renderVals() {
+    var self = this, s = this.state;
+    var all = [
+      { kind: 'captain', name: 'Capitaine', rule: 'Un titulaire voit ses points doublés. S’il est remplacé, son remplaçant n’en profite pas.', ask: 'Qui porte le brassard ?', mine: true },
+      { kind: 'false_start', name: 'Faux départ', rule: 'Vise à l’aveugle un athlète des Spikes Fous : s’il marque pour eux cette journée, ses points sont divisés par 2. Sinon, la carte est perdue.', ask: 'Qui tu vises chez Les Spikes Fous ?', opp: true },
+      { kind: 'extended_bench', name: 'Banc élargi', rule: 'Un 9e titulaire, de n’importe quelle famille, compte cette journée.', used: 'Jouée J1' },
+      { kind: 'coaching', name: 'Coaching', rule: 'Après le verrou, une seule fois : remplace un titulaire dont l’épreuve n’a pas commencé par un athlète non aligné de la même famille.' },
+      { kind: 'home_advantage', name: 'Avantage terrain', rule: '5 % de plus sur le total de la journée. À domicile seulement : cette journée, tu joues à l’extérieur.', away: true },
+      { kind: 'personal_best', name: 'Record perso', rule: 'Un titulaire bat son record perso dans son épreuve : ses points sont doublés.', used: 'Jouée J4' },
+      { kind: 'scout', name: 'Scout', rule: 'Avant le verrou, vois l’alignement des Spikes Fous : leurs titulaires et s’ils ont un capitaine. Ils sont prévenus et peuvent encore tout changer.', used: 'Jouée J3' },
+      { kind: 'express_transfer', name: 'Transfert', rule: 'Hors mercato, échange un athlète de ton équipe contre un athlète libre. Il se joue depuis Mon équipe.', elsewhere: true }
+    ];
+    var cards = all.map(function (j, i) {
+      var on = s.pick === i, off = !!j.used;
+      var tag = j.used || (j.away ? 'Extérieur' : j.elsewhere ? 'Mon équipe' : '');
+      return Object.assign({}, j, { on: on, off: off, op: off ? 0.45 : 1, hasTag: !!tag, tag: tag, band: off ? '#9DB0D0' : '#E03020',
+        lift: on ? 'translateY(-6px) rotate(-2deg)' : 'none', shadow: on ? '0 12px 24px rgba(0,0,0,.45), 0 0 0 3px #FFC857' : '0 2px 6px rgba(0,0,0,.3)',
+        aria: j.name + (tag ? ', ' + tag : ''), pick: function () { self.setState({ pick: i, target: -1, played: false }); } });
+    });
+    var cur = all[s.pick];
+    var mine = [['Ferreira', 'guepard'], ['Zaroual', 'impala'], ['Lindqvist', 'chat'], ['Owusu', 'kangourou'], ['Kerbrat', 'ours'], ['Dubreuil', 'ours'], ['Cheruto', 'lievre'], ['Belkacem', 'lievre']];
+    var opp = [['Okafor', 'guepard'], ['Brandt', 'impala'], ['Moreau-Lefèvre', 'chat'], ['Santos', 'kangourou'], ['Ivanova', 'ours'], ['Kowalczyk', 'ours'], ['Rotich', 'lievre'], ['Aït-Ali', 'lievre']];
+    var pool = cur.opp ? opp : mine;
+    var targets = pool.map(function (t, i) { var on = s.target === i; return { name: t[0], kind: t[1], on: on, bg: on ? '#FFC857' : 'transparent', fg: on ? '#052B5C' : '#F8F8F8', border: on ? '0' : '1px solid rgba(255,255,255,.22)', pick: function () { self.setState({ target: i }); } }; });
+    var needsTarget = !!(cur.mine || cur.opp);
+    var blocked = cur.used || cur.away || cur.elsewhere;
+    var cant = blocked || (needsTarget && s.target < 0) || s.sending;
+    var label = s.sending ? 'Enregistrement en cours…' : cur.used ? 'Déjà jouée' : cur.away ? 'Pas à l’extérieur' : cur.elsewhere ? 'Depuis Mon équipe' : needsTarget && s.target < 0 ? 'Choisis un athlète' : 'Jouer ' + cur.name;
+    var who = s.target >= 0 ? pool[s.target][0] : '';
+    return {
+      cards: cards, cur: Object.assign({}, cur, { needsTarget: needsTarget && !blocked }), targets: targets,
+      notPlayed: !s.played, played: s.played, cantPlay: cant, playLabel: label, playBg: cant && !s.sending ? 'rgba(224,48,32,.45)' : '#E03020',
+      doneText: cur.name + (who ? ' sur ' + who : '') + '. Enregistré avec ton alignement.',
+      play: function () { self.setState({ sending: true }); setTimeout(function () { self.setState({ sending: false, played: true }); }, 700); },
+      undo: function () { self.setState({ played: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

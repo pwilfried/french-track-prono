@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon équipe Manager</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1860px; position: relative; box-sizing: border-box; background: #052B5C; color: #F8F8F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 40px">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 0 8px">
+    <a href="Main.dc.html" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="flex: 1; min-width: 0">
+      <h1 class="ttl" style="font-size: 34px">Mon équipe</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; color: #B7C6E0">Tes athlètes pour toute la saison</p>
+    </div>
+  </header>
+
+  <section aria-label="Chiffres de l'équipe" style="margin: 12px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+    <div style="border-radius: 10px; background: #0A3A7A; padding: 8px 10px"><span style="display: block; font-size: 12px; color: #B7C6E0">Effectif</span><span class="num" style="font-size: 28px; font-weight: 900; line-height: 1">25</span><span style="font-size: 12px; color: #B7C6E0"> athlètes</span></div>
+    <div style="border-radius: 10px; background: #0A3A7A; padding: 8px 10px"><span style="display: block; font-size: 12px; color: #B7C6E0">Dépensé</span><span class="num" style="font-size: 28px; font-weight: 900; line-height: 1">88</span><span style="font-size: 12px; color: #B7C6E0"> cr.</span></div>
+    <div style="border-radius: 10px; background: #0A3A7A; padding: 8px 10px"><span style="display: block; font-size: 12px; color: #B7C6E0">Restant</span><span class="num" style="font-size: 28px; font-weight: 900; line-height: 1; color: #FFC857">12</span><span style="font-size: 12px; color: #B7C6E0"> cr.</span></div>
+  </section>
+  <p style="margin: 8px 16px 0; font-size: 13px; color: #B7C6E0; display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Équipe fixe pour la saison, sauf un transfert express</p>
+
+  <a href="#" style="margin: 14px 16px 0; min-height: 64px; border-radius: 14px; border: 2px solid rgba(255,200,87,.6); padding: 10px 14px; display: flex; align-items: center; gap: 12px">
+    <span style="width: 40px; height: 52px; border-radius: 6px; background: #FDFBF5; box-shadow: inset 0 6px 0 #E03020; display: flex; align-items: center; justify-content: center; padding-top: 4px; box-sizing: border-box"><dc-import name="MJoker" kind="express_transfer" size="{{ 30 }}" hint-size="30px,30px"></dc-import></span>
+    <span style="flex: 1"><span style="display: block; font-weight: 700">Transfert express, 1 par saison</span><span style="display: block; font-size: 13px; color: #B7C6E0">Échange un athlète contre un athlète libre de la ligue.</span></span>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B7C6E0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+  </a>
+
+  <sc-for list="{{fams}}" as="f" hint-placeholder-count="4">
+    <section style="margin-top: 24px">
+      <div style="display: flex; align-items: center; gap: 10px; margin: 0 16px 10px">
+        <dc-import name="Animal" kind="{{f.kind}}" size="{{ 32 }}" disc="#FFFFFF" hint-size="32px,32px"></dc-import>
+        <h2 class="ttl" style="flex: 1; font-size: 24px">{{f.label}}</h2>
+        <span class="num" style="font-size: 20px; font-weight: 800; color: #B7C6E0">{{f.n}}</span>
+      </div>
+      <div style="margin: 0 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{f.list}}" as="a" hint-placeholder-count="6">
+          <a href="#" aria-label="{{a.aria}}" style="min-height: 112px; border-radius: 10px; background: #0A3A7A; padding: 8px 6px 8px; display: flex; flex-direction: column; align-items: center; text-align: center">
+            <span style="position: relative"><dc-import name="Singlet" c1="{{a.k1}}" c2="{{a.k2}}" c3="{{a.k3}}" pattern="{{a.pat}}" bib="" size="{{ 38 }}" hint-size="38px,41px"></dc-import><span class="num" style="position: absolute; right: -26px; top: -2px; height: 18px; padding: 0 5px; border-radius: 9px; background: #FFC857; color: #052B5C; font-size: 14px; font-weight: 800; display: flex; align-items: center">{{a.price}}</span></span>
+            <span class="num" style="margin-top: 4px; font-size: 16px; font-weight: 800; text-transform: uppercase; line-height: 1.05; overflow-wrap: anywhere"><span style="color: #B7C6E0">{{a.c}}</span> {{a.name}}</span>
+            <span style="font-size: 12px; color: #B7C6E0; line-height: 1.2; margin-top: 2px">{{a.event}}</span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+  </sc-for>
+  <p style="margin: 14px 16px 0; font-size: 13px; color: #B7C6E0">Le chiffre or est le prix payé au mercato. Touche un athlète pour sa fiche.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var kits = { FRA: ['#0055A4', '#FFFFFF', '#EF4135', 'band'], KEN: ['#BB0000', '#111214', '#006600', 'band'], JAM: ['#111214', '#FED100', '#009B3A', 'diag'], SWE: ['#006AA7', '#FECC00', '#006AA7', 'band'], USA: ['#0A3161', '#FFFFFF', '#B31942', 'band'], ETH: ['#078930', '#FCDD09', '#DA121A', 'band'], GER: ['#111214', '#DD0000', '#FFCE00', 'band'], ITA: ['#0064AA', '#FFFFFF', '#0064AA', 'band'], CUB: ['#002A8F', '#FFFFFF', '#CF142B', 'side'], BRA: ['#FEDD00', '#009739', '#FEDD00', 'diag'], GBR: ['#012169', '#FFFFFF', '#C8102E', 'band'], NGR: ['#008751', '#FFFFFF', '#008751', 'side'], POL: ['#FFFFFF', '#DC143C', '#FFFFFF', 'band'], NOR: ['#BA0C2F', '#FFFFFF', '#00205B', 'band'] };
+    function mk(arr) { return arr.map(function (a) { var k = kits[a[0]]; return { c: a[0], name: a[1], event: a[2], price: a[3], k1: k[0], k2: k[1], k3: k[2], pat: k[3], aria: a[0] + ' ' + a[1] + ', ' + a[2] + ', payé ' + a[3] + ' crédits' }; }); }
+    var fams = [
+      { kind: 'guepard', label: 'Sprint et haies', list: mk([['USA', 'Bramwell', '100 m H', 9], ['JAM', 'Ashcombe-Delacroix', '200 m F', 6], ['FRA', 'Lemaréchal', '400 m haies H', 5], ['BRA', 'Pereira', '200 m H', 3], ['GBR', 'Ellery', '400 m haies F', 4], ['JAM', 'Thompson-Reid', '100 m haies F', 3]]) },
+      { kind: 'lievre', label: 'Demi-fond et fond', list: mk([['KEN', 'Cheruto', '1500 m F', 7], ['ETH', 'Gebre', '5000 m H', 5], ['FRA', 'Guillemot', '1500 m F', 2], ['KEN', 'Kiprotich', '3000 m st. H', 4], ['NOR', 'Haugland', '800 m H', 3], ['FRA', 'Aubertin', '800 m F', 2], ['ETH', 'Tesfaye', '10 000 m F', 2]]) },
+      { kind: 'kangourou', label: 'Sauts', list: mk([['SWE', 'Lindqvist', 'Perche H', 8], ['CUB', 'Quintero', 'Triple saut F', 4], ['ITA', 'Benedetti', 'Hauteur F', 3], ['NGR', 'Okonkwo', 'Perche F', 2], ['FRA', 'Mbemba', 'Longueur H', 2], ['GER', 'Vogel', 'Hauteur H', 1]]) },
+      { kind: 'ours', label: 'Lancers', list: mk([['FRA', 'Kerbrat', 'Javelot H', 4], ['POL', 'Wiśniewska', 'Marteau F', 3], ['GER', 'Krause', 'Disque H', 2], ['FRA', 'Lefeuvre', 'Poids F', 2], ['ITA', 'Rinaldi', 'Poids H', 1], ['NOR', 'Solberg', 'Javelot F', 1]]) }
+    ].map(function (f) { f.n = f.list.length; return f; });
+    return { fams: fams };
+  }
+}
+</script>
+</body>
+</html>
