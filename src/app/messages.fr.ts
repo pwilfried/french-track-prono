@@ -4779,7 +4779,7 @@ export const messages = {
       },
       why: (points: number) => `D'où viennent tes ${pts(points)}`,
       lines: {
-        exact: (slot: 1 | 2 | 3) => `${ordinal(slot)} place trouvée`,
+        exact: (slot: 1 | 2 | 3) => `${slot === 1 ? "1re" : `${slot}e`} place trouvée`,
         misplaced: (count: number) =>
           count === 1
             ? "1 athlète sur le podium, pas à la bonne place"
