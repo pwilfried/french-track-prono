@@ -1,0 +1,251 @@
+import Link from "next/link";
+
+import { messages } from "@/app/messages.fr";
+import type {
+  EveningFinal,
+  LaterCompetition,
+  MyEvening,
+  MyToPlay,
+} from "@/application/my-predictions";
+import { lockLabel, splitDuration } from "@/domain/countdown";
+import { cn } from "@/lib/utils";
+
+import {
+  CheckMark,
+  dayAndHour,
+  dayName,
+  Empty,
+  eveningName,
+  eventHref,
+  eventName,
+  FinalAnimal,
+  gameNumber,
+  hourOf,
+  StatusTag,
+} from "./format";
+import { eveningChainHref, myPredictionsHref } from "./href";
+
+const text = messages.myPredictions;
+
+/** « Plus tard » shows this many competitions, then one card for the others. */
+export const LATER_SHOWN = 2;
+
+const durationUntil = (now: Date, instant: string) =>
+  messages.countdown.duration(
+    splitDuration(Math.max(0, Math.ceil((Date.parse(instant) - now.getTime()) / 1000))),
+  );
+
+/**
+ * « À jouer » (#1445): the next evening in a card (its progress ring, « Faire mes n podiums »
+ * chaining its finals, one line per final), then « Plus tard » folded by competition, then how
+ * many finals are open in all. `all` unfolds every competition of « Plus tard ».
+ */
+export function ToPlayList({
+  view,
+  now,
+  all = false,
+}: {
+  view: MyToPlay;
+  now: Date;
+  all?: boolean;
+}) {
+  if (!view.evening) return <Empty action>{text.toDo.empty}</Empty>;
+  return (
+    <div className="flex flex-col gap-6">
+      <EveningCard evening={view.evening} now={now} />
+      {view.later.length > 0 && <Later competitions={view.later} all={all} />}
+      {view.total > 0 && (
+        <p className="text-sm text-game-ink-soft">{text.toDo.footer(view.total)}</p>
+      )}
+    </div>
+  );
+}
+
+/** The progress ring of the evening: placed over all, in gold on a faint track. */
+function Ring({ placed, total }: { placed: number; total: number }) {
+  const r = 29;
+  const length = 2 * Math.PI * r;
+  const done = total === 0 ? 0 : placed / total;
+  return (
+    <div
+      role="img"
+      aria-label={text.toDo.progress(placed, total)}
+      className="relative grid size-[66px] shrink-0 place-items-center"
+    >
+      <svg viewBox="0 0 66 66" aria-hidden="true" className="absolute inset-0 -rotate-90">
+        <circle
+          cx={33}
+          cy={33}
+          r={r}
+          fill="none"
+          stroke="rgb(255 255 255 / 0.14)"
+          strokeWidth={6}
+        />
+        {done > 0 && (
+          <circle
+            cx={33}
+            cy={33}
+            r={r}
+            fill="none"
+            stroke="var(--game-gold)"
+            strokeWidth={6}
+            strokeLinecap="round"
+            strokeDasharray={`${length * done} ${length}`}
+            className="transition-[stroke-dasharray] duration-500 motion-reduce:transition-none"
+          />
+        )}
+      </svg>
+      <span aria-hidden="true" className={cn(gameNumber, "text-xl font-extrabold")}>
+        {placed}/{total}
+      </span>
+    </div>
+  );
+}
+
+function EveningCard({ evening, now }: { evening: MyEvening; now: Date }) {
+  const toDo = evening.finals.filter((f) => !f.placed);
+  const placed = evening.finals.length - toDo.length;
+  return (
+    <section
+      aria-label={text.toDo.eveningLabel}
+      className="flex flex-col gap-4 rounded-[22px] bg-gradient-to-b from-game-card to-game-night p-4 ring-1 ring-white/10"
+    >
+      <div className="flex items-center gap-3.5">
+        <Ring placed={placed} total={evening.finals.length} />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-xs font-bold tracking-wide break-words text-game-gold uppercase">
+            {text.toDo.kicker(eveningName(evening.day, now), evening.competitionName)}
+          </span>
+          <h2 className="font-game text-[26px] leading-tight font-black uppercase">
+            {toDo.length > 0 ? text.toDo.left(toDo.length) : text.toDo.allPlaced}
+          </h2>
+          <span className="text-sm text-game-ink-soft">
+            {text.toDo.firstLock(durationUntil(now, evening.firstLockAt))}
+          </span>
+        </div>
+      </div>
+      {toDo.length > 0 && (
+        <Link
+          href={eveningChainHref(toDo.map((f) => f.eventSlug))}
+          className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-game-action px-4 text-base font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)] active:translate-y-px"
+        >
+          {text.toDo.start(toDo.length)}
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
+      <ul className="-mx-1 flex flex-col">
+        {evening.finals.map((f, i) => (
+          <EveningLine key={f.eventId} final={f} now={now} first={i === 0} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function EveningLine({ final, now, first }: { final: EveningFinal; now: Date; first: boolean }) {
+  const lock = lockLabel(now, final.lockAt, { timeLeft: true });
+  const urgent = lock.kind === "in" && lock.urgent;
+  return (
+    <li className={cn(!first && "border-t border-white/10")}>
+      <Link
+        href={eventHref(final)}
+        aria-label={`${eventName(final)}, ${final.placed ? text.toDo.placedLabel : text.toDo.toDoLabel}`}
+        className="flex min-h-[52px] items-center gap-3 rounded-lg px-1 py-1.5"
+      >
+        <FinalAnimal final={final} className="size-10" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold break-words">{eventName(final)}</span>
+          <span className="text-xs text-game-ink-soft">
+            {text.toDo.finalAt(
+              hourOf.format(new Date(final.startsAt)),
+              durationUntil(now, final.lockAt),
+            )}
+          </span>
+        </span>
+        {final.placed ? (
+          <StatusTag tone="placed">
+            {text.toDo.placed}
+            <CheckMark />
+          </StatusTag>
+        ) : (
+          <StatusTag tone={urgent ? "urgent" : "todo"}>{text.toDo.toDo}</StatusTag>
+        )}
+      </Link>
+    </li>
+  );
+}
+
+function Later({ competitions, all }: { competitions: LaterCompetition[]; all: boolean }) {
+  const shown = all ? competitions : competitions.slice(0, LATER_SHOWN);
+  const others = competitions.slice(shown.length);
+  return (
+    <section aria-labelledby="to-play-later" className="flex flex-col gap-2">
+      <h2
+        id="to-play-later"
+        className="text-xs font-bold tracking-wide text-game-ink-muted uppercase"
+      >
+        {text.toDo.laterTitle}
+      </h2>
+      {shown.map((c) => (
+        <details
+          key={c.competitionSlug}
+          className="group rounded-[14px] bg-game-card ring-1 ring-white/10"
+        >
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-semibold break-words">{c.competitionName}</span>
+              <span className="text-xs text-game-ink-soft">
+                {text.toDo.days(dayName(c.firstDay), dayName(c.lastDay))}
+              </span>
+            </span>
+            <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-game-gold px-2.5 text-xs font-bold text-game-night">
+              {text.toDo.finals(c.finals.length)}
+            </span>
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              className="size-4 shrink-0 text-game-ink-soft transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            >
+              <path
+                d="M4 6l4 4 4-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </summary>
+          <ul className="flex flex-col px-2 pb-2">
+            {c.finals.map((f) => (
+              <li key={f.eventId} className="border-t border-white/10">
+                <Link
+                  href={eventHref(f)}
+                  className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-1 text-sm"
+                >
+                  <FinalAnimal final={f} className="size-7" />
+                  <span className="min-w-0 flex-1 font-semibold break-words">{eventName(f)}</span>
+                  <span className={cn(gameNumber, "shrink-0 text-sm text-game-ink-soft")}>
+                    {dayAndHour(f.startsAt)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+      {others.length > 0 && (
+        <Link
+          href={myPredictionsHref("todo", { all: true })}
+          className="flex min-h-14 items-center justify-between gap-3 rounded-[14px] bg-game-card px-4 py-2.5 font-semibold ring-1 ring-white/10"
+        >
+          {text.toDo.others(
+            others.length,
+            others.reduce((n, c) => n + c.finals.length, 0),
+          )}
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
+    </section>
+  );
+}

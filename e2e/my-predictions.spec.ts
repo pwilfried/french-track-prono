@@ -4,7 +4,7 @@ import { sql } from "../src/infra/contract/database";
 import { deleteCompetition } from "./competitions";
 import { newPlayer, signUp } from "./players";
 
-test("a podium placed shows in « Posés », then in « Corrigés » with its points once scored; another player never sees it (#1347)", async ({
+test("tonight's finals are chained from « À jouer », placed, then scored; another player never sees the podiums (#1347, #1445)", async ({
   page,
   browser,
 }) => {
@@ -16,18 +16,28 @@ test("a podium placed shows in « Posés », then in « Corrigés » with its po
     sql(`insert into athletes (slug, name, country_code, gender)
          values ('my-predictions-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
   );
-  // A competition of its own: one final whose predictions lock in half an hour: « À faire » reads the 200 first finals to lock, so
-  // it locks before the finals the other tests leave open (two hours).
+  // A competition of its own: two finals of one evening whose predictions lock in half an hour:
+  // « À jouer » reads the 200 first finals to lock and puts first the evening of the first one,
+  // so they lock before the finals the other tests leave open (two hours).
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('${competitionSlug}', '${competitionName}', current_date, current_date + 1)
     returning id`);
-  const slug = `my-predictions-100-${tag}`;
-  const event =
-    sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-    values ('${competition}', '${slug}', '100 m', 'F', now() + interval '40 minutes',
-            now() + interval '30 minutes') returning id`);
-  sql(`insert into entries (event_id, athlete_id)
-       select '${event}', id from athletes where slug like 'my-predictions-_-${tag}'`);
+  const final = (discipline: string, slug: string, minutes: number) => {
+    const event =
+      sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+      values ('${competition}', '${slug}', '${discipline}', 'F',
+              now() + interval '${minutes + 10} minutes', now() + interval '${minutes} minutes')
+      returning id`);
+    sql(`insert into entries (event_id, athlete_id)
+         select '${event}', id from athletes where slug like 'my-predictions-_-${tag}'`);
+    return event;
+  };
+  const slug100 = `my-predictions-100-${tag}`;
+  const slug200 = `my-predictions-200-${tag}`;
+  const event100 = final("100 m", slug100, 30);
+  final("200 m", slug200, 32);
+  const name100 = /100\s+m femmes/;
+  const name200 = /200\s+m femmes/;
 
   try {
     const player = newPlayer("my-predictions");
@@ -35,49 +45,59 @@ test("a podium placed shows in « Posés », then in « Corrigés » with its po
     await signUp(page, player);
 
     // « Mes pronos » is reached from the rail of the « Compétitions » tab, the dot counting the
-    // finals to do.
+    // finals to do within 24 hours.
     await page.goto("/competitions");
     const rail = page.getByRole("navigation", { name: "Le jeu" });
-    await rail.getByRole("link", { name: /Mes pronos.*à pronostiquer/ }).click();
+    await rail.getByRole("link", { name: /Mes pronos.*à pronostiquer dans les 24 h/ }).click();
     await page.waitForURL(/\/mes-pronos/);
 
-    // « À faire »: the final, with « Pronostiquer » to its page.
+    // « À jouer »: tonight's card, the ring at 0 of 2, a line per final, the button to chain them.
     const chips = page.getByRole("navigation", { name: "Mes pronos à afficher" });
-    await chips.getByRole("link", { name: /^À faire/ }).click();
+    await chips.getByRole("link", { name: /^À jouer/ }).click();
     // The chip navigates and the list streams in: wait for the settled page, not a duration.
-    await page.waitForURL(/puce=a-faire/);
-    await expect(page.locator('main:not([aria-busy="true"])')).toBeVisible({ timeout: 15_000 });
-    const toDo = page.locator("main li").filter({ hasText: competitionName });
-    await expect(toDo).toContainText("100 m", { timeout: 15_000 });
-    await expect(toDo.getByRole("link", { name: "Pronostiquer" })).toHaveAttribute(
-      "href",
-      `/epreuves/${slug}`,
+    await page.waitForURL(/puce=a-jouer/);
+    const evening = page.getByRole("region", { name: "La prochaine soirée" });
+    await expect(evening).toContainText(competitionName, { timeout: 15_000 });
+    await expect(evening.getByRole("img", { name: "0 podium posé sur 2" })).toBeVisible();
+    await expect(evening.locator(`a[href="/epreuves/${slug100}"]`)).toHaveAccessibleName(
+      /podium à faire/,
     );
 
-    // The player places a podium (the form is tested in prediction.spec.ts).
-    const userId = sql(`select id from auth.users where email = '${player.email}'`);
-    sql(`insert into predictions (user_id, event_id, p1, p2, p3)
-         values ('${userId}', '${event}', '${ids[0]}', '${ids[1]}', '${ids[2]}')`);
+    // « Faire mes 2 podiums »: each save leads to the next final, the last back to the list.
+    await evening.getByRole("link", { name: /Faire mes 2 podiums/ }).click();
+    for (const [slug, next] of [
+      [slug100, new RegExp(`/epreuves/${slug200}\\?soiree=`)],
+      [slug200, /\/mes-pronos\?puce=a-jouer$/],
+    ] as const) {
+      await page.waitForURL(new RegExp(`/epreuves/${slug}\\?soiree=`));
+      const athletes = page.locator("li > button[aria-pressed]");
+      for (const index of [0, 1, 2]) await athletes.nth(index).click();
+      const save = page.getByRole("button", { name: "Enregistrer mon podium" });
+      await save.scrollIntoViewIfNeeded();
+      await save.click();
+      await page.waitForURL(next);
+    }
 
-    // « Posés »: the podium, editable until the lock; no more in « À faire ». The card is the
-    // `ul > li`: the podium inside is an `ol` of `li` that would also match the name.
+    // Back on « À jouer »: the ring is full, both lines say « Posé ».
+    const done = page.getByRole("region", { name: "La prochaine soirée" });
+    await expect(done.getByRole("img", { name: "2 podiums posés sur 2" })).toBeVisible();
+    await expect(done.getByRole("heading", { name: "Tout est posé" })).toBeVisible();
+    await expect(done.getByRole("link", { name: /podium posé/ })).toHaveCount(2);
+    await expect(done.getByRole("link", { name: /Faire mes/ })).toHaveCount(0);
+
+    // « Posés »: both podiums, editable until the lock.
     await page.goto("/mes-pronos?puce=poses");
-    const placed = page.locator("main ul > li").filter({ hasText: names[0]! });
-    await expect(placed).toContainText(names[1]!);
-    await expect(placed).toContainText(names[2]!);
+    const placed = page.locator("main ul > li").filter({ hasText: name100 });
+    await expect(placed).toContainText(names[0]!);
     await expect(placed).toContainText("Modifiable jusqu'à");
     await expect(placed.getByRole("link", { name: "Modifier" })).toHaveAttribute(
       "href",
-      `/epreuves/${slug}`,
+      `/epreuves/${slug100}`,
     );
-    await page.goto("/mes-pronos?puce=a-faire");
-    // The loading skeleton (`aria-busy`) can still sit next to the streamed page for a moment.
-    const toDoPage = page.locator('main:not([aria-busy="true"])');
-    await expect(toDoPage).toBeVisible();
-    await expect(toDoPage.locator("li").filter({ hasText: competitionName })).toHaveCount(0);
+    await expect(page.locator("main ul > li").filter({ hasText: name200 })).toBeVisible();
 
-    // Another player, before the lock: their « Mes pronos » never holds the first one's podium,
-    // and the final is still to do for them.
+    // Another player, before the lock: their « Mes pronos » never holds the first one's podiums,
+    // and the finals are still to do for them.
     const other = await browser.newContext();
     try {
       const otherPage = await other.newPage();
@@ -85,18 +105,22 @@ test("a podium placed shows in « Posés », then in « Corrigés » with its po
       await signUp(otherPage, newPlayer("my-predictions-other"));
       await otherPage.goto("/mes-pronos?puce=poses");
       await expect(otherPage.getByText("Aucun prono en attente de résultat.")).toBeVisible();
-      await otherPage.goto("/mes-pronos?puce=a-faire");
-      await expect(otherPage.locator("main li").filter({ hasText: competitionName })).toBeVisible();
+      await otherPage.goto("/mes-pronos?puce=a-jouer");
+      await expect(otherPage.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveAccessibleName(
+        /podium à faire/,
+      );
+      await expect(otherPage.locator("main")).not.toContainText(names[0]!);
     } finally {
       await other.close();
     }
 
-    // The final locks, its result comes in and the points are computed (as the back-office does).
-    sql(`update events set lock_at = now() - interval '1 minute' where id = '${event}'`);
+    // The 100 m locks, its result comes in and the points are computed (as the back-office does).
+    const userId = sql(`select id from auth.users where email = '${player.email}'`);
+    sql(`update events set lock_at = now() - interval '1 minute' where id = '${event100}'`);
     sql(`insert into results (event_id, athlete_id, rank) values
-      ('${event}', '${ids[0]}', 1), ('${event}', '${ids[1]}', 2), ('${event}', '${ids[2]}', 3)`);
+      ('${event100}', '${ids[0]}', 1), ('${event100}', '${ids[1]}', 2), ('${event100}', '${ids[2]}', 3)`);
     sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
-      values ('${userId}', '${competition}', '${event}', 'prediction', 12, 'prediction',
+      values ('${userId}', '${competition}', '${event100}', 'prediction', 12, 'prediction',
               '{"reasons":[{"kind":"exact","slot":1},{"kind":"exact","slot":2},{"kind":"exact","slot":3},{"kind":"perfect_podium"}]}'::jsonb)`);
 
     // « Corrigés », reached by the old « Mes points » link, the competition kept: the podium with
@@ -105,13 +129,16 @@ test("a podium placed shows in « Posés », then in « Corrigés » with its po
     await page.waitForURL(
       new RegExp(`/mes-pronos\\?puce=corriges&competition=${competitionSlug}$`),
     );
-    const scored = page.locator("main ul > li").filter({ hasText: names[0]! });
+    const scored = page.locator("main li").filter({
+      has: page.locator(`a[href="/epreuves/${slug100}"]`),
+    });
     await expect(scored).toContainText("+12 pts");
-    await expect(scored).toContainText("Podium parfait 🎯");
+    await expect(scored).toContainText("Podium parfait");
     await expect(scored.getByText("bonne place")).toHaveCount(3);
-    // No more in « Posés ».
+    // No more in « Posés »: only the 200 m waits for its result.
     await page.goto("/mes-pronos?puce=poses");
-    await expect(page.getByText("Aucun prono en attente de résultat.")).toBeVisible();
+    await expect(page.locator("main ul > li").filter({ hasText: name200 })).toBeVisible();
+    await expect(page.locator("main ul > li").filter({ hasText: name100 })).toHaveCount(0);
   } finally {
     deleteCompetition(competitionSlug);
     sql(`delete from athletes where slug like 'my-predictions-_-${tag}'`);

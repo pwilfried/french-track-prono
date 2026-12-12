@@ -1,6 +1,7 @@
 import { cache } from "react";
 
-import { getMyPredictionsToDo } from "@/application/my-predictions";
+import { getMyPredictionsToDo, type MyFinal } from "@/application/my-predictions";
+import { closingWithinADay } from "@/domain/my-evening";
 import { createSupabaseMyPredictionsReader } from "@/infra";
 
 import { readOr } from "./read-or";
@@ -22,3 +23,7 @@ export const loadMyToDo = cache(async (userId: string) =>
     null,
   ),
 );
+
+/** The red dot of the rail (#1445): the finals to do that lock within 24 hours; null if unknown. */
+export const railDot = (toDo: MyFinal[] | null, now: Date = new Date()) =>
+  toDo ? closingWithinADay(toDo, now) : null;

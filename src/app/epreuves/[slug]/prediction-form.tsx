@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createPortal, useFormStatus } from "react-dom";
 
 import type { PredictionLeague } from "@/application/prediction-leagues";
@@ -14,6 +15,7 @@ import {
   type SavePredictionLeagues,
 } from "@/components/leagues/prediction-leagues";
 import { buttonVariants } from "@/components/ui/button";
+import type { ChainNext } from "@/components/my-predictions/href";
 import { PodiumPicker, type PickerAthlete } from "@/components/podium/podium-picker";
 import { ScaleRules } from "@/components/rules/scale-rules";
 import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
@@ -62,6 +64,7 @@ export function PredictionForm({
   tolerance,
   scale,
   leagues,
+  chainNext,
 }: {
   eventId: string;
   slug: string;
@@ -76,8 +79,11 @@ export function PredictionForm({
   scale: Record<string, number>;
   /** None, or not readable: neither sheet nor block, the podium still counts in the general. */
   leagues?: FormLeagues | null;
+  /** Chaining the evening of « Mes pronos » (#1445): a save leads there. */
+  chainNext?: ChainNext;
 }) {
   const [state, action] = useActionState(savePredictionAction, initial);
+  const router = useRouter();
   const [draft, setDraft] = useState(initial.draft);
   // Bumped when a podium kept in the tab is restored: the picker starts again from it.
   const [restored, setRestored] = useState(0);
@@ -154,6 +160,14 @@ export function PredictionForm({
           : null,
     );
   }
+  // Chaining the evening (#1445): once saved, and the leagues sheet closed, on to the next final;
+  // the button says so meanwhile.
+  const chainHref = chainNext?.href;
+  useEffect(() => {
+    if (!chainHref || !state.saved || sheetOpen) return;
+    const timer = setTimeout(() => router.push(chainHref), CHAIN_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [chainHref, state, sheetOpen, router]);
   // The button shows the save until the player changes the podium or the marks.
   const [editedAfter, setEditedAfter] = useState<PredictionState | null>(null);
   const justSaved = state !== initial && state.saved === true && editedAfter !== state;
@@ -217,7 +231,16 @@ export function PredictionForm({
         )}
         {!locked && (
           <div className="px-4">
-            <SaveButton complete={complete} saved={justSaved} />
+            <SaveButton
+              complete={complete}
+              saved={justSaved}
+              savedLabel={
+                chainNext &&
+                (chainNext.last
+                  ? messages.myPredictions.chain.done
+                  : messages.myPredictions.chain.next)
+              }
+            />
           </div>
         )}
         <SaveNotice notice={notice} dismiss={setNotice} />
@@ -253,8 +276,20 @@ export function PredictionForm({
 
 type Notice = { kind: "saved" | "error"; text: string };
 
+/** How long « Finale suivante… » stays before the next final opens: the save is seen first. */
+const CHAIN_PAUSE_MS = 700;
+
 /** Waiting, then saved, in the button itself: it sits where the player tapped. */
-function SaveButton({ complete, saved }: { complete: boolean; saved: boolean }) {
+function SaveButton({
+  complete,
+  saved,
+  savedLabel,
+}: {
+  complete: boolean;
+  saved: boolean;
+  /** Said once saved instead of « enregistré » (chaining the evening, #1445). */
+  savedLabel?: string;
+}) {
   const { pending } = useFormStatus();
   return (
     <button
@@ -277,7 +312,7 @@ function SaveButton({ complete, saved }: { complete: boolean; saved: boolean }) 
           {messages.prediction.saving}
         </>
       ) : saved ? (
-        messages.prediction.savedShort
+        (savedLabel ?? messages.prediction.savedShort)
       ) : (
         messages.prediction.save
       )}

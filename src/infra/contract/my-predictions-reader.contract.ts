@@ -45,6 +45,14 @@ export function myPredictionsReaderContract(
       expect(ids).not.toContain(w.scored.eventId);
     });
 
+    it("tells the family of each final, for its animal", async () => {
+      const w = await world();
+
+      const final = (await w.mine.toDo(w.myId)).find((f) => f.eventId === w.toDo.eventId);
+
+      expect(final?.family).toBe("sprint");
+    });
+
     it("lists my podium not scored yet, with the names of its start list and my joker", async () => {
       const w = await world();
 

@@ -454,19 +454,30 @@ Action (pronos, réactions, ligues, Manager, profil, rappels, e-mail) ; une conn
 déconnexion le vide aussi (cookies changés). Exception assumée : « badges vus » ne rafraîchit
 pas, pour ne pas couper la fête du lièvre.
 
-### Mes pronos (#1347)
+### Mes pronos (#1347, #1445)
 
-`/mes-pronos`, à côté du jeu : un rail « 🏟️ Compétitions · 🎯 Mes pronos » en haut de l'onglet
-Compétitions (pastille rouge : finales à faire), la barre du bas garde Compétitions actif. Trois
-puces (`?puce=a-faire|poses|corriges`) : **À faire** (finales ouvertes sans mon podium, la plus
-proche du verrou d'abord ; compte à rebours et « Pronostiquer » dans les 24 h, carte compacte
-au-delà), **Posés** (mes podiums sans points, épreuves commencées depuis moins de 7 jours, par
-soirée, jokers joués, « Modifiable jusqu'à HH:MM »), **Corrigés** (mes podiums calculés, du plus
-récent, par soirée avec le total ; ✅ / 🔄 / ❌ et place réelle, raison, effet du joker ; filtre
-`?competition=`, pages de 20, `?page=`). Une lecture PostgREST par puce, depuis `events` avec
+`/mes-pronos`, à côté du jeu, sur la nuit de la direction « Jeu » : un rail « Compétitions · Mes
+pronos » en haut de l'onglet Compétitions (pastille rouge : finales sans podium qui ferment dans
+les 24 h, `closingWithinADay`), la barre du bas garde Compétitions actif. Trois puces
+(`?puce=a-jouer|poses|corriges`) : **À jouer** (#1445 : carte de la prochaine soirée, c'est-à-dire
+la compétition et la journée de la première finale ouverte à fermer, avec son anneau « posés /
+total », « Faire mes n podiums » et une ligne par finale, posée ou à faire ; puis « Plus tard »,
+une carte repliable par compétition (`<details>`), deux au plus puis « n autres compétitions »
+vers `?tout=1` ; règles dans `src/domain/my-evening.ts`, vue `myToPlay`), **Posés** (mes podiums
+sans points, épreuves commencées depuis moins de 7 jours, par soirée, jokers joués, « Modifiable
+jusqu'à HH:MM »), **Corrigés** (mes podiums calculés, du plus récent, par soirée avec le total ;
+bonne place / mauvaise marche / absent dessinés, raison, effet du joker ; filtre
+`?competition=`, pages de 20, `?page=`). Chaque finale porte l'animal de sa famille (`family`,
+lu avec `disciplines(family)`). Une lecture PostgREST par puce, depuis `events` avec
 `predictions`, `score_events`, `league_joker_plays` et `entries` embarqués et filtrés sur le
 joueur (port `MyPredictionsReader`, `src/application/my-predictions.ts`) : la RLS des pronos
-reste la seule garde (test de contrat : un autre joueur ne lit pas un podium ouvert).
+reste la seule garde (test de contrat : un autre joueur ne lit pas un podium ouvert). « À jouer »
+réutilise les lectures « à faire » et « posés ».
+
+Enchaînement de la soirée : « Faire mes n podiums » ouvre `/epreuves/<première>?soiree=a,b,c`
+(slugs valides, sans doublon, 40 au plus : `readEveningChain`) ; après l'envoi (et la feuille des
+ligues fermée), le formulaire passe à la finale suivante, puis revient à « À jouer » après la
+dernière (`eveningChainNext`, `src/components/my-predictions/href.ts`).
 `/mes-points` et `/profil/pronos` redirigent vers « Corrigés », compétition conservée.
 
 ### Classement : ligues et familles (#1385, #1342)

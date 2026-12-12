@@ -3977,39 +3977,68 @@ export const messages = {
     fileName: "ma-saison-french-track-prono.png",
     shareTitle: "Ma saison sur French Track Prono",
   },
-  /** The « Mes pronos » space next to the game (#1347): to do, placed, scored. */
+  /** The « Mes pronos » space next to the game (#1347, #1445): to play, placed, scored. No emoji. */
   myPredictions: {
     title: "Mes pronos",
     railLabel: "Le jeu",
-    rail: { competitions: "🏟️ Compétitions", mine: "🎯 Mes pronos" },
-    /** The red dot on « Mes pronos », for a screen reader. */
-    toDoCount: (n: number) => `${n} ${n <= 1 ? "finale" : "finales"} à pronostiquer`,
+    rail: { competitions: "Compétitions", mine: "Mes pronos" },
+    /** The red dot on « Mes pronos », for a screen reader: the finals locking within 24 hours. */
+    toDoCount: (n: number) => `${n} ${n <= 1 ? "finale" : "finales"} à pronostiquer dans les 24 h`,
     chipsLabel: "Mes pronos à afficher",
-    chips: { todo: "À faire", placed: "Posés", scored: "Corrigés" },
+    chips: { todo: "À jouer", placed: "Posés", scored: "Corrigés" },
     chipCount: (label: string, n: number) => `${label} · ${n}`,
     unavailable: "Tes pronos ne sont pas disponibles pour le moment. Réessaie dans un instant.",
     loading: "Chargement de tes pronos…",
     toDo: {
-      intro: "Finales ouvertes sans ton podium, la plus proche d'abord.",
-      predict: "Pronostiquer",
+      /** The kicker of the evening card: « Ce soir · Lisbonne ». */
+      eveningLabel: "La prochaine soirée",
+      kicker: (day: string, competition: string) => `${day} · ${competition}`,
+      left: (n: number) => `${n} ${n <= 1 ? "podium" : "podiums"} à faire`,
+      allPlaced: "Tout est posé",
+      firstLock: (duration: string) => `Première fermeture dans ${duration}`,
+      /** The ring, for a screen reader: « 2 podiums posés sur 6 ». */
+      progress: (placed: number, total: number) =>
+        `${placed} ${placed <= 1 ? "podium posé" : "podiums posés"} sur ${total}`,
+      start: (n: number) => (n <= 1 ? "Faire mon podium" : `Faire mes ${n} podiums`),
+      /** A line of the evening: « Finale 19:00 · ferme dans 1 h 18 ». */
+      finalAt: (hour: string, duration: string) => `Finale ${hour} · ferme dans ${duration}`,
+      toDo: "À faire",
+      placed: "Posé",
+      placedLabel: "podium posé",
+      toDoLabel: "podium à faire",
       laterTitle: "Plus tard",
-      empty: "Rien à faire : tous tes podiums sont posés.",
+      finals: (n: number) => `${n} ${n <= 1 ? "finale" : "finales"}`,
+      /** The days of a competition of « Plus tard »: « mar. 15 – mer. 16 déc. ». */
+      days: (first: string, last: string) => (first === last ? first : `${first} – ${last}`),
+      others: (competitions: number, finals: number) =>
+        `${competitions} autres compétitions · ${finals} ${finals <= 1 ? "finale" : "finales"}`,
+      footer: (n: number) =>
+        `${n} ${n <= 1 ? "finale ouverte" : "finales ouvertes"} en tout. Pas de pression : commence par ce soir.`,
+      empty: "Rien à jouer : tous tes podiums sont posés.",
       seeEvents: "Voir les épreuves",
+    },
+    /** In the event page, while chaining the evening (#1445). */
+    chain: {
+      next: "Finale suivante…",
+      done: "Retour à mes pronos…",
     },
     placed: {
       empty: "Aucun prono en attente de résultat.",
       editableUntil: (hour: string) => `Modifiable jusqu'à ${hour}`,
       locked: "Verrouillé, en attente du résultat",
       edit: "Modifier",
-      /** « 🔥 Double joué ». */
-      joker: (emoji: string, name: string) => `${emoji} ${name} joué`,
+      /** « Double joué · modifiable jusqu'à 19:45 ». */
+      jokerUntil: (name: string, hour: string) => `${name} joué · modifiable jusqu'à ${hour}`,
+      jokerLocked: (name: string) => `${name} joué · verrouillé, en attente du résultat`,
+      /** A pick of the podium, for a screen reader: « 1er : Démo Gazelle ». */
+      pick: (place: number, name: string) => `${ordinal(place)} : ${name}`,
     },
     scored: {
       competition: "Compétition",
       all: "Toutes",
       empty: "Pas encore de points : ils arrivent quand le résultat est saisi.",
       headline: {
-        perfect: "Podium parfait 🎯",
+        perfect: "Podium parfait",
         /** « 2 sur le podium, pas à la bonne marche ». */
         podium: (onPodium: number, exact: number) =>
           `${onPodium} sur le podium, ${
@@ -4021,23 +4050,14 @@ export const messages = {
           }`,
         none: "Personne sur le podium",
       },
-      hit: {
-        exact: "✅",
-        misplaced: "🔄",
-        missed: "❌",
-      },
       hitLabel: {
         exact: "bonne place",
         misplaced: "sur le podium, mauvaise place",
         missed: "absent du podium",
       },
-      /** The real place of an athlete off their slot, in grey: « · 2e ». */
-      place: (rank: number) => `· ${ordinal(rank)}`,
-      /** « 🔥 Double joué : +24 pts dans ta ligue », or « 💣 Sabotage joué ». */
-      joker: (emoji: string, name: string, points: number | null) =>
-        points === null
-          ? `${emoji} ${name} joué`
-          : `${emoji} ${name} joué : ${gain(points)} dans ta ligue`,
+      /** « Double joué : +24 pts dans ta ligue », or « Sabotage joué ». */
+      joker: (name: string, points: number | null) =>
+        points === null ? `${name} joué` : `${name} joué : ${gain(points)} dans ta ligue`,
       older: "Plus anciens",
       newer: "Plus récents",
     },
