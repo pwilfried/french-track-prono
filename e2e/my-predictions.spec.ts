@@ -8,6 +8,8 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   page,
   browser,
 }) => {
+  // Up to five more minutes when a final of another competition locks first (see below).
+  test.setTimeout(test.info().timeout + 5 * 60_000);
   const tag = `${Date.now() % 1000000}`;
   const competitionName = `Meeting Pronos ${tag}`;
   const competitionSlug = `my-predictions-${tag}`;
@@ -16,17 +18,22 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     sql(`insert into athletes (slug, name, country_code, gender)
          values ('my-predictions-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
   );
-  // A competition of its own: two finals of one evening whose predictions lock in half an hour:
-  // « À jouer » reads the 200 first finals to lock and puts first the evening of the first one,
-  // so they lock before the finals the other tests leave open (two hours).
+  // A competition of its own: two finals of one evening. « À jouer » puts first the evening of
+  // the open final that locks first, and the demo set has finals at fixed evening times (Paris):
+  // ours lock a minute before the first other final that locks in more than four minutes, and
+  // within half an hour at most (never less than three minutes away, time to place both).
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('${competitionSlug}', '${competitionName}', current_date, current_date + 1)
     returning id`);
+  const lockAt = sql(`select least(now() + interval '30 minutes',
+      (select min(lock_at) from events where lock_at > now() + interval '4 minutes')
+        - interval '1 minute')`);
   const final = (discipline: string, slug: string, minutes: number) => {
+    const lock = `'${lockAt}'::timestamptz + interval '${minutes} minutes'`;
     const event =
       sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
       values ('${competition}', '${slug}', '${discipline}', 'F',
-              now() + interval '${minutes + 10} minutes', now() + interval '${minutes} minutes')
+              ${lock} + interval '10 minutes', ${lock})
       returning id`);
     sql(`insert into entries (event_id, athlete_id)
          select '${event}', id from athletes where slug like 'my-predictions-_-${tag}'`);
@@ -34,8 +41,8 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   };
   const slug100 = `my-predictions-100-${tag}`;
   const slug200 = `my-predictions-200-${tag}`;
-  const event100 = final("100 m", slug100, 30);
-  final("200 m", slug200, 32);
+  const event100 = final("100 m", slug100, 0);
+  final("200 m", slug200, 2);
   const name100 = /100\s+m femmes/;
   const name200 = /200\s+m femmes/;
 
@@ -57,7 +64,14 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     // The chip navigates and the list streams in: wait for the settled page, not a duration.
     await page.waitForURL(/puce=a-jouer/);
     const evening = page.getByRole("region", { name: "La prochaine soirée" });
-    await expect(evening).toContainText(competitionName, { timeout: 15_000 });
+    // A final of another competition may still lock within four minutes: once it has locked,
+    // ours comes first. Reload until it does (a state, not a duration).
+    await expect(async () => {
+      if (!(await evening.textContent())?.includes(competitionName)) {
+        await page.reload();
+      }
+      await expect(evening).toContainText(competitionName, { timeout: 15_000 });
+    }).toPass({ timeout: 5 * 60_000 });
     await expect(evening.getByRole("img", { name: "0 podium posé sur 2" })).toBeVisible();
     await expect(evening.locator(`a[href="/epreuves/${slug100}"]`)).toHaveAccessibleName(
       /podium à faire/,
