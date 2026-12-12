@@ -110,7 +110,7 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
     .locator("main li")
     .filter({ has: page.locator(`a[href="/epreuves/${slug}"]`) });
   await expect(scored).toContainText("+12 pts");
-  await expect(scored).toContainText("Podium parfait 🎯");
+  await expect(scored).toContainText("Podium parfait");
 
   // On the day of the event, « Terminées » shows it with my result and my points (#488, #546,
   // #659), and the progress line counts my points.

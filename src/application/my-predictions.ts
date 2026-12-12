@@ -1,3 +1,4 @@
+import type { DisciplineFamily } from "@/domain/discipline";
 import type { EventGender } from "@/domain/event";
 import {
   isPredictionJoker,
@@ -5,6 +6,7 @@ import {
   type LineJoker,
   type PredictionJoker,
 } from "@/domain/league-jokers";
+import { laterByCompetition, nextEvening } from "@/domain/my-evening";
 import type { Podium } from "@/domain/podium-draft";
 import {
   byEvening,
@@ -24,6 +26,8 @@ export type MyFinal = {
   competitionName: string;
   discipline: string;
   gender: EventGender;
+  /** The family of its discipline, for its animal (#1445); null when unknown. */
+  family: DisciplineFamily | null;
   startsAt: string;
   lockAt: string;
 };
@@ -74,6 +78,59 @@ export function getMyPredictionsToDo(ports: { reader: MyPredictionsReader }) {
     async execute(input: { userId: string }): Promise<MyFinal[]> {
       return ports.reader.toDo(input.userId);
     },
+  };
+}
+
+/** A final of the next evening, with whether my podium is on it. */
+export type EveningFinal = MyFinal & { placed: boolean };
+
+/** The next evening of « À jouer » (#1445). */
+export type MyEvening = {
+  competitionSlug: string;
+  competitionName: string;
+  /** The competition day, YYYY-MM-DD. */
+  day: string;
+  finals: EveningFinal[];
+  /** When its first final locks. */
+  firstLockAt: string;
+};
+
+/** A competition of « Plus tard » (#1445), with its finals to do. */
+export type LaterCompetition = {
+  competitionSlug: string;
+  competitionName: string;
+  firstDay: string;
+  lastDay: string;
+  finals: MyFinal[];
+};
+
+export type MyToPlay = { evening: MyEvening | null; later: LaterCompetition[]; total: number };
+
+/**
+ * « À jouer » (#1445), from the two reads « Mes pronos » already makes (to do, placed): the next
+ * evening with its finals, mine and to do; then the other finals to do by competition; the count
+ * of every final to do.
+ */
+export function myToPlay(toDo: MyFinal[], placed: MyFinal[], now: Date): MyToPlay {
+  const found = nextEvening(
+    [
+      ...toDo.map((f): EveningFinal => ({ ...f, placed: false })),
+      ...placed.map((f): EveningFinal => ({ ...f, placed: true })),
+    ],
+    now,
+  );
+  const tonight = new Set(found?.finals.map((f) => f.eventId));
+  const later = laterByCompetition(toDo.filter((f) => !tonight.has(f.eventId)));
+  return {
+    evening: found && {
+      competitionSlug: found.competitionSlug,
+      competitionName: found.finals[0]!.competitionName,
+      day: found.day,
+      finals: found.finals,
+      firstLockAt: found.finals.map((f) => f.lockAt).sort()[0]!,
+    },
+    later: later.map((g) => ({ ...g, competitionName: g.finals[0]!.competitionName })),
+    total: toDo.length,
   };
 }
 

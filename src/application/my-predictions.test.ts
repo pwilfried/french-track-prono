@@ -7,6 +7,7 @@ import {
   getMyPredictionsToDo,
   getMyScoredPredictions,
   SCORED_PAGE_SIZE,
+  myToPlay,
   type MyFinal,
   type MyPredictionsReader,
   type ScoredRow,
@@ -19,6 +20,7 @@ const final = (id: string, startsAt: string): MyFinal => ({
   competitionName: "Meeting",
   discipline: "100 m",
   gender: "F",
+  family: "sprint",
   startsAt,
   lockAt: startsAt,
 });
@@ -210,5 +212,63 @@ describe("getMyScoredPredictions", () => {
     });
 
     expect(evenings[0]!.lines[0]!.jokers).toEqual([{ joker: "safety_net", points: null }]);
+  });
+});
+
+describe("myToPlay", () => {
+  const now = new Date("2027-06-25T12:00:00Z");
+  const at = (id: string, competition: string, startsAt: string): MyFinal => ({
+    ...final(id, startsAt),
+    competitionSlug: competition,
+    competitionName: competition.toUpperCase(),
+  });
+
+  it("puts tonight's finals first, mine and to do, and the rest by competition", () => {
+    // Given two finals to do and one placed tonight in Lisbon, one later there, two in Monaco
+    const toDo = [
+      at("l1", "lisbon", "2027-06-25T18:00:00Z"),
+      at("l3", "lisbon", "2027-06-25T19:00:00Z"),
+      at("l4", "lisbon", "2027-06-26T18:00:00Z"),
+      at("m1", "monaco", "2027-06-28T18:00:00Z"),
+      at("m2", "monaco", "2027-06-29T18:00:00Z"),
+    ];
+    const placed = [at("l2", "lisbon", "2027-06-25T18:30:00Z")];
+
+    // When « À jouer » is shown
+    const view = myToPlay(toDo, placed, now);
+
+    // Then the evening is tonight in Lisbon, one of its three podiums placed
+    expect(view.evening).toMatchObject({
+      competitionName: "LISBON",
+      day: "2027-06-25",
+      firstLockAt: "2027-06-25T18:00:00Z",
+    });
+    expect(view.evening!.finals.map((f) => [f.eventId, f.placed])).toEqual([
+      ["l1", false],
+      ["l2", true],
+      ["l3", false],
+    ]);
+    // And later: Lisbon tomorrow, then Monaco, the total counting every final to do
+    expect(view.later.map((g) => [g.competitionName, g.finals.length])).toEqual([
+      ["LISBON", 1],
+      ["MONACO", 2],
+    ]);
+    expect(view.total).toBe(5);
+  });
+
+  it("keeps an evening where everything is placed, the locked podiums left out", () => {
+    const placed = [
+      at("gone", "lisbon", "2027-06-25T10:00:00Z"),
+      at("l1", "lisbon", "2027-06-25T18:00:00Z"),
+    ];
+
+    const view = myToPlay([], placed, now);
+
+    expect(view.evening!.finals.map((f) => [f.eventId, f.placed])).toEqual([["l1", true]]);
+    expect(view.later).toEqual([]);
+  });
+
+  it("has no evening without an open final", () => {
+    expect(myToPlay([], [], now)).toEqual({ evening: null, later: [], total: 0 });
   });
 });

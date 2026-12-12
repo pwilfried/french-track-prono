@@ -5,27 +5,8 @@ import type { MyFinal, MyPlacedPrediction, MyScoredPrediction } from "@/applicat
 import { ErrorNotice } from "@/components/error-notice";
 import { messages } from "@/app/messages.fr";
 
-import { PlacedList, ScoredList, ToDoList } from "./prediction-lists";
-
-// Invented athletes and competitions. 19:00 Paris on the evening of the stories.
-const now = new Date("2027-06-25T17:00:00Z");
-const at = (minutes: number) => new Date(now.getTime() + minutes * 60_000).toISOString();
-
-const final = (
-  id: string,
-  discipline: string,
-  minutes: number,
-  competition = "Meeting Démo",
-): MyFinal => ({
-  eventId: id,
-  eventSlug: id,
-  competitionSlug: competition.toLowerCase().replace(/\W+/g, "-"),
-  competitionName: competition,
-  discipline,
-  gender: "F",
-  startsAt: at(minutes + 10),
-  lockAt: at(minutes),
-});
+import { PlacedList, ScoredList } from "./prediction-lists";
+import { storyFinal as final, storyNow as now } from "./stories-data";
 
 const pending = (name: string | null) => ({ name, hit: "pending" as const, place: null });
 
@@ -33,7 +14,7 @@ const meta = {
   title: "MyPredictions/PredictionLists",
   decorators: [
     (Story) => (
-      <div className="max-w-[390px] bg-background p-4">
+      <div className="max-w-[390px] bg-game-night p-4 text-game-ink">
         <Story />
       </div>
     ),
@@ -43,49 +24,16 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** « À faire »: two finals locking tonight (one in 42 min, in red), one in three days, compact. */
-export const ToDo: Story = {
-  render: () => (
-    <ToDoList
-      now={now}
-      tick={false}
-      finals={[
-        final("100m", "100 m", 42),
-        final("hauteur", "Saut en hauteur", 150),
-        final("800m", "800 m", 3 * 24 * 60),
-      ]}
-    />
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("timer")[0]).toHaveTextContent("42 min");
-    const predict = canvas.getAllByRole("link", { name: "Pronostiquer" });
-    await expect(predict).toHaveLength(2);
-    await expect(predict[0]).toHaveAttribute("href", "/epreuves/100m");
-    await expect(predict[0]!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-    await expect(canvas.getByText("Plus tard")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: /800\s+m femmes/ })).toHaveAttribute(
-      "href",
-      "/epreuves/800m",
-    );
-  },
-};
-
-/** « À faire » empty: everything is posed. */
-export const ToDoEmpty: Story = {
-  render: () => <ToDoList now={now} finals={[]} />,
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(/tous tes podiums sont posés/)).toBeVisible();
-  },
-};
-
 const placed = (f: MyFinal, jokers: MyPlacedPrediction["jokers"] = []): MyPlacedPrediction => ({
   ...f,
   picks: [pending("Démo Gazelle"), pending("Démo Foulée"), pending(null)],
   jokers,
 });
 
-/** « Posés »: tonight, one with « Double » played, editable until its lock; one already locked. */
+/**
+ * « Posés »: tonight, one with « Double » played, editable until its lock; one already locked.
+ * Compact cards: the animal, the event, « Modifier », the three steps of the podium.
+ */
 export const Placed: Story = {
   render: () => (
     <PlacedList
@@ -95,7 +43,7 @@ export const Placed: Story = {
           day: "2027-06-25",
           lines: [
             placed(final("100m", "100 m", 42), ["double"]),
-            placed(final("400m", "400 m", -5)),
+            placed(final("javelot", "Lancer du javelot", -5, "throws")),
           ],
         },
       ]}
@@ -104,13 +52,15 @@ export const Placed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Ce soir · Meeting Démo")).toBeVisible();
-    await expect(canvas.getByText("🔥 Double joué")).toBeVisible();
-    await expect(canvas.getByText("Modifiable jusqu'à 19:42")).toBeVisible();
+    await expect(canvas.getByText("Double joué · modifiable jusqu'à 19:42")).toBeVisible();
+    await expect(canvas.getAllByText("1er : Démo Gazelle")).toHaveLength(2);
+    await expect(canvasElement.querySelector('[data-animal="ours"]')).not.toBeNull();
     await expect(canvas.getByText("Verrouillé, en attente du résultat")).toBeVisible();
     const edit = canvas.getByRole("link", { name: "Modifier" });
     await expect(edit).toHaveAttribute("href", "/epreuves/100m");
     await expect(edit.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-    await expect(canvas.getAllByText("Autre athlète")).toHaveLength(2);
+    await expect(canvas.getAllByText("Autre athlète", { exact: true })).toHaveLength(2);
+    await expect(canvas.queryAllByRole("link", { name: "Modifier" })).toHaveLength(1);
   },
 };
 
@@ -157,7 +107,7 @@ export const Scored: Story = {
               [{ joker: "double", points: 54 }],
             ),
             scoredLine(
-              final("400m", "400 m", -23 * 60),
+              final("disque", "Lancer du disque", -23 * 60, "throws"),
               4,
               [
                 { name: "Démo Gazelle", hit: "misplaced", place: 2 },
@@ -167,7 +117,7 @@ export const Scored: Story = {
               { kind: "podium", onPodium: 2, exact: 0 },
             ),
             scoredLine(
-              final("hauteur", "Saut en hauteur", -22 * 60),
+              final("hauteur", "Saut en hauteur", -22 * 60, "vertical_jumps"),
               0,
               [
                 { name: "Démo Perche", hit: "missed", place: null },
@@ -186,15 +136,21 @@ export const Scored: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Hier soir · Meeting Démo")).toBeVisible();
     await expect(canvas.getByText("+31 pts")).toBeVisible();
-    await expect(canvas.getByText("Podium parfait 🎯")).toBeVisible();
-    await expect(canvas.getByText("2 sur le podium, pas à la bonne marche")).toBeVisible();
-    await expect(canvas.getByText("Personne sur le podium")).toBeVisible();
+    await expect(canvas.getByText("· Podium parfait")).toBeVisible();
+    await expect(canvas.getByText("· 2 sur le podium, pas à la bonne marche")).toBeVisible();
+    await expect(canvas.getByText("· Personne sur le podium")).toBeVisible();
     await expect(canvas.getAllByText("bonne place")).toHaveLength(3);
     await expect(canvas.getAllByText("sur le podium, mauvaise place")).toHaveLength(2);
     await expect(canvas.getAllByText("absent du podium")).toHaveLength(4);
-    await expect(canvas.getByText("· 2e")).toBeVisible();
-    await expect(canvas.getByText("🔥 Double joué : +54 pts dans ta ligue")).toBeVisible();
-    await expect(canvas.getByText("💣 Sabotage joué")).toBeVisible();
+    await expect(canvas.getByText("Double joué : +54 pts dans ta ligue")).toBeVisible();
+    await expect(canvas.getByText("Sabotage joué")).toBeVisible();
+    // The points in a pill: green when won, grey otherwise; each line opens its event.
+    await expect(canvas.getByText("+27 pts")).toHaveClass(/bg-game-win/);
+    await expect(canvas.getByText("0 pt")).toHaveClass(/bg-white/);
+    await expect(canvas.getByRole("link", { name: /Saut en hauteur/ })).toHaveAttribute(
+      "href",
+      "/epreuves/hauteur",
+    );
   },
 };
 
@@ -238,6 +194,7 @@ export const LongText: Story = {
                   "relais",
                   "Relais 4 x 400 m haies sur piste couverte",
                   42,
+                  "relay",
                   "Championnats du monde en salle de démonstration",
                 ),
                 ["all_or_nothing", "safety_net"],
