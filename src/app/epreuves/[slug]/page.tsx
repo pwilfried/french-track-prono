@@ -14,13 +14,13 @@ import { CountryFlag } from "@/components/athletes/country-flag";
 import { buttonVariants } from "@/components/ui/button";
 import { LockBanner } from "@/components/countdown/lock-banner";
 import { ErrorNotice } from "@/components/error-notice";
-import { REVEAL_ANCHOR } from "@/components/community/trend-card";
 import { AddToMyLeagueForm } from "@/components/leagues/league-forms";
 import {
   PredictionLeaguesBlock,
   type JokerEvent,
   type LeagueJokersView,
 } from "@/components/leagues/prediction-leagues";
+import { OfficialPodium } from "@/components/final-result/official-podium";
 import { PodiumMedals } from "@/components/podium/podium-medals";
 import { PodiumPicker, type PickerAthlete } from "@/components/podium/podium-picker";
 import { eveningChainNext, type ChainNext } from "@/components/my-predictions/href";
@@ -37,7 +37,6 @@ import { draftFromPodium, emptyDraft, OTHER_ATHLETE, type Podium } from "@/domai
 import { athleteHref } from "@/domain/redirect";
 import {
   createPublicSupabaseClient,
-  createSupabaseConsensusRepository,
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueRepository,
   createSupabaseOddsRepository,
@@ -55,7 +54,8 @@ import { playLeagueJokerAction, savePredictionLeaguesAction } from "./actions";
 import { ChallengeSection } from "./challenge-section";
 import { ForgetPodium } from "./forget-podium";
 import { PredictionForm } from "./prediction-form";
-import { ResultSection } from "./result-section";
+import { PreviousRounds } from "./previous-rounds";
+import { FinalResultSection } from "./final-result-section";
 import { RevealHidden, RevealSection } from "./reveal-section";
 import { publicEventReader, publicRanking } from "../../public-data";
 
@@ -180,9 +180,12 @@ async function loadEventJokers(
 ): Promise<Record<string, LeagueJokersView>> {
   try {
     const client = await getSessionClient();
-    const found = await getEventLeagueJokers({
-      jokers: createSupabaseLeagueJokerRepository(client),
-    }).execute({ userId, leagueIds: leagues.map((l) => l.id), event: { id: eventId, open: true } });
+    const jokers = createSupabaseLeagueJokerRepository(client);
+    const found = await getEventLeagueJokers({ jokers }).execute({
+      userId,
+      leagueIds: leagues.map((l) => l.id),
+      event: { id: eventId, open: true },
+    });
     const nameOf = (id: string) =>
       id === OTHER_ATHLETE
         ? messages.leagueJokers.other
@@ -191,10 +194,7 @@ async function loadEventJokers(
       found.map(async ({ leagueId, hand }) => {
         const trend =
           hand.onEvent === "spy"
-            ? await getSpyTrend({ consensus: createSupabaseConsensusRepository(client) }).execute({
-                leagueId,
-                eventId,
-              })
+            ? await getSpyTrend({ jokers }).execute({ leagueId, eventId })
             : null;
         const view: LeagueJokersView = {
           hand,
@@ -217,6 +217,9 @@ async function loadEventJokers(
 }
 
 /** « samedi 23 novembre à 19:00 », Paris time: the start of the event, its lock. */
+/** The anchor of « Ce qu'ont pronostiqué les joueurs ». */
+const REVEAL_ANCHOR = "pronos-joueurs";
+
 const parisDateTime = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
   day: "numeric",
@@ -225,6 +228,14 @@ const parisDateTime = new Intl.DateTimeFormat("fr-FR", {
   minute: "2-digit",
   timeZone: TIME_ZONE,
 });
+/** « mardi 1 déc. », Paris time: the day of a final in its header once the result is in. */
+const parisDay = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "short",
+  timeZone: TIME_ZONE,
+});
+
 /** Until when the leagues of a podium change (#1068). */
 const lockLabel = (lockAt: string) => parisDateTime.format(new Date(lockAt));
 
@@ -473,11 +484,11 @@ export default async function EventPage({
     !!choices && !(open && !canPredictRound(event.round, event.previousRounds));
   const [leagues, mine] = await Promise.all([
     user && open ? loadMyLeagues() : [],
-    user && readsPrediction && !winner ? loadMyPrediction(user.userId, event.id) : null,
+    user && readsPrediction ? loadMyPrediction(user.userId, event.id) : null,
   ]);
   // Where the podium counts (#1068): offered while open, told once locked.
   const predictionLeagues =
-    user && readsPrediction && !winner && mine !== "error" && (open || mine)
+    user && readsPrediction && mine !== "error" && (open || mine)
       ? await loadPredictionLeagues(user.userId, competition.slug, event.id, !!mine)
       : null;
   const showStartList = !(user && open);
@@ -485,6 +496,98 @@ export default async function EventPage({
   const markOf = new Map(event.results.map((result) => [result.athleteId, result.mark]));
   const startList = sortStartList(event.entries, event.markUnit);
   const bySeasonBest = !!event.markUnit && startList.some((entry) => entry.seasonBest);
+
+  if (winner) {
+    return (
+      <main id="main" className="flex flex-1 flex-col bg-game-night text-game-ink">
+        {user && <ForgetPodium eventId={event.id} />}
+        <header className="px-4 pt-4 pb-5">
+          <div className="mx-auto flex max-w-md flex-col gap-2">
+            <Link
+              href={`/competitions?competition=${competition.slug}&jour=${competitionDay(event.startsAt)}`}
+              aria-label={messages.event.back}
+              className="inline-flex size-11 items-center justify-center self-start rounded-full bg-white/10"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4">
+                <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth={2} />
+              </svg>
+            </Link>
+            <div className="flex items-center gap-3">
+              {/* The animal of its family (#800), the hare for a relay; decorative. */}
+              <Animal kind={animalOrHare(event.markFamily)} className="size-10 shrink-0" />
+              <div className="min-w-0">
+                <h1 className="font-game text-4xl leading-none font-black break-words uppercase">
+                  {messages.events.name(event.discipline, event.gender)}
+                </h1>
+                <p className="mt-1 text-sm text-game-ink-soft">
+                  {messages.finalResult.subtitle(
+                    competition.name,
+                    parisDay.format(new Date(event.startsAt)),
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>
+        </header>
+        <OfficialPodium results={event.results} />
+        <div className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-6">
+          {user ? (
+            <FinalResultSection event={event} slug={slug} user={user} />
+          ) : (
+            <div className="text-foreground">
+              <PredictionSection
+                event={event}
+                slug={slug}
+                user={user}
+                open={false}
+                choices={choices}
+                competitionSlug={competition.slug}
+                competitionName={competition.name}
+                leagues={[]}
+                mine={null}
+                predictionLeagues={null}
+                national={competition.scope === "france"}
+              />
+            </div>
+          )}
+          {user && (
+            <div className="-mx-4 empty:hidden">
+              <ChallengeSection event={event} slug={slug} user={user} />
+            </div>
+          )}
+          {/* The earlier rounds stay, folded (#1453, Prince's answer of 12 Dec 2026). */}
+          <PreviousRounds rounds={event.previousRounds} slug={slug} tone="game" />
+          {/* Once the result is in, the start list folds away (#1453). */}
+          <details className="rounded-[14px] bg-game-card ring-1 ring-white/10">
+            <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold">
+              {messages.finalResult.entries(startList.length)}
+            </summary>
+            <ul aria-label={messages.event.startList} className="flex flex-col px-4 pb-2">
+              {startList.map((entry) => (
+                <li
+                  key={entry.athleteId}
+                  className="flex min-h-11 items-center gap-3 border-t border-white/10"
+                >
+                  <span className="w-10 shrink-0 text-xs text-game-ink-soft">
+                    {entry.countryCode}
+                  </span>
+                  <Link
+                    href={athleteHref(entry.slug, `/epreuves/${slug}`)}
+                    className="min-w-0 flex-1 font-semibold break-words"
+                  >
+                    {entry.name}
+                  </Link>
+                  <span className="font-game text-base tabular-nums">
+                    {markOf.get(entry.athleteId) ?? ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main id="main" className="flex flex-1 flex-col">
@@ -500,15 +603,8 @@ export default async function EventPage({
             {/* The animal of its family (#800), the hare for a relay; decorative. */}
             <Animal kind={animalOrHare(event.markFamily)} className="mt-1" />
             <div className="min-w-0">
-              {winner && (
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  {messages.result.eyebrow(messages.events.name(event.discipline, event.gender))}
-                </p>
-              )}
               <h1 className="break-words font-display text-3xl font-extrabold leading-tight">
-                {winner
-                  ? messages.result.winner(winner.name)
-                  : messages.event.title(event.discipline)}
+                {messages.event.title(event.discipline)}
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 {messages.events.gender[event.gender]} ·{" "}
@@ -556,78 +652,25 @@ export default async function EventPage({
       {/* From 1024 px (#990) the start list stands beside the podium; below, it comes after. */}
       <div className="mx-auto w-full max-w-md lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-8">
         <div className="flex min-w-0 flex-col">
-          {event.previousRounds.length > 0 && (
-            <details className="mx-auto mt-4 w-full max-w-md px-4">
-              <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-                {messages.rounds.previous(event.previousRounds.length)}
-              </summary>
-              <div className="mt-2 flex flex-col gap-4">
-                {event.previousRounds.map((round, index) => (
-                  <section
-                    key={round.slug}
-                    aria-label={messages.rounds.label(round.round, index + 1)}
-                  >
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                      {messages.rounds.label(round.round, index + 1)} ·{" "}
-                      {messages.events.status[round.status]}
-                    </h3>
-                    {round.results.length === 0 ? (
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {messages.rounds.noResult}
-                      </p>
-                    ) : (
-                      <ol className="mt-1 flex flex-col">
-                        {round.results.map((r) => (
-                          <li
-                            key={r.athleteId}
-                            className="flex min-h-11 items-center gap-3 border-b border-border py-1.5"
-                          >
-                            <span className="w-6 shrink-0 text-center font-mono text-sm text-muted-foreground">
-                              {r.rank}
-                            </span>
-                            <span aria-hidden="true">
-                              <CountryFlag code={r.countryCode} />
-                            </span>
-                            <Link
-                              href={athleteHref(r.slug, `/epreuves/${slug}`)}
-                              className="min-w-0 flex-1 break-words font-semibold"
-                            >
-                              {r.name}
-                            </Link>
-                            <span className="font-mono text-sm font-semibold tabular-nums">
-                              {r.mark ?? ""}
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                  </section>
-                ))}
-              </div>
-            </details>
-          )}
+          <PreviousRounds rounds={event.previousRounds} slug={slug} tone="plain" />
 
           <section className="mx-auto w-full max-w-md pt-6" aria-label={messages.picker.podium}>
             {user && !open && <ForgetPodium eventId={event.id} />}
-            {user && winner ? (
-              <ResultSection event={event} slug={slug} user={user} />
-            ) : (
-              <PredictionSection
-                event={event}
-                slug={slug}
-                user={user}
-                open={open}
-                choices={choices}
-                competitionSlug={competition.slug}
-                competitionName={competition.name}
-                leagues={leagues}
-                mine={mine}
-                predictionLeagues={predictionLeagues}
-                requestedLeague={requestedLeague}
-                national={competition.scope === "france"}
-                chainNext={chainNext}
-              />
-            )}
+            <PredictionSection
+              event={event}
+              slug={slug}
+              user={user}
+              open={open}
+              choices={choices}
+              competitionSlug={competition.slug}
+              competitionName={competition.name}
+              leagues={leagues}
+              mine={mine}
+              predictionLeagues={predictionLeagues}
+              requestedLeague={requestedLeague}
+              national={competition.scope === "france"}
+              chainNext={chainNext}
+            />
           </section>
 
           {user && (

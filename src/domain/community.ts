@@ -132,6 +132,42 @@ export function pollResults(votes: number[]): {
   return { total, answers: votes.map((v, i) => ({ votes: v, percent: percents[i] })) };
 }
 
+/** The one card « Ma communauté » shows on the home (#1451). */
+export type HomeCommunityCard =
+  | { kind: "poll"; poll: Poll }
+  | { kind: "episode"; announcement: Announcement }
+  | { kind: "announcement"; announcement: Announcement }
+  | { kind: "season_end"; moment: CommunityMoment };
+
+/**
+ * The most useful card of the moment for the home (#1451): a poll the player can still vote in
+ * (one tap), else the latest podcast episode, else the latest announcement, else the latest end of
+ * season of one of their leagues. Null when there is none of these.
+ */
+export function homeCommunityCard(
+  community: { polls: Poll[]; announcements: Announcement[]; moments: CommunityMoment[] },
+  now: Date,
+): HomeCommunityCard | null {
+  const poll = community.polls.find((p) => pollPhase(p, now) === "open");
+  if (poll) return { kind: "poll", poll };
+  const episode = latestEpisode(community.announcements);
+  if (episode) return { kind: "episode", announcement: episode };
+  const announcement = latestOf(community.announcements, (a) => a.publishedAt);
+  if (announcement) return { kind: "announcement", announcement };
+  const moment = latestOf(
+    community.moments.filter((m) => m.kind === "trophy" && m.trophy?.kind === "league"),
+    (m) => m.happenedAt,
+  );
+  return moment ? { kind: "season_end", moment } : null;
+}
+
+function latestOf<T>(items: T[], at: (item: T) => string): T | null {
+  return items.reduce<T | null>(
+    (latest, item) => (!latest || Date.parse(at(item)) > Date.parse(at(latest)) ? item : latest),
+    null,
+  );
+}
+
 /**
  * The moments of several leagues in one list, latest first, each with its league; at most `limit`.
  * The order of the leagues changes nothing.

@@ -80,12 +80,18 @@ describe("points text (#706)", () => {
   it("writes every points label with the same unit", () => {
     expect(messages.points.line(1)).toBe("+1\u00a0pt");
     expect(messages.ranking.place.lead(7)).toBe("😎 7\u00a0pts d'avance");
-    expect(messages.playerHome.league.gap(1, "Ana")).toBe("À 1 point de Ana");
+    expect(messages.playerHome.friends.of(7, 1)).toBe("sur 7 · 1\u00a0pt");
     expect(messages.managerPoints.athletePoints(5)).toBe("5\u00a0pts");
   });
 
-  it("says tied instead of a zero-point gap on the home league card", () => {
-    expect(messages.playerHome.league.gap(0, "Ana")).toBe("À égalité de points avec Ana");
+  it("tells who passed the player and the points to take back, or a tie", () => {
+    const { passed } = messages.playerHome.friends.news;
+    expect(passed("Ana", 0, 5, "yesterday")).toBe(
+      "Ana t'a doublé hier soir. Il te reste 5\u00a0pts à reprendre.",
+    );
+    expect(passed("Ana", 2, 0, "tonight")).toBe(
+      "Ana et 2 autres t'ont doublé ce soir. Tu es à égalité de points avec le joueur devant toi.",
+    );
   });
 });
 

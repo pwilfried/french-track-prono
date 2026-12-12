@@ -8,17 +8,14 @@ import { competitionDay } from "@/domain/competition";
 import { leagueEvenings } from "@/domain/community";
 
 import { votePollAction } from "../community-actions";
-import { loadCommunity } from "../community-data";
+import { COMMUNITY_MOMENTS, loadCommunity } from "../community-data";
 import { messages } from "../messages.fr";
 import { getCurrentUser } from "../session";
-
-/** « Tout voir » of the community block (#673): every announcement, poll and recent moment. */
-const PAGE_MOMENTS = 30;
 
 export default async function CommunityPage() {
   const user = await getCurrentUser();
   if (!user) redirect(`/connexion?next=${encodeURIComponent("/communaute")}`);
-  const community = await loadCommunity(PAGE_MOMENTS);
+  const community = await loadCommunity(COMMUNITY_MOMENTS);
 
   return (
     <main id="main" className="flex flex-1 flex-col">

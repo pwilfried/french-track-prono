@@ -2,22 +2,42 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
-/** The track of every segmented control: the views, the filters and the scopes of a sheet. */
-export const segmentedTrack = "grid gap-1 rounded-full bg-muted p-1";
+/**
+ * The track of every segmented control: the views, the filters and the scopes of a sheet (#708).
+ * Game direction (#1473): a 12 px rounded track on the card blue at night, on the soft brand blue
+ * in the light theme. Contrasts checked in `segmented-contrast.test.ts`.
+ */
+export const segmentedTrack = "grid gap-1 rounded-xl bg-brand-soft p-1 dark:bg-game-card";
 
 /**
- * Surface of one segment (#708): the selected one is raised and outlined, so it reads in light
- * and dark mode alike; the others are muted. Size and weight stay with each control.
+ * Surface of one segment (#708, #1473): the selected one is filled (night in the light theme,
+ * white at night, as on the game boards), the others are soft ink. Callers add their own weight,
+ * size and height; the shape is set here, so a caller's `rounded-full` gives way (`cn` merges).
  */
 export const segmentSurface = (selected: boolean) =>
-  selected ? "bg-card text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground";
+  cn(
+    "rounded-lg",
+    selected
+      ? "bg-game-night text-game-ink dark:bg-game-ink dark:text-game-night"
+      : "text-brand-ink dark:text-game-ink-soft",
+  );
+
+/** One view of a `ViewTabs`; `badge` is the optional red count (« Pronos 2 »). */
+export type ViewTab = {
+  id: string;
+  label: string;
+  href: string;
+  /** The count in a red dot, and what a screen reader says instead (« 2 à faire »). */
+  badge?: { count: number; srLabel: string };
+};
 
 /**
- * The segmented view switch (#551, #708): « Ma ligue / Ce soir / Général » on the rankings tab,
- * « Mes ligues / Découvrir » on the leagues tab. Each view is a link (it lives in the URL); the
- * selected one is raised, bold and outlined, so it reads without colour. The panel it controls
- * carries `id={panelId}` and `aria-labelledby={`${idPrefix}-${selected}`}` (see `tabPanelProps`).
- * A single view is no choice: nothing shows (#939).
+ * The segmented view switch (#551, #708, #1473): « Ma ligue / Ce soir / Général » on the
+ * rankings tab, « Mes ligues / Découvrir » on the leagues tab, the games of the back-office.
+ * Each view is a link (it lives in the URL); the selected one is filled and bold, so it reads
+ * without colour. A view may carry a red count, read aloud by its `srLabel`. The panel it
+ * controls carries `id={panelId}` and `aria-labelledby={`${idPrefix}-${selected}`}` (see
+ * `tabPanelProps`). A single view is no choice: nothing shows (#939).
  */
 export function ViewTabs({
   label,
@@ -27,7 +47,7 @@ export function ViewTabs({
   panelId,
 }: {
   label: string;
-  tabs: readonly { id: string; label: string; href: string }[];
+  tabs: readonly ViewTab[];
   selected: string;
   idPrefix: string;
   panelId: string;
@@ -40,24 +60,38 @@ export function ViewTabs({
       className={segmentedTrack}
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
-      {tabs.map((t) => (
-        <Link
-          key={t.id}
-          href={t.href}
-          role="tab"
-          aria-selected={t.id === selected}
-          aria-controls={panelId}
-          id={`${idPrefix}-${t.id}`}
-          className={cn(
-            "inline-flex min-h-11 min-w-0 items-center justify-center rounded-full px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            segmentSurface(t.id === selected),
-            t.id === selected ? "font-bold" : "font-medium",
-          )}
-        >
-          <span className="truncate">{t.label}</span>
-        </Link>
-      ))}
+      {tabs.map((t) => {
+        const active = t.id === selected;
+        return (
+          <Link
+            key={t.id}
+            href={t.href}
+            role="tab"
+            aria-selected={active}
+            aria-controls={panelId}
+            id={`${idPrefix}-${t.id}`}
+            className={cn(
+              "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              segmentSurface(active),
+              active ? "font-bold" : "font-semibold",
+            )}
+          >
+            <span className="truncate">{t.label}</span>{" "}
+            {t.badge && t.badge.count > 0 && <CountDot {...t.badge} />}
+          </Link>
+        );
+      })}
     </div>
+  );
+}
+
+/** The red count of a view: the figure in Barlow Condensed, the words for screen readers. */
+function CountDot({ count, srLabel }: { count: number; srLabel: string }) {
+  return (
+    <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-game-action px-1.5 font-game text-sm font-bold tabular-nums leading-5 text-white">
+      <span aria-hidden="true">{count}</span>
+      <span className="sr-only">{srLabel}</span>
+    </span>
   );
 }
 

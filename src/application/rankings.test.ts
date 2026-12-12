@@ -7,6 +7,7 @@ import {
   getGeneralRanking,
   getClubRanking,
   getLeagueRanking,
+  getMyEventStandings,
   getMyLeagueEvenings,
   getMyLeaguePlaces,
   getTonightRanking,
@@ -916,5 +917,83 @@ describe("a league limited to event families counts only their events (#613)", (
       ["BOB", 9],
       ["ANA", 6],
     ]);
+  });
+});
+
+describe("getMyEventStandings (#1453)", () => {
+  it("tells my place on a final in each of my leagues counting it and among all, reading each competition once", async () => {
+    // given Ana, Bob and me on the final e1, Ana in my first league only, Bob doubling there
+    const reads: string[] = [];
+    const repository: RankingRepository = {
+      competitionLines: async (slug) => {
+        reads.push(slug);
+        return [
+          line("ana", 30, true),
+          line("me", 15),
+          { ...line("bob", 12), jokers: { double: 24 } },
+          line("me", 9, false, "e2"),
+        ];
+      },
+    };
+    const membersOf: Record<string, LeagueMember[]> = {
+      l1: [member("ana"), member("me")],
+      l2: [member("bob"), member("me")],
+    };
+    // when my standings are read
+    const standings = await getMyEventStandings({
+      ranking: repository,
+      leagues: { ...leagues([]), members: async (id) => membersOf[id] ?? null },
+      jokers: {
+        plays: async (id) =>
+          id === "l2"
+            ? [{ userId: "bob", eventId: "e1", joker: "double" as const }]
+            : [{ userId: "me", eventId: "e1", joker: "spy" as const }],
+      },
+    }).execute({
+      userId: "me",
+      eventId: "e1",
+      competitionSlug: "c",
+      leagues: [
+        { id: "l1", competitionSlugs: ["c"] },
+        { id: "l2", competitionSlugs: ["c"] },
+        { id: "l3", competitionSlugs: ["other"] },
+      ],
+    });
+    // then each league tells my place there, its jokers counted, and all the players theirs
+    expect(standings.leagues.l1).toEqual({
+      rank: 2,
+      points: 15,
+      count: 2,
+      best: { pseudo: "ANA", points: 30 },
+      mineBest: false,
+    });
+    expect(standings.leagues.l2).toMatchObject({ rank: 2, best: { pseudo: "BOB", points: 24 } });
+    // a league not counting the competition is left out
+    expect(standings.leagues.l3).toBeUndefined();
+    expect(standings.all).toMatchObject({ rank: 2, count: 3 });
+    expect(standings.scores).toEqual([
+      { userId: "ana", points: 30, perfect: true },
+      { userId: "me", points: 15, perfect: false },
+      { userId: "bob", points: 12, perfect: false },
+    ]);
+    // and the joker I played on the final, league by league
+    expect(standings.jokers).toEqual({ l1: "spy" });
+    expect(reads).toEqual(["c"]);
+  });
+
+  it("leaves out a league where my prediction does not count", async () => {
+    // given a league where I did not add my podium of e1
+    const standings = await getMyEventStandings({
+      ranking: ranking([line("ana", 30), line("me", 15)]),
+      leagues: leagues([member("ana"), { ...member("me"), countedEvents: [] }]),
+    }).execute({
+      userId: "me",
+      eventId: "e1",
+      competitionSlug: "c",
+      leagues: [{ id: "l1", competitionSlugs: ["c"] }],
+    });
+    // then the league has no line, all the players still do
+    expect(standings.leagues).toEqual({});
+    expect(standings.all).toMatchObject({ rank: 2, count: 2 });
   });
 });

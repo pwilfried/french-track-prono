@@ -40,7 +40,7 @@ export type FunFactCardProps = {
 };
 
 /**
- * « Le saviez-vous ? » (#766): one short fact at the top of the home, its tag, « Un autre » to see
+ * « Le saviez-vous ? » (#766): one short fact on a compact gold card (#1451), its tag, « Un autre » to see
  * the next one, × to close it until the next day. Never in the way: one tap closes it.
  */
 export function FunFactCard({ facts, today }: FunFactCardProps) {
@@ -65,20 +65,17 @@ export function FunFactCard({ facts, today }: FunFactCardProps) {
   return (
     <section
       aria-labelledby="fun-fact-heading"
-      className="flex flex-col gap-2 rounded-card border border-border bg-card/90 p-4 backdrop-blur-sm"
+      className="flex flex-col gap-2 rounded-card bg-game-gold p-4 text-game-night"
     >
       <div className="flex items-center justify-between gap-2">
-        <h2
-          id="fun-fact-heading"
-          className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-        >
+        <h2 id="fun-fact-heading" className="font-game text-2xl leading-none font-black uppercase">
           {text.heading}
         </h2>
         <button
           type="button"
           onClick={close}
           aria-label={text.close}
-          className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-xl leading-none text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-xl leading-none hover:bg-game-night/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-night"
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -93,17 +90,15 @@ export function FunFactCard({ facts, today }: FunFactCardProps) {
           >
             {text.tag[fact.tag]}
           </span>
-          <h3 className="text-base font-bold text-foreground [overflow-wrap:anywhere]">
-            {fact.title}
-          </h3>
-          <p className="text-sm text-foreground/85 [overflow-wrap:anywhere]">{fact.body}</p>
+          <h3 className="text-base font-bold [overflow-wrap:anywhere]">{fact.title}</h3>
+          <p className="text-sm [overflow-wrap:anywhere]">{fact.body}</p>
         </div>
       </div>
       {facts.length > 1 ? (
         <button
           type="button"
           onClick={() => setIndex((i) => i + 1)}
-          className="-ml-2 inline-flex min-h-11 items-center self-start rounded-full px-2 text-sm font-bold text-brand-ink underline underline-offset-4 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="-ml-2 inline-flex min-h-11 items-center self-start rounded-full px-2 text-sm font-bold underline underline-offset-4 hover:bg-game-night/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-night"
         >
           {text.another}
         </button>

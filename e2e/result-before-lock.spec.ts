@@ -82,11 +82,13 @@ test("a result saved before the lock locks the event: predictions are refused an
   await expect(page.getByText("Les pronos des autres se dévoilent au verrouillage.")).toHaveCount(
     0,
   );
-  await expect(page.getByRole("heading", { name: "Les pronos" })).toBeVisible();
-  // The player is in no league: « Tous » shows stats, the rival among the 3 best predictions
-  // (#1155).
-  await expect(page.getByRole("heading", { name: "🏆 Les 3 meilleurs pronos" })).toBeVisible();
-  await expect(page.getByText(rivalPseudo)).toBeVisible();
+  // The page of the final (#1453): no prediction of mine, the community's aggregates only, never
+  // the rival's podium by pseudo outside a league.
+  await expect(page.getByText("Tu n'avais pas de prono sur cette finale.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Ce qu'a joué la communauté" })).toContainText(
+    "1 prono sur cette finale",
+  );
+  await expect(page.getByText(rivalPseudo)).toHaveCount(0);
 
   sql(`delete from competitions where id = '${competition}'`);
   sql(`delete from athletes where slug like 'early-_-${tag}'`);

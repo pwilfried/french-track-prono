@@ -12,13 +12,13 @@ import type { ScoreHeadline } from "@/domain/prediction-history";
 import { cn } from "@/lib/utils";
 
 import {
-  CheckMark,
   Empty,
   eveningName,
   eventHref,
   eventName,
   FinalAnimal,
   gameNumber,
+  HitMark,
   hourOf,
 } from "./format";
 
@@ -158,34 +158,6 @@ function headlineText(headline: ScoreHeadline): string {
   if (headline.kind === "perfect") return words.perfect;
   if (headline.kind === "podium") return words.podium(headline.onPodium, headline.exact);
   return words.none;
-}
-
-/** How a pick turned out, drawn: a check, two arrows (on the podium, wrong step), a cross. */
-function HitMark({ hit }: { hit: MyPick["hit"] }) {
-  if (hit === "pending") return null;
-  return (
-    <span className="mr-1 inline-flex align-[-2px]">
-      {hit === "exact" ? (
-        <CheckMark className="text-game-win" />
-      ) : (
-        <svg
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-          className={cn("size-3.5", hit === "misplaced" ? "text-game-gold" : "text-game-alert")}
-        >
-          <path
-            d={hit === "misplaced" ? "M3 6h9l-2.5-2.5M13 10H4l2.5 2.5" : "M4 4l8 8M12 4l-8 8"}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )}
-      <span className="sr-only">{text.scored.hitLabel[hit]}</span>
-    </span>
-  );
 }
 
 /**

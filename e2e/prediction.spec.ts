@@ -135,11 +135,12 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   await expect(done).toContainText("+12 pts");
   await expect(done).toContainText("Podium parfait !");
 
-  // The event page now shows the result and my podium against the official one.
+  // The event page now shows the official podium and my result against it (#1453).
   await page.goto(`/epreuves/${slug}`);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("s'impose");
-  await expect(page.locator('main:not([aria-busy="true"])')).toContainText("+12 pts");
-  await expect(page.getByRole("heading", { name: "Ton prono vs officiel" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Podium officiel" })).toBeVisible();
+  const myResult = page.getByRole("region", { name: "Ton résultat" });
+  await expect(myResult).toContainText(/\+12\spts/);
+  await expect(myResult.getByText("bien placé")).toHaveCount(3);
 
   // The perfect podium earns the Nostradamus badge in bronze on the profile (#821), and the hare
   // celebrates it once. Its server action stores the level seen; a reload before it answers

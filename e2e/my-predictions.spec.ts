@@ -8,6 +8,8 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   page,
   browser,
 }) => {
+  // Up to five more minutes when a final of another competition locks first (see below).
+  test.setTimeout(test.info().timeout + 5 * 60_000);
   const tag = `${Date.now() % 1000000}`;
   const competitionName = `Meeting Pronos ${tag}`;
   const competitionSlug = `my-predictions-${tag}`;
@@ -16,17 +18,22 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     sql(`insert into athletes (slug, name, country_code, gender)
          values ('my-predictions-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
   );
-  // A competition of its own: two finals of one evening whose predictions lock in half an hour:
-  // « À jouer » reads the 200 first finals to lock and puts first the evening of the first one,
-  // so they lock before the finals the other tests leave open (two hours).
+  // A competition of its own: two finals of one evening. « À jouer » puts first the evening of
+  // the open final that locks first, and the demo set has finals at fixed evening times (Paris):
+  // ours lock a minute before the first other final that locks in more than four minutes, and
+  // within half an hour at most (never less than three minutes away, time to place both).
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('${competitionSlug}', '${competitionName}', current_date, current_date + 1)
     returning id`);
+  const lockAt = sql(`select least(now() + interval '30 minutes',
+      (select min(lock_at) from events where lock_at > now() + interval '4 minutes')
+        - interval '1 minute')`);
   const final = (discipline: string, slug: string, minutes: number) => {
+    const lock = `'${lockAt}'::timestamptz + interval '${minutes} minutes'`;
     const event =
       sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
       values ('${competition}', '${slug}', '${discipline}', 'F',
-              now() + interval '${minutes + 10} minutes', now() + interval '${minutes} minutes')
+              ${lock} + interval '10 minutes', ${lock})
       returning id`);
     sql(`insert into entries (event_id, athlete_id)
          select '${event}', id from athletes where slug like 'my-predictions-_-${tag}'`);
@@ -34,8 +41,8 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   };
   const slug100 = `my-predictions-100-${tag}`;
   const slug200 = `my-predictions-200-${tag}`;
-  const event100 = final("100 m", slug100, 30);
-  final("200 m", slug200, 32);
+  const event100 = final("100 m", slug100, 0);
+  final("200 m", slug200, 2);
   const name100 = /100\s+m femmes/;
   const name200 = /200\s+m femmes/;
 
@@ -51,39 +58,34 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     await rail.getByRole("link", { name: /Mes pronos.*à pronostiquer dans les 24 h/ }).click();
     await page.waitForURL(/\/mes-pronos/);
 
-    // « À jouer »: tonight's card, the ring at 0 of 2, a line per final, the button to chain them.
+    // « À jouer » shows the evening that locks first, which can be another competition's (the demo
+    // data has finals tonight): the test only relies on its own lines, present once everything is
+    // unfolded, and starts its chain from the URL « Faire mes 2 podiums » builds (#1445).
     const chips = page.getByRole("navigation", { name: "Mes pronos à afficher" });
     await chips.getByRole("link", { name: /^À jouer/ }).click();
-    // The chip navigates and the list streams in: wait for the settled page, not a duration.
     await page.waitForURL(/puce=a-jouer/);
-    const evening = page.getByRole("region", { name: "La prochaine soirée" });
-    await expect(evening).toContainText(competitionName, { timeout: 15_000 });
-    await expect(evening.getByRole("img", { name: "0 podium posé sur 2" })).toBeVisible();
-    await expect(evening.locator(`a[href="/epreuves/${slug100}"]`)).toHaveAccessibleName(
-      /podium à faire/,
+    await page.goto("/mes-pronos?puce=a-jouer&tout=1");
+    await expect(page.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveCount(1, {
+      timeout: 15_000,
+    });
+    await page.goto(
+      `/epreuves/${slug100}?${new URLSearchParams({ soiree: `${slug100},${slug200}` })}`,
     );
-
-    // « Faire mes 2 podiums »: each save leads to the next final, the last back to the list.
-    await evening.getByRole("link", { name: /Faire mes 2 podiums/ }).click();
     for (const [slug, next] of [
       [slug100, new RegExp(`/epreuves/${slug200}\\?soiree=`)],
       [slug200, /\/mes-pronos\?puce=a-jouer$/],
     ] as const) {
       await page.waitForURL(new RegExp(`/epreuves/${slug}\\?soiree=`));
-      const athletes = page.locator("li > button[aria-pressed]");
-      for (const index of [0, 1, 2]) await athletes.nth(index).click();
+      // By name, in podium order: the start list has no guaranteed order, and the results below
+      // are the same three athletes in the same order (#1507).
+      for (const name of names) {
+        await page.locator("li > button[aria-pressed]").filter({ hasText: name }).click();
+      }
       const save = page.getByRole("button", { name: "Enregistrer mon podium" });
       await save.scrollIntoViewIfNeeded();
       await save.click();
       await page.waitForURL(next);
     }
-
-    // Back on « À jouer »: the ring is full, both lines say « Posé ».
-    const done = page.getByRole("region", { name: "La prochaine soirée" });
-    await expect(done.getByRole("img", { name: "2 podiums posés sur 2" })).toBeVisible();
-    await expect(done.getByRole("heading", { name: "Tout est posé" })).toBeVisible();
-    await expect(done.getByRole("link", { name: /podium posé/ })).toHaveCount(2);
-    await expect(done.getByRole("link", { name: /Faire mes/ })).toHaveCount(0);
 
     // « Posés »: both podiums, editable until the lock.
     await page.goto("/mes-pronos?puce=poses");
@@ -105,11 +107,9 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
       await signUp(otherPage, newPlayer("my-predictions-other"));
       await otherPage.goto("/mes-pronos?puce=poses");
       await expect(otherPage.getByText("Aucun prono en attente de résultat.")).toBeVisible();
-      await otherPage.goto("/mes-pronos?puce=a-jouer");
-      await expect(otherPage.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveAccessibleName(
-        /podium à faire/,
-      );
-      await expect(otherPage.locator("main")).not.toContainText(names[0]!);
+      await otherPage.goto("/mes-pronos?puce=a-jouer&tout=1");
+      await expect(otherPage.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveCount(1);
+      await expect(otherPage.locator("main ul > li").filter({ hasText: names[0]! })).toHaveCount(0);
     } finally {
       await other.close();
     }
