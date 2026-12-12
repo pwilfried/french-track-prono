@@ -50,6 +50,54 @@ const share = (count: number, total: number): Share => ({
   percent: total === 0 ? 0 : Math.round((count * 100) / total),
 });
 
+/** How many predictions put an athlete at a place, and whether mine did: never a podium (#1493). */
+export type PlacePick = { place: Place; athleteId: string; count: number; mine: boolean };
+
+/** The trend of the predictions: how many there are and, for each place, the athletes picked. */
+export type Trend = Pick<Consensus, "total" | "places">;
+
+/** The picks of each place, counted from the podiums. */
+export function placePicks(podiums: ConsensusPodium[]): PlacePick[] {
+  const mine = podiums.find((p) => p.mine)?.podium ?? null;
+  return PLACES.flatMap((place) => {
+    const counts = new Map<string, number>();
+    for (const { podium } of podiums) {
+      counts.set(podium[place], (counts.get(podium[place]) ?? 0) + 1);
+    }
+    return [...counts.entries()].map(([athleteId, count]) => ({
+      place,
+      athleteId,
+      count,
+      mine: mine?.[place] === athleteId,
+    }));
+  });
+}
+
+/**
+ * The trend from the counts alone, what the spy reads before the lock (#1493): for each place, the
+ * athletes most picked first (ties by athlete id), with whole percentages that total 100.
+ */
+export function trend(counts: { total: number; picks: PlacePick[] }): Trend {
+  const places = Object.fromEntries(
+    PLACES.map((place) => {
+      const rows = counts.picks
+        .filter((p) => p.place === place)
+        .sort((a, b) => b.count - a.count || byId(a.athleteId, b.athleteId));
+      const percents = roundedShares(rows.map((r) => r.count));
+      return [
+        place,
+        rows.map((r, i) => ({
+          athleteId: r.athleteId,
+          count: r.count,
+          percent: percents[i]!,
+          mine: r.mine,
+        })),
+      ];
+    }),
+  ) as Record<Place, PlaceShare[]>;
+  return { total: counts.total, places };
+}
+
 const samePodium = (a: Podium, b: Podium) =>
   a.first === b.first && a.second === b.second && a.third === b.third;
 
@@ -65,25 +113,7 @@ export function consensus(
   const total = podiums.length;
   const mine = podiums.find((p) => p.mine)?.podium ?? null;
 
-  const places = Object.fromEntries(
-    PLACES.map((place) => {
-      const counts = new Map<string, number>();
-      for (const { podium } of podiums) {
-        counts.set(podium[place], (counts.get(podium[place]) ?? 0) + 1);
-      }
-      const rows = [...counts.entries()].sort((a, b) => b[1] - a[1] || byId(a[0], b[0]));
-      const percents = roundedShares(rows.map(([, count]) => count));
-      return [
-        place,
-        rows.map(([athleteId, count], i) => ({
-          athleteId,
-          count,
-          percent: percents[i]!,
-          mine: mine?.[place] === athleteId,
-        })),
-      ];
-    }),
-  ) as Record<Place, PlaceShare[]>;
+  const { places } = trend({ total, picks: placePicks(podiums) });
 
   let boldest: Consensus["boldest"] = null;
   if (mine) {

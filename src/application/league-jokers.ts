@@ -1,4 +1,4 @@
-import { consensus, type Consensus } from "@/domain/consensus";
+import { trend, type PlacePick, type Trend } from "@/domain/consensus";
 import {
   isPredictionJoker,
   jokerHand,
@@ -8,7 +8,6 @@ import {
   type PredictionJoker,
 } from "@/domain/league-jokers";
 
-import type { ConsensusRepository } from "./consensus";
 import { UseCaseError } from "./errors";
 
 /** A joker of the catalogue: whether a new league of its game receives it. */
@@ -63,6 +62,12 @@ export interface LeagueJokerRepository {
   ): Promise<JokerOutcome>;
   /** Takes back the joker of the event, before the lock (never the spy). */
   remove(leagueId: string, eventId: string): Promise<JokerOutcome>;
+  /**
+   * « Espion » (#1493): how many predictions the league's members made on the event, and how many
+   * put each athlete at each place; never a podium. Only for the signed-in player who played the
+   * spy there: JOKER_NOT_AVAILABLE otherwise, LEAGUE_NOT_FOUND outside the league.
+   */
+  spyTrend(leagueId: string, eventId: string): Promise<{ total: number; picks: PlacePick[] }>;
 }
 
 const CODES = {
@@ -196,12 +201,13 @@ export function playLeagueJoker(ports: { jokers: Pick<LeagueJokerRepository, "pl
 
 /**
  * « Espion »: before the lock, the trend of the predictions of the league's members on the event,
- * for a player who played the spy there. The database refuses it otherwise.
+ * for a player who played the spy there: counts per place, never a podium (#1493). The database
+ * refuses it otherwise.
  */
-export function getSpyTrend(ports: { consensus: ConsensusRepository }) {
+export function getSpyTrend(ports: { jokers: Pick<LeagueJokerRepository, "spyTrend"> }) {
   return {
-    async execute(input: { leagueId: string; eventId: string }): Promise<Consensus> {
-      return consensus(await ports.consensus.podiums(input.eventId, input.leagueId));
+    async execute(input: { leagueId: string; eventId: string }): Promise<Trend> {
+      return trend(await ports.jokers.spyTrend(input.leagueId, input.eventId));
     },
   };
 }
