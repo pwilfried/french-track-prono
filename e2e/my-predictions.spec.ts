@@ -70,8 +70,11 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
       [slug200, /\/mes-pronos\?puce=a-jouer$/],
     ] as const) {
       await page.waitForURL(new RegExp(`/epreuves/${slug}\\?soiree=`));
-      const athletes = page.locator("li > button[aria-pressed]");
-      for (const index of [0, 1, 2]) await athletes.nth(index).click();
+      // By name, in podium order: the start list has no guaranteed order, and the results below
+      // are the same three athletes in the same order (#1507).
+      for (const name of names) {
+        await page.locator("li > button[aria-pressed]").filter({ hasText: name }).click();
+      }
       const save = page.getByRole("button", { name: "Enregistrer mon podium" });
       await save.scrollIntoViewIfNeeded();
       await save.click();
