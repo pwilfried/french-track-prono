@@ -223,7 +223,8 @@ Quand on ouvre un milestone : l'issue `milestone-plan` découpe la version en is
 (une PR chacune), chaque issue avec ses critères d'acceptation testables et ses labels. On
 construit d'abord le plus petit parcours bout en bout, puis on enrichit. Le plan est validé par
 le propriétaire : tant que l'issue `milestone-plan` est ouverte, la chaîne ne prend aucune
-feature du milestone.
+feature du milestone. Avant de découper, il lit les actions du dernier REX (`docs/rex/`) et en
+tient compte (priorités, modèle, ordre des refontes d'écran).
 
 ## Closing a milestone: adversarial check
 
@@ -245,6 +246,16 @@ milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté
    l'ouverture au public reçoit aussi `launch-checklist`.
 4. **Écrire le bilan** dans le commentaire de clôture de `break-check` : attaques tentées,
    résultat, issues ouvertes.
+
+## REX after the tag
+
+Décision du propriétaire du 13 déc. 2026. Dès qu'une version est taguée, `release.sh` ouvre
+l'issue « REX vX.Y.Z » (sans milestone, `docs`, `p3`) et la lance sur Claude. L'agent écrit
+`docs/rex/vX.Y.Z.md` d'après le modèle `docs/rex/README.md`, à partir des faits du milestone
+(passages e2e de préprod, PR renvoyées ou fermées sans fusion, coupures de quota, délai jusqu'au
+tag) : pour chaque erreur, ce qui s'est passé, la cause vérifiée, l'action. Une action qui change
+la chaîne ou une règle devient une issue sans milestone. L'agent qui ouvre le milestone suivant
+(`milestone-plan`) lit les actions du dernier REX.
 
 ## Commands
 
