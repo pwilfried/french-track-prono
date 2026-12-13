@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { onPreprod, sql } from "../src/infra/contract/database";
+import { writeTimingsSummary } from "./timings";
 import { deleteCompetitionsOfTheRun, expectNothingLeft } from "./leftovers";
 
 /**
@@ -17,6 +18,7 @@ import { deleteCompetitionsOfTheRun, expectNothingLeft } from "./leftovers";
  * a PR, where `supabase db reset` brings the real schedule back.
  */
 export default function deleteTestData() {
+  writeTimingsSummary();
   sql(readFileSync(join(__dirname, "../ci/preprod/cleanup-e2e.sql"), "utf8"));
   // Any competition the run made, whatever its name, leaves the players' lists (#1435).
   deleteCompetitionsOfTheRun();
