@@ -3,7 +3,7 @@ import Link from "next/link";
 import { messages } from "@/app/messages.fr";
 import { MIN_CLUB_PLAYERS, type RankedClub } from "@/domain/club-ranking";
 
-import { ClubRow, type ClubMember } from "./club-row";
+import { ClubRow, type ClubLine, type ClubMember } from "./club-row";
 import { decimal } from "./decimal";
 
 const text = messages.clubRanking;
@@ -57,6 +57,21 @@ export function MyClubCard({
   );
 }
 
+/** A club field by field, players without their id: nothing else reaches the browser (#1544). */
+function clubLine(club: RankedClub<ClubMember>, meId: string | undefined): ClubLine {
+  return {
+    rank: club.rank,
+    name: club.name,
+    players: club.players,
+    average: club.average,
+    members: club.members.map((m) => ({
+      pseudo: m.pseudo,
+      points: m.points,
+      me: meId !== undefined && m.userId === meId,
+    })),
+  };
+}
+
 /**
  * The club ranking of the rankings tab (#386, #1132): « Ton club » for a signed-in player, then
  * every ranked club, each unfolding its players, and the rule under the list.
@@ -82,7 +97,11 @@ export function ClubRanking({
           className="flex flex-col divide-y divide-border overflow-hidden rounded-card bg-game-card"
         >
           {clubs.map((club) => (
-            <ClubRow key={club.clubId} club={club} mine={club.clubId === myClub?.id} meId={meId} />
+            <ClubRow
+              key={club.clubId}
+              club={clubLine(club, meId)}
+              mine={club.clubId === myClub?.id}
+            />
           ))}
         </ol>
       )}

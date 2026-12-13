@@ -2,15 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { raceItems } from "./race-rows";
 
-const players = (n: number) => Array.from({ length: n }, (_, i) => ({ userId: `u${i}` }));
+const players = (n: number, me?: number) =>
+  Array.from({ length: n }, (_, i) => ({ userId: `u${i}`, me: i === me }));
 
 describe("raceItems", () => {
   it("keeps every lane of a small league", () => {
-    expect(raceItems(players(15), "u4")).toHaveLength(15);
+    expect(raceItems(players(15, 4))).toHaveLength(15);
   });
 
   it("cuts a league of 40 to the podium, me with my neighbours and the last", () => {
-    const items = raceItems(players(40), "u13");
+    const items = raceItems(players(40, 13));
     expect(items.map((i) => ("gap" in i ? `${i.gap}:${i.hidden}` : i.userId))).toEqual([
       "u0",
       "u1",
@@ -25,17 +26,17 @@ describe("raceItems", () => {
   });
 
   it("does not count a gap between lanes that follow each other", () => {
-    const items = raceItems(players(40), "u3");
+    const items = raceItems(players(40, 3));
     expect(items.some((i) => "gap" in i && i.hidden === 0)).toBe(false);
     expect(items.slice(0, 5).every((i) => !("gap" in i))).toBe(true);
   });
 
   it("shows the podium and the last when I am not in the league", () => {
-    const items = raceItems(players(40), undefined);
+    const items = raceItems(players(40));
     expect(items).toHaveLength(5);
   });
 
   it("shows everyone on demand", () => {
-    expect(raceItems(players(40), "u13", true)).toHaveLength(40);
+    expect(raceItems(players(40, 13), true)).toHaveLength(40);
   });
 });

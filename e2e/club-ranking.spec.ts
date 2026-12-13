@@ -6,6 +6,7 @@ import { newPlayer, signUp } from "./players";
 
 test("the ranking tab shows my club, the clubs, and unfolds the players of a club", async ({
   page,
+  request,
 }) => {
   // A club of its own, a competition of its own ending today with one event and its result: the
   // club ranking adds up the season shown, today's then, whatever the date (#1225).
@@ -79,6 +80,16 @@ test("the ranking tab shows my club, the clubs, and unfolds the players of a clu
   await expect(players.getByRole("listitem")).toHaveCount(4);
   await expect(players).toContainText(player.pseudo);
   await expect(players).toContainText("900 pts");
+
+  // A visitor's page lists the club and its players, never their ids (#1544).
+  const ids = sql(`select string_agg(id::text, ' ') from profiles
+    where club_id = (select id from clubs where name = '${club}')`).split(" ");
+  expect(ids).toHaveLength(4);
+  const visitor = await request.get("/classement?vue=general&clubs=1");
+  expect(visitor.ok()).toBe(true);
+  const html = await visitor.text();
+  expect(html).toContain(club);
+  for (const id of ids) expect(html).not.toContain(id);
 
   sql(`delete from competitions where slug = '${tag}'`);
   sql(`delete from auth.users where email like '${tag}-%@example.test'`);
