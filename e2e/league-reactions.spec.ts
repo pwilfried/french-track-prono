@@ -95,8 +95,15 @@ test("a member reports a message, the admin hides it, it disappears from the fee
   await page.goto("/admin/ligues");
   const reports = page.getByRole("list", { name: "Signalements du fil" });
   await expect(reports).toContainText(`« Revanche ? » de Ami Réac ${tag}`);
-  await reports.getByRole("button", { name: `Masquer « Revanche ? » de Ami Réac ${tag}` }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Masqué pour tous." })).toBeVisible();
+  const hide = reports.getByRole("button", { name: `Masquer « Revanche ? » de Ami Réac ${tag}` });
+  // A click can land before the page has hydrated and be lost on the slow pre-production (#1522):
+  // click again until the confirmation shows, unless the report is already gone.
+  await expect(async () => {
+    if (await hide.isVisible()) await hide.click({ timeout: 5_000 });
+    await expect(page.getByRole("status").filter({ hasText: "Masqué pour tous." })).toBeVisible({
+      timeout: 5_000,
+    });
+  }).toPass({ timeout: 40_000 });
   sql(`update profiles set is_admin = false where id = '${playerId}'`);
 
   // Gone from the feed.
