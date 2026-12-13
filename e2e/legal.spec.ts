@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("the legal pages are one tap away from the footer, signed in or not", async ({ page }) => {
   await page.goto("/connexion");

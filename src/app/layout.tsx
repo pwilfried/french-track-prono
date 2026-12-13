@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { TrackBackground } from "@/components/home/track-background";
 import { SiteFooter } from "@/components/legal/site-footer";
 import { BottomNav } from "@/components/shell/bottom-nav";
+import { HydrationMarker } from "@/components/shell/hydration-marker";
 import { ServiceWorker } from "@/components/shell/service-worker";
 import { PlayerOnly } from "@/components/shell/player-only";
 import { SiteHeader } from "@/components/shell/site-header";
@@ -112,6 +113,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <BottomNav />
         </PlayerOnly>
         <ServiceWorker />
+        <HydrationMarker />
       </body>
     </html>
   );

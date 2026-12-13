@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("offline, a visitor reopens a page already seen and gets the offline page elsewhere", async ({
   page,
