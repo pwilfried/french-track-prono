@@ -1223,6 +1223,25 @@ export const messages = {
     toBench: "Au banc",
     toBenchLabel: (name: string) => `Mettre ${name} sur le banc`,
     benchFull: "Banc complet",
+    benchFullHint:
+      "Banc complet : touche « Échanger » pour faire entrer un réserviste à la place d'un remplaçant.",
+    swap: "Échanger",
+    swapLabel: (name: string) => `Échanger ${name} contre un remplaçant`,
+    swapTitle: (name: string) => `Faire entrer ${name}`,
+    swapSubtitle: (discipline: string) =>
+      `${discipline}, il ou elle prend la place d'un remplaçant, qui part en réserve.`,
+    swapWho: "Qui sort du banc ?",
+    swapSameFamily: "même famille",
+    swapPlannedFor: (name: string) => `remplaçant prévu de ${name}`,
+    swapChosen: "Choisie",
+    swapNote: (name: string) =>
+      `${name} prend la place et le rang de la personne qui sort. Si celle-ci était le remplaçant prévu d'un titulaire, ce remplacement est retiré.`,
+    swapConfirm: (name: string) => `Échanger avec ${name}`,
+    swapClose: "Fermer",
+    moreActions: (name: string) => `Actions pour ${name}`,
+    menuUp: "Monter",
+    menuDown: "Descendre",
+    menuRemove: "Retirer du banc",
     summary: (starters: number, substitutes: number, tactical: number) =>
       `${starters} ${starters > 1 ? "titulaires" : "titulaire"}, ${substitutes} ${substitutes > 1 ? "remplaçants" : "remplaçant"}, ${tactical} ${tactical > 1 ? "remplacements tactiques" : "remplacement tactique"}`,
     starterTitle: (family: string) => `Titulaire, ${family}`,

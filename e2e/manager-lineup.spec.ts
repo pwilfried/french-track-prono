@@ -253,7 +253,8 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   for (const key of ["s3", "d3", "j3", "t3"]) {
     await page.getByRole("button", { name: `Mettre ${nameOf(key)} sur le banc` }).click();
   }
-  await page.getByRole("button", { name: `Faire entrer ${nameOf("t3")} plus tôt` }).click();
+  await page.getByRole("button", { name: `Actions pour ${nameOf("t3")}` }).click();
+  await page.getByRole("menuitem", { name: "Monter" }).click();
   const bench = page.getByRole("list", { name: "Remplaçants" }).getByRole("listitem");
   await expect(bench).toHaveCount(4);
   await expect(bench.nth(2)).toContainText(nameOf("t3"));
