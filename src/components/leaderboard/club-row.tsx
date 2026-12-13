@@ -3,15 +3,23 @@
 import { useId, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
-import type { RankedClub } from "@/domain/club-ranking";
+import type { ClubRank } from "@/domain/club-ranking";
 
 import { decimal } from "./decimal";
 import { ChevronDown, ChevronUp } from "@/components/game/icons";
 
 const text = messages.clubRanking;
 
-/** A player of a club, as the unfolded line lists them. */
+/** A player of a club, as the ranking reads them. */
 export type ClubMember = { userId: string; pseudo: string; points: number };
+
+/**
+ * A club line as the browser gets it (#1544): no player id, only `me` for the player's own line.
+ * The line is a client component, so these props land in the page.
+ */
+export type ClubLine = Omit<ClubRank, "clubId"> & {
+  members: { pseudo: string; points: number; me: boolean }[];
+};
 
 /**
  * One club of the ranking (#1132): rank (the first three on the podium), name, players and average.
@@ -20,12 +28,10 @@ export type ClubMember = { userId: string; pseudo: string; points: number };
 export function ClubRow({
   club,
   mine,
-  meId,
   defaultOpen = false,
 }: {
-  club: RankedClub<ClubMember>;
+  club: ClubLine;
   mine: boolean;
-  meId?: string;
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -62,10 +68,10 @@ export function ClubRow({
       </button>
       {open && (
         <ul id={listId} aria-label={text.membersOf(club.name)} className="flex flex-col px-4 pb-3">
-          {club.members.map((m) => (
+          {club.members.map((m, i) => (
             <li
-              key={m.userId}
-              className={`flex min-h-9 items-center justify-between gap-3 border-t border-border/60 pl-10 text-sm ${m.userId === meId ? "font-bold" : ""}`}
+              key={i}
+              className={`flex min-h-9 items-center justify-between gap-3 border-t border-border/60 pl-10 text-sm ${m.me ? "font-bold" : ""}`}
             >
               <span className="min-w-0 [overflow-wrap:anywhere]">{m.pseudo}</span>
               <span className="shrink-0 font-game tabular-nums">{text.points(m.points)}</span>

@@ -1,0 +1,61 @@
+import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { describe, expect, it } from "vitest";
+
+import { ClubRanking } from "./club-ranking";
+import { ClubRow } from "./club-row";
+import { RaceLanes } from "./race-lanes";
+import type { LeaderboardRow } from "./ranking-row";
+import { RankingRace } from "./ranking-race";
+
+// Invented players, with ids that stand out in the serialised props.
+const ids = ["id-alpha-1111", "id-bravo-2222", "id-charlie-3333"];
+const rows: LeaderboardRow[] = ids.map((userId, i) => ({
+  userId,
+  pseudo: `Joueur ${i + 1}`,
+  points: 30 - i * 10,
+  perfectPodiums: 0,
+  winnersFound: 0,
+  rank: i + 1,
+  bib: { number: i + 1, color: "blue" },
+}));
+
+/** The props of every element of `type` in a tree of server-rendered elements. */
+function propsOf(node: ReactNode, type: unknown): Record<string, unknown>[] {
+  if (Array.isArray(node)) return node.flatMap((child) => propsOf(child, type));
+  if (!isValidElement(node)) return [];
+  const element = node as ReactElement<Record<string, unknown>>;
+  const own = element.type === type ? [element.props] : [];
+  return [...own, ...propsOf(element.props.children as ReactNode, type)];
+}
+
+const leaks = (props: unknown) => ids.filter((id) => JSON.stringify(props).includes(id));
+
+describe("the ranking's client components (#1544)", () => {
+  it("hand the race lanes to the browser without any player id", () => {
+    const lanes = propsOf(RankingRace({ rows, meId: ids[1] }), RaceLanes);
+    expect(lanes).toHaveLength(1);
+    expect(leaks(lanes)).toEqual([]);
+    expect(lanes[0]!.lanes).toEqual(
+      expect.arrayContaining([expect.objectContaining({ pseudo: "Joueur 2", me: true })]),
+    );
+  });
+
+  it("hand the club lines to the browser without any player id", () => {
+    const clubs = [
+      {
+        clubId: "club-1",
+        name: "Club Test",
+        players: 3,
+        average: 20,
+        rank: 1,
+        members: rows.map(({ userId, pseudo, points }) => ({ userId, pseudo, points })),
+      },
+    ];
+    const lines = propsOf(ClubRanking({ clubs, meId: ids[0] }), ClubRow);
+    expect(lines).toHaveLength(1);
+    expect(leaks(lines)).toEqual([]);
+    expect(lines[0]!.club).toMatchObject({
+      members: expect.arrayContaining([{ pseudo: "Joueur 1", points: 30, me: true }]),
+    });
+  });
+});
