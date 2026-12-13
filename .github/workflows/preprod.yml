@@ -27,8 +27,12 @@ on:
         description: With e2e, rerun only the tests that failed in this run id (#1396)
         type: string
         default: ""
+      tests:
+        description: With e2e, run only these spec files, space-separated (e2e/x.spec.ts or e2e/x.spec.ts:LINE)
+        type: string
+        default: ""
 
-run-name: ${{ inputs.e2e && (inputs.failed_run != '' && 'Pre-production e2e partiel' || 'Pre-production e2e') || 'Pre-production' }}
+run-name: ${{ inputs.e2e && ((inputs.failed_run != '' || inputs.tests != '') && 'Pre-production e2e partiel' || 'Pre-production e2e') || 'Pre-production' }}
 
 permissions:
   contents: read
@@ -154,4 +158,5 @@ jobs:
     uses: ./.github/workflows/preprod-e2e.yml
     with:
       failed_run: ${{ inputs.failed_run }}
+      tests: ${{ inputs.tests }}
     secrets: inherit

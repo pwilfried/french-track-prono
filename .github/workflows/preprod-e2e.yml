@@ -13,6 +13,11 @@ on:
         # Partial pass (#1396): rerun only the tests that failed in this run of the full suite.
         type: string
         default: ""
+      tests:
+        # Targeted pass: only these spec files (e2e/x.spec.ts or e2e/x.spec.ts:LINE, space-separated),
+        # when reading the failed run's log does not work (#1527).
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -90,9 +95,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FAILED_RUN: ${{ inputs.failed_run }}
+          ONLY: ${{ inputs.tests }}
         run: |
           list=""
-          if [[ "$FAILED_RUN" =~ ^[0-9]+$ ]]; then
+          if [ -n "$ONLY" ]; then
+            for t in $ONLY; do
+              [[ "$t" =~ ^e2e/[A-Za-z0-9_./-]+\.spec\.ts(:[0-9]+)?$ ]] || { echo "::error::Not a spec file: $t"; exit 1; }
+              [ -f "${t%%:*}" ] || { echo "::error::No such spec file: $t"; exit 1; }
+              list="$list $t"
+            done
+          elif [[ "$FAILED_RUN" =~ ^[0-9]+$ ]]; then
             passed=""
             for job in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FAILED_RUN/jobs" --jq '.jobs[] | select(.name | test("E2E")) | .id' || true); do
               passed="$passed $(gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" 2>/dev/null |
