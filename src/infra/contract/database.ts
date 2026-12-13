@@ -57,11 +57,19 @@ export function vercelBypassHeaders(
   return secret ? { "x-vercel-protection-bypass": secret } : {};
 }
 
+let statementCount = 0;
+
+/** How many statements this process has sent through `sql` (the e2e timings count them per test). */
+export function sqlStatementCount(): number {
+  return statementCount;
+}
+
 /**
  * Runs SQL on the test database (local, or pre-production: see onPreprod) and returns the first
  * column of the first row. `keepCache`: the app's cache of public data is left as is (a test that shows the cache at work).
  */
 export function sql(statement: string, options: { keepCache?: boolean } = {}): string {
+  statementCount++;
   const output = onPreprod() ? sqlOnPreprod(statement) : sqlOnLocal(statement);
   if (!options.keepCache && !/^\s*select\b/i.test(statement)) flushPublicCache();
   return output.trim().split("\n")[0] ?? "";
@@ -102,16 +110,24 @@ export function preprodProjectRef(env: Record<string, string | undefined> = proc
   return ref;
 }
 
+/** A statement that only reads, so that sending it twice changes nothing. */
+export function isReadOnlyStatement(statement: string): boolean {
+  return /^\s*select\b/i.test(statement) && !/\b(insert|update|delete|truncate)\b/i.test(statement);
+}
+
 /**
- * An answer of the Supabase Management API worth sending the query again: a gateway error (502,
- * 503, 504: the API did not reach the database, #871; 544 « Failed to retrieve project », #1051),
- * an isolated 403 with a valid token (#1051), or the API failing for a while to check a valid
- * token (500 « Failed to check user auth status », then 401 « Invalid access token », #888).
- * A real 403 still fails, after the retries, with Supabase's code and message.
+ * An answer of the Supabase Management API worth sending the query again. A write is sent again
+ * only when the answer proves it did not run (#1553): an isolated 403 with a valid token (#1051), or
+ * the API failing for a while to check a valid token (500 « Failed to check user auth status », then
+ * 401 « Invalid access token », #888): the token is checked before the database is reached. A gateway
+ * error (502, 503, 504, 544) may come after the write went through, and a resend then fails on a
+ * duplicate key or doubles the writes of a database already short of disk IO: it is sent again for a
+ * read only (`readOnly`). A real 403 still fails, after the retries, with Supabase's code and message.
  * Self-contained: its source is run as it is by sqlOnPreprod.
  */
-export function isTransientPreprodError(status: number, body: string): boolean {
-  if ([403, 502, 503, 504, 544].includes(status)) return true;
+export function isTransientPreprodError(status: number, body: string, readOnly = false): boolean {
+  if (status === 403) return true;
+  if (readOnly && [502, 503, 504, 544].includes(status)) return true;
   return (
     (status === 500 && body.includes("Failed to check user auth status")) ||
     (status === 401 && body.includes("Invalid access token"))
@@ -126,8 +142,11 @@ export function isTransientPreprodError(status: number, body: string): boolean {
 function sqlOnPreprod(statement: string): string {
   preprodProjectRef();
   // A passing error of the API (see isTransientPreprodError) sends the request again, up to 6 times
-  // in all (#871, #888); a request hanging more than 20 s is cut and sent again (#1181). Any other error stops at once.
+  // in all (#871, #888); a read hanging more than 20 s is cut and sent again (#1181). A write that
+  // hangs or breaks may have run: it is not sent again (#1553). Any other error stops at once.
+  const readOnly = isReadOnlyStatement(statement);
   const script = `
+    const readOnly = ${readOnly};
     const isTransient = ${isTransientPreprodError.toString()};
     let response;
     let text;
@@ -146,10 +165,10 @@ function sqlOnPreprod(statement: string): string {
           },
         );
         text = await response.text();
-        if (!isTransient(response.status, text)) break;
+        if (!isTransient(response.status, text, readOnly)) break;
       } catch (error) {
-        // A request that hangs or breaks (timeout, network) is sent again too.
-        if (attempt === 6) throw error;
+        // A read that hangs or breaks (timeout, network) is sent again too; a write may have run.
+        if (!readOnly || attempt === 6) throw error;
       }
       if (attempt === 6) break;
       await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));

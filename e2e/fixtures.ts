@@ -1,5 +1,8 @@
 import { test as base, type Browser, type Page } from "@playwright/test";
 
+import { sqlStatementCount } from "../src/infra/contract/database";
+import { recordTiming } from "./timings";
+
 export { expect, type Page } from "@playwright/test";
 
 /** How long a page may take to hydrate once loaded: the slow shared pre-production included. */
@@ -60,7 +63,21 @@ function waitForHydrationInEveryContext(browser: Browser) {
  * The `test` of every spec: the same as Playwright's, with navigations that wait for hydration
  * before the test goes on to click (#1526). No retry of a lost click in the tests themselves.
  */
-export const test = base.extend({
+export const test = base.extend<{ timing: void }>({
+  // Notes the duration and the SQL statements of each test, for the job summary (e2e/timings.ts).
+  timing: [
+    async ({}, use, testInfo) => {
+      const started = Date.now();
+      const statements = sqlStatementCount();
+      await use();
+      recordTiming({
+        file: testInfo.file.replace(/^.*\/e2e\//, "e2e/"),
+        ms: Date.now() - started,
+        statements: sqlStatementCount() - statements,
+      });
+    },
+    { auto: true },
+  ],
   browser: [
     async ({ browser }, use) => {
       waitForHydrationInEveryContext(browser);
