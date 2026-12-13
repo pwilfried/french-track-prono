@@ -5,7 +5,7 @@ import { UseCaseError } from "@/application/errors";
 import { getManagerStandings, type ManagerStandingsView } from "@/application/manager-championship";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { createSupabaseManagerSeasonRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
@@ -94,7 +94,11 @@ export default async function ManagerStandingsPage({
                       {view.next.competitionName} · {text.nextAgainst(view.next.home)}
                     </p>
                     <p className="flex items-center gap-2 font-display text-xl font-extrabold">
-                      <Bib bib={view.next.opponent.bib} />
+                      <Bib
+                        number={String(view.next.opponent.bib.number)}
+                        band={view.next.opponent.bib.color}
+                        size="sm"
+                      />
                       <span className="min-w-0 break-words">{view.next.opponent.pseudo}</span>
                     </p>
                   </>

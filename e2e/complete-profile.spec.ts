@@ -27,7 +27,7 @@ test("a player without a club is asked to complete their profile, puts it off, t
   await expect(sheet).toBeVisible();
   // Step 1, « Mon club »: the player's bib, the club search; the animals wait for step 2.
   await expect(sheet.getByRole("heading", { name: /Mon club/ })).toBeVisible();
-  await expect(sheet.getByRole("img", { name: /^Dossard \d+, / })).toBeVisible();
+  await expect(sheet.getByRole("img", { name: /^Dossard \d+/ })).toBeVisible();
   await expect(sheet.getByRole("checkbox")).toHaveCount(0);
   await sheet.getByRole("button", { name: "Suivant" }).click();
   // Step 2, « Mes épreuves »: one animal per family, named under it.

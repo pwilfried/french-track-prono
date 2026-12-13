@@ -36,7 +36,7 @@ import { PlayedJokers, type PlayedJoker } from "@/components/leagues/league-joke
 import { LeaguePronos, type PronoFinal } from "@/components/leagues/league-pronos";
 import { LeagueRanking } from "@/components/leagues/league-ranking";
 import { ShareInvite } from "@/components/leagues/share-invite";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { buttonVariants } from "@/components/ui/button";
 import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import type { MyEventState } from "@/components/events/event-card";
@@ -762,7 +762,7 @@ export default async function LeaguePage({
                           : "border-border"
                       }`}
                     >
-                      <Bib bib={m.bib} />
+                      <Bib number={String(m.bib.number)} band={m.bib.color} size="sm" />
                       <span className="min-w-0 flex-1 break-words font-bold">
                         {m.pseudo}
                         {departure && (

@@ -11,7 +11,7 @@ export type { LeaderboardRow } from "./ranking-row";
 /**
  * A ranking (league or general): position, bib, pseudo, move, points. Tied players share the
  * position and are marked "ex æquo"; the signed-in player's row is highlighted. `aroundMe` cuts a
- * long ranking to the first ten, « · · · N joueurs · · · », then the player and two neighbours on each side (#551).
+ * long ranking to the first ten, « N joueurs », then the player and two neighbours on each side (#551).
  */
 export function Leaderboard({
   rows,
@@ -70,7 +70,7 @@ export function Leaderboard({
 
   if (listed.length === 0) return null;
 
-  // « · · · 36 players · · · »: the rows the cut left out between two shown ones.
+  // « 36 players »: the rows the cut left out between two shown ones.
   const hiddenAt = (index: number) => {
     const before = items[index - 1];
     const after = items[index + 1];
@@ -88,7 +88,7 @@ export function Leaderboard({
         {/* The header of the points column: the rows show bare figures under it (#706). */}
         <li
           aria-hidden
-          className="flex justify-end px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"
+          className="flex justify-end px-2 text-[11px] font-bold text-muted-foreground"
         >
           {messages.leaderboard.pointsColumn}
         </li>

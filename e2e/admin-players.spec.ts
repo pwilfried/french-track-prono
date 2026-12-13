@@ -65,7 +65,7 @@ test("the admin blocks a player, who leaves the general ranking, then unblocks t
   await expect(row.getByText("Bloqué", { exact: true })).toBeVisible();
 
   await viewerPage.reload();
-  await expect(viewerPage.getByText(`Tous les joueurs · Test modération ${tag}`)).toBeVisible();
+  await expect(viewerPage.getByText(`Tous les joueurs, Test modération ${tag}`)).toBeVisible();
   await expect(viewerPage.getByText(target)).toHaveCount(0);
 
   await sheet.getByRole("button", { name: "Débloquer" }).click();

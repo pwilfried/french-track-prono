@@ -33,7 +33,7 @@ export function ProfileHelp({ className }: { className?: string }) {
       <BottomSheet open={open} onClose={() => setOpen(false)} title={text.title}>
         <div className="flex flex-col gap-4 text-sm">
           <section aria-labelledby="help-animal" className="flex flex-col gap-2">
-            <h3 id="help-animal" className="font-display text-base font-extrabold">
+            <h3 id="help-animal" className="font-game text-base font-black">
               {text.animalTitle}
             </h3>
             <p>{text.animal}</p>
@@ -42,7 +42,7 @@ export function ProfileHelp({ className }: { className?: string }) {
                 <li key={animal} className="flex min-w-0 items-center gap-3">
                   <Animal kind={animal} className="size-9" />
                   <span className="min-w-0 break-words">
-                    <strong>{messages.band.animals[animal]}</strong> ·{" "}
+                    <strong>{messages.band.animals[animal]}</strong>,{" "}
                     {messages.band.families[animal]}
                   </span>
                 </li>
@@ -50,7 +50,7 @@ export function ProfileHelp({ className }: { className?: string }) {
             </ul>
           </section>
           <section aria-labelledby="help-badges" className="flex flex-col gap-2">
-            <h3 id="help-badges" className="font-display text-base font-extrabold">
+            <h3 id="help-badges" className="font-game text-base font-black">
               {text.badgesTitle}
             </h3>
             <p>{text.badges}</p>

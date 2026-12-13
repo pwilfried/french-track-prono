@@ -1,10 +1,11 @@
 import { messages } from "@/app/messages.fr";
 import type { SeasonStats } from "@/domain/player-season";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.profile;
 const eventName = (line: { discipline: string; gender: "F" | "M" | "X" }) =>
   messages.events.name(line.discipline, line.gender);
-const heading = "text-xs font-bold uppercase tracking-wider text-muted-foreground";
+const heading = SECTION_TITLE;
 
 /** « Mes stats »: six figures of the season (#384). */
 export function SeasonTiles({ stats }: { stats: SeasonStats }) {
@@ -27,10 +28,8 @@ export function SeasonTiles({ stats }: { stats: SeasonStats }) {
             key={label}
             className="flex flex-col items-center gap-0.5 rounded-card border border-border bg-card px-2 py-3 text-center"
           >
-            <dd className="font-mono text-2xl font-bold tabular-nums">{value}</dd>
-            <dt className="text-[11px] font-bold uppercase leading-tight tracking-wide text-muted-foreground">
-              {label}
-            </dt>
+            <dd className="font-game text-2xl font-bold tabular-nums">{value}</dd>
+            <dt className="text-xs font-bold leading-tight text-muted-foreground">{label}</dt>
           </div>
         ))}
       </dl>
@@ -50,12 +49,12 @@ export function BestShot({ best }: { best: SeasonStats["bestShot"] }) {
       </h2>
       {best ? (
         <>
-          <p className="font-display text-lg font-extrabold">
+          <p className="font-game text-lg font-black">
             {best.perfect ? text.bestPerfect(eventName(best)) : text.bestEvent(eventName(best))}
           </p>
           <p className="text-sm text-muted-foreground">
-            {best.odds ? `${text.bestOdds(best.odds.toFixed(2).replace(".", ","))} · ` : ""}
-            <strong className="font-mono text-success-text">{text.bestPoints(best.points)}</strong>
+            {best.odds ? `${text.bestOdds(best.odds.toFixed(2).replace(".", ","))}, ` : ""}
+            <strong className="font-game text-success-text">{text.bestPoints(best.points)}</strong>
           </p>
         </>
       ) : (

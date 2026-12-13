@@ -5,7 +5,7 @@ import { UseCaseError } from "@/application/errors";
 import { getChallengeSeason } from "@/application/frenchtrack";
 import { AccountHero } from "@/components/account/account-hero";
 import { ErrorNotice } from "@/components/error-notice";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
 import { createSupabaseFrenchTrackRepository } from "@/infra";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { loadSeasonCutover } from "../../competition";
 import { messages } from "../../messages.fr";
 import { getCurrentUser, getSessionClient } from "../../session";
+import { ChevronLeft } from "@/components/game/icons";
 
 const text = messages.challenge;
 const HERE = "/classement/frenchtrack";
@@ -43,7 +44,8 @@ export default async function FrenchTrackSeasonPage() {
           href="/classement"
           className="inline-flex min-h-11 items-center font-semibold text-brand dark:text-secondary"
         >
-          ‹ {text.seasonBack}
+          <ChevronLeft className="size-5" />
+          {text.seasonBack}
         </Link>
       </div>
       <AccountHero title={text.seasonTitle} subtitle={String(year)} />
@@ -60,7 +62,7 @@ export default async function FrenchTrackSeasonPage() {
               className="rounded-card border border-white/15 bg-nuit p-4 font-bold text-white"
             >
               {season.mine
-                ? `${text.myPlace(season.mine.rank)} · ${text.wins(season.mine.wins, season.mine.played)}`
+                ? `${text.myPlace(season.mine.rank)}, ${text.wins(season.mine.wins, season.mine.played)}`
                 : text.notPlayed}
             </p>
             <ol className="flex flex-col gap-2">
@@ -74,17 +76,17 @@ export default async function FrenchTrackSeasonPage() {
                       me && "border-2 border-brand dark:border-secondary",
                     )}
                   >
-                    <span className="w-7 shrink-0 text-center font-mono text-sm font-bold">
+                    <span className="w-7 shrink-0 text-center font-game text-sm font-bold">
                       {row.rank}
                     </span>
-                    <Bib bib={row.bib} />
+                    <Bib number={String(row.bib.number)} band={row.bib.color} size="sm" />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="break-words font-bold">{row.pseudo}</span>
                       <span className="text-xs text-muted-foreground">
                         {text.wins(row.wins, row.played)}
                       </span>
                     </span>
-                    <span className="shrink-0 font-mono text-sm font-bold tabular-nums">
+                    <span className="shrink-0 font-game text-sm font-bold tabular-nums">
                       {text.points(row.points)}
                     </span>
                   </li>

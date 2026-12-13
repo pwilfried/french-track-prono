@@ -15,7 +15,7 @@ import type {
 import { StandingsTable } from "@/app/manager/standings-table";
 import { messages } from "@/app/messages.fr";
 import { CountdownBadge } from "@/components/countdown/countdown-badge";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -112,7 +112,7 @@ export function NextMatchdayCard({
         >
           <span>{text.you}</span>
           <span className={`text-sm ${soft}`}>{text.vs}</span>
-          <Bib bib={next.opponent.bib} />
+          <Bib number={String(next.opponent.bib.number)} band={next.opponent.bib.color} size="sm" />
           <span className="min-w-0 break-words">{next.opponent.pseudo}</span>
           <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold">
             {text.venue(next.home ?? true)}
@@ -216,7 +216,7 @@ export function AfterMatchdayCard({
           {text.score(after.myScore, after.theirScore)}
         </span>
         <span className={`text-sm ${soft}`}>{text.vs}</span>
-        <Bib bib={after.opponent.bib} />
+        <Bib number={String(after.opponent.bib.number)} band={after.opponent.bib.color} size="sm" />
         <span className="min-w-0 break-words">{after.opponent.pseudo}</span>
       </p>
       <dl className="flex flex-col gap-2">
@@ -307,7 +307,11 @@ export function MiniStandings({
             )}
           >
             <span className="w-7 flex-none font-mono font-extrabold tabular-nums">{r.rank}</span>
-            <Bib bib={r.participant.bib} />
+            <Bib
+              number={String(r.participant.bib.number)}
+              band={r.participant.bib.color}
+              size="sm"
+            />
             <span className="min-w-0 flex-1 break-words font-semibold">
               {r.participant.pseudo}
               {r.mine && <span className="sr-only"> ({messages.managerChampionship.me})</span>}
@@ -504,7 +508,7 @@ export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: H
           <span className="font-mono text-2xl font-extrabold tabular-nums">
             {text.score(live.myScore, live.theirScore)}
           </span>
-          <Bib bib={live.opponent.bib} />
+          <Bib number={String(live.opponent.bib.number)} band={live.opponent.bib.color} size="sm" />
           <span className="min-w-0 break-words">{live.opponent.pseudo}</span>
         </p>
       ) : (

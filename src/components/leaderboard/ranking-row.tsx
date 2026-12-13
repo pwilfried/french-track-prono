@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 
 import { PlayerCard } from "./player-card";
 import { PlayerName, RankingItem } from "./player-name";
+import { ArrowDown, ArrowUp } from "@/components/game/icons";
 
 export type LeaderboardRow = RankedPlayer & {
   bib: BibValue;
@@ -16,17 +17,33 @@ export type LeaderboardRow = RankedPlayer & {
   departure?: "left" | "removed";
 };
 
-/** ▲ won, ▼ lost, – same place as in the previous ranking (#551, #661). */
+/** An arrow up for the places won, down for the places lost, 0 for the same place (#551, #661). */
 export function Change({ change, className }: { change: number; className?: string }) {
-  const [symbol, style] =
-    change > 0
-      ? [`▲${change}`, "text-success-text"]
-      : change < 0
-        ? [`▼${-change}`, "text-accent-text"]
-        : ["–", "text-muted-foreground"];
+  const style =
+    change > 0 ? "text-success-text" : change < 0 ? "text-accent-text" : "text-muted-foreground";
   return (
-    <span className={cn("w-8 shrink-0 text-center font-mono text-xs font-bold", style, className)}>
-      <span aria-hidden>{symbol}</span>
+    <span
+      className={cn(
+        "flex w-8 shrink-0 items-center justify-center gap-px font-game text-sm font-extrabold tabular-nums",
+        style,
+        className,
+      )}
+    >
+      <span aria-hidden className="flex items-center">
+        {change > 0 ? (
+          <>
+            <ArrowUp className="size-3" />
+            {change}
+          </>
+        ) : change < 0 ? (
+          <>
+            <ArrowDown className="size-3" />
+            {-change}
+          </>
+        ) : (
+          "0"
+        )}
+      </span>
       <span className="sr-only">{messages.leaderboard.change(change)}</span>
     </span>
   );
@@ -40,7 +57,7 @@ function detailOf(row: LeaderboardRow, me: boolean, lantern: boolean): string {
   // No « Pas encore de points » here: the points column already says 0 (#706).
   if (row.perfectPodiums > 0) parts.push(messages.leaderboard.perfect(row.perfectPodiums));
   else if (row.winnersFound > 0) parts.push(messages.leaderboard.winners(row.winnersFound));
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 /**
@@ -67,10 +84,8 @@ export function RankingRow({
     <RankingItem
       id={me ? "moi" : undefined}
       current={me}
-      cardId={`player-card-${row.userId}`}
       card={
         <PlayerCard
-          id={`player-card-${row.userId}`}
           pseudo={row.pseudo}
           bib={row.bib}
           club={row.club ?? null}
@@ -84,7 +99,7 @@ export function RankingRow({
         row.departure && !me && "border border-dashed border-border text-muted-foreground",
       )}
     >
-      <span className="w-8 shrink-0 text-center font-mono text-lg font-bold">
+      <span className="w-8 shrink-0 text-center font-game text-lg font-bold">
         <span className="sr-only">{messages.leaderboard.position(row.rank)}</span>
         <span aria-hidden>{row.rank}</span>
         {tied && (
@@ -107,7 +122,7 @@ export function RankingRow({
         )}
       </span>
       {row.change !== undefined && row.change !== null && <Change change={row.change} />}
-      <span className="shrink-0 font-mono text-lg font-bold tabular-nums">
+      <span className="shrink-0 font-game text-lg font-bold tabular-nums">
         <span aria-hidden>{row.points}</span>
         <span className="sr-only">{messages.leaderboard.points(row.points)}</span>
       </span>

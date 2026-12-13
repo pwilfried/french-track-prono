@@ -6,7 +6,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import type { TeamMember } from "@/application/admin-team";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { buttonVariants } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ChipStatus } from "@/components/ui/chip-status";
@@ -84,7 +84,7 @@ export function TeamAdmin({
             )}
           >
             <div className="flex flex-wrap items-center gap-2">
-              <Bib bib={member.bib} />
+              <Bib number={String(member.bib.number)} band={member.bib.color} size="sm" />
               <span className="min-w-0 break-words font-extrabold">{member.pseudo}</span>
               <ChipStatus tone={member.role === "owner" ? "brand" : "neutral"}>
                 {text.role[member.role]}

@@ -10,7 +10,7 @@ import { ClubPicker, type ClubPickerValue } from "@/components/account/club-pick
 import { FamilyRankingSwitch } from "@/components/account/family-ranking-switch";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Animal } from "@/components/band/animal";
-import { Bib } from "@/components/profile/bib";
+import { BibPreview } from "@/components/profile/bib-preview";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { buttonVariants } from "@/components/ui/button";
 import type { Bib as BibValue } from "@/domain/bib";
@@ -152,7 +152,7 @@ export function CompleteProfileCard({
       <BottomSheet open={open} onClose={close} title={text.title}>
         {state.done ? (
           <div className="flex flex-col items-center gap-4 pb-2">
-            <Bib bib={bib} size="large" pseudo={pseudo} club={clubName || undefined} />
+            <BibPreview bib={bib} pseudo={pseudo} club={clubName || undefined} />
             <p
               role="status"
               className="w-full rounded-2xl bg-success/15 px-3.5 py-3 text-center text-sm font-bold text-success-text"
@@ -170,7 +170,7 @@ export function CompleteProfileCard({
               <StepTitle id="complete-profile-club" n={1} title={text.clubTitle} />
               <p className="text-sm text-muted-foreground">{text.clubText}</p>
               <div className="flex justify-center">
-                <Bib bib={bib} size="large" pseudo={pseudo} club={clubName || undefined} />
+                <BibPreview bib={bib} pseudo={pseudo} club={clubName || undefined} />
               </div>
               <ClubPicker
                 initial={{

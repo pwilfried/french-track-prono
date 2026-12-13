@@ -47,7 +47,7 @@ export const SheetOpen: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /Changer/ }));
     const sheet = within(await within(document.body).findByRole("dialog"));
-    await expect(sheet.getByText("Mes ligues · 5")).toBeVisible();
+    await expect(sheet.getByText("Mes ligues, 5")).toBeVisible();
     await expect(sheet.getAllByRole("link", { name: /Ligue/ })).toHaveLength(5);
     await expect(sheet.getByRole("link", { name: /Ligue 2/ })).toHaveAttribute(
       "aria-current",

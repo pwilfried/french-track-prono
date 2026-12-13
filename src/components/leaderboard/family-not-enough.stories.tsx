@@ -33,7 +33,7 @@ export const ThreeOfFive: Story = {
     ).toBeVisible();
     await expect(canvas.getByRole("meter")).toHaveAttribute("aria-valuenow", "3");
     await expect(canvas.getByText("3 / 5")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "📣 Inviter mon club" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Inviter mon club" })).toBeVisible();
   },
 };
 

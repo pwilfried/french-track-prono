@@ -43,13 +43,13 @@ export function OtherFamilySheet({ families }: { families: OtherFamily[] }) {
                 className="flex min-h-11 w-full min-w-0 flex-col items-center gap-1 rounded-2xl border-2 border-border bg-card px-2 py-3 text-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
               >
                 <Animal kind={family.animal} size="medium" />
-                <span className="font-display text-sm font-extrabold leading-tight break-words">
+                <span className="font-game text-sm font-black leading-tight break-words">
                   {messages.band.animals[family.animal]}
                 </span>
                 <span className="text-xs leading-tight text-muted-foreground break-words">
                   {messages.band.families[family.animal]}
                 </span>
-                <span className="font-mono text-xs font-bold tabular-nums">
+                <span className="font-game text-xs font-bold tabular-nums">
                   {text.sheetPlayers(family.players)}
                 </span>
               </Link>

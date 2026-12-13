@@ -42,7 +42,7 @@ test("a player who agrees appears in the ranking of their family, one who does n
 
   // The player ticks the decathlon and agrees, from « Choisir ma discipline » (#1342).
   await page.goto("/classement?vue=general");
-  await page.getByRole("link", { name: "Choisir ma discipline ›" }).click();
+  await page.getByRole("link", { name: "Choisir ma discipline" }).click();
   await expect(page).toHaveURL(/\/profil\/modifier\?section=discipline/);
   await page.getByText("Décathlon", { exact: true }).click();
   const agreement = page.getByRole("switch", {
@@ -71,7 +71,7 @@ test("a player who agrees appears in the ranking of their family, one who does n
     "aria-current",
     "page",
   );
-  await expect(page.getByText(/Renard · Épreuves combinées · \d+ joueurs d'accord/)).toBeVisible();
+  await expect(page.getByText(/Renard, Épreuves combinées, \d+ joueurs d'accord/)).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Ta place chez les renards (épreuves combinées)" }),
   ).toBeVisible();

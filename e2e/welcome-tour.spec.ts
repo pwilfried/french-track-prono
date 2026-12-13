@@ -41,9 +41,9 @@ test("a new player sees the welcome tour once, and can replay it from the settin
   await page.waitForURL((url) => url.pathname === "/");
   await expect(tour).toHaveCount(0);
 
-  // « Revoir la visite » in ⚙️ Réglages › Appli shows it again, and « Passer » goes back there.
+  // « Revoir la visite » in Réglages › Appli shows it again, and « Passer » goes back there.
   await page.goto("/profil/reglages");
-  await page.getByRole("link", { name: "👋 Revoir la visite" }).click();
+  await page.getByRole("link", { name: "Revoir la visite" }).click();
   await expect(tour).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Devine le podium de chaque finale" }),

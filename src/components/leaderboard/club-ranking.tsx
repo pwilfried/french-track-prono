@@ -25,10 +25,10 @@ export function MyClubCard({
       aria-label={text.myClubTitle}
       className="flex flex-col gap-2 rounded-card bg-foreground p-4 text-background"
     >
-      <h2 className="text-xs font-bold uppercase tracking-wide opacity-80">{text.myClubTitle}</h2>
+      <h2 className="text-sm font-bold opacity-80">{text.myClubTitle}</h2>
       {mine ? (
         <>
-          <p className="font-display text-xl font-extrabold leading-tight [overflow-wrap:anywhere]">
+          <p className="font-game text-xl font-black leading-tight [overflow-wrap:anywhere]">
             {mine.name}
           </p>
           <div className="flex flex-wrap gap-2 text-sm font-bold">

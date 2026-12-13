@@ -34,10 +34,9 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("region", { name: "Ta place" });
     await expect(card).toHaveTextContent("4e");
-    await expect(card).toHaveTextContent("🔥");
     await expect(card).toHaveTextContent("112 pts");
-    await expect(card).toHaveTextContent("🚀 +3 places");
-    await expect(card).toHaveTextContent("🎯 18 pts du 3e");
+    await expect(card).toHaveTextContent("+3 places");
+    await expect(card).toHaveTextContent("18 pts du 3e");
   },
 };
 
@@ -46,8 +45,7 @@ export const Down: Story = {
   args: { place: { ...meta.args.place, rank: 14, change: -2 } },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("region", { name: "Ta place" });
-    await expect(card).toHaveTextContent("📉 -2 places");
-    await expect(card).toHaveTextContent("💪");
+    await expect(card).toHaveTextContent("-2 places");
   },
 };
 
@@ -55,7 +53,7 @@ export const Down: Story = {
 export const Same: Story = {
   args: { place: { ...meta.args.place, change: 0 } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("➡️ Même place")).toBeVisible();
+    await expect(within(canvasElement).getByText("Même place")).toBeVisible();
   },
 };
 
@@ -67,8 +65,7 @@ export const First: Story = {
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("region", { name: "Ta place" });
     await expect(card).toHaveTextContent("1er");
-    await expect(card).toHaveTextContent("👑");
-    await expect(card).toHaveTextContent("😎 7 pts d'avance");
+    await expect(card).toHaveTextContent("7 pts d'avance");
     await expect(card).not.toHaveTextContent("places");
   },
 };
@@ -77,7 +74,7 @@ export const First: Story = {
 export const Tie: Story = {
   args: { place: { ...meta.args.place, ahead: { pseudo: "Démo Gazelle", rank: 3, gap: 0 } } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("🎯 À égalité avec le 3e")).toBeVisible();
+    await expect(within(canvasElement).getByText("À égalité avec le 3e")).toBeVisible();
   },
 };
 

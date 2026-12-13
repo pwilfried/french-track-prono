@@ -36,7 +36,7 @@ export const Default: Story = {
     );
     await expect(card.getByText("42e")).toBeVisible();
     await expect(card.getByText("sur 1 243 joueurs")).toBeVisible();
-    await expect(card.getByRole("link", { name: "✏️ Modifier" })).toBeVisible();
+    await expect(card.getByRole("link", { name: "Modifier" })).toBeVisible();
   },
 };
 
