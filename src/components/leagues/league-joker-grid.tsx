@@ -53,9 +53,9 @@ export function LeagueJokerGrid({
       {selected && (
         <div
           aria-live="polite"
-          className="flex flex-col gap-1.5 rounded-2xl border border-game-gold/60 bg-game-card p-4"
+          className="flex flex-col gap-1.5 rounded-2xl border border-game-gold-stroke/60 bg-game-card p-4"
         >
-          <p className="font-game text-xl font-black text-game-gold uppercase">
+          <p className="font-game text-xl font-black text-game-gold-text uppercase">
             {names.name[selected]}
           </p>
           <p>{names.explain[selected]}</p>

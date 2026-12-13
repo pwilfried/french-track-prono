@@ -42,7 +42,7 @@ export function PredictionChips({
                     "flex h-9 items-center rounded-full px-4 text-sm font-bold whitespace-nowrap",
                     active
                       ? "bg-game-gold text-game-night"
-                      : "text-game-ink ring-1 ring-white/[0.22] ring-inset group-hover:bg-white/5",
+                      : "text-game-ink ring-1 ring-game-edge-strong ring-inset group-hover:bg-game-tile",
                   )}
                 >
                   {count === undefined ? label : text.chipCount(label, count)}

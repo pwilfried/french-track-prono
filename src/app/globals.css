@@ -119,6 +119,9 @@
   --game-medal-bronze-ink: #a0603a;
   --game-bib-line: #d6cfbb;
   --game-chip-line: #c9c1aa;
+  --game-edge: #e0d9c6;
+  --game-edge-strong: #c9c1aa;
+  --game-tile: #f1ede1;
   --game-track: #d9e4f5;
   --game-track-ink: #082e66;
   --game-tab: #052b5c;
@@ -172,6 +175,9 @@
     --game-medal-bronze-ink: #b9774a;
     --game-bib-line: #ffffff;
     --game-chip-line: #0a3a7a;
+    --game-edge: #1d4a8a;
+    --game-edge-strong: #3a679f;
+    --game-tile: #1f4b85;
     --game-track: #0a3a7a;
     --game-track-ink: #b7c6e0;
     --game-tab: #ffffff;
@@ -203,6 +209,9 @@
   --game-medal-bronze-ink: #b9774a;
   --game-bib-line: #ffffff;
   --game-chip-line: #0a3a7a;
+  --game-edge: #1d4a8a;
+  --game-edge-strong: #3a679f;
+  --game-tile: #1f4b85;
   --game-track: #0a3a7a;
   --game-track-ink: #b7c6e0;
   --game-tab: #ffffff;
@@ -319,6 +328,9 @@
   --color-game-medal-bronze-ink: var(--game-medal-bronze-ink);
   --color-game-bib-line: var(--game-bib-line);
   --color-game-chip-line: var(--game-chip-line);
+  --color-game-edge: var(--game-edge);
+  --color-game-edge-strong: var(--game-edge-strong);
+  --color-game-tile: var(--game-tile);
   --color-game-track: var(--game-track);
   --color-game-track-ink: var(--game-track-ink);
   --color-game-tab: var(--game-tab);

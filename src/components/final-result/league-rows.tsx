@@ -88,9 +88,9 @@ export function LeagueRows({
       <h2 id="final-leagues" className="text-lg font-bold">
         {text.leagues.title}
       </h2>
-      <ul className="flex flex-col overflow-hidden rounded-[14px] bg-game-card ring-1 ring-white/10">
+      <ul className="flex flex-col overflow-hidden rounded-[14px] bg-game-card ring-1 ring-game-edge">
         {rows.map((row, n) => (
-          <li key={row.id ?? "all"} className={cn(n > 0 && "border-t border-white/10")}>
+          <li key={row.id ?? "all"} className={cn(n > 0 && "border-t border-game-edge")}>
             {row.id === null ? (
               <div className="flex min-h-15 items-center gap-3 px-3.5 py-2">
                 <RowBody row={row} />
@@ -118,7 +118,7 @@ export function LeagueRows({
         open={open !== null}
         onClose={() => setOpen(null)}
         title={open?.name ?? ""}
-        className="bg-game-night text-game-ink"
+        className="bg-game-inset text-game-ink"
       >
         {pending || sheet === null ? (
           <p role="status" className="py-6 text-center text-sm text-game-ink-soft">
@@ -192,7 +192,7 @@ export function LeagueSheetContent({ sheet }: { sheet: LeagueSheetView }) {
               className={cn(
                 gameNumber,
                 "shrink-0 text-xl font-bold",
-                line.points && line.points > 0 ? "text-game-win" : "",
+                line.points && line.points > 0 ? "text-game-win-text" : "",
               )}
             >
               {line.points === null ? "" : text.sheet.points(line.points)}

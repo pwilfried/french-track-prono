@@ -40,6 +40,28 @@ describe("the ranking's client components (#1544)", () => {
     );
   });
 
+  it("hand the browser only the lanes shown when the race of all the players is cut", () => {
+    const many: LeaderboardRow[] = Array.from({ length: 100 }, (_, i) => ({
+      userId: `id-many-${i}`,
+      pseudo: `Joueur ${i + 1}`,
+      points: 100 - i,
+      perfectPodiums: 0,
+      winnersFound: 0,
+      rank: i + 1,
+      bib: { number: i + 1, color: "blue" },
+    }));
+    const [cut] = propsOf(RankingRace({ rows: many, meId: "id-many-50", cut: true }), RaceLanes);
+    const lanes = (cut!.lanes as ({ pseudo?: string } | { gap: string })[]).filter(
+      (lane) => "pseudo" in lane,
+    );
+    // The podium, the player and the neighbours, the last.
+    expect(lanes).toHaveLength(7);
+    expect(JSON.stringify(cut)).not.toContain("Joueur 20");
+    expect(cut).toMatchObject({ total: 100, fixed: true });
+    const [full] = propsOf(RankingRace({ rows: many, meId: "id-many-50" }), RaceLanes);
+    expect(full!.lanes).toHaveLength(100);
+  });
+
   it("hand the club lines to the browser without any player id", () => {
     const clubs = [
       {

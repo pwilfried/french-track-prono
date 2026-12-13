@@ -78,7 +78,7 @@ function Ring({ placed, total }: { placed: number; total: number }) {
           cy={33}
           r={r}
           fill="none"
-          stroke="rgb(255 255 255 / 0.14)"
+          stroke="var(--game-edge-strong)"
           strokeWidth={6}
         />
         {done > 0 && (
@@ -120,12 +120,12 @@ export function EveningCard({
   return (
     <section
       aria-label={text.toDo.eveningLabel}
-      className="flex flex-col gap-4 rounded-[22px] bg-gradient-to-b from-game-card to-game-night p-4 ring-1 ring-white/10"
+      className="flex flex-col gap-4 rounded-[22px] bg-gradient-to-b from-game-card to-game-inset p-4 ring-1 ring-game-edge"
     >
       <div className="flex items-center gap-3.5">
         <Ring placed={placed} total={evening.finals.length} />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-xs font-bold tracking-wide break-words text-game-gold uppercase">
+          <span className="text-xs font-bold tracking-wide break-words text-game-gold-text uppercase">
             {text.toDo.kicker(eveningName(evening.day, now), evening.competitionName)}
           </span>
           <h2 className="font-game text-[26px] leading-tight font-black uppercase">
@@ -169,7 +169,7 @@ function EveningAnimal({ final }: { final: EveningFinal }) {
         href={eventHref(final)}
         aria-label={`${eventName(final)}, ${final.placed ? text.toDo.placedLabel : text.toDo.toDoLabel}`}
         className={cn(
-          "relative grid size-11 place-items-center rounded-full bg-white/10",
+          "relative grid size-11 place-items-center rounded-full bg-game-tile",
           final.placed && "opacity-50",
         )}
       >
@@ -188,7 +188,7 @@ function EveningLine({ final, now, first }: { final: EveningFinal; now: Date; fi
   const lock = lockLabel(now, final.lockAt, { timeLeft: true });
   const urgent = lock.kind === "in" && lock.urgent;
   return (
-    <li className={cn(!first && "border-t border-white/10")}>
+    <li className={cn(!first && "border-t border-game-edge")}>
       <Link
         href={eventHref(final)}
         aria-label={`${eventName(final)}, ${final.placed ? text.toDo.placedLabel : text.toDo.toDoLabel}`}
@@ -231,7 +231,7 @@ function Later({ competitions, all }: { competitions: LaterCompetition[]; all: b
       {shown.map((c) => (
         <details
           key={c.competitionSlug}
-          className="group rounded-[14px] bg-game-card ring-1 ring-white/10"
+          className="group rounded-[14px] bg-game-card ring-1 ring-game-edge"
         >
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 flex-1 flex-col">
@@ -260,7 +260,7 @@ function Later({ competitions, all }: { competitions: LaterCompetition[]; all: b
           </summary>
           <ul className="flex flex-col px-2 pb-2">
             {c.finals.map((f) => (
-              <li key={f.eventId} className="border-t border-white/10">
+              <li key={f.eventId} className="border-t border-game-edge">
                 <Link
                   href={eventHref(f)}
                   className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-1 text-sm"
@@ -279,7 +279,7 @@ function Later({ competitions, all }: { competitions: LaterCompetition[]; all: b
       {others.length > 0 && (
         <Link
           href={myPredictionsHref("todo", { all: true })}
-          className="flex min-h-14 items-center justify-between gap-3 rounded-[14px] bg-game-card px-4 py-2.5 font-semibold ring-1 ring-white/10"
+          className="flex min-h-14 items-center justify-between gap-3 rounded-[14px] bg-game-card px-4 py-2.5 font-semibold ring-1 ring-game-edge"
         >
           {text.toDo.others(
             others.length,

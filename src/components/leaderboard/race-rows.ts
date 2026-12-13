@@ -8,12 +8,20 @@ export type RaceLane = Pick<LeaderboardRow, "rank" | "pseudo" | "points" | "bib"
   key: string;
   me: boolean;
   club: string | null;
+  /** Another player shares this rank. */
+  tied: boolean;
+  /** The last lane of the whole race (never set for a race of one). */
+  last: boolean;
 };
 
 /** The lanes of `rows`, field by field: nothing else of a row reaches the browser (#1544). */
 export function raceLanes(rows: readonly LeaderboardRow[], meId: string | undefined): RaceLane[] {
+  const sharing = new Map<number, number>();
+  for (const row of rows) sharing.set(row.rank, (sharing.get(row.rank) ?? 0) + 1);
   return rows.map((row, i) => ({
     key: String(i),
+    tied: (sharing.get(row.rank) ?? 0) > 1,
+    last: rows.length > 1 && i === rows.length - 1,
     me: meId !== undefined && row.userId === meId,
     rank: row.rank,
     pseudo: row.pseudo,

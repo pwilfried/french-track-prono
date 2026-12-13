@@ -564,6 +564,7 @@ export default async function RankingPage({
                     rows={rows}
                     meId={meId}
                     tonight={view === "soir"}
+                    cut={view === "soir" && tonightLeague === null}
                     lantern={view === "ligue" || tonightLeague !== null}
                     title={view === "soir" ? text.race.tonightTitle : text.race.title}
                   />

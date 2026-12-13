@@ -58,7 +58,7 @@ export function Empty({ children, action }: { children: string; action?: boolean
       {action && (
         <Link
           href="/competitions"
-          className="flex min-h-11 items-center justify-center rounded-xl border border-white/25 px-4 text-sm font-bold text-game-ink"
+          className="flex min-h-11 items-center justify-center rounded-xl border border-game-edge-strong px-4 text-sm font-bold text-game-ink"
         >
           {text.toDo.seeEvents}
         </Link>
@@ -111,12 +111,15 @@ export function HitMark({ hit }: { hit: MyPick["hit"] }) {
   return (
     <span className="mr-1 inline-flex align-[-2px]">
       {hit === "exact" ? (
-        <CheckMark className="text-game-win" />
+        <CheckMark className="text-game-win-text" />
       ) : (
         <svg
           viewBox="0 0 16 16"
           aria-hidden="true"
-          className={cn("size-3.5", hit === "misplaced" ? "text-game-gold" : "text-game-alert")}
+          className={cn(
+            "size-3.5",
+            hit === "misplaced" ? "text-game-gold-text" : "text-game-alert-text",
+          )}
         >
           <path
             d={hit === "misplaced" ? "M3 6h9l-2.5-2.5M13 10H4l2.5 2.5" : "M4 4l8 8M12 4l-8 8"}

@@ -79,12 +79,12 @@ export function JokerCard({
     </>
   );
   const card = cn(
-    "@container flex w-full flex-1 flex-col rounded-[10px] text-game-night shadow-[0_2px_6px_rgb(0_0_0/0.3)]",
+    "@container flex w-full flex-1 flex-col rounded-[10px] text-game-night shadow-[0_2px_6px_rgb(0_0_0/0.3)] ring-1 ring-game-edge dark:ring-0",
     played
       ? "bg-[repeating-linear-gradient(135deg,var(--game-cream)_0_5px,var(--game-ink-soft)_5px_10px)] opacity-70"
       : "bg-game-cream",
     selected &&
-      "-translate-y-1.5 -rotate-2 shadow-[0_12px_24px_rgb(0_0_0/0.45),0_0_0_3px_var(--game-gold)]",
+      "-translate-y-1.5 -rotate-2 shadow-[0_12px_24px_rgb(0_0_0/0.45),0_0_0_3px_var(--game-gold),0_0_0_5px_var(--game-night)]",
     "transition-[translate,rotate,box-shadow] duration-200 motion-reduce:transition-none",
   );
   return (
