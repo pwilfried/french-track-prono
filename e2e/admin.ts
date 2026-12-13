@@ -9,9 +9,17 @@ export function adminMenu(page: Page) {
 
 export async function openAdminSection(page: Page, name: string) {
   const menu = adminMenu(page);
-  const toggle = menu.locator("summary");
-  if (await toggle.isVisible()) await toggle.click();
-  await menu.getByRole("link", { name }).click();
+  const link = menu.getByRole("link", { name });
+  const from = page.url();
+  // On the slow shared pre-production a click can land before the page has hydrated and be lost
+  // (#1520, #1529): click again until the page changes, instead of waiting once for a lost click.
+  await expect(async () => {
+    const toggle = menu.locator("summary");
+    if ((await toggle.isVisible()) && !(await link.isVisible()))
+      await toggle.click({ timeout: 5_000 });
+    await link.click({ timeout: 5_000 });
+    await expect(page).not.toHaveURL(from, { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 /** The key of each test admin's authenticator app, read under the QR code. */

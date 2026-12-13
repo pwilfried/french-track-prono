@@ -100,6 +100,9 @@ l'interface, à regarder en préprod), reste la vérification humaine.
   (`c:scoring`, `c:predictions`, `c:leagues`, `c:leaderboard`, `c:auth`, `c:admin`),
   priorité (`p1`, `p2`, `p3`), agents (`agent:ready`, `agent:blocked`, `needs-human`),
   et `after-ui` (à faire une fois la maquette validée).
+- Priorité (REX v0.43) : une refonte d'écran qui suit une maquette validée est `p3` (Sonnet) ;
+  `p1`/`p2` seulement pour la base, la sécurité, le calcul des points ou un vrai risque. Pas plus de
+  2 refontes d'écran lourdes en cours à la fois.
 - Une issue : un titre court, le « pourquoi », des critères d'acceptation testables.
 - Un `spike` a un délai et se termine par une décision écrite dans `docs/`.
 
@@ -182,7 +185,7 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
 - Seuls les propriétaires (variable `AGENTS_OWNER`) déclenchent : label `agent:claude` (tout de
   suite) ou commentaire `@claude …`. Sinon la chaîne prend toute issue ouverte du milestone en
   cours, `agent:ready` ou non (décision du propriétaire du 13 nov. 2026).
-- Deux issues à la fois (`AGENTS_CLAUDE_SLOTS`), dans le milestone en cours : `milestone-plan`,
+- Deux sessions Claude à la fois (`AGENTS_CLAUDE_SLOTS`, corrections de PR comprises), dans le milestone en cours : `milestone-plan`,
   puis les features (`p1` d'abord) une fois `milestone-plan` fermée, puis `refactor-check`, puis
   `break-check`, puis `docs-check`. Jamais une issue
   `needs-human`, `agent:blocked`, `after-ui`, `agent:local`, assignée à quelqu'un (une personne
@@ -197,7 +200,9 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   les issues `zone:db` de la version d'avance attendent le tag de la précédente (décision du
   propriétaire du 30 nov. 2026).
 - Rouge : renvoyée à Claude 2 fois, puis au propriétaire ; si l'échec vient
-  de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. En
+  de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. Si
+  `main` est rouge sur les mêmes tests, la PR attend sans Claude que `main` repasse au vert, puis
+  `main` y est fusionnée (#1515). Chaque renvoi à Claude compte dans `AGENTS_CLAUDE_SLOTS`. En
   conflit : renvoyée à Claude 3 fois, puis au propriétaire (#1012).
 - Modèle : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`, `milestone-plan`, `break-check` ou le
   label `model:opus` ; Sonnet pour le reste (`p3`, refactor-check, docs-check), pour ménager la limite hebdomadaire.
@@ -206,6 +211,15 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   du propriétaire (issue « Go prod vX.Y.Z » fermée comme terminée, ou ligne « Go prod : donné »
   dans la description du milestone) ; release GitHub qui liste les PR, milestone fermé (`ci/agents/release.sh`). Un déploiement
   préprod en échec sur ce commit fait attendre le tag jusqu'au passage suivant.
+
+Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
+
+- Réponds à un agent sur sa PR dès qu'elle existe, jamais sur l'issue : un `@claude` sur l'issue
+  relance tout le travail en double.
+- Avant d'annoncer une cause ou un test « instable », compare le même test sur `main` et sur au
+  moins deux PR.
+- Une passe e2e de préprod qui rate 1 ou 2 tests : relance seulement ces fichiers (entrée `tests`
+  de `preprod.yml`), pas la suite complète.
 
 Quand tu tournes là-bas :
 
