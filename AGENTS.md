@@ -182,7 +182,7 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
 - Seuls les propriétaires (variable `AGENTS_OWNER`) déclenchent : label `agent:claude` (tout de
   suite) ou commentaire `@claude …`. Sinon la chaîne prend toute issue ouverte du milestone en
   cours, `agent:ready` ou non (décision du propriétaire du 13 nov. 2026).
-- Deux issues à la fois (`AGENTS_CLAUDE_SLOTS`), dans le milestone en cours : `milestone-plan`,
+- Deux sessions Claude à la fois (`AGENTS_CLAUDE_SLOTS`, corrections de PR comprises), dans le milestone en cours : `milestone-plan`,
   puis les features (`p1` d'abord) une fois `milestone-plan` fermée, puis `refactor-check`, puis
   `break-check`, puis `docs-check`. Jamais une issue
   `needs-human`, `agent:blocked`, `after-ui`, `agent:local`, assignée à quelqu'un (une personne
@@ -197,7 +197,9 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   les issues `zone:db` de la version d'avance attendent le tag de la précédente (décision du
   propriétaire du 30 nov. 2026).
 - Rouge : renvoyée à Claude 2 fois, puis au propriétaire ; si l'échec vient
-  de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. En
+  de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. Si
+  `main` est rouge sur les mêmes tests, la PR attend sans Claude que `main` repasse au vert, puis
+  `main` y est fusionnée (#1515). Chaque renvoi à Claude compte dans `AGENTS_CLAUDE_SLOTS`. En
   conflit : renvoyée à Claude 3 fois, puis au propriétaire (#1012).
 - Modèle : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`, `milestone-plan`, `break-check` ou le
   label `model:opus` ; Sonnet pour le reste (`p3`, refactor-check, docs-check), pour ménager la limite hebdomadaire.

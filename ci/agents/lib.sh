@@ -95,3 +95,28 @@ pr_title() {
   esac
   echo "$type: $title"
 }
+
+# The tests a CI log (on stdin) names as failed, one per line, sorted (#1515): Vitest
+# (« file > title »), Playwright (« e2e/file › title », without its line, retry nor duration) and
+# pgTAP (« pgTAP › description »). The same test reads the same on a PR and on main.
+failed_tests() {
+  sed -E $'s/\x1b\\[[0-9;]*m//g' | sed -nE \
+    -e 's/.*FAIL +([^ ]+\.(test|spec)\.[cm]?[jt]sx?)( > .*)?$/\1\3/; te' \
+    -e 's/.*(e2e\/[^ :]+\.spec\.ts)(:[0-9]+:[0-9]+)? › (.*)$/\1 › \3/; te' \
+    -e 's/.*not ok [0-9]+ - (.*)$/pgTAP › \1/; te' \
+    -e 'd' \
+    -e ':e' -e 's/ ─+$//; s/ \([0-9.]+m?s\)$//; s/ \(retry #[0-9]+\)$//; s/ [0-9]+ms$//; s/[[:space:]]+$//; p' |
+    sort -u
+}
+
+# Claude's runs in progress (#1515), PR fixes included, against AGENTS_CLAUDE_SLOTS: the issues
+# given to it that no open PR closes yet, plus the PRs it works on.
+# Args: open issues JSON (number, labels), open PRs JSON (labels, body).
+claude_busy() {
+  local closing
+  closing=$(jq -r '.[].body // ""' <<< "$2" | closed_by)
+  jq --arg closing "$closing" --argjson prs "$2" '($closing | split("\n") | map(select(. != "") | tonumber)) as $done
+    | ([.[] | select(.number as $n | $done | index($n) | not)
+        | select([.labels[].name] | any(. == "agent:claude" or . == "agent:working-claude"))] | length)
+      + ([$prs[] | select([.labels[].name] | index("agent:working-claude"))] | length)' <<< "$1"
+}
