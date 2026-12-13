@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 import { comingCompetition, deleteCompetition } from "./competitions";
 import { newPlayer, signUp } from "./players";

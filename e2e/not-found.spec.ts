@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("an unknown address answers 404 with a French page and a way home", async ({ page }) => {
   const response = await page.goto("/pronos");

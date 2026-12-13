@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("a visitor opens an athlete from an event, reads their records and comes back", async ({
   page,

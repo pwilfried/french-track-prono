@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { comingCompetition, deleteCompetition } from "./competitions";
@@ -67,12 +67,12 @@ test("two friends in the same league see the same ranking", async ({ browser }) 
   for (const page of [annaPage, bobPage]) {
     await expect(page.getByRole("button", { name: /Les Foulées E2E.*Changer/ })).toBeVisible();
   }
-  // Two players: both on the podium, the same for both (#1131).
-  const tabByAnna = await annaPage.getByRole("list", { name: "Podium" }).innerText();
-  const tabByBob = await bobPage.getByRole("list", { name: "Podium" }).innerText();
-  expect(tabByAnna).toBe(tabByBob);
-  // « Ta place »: Bob is 9 points behind Anna.
-  await expect(bobPage.getByRole("region", { name: "Ta place" })).toContainText("9 pts du 1er");
+  // Two players: the same race for both (#1131, #1488).
+  const raceByAnna = await annaPage.getByRole("list", { name: "Classement" }).innerText();
+  const raceByBob = await bobPage.getByRole("list", { name: "Classement" }).innerText();
+  expect(raceByAnna).toBe(raceByBob);
+  // Under the race: Bob is 9 points behind Anna.
+  await expect(bobPage.getByText(/est à 9\spts devant toi/)).toBeVisible();
 
   deleteCompetition(competition);
 });

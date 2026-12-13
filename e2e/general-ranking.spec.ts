@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { enterResultToday } from "./competitions";
@@ -71,17 +71,15 @@ test("the ranking opens on my league, and the general one adds up every competit
     // « Ligues »: the league's competition only; the player on the podium, outlined, the friend
     // without points in the list, last of the league (#1131).
     await expect(page.getByText("Ligue E2E, 2 joueurs")).toBeVisible();
-    const onPodium = page
-      .getByRole("list", { name: "Podium" })
+    const mine = page
+      .getByRole("list", { name: "Classement" })
       .getByRole("listitem")
       .filter({ hasText: player.pseudo });
-    await expect(onPodium).toHaveAttribute("aria-current", "true");
-    await expect(onPodium).toContainText("40");
+    await expect(mine).toHaveAttribute("aria-current", "true");
+    await expect(mine).toContainText("40");
     await expect(page.getByRole("list", { name: "Classement" })).toContainText("Lanterne rouge");
-    // « Ta place » is the one place card (#661): first of the league, with the lead.
-    const myPlace = page.getByRole("region", { name: "Ta place" });
-    await expect(myPlace).toContainText("1er");
-    await expect(myPlace).toContainText("40 pts d'avance");
+    // The line under the race (#1488): first of the league.
+    await expect(page.getByText("Tu mènes la course.")).toBeVisible();
 
     // Another league: the selector's sheet switches to it, and it is kept for the next visit (#1385).
     const other = sql(`with u as (select id from auth.users where email = '${player.email}'),

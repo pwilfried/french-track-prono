@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("a visitor opens « Comment jouer » from the home page and reads the scale", async ({
   page,

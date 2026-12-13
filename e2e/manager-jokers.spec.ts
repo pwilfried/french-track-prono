@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 
 import { giveEveryJoker, sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";

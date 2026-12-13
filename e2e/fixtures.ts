@@ -1,0 +1,71 @@
+import { test as base, type Browser, type Page } from "@playwright/test";
+
+export { expect, type Page } from "@playwright/test";
+
+/** How long a page may take to hydrate once loaded: the slow shared pre-production included. */
+const HYDRATION_TIMEOUT = 30_000;
+
+/**
+ * Waits until React has hydrated the page (#1526): the root layout has set `data-hydrated` on
+ * `<html>` (src/components/shell/hydration-marker.tsx), and every button and field is owned by
+ * React, those of a page streamed behind a `loading.tsx` too. Hidden inputs are left out: React
+ * never takes over the `$ACTION_*` ones it renders for a server action's form, and nobody clicks
+ * them. Before that, a click on the slow pre-production can land and be lost (#1520, #1522,
+ * #1524). Nothing to wait for when the network is cut (a page from the service worker's cache) or
+ * on a page that is not the app's (no Next.js script, like the offline page).
+ */
+export async function waitForHydration(page: Page) {
+  await page.waitForFunction(
+    () => {
+      if (!navigator.onLine || !document.querySelector('script[src*="/_next/"]')) return true;
+      if (document.documentElement.dataset.hydrated !== "1") return false;
+      const owned = (element: Element) =>
+        Object.keys(element).some((key) => key.startsWith("__reactProps$"));
+      return [
+        ...document.querySelectorAll("button, input:not([type=hidden]), select, textarea"),
+      ].every(owned);
+    },
+    undefined,
+    { timeout: HYDRATION_TIMEOUT, polling: 100 },
+  );
+}
+
+/** Makes `page.goto` and `page.reload` of this page come back only once the page has hydrated. */
+function waitForHydrationOnLoad(page: Page) {
+  const goto = page.goto.bind(page);
+  page.goto = async (...args) => {
+    const response = await goto(...args);
+    await waitForHydration(page);
+    return response;
+  };
+  const reload = page.reload.bind(page);
+  page.reload = async (...args) => {
+    const response = await reload(...args);
+    await waitForHydration(page);
+    return response;
+  };
+}
+
+/** Every page of every context the browser opens, the test's own and `browser.newContext()`. */
+function waitForHydrationInEveryContext(browser: Browser) {
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (...args) => {
+    const context = await newContext(...args);
+    context.on("page", waitForHydrationOnLoad);
+    return context;
+  };
+}
+
+/**
+ * The `test` of every spec: the same as Playwright's, with navigations that wait for hydration
+ * before the test goes on to click (#1526). No retry of a lost click in the tests themselves.
+ */
+export const test = base.extend({
+  browser: [
+    async ({ browser }, use) => {
+      waitForHydrationInEveryContext(browser);
+      await use(browser);
+    },
+    { scope: "worker" },
+  ],
+});

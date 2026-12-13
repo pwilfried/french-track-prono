@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 import { totpCode } from "../src/infra/contract/totp";
 import { sql } from "../src/infra/contract/database";

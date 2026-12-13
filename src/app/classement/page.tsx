@@ -29,13 +29,14 @@ import {
   rankingHref,
   type RankingView,
 } from "@/components/leaderboard/ranking-href";
-import { RankingTabs } from "@/components/leaderboard/ranking-tabs";
+import { RankingRace } from "@/components/leaderboard/ranking-race";
 import { LeagueSelector } from "@/components/leaderboard/league-selector";
 import { ScopeChips, type ScopeChip } from "@/components/leaderboard/scope-chips";
 import { InviteBanner } from "@/components/leagues/invite-banner";
-import { LeagueHero } from "@/components/leagues/league-hero";
+import { Bib } from "@/components/game/bib";
+import { PAGE_TITLE } from "@/components/game/section-title";
 import { buttonVariants } from "@/components/ui/button";
-import { tabPanelProps } from "@/components/ui/view-tabs";
+import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import { ANIMALS, BAND_ORDER, type Animal } from "@/domain/band";
 import { competitionDay, rankingStart } from "@/domain/competition";
 import { animalsOfDisciplines } from "@/domain/family-ranking";
@@ -398,15 +399,30 @@ export default async function RankingPage({
   const podiumCount = Array.isArray(rows) ? rows.slice(0, 3).filter((r) => r.points > 0).length : 0;
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <LeagueHero title={text.title} />
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
-        <RankingTabs
+    <main id="main" className="game-night flex flex-1 flex-col">
+      <header className="px-4 pt-5">
+        <div className="mx-auto flex max-w-md items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className={`${PAGE_TITLE} text-4xl [overflow-wrap:anywhere]`}>{text.title}</h1>
+            <p className="mt-1 text-sm text-game-ink-soft">{seasonName(season)}</p>
+          </div>
+          {/* My place on a white bib, once I have one (#1488). */}
+          {place && me && (
+            <p className="flex shrink-0 items-center gap-2 text-sm text-game-ink-soft">
+              <Bib number={text.place.rank(place.rank)} tone="plain" size="md" />
+              <span className="sr-only">{text.place.title}</span>
+            </p>
+          )}
+        </div>
+      </header>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-4">
+        <ViewTabs
           label={text.viewLabel}
           tabs={views.map((v) => ({ id: v, label: text.view[v], href: tabHref(v) }))}
           selected={view}
           idPrefix="vue"
           panelId="classement-vue"
+          tone="game"
         />
         <div
           id="classement-vue"
@@ -513,7 +529,7 @@ export default async function RankingPage({
             </p>
           ) : (
             <>
-              {place && (
+              {place && view === "general" && (
                 <MyPlaceCard
                   place={place}
                   title={
@@ -526,15 +542,39 @@ export default async function RankingPage({
                   }
                 />
               )}
-              <Podium rows={rows} meId={meId} />
-              <Leaderboard
-                rows={rows}
-                meId={meId}
-                retryHref={here}
-                aroundMe={view === "general" || (view === "soir" && !tonightLeague)}
-                skip={podiumCount}
-                lantern={view === "ligue" || tonightLeague !== null}
-              />
+              {view === "general" ? (
+                <>
+                  <Podium rows={rows} meId={meId} />
+                  <Leaderboard
+                    rows={rows}
+                    meId={meId}
+                    retryHref={here}
+                    aroundMe
+                    skip={podiumCount}
+                  />
+                </>
+              ) : (
+                // « Ligues » and « Ce soir »: the race on the tartan (#1488).
+                <>
+                  <RankingRace
+                    rows={rows}
+                    meId={meId}
+                    tonight={view === "soir"}
+                    lantern={view === "ligue" || tonightLeague !== null}
+                    title={view === "soir" ? text.race.tonightTitle : text.race.title}
+                  />
+                  {place && (
+                    <p className="text-game-ink-soft">
+                      {place.ahead
+                        ? text.race.ahead(
+                            rows.find((r) => r.rank === place.ahead!.rank)?.pseudo ?? "",
+                            place.ahead.gap,
+                          )
+                        : text.race.lead}
+                    </p>
+                  )}
+                </>
+              )}
               {!user ? (
                 <section className="flex flex-col gap-3 rounded-card bg-muted p-4">
                   <p>{text.visitor}</p>
