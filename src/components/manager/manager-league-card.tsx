@@ -46,12 +46,13 @@ export function ManagerLeagueCard({ league, season, now }: ManagerLeagueCardProp
   const due = season && deadline(season, now);
   const metaId = `league-${league.id}-meta`;
   const cueId = `league-${league.id}-cue`;
+  const dueId = `league-${league.id}-due`;
   const rank = season?.standing?.rank;
   return (
     <Link
       href={`/manager/${league.id}`}
       aria-label={league.name}
-      aria-describedby={cue ? `${metaId} ${cueId}` : metaId}
+      aria-describedby={[metaId, cue && cueId, due && dueId].filter(Boolean).join(" ")}
       className="flex min-h-16 flex-col overflow-hidden rounded-card bg-game-card text-game-ink ring-1 ring-game-line focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
     >
       <span className="flex items-center gap-3 px-3.5 pt-3.5 pb-2.5">
@@ -86,7 +87,11 @@ export function ManagerLeagueCard({ league, season, now }: ManagerLeagueCardProp
               {cue}
             </span>
           )}
-          {due && <span className="min-w-0 text-right break-words text-game-ink-soft">{due}</span>}
+          {due && (
+            <span id={dueId} className="min-w-0 text-right break-words text-game-ink-soft">
+              {due}
+            </span>
+          )}
         </span>
       )}
     </Link>
