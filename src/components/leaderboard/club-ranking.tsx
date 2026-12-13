@@ -23,7 +23,7 @@ export function MyClubCard({
   return (
     <section
       aria-label={text.myClubTitle}
-      className="flex flex-col gap-2 rounded-card bg-game-card p-4 text-game-ink"
+      className="flex flex-col gap-2 rounded-card bg-game-card p-4 text-game-ink ring-1 ring-game-line"
     >
       <h2 className="text-sm font-bold text-game-ink-soft">{text.myClubTitle}</h2>
       {mine ? (
@@ -94,7 +94,7 @@ export function ClubRanking({
       ) : (
         <ol
           aria-label={text.title}
-          className="flex flex-col divide-y divide-border overflow-hidden rounded-card bg-game-card"
+          className="flex flex-col divide-y divide-border overflow-hidden rounded-card bg-game-card ring-1 ring-game-line"
         >
           {clubs.map((club) => (
             <ClubRow

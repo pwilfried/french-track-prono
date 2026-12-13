@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 
 /** The ring and the drawing of each level, from the game tokens. */
 const RING: Record<Metal, string> = {
-  gold: "border-game-medal-gold text-game-medal-gold",
-  silver: "border-game-medal-silver text-game-medal-silver",
-  bronze: "border-game-medal-bronze text-game-medal-bronze",
+  gold: "border-game-medal-gold-ink text-game-medal-gold-ink",
+  silver: "border-game-medal-silver-ink text-game-medal-silver-ink",
+  bronze: "border-game-medal-bronze-ink text-game-medal-bronze-ink",
 };
 
 /** The line drawing of a game badge; a family badge shows the animal of its family instead. */
@@ -52,7 +52,7 @@ export function BadgeMedal({
     >
       <span
         className={cn(
-          "flex size-16 items-center justify-center rounded-full border-4 bg-game-night",
+          "flex size-16 items-center justify-center rounded-full border-4 bg-game-inset",
           locked ? "border-game-ink-muted/30 text-game-ink-muted opacity-60" : RING[level],
         )}
       >

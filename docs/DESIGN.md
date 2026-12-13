@@ -40,13 +40,24 @@ reste la même.
 - **Pas d'emoji dans l'interface** (décision du 12 déc. 2026) : icônes au trait, dessins de Ma bande.
 - **Briques communes** (#1456) : police Barlow Condensed hébergée dans le projet (graisses 700 à 900,
   paquet `@fontsource/barlow-condensed`, classe `font-game`) ; jetons `--game-*` dans
-  `src/app/globals.css`, les mêmes dans les deux thèmes, contrastes vérifiés par
-  `src/app/game-tokens.test.ts` (le gris bleu des titres de section seulement sur `#041F45`, le vert
-  des points gagnés en gros chiffres seulement sur une carte, un refus en `--game-alert`
-  `#FF8A7D`) ; composants de `src/components/game/` : `Bib` (dossard blanc à bande rouge, or pour
+  `src/app/globals.css`, contrastes vérifiés par `src/app/game-tokens.test.ts` (le gris bleu des
+  titres de section seulement sur `#041F45`, le vert des points gagnés en gros chiffres seulement
+  sur une carte, un refus en `--game-alert-text`) ; composants de `src/components/game/` : `Bib` (dossard blanc à bande rouge, or pour
   les premiers, nuit cerclée d'or pour le joueur), `Singlet` (débardeur par code CIO, neutre gris
   bleu pour un code inconnu, table `singlet-kits.ts`), `JokerCard` et ses cinq dessins `JokerArt`
   (sous 60 px de large, le bandeau garde « n/5 » seul). Stories « Game/* ».
+- **Variante claire** (maquette validée le 13 déc. 2026, `boards/1546`, #1546) : le mode sombre
+  garde la nuit ; en mode clair, page crème `#FDFBF5` (comme Accueil), cartes blanches à filet
+  `#E0D9C6` (`ring-1 ring-game-line`), tuiles `#F1EDE1`, texte nuit `#052B5C`, texte doux `#4A5A78`.
+  Les objets du jeu ne changent pas (`--game-night`, tartan, damier, dossards, or, vert, médailles,
+  bouton rouge) ; les surfaces et encres suivent le thème (`--game-page`, `--game-card`,
+  `--game-nav`, `--game-inset`, `--game-ink*`…). L'or et le vert en texte passent par
+  `--game-gold-text` (`#6E4A08`) et `--game-win-text` (`#0F6E42`) ; les points en or deviennent une
+  pastille or à chiffre nuit (`GOLD_POINTS`) ; médailles en texte ou trait : `--game-medal-*-ink`
+  (`#B07800`, `#7D848F`, `#A0603A`) ; la ligne du joueur sur `--game-highlight` (`#FFF4D6`).
+  Sélecteur « game » : piste `--brand-soft`, vue choisie nuit à texte blanc. Barre du bas crème,
+  onglet actif rouge avec un trait rouge. Les écrans pas encore passés (#1548 : épreuve, ligue,
+  Mes pronos) gardent la nuit par la classe `game-night` ou `game-night-tokens`.
 - Reste valable plus bas sauf contradiction : règles de contraste, points, unités, sélecteurs, icône
   de l'appli.
 

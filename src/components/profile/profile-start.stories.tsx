@@ -12,7 +12,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="game-night w-[390px] p-4">
+      <div className="bg-game-page text-game-ink w-[390px] p-4">
         <Story />
       </div>
     ),
@@ -39,7 +39,7 @@ export const Empty: Story = {
 export const EmptyDark: Story = {
   decorators: [
     (Story) => (
-      <div className="game-night w-[390px] p-4">
+      <div className="bg-game-page text-game-ink w-[390px] p-4">
         <Story />
       </div>
     ),
@@ -71,7 +71,7 @@ export const LongText: Story = {
   args: { predictions: 128 },
   decorators: [
     (Story) => (
-      <div className="game-night w-[320px] p-4">
+      <div className="bg-game-page text-game-ink w-[320px] p-4">
         <Story />
       </div>
     ),

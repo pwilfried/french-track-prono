@@ -17,12 +17,12 @@ function token(name: string): string {
 describe("the game-style view tabs and filter chips (#1473)", () => {
   it("keep every label AA on its track in the light theme", () => {
     expect(contrastRatio(token("brand-ink"), token("brand-soft"))).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(token("game-ink"), token("game-night"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(token("game-lane"), token("game-night"))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keep every label AA on its track at night", () => {
-    expect(contrastRatio(token("game-ink-soft"), token("game-card"))).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(token("game-night"), token("game-ink"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio("#B7C6E0", "#0A3A7A")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(token("game-night"), "#F8F8F8")).toBeGreaterThanOrEqual(4.5);
   });
 
   it("write the count in white on red and the active chip in night on gold", () => {

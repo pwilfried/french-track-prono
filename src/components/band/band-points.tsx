@@ -45,9 +45,9 @@ export function BandPoints({
             <li
               key={b.animal}
               data-mine={mine}
-              className="relative flex min-h-[53px] items-center gap-3 border-b border-game-lane/70 py-2 pr-6 pl-4 last:border-b-0"
+              className="relative flex min-h-[53px] items-center gap-3 border-b border-game-lane/70 py-2 pr-6 pl-4 text-white last:border-b-0"
             >
-              <Animal kind={b.animal} className="size-8 rounded-full bg-game-night" />
+              <Animal kind={b.animal} className="size-8 rounded-full bg-game-inset" />
               <span className="min-w-0 max-w-[45%] text-sm leading-tight font-bold break-words">
                 {text.families[b.animal]}
                 <span className="sr-only">, {text.animals[b.animal]}</span>
