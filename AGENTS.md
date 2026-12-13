@@ -100,6 +100,9 @@ l'interface, à regarder en préprod), reste la vérification humaine.
   (`c:scoring`, `c:predictions`, `c:leagues`, `c:leaderboard`, `c:auth`, `c:admin`),
   priorité (`p1`, `p2`, `p3`), agents (`agent:ready`, `agent:blocked`, `needs-human`),
   et `after-ui` (à faire une fois la maquette validée).
+- Priorité (REX v0.43) : une refonte d'écran qui suit une maquette validée est `p3` (Sonnet) ;
+  `p1`/`p2` seulement pour la base, la sécurité, le calcul des points ou un vrai risque. Pas plus de
+  2 refontes d'écran lourdes en cours à la fois.
 - Une issue : un titre court, le « pourquoi », des critères d'acceptation testables.
 - Un `spike` a un délai et se termine par une décision écrite dans `docs/`.
 
@@ -206,6 +209,15 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   du propriétaire (issue « Go prod vX.Y.Z » fermée comme terminée, ou ligne « Go prod : donné »
   dans la description du milestone) ; release GitHub qui liste les PR, milestone fermé (`ci/agents/release.sh`). Un déploiement
   préprod en échec sur ce commit fait attendre le tag jusqu'au passage suivant.
+
+Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
+
+- Réponds à un agent sur sa PR dès qu'elle existe, jamais sur l'issue : un `@claude` sur l'issue
+  relance tout le travail en double.
+- Avant d'annoncer une cause ou un test « instable », compare le même test sur `main` et sur au
+  moins deux PR.
+- Une passe e2e de préprod qui rate 1 ou 2 tests : relance seulement ces fichiers (entrée `tests`
+  de `preprod.yml`), pas la suite complète.
 
 Quand tu tournes là-bas :
 
