@@ -240,3 +240,22 @@ as_owner gh api -X POST "repos/$repo/releases" -f "tag_name=$tag" -f "name=$tag"
   -F generate_release_notes=true >/dev/null
 as_bot gh api -X PATCH "repos/$repo/milestones/$number" -f state=closed >/dev/null
 echo "$tag tagged: the deployment runs in migrations.yml."
+
+# A REX of the version once it is tagged (owner's decision of 13 Dec 2026), so that the next
+# milestone does not repeat its mistakes: an issue started on Claude right away (agent:claude as an
+# owner), no milestone, Sonnet (docs, p3). Its PR adds docs/rex/$tag.md.
+rex=""
+as_bot gh api "repos/$repo/contents/docs/rex/$tag.md" >/dev/null 2>&1 ||
+  rex=$(as_bot gh issue create -R "$repo" --label docs --label p3 --title "REX $tag" \
+  --body "<!-- rex:$tag -->Retour d'expérience de $tag (milestone « $version »), décision du propriétaire du 13 déc. 2026 (AGENTS.md, « REX after the tag »).
+
+Écris \`docs/rex/$tag.md\` (modèle : \`docs/rex/README.md\`) à partir des faits du milestone, sans les supposer :
+- les passages e2e de préprod et leurs échecs (issues « Préprod : les tests e2e échouent ») ;
+- les PR renvoyées à Claude (CI rouge, conflit), en attente de réponse ou fermées sans fusion ;
+- les coupures de quota (\`agent:waiting-quota\`) et les modèles utilisés ;
+- le temps entre la fermeture de la dernière issue et le tag.
+
+Pour chaque erreur : ce qui s'est passé, la cause vérifiée, l'action pour ne pas la refaire. Une action qui change la chaîne ou une règle devient une issue sans milestone, citée dans le REX." 2>/dev/null || true)
+if [ -n "$rex" ]; then
+  as_owner gh issue edit "${rex##*/}" -R "$repo" --add-label agent:claude >/dev/null || true
+fi
