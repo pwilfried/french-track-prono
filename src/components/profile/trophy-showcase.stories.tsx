@@ -71,9 +71,12 @@ export const Default: Story = {
     await expect(canvas.getByText("Lièvre d'argent")).toBeInTheDocument();
     await expect(canvas.getByText("Témoin d'or")).toBeInTheDocument();
     await expect(canvas.getByText("Ours de bronze")).toBeInTheDocument();
-    // Each statuette is drawn, no emoji; the feat not won yet keeps its dashed slot.
-    await expect(shelves[0].querySelector('[data-shape="guepard"]')).not.toBeNull();
-    await expect(shelves[0].querySelector('[data-shape="laurel"]')).toHaveTextContent("Top 10");
+    // Each trophy is a line drawing, no emoji; the feat not won yet keeps its muted slot.
+    await expect(shelves[0].querySelector('li[data-kind="general"] svg')).not.toBeNull();
+    await expect(shelves[0].querySelector('li[data-kind="general"]')).toHaveAttribute(
+      "data-metal",
+      "bronze",
+    );
     const record = shelves[0].querySelector('li[data-kind="record"]');
     await expect(record).toHaveAttribute("data-metal", "empty");
     await expect(record).toHaveTextContent(/Record de ligue\s*À gagner/);

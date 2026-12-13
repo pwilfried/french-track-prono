@@ -1407,7 +1407,7 @@ export const messages = {
     endLink: "Voir la fin de saison",
   },
   managerHome: {
-    mySeason: "Ta saison",
+    mySeason: "Ma saison",
     notStarted: "Le calendrier sera tiré à la clôture du mercato.",
     place: "Place",
     rank: (rank: number) => ordinal(rank),
@@ -1686,7 +1686,7 @@ export const messages = {
     standingsTitle: "Classement final",
     standingsCaption: "Classement final du championnat",
     championBadge: "Champion",
-    mySeason: "Ta saison",
+    mySeason: "Ma saison",
     managerPoints: "Points Manager marqués",
     record: "V · N · D",
     recordValue: (wins: number, draws: number, losses: number) => `${wins} · ${draws} · ${losses}`,
