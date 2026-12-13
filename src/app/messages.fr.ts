@@ -3993,7 +3993,7 @@ export const messages = {
     backOffice: "Back-office",
   },
   band: {
-    title: "Ma bande",
+    title: "Tes familles",
     animals: {
       lievre: "Lièvre",
       guepard: "Guépard",
@@ -4314,12 +4314,12 @@ export const messages = {
   profile: {
     title: "Mon profil",
     season: "Saison",
-    clubRanking: "Classement des clubs",
+    clubRanking: "Le classement de mon club",
     /** The athlete card and the three tabs of the profile showcase (#1138). */
     card: {
       editBib: "Modifier mon dossard",
       edit: "Modifier",
-      share: "Partager",
+      share: "Partager ma carte",
       points: "points",
       rank: (rank: number) => ordinal(rank),
       outOf: (players: number) => `sur ${players.toLocaleString("fr-FR")} joueurs`,
@@ -4334,16 +4334,19 @@ export const messages = {
     email: "E-mail",
     private: "Privé",
     badges: "Badges",
-    familyBadges: "Badges de famille",
-    familyBadgesHint: "Points gagnés dans la famille sur la saison",
+    familyBadges: "Tes familles",
     badgeLocked: "À débloquer",
     badgeLevel: (level: string) => `Niveau ${level}`,
     /** « 2 / 3 pour le bronze »: what the badge counts this season, and the next threshold. */
     badgeToNext: (current: number, target: number, level: string) =>
-      `${current} / ${target} pour ${level}`,
-    badgeMax: "Niveau maximum",
+      `${current} sur ${target} pour ${level}`,
+    badgeHeld: (level: string, count: string) => `${level}, ${count}`,
+    badgeToUnlock: (current: number, target: number, family: boolean) =>
+      family ? "À débloquer" : `À débloquer, ${current} sur ${target}`,
+    nextBadgeTitle: "Ton prochain badge",
+    playStyle: "Ta façon de jouer",
     nextBadge: (name: string, level: string, left: string) =>
-      `Prochain : ${name}, ${level} (encore ${left})`,
+      `${name} ${level.replace(/^l'/, "en ").replace(/^le /, "en ")} : encore ${left}`,
     allBadges: "Tous les badges sont en or !",
     /** « C'est quoi ? » under the animal: a sheet that explains the animal and the badges (#940). */
     help: {
@@ -4365,21 +4368,18 @@ export const messages = {
     signOut: "Se déconnecter",
     signingOut: "Déconnexion en cours…",
     deleteLink: "Supprimer mon compte",
-    myStats: "Mes stats",
+    myStats: "Tes chiffres",
     stat: {
       predictions: "pronos",
       perfect: "podiums parfaits",
       winners: "vainqueurs",
-      success: "pronos qui rapportent",
       streak: "meilleure série",
-      points: "points",
     },
-    mySeason: "Ma saison",
+    mySeason: "Ta saison",
     /** « Ma saison » (#1279): the cumulative points, a point per computed event. */
     curveView: {
-      compare: "Comparer",
-      compareOn: (average: number) => `Moyenne : ${pts(average)}`,
-      compareLabel: "Comparer avec la moyenne des joueurs",
+      you: "Toi",
+      average: (average: number) => `Moyenne des joueurs, ${pts(average)}`,
       total: (n: number) => pts(n),
       since: (events: number, date: string) => `en ${eventsCount(events)} depuis le ${date}`,
       lastEvening: (n: number) => `+${gain(n)}, dernière soirée`,
@@ -4409,7 +4409,7 @@ export const messages = {
       emptyBody: "Ta courbe démarre après ta première épreuve corrigée…",
       emptyAction: "Faire mon premier prono",
     },
-    bestShot: "Mon meilleur coup",
+    bestShot: "Ton meilleur coup",
     bestPerfect: (event: string) => `Podium parfait au ${event}`,
     bestEvent: (event: string) => `${event}`,
     bestOdds: (odds: string) => `Avec une cote à ${odds}`,
@@ -4417,8 +4417,8 @@ export const messages = {
     noBestShot: "Ton meilleur coup apparaîtra ici après ta première épreuve calculée.",
     /** A profile before the first computed event (#799): one card, not a wall of empty boxes. */
     start: {
-      title: "Fais ton premier prono pour débloquer tes stats",
-      body: "Tes points, ta bande, tes badges et ta courbe apparaissent après ta première épreuve calculée.",
+      title: "Ton premier prono",
+      body: "Tes points, tes familles, tes badges et ta courbe arrivent après ta première épreuve corrigée.",
       waitingTitle: "Tes stats arrivent bientôt",
       waiting: (n: number) =>
         `${n} ${n <= 1 ? "prono enregistré" : "pronos enregistrés"} : tes stats apparaissent après ta première épreuve calculée.`,

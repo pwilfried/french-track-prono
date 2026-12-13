@@ -1,4 +1,6 @@
 import { messages } from "@/app/messages.fr";
+import { Bib } from "@/components/game/bib";
+import { SECTION_TITLE } from "@/components/game/section-title";
 import type { Animal as AnimalName, BandPoints as BandPointsValue } from "@/domain/band";
 
 import { Animal } from "./animal";
@@ -6,8 +8,9 @@ import { Animal } from "./animal";
 const text = messages.band;
 
 /**
- * « Ma bande » (#768): the season's points per family of the band, as bars next to each animal,
- * the player's animal marked, and the next animal within reach.
+ * « Tes familles » (#768, #1489): the season's points per family as lanes on the tartan, each with
+ * a bib that runs toward the finish line as the points grow (gold for the player's own family,
+ * the animal on top), then the next animal within reach.
  */
 export function BandPoints({
   band,
@@ -21,37 +24,10 @@ export function BandPoints({
   const top = Math.max(1, ...band.map((b) => b.points));
   return (
     <section aria-labelledby="band" className="flex flex-col gap-2">
-      <h2 id="band" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+      <h2 id="band" className={SECTION_TITLE}>
         {text.title}
       </h2>
-      <ul className="flex flex-col gap-2 rounded-card border border-border bg-card p-4">
-        {band.map((b) => {
-          const mine = b.animal === animal;
-          return (
-            <li key={b.animal} data-mine={mine} className="flex items-center gap-3">
-              <Animal kind={b.animal} />
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="min-w-0 break-words">
-                    <strong>{text.animals[b.animal]}</strong>{" "}
-                    <span className="text-muted-foreground">· {text.families[b.animal]}</span>
-                  </span>
-                  <strong className="shrink-0 font-mono">
-                    {b.points} {messages.format.ptsUnit(b.points)}
-                  </strong>
-                </span>
-                <span aria-hidden="true" className="h-2 rounded-full bg-muted">
-                  <span
-                    className={`block h-2 rounded-full ${mine ? "bg-secondary" : "bg-brand dark:bg-foreground/70"}`}
-                    style={{ width: `${(b.points / top) * 100}%` }}
-                  />
-                </span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="rounded-card bg-muted p-3 text-sm font-semibold">
+      <p className="text-sm text-game-ink-soft">
         {toReach
           ? text.toReach(
               toReach.points,
@@ -62,6 +38,31 @@ export function BandPoints({
             ? text.becameHint
             : text.noAnimalHint}
       </p>
+      <ul className="relative -mx-4 bg-game-tartan after:absolute after:inset-y-0 after:right-0 after:w-2 after:bg-[repeating-conic-gradient(var(--game-finish)_0_25%,white_0_50%)] after:bg-[length:8px_8px] after:content-['']">
+        {band.map((b) => {
+          const mine = b.animal === animal;
+          return (
+            <li
+              key={b.animal}
+              data-mine={mine}
+              className="relative flex min-h-[53px] items-center gap-3 border-b border-game-lane/70 py-2 pr-6 pl-4 last:border-b-0"
+            >
+              <Animal kind={b.animal} className="size-8 rounded-full bg-game-night" />
+              <span className="min-w-0 max-w-[45%] text-sm leading-tight font-bold break-words">
+                {text.families[b.animal]}
+                <span className="sr-only">, {text.animals[b.animal]}</span>
+              </span>
+              <span
+                className="absolute"
+                style={{ right: `calc(24px + ${(1 - b.points / top) * 42}%)` }}
+              >
+                <Bib number={String(b.points)} tone={mine ? "gold" : "plain"} size="md" />
+                <span className="sr-only">{messages.format.pts(b.points)}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

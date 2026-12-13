@@ -19,13 +19,18 @@ test("a new player sees one card on the profile, then the full profile after a f
 
   // No computed event: the bib, then a single card with the next badge and a way to play (#799).
   const start = page.getByRole("region", {
-    name: "Fais ton premier prono pour débloquer tes stats",
+    name: "Ton premier prono",
   });
-  await expect(start).toContainText("Prochain :");
   await expect(
     start.getByRole("link", { name: /Faire mon podium|Voir les compétitions/ }),
   ).toBeVisible();
-  for (const name of ["Badges", "Mes stats", "Ma saison", "Mon meilleur coup", "Ma bande"])
+  for (const name of [
+    "Ta façon de jouer",
+    "Tes chiffres",
+    "Ta saison",
+    "Ton meilleur coup",
+    "Tes familles",
+  ])
     await expect(page.getByRole("region", { name, exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Vitrine", exact: true })).toHaveCount(0);
   await expect(page.locator("main")).not.toContainText(/pas encore classé/i);
@@ -55,13 +60,13 @@ test("a new player sees one card on the profile, then the full profile after a f
   await expect(async () => {
     await page.goto("/profil");
     await expect(start).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Mes stats" })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole("region", { name: "Tes chiffres" })).toBeVisible({ timeout: 5000 });
   }).toPass({ timeout: 60000 });
   await page.getByRole("tab", { name: "Badges" }).click();
   await page.waitForURL(/\/profil\?vue=badges$/);
-  await expect(page.getByRole("region", { name: "Badges" }).getByRole("listitem")).not.toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("region", { name: "Ta façon de jouer" }).getByRole("listitem"),
+  ).not.toHaveCount(0);
 
   sql(`delete from competitions where slug = '${tag}'`);
 });

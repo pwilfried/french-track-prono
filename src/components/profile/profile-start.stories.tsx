@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
-import { BADGES, progressOf } from "@/domain/badges";
-
 import { ProfileStart } from "./profile-start";
 
 const meta = {
@@ -11,11 +9,10 @@ const meta = {
   args: {
     predictions: 0,
     finalSlug: "uc26-100m-f",
-    progress: BADGES.map((badge) => progressOf(badge, 0)),
   },
   decorators: [
     (Story) => (
-      <div className="w-[390px] bg-background p-4">
+      <div className="game-night w-[390px] p-4">
         <Story />
       </div>
     ),
@@ -25,14 +22,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** « Profil vide »: one card, the next badge only (no greyed bibs) and the next open final. */
+/** « Profil vide »: one tartan card and the next open final. */
 export const Empty: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("heading", { name: "Fais ton premier prono pour débloquer tes stats" }),
-    ).toBeVisible();
-    await expect(canvas.getByText("Prochain : Fidèle, le bronze (encore 1)")).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Ton premier prono" })).toBeVisible();
     await expect(canvas.queryByRole("listitem")).toBeNull();
     await expect(canvas.getByRole("link", { name: "Faire mon podium" })).toHaveAttribute(
       "href",
@@ -45,7 +39,7 @@ export const Empty: Story = {
 export const EmptyDark: Story = {
   decorators: [
     (Story) => (
-      <div className="dark w-[390px] bg-background p-4 text-foreground">
+      <div className="game-night w-[390px] p-4">
         <Story />
       </div>
     ),
@@ -72,20 +66,12 @@ export const NoOpenFinal: Story = {
   },
 };
 
-/** The badges cannot be read (error): the card stays, without the next badge. */
-export const BadgesError: Story = {
-  args: { progress: null },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByText(/Prochain :/)).toBeNull();
-  },
-};
-
 /** Long text at 320 px: nothing overflows. */
 export const LongText: Story = {
   args: { predictions: 128 },
   decorators: [
     (Story) => (
-      <div className="w-[320px] bg-background p-4">
+      <div className="game-night w-[320px] p-4">
         <Story />
       </div>
     ),

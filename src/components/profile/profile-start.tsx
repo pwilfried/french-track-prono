@@ -1,48 +1,34 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
-import { buttonVariants } from "@/components/ui/button";
-import type { BadgeProgress } from "@/domain/badges";
-import { cn } from "@/lib/utils";
-
-import { nextBadgeText } from "./badge-grid";
 
 const text = messages.profile.start;
 
 /**
- * The profile before the first computed event (#799): one card instead of empty tiles, curves
- * and greyed bibs. It sends to the next open final and names the only badge worth showing yet,
- * the next one to win.
+ * The profile before the first computed event (#799, #1489): one tartan card instead of empty
+ * tiles, curves and greyed medals. It sends to the next open final.
  */
 export function ProfileStart({
   predictions,
   finalSlug,
-  progress,
 }: {
   /** Predictions saved so far, none computed yet. */
   predictions: number;
   /** The next open final, null when none is open. */
   finalSlug: string | null;
-  /** Null when the badges cannot be read: the card goes without the next badge. */
-  progress: BadgeProgress[] | null;
 }) {
   return (
     <section
       aria-labelledby="profile-start"
-      className="flex flex-col gap-3 rounded-card border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-card bg-game-tartan p-4 text-white"
     >
-      <h2 id="profile-start" className="font-game text-lg font-black">
+      <h2 id="profile-start" className="font-game text-2xl leading-none font-black uppercase">
         {predictions === 0 ? text.title : text.waitingTitle}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        {predictions === 0 ? text.body : text.waiting(predictions)}
-      </p>
-      {progress && (
-        <p className="rounded-card bg-muted p-3 text-sm font-semibold">{nextBadgeText(progress)}</p>
-      )}
+      <p className="text-sm">{predictions === 0 ? text.body : text.waiting(predictions)}</p>
       <Link
         href={finalSlug ? `/epreuves/${finalSlug}` : "/competitions"}
-        className={cn(buttonVariants(), "w-full")}
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-white px-4 text-center font-extrabold text-game-night focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none"
       >
         {finalSlug ? text.play : text.browse}
       </Link>
