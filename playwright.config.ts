@@ -39,6 +39,9 @@ export default defineConfig({
   testDir: "e2e",
   retries: 0,
   workers: 1,
+  // A deployed pass that breaks stops after 5 failures, in minutes, and leaves the shared database
+  // alone (#1553): later tests only fail after minutes of timeouts. Locally and in a PR: all run.
+  maxFailures: deployed ? 5 : 0,
   // Pre-production is slower (SQL through the Management API, then a wait for the public cache
   // to expire): its longest journeys need more than a minute (#830).
   timeout: deployed ? 120_000 : 60_000,
