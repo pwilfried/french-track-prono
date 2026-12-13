@@ -2,6 +2,7 @@ import { messages } from "@/app/messages.fr";
 import type { MyManagerScore } from "@/application/manager-scores";
 import { athleteInitials } from "@/domain/manager-team";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.managerPoints;
 
@@ -44,7 +45,7 @@ export function PointsBreakdown({
               <dt className={cn("text-[11px] font-semibold", !total && "text-white/80")}>
                 {label}
               </dt>
-              <dd className="font-mono text-2xl font-extrabold tabular-nums">{value}</dd>
+              <dd className="font-game text-2xl font-black tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>
@@ -68,10 +69,7 @@ export function PointsBreakdown({
             </p>
           )}
           <section aria-labelledby="starters" className="flex flex-col gap-2">
-            <h2
-              id="starters"
-              className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-            >
+            <h2 id="starters" className={SECTION_TITLE}>
               {text.starters}
             </h2>
             <ul aria-labelledby="starters" className="flex flex-col gap-2">
@@ -85,7 +83,7 @@ export function PointsBreakdown({
                   >
                     <span
                       aria-hidden="true"
-                      className="grid size-10 shrink-0 place-items-center rounded-full bg-nuit font-display text-sm font-extrabold text-white"
+                      className="grid size-10 shrink-0 place-items-center rounded-full bg-nuit font-game text-sm font-black text-white"
                     >
                       {athleteInitials(a.name)}
                     </span>
@@ -101,7 +99,7 @@ export function PointsBreakdown({
                               text.cameIn(a.starterName ?? "?", a.substitution.reason),
                           ]
                             .filter(Boolean)
-                            .join(" · ")}
+                            .join(", ")}
                         </span>
                       )}
                       {a.bonuses.length > 0 && (
@@ -119,7 +117,7 @@ export function PointsBreakdown({
                     </span>
                     <span
                       className={cn(
-                        "shrink-0 font-mono text-xl font-extrabold tabular-nums",
+                        "shrink-0 font-game text-xl font-black tabular-nums",
                         (out || a.total === 0) && "text-accent-text",
                       )}
                     >
@@ -131,10 +129,7 @@ export function PointsBreakdown({
             </ul>
           </section>
           <section aria-labelledby="bench" className="flex flex-col gap-2">
-            <h2
-              id="bench"
-              className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-            >
+            <h2 id="bench" className={SECTION_TITLE}>
               {text.bench}
             </h2>
             {bench.replaced.length + bench.unused.length === 0 ? (

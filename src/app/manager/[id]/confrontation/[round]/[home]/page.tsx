@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Lock } from "@/components/game/icons";
 
 import { UseCaseError } from "@/application/errors";
 import { getManagerDuel, type ManagerDuelView } from "@/application/manager-duel";
@@ -25,9 +26,9 @@ const championship = messages.managerChampionship;
 
 /**
  * « Une confrontation » (#605), as in the validated mock-up « Confrontation stade contre stade »
- * (#775) and « Manager · feuille de match » (#1036): back to the matchday under the league's name,
+ * (#775) and « Manager, feuille de match » (#1036): back to the matchday under the league's name,
  * the matchday live or over, both scores (the player's in gold) and the result, the two stadiums
- * with each athlete's points (« ↻ » / « ⏱ » on a substitute who counted), then « Place par
+ * with each athlete's points (« R » / « T » on a substitute who counted), then « Place par
  * place », the result and the leg. Every participant of the league reads it once the competition is locked; the
  * lineups stay secret before.
  */
@@ -106,7 +107,7 @@ export default async function ManagerDuelPage({
           <h1 className="sr-only">{text.title}</h1>
           <Link
             href={back.href}
-            className="inline-flex min-h-11 items-center gap-1 self-start font-display text-xl font-extrabold text-nuit dark:text-foreground"
+            className="inline-flex min-h-11 items-center gap-1 self-start font-game text-xl font-black text-nuit dark:text-foreground"
           >
             <span aria-hidden>‹</span>
             <span className="break-words">{view.leagueName}</span>
@@ -116,7 +117,7 @@ export default async function ManagerDuelPage({
               {view.locked ? text.day(view.round, live) : text.subtitle(view.round)}
             </span>
             {view.locked && toCome > 0 && (
-              <span className="font-mono font-semibold text-nuit dark:text-foreground">
+              <span className="font-game font-semibold text-nuit dark:text-foreground">
                 {text.eventsToCome(toCome)}
               </span>
             )}
@@ -124,7 +125,7 @@ export default async function ManagerDuelPage({
           {top.score !== null && bottom.score !== null && (
             <p
               aria-label={text.scores}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-2xl font-extrabold tabular-nums"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 font-game text-2xl font-black tabular-nums"
             >
               <span className="text-nuit dark:text-foreground">{top.score}</span>
               <span aria-hidden className="text-muted-foreground">
@@ -143,8 +144,12 @@ export default async function ManagerDuelPage({
         {view.locked ? (
           <DuelStadium places={view.places} mine={view.mine} divisor={view.divisor} {...sides} />
         ) : (
-          <p role="status" className="rounded-card bg-muted p-4 text-sm font-semibold">
-            🔒 {text.secret}
+          <p
+            role="status"
+            className="flex items-center gap-2 rounded-card bg-muted p-4 text-sm font-semibold"
+          >
+            <Lock />
+            {text.secret}
           </p>
         )}
 
@@ -172,7 +177,7 @@ export default async function ManagerDuelPage({
                 ? championship.result(view.result)
                 : `${top.participant.pseudo} ${championship.vs} ${bottom.participant.pseudo}`}
           </p>
-          <p className="text-muted-foreground">{details.join(" · ")}</p>
+          <p className="text-muted-foreground">{details.join(", ")}</p>
         </section>
 
         <Link

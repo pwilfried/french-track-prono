@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { messages } from "@/app/messages.fr";
 import { buttonVariants } from "@/components/ui/button";
@@ -109,16 +110,13 @@ export function PlaceSettings({
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <p className="break-words font-display text-lg font-extrabold">{name}</p>
-        {records && <p className="font-mono text-sm text-muted-foreground">{records}</p>}
+        <p className="break-words font-game text-lg font-black">{name}</p>
+        {records && <p className="font-game text-sm text-muted-foreground">{records}</p>}
       </div>
 
       {discipline && (
         <section aria-labelledby={`${id}-discipline`} className="flex flex-col gap-2">
-          <h3
-            id={`${id}-discipline`}
-            className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-          >
+          <h3 id={`${id}-discipline`} className={SECTION_TITLE}>
             {text.discipline}
           </h3>
           {disciplines.length > 1 && (
@@ -161,7 +159,7 @@ export function PlaceSettings({
       )}
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <legend className="mb-2 text-xs font-bold text-muted-foreground">
           {text.substitute(familyLabel)}
         </legend>
         {substitutes.length === 0 && (
@@ -186,7 +184,7 @@ export function PlaceSettings({
             />
             <span className="min-w-0 flex-1">
               <span className="block break-words font-bold">
-                {s.name} · {s.discipline}
+                {s.name}, {s.discipline}
               </span>
               <span className="block text-xs font-semibold text-muted-foreground">{s.note}</span>
             </span>
@@ -219,10 +217,7 @@ export function PlaceSettings({
       {discipline && (
         <section aria-labelledby={`${id}-tactical`} className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
-            <h3
-              id={`${id}-tactical`}
-              className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-            >
+            <h3 id={`${id}-tactical`} className={SECTION_TITLE}>
               {text.tactical} <span className="font-normal normal-case">({text.optional})</span>
             </h3>
             <button
@@ -268,10 +263,10 @@ export function PlaceSettings({
                     aria-describedby={problem ? `${id}-threshold-error` : undefined}
                     value={draft.thresholdText}
                     onChange={(event) => onChange({ ...draft, thresholdText: event.target.value })}
-                    className="min-h-11 w-28 rounded-xl border border-border bg-background px-3 font-mono tabular-nums"
+                    className="min-h-11 w-28 rounded-xl border border-border bg-background px-3 font-game tabular-nums"
                   />
                   {points !== null && (
-                    <span className="font-mono text-sm font-bold tabular-nums">
+                    <span className="font-game text-sm font-bold tabular-nums">
                       {text.thresholdPoints(points)}
                     </span>
                   )}

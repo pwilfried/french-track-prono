@@ -124,11 +124,11 @@ test("a participant opens their head-to-head from the matchday and sees both lin
   // A client-side navigation: no « load » event to wait for (#840).
   await expect(page).toHaveURL(/\/confrontation\//, { timeout: 30_000 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Confrontation");
-  await expect(page.getByText("Journée 1 · terminée")).toBeVisible();
+  await expect(page.getByText("Journée 1, terminée")).toBeVisible();
 
   const summary = page.getByRole("region", { name: "Résultat de la confrontation" });
   await expect(summary).toContainText("Victoire +3");
-  await expect(summary).toContainText(`Aller · `);
+  await expect(summary).toContainText(`Aller, `);
   // The predictions do not count in the Manager (#1031).
   await expect(summary).not.toContainText("Pronos");
 
@@ -160,7 +160,7 @@ test("a participant opens their head-to-head from the matchday and sees both lin
   await expect(myCards.filter({ hasText: "▲" })).toHaveCount(0);
 
   // The header gives both scores and the result; the substitute stands on the shot putter's place,
-  // « ↻ » on her card, and « Place par place » says what happened (#1036).
+  // « R » on her card, and « Place par place » says what happened (#1036).
   const scores = page.getByLabel("Scores de la confrontation");
   await expect(scores).toContainText("812");
   await expect(scores).toContainText("930");
@@ -171,11 +171,11 @@ test("a participant opens their head-to-head from the matchday and sees both lin
   const substituteCard = myList.getByRole("article", {
     name: new RegExp(`^Duelme Remplaçante ${tag}.*entré·e à la place de Duelme Athlete2 ${tag}$`),
   });
-  await expect(substituteCard).toContainText("↻");
+  await expect(substituteCard).toContainText("R");
   const places = page.getByRole("list", { name: "Place par place" }).getByRole("listitem");
   await expect(places).toHaveCount(8);
   await expect(places.filter({ hasText: `Duelme Remplaçante ${tag}` })).toContainText(
-    `↻ Duelme Athlete2 ${tag} n'a pas terminé (DNF). Duelme Remplaçante ${tag}, son remplaçant, est entré·e.`,
+    `R Duelme Athlete2 ${tag} n'a pas terminé (DNF). Duelme Remplaçante ${tag}, son remplaçant, est entré·e.`,
   );
 
   await page.getByRole("link", { name: "Classement ›" }).click();

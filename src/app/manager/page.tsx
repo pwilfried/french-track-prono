@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { UseCaseError } from "@/application/errors";
 import { listMySeasons, type MySeason } from "@/application/manager-home";
@@ -95,9 +96,7 @@ export default async function ManagerPage({
               <ErrorNotice retryHref="/manager" message={messages.errors.LEAGUES_UNAVAILABLE} />
             ) : (
               <>
-                <h2 className="pt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  {text.mine}
-                </h2>
+                <h2 className={`pt-4 ${SECTION_TITLE}`}>{text.mine}</h2>
                 {seasons === "error" && (
                   <ErrorNotice
                     retryHref="/manager"
@@ -132,10 +131,7 @@ export default async function ManagerPage({
 
         {leagues !== "error" && (
           <section aria-labelledby="public-manager" className="flex flex-col gap-2 pt-4">
-            <h2
-              id="public-manager"
-              className="border-b border-border pb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground"
-            >
+            <h2 id="public-manager" className={`border-b border-border pb-1 ${SECTION_TITLE}`}>
               {text.publicTitle}
             </h2>
             {publics.length === 0 ? (

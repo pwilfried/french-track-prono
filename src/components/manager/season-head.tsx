@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SECTION_TITLE } from "@/components/game/section-title";
+import { Cup } from "@/components/game/icons";
 
 import type {
   HeadAfter,
@@ -23,7 +25,7 @@ import { eyebrow, soft } from "./manager-home";
 import { RefreshButton } from "./refresh-button";
 
 const text = messages.seasonHead;
-const sectionTitle = "text-xs font-bold uppercase tracking-wide text-muted-foreground";
+const sectionTitle = SECTION_TITLE;
 const nightCard = "flex flex-col gap-3.5 rounded-card bg-nuit p-4 text-white ring-1 ring-white/10";
 
 /** The stages whose head this file draws; the mercato keeps « Ma saison ». */
@@ -80,7 +82,7 @@ export function SeasonHeadBlocks({
   );
 }
 
-/** « Journée 3 · Meeting de Paris »: the lock, the opponent, the lineup and its button. */
+/** « Journée 3, Meeting de Paris »: the lock, the opponent, the lineup and its button. */
 export function NextMatchdayCard({
   leagueId,
   next,
@@ -95,7 +97,7 @@ export function NextMatchdayCard({
   return (
     <section aria-labelledby={id} className={nightCard}>
       <div className="flex flex-col gap-0.5">
-        <h2 id={id} className="break-words font-display text-xl font-extrabold leading-tight">
+        <h2 id={id} className="break-words font-game text-xl font-black uppercase leading-tight">
           {next.bonus
             ? text.bonusMatchday(next.round, next.competitionName)
             : text.matchday(next.round, next.competitionName)}
@@ -159,9 +161,7 @@ export function PreviousResultLink({
       <span className="text-sm font-bold text-muted-foreground">{text.previousRound(round)}</span>
       <OutcomeLetter outcome={outcome} />
       <span className="min-w-0 flex-1 break-words font-semibold">{opponent.pseudo}</span>
-      <span className="font-mono font-extrabold tabular-nums">
-        {text.score(myScore, theirScore)}
-      </span>
+      <span className="font-game font-black tabular-nums">{text.score(myScore, theirScore)}</span>
       <span aria-hidden="true" className="text-muted-foreground">
         ›
       </span>
@@ -202,7 +202,7 @@ export function AfterMatchdayCard({
         {text.afterTitle(after.round, competitionName)}
       </h2>
       <p className="flex flex-wrap items-center gap-2">
-        <span className="font-display text-3xl font-extrabold leading-none">
+        <span className="font-game text-3xl font-black leading-none">
           {text.outcome[after.outcome]}
         </span>
         {after.rout && (
@@ -212,7 +212,7 @@ export function AfterMatchdayCard({
         )}
       </p>
       <p className="flex flex-wrap items-center gap-2 font-semibold">
-        <span className="font-mono text-2xl font-extrabold tabular-nums">
+        <span className="font-game text-2xl font-black tabular-nums">
           {text.score(after.myScore, after.theirScore)}
         </span>
         <span className={`text-sm ${soft}`}>{text.vs}</span>
@@ -222,7 +222,7 @@ export function AfterMatchdayCard({
       <dl className="flex flex-col gap-2">
         <div className="rounded-2xl bg-white/10 px-3 py-2">
           <dt className={eyebrow}>{text.standingsTitle}</dt>
-          <dd className="font-display text-lg font-extrabold">
+          <dd className="font-game text-lg font-black">
             {messages.managerLeagueCard.place(after.rank)}{" "}
             {after.move !== 0 && (
               <>
@@ -306,7 +306,7 @@ export function MiniStandings({
               i === 3 && "mt-2",
             )}
           >
-            <span className="w-7 flex-none font-mono font-extrabold tabular-nums">{r.rank}</span>
+            <span className="w-7 flex-none font-game font-black tabular-nums">{r.rank}</span>
             <Bib
               number={String(r.participant.bib.number)}
               band={r.participant.bib.color}
@@ -317,7 +317,7 @@ export function MiniStandings({
               {r.mine && <span className="sr-only"> ({messages.managerChampionship.me})</span>}
             </span>
             <span className="whitespace-nowrap">
-              <span className="font-mono font-bold tabular-nums">{r.points}</span>{" "}
+              <span className="font-game font-bold tabular-nums">{r.points}</span>{" "}
               <span className="text-sm">{text.pointsUnit(r.points)}</span>
             </span>
           </li>
@@ -343,7 +343,7 @@ export function TeamBrief({ team }: { team: HeadTeam }) {
         {text.teamTitle}
       </h2>
       <div className="flex flex-col gap-3 rounded-card bg-muted p-4">
-        <p className="font-display text-lg font-extrabold">{text.teamSize(team.size)}</p>
+        <p className="font-game text-lg font-black">{text.teamSize(team.size)}</p>
         <p className="break-words text-sm font-semibold text-muted-foreground">
           {text.enteredIn(team.competitionName)}
         </p>
@@ -408,7 +408,7 @@ export function SeasonCalendar({ calendar }: { calendar: HeadCalendarDay[] }) {
                 <span className="break-words font-semibold">
                   {d.competitionName ?? text.noCompetition}
                   {d.startsOn && (
-                    <span className="font-normal"> · {text.shortDate(d.startsOn)}</span>
+                    <span className="font-normal">, {text.shortDate(d.startsOn)}</span>
                   )}
                 </span>
                 <span className="break-words text-sm">
@@ -486,14 +486,14 @@ export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: H
   return (
     <section aria-labelledby={id} className={nightCard}>
       <div className="flex flex-col gap-1.5">
-        <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-countdown-locked px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wide text-countdown-locked-foreground">
+        <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-countdown-locked px-2.5 py-0.5 text-xs font-extrabold text-countdown-locked-foreground">
           <span
             aria-hidden="true"
             className="size-2 rounded-full bg-current motion-safe:animate-pulse"
           />
           {text.liveBadge}
         </span>
-        <h2 id={id} className="break-words font-display text-xl font-extrabold leading-tight">
+        <h2 id={id} className="break-words font-game text-xl font-black uppercase leading-tight">
           {live.bonus
             ? text.bonusMatchday(live.round, live.competitionName)
             : text.matchday(live.round, live.competitionName)}
@@ -505,14 +505,14 @@ export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: H
           className="flex flex-wrap items-center gap-2 font-semibold"
         >
           <span>{text.you}</span>
-          <span className="font-mono text-2xl font-extrabold tabular-nums">
+          <span className="font-game text-2xl font-black tabular-nums">
             {text.score(live.myScore, live.theirScore)}
           </span>
           <Bib number={String(live.opponent.bib.number)} band={live.opponent.bib.color} size="sm" />
           <span className="min-w-0 break-words">{live.opponent.pseudo}</span>
         </p>
       ) : (
-        <p className="font-mono text-2xl font-extrabold tabular-nums">
+        <p className="font-game text-2xl font-black tabular-nums">
           {text.athletePoints(live.myScore)}
         </p>
       )}
@@ -532,7 +532,7 @@ export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: H
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className={`text-sm ${soft}`}>
-            {text.liveProgress(done, total)} · {text.updatedAt(live.updatedAt)}
+            {text.liveProgress(done, total)}, {text.updatedAt(live.updatedAt)}
           </p>
           <RefreshButton />
         </div>
@@ -567,7 +567,7 @@ export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: H
                       a.result?.place ? text.athletePlace(a.result.place) : null,
                     ]
                       .filter(Boolean)
-                      .join(" · ")}
+                      .join(", ")}
                   </span>
                   {a.replaces && (
                     <span className={`break-words text-xs ${soft}`}>
@@ -578,7 +578,7 @@ export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: H
                 <span
                   className={cn(
                     "flex-none whitespace-nowrap text-sm font-bold",
-                    a.result ? "font-mono tabular-nums" : soft,
+                    a.result ? "font-game tabular-nums" : soft,
                   )}
                 >
                   {a.result ? text.athletePoints(a.result.points) : text.upcoming(a.startsAt)}
@@ -607,10 +607,8 @@ export function SeasonEndBlocks({ leagueId, end }: { leagueId: string; end: Head
   return (
     <div className="flex flex-col gap-5">
       <section aria-labelledby="season-end" className={cn(nightCard, "items-center text-center")}>
-        <span aria-hidden="true" className="text-5xl">
-          🏆
-        </span>
-        <h2 id="season-end" className="break-words font-display text-2xl font-extrabold uppercase">
+        <Cup className="text-5xl" />
+        <h2 id="season-end" className="break-words font-game text-2xl font-black uppercase">
           {champion ? seasonEnd.champion : seasonEnd.place(end.rank, end.players)}
         </h2>
         {!champion && end.champion && (
@@ -618,7 +616,7 @@ export function SeasonEndBlocks({ leagueId, end }: { leagueId: string; end: Head
             {seasonEnd.championOf(end.champion.pseudo)}
           </p>
         )}
-        <p className="font-mono font-extrabold tabular-nums">
+        <p className="font-game font-black tabular-nums">
           {text.endRecord(end.wins, end.draws, end.losses, end.points)}
         </p>
         <Link
@@ -669,7 +667,7 @@ export function SeasonEndBlocks({ leagueId, end }: { leagueId: string; end: Head
           ].map(([term, value]) => (
             <div key={term} className="flex min-h-12 flex-col justify-center gap-0.5 px-4 py-2">
               <dt className="text-sm text-muted-foreground">{term}</dt>
-              <dd className="break-words font-display text-base font-extrabold">{value}</dd>
+              <dd className="break-words font-game text-base font-black">{value}</dd>
             </div>
           ))}
         </dl>

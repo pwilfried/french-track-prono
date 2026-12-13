@@ -2,6 +2,8 @@ import type { ErrorCode } from "@/application/errors";
 import type { MyDraftView } from "@/application/manager-drafts";
 import { messages } from "@/app/messages.fr";
 import { ChipStatus } from "@/components/ui/chip-status";
+import { SECTION_TITLE } from "@/components/game/section-title";
+import { Lock } from "@/components/game/icons";
 
 import { BidForm } from "./bid-form";
 import { ValidateDraftForm } from "./validate-draft-form";
@@ -32,10 +34,7 @@ export function DraftPanel({
       className="flex flex-col gap-3 rounded-card border border-border bg-card p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2
-          id="my-draft"
-          className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-        >
+        <h2 id="my-draft" className={SECTION_TITLE}>
           {text.draft.title}
         </h2>
         <ChipStatus>{draft.lines.length}</ChipStatus>
@@ -51,11 +50,11 @@ export function DraftPanel({
       <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <div className="flex items-center gap-1.5">
           <dt className="text-muted-foreground">{text.draft.reserved}</dt>
-          <dd className="font-mono font-bold tabular-nums">{text.price(draft.reserved)}</dd>
+          <dd className="font-game font-bold tabular-nums">{text.price(draft.reserved)}</dd>
         </div>
         <div className="flex items-center gap-1.5">
           <dt className="text-muted-foreground">{text.left}</dt>
-          <dd className="font-mono font-bold tabular-nums">{text.price(left)}</dd>
+          <dd className="font-game font-bold tabular-nums">{text.price(left)}</dd>
         </div>
       </dl>
       {draft.lines.length === 0 ? (
@@ -66,7 +65,7 @@ export function DraftPanel({
             <li key={line.athleteId} className="flex flex-col gap-2 py-2">
               <div className="flex justify-between gap-3">
                 <span className="min-w-0 break-words font-semibold">{line.name}</span>
-                <span className="shrink-0 font-mono font-bold tabular-nums">
+                <span className="shrink-0 font-game font-bold tabular-nums">
                   {text.price(line.amount)}
                 </span>
               </div>
@@ -86,7 +85,7 @@ export function DraftPanel({
         </ul>
       )}
       <p className="flex gap-2 text-xs text-muted-foreground">
-        <span aria-hidden>🔒</span>
+        <Lock />
         {text.draft.secret}
       </p>
       {stage === "round1" && draft.lines.length > 0 && <ValidateDraftForm leagueId={leagueId} />}

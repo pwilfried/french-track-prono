@@ -76,11 +76,11 @@ test("the Manager tab lists my leagues; a league tells my season and the action 
   const mine = page.getByRole("list", { name: "Mes ligues Manager" });
   await expect(mine.getByRole("listitem")).toHaveCount(2);
   const seasonCard = mine.getByRole("link", { name: `Accueil ${tag}`, exact: true });
-  await expect(seasonCard).toHaveAccessibleDescription(/Saison · journée 2 sur 3 · 1re place/);
+  await expect(seasonCard).toHaveAccessibleDescription(/Saison, journée 2 sur 3, 1re place/);
   await expect(seasonCard).toHaveAccessibleDescription(/Verrou d'alignement dans /);
   await expect(seasonCard).toHaveAccessibleDescription(/Alignement à valider/);
   const mercatoCard = mine.getByRole("link", { name: `Mercato ${tag}`, exact: true });
-  await expect(mercatoCard).toHaveAccessibleDescription(/Mercato · tour 1/);
+  await expect(mercatoCard).toHaveAccessibleDescription(/Mercato, tour 1/);
   await expect(mercatoCard).toHaveAccessibleDescription(/Fin du tour dans /);
   await expect(mercatoCard).toHaveAccessibleDescription(/Enchères à faire/);
 
@@ -88,7 +88,7 @@ test("the Manager tab lists my leagues; a league tells my season and the action 
   await mercatoCard.click();
   await page.waitForURL(new RegExp(`/manager/${mercato}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Mercato ${tag}`);
-  await expect(page.getByText(/^Mercato · tour 1 · 2 \/ \d+ participants · Privée$/)).toBeVisible();
+  await expect(page.getByText(/^Mercato, tour 1, 2 \/ \d+ participants, Privée$/)).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Ma saison" }).getByRole("link", { name: "Aller au mercato" }),
   ).toHaveAttribute("href", `/manager/${mercato}/catalogue`);
@@ -99,8 +99,8 @@ test("the Manager tab lists my leagues; a league tells my season and the action 
   // The season league, after matchday 1 (#1169): the verdict, the points won, the place.
   await seasonCard.click();
   await page.waitForURL(new RegExp(`/manager/${league}$`));
-  await expect(page.getByText(/^Saison · journée 2 sur 3 · /)).toBeVisible();
-  const after = page.getByRole("region", { name: `Journée 1 · Meeting Accueil 1 ${tag}` });
+  await expect(page.getByText(/^Saison, journée 2 sur 3, /)).toBeVisible();
+  const after = page.getByRole("region", { name: `Journée 1, Meeting Accueil 1 ${tag}` });
   await expect(after).toContainText("Victoire");
   await expect(after).toContainText("900 – 700");
   await expect(after).toContainText("1re place");
@@ -110,7 +110,7 @@ test("the Manager tab lists my leagues; a league tells my season and the action 
     new RegExp(`/manager/${league}/confrontation/1/`),
   );
   // Then the next matchday, and the mini standings with the lead.
-  const next = page.getByRole("region", { name: `Journée 2 · Meeting Accueil 5 ${tag}` });
+  const next = page.getByRole("region", { name: `Journée 2, Meeting Accueil 5 ${tag}` });
   await expect(next.getByRole("timer")).toContainText("Verrouillage dans");
   await expect(next.getByLabel(new RegExp(`^Toi contre ${rivalPseudo}, `))).toBeVisible();
   const standings = page.getByRole("region", { name: "Classement" });

@@ -58,7 +58,7 @@ export default async function CreateManagerLeaguePage() {
         )}
         {newJokers && (
           <section aria-labelledby="league-jokers" className="flex flex-col gap-2">
-            <h2 id="league-jokers" className="font-display text-xl font-extrabold">
+            <h2 id="league-jokers" className="font-game text-xl font-black uppercase">
               {messages.leagueJokers.createTitle}
             </h2>
             <p className="text-sm text-muted-foreground">{messages.managerJokers.createText}</p>

@@ -34,14 +34,12 @@ export function AthleteCard({
         )}
       >
         <div className="flex items-start justify-between gap-1 text-xs font-extrabold">
-          <span className="font-mono tracking-wider">
-            {text.codes[managerFamilyOf(family) ?? "sprint"]}
-          </span>
-          <span className="font-mono tabular-nums">{messages.catalogue.price(paid)}</span>
+          <span className="font-game">{text.codes[managerFamilyOf(family) ?? "sprint"]}</span>
+          <span className="font-game tabular-nums">{messages.catalogue.price(paid)}</span>
         </div>
         <span
           aria-hidden
-          className="mx-auto grid size-14 place-items-center rounded-full border-2 border-current/30 bg-white/40 font-display text-xl font-extrabold"
+          className="mx-auto grid size-14 place-items-center rounded-full border-2 border-current/30 bg-white/40 font-game text-xl font-black"
         >
           {athleteInitials(name)}
         </span>

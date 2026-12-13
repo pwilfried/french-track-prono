@@ -19,7 +19,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col">
       <dt className="text-xs font-semibold opacity-80">{label}</dt>
-      <dd className="font-mono text-2xl font-extrabold tabular-nums">{value}</dd>
+      <dd className="font-game text-2xl font-black tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -69,7 +69,7 @@ export function RoundReveal({
     <section aria-labelledby="reveal-title" className="hero flex flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-8">
         <div className="flex flex-col gap-1 text-center">
-          <h1 id="reveal-title" className="font-display text-3xl font-extrabold">
+          <h1 id="reveal-title" className="font-game text-3xl font-black uppercase">
             {text.title}
           </h1>
           <p className="text-sm font-semibold opacity-90">{text.subtitle(reveal.round)}</p>
@@ -93,7 +93,7 @@ export function RoundReveal({
               aria-labelledby="reveal-tally"
               className="flex flex-col gap-3 rounded-card bg-white/10 p-4"
             >
-              <h2 id="reveal-tally" className="text-xs font-bold uppercase tracking-wide">
+              <h2 id="reveal-tally" className="text-xs font-bold">
                 {text.tally}
               </h2>
               <dl className="grid grid-cols-3 gap-3">

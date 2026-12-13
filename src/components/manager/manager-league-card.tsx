@@ -7,7 +7,7 @@ import { countdown, splitDuration } from "@/domain/countdown";
 
 const text = messages.managerLeagueCard;
 
-/** « Mercato · tour 2 », « Saison · journée 3 sur 12 »… where the season of the league stands. */
+/** « Mercato, tour 2 », « Saison, journée 3 sur 12 »… where the season of the league stands. */
 export function managerPhase(season: MySeason): string {
   if (season.step === "champion") return text.phase.over;
   if (season.mercato) return text.phase.mercato(season.mercato.round);
@@ -34,7 +34,7 @@ export type ManagerLeagueCardProps = {
 };
 
 /**
- * One of the player's Manager leagues in the Manager tab (#774, board « 1 · Accueil Manager »):
+ * One of the player's Manager leagues in the Manager tab (#774, board « 1, Accueil Manager »):
  * its name, its phase, the player's place, the next deadline and what waits for the player. The
  * whole card leads to the league.
  */
@@ -68,11 +68,11 @@ export function ManagerLeagueCard({ league, season, now }: ManagerLeagueCardProp
             {[
               managerPhase(season),
               ...(season.standing ? [text.place(season.standing.rank)] : []),
-            ].join(" · ")}
+            ].join(", ")}
           </span>
         )}
         <span>
-          {messages.manager.participantsCount(league.memberCount, league.target)} ·{" "}
+          {messages.manager.participantsCount(league.memberCount, league.target)},{" "}
           {league.isPublic ? messages.manager.publicBadge : messages.manager.privateBadge}
         </span>
         {due && <span className="break-words">{due}</span>}

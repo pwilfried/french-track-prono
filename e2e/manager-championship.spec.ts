@@ -55,7 +55,7 @@ test("a participant reads the matchday results and the Manager standings, bonus 
   await expect(rows.nth(1).getByRole("cell")).toHaveText(["1", "1", "0", "0", "+200", "3"]);
   await expect(rows.nth(2)).toContainText(rivalPseudo);
   await expect(rows.nth(2).getByRole("cell")).toHaveText(["2", "0", "0", "1", "-200", "0"]);
-  const next = page.getByRole("region", { name: "Journée 2 · le choc" });
+  const next = page.getByRole("region", { name: "Journée 2, le choc" });
   await expect(next).toContainText(`Meeting Champ 2 ${tag}`);
   await expect(next).toContainText(rivalPseudo);
 
@@ -71,12 +71,12 @@ test("a participant reads the matchday results and the Manager standings, bonus 
   await page.getByRole("link", { name: "Journée 1", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Journée 1");
   await expect(
-    page.getByText(`Meeting Champ 1 ${tag} · Aller · 1 confrontation · Terminée`),
+    page.getByText(`Meeting Champ 1 ${tag}, Aller, 1 confrontation, Terminée`),
   ).toBeVisible();
   const mine = page.getByRole("listitem", { name: "Ma confrontation" });
   await expect(mine).toContainText("900");
   await expect(mine).toContainText("700");
-  await expect(mine).toContainText(/Victoire (à domicile|à l'extérieur) · \+3/);
+  await expect(mine).toContainText(/Victoire (à domicile|à l'extérieur), \+3/);
 
   // Matchday 3: a bonus one, without head-to-head.
   await page.getByRole("link", { name: "Journée 3", exact: true }).click();

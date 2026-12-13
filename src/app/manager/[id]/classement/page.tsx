@@ -84,16 +84,13 @@ export default async function ManagerStandingsPage({
               >
                 {view.next ? (
                   <>
-                    <h2
-                      id="next"
-                      className="text-xs font-bold uppercase tracking-wide text-white/70"
-                    >
+                    <h2 id="next" className="text-xs font-bold text-white/70">
                       {text.nextTitle(view.next.round)}
                     </h2>
                     <p className="text-sm">
-                      {view.next.competitionName} · {text.nextAgainst(view.next.home)}
+                      {view.next.competitionName}, {text.nextAgainst(view.next.home)}
                     </p>
-                    <p className="flex items-center gap-2 font-display text-xl font-extrabold">
+                    <p className="flex items-center gap-2 font-game text-xl font-black">
                       <Bib
                         number={String(view.next.opponent.bib.number)}
                         band={view.next.opponent.bib.color}

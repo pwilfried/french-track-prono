@@ -33,7 +33,7 @@ export function JoinManagerLeagueForm({ initialCode }: { initialCode: string }) 
         autoComplete="off"
         autoCapitalize="characters"
         spellCheck={false}
-        className="text-center font-mono text-2xl font-extrabold uppercase tracking-[0.3em]"
+        className="text-center font-game text-2xl font-black uppercase tracking-[0.3em]"
       />
       <SubmitButton pendingLabel={text.joining}>{text.joinSubmit}</SubmitButton>
     </form>

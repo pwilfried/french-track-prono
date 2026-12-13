@@ -73,7 +73,7 @@ export const Waiting: Story = {
     const card = within(canvasElement).getByRole("link", { name: "Ligue des copains" });
     await expect(card).toHaveAttribute("href", "/manager/L");
     await expect(card).toHaveAccessibleDescription(/En attente des joueurs/);
-    await expect(card).toHaveAccessibleDescription(/2 \/ 4 participants · Privée/);
+    await expect(card).toHaveAccessibleDescription(/2 \/ 4 participants, Privée/);
     await expect(within(card).queryByText(text.cue.mercato)).toBeNull();
   },
 };
@@ -83,7 +83,7 @@ export const Mercato: Story = {
   args: { season: mercato },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("link", { name: "Ligue des copains" });
-    await expect(card).toHaveAccessibleDescription(/Mercato · tour 2/);
+    await expect(card).toHaveAccessibleDescription(/Mercato, tour 2/);
     await expect(card).toHaveAccessibleDescription(/Fin du tour dans 1 j 3 h/);
     await expect(card).toHaveAccessibleDescription(/Enchères à faire/);
   },
@@ -93,7 +93,7 @@ export const Mercato: Story = {
 export const LineupToDo: Story = {
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("link", { name: "Ligue des copains" });
-    await expect(card).toHaveAccessibleDescription(/Saison · journée 3 sur 12 · 2e place/);
+    await expect(card).toHaveAccessibleDescription(/Saison, journée 3 sur 12, 2e place/);
     await expect(card).toHaveAccessibleDescription(/Verrou d'alignement dans 2 j/);
     await expect(card).toHaveAccessibleDescription(/Alignement à valider/);
     // Once per card (#936): the badge is the only « Alignement à valider ».
@@ -106,7 +106,7 @@ export const BeforeMatchdayOne: Story = {
   args: { season: { ...lineup, round: { current: 1, total: 12 }, standing: null } },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("link", { name: "Ligue des copains" });
-    await expect(card).toHaveAccessibleDescription(/Saison · journée 1 sur 12/);
+    await expect(card).toHaveAccessibleDescription(/Saison, journée 1 sur 12/);
     await expect(card).not.toHaveAccessibleDescription(/place/);
   },
 };
@@ -124,7 +124,7 @@ export const SeasonOver: Story = {
   },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("link", { name: "Ligue des copains" });
-    await expect(card).toHaveAccessibleDescription(/Saison terminée · 1re place/);
+    await expect(card).toHaveAccessibleDescription(/Saison terminée, 1re place/);
     await expect(within(card).queryByText(text.cue.lineup)).toBeNull();
   },
 };
@@ -134,7 +134,7 @@ export const SeasonUnavailable: Story = {
   args: { season: null },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("link", { name: "Ligue des copains" });
-    await expect(card).toHaveAccessibleDescription("4 / 4 participants · Privée");
+    await expect(card).toHaveAccessibleDescription("4 / 4 participants, Privée");
   },
 };
 

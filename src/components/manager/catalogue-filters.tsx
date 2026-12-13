@@ -1,32 +1,18 @@
 import Link from "next/link";
 
-import { cn } from "@/lib/utils";
+import { FilterChips } from "@/components/ui/filter-chips";
 
 export type FilterChip = { key: string; name: string; href: string; active: boolean };
 
 function Chips({ label, chips }: { label: string; chips: FilterChip[] }) {
+  const hrefs = new Map(chips.map((chip) => [chip.key, chip.href]));
   return (
-    <nav aria-label={label}>
-      <ul className="flex gap-2 overflow-x-auto pb-1">
-        {chips.map((chip) => (
-          <li key={chip.key}>
-            <Link
-              href={chip.href}
-              prefetch={false}
-              aria-current={chip.active ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border-2 px-3 text-sm font-semibold",
-                chip.active
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card",
-              )}
-            >
-              {chip.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <FilterChips
+      label={label}
+      chips={chips.map((chip) => ({ id: chip.key, label: chip.name }))}
+      selected={chips.find((chip) => chip.active)?.key ?? ""}
+      hrefOf={(id) => hrefs.get(id) ?? "#"}
+    />
   );
 }
 

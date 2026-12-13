@@ -48,8 +48,8 @@ const BONUS_TAGS = {
   area_record: "RC",
   world_record: "RM",
 } as const;
-/** How a substitute came in for a place (#1036): « ⏱ » tactical, « ↻ » a starter without a mark. */
-const SUBSTITUTION_MARK = { tactical: "⏱", forfeit: "↻", bench: "↻" } as const;
+/** How a substitute came in for a place (#1036): « T » tactical, « R » a starter without a mark. */
+const SUBSTITUTION_MARK = { tactical: "T", forfeit: "R", bench: "R" } as const;
 type SubstitutionKind = keyof typeof SUBSTITUTION_MARK;
 /** The contact address published on the site: written here only. */
 const CONTACT_EMAIL = "frenchtrackprono@gmail.com";
@@ -676,9 +676,9 @@ export const messages = {
     competitionsEditLabel: "Compétitions de la saison",
     competitionsEditHint:
       "Tu peux en ajouter ou en retirer jusqu'au lancement du mercato. Le nombre de joueurs suit, jamais sous le nombre d'inscrits.",
-    /** « 8 compétitions → 4 joueurs · 6 journées + 2 bonus » (aller-retour, #663). */
+    /** « 8 compétitions, 4 joueurs, 6 journées + 2 bonus » (aller-retour, #663). */
     seasonFormat: (competitions: number, players: number, duelDays: number, bonusDays: number) =>
-      `${competitions} compétitions → ${players} joueurs · ${duelDays} journées${bonusDays > 0 ? ` + ${bonusDays} bonus` : ""}`,
+      `${competitions} compétitions, ${players} joueurs, ${duelDays} journées${bonusDays > 0 ? ` + ${bonusDays} bonus` : ""}`,
     /** How to land exactly, under the format (#663). */
     seasonMore: (missing: number, players: number) =>
       `Encore ${missing} pour passer à ${players} joueurs.`,
@@ -697,7 +697,7 @@ export const messages = {
     startsAtHint:
       "Le mercato s'ouvre à cette heure si et seulement si tous les joueurs sont là. Laisse vide pour le lancer toi-même.",
     roundsLabel: "Durée des tours",
-    roundsAuto: (hours: number) => `Automatique · règles French Track (${hours} h)`,
+    roundsAuto: (hours: number) => `Automatique, règles French Track (${hours} h)`,
     roundsCustom: "Personnalisé",
     firstRoundLabel: "1er tour",
     nextRoundsLabel: "Tours suivants",
@@ -706,7 +706,7 @@ export const messages = {
     /** The deadline of the mercato: the start of the season (#1166). */
     mercatoDeadline: (when: string) =>
       `Le mercato se termine au plus tard le ${when} (heure de Paris), au début de la saison. D'ici là, un nouveau tour s'ouvre à la fin de chaque tour, tant qu'un joueur n'a pas fini son mercato.`,
-    calendarRound: (n: number, hours: number) => `Tour ${n} · ${hours} h`,
+    calendarRound: (n: number, hours: number) => `Tour ${n}, ${hours} h`,
     calendarEnds: (when: string) => `jusqu'au ${when}`,
     calendarPast: "terminé",
     calendarCurrent: "en cours",
@@ -736,9 +736,9 @@ export const messages = {
     forgotten:
       "Oubli d'alignement : ton dernier alignement est repris, avec les athlètes engagés ; sans alignement précédent, 0 point.",
     forfeitRule:
-      "↻ Un titulaire DNS, DNF ou DQ laisse sa place à son remplaçant désigné, sinon au premier remplaçant de sa famille sur le banc ; sinon 0 point.",
+      "R : un titulaire DNS, DNF ou DQ laisse sa place à son remplaçant désigné, sinon au premier remplaçant de sa famille sur le banc ; sinon 0 point.",
     tacticalRule:
-      "⏱ Remplacement tactique : si le titulaire fait moins bien que son seuil, son remplaçant entre et c'est sa marque qui compte.",
+      "T : remplacement tactique : si le titulaire fait moins bien que son seuil, son remplaçant entre et c'est sa marque qui compte.",
     substituteRule:
       "Un remplaçant ne sert qu'à un titulaire de la même famille, homme ou femme ; un réserviste ne remplace jamais.",
     tables: (divisor: number) =>
@@ -798,7 +798,7 @@ export const messages = {
      */
     tutorial: {
       label: "Comment ça marche",
-      progress: (step: number, total: number) => `Comment ça marche · ${step} / ${total}`,
+      progress: (step: number, total: number) => `Comment ça marche, ${step} / ${total}`,
       stepLabel: (step: number, total: number) => `Étape ${step} sur ${total}`,
       skip: "Passer",
       skipLabel: "Passer la présentation",
@@ -823,6 +823,7 @@ export const messages = {
     },
   },
   catalogue: {
+    noMark: "pas de marque",
     title: "Catalogue du mercato",
     subtitle: "Les athlètes à recruter, avec leur prix de départ.",
     search: "Rechercher un athlète",
@@ -863,7 +864,7 @@ export const messages = {
       tooMany: { M: "trop d'hommes", F: "trop de femmes" },
       /** A family chip: its name and what it lacks, or a tick once complete. */
       chip: (name: string, gap: string | null, done: boolean) =>
-        done ? `✓ ${name}` : gap ? `${name} · ${gap}` : name,
+        done ? `${name} (fait)` : gap ? `${name}, ${gap}` : name,
       done: "complète",
     },
     found: athletesCount,
@@ -926,7 +927,7 @@ export const messages = {
     /** The four cards of the first mercato (#1037); then on demand from « Comment ça marche ? ». */
     firstMercato: {
       label: "Premier mercato",
-      progress: (step: number, total: number) => `Premier mercato · ${step} sur ${total}`,
+      progress: (step: number, total: number) => `Premier mercato, ${step} sur ${total}`,
       skip: "Passer",
       skipLabel: "Passer le guide du premier mercato",
       previous: "Précédent",
@@ -1047,7 +1048,7 @@ export const messages = {
     yourBid: (n: number) => `Ton offre : ${n} cr`,
     won: "GAGNÉ",
     lost: "PERDU",
-    wonLine: (n: number) => `${n} crédits · à toi pour la saison`,
+    wonLine: (n: number) => `${n} crédits, à toi pour la saison`,
     lostLine: (pseudo: string, n: number) => `${pseudo} l'a eu à ${n} cr`,
     cardLabel: (name: string, won: boolean) => `${name} : ${won ? "gagné" : "perdu"}`,
     revealNext: "Révéler la suivante",
@@ -1062,7 +1063,7 @@ export const messages = {
     allTitle: (round: number) => `Toutes les enchères du tour ${round}`,
     offers: (n: number) => (n <= 1 ? "seule offre" : `${n} offres`),
     empty: "Personne n'a fait d'offre pendant ce tour.",
-    backToMercato: "Retour au mercato · tour suivant",
+    backToMercato: "Retour au mercato, tour suivant",
     backingToMercato: "Retour au mercato en cours…",
     seeTeam: "Voir mon équipe",
     roundsTitle: "Résultats des tours",
@@ -1180,9 +1181,9 @@ export const messages = {
     placesLabel: (filled: number, total: number) => `${filled} places remplies sur ${total}`,
     stadium: "Titulaires",
     tag: { todo: "À valider", validated: "Validé", locked: "Verrouillé" },
-    legend: "↻ remplaçant prévu · ⏱ remplacement tactique. Touche une place pour la régler.",
+    legend: "R remplaçant prévu, T remplacement tactique. Touche une place pour la régler.",
     spotNote: (substitute: string | null, threshold: string | null) =>
-      [substitute && `↻ ${substitute}`, threshold && `⏱ ${threshold}`].filter(Boolean).join(" "),
+      [substitute && `R ${substitute}`, threshold && `T ${threshold}`].filter(Boolean).join(" "),
     place: {
       sprint: "Sprint",
       distance: "Demi-fond et fond",
@@ -1216,17 +1217,17 @@ export const messages = {
     moveDown: (name: string) => `Faire entrer ${name} plus tard`,
     toReserve: (name: string) => `Renvoyer ${name} en réserve`,
     toReserveShort: "Réserve",
-    reserve: (count: number) => `Réserve · ${count}`,
+    reserve: (count: number) => `Réserve, ${count}`,
     reserveHint: "Ne jouent pas cette compétition",
     reserveEmpty: "Personne en réserve : toute ton équipe joue.",
     toBench: "Au banc",
     toBenchLabel: (name: string) => `Mettre ${name} sur le banc`,
     benchFull: "Banc complet",
     summary: (starters: number, substitutes: number, tactical: number) =>
-      `${starters} ${starters > 1 ? "titulaires" : "titulaire"} · ${substitutes} ${substitutes > 1 ? "remplaçants" : "remplaçant"} · ${tactical} ${tactical > 1 ? "remplacements tactiques" : "remplacement tactique"}`,
-    starterTitle: (family: string) => `Titulaire · ${family}`,
+      `${starters} ${starters > 1 ? "titulaires" : "titulaire"}, ${substitutes} ${substitutes > 1 ? "remplaçants" : "remplaçant"}, ${tactical} ${tactical > 1 ? "remplacements tactiques" : "remplacement tactique"}`,
+    starterTitle: (family: string) => `Titulaire, ${family}`,
     records: (pb: string | null, sb: string | null) =>
-      [pb && `RP ${pb}`, sb && `MPS ${sb}`].filter(Boolean).join(" · "),
+      [pb && `RP ${pb}`, sb && `MPS ${sb}`].filter(Boolean).join(", "),
     discipline: "Discipline qui compte",
     onlyDiscipline: (discipline: string) =>
       /^\d/.test(discipline)
@@ -1311,8 +1312,8 @@ export const messages = {
       a.status === null
         ? "Pas de performance saisie"
         : a.status === "ok"
-          ? `${a.discipline} · ${a.mark}`
-          : `${a.discipline} · ${statusWord(a.status)}`,
+          ? `${a.discipline}, ${a.mark}`
+          : `${a.discipline}, ${statusWord(a.status)}`,
     bonusTag: (
       bonus:
         | "first"
@@ -1369,10 +1370,10 @@ export const messages = {
       result === null
         ? "Résultat après le calcul des points Manager"
         : result === "draw"
-          ? "Match nul · +1 chacun"
+          ? "Match nul, +1 chacun"
           : result === "home"
-            ? "Victoire à domicile · +3"
-            : "Victoire à l'extérieur · +3",
+            ? "Victoire à domicile, +3"
+            : "Victoire à l'extérieur, +3",
     bonusText:
       "Journée bonus : chacun marque ses points Manager, sans confrontation ni points au classement.",
     notPlayedText: "Plus de compétition pour cette journée : elle ne se joue pas.",
@@ -1399,7 +1400,7 @@ export const messages = {
     tieRule:
       "Victoire 3 points, nul 1, défaite 0. À égalité : nombre de victoires, puis différence de points Manager (marqués moins encaissés), puis points Manager marqués. Les journées bonus ne comptent pas.",
     notStarted: "Le calendrier sera tiré à la clôture du mercato : tout le monde part de zéro.",
-    nextTitle: (round: number) => `Journée ${round} · le choc`,
+    nextTitle: (round: number) => `Journée ${round}, le choc`,
     nextAgainst: (home: boolean) => (home ? "À domicile contre" : "À l'extérieur contre"),
     noNext: "Plus de confrontation à jouer cette saison.",
     calendarLink: "Voir le calendrier",
@@ -1412,9 +1413,9 @@ export const messages = {
     place: "Place",
     rank: (rank: number) => ordinal(rank),
     points: "Points",
-    record: (wins: number, draws: number, losses: number) => `${wins} V · ${draws} N · ${losses} D`,
+    record: (wins: number, draws: number, losses: number) => `${wins} V, ${draws} N, ${losses} D`,
     difference: "Différence",
-    nextTitle: (round: number) => `Prochaine confrontation · journée ${round}`,
+    nextTitle: (round: number) => `Prochaine confrontation, journée ${round}`,
     nextDuel: (me: string, opponent: string) => `${me} contre ${opponent}`,
     vs: "contre",
     /** The action of the moment, by step of the season. */
@@ -1427,7 +1428,7 @@ export const messages = {
       duels: "Voir les résultats",
       champion: "Voir la fin de saison",
     } as Record<"league" | "mercato" | "team" | "lineup" | "points" | "duels" | "champion", string>,
-    lineupAction: (duration: string) => `Aligner mon équipe · verrouillage dans ${duration}`,
+    lineupAction: (duration: string) => `Aligner mon équipe, verrouillage dans ${duration}`,
     lastPoints: "Mes derniers points",
     stepsTitle: "Le déroulé de la saison",
     steps: {
@@ -1452,9 +1453,9 @@ export const messages = {
   },
   /** The head of the « Saison » tab of a Manager league, by stage of the season (#1169). */
   seasonHead: {
-    matchday: (round: number, competition: string) => `Journée ${round} · ${competition}`,
+    matchday: (round: number, competition: string) => `Journée ${round}, ${competition}`,
     bonusMatchday: (round: number, competition: string) =>
-      `Journée ${round} · bonus · ${competition}`,
+      `Journée ${round}, bonus, ${competition}`,
     date: (startsOn: string) =>
       new Date(`${startsOn}T12:00:00Z`).toLocaleDateString("fr-FR", {
         weekday: "long",
@@ -1498,7 +1499,7 @@ export const messages = {
       `Journée ${round} : ${{ win: "victoire", draw: "nul", loss: "défaite" }[outcome]} contre ${opponent}, ${mine} à ${theirs}`,
     previousRound: (round: number) => `J${round}`,
     afterTitle: (round: number, competition: string | null) =>
-      competition ? `Journée ${round} · ${competition}` : `Journée ${round}`,
+      competition ? `Journée ${round}, ${competition}` : `Journée ${round}`,
     rout: "Raclée",
     championshipPoints: (n: number) => `${gain(n)} au classement`,
     move: (move: number) => (move > 0 ? `▲ ${move}` : `▼ ${-move}`),
@@ -1547,7 +1548,7 @@ export const messages = {
     noCompetition: "Sans compétition",
     mercatoTitle: "Bilan du mercato",
     biggest: "Plus gros achat",
-    biggestValue: (name: string, paid: number) => `${name} · ${credits(paid)}`,
+    biggestValue: (name: string, paid: number) => `${name}, ${credits(paid)}`,
     noBuy: "Aucun",
     spent: "Budget dépensé",
     spentValue: (spent: number, budget: number) => `${spent} sur ${credits(budget)}`,
@@ -1566,7 +1567,7 @@ export const messages = {
     startersTitle: "Mes titulaires",
     upcoming: (startsAt: string | null) =>
       startsAt
-        ? `à venir · ${new Date(startsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`
+        ? `à venir, ${new Date(startsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`
         : "à venir",
     athletePlace: (place: number) => ordinal(place),
     athleteStatus: (status: string) => statusWord(status),
@@ -1576,7 +1577,7 @@ export const messages = {
     matchSheet: "Voir la feuille de match",
     /** « Fin de saison » on the league page (#1170). */
     endRecord: (wins: number, draws: number, losses: number, points: number) =>
-      `${wins} V · ${draws} N · ${losses} D · ${pts(points)}`,
+      `${wins} V, ${draws} N, ${losses} D, ${pts(points)}`,
     seeSeasonEnd: "Voir la fin de saison",
     yourSeason: "Ta saison",
     managerPoints: "Points Manager",
@@ -1587,15 +1588,15 @@ export const messages = {
     noWin: "Aucune victoire",
     bestBuy: "Meilleur achat",
     bestBuyValue: (name: string, points: number, paid: number) =>
-      `${name} · ${pts(points)} pour ${credits(paid)}`,
+      `${name}, ${pts(points)} pour ${credits(paid)}`,
     noBestBuy: "Aucun",
   },
   /** A card of « Mes ligues Manager » (#774). */
   managerLeagueCard: {
     phase: {
       waiting: "En attente des joueurs",
-      mercato: (round: number) => `Mercato · tour ${round}`,
-      season: (current: number, total: number) => `Saison · journée ${current} sur ${total}`,
+      mercato: (round: number) => `Mercato, tour ${round}`,
+      season: (current: number, total: number) => `Saison, journée ${current} sur ${total}`,
       over: "Saison terminée",
     },
     place: (rank: number) => (rank === 1 ? "1re place" : `${rank}e place`),
@@ -1652,7 +1653,7 @@ export const messages = {
       substitute: string,
       change: number | null,
     ) =>
-      `⏱ Remplacement tactique : ${starter}${
+      `T, remplacement tactique : ${starter}${
         mark && threshold
           ? threshold.unit === "time"
             ? ` a couru ${mark}, plus lent que ${threshold.mark}.`
@@ -1665,10 +1666,10 @@ export const messages = {
       substitute: string,
       designated: boolean,
     ) =>
-      `↻ ${starter} ${forfeitWhy(status)}. ${substitute}, ${designated ? "son remplaçant" : "premier remplaçant de sa famille sur le banc"}, est entré·e.`,
+      `R ${starter} ${forfeitWhy(status)}. ${substitute}, ${designated ? "son remplaçant" : "premier remplaçant de sa famille sur le banc"}, est entré·e.`,
     nobodyNote: (starter: string, status: string | null) =>
-      `↻ ${starter} ${forfeitWhy(status)}. Personne pour le remplacer : 0 point.`,
-    day: (round: number, live: boolean) => `Journée ${round} · ${live ? "en direct" : "terminée"}`,
+      `R ${starter} ${forfeitWhy(status)}. Personne pour le remplacer : 0 point.`,
+    day: (round: number, live: boolean) => `Journée ${round}, ${live ? "en direct" : "terminée"}`,
     eventsToCome: (n: number) => (n <= 1 ? `${n} épreuve à venir` : `${n} épreuves à venir`),
   },
   managerSeasonEnd: {
@@ -1678,7 +1679,7 @@ export const messages = {
     champion: "Tu es champion",
     place: (rank: number, players: number) => `Tu finis ${ordinal(rank)} sur ${players}`,
     championOf: (pseudo: string) => `Champion : ${pseudo}`,
-    season: (league: string, year: number) => `${league} · saison ${year}`,
+    season: (league: string, year: number) => `${league}, saison ${year}`,
     summary: (champion: boolean, wins: number, played: number) =>
       champion
         ? `${wins} ${wins <= 1 ? "victoire" : "victoires"} en ${played} ${played <= 1 ? "confrontation" : "confrontations"} : le titre est pour toi.`
@@ -1688,19 +1689,19 @@ export const messages = {
     championBadge: "Champion",
     mySeason: "Ma saison",
     managerPoints: "Points Manager marqués",
-    record: "V · N · D",
-    recordValue: (wins: number, draws: number, losses: number) => `${wins} · ${draws} · ${losses}`,
+    record: "V, N, D",
+    recordValue: (wins: number, draws: number, losses: number) => `${wins}, ${draws}, ${losses}`,
     bestAthlete: "Meilleur athlète",
-    bestAthleteValue: (name: string, points: number) => `${name} · ${pts(points)}`,
+    bestAthleteValue: (name: string, points: number) => `${name}, ${pts(points)}`,
     noBestAthlete: "Aucun athlète aligné",
     rival: (pseudo: string) => `Face à ${pseudo}`,
     rivalValue: (wins: number, draws: number, losses: number) =>
-      `${wins} V · ${draws} N · ${losses} D`,
+      `${wins} V, ${draws} N, ${losses} D`,
     nextSeason:
       "Nouvelle saison = nouvelle ligue et nouveau mercato. Ton palmarès reste dans ton profil.",
     honoursTitle: "Palmarès Manager",
     honourPlace: (champion: boolean, rank: number, players: number) =>
-      champion ? "🏆 Champion" : `${ordinal(rank)} sur ${players}`,
+      champion ? "Champion" : `${ordinal(rank)} sur ${players}`,
   },
   /** The competition picker of a league, Manager or predictions (#663). */
   seasonPicker: {
@@ -1710,8 +1711,8 @@ export const messages = {
       indoor: "Saison en salle",
       majors: "Grands championnats",
     },
-    /** A quick selection and its count: « Diamond League · 15 ». */
-    quickLabel: (label: string, count: number) => `${label} · ${count}`,
+    /** A quick selection and its count: « Diamond League, 15 ». */
+    quickLabel: (label: string, count: number) => `${label}, ${count}`,
     /** A level: the known ones, else read from its slug (« continental-tour-gold »). */
     level: (level: string) =>
       ({ championnat: "Championnats", jo: "Jeux olympiques" })[level] ??
@@ -1853,7 +1854,7 @@ export const messages = {
     started: "🔥 Déjà lancée",
     eventsPlayed: (n: number) => `${eventsCount(n)} ${n <= 1 ? "jouée" : "jouées"}`,
     countsFromNext:
-      "⏱️ Tu comptes à partir de la prochaine épreuve : celles déjà jouées ne comptent pas pour toi.",
+      "T️ Tu comptes à partir de la prochaine épreuve : celles déjà jouées ne comptent pas pour toi.",
     /** « 2 épreuves jouées sur 14 » (#1256): the events of the league's families only. */
     eventsPlayedOf: (played: number, total: number) =>
       `${eventsCount(played)} ${played <= 1 ? "jouée" : "jouées"} sur ${total}`,
@@ -1868,7 +1869,7 @@ export const messages = {
         timeZone: "Europe/Paris",
       }),
     countsFromNextEvent: (event: string, when: string) =>
-      `⏱️ Tu comptes à partir de la prochaine épreuve : ${event} · ${when}`,
+      `T️ Tu comptes à partir de la prochaine épreuve : ${event} · ${when}`,
     /** « 7 / 50 membres présents · 2 épreuves jouées sur 14 » on a card of « Mes ligues ». */
     presentOf: (n: number, capacity: number) => `${n} / ${capacity} membres présents`,
     /** After joining a league under way (#1256). */
@@ -2039,7 +2040,7 @@ export const messages = {
       mirrored: (leaderPoints: number, leader: string | null, bonus: number, points: number) =>
         `${pts(leaderPoints)} ${leader ? `de ${leader}` : "du leader"} + ${bonus} = ${pts(points)}`,
       /** The emoji of a trophy moment, by trophy (#1134); the medals of a podium. */
-      trophyEmoji: { league: "🏆", manager: "🏆", chrono: "⏱️", record: "📜" },
+      trophyEmoji: { league: "🏆", manager: "🏆", chrono: "T️", record: "📜" },
       medals: { gold: "🥇", silver: "🥈", bronze: "🥉" },
       text: {
         perfect_podium: (pseudo: string, event: string | null) =>
@@ -2088,7 +2089,7 @@ export const messages = {
           podium: string | null,
         ) =>
           kind === "chrono"
-            ? `Chrono figé pour ${pseudo}${score !== null ? ` : ${points(score)} en une soirée` : ""}, la meilleure de la saison ⏱️`
+            ? `Chrono figé pour ${pseudo}${score !== null ? ` : ${points(score)} en une soirée` : ""}, la meilleure de la saison T️`
             : kind === "record"
               ? `Record de ligue battu par ${pseudo}${score !== null ? ` : ${points(score)} sur une compétition` : ""} 📜`
               : `${podium ? `Podium final : ${podium}. ` : ""}${pseudo} décroche le ${statuette}. Rendez-vous la saison prochaine pour la revanche 😤`,
@@ -3020,7 +3021,7 @@ export const messages = {
       outsider: "🦄",
       sabotage: "💣",
       mirror: "🪞",
-      chrono: "⏱️",
+      chrono: "T️",
       cocorico: "🇫🇷",
     },
     explain: {
@@ -3071,7 +3072,7 @@ export const messages = {
     mirrorTopHelp:
       "🪞 Le Miroir est fait pour remonter, pas pour creuser l'écart : il se joue hors du top 3.",
     /** « Chrono » (#1248): the panel under the hand, then the card put down. */
-    chronoAsk: (margin: string) => `⏱️ Le chrono du vainqueur ? (à ±${margin} près)`,
+    chronoAsk: (margin: string) => `T️ Le chrono du vainqueur ? (à ±${margin} près)`,
     chronoLabel: "Marque du vainqueur",
     chronoGo: "Poser",
     chronoPlaced: (mark: string, margin: string) =>
@@ -3534,7 +3535,7 @@ export const messages = {
         .join(" · "),
     enterEvening: "🌙 Saisir la soirée",
     newCompetition: "+ Compétition",
-    next48h: "⏱️ Prochaines 48 h",
+    next48h: "T️ Prochaines 48 h",
     noLock: "Aucun verrou dans les 48 h.",
     when: { tonight: "Ce soir", tomorrow: "Demain" },
     lockIn: (minutes: number) =>
@@ -5060,7 +5061,7 @@ export const messages = {
     perfect: "🎯 Podium parfait",
     flair: "✨ Coup de flair",
     odds: "📈 Cotes",
-    marks: "⏱️ Perf juste",
+    marks: "T️ Perf juste",
     none: "Aucun athlète sur le podium",
     subtotal: "Sous-total",
     joker: (emoji: string, name: string) => `${emoji} Joker ${name}`,

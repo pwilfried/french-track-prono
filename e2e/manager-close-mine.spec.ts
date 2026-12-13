@@ -125,14 +125,14 @@ test("each player closes their own mercato: the last one to close it starts the 
     await expect(theirs.getByRole("status")).toContainText("Le mercato de cette ligue est clos");
     // The league page now shows matchday 1, no more mercato banner (#1169).
     await rivalPage.goto(`/manager/${id}`);
-    await expect(rivalPage.getByRole("region", { name: /^Journée 1 · / })).toContainText(
+    await expect(rivalPage.getByRole("region", { name: /^Journée 1, / })).toContainText(
       "Alignement à faire",
     );
     await expect(rivalPage.getByText("Mercato terminé.")).toHaveCount(0);
     await ownerPage.goto(catalogue);
     await ownerPage.waitForURL(/\/tour\/2$/);
     await ownerPage.goto(`/manager/${id}`);
-    await expect(ownerPage.getByRole("region", { name: /^Journée 1 · / })).toBeVisible();
+    await expect(ownerPage.getByRole("region", { name: /^Journée 1, / })).toBeVisible();
     await expect(ownerPage.getByText("Mercato terminé.")).toHaveCount(0);
   } finally {
     sql(`delete from manager_leagues where name = '${league}'`);

@@ -110,13 +110,13 @@ test("a participant plays a joker with their lineup and both sides see it from t
        where competition_id = '${competition}'`);
   await page.reload();
   const revealed = page.getByRole("region", { name: "🃏 Ta carte de la journée" });
-  await expect(revealed).toContainText("🔒 Verrou passé · cartes révélées");
+  await expect(revealed).toContainText("🔒 Verrou passé, cartes révélées");
   await expect(revealed).toContainText("Faux départ");
   await expect(revealed).toContainText(target);
 
   await page.goto(`/manager/${league}/confrontation/1/${home}`);
   await expect(page.getByRole("region", { name: "Jokers" })).toContainText(
-    `${player.pseudo} · Faux départ · ${target}`,
+    `${player.pseudo}, Faux départ, ${target}`,
   );
 
   cleanUp();
@@ -182,9 +182,9 @@ test("« Scout » shows the rival's lineup, « Transfert express » swaps an ath
   // « Transfert express » from the team page: a sprinter let go, the free one signed.
   const out = `Jokerme Athlete1 ${tag}`;
   await page.goto(`/manager/${league}/equipe`);
-  const transfer = page.getByRole("region", { name: "🔄 Transfert express · 1 par saison" });
+  const transfer = page.getByRole("region", { name: "🔄 Transfert express, 1 par saison" });
   await transfer.getByRole("button", { name: `💨 ${out}` }).click();
-  await transfer.getByRole("button", { name: `${freeName} · 10 cr.` }).click();
+  await transfer.getByRole("button", { name: `${freeName}, 10 cr.` }).click();
   await expect(transfer).toContainText(`Tu libères ${out}`);
   await expect(transfer).toContainText(`Tu recrutes ${freeName} (libre)`);
   await transfer.getByRole("button", { name: "✍️ Signer" }).click();

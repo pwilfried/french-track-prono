@@ -46,8 +46,8 @@ test("a quick selection ticks the Diamond League and the season format follows",
   await expect(submit).toBeDisabled();
 
   // One tap: the 15 meetings, 8 players, a home-and-away of 14 matchdays and 1 bonus.
-  await page.getByRole("button", { name: "Diamond League · 15" }).click();
-  await expect(page.getByText("15 compétitions → 8 joueurs · 14 journées + 1 bonus")).toBeVisible();
+  await page.getByRole("button", { name: "Diamond League, 15" }).click();
+  await expect(page.getByText("15 compétitions, 8 joueurs, 14 journées + 1 bonus")).toBeVisible();
   await expect(page.getByText("Encore 3 pour passer à 10 joueurs.")).toBeVisible();
   await expect(page.getByText("Retires-en 1 pour un aller-retour sans bonus.")).toBeVisible();
 
@@ -55,7 +55,7 @@ test("a quick selection ticks the Diamond League and the season format follows",
   await page.getByRole("searchbox", { name: "Rechercher une compétition" }).fill(`Ville ${last}`);
   await page.getByRole("checkbox", { name: new RegExp(`^Meeting Diamant ${last} ·`) }).uncheck();
   await expect(
-    page.getByText("14 compétitions → 8 joueurs · 14 journées", { exact: true }),
+    page.getByText("14 compétitions, 8 joueurs, 14 journées", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Encore 4 pour passer à 10 joueurs.")).toBeVisible();
 
@@ -66,5 +66,5 @@ test("a quick selection ticks the Diamond League and the season format follows",
 
   await submit.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(league);
-  await expect(page.getByText("1 / 8 participants · Privée")).toBeVisible();
+  await expect(page.getByText("1 / 8 participants, Privée")).toBeVisible();
 });

@@ -434,7 +434,7 @@ export const Live: Story = {
     await expect(card.getByLabelText(text.liveScoreLabel(412, "Gazelle", 380))).toBeVisible();
     await expect(card.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "9");
     await expect(
-      card.getByText(`${text.liveProgress(9, 16)} · ${text.updatedAt("2026-11-13T19:42:00.000Z")}`),
+      card.getByText(`${text.liveProgress(9, 16)}, ${text.updatedAt("2026-11-13T19:42:00.000Z")}`),
     ).toBeVisible();
     await expect(card.getByText(/20:42/)).toBeVisible();
     await expect(card.getByRole("button", { name: text.refresh })).toBeEnabled();
@@ -474,7 +474,7 @@ export const LiveEmpty: Story = {
   },
 };
 
-/** « Journée 3 · bonus »: no opponent, the countdown, the lineup and those entered by family. */
+/** « Journée 3, bonus »: no opponent, the countdown, the lineup and those entered by family. */
 export const BonusMatchday: Story = {
   args: { head: bonus },
   play: async ({ canvasElement }) => {

@@ -11,7 +11,7 @@ test("the Manager presentation has three screens, opens once, then on demand (#6
 
   // First visit: three screens over the page, the arrow keys too, no figure in them.
   const tutorial = page.getByRole("dialog", { name: "Comment ça marche" });
-  await expect(tutorial).toContainText("Comment ça marche · 1 / 3");
+  await expect(tutorial).toContainText("Comment ça marche, 1 / 3");
   await expect(tutorial).toContainText("Recrute des athlètes, aligne-les");
   await expect(tutorial).not.toContainText("crédits");
   // « Passer » does not open focused, with its focus ring on (#709).
@@ -25,7 +25,7 @@ test("the Manager presentation has three screens, opens once, then on demand (#6
   await tutorial.getByRole("button", { name: "Suivant" }).click();
   await expect(tutorial).toContainText("D'abord le mercato");
   await page.keyboard.press("ArrowLeft");
-  await expect(tutorial).toContainText("Comment ça marche · 1 / 3");
+  await expect(tutorial).toContainText("Comment ça marche, 1 / 3");
   await tutorial.getByRole("button", { name: "Passer la présentation" }).click();
   await expect(tutorial).toBeHidden();
   // Underneath, the ways in for a player without a Manager league.
@@ -39,7 +39,7 @@ test("the Manager presentation has three screens, opens once, then on demand (#6
 
   // « Comment ça marche ? » opens it again; the last screen leads to a league.
   await page.getByRole("link", { name: "Comment ça marche ?" }).click();
-  await expect(tutorial).toContainText("Comment ça marche · 1 / 3");
+  await expect(tutorial).toContainText("Comment ça marche, 1 / 3");
   await tutorial.getByRole("button", { name: "Suivant" }).click();
   await tutorial.getByRole("button", { name: "Suivant" }).click();
   await expect(tutorial).toContainText("À toi de jouer");

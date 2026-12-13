@@ -2,6 +2,7 @@ import { messages } from "@/app/messages.fr";
 import type { DuelCard } from "@/application/manager-duel";
 import type { LineupPlace } from "@/domain/manager-lineup";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 import type { DuelStadiumSide } from "./duel-stadium";
 
@@ -36,10 +37,7 @@ export function DuelPlaces({
 }) {
   return (
     <section aria-labelledby="duel-places" className="flex flex-col gap-2">
-      <h2
-        id="duel-places"
-        className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-      >
+      <h2 id="duel-places" className={SECTION_TITLE}>
         {text.places}
       </h2>
       <ol aria-labelledby="duel-places" className="flex flex-col gap-2">
@@ -59,7 +57,7 @@ export function DuelPlaces({
             >
               <div className="flex items-start gap-3">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground">
+                  <span className="text-[11px] font-extrabold text-muted-foreground">
                     {card?.discipline ?? messages.lineup.place[place]}
                   </span>
                   {card ? (
@@ -68,7 +66,7 @@ export function DuelPlaces({
                         {card.name}
                         {card.replaced && ` ${text.replacedMark[card.replaced.reason]}`}
                       </span>
-                      <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                      <span className="font-game text-xs tabular-nums text-muted-foreground">
                         {text.mark(card.mark, card.status)}
                       </span>
                       {card.bonuses.length > 0 && (
@@ -88,7 +86,7 @@ export function DuelPlaces({
                     <span className="text-sm text-muted-foreground">{text.emptyPlace}</span>
                   )}
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-0.5 font-mono tabular-nums">
+                <div className="flex shrink-0 flex-col items-end gap-0.5 font-game tabular-nums">
                   <span
                     className={cn("text-xl font-extrabold", won && "text-gold-ink")}
                     aria-label={card ? text.placeMine(card.name, myPoints) : undefined}

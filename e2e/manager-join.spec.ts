@@ -24,7 +24,7 @@ test("a player joins a public Manager league in one tap and a private one by its
   await creatorPage.getByText("Ligue publique").click();
   await chooseSeason(creatorPage, season);
   await createLeague(creatorPage);
-  await expect(creatorPage.getByText("1 / 4 participants · Publique")).toBeVisible();
+  await expect(creatorPage.getByText("1 / 4 participants, Publique")).toBeVisible();
   await creatorPage.goto("/manager/creer");
   await creatorPage.getByLabel("Nom de la ligue").fill(closed);
   await chooseSeason(creatorPage, season);
@@ -47,7 +47,7 @@ test("a player joins a public Manager league in one tap and a private one by its
   await expect(publics).not.toContainText(closed);
   await publics.getByRole("button", { name: `Rejoindre la ligue ${open}` }).click();
   await expect(joinerPage.getByRole("heading", { level: 1 })).toHaveText(open);
-  await expect(joinerPage.getByText("2 / 4 participants · Publique")).toBeVisible();
+  await expect(joinerPage.getByText("2 / 4 participants, Publique")).toBeVisible();
   await expect(joinerPage.getByRole("list", { name: "Participants" })).toContainText(
     creator.pseudo,
   );
@@ -57,7 +57,7 @@ test("a player joins a public Manager league in one tap and a private one by its
   await expect(joinerPage.getByLabel("Code d'invitation")).toHaveValue(code);
   await joinerPage.getByRole("button", { name: "Rejoindre la ligue" }).click();
   await expect(joinerPage.getByRole("heading", { level: 1 })).toHaveText(closed);
-  await expect(joinerPage.getByText("2 / 4 participants · Privée")).toBeVisible();
+  await expect(joinerPage.getByText("2 / 4 participants, Privée")).toBeVisible();
 });
 
 test("joining a Manager league whose mercato is launched is refused", async ({

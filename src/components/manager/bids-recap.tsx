@@ -1,6 +1,7 @@
 import { messages } from "@/app/messages.fr";
 import type { TeamBuild } from "@/domain/manager-build";
 import { cn } from "@/lib/utils";
+import { Check } from "@/components/game/icons";
 
 import { familyWords } from "./family-gap";
 import { SexCounts } from "./team-build-card";
@@ -41,14 +42,14 @@ export function BidsRecap({
             >
               <span aria-hidden="true" className="flex items-baseline justify-between gap-2">
                 <span className="min-w-0 break-words">
-                  {f.done && "✓ "}
+                  {f.done && <Check className="mr-1 inline" />}
                   {words.name}
                 </span>
-                <span className="font-mono tabular-nums">{words.total}</span>
+                <span className="font-game tabular-nums">{words.total}</span>
               </span>
               <SexCounts sexes={words.sexes} />
               <span aria-hidden="true" className="font-normal text-muted-foreground">
-                {text.won(f.won)} · {text.bids(f.bidding)}
+                {text.won(f.won)}, {text.bids(f.bidding)}
               </span>
               {words.gap && (
                 <span aria-hidden="true" className="break-words font-normal text-accent-text">
@@ -91,7 +92,7 @@ export function BidsRecapBar({
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-sm font-bold">
-            {text.bar} · {text.barTodo(todo.length)}
+            {text.bar}, {text.barTodo(todo.length)}
           </span>
           {todo.length > 0 && (
             <span className="truncate text-xs text-muted-foreground">
@@ -101,7 +102,7 @@ export function BidsRecapBar({
         </span>
         <span
           className={cn(
-            "shrink-0 font-mono text-sm font-bold tabular-nums",
+            "shrink-0 font-game text-sm font-bold tabular-nums",
             over && "text-accent-text",
           )}
         >

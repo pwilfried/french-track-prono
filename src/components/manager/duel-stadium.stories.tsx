@@ -176,7 +176,7 @@ export const Dark: Story = {
   },
 };
 
-/** A substitute counted for a place (#1036): « ⏱ » on their card, named in its label. */
+/** A substitute counted for a place (#1036): « T » on their card, named in its label. */
 export const Substitute: Story = {
   args: {
     bottom: {

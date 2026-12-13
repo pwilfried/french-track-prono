@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getMyManagerBids } from "@/application/manager-bids";
@@ -339,10 +340,7 @@ export default async function CataloguePage({
         </Link>
         {reveals !== "error" && reveals.rounds.length > 0 && (
           <nav aria-labelledby="round-results" className="flex flex-col gap-2">
-            <h2
-              id="round-results"
-              className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-            >
+            <h2 id="round-results" className={SECTION_TITLE}>
               {messages.roundReveal.roundsTitle}
             </h2>
             <ul className="flex flex-wrap gap-2">

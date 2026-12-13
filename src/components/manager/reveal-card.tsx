@@ -28,7 +28,7 @@ export function RevealCard({ card, revealed }: RevealCardProps) {
         aria-label={text.hiddenLabel}
         className="flex aspect-[3/4] flex-col items-center justify-center gap-2 rounded-card border-2 border-white/30 bg-white/10 p-2.5 text-center text-white"
       >
-        <span aria-hidden className="font-display text-5xl font-extrabold">
+        <span aria-hidden className="font-game text-5xl font-black">
           ?
         </span>
         <span className="text-xs font-semibold">{text.yourBid(card.amount)}</span>
@@ -47,7 +47,7 @@ export function RevealCard({ card, revealed }: RevealCardProps) {
     >
       <span
         className={cn(
-          "self-center rounded-full px-2 py-0.5 text-[11px] font-extrabold tracking-wider",
+          "self-center rounded-full px-2 py-0.5 text-[11px] font-extrabold",
           card.won ? "bg-(--medal-gold-ink) text-white" : "bg-foreground/15 text-foreground",
         )}
       >
@@ -55,7 +55,7 @@ export function RevealCard({ card, revealed }: RevealCardProps) {
       </span>
       <span
         aria-hidden
-        className="mx-auto grid size-12 place-items-center rounded-full border-2 border-current/30 bg-white/40 font-display text-lg font-extrabold"
+        className="mx-auto grid size-12 place-items-center rounded-full border-2 border-current/30 bg-white/40 font-game text-lg font-black"
       >
         {athleteInitials(card.name)}
       </span>

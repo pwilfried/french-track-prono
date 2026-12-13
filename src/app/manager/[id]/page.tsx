@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { UseCaseError } from "@/application/errors";
 import { getManagerFeed } from "@/application/manager-feed";
@@ -167,9 +168,8 @@ export default async function ManagerLeaguePage({
           ...(season === "error" ? [] : [managerPhase(season)]),
           text.participantsCount(count, mercato.target),
           league.isPublic ? text.publicBadge : text.privateBadge,
-        ].join(" · ")}
+        ].join(", ")}
         back={{ href: "/manager", label: text.back }}
-        icon="🏟️"
       />
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
         <LeagueTabs
@@ -234,10 +234,7 @@ export default async function ManagerLeaguePage({
 
             {isOwner && !open && (
               <section aria-labelledby="mercato" className="flex flex-col gap-3">
-                <h2
-                  id="mercato"
-                  className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-                >
+                <h2 id="mercato" className={SECTION_TITLE}>
                   {text.mercatoTitle}
                 </h2>
                 <p className="text-sm text-muted-foreground">{text.mercatoHint}</p>
@@ -267,10 +264,7 @@ export default async function ManagerLeaguePage({
 
             {!closed && (
               <section aria-labelledby="calendar" className="flex flex-col gap-2">
-                <h2
-                  id="calendar"
-                  className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-                >
+                <h2 id="calendar" className={SECTION_TITLE}>
                   {text.calendarTitle}
                 </h2>
                 <ol
@@ -310,10 +304,7 @@ export default async function ManagerLeaguePage({
 
             {isOwner && !open && !league.isPublic && (
               <section aria-labelledby="invite" className="flex flex-col gap-2">
-                <h2
-                  id="invite"
-                  className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-                >
+                <h2 id="invite" className={SECTION_TITLE}>
                   {text.inviteTitle}
                 </h2>
                 <ShareInvite
@@ -348,10 +339,7 @@ export default async function ManagerLeaguePage({
             </nav>
 
             <section aria-labelledby="participants" className="flex flex-col gap-2">
-              <h2
-                id="participants"
-                className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-              >
+              <h2 id="participants" className={SECTION_TITLE}>
                 {text.participants}
               </h2>
               <ol aria-labelledby="participants" className="flex flex-col gap-1.5">
@@ -373,10 +361,7 @@ export default async function ManagerLeaguePage({
             </section>
 
             <section aria-labelledby="rules" className="flex flex-col gap-2">
-              <h2
-                id="rules"
-                className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-              >
+              <h2 id="rules" className={SECTION_TITLE}>
                 {text.rules}
               </h2>
               <LeagueRulesSheet

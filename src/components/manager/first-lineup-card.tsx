@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Check } from "@/components/game/icons";
 
 import { messages } from "@/app/messages.fr";
 import { FIRST_LINEUP_STEPS, type FirstLineupStep } from "@/domain/manager-build";
@@ -47,8 +48,8 @@ export function FirstLineupCard({ done, current, href, rulesLines }: FirstLineup
               done[step] && "bg-success-soft text-success-ink",
             )}
           >
-            <span aria-hidden="true" className="w-4 text-center font-mono font-bold">
-              {done[step] ? "✓" : i + 1}
+            <span aria-hidden="true" className="w-4 text-center font-game font-bold">
+              {done[step] ? <Check className="mx-auto" /> : i + 1}
             </span>
             <span className="min-w-0 flex-1 break-words">
               {text.steps[step]}
