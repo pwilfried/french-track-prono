@@ -24,7 +24,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The first card: the budget, « Premier mercato · 1 sur 4 », nothing before it. */
+/** The first card: the budget, « Premier mercato, 1 sur 4 », nothing before it. */
 export const Budget: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

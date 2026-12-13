@@ -1,6 +1,8 @@
 "use client";
 
 import { Fragment, useRef, useState } from "react";
+import { SECTION_TITLE } from "@/components/game/section-title";
+import { ArrowDown, ArrowUp, Check, Lock } from "@/components/game/icons";
 
 import { messages } from "@/app/messages.fr";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -61,7 +63,6 @@ const EMPTY_PLAN: BenchPlan = { bench: [], settings: {} };
 const SPOT_BUTTON =
   "block w-full rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring";
 
-const SECTION_TITLE = "text-xs font-bold uppercase tracking-wide text-muted-foreground";
 const SMALL_BUTTON =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-base font-bold hover:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring";
 
@@ -77,7 +78,7 @@ const typedMark = (value: number, unit: LineupDiscipline["unit"]) =>
 /**
  * The match sheet of a Manager team before a competition (#427, #1035), on the stadium seen from
  * above (#775): one spot per place, two per family, each with the discipline that counts, and
- * under the name « ↻ » the designated substitute and « ⏱ » the tactical threshold. Tap an empty
+ * under the name « R » the designated substitute and « T » the tactical threshold. Tap an empty
  * spot: a sheet lists the athletes of the team who can go there (entered, of its family; #937).
  * Tap a filled one: the sheet sets the place (discipline, substitute, tactical replacement; the
  * draft is kept when it closes, « Enregistrer » applies it) and still lets the player change the
@@ -350,17 +351,22 @@ export function LineupBoard({
   return (
     <div className="flex flex-col gap-4">
       {status === "locked" ? (
-        <p role="status" className="rounded-2xl bg-muted px-3.5 py-3 text-sm font-semibold">
-          🔒 {text.locked}
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-2xl bg-muted px-3.5 py-3 text-sm font-semibold"
+        >
+          <Lock />
+          {text.locked}
         </p>
       ) : (
         (status === "validated" || saved) &&
         !changed && (
           <p
             role="status"
-            className="rounded-2xl bg-success-soft px-3.5 py-3 text-sm font-semibold text-success-ink"
+            className="flex items-center gap-2 rounded-2xl bg-success-soft px-3.5 py-3 text-sm font-semibold text-success-ink"
           >
-            ✓ {text.validated}
+            <Check />
+            {text.validated}
           </p>
         )
       )}
@@ -372,7 +378,7 @@ export function LineupBoard({
           </h2>
           <span
             aria-label={text.placesLabel(progress.filled, places.length)}
-            className="font-mono text-sm font-extrabold tabular-nums"
+            className="font-game text-sm font-black tabular-nums"
           >
             {text.places(progress.filled, places.length)}
           </span>
@@ -393,7 +399,7 @@ export function LineupBoard({
                 {text.bench}
               </h2>
               {benchSize > 0 && (
-                <span className="font-mono text-sm font-extrabold tabular-nums">
+                <span className="font-game text-sm font-black tabular-nums">
                   {text.benchCount(bench.length, benchSize)}
                 </span>
               )}
@@ -447,13 +453,13 @@ export function LineupBoard({
                       )}
                       <span
                         aria-label={text.rank(k + 1)}
-                        className="grid size-8 shrink-0 place-items-center rounded-full bg-brand font-mono font-extrabold text-[var(--medal-gold-from)]"
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-brand font-game font-black text-[var(--medal-gold-from)]"
                       >
                         {k + 1}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block break-words text-sm font-bold">
-                          {a.name} · {countsIn(a, undefined)?.name ?? a.discipline}
+                          {a.name}, {countsIn(a, undefined)?.name ?? a.discipline}
                         </span>
                         <span className="block text-xs font-semibold text-muted-foreground">
                           {a.entered ? benchLine(a) : messages.team.absent}
@@ -468,7 +474,7 @@ export function LineupBoard({
                             onClick={() => changePlan(moveOnBench(plan, k, k - 1))}
                             className={SMALL_BUTTON}
                           >
-                            ↑
+                            <ArrowUp />
                           </button>
                           <button
                             type="button"
@@ -477,7 +483,7 @@ export function LineupBoard({
                             onClick={() => changePlan(moveOnBench(plan, k, k + 1))}
                             className={SMALL_BUTTON}
                           >
-                            ↓
+                            <ArrowDown />
                           </button>
                           <button
                             type="button"

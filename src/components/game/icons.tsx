@@ -203,3 +203,13 @@ export const Baton = (p: Props) => (
     <path d="m5 19 3.5-1L19 7.5 16.5 5 6 15.5 5 19ZM14 7l3 3" />
   </Icon>
 );
+export const Check = (p: Props) => (
+  <Icon {...p}>
+    <path d="m5 12 5 5 9-10" />
+  </Icon>
+);
+export const Circle = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8" />
+  </Icon>
+);

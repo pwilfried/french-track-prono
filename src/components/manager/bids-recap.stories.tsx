@@ -120,13 +120,13 @@ export const Bar: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Mes enchères · 3 familles à compléter")).toBeVisible();
+    await expect(canvas.getByText("Mes enchères, 3 familles à compléter")).toBeVisible();
     await expect(canvas.getByText("40 / 100 cr.")).toBeVisible();
     await expect(canvas.getByText("Mes enchères par famille")).not.toBeVisible();
     // Touching the bar opens the recap over the list.
-    await userEvent.click(canvas.getByText("Mes enchères · 3 familles à compléter"));
+    await userEvent.click(canvas.getByText("Mes enchères, 3 familles à compléter"));
     await expect(canvas.getByText("Mes enchères par famille")).toBeVisible();
-    await expect(canvas.getByText("✓ Sprint")).toBeVisible();
+    await expect(canvas.getByText("Sprint")).toBeVisible();
   },
 };
 
@@ -148,7 +148,7 @@ export const BarComplete: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText("Mes enchères · Toutes les familles sont complètes"),
+      within(canvasElement).getByText("Mes enchères, Toutes les familles sont complètes"),
     ).toBeVisible();
   },
 };

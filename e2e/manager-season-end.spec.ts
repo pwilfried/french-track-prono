@@ -76,7 +76,7 @@ test("the season ends after the bonus matchday: the champion, the final standing
   // standings and the player's season, with the links to the mercato and the team.
   await page.goto(`/manager/${league}`);
   const title = page.getByRole("region", { name: "Tu es champion" });
-  await expect(title).toContainText(/1 V · 1 N · 0 D · 4\spts/);
+  await expect(title).toContainText(/1 V, 1 N, 0 D, 4\spts/);
   await expect(title.getByRole("link", { name: "Voir la fin de saison" })).toHaveAttribute(
     "href",
     `/manager/${league}/fin-de-saison`,
@@ -91,9 +91,9 @@ test("the season ends after the bonus matchday: the champion, the final standing
   await expect(yourSeason).toContainText(
     `Plus grosse victoire900 – 700 contre ${rivalPseudo} (J1)`,
   );
-  await expect(yourSeason).toContainText(new RegExp(`Meilleur athlète${athleteName} · 1650\\spts`));
+  await expect(yourSeason).toContainText(new RegExp(`Meilleur athlète${athleteName}, 1650\\spts`));
   await expect(yourSeason).toContainText(
-    new RegExp(`Meilleur achat${athleteName} · 1650\\spts pour 10 crédits`),
+    new RegExp(`Meilleur achat${athleteName}, 1650\\spts pour 10 crédits`),
   );
   await expect(yourSeason.getByRole("link", { name: "Revoir le mercato" })).toHaveAttribute(
     "href",
@@ -123,15 +123,15 @@ test("the season ends after the bonus matchday: the champion, the final standing
 
   const mySeason = page.getByRole("region", { name: "Ma saison" });
   await expect(mySeason).toContainText("Points Manager marqués1650");
-  await expect(mySeason).toContainText("V · N · D1 · 1 · 0");
-  await expect(mySeason).toContainText(`Meilleur athlète${athleteName} · 1650 pts`);
-  await expect(mySeason).toContainText(`Face à ${rivalPseudo}1 V · 1 N · 0 D`);
+  await expect(mySeason).toContainText("V, N, D1, 1, 0");
+  await expect(mySeason).toContainText(`Meilleur athlète${athleteName}, 1650 pts`);
+  await expect(mySeason).toContainText(`Face à ${rivalPseudo}1 V, 1 N, 0 D`);
 
   // The honours stay in the profile.
   await page.getByRole("link", { name: "Palmarès Manager" }).click();
   const honours = page.getByRole("region", { name: "Palmarès Manager" });
   await expect(honours.getByRole("link", { name: new RegExp(leagueName) })).toContainText(
-    "🏆 Champion",
+    "Champion",
   );
 
   sql(`delete from manager_leagues where id = '${league}'`);

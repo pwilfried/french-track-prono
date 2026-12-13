@@ -4,6 +4,8 @@ import { messages } from "@/app/messages.fr";
 import { RoundStatusList } from "@/components/manager/round-status";
 import { CountdownBadge } from "@/components/countdown/countdown-badge";
 import { ChipStatus } from "@/components/ui/chip-status";
+import { SECTION_TITLE } from "@/components/game/section-title";
+import { Lock } from "@/components/game/icons";
 
 import { CloseMineForm } from "./close-mine-form";
 import { FinishRoundForm } from "./finish-round-form";
@@ -16,9 +18,9 @@ function Line({ name, amount, note }: { name: string; amount: number; note?: str
     <li className="flex justify-between gap-3 py-1.5">
       <span className="min-w-0 break-words font-semibold">
         {name}
-        {note && <span className="font-normal text-muted-foreground"> · {note}</span>}
+        {note && <span className="font-normal text-muted-foreground">, {note}</span>}
       </span>
-      <span className="shrink-0 font-mono font-bold tabular-nums">{text.price(amount)}</span>
+      <span className="shrink-0 font-game font-bold tabular-nums">{text.price(amount)}</span>
     </li>
   );
 }
@@ -62,7 +64,7 @@ function Figure({ label, value, dot }: { label: string; value: number; dot?: str
     <div className="flex items-center gap-1.5">
       {dot && <span aria-hidden className={`size-2.5 rounded-full ${dot}`} />}
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-mono font-bold tabular-nums">{text.price(value)}</dd>
+      <dd className="font-game font-bold tabular-nums">{text.price(value)}</dd>
     </div>
   );
 }
@@ -96,10 +98,7 @@ export function MyBidsPanel({
       className="flex flex-col gap-3 rounded-card border border-border bg-card p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2
-          id="my-budget"
-          className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-        >
+        <h2 id="my-budget" className={SECTION_TITLE}>
           {text.budgetTitle}
         </h2>
         {bids.roundEndsAt && (
@@ -112,7 +111,7 @@ export function MyBidsPanel({
       <div className="flex flex-col gap-2">
         <dl className="flex flex-col">
           <dt className="text-sm font-semibold text-muted-foreground">{text.left}</dt>
-          <dd className="font-mono text-3xl font-extrabold leading-tight tabular-nums">
+          <dd className="font-game text-3xl font-black leading-tight tabular-nums">
             {text.price(bids.available)}
           </dd>
         </dl>
@@ -141,7 +140,7 @@ export function MyBidsPanel({
       )}
       {active && (
         <p className="flex gap-2 text-xs text-muted-foreground">
-          <span aria-hidden>🔒</span>
+          <Lock />
           {text.secret}
         </p>
       )}

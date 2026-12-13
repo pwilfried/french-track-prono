@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SECTION_TITLE } from "@/components/game/section-title";
+import { Lock } from "@/components/game/icons";
 
 import { UseCaseError } from "@/application/errors";
 import { getExpressTransfer, type ExpressTransferState } from "@/application/manager-jokers";
@@ -27,7 +29,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col">
       <dt className="text-xs font-semibold opacity-80">{label}</dt>
-      <dd className="font-mono text-2xl font-extrabold tabular-nums">{value}</dd>
+      <dd className="font-game text-2xl font-black tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -101,8 +103,9 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
                 <Figure label={text.spent} value={messages.catalogue.price(team.spent)} />
                 <Figure label={text.left} value={messages.catalogue.price(team.left)} />
               </dl>
-              <p className="text-sm font-semibold">
-                {team.mercatoClosed ? `🔒 ${text.fixed}` : text.notFixed}
+              <p className="flex items-center gap-1.5 text-sm font-semibold">
+                {team.mercatoClosed && <Lock />}
+                {team.mercatoClosed ? text.fixed : text.notFixed}
               </p>
             </section>
 
@@ -164,10 +167,7 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
                     aria-labelledby={`group-${group}`}
                     className="flex flex-col gap-2"
                   >
-                    <h2
-                      id={`group-${group}`}
-                      className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-                    >
+                    <h2 id={`group-${group}`} className={SECTION_TITLE}>
                       {text.groups[group]}
                     </h2>
                     <ul

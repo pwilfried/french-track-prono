@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
@@ -22,7 +23,7 @@ import { cn } from "@/lib/utils";
 
 const text = messages.managerJokers;
 const common = messages.leagueJokers;
-const heading = "text-xs font-bold uppercase tracking-wider text-muted-foreground";
+const heading = SECTION_TITLE;
 
 /** The jokers of a Manager league, each with what it does (#1091): read only. */
 export function ManagerJokerList({ jokers }: { jokers: readonly ManagerJoker[] }) {
@@ -32,7 +33,7 @@ export function ManagerJokerList({ jokers }: { jokers: readonly ManagerJoker[] }
     <ul className="flex flex-col gap-2">
       {jokers.map((joker) => (
         <li key={joker} className="rounded-2xl bg-gold-soft px-3.5 py-2.5 text-gold-ink">
-          <span className="block font-extrabold">🃏 {text.name[joker]}</span>
+          <span className="block font-extrabold">{text.name[joker]}</span>
           <span className="block text-sm">{text.explain[joker]}</span>
         </li>
       ))}
@@ -151,7 +152,7 @@ export function MatchdayJokers(props: MatchdayJokersProps) {
   return (
     <section aria-labelledby="matchday-joker" className="flex flex-col gap-3">
       <div>
-        <h2 id="matchday-joker" className="font-display text-xl font-extrabold">
+        <h2 id="matchday-joker" className="font-game text-xl font-black uppercase">
           {text.title}
         </h2>
         {duel && <p className="text-sm text-muted-foreground">{text.hint}</p>}
@@ -218,7 +219,7 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
     emoji: text.emoji[k],
     name: text.name[k],
     off: spent.has(k)
-      ? { emoji: "✓", label: messages.jokerHand.played }
+      ? { emoji: "", label: messages.jokerHand.played }
       : k === "home_advantage" && !home
         ? text.away
         : k === "express_transfer"
@@ -234,7 +235,7 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
     placed === "captain"
       ? props.starters.map((a) => ({ id: a.athleteId, label: familyEmoji(a.family) + a.name }))
       : placed === "false_start"
-        ? props.opponentTeam.map((a) => ({ id: a.athleteId, label: `❓ ${a.name}` }))
+        ? props.opponentTeam.map((a) => ({ id: a.athleteId, label: a.name }))
         : placed === "extended_bench"
           ? props.offSheet.map((a) => ({ id: a.athleteId, label: familyEmoji(a.family) + a.name }))
           : placed === "personal_best"
@@ -347,9 +348,7 @@ export function ScoutView({ report }: { report: ScoutReport }) {
                 <span className="min-w-0 break-words font-semibold">
                   {text.familyEmoji[family]} {text.familyName[family]}
                 </span>
-                <span className="font-mono font-extrabold tabular-nums">
-                  {report.byFamily[family]}
-                </span>
+                <span className="font-game font-black tabular-nums">{report.byFamily[family]}</span>
               </li>
             ))}
           </ul>
@@ -381,9 +380,9 @@ function FaceUp({
 }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl border-2 border-[var(--medal-gold-to)] bg-gold-soft px-2 py-3 text-center text-gold-ink">
-      <span className="text-xs font-bold uppercase tracking-wider">{who}</span>
+      <span className="text-xs font-bold">{who}</span>
       <span aria-hidden className="text-[30px] leading-none">
-        {kind ? text.emoji[kind] : "🫥"}
+        {kind ? text.emoji[kind] : ""}
       </span>
       <span className="text-sm font-extrabold break-words">
         {kind ? text.name[kind] : text.noCard}
@@ -495,7 +494,7 @@ function Coaching({ starters, offSheet, coach }: MatchdayJokersProps) {
  */
 function EffectPoints({ kind, points }: { kind: ManagerJoker; points: number }) {
   return (
-    <span className="shrink-0 font-mono text-sm font-extrabold tabular-nums">
+    <span className="shrink-0 font-game text-sm font-black tabular-nums">
       {points === 0
         ? text.noEffect
         : kind === "extended_bench" || kind === "coaching"
@@ -525,7 +524,7 @@ export function JokerEffects({
               className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-gold-soft px-3.5 py-2 text-gold-ink"
             >
               <span className="min-w-0 break-words text-sm font-semibold">
-                🃏 {text.effect(text.name[e.kind], e.by, e.name ?? null)}
+                {text.effect(text.name[e.kind], e.by, e.name ?? null)}
               </span>
               <EffectPoints kind={e.kind} points={e.points} />
             </li>
@@ -560,7 +559,7 @@ export function DuelJokers({ sides }: { sides: DuelJokerSide[] }) {
               className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-gold-soft px-3.5 py-2 text-gold-ink"
             >
               <span className="min-w-0 break-words text-sm font-semibold">
-                🃏 {text.duelLine(pseudo, text.name[kind], athleteName)}
+                {text.duelLine(pseudo, text.name[kind], athleteName)}
               </span>
               {points !== null && <EffectPoints kind={kind} points={points} />}
             </li>

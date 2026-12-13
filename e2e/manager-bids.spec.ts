@@ -138,7 +138,7 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await ownerPage.getByRole("button", { name: "Tout révéler" }).click();
     const won = ownerPage.getByRole("article", { name: `${first} : gagné` });
     await expect(won).toContainText("GAGNÉ");
-    await expect(won).toContainText("35 crédits · à toi pour la saison");
+    await expect(won).toContainText("35 crédits, à toi pour la saison");
     await expect(ownerPage.getByRole("region", { name: "Mon bilan du tour" })).toContainText(
       "Offres gagnées1/1",
     );
@@ -151,7 +151,7 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await expect(rivalBid).toContainText(rival.pseudo);
     await expect(rivalBid).toContainText("30 cr.");
     // Back to the mercato of the next round, without the reveal again (#1120).
-    await ownerPage.getByRole("button", { name: "Retour au mercato · tour suivant" }).click();
+    await ownerPage.getByRole("button", { name: "Retour au mercato, tour suivant" }).click();
     await ownerPage.waitForURL(/\/catalogue$/);
     await expect(budget).toBeVisible();
     await expect(ownerPage).toHaveURL(/\/catalogue$/);
@@ -210,7 +210,7 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await expect(ownerPage.getByRole("article", { name: `${third} : gagné` })).toBeVisible();
     // After the last round, « back » goes to the team: the mercato is over (#1120).
     await ownerPage.getByRole("button", { name: "Voir toutes les enchères du tour" }).click();
-    await ownerPage.getByRole("button", { name: "Retour au mercato · tour suivant" }).click();
+    await ownerPage.getByRole("button", { name: "Retour au mercato, tour suivant" }).click();
     await ownerPage.waitForURL(/\/equipe$/);
     await ownerPage.goto(catalogue + search);
     await expect(budget.getByRole("status")).toContainText("Le mercato de cette ligue est clos");
@@ -222,7 +222,7 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     // The mercato is over (#1089): the league links to it, read again round by round.
     await rivalPage.goto(catalogue.replace(/\/catalogue$/, ""));
     // Before matchday 1 (#1169): its countdown and the lineup to make, no more mercato banner.
-    const matchday1 = rivalPage.getByRole("region", { name: /^Journée 1 · / });
+    const matchday1 = rivalPage.getByRole("region", { name: /^Journée 1, / });
     await expect(matchday1.getByRole("timer")).toContainText("Verrouillage dans");
     await expect(matchday1).toContainText("Alignement à faire");
     await expect(matchday1.getByRole("link", { name: "Faire mon alignement" })).toHaveAttribute(

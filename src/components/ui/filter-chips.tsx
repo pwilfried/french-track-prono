@@ -70,7 +70,7 @@ export function FilterChips({
               {hrefOf ? (
                 <Link
                   href={hrefOf(chip.id)}
-                  aria-current={active ? "true" : undefined}
+                  aria-current={active ? "page" : undefined}
                   className={chipSurface(active)}
                 >
                   {content}

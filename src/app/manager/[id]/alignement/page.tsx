@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { UseCaseError } from "@/application/errors";
 import { getManagerLeague } from "@/application/manager-leagues";
@@ -97,10 +98,7 @@ export default async function MyLineupsPage({ params }: { params: Promise<{ id: 
           </p>
         ) : (
           <section aria-labelledby="competitions" className="flex flex-col gap-2">
-            <h2
-              id="competitions"
-              className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-            >
+            <h2 id="competitions" className={SECTION_TITLE}>
               {text.competitions}
             </h2>
             <ul aria-labelledby="competitions" className="flex flex-col gap-2">

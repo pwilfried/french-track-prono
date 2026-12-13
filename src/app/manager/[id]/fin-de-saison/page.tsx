@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SECTION_TITLE } from "@/components/game/section-title";
+import { Cup } from "@/components/game/icons";
 
 import { UseCaseError } from "@/application/errors";
 import { getManagerSeasonEnd, type ManagerSeasonEndView } from "@/application/manager-honours";
@@ -24,7 +26,7 @@ const yearOf = (iso: string) =>
 
 /**
  * « Fin de saison » (#434, board 10): the champion or the player's final place, the frozen final
- * standings (champion in gold), then « Ma saison »: Manager points, W · D · L, best athlete and
+ * standings (champion in gold), then « Ma saison »: Manager points, W, D, L, best athlete and
  * the record against the main rival.
  */
 export default async function ManagerSeasonEndPage({
@@ -70,10 +72,8 @@ export default async function ManagerSeasonEndPage({
               aria-labelledby="verdict"
               className="flex flex-col items-center gap-2 rounded-card bg-nuit px-4 py-6 text-center text-white ring-1 ring-white/10"
             >
-              <span aria-hidden="true" className="text-5xl">
-                🏆
-              </span>
-              <h2 id="verdict" className="font-display text-2xl font-extrabold uppercase">
+              <Cup className="text-5xl" />
+              <h2 id="verdict" className="font-game text-2xl font-black uppercase">
                 {view.review
                   ? view.review.champion
                     ? text.champion
@@ -95,10 +95,7 @@ export default async function ManagerSeasonEndPage({
             </section>
 
             <section aria-labelledby="final" className="flex flex-col gap-2">
-              <h2
-                id="final"
-                className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-              >
+              <h2 id="final" className={SECTION_TITLE}>
                 {text.standingsTitle}
               </h2>
               <StandingsTable rows={view.rows} caption={text.standingsCaption} />
@@ -106,10 +103,7 @@ export default async function ManagerSeasonEndPage({
 
             {view.review && (
               <section aria-labelledby="my-season" className="flex flex-col gap-2">
-                <h2
-                  id="my-season"
-                  className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-                >
+                <h2 id="my-season" className={SECTION_TITLE}>
                   {text.mySeason}
                 </h2>
                 <dl className="flex flex-col divide-y divide-border rounded-card border border-border bg-card">
@@ -146,7 +140,7 @@ export default async function ManagerSeasonEndPage({
                       className="flex min-h-12 items-center justify-between gap-3 px-4 py-2"
                     >
                       <dt className="min-w-0 break-words text-sm text-muted-foreground">{term}</dt>
-                      <dd className="text-right font-display text-base font-extrabold break-words">
+                      <dd className="text-right font-game text-base font-black break-words">
                         {value}
                       </dd>
                     </div>

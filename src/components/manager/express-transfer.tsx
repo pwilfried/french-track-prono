@@ -113,7 +113,7 @@ export function ExpressTransferPanel({
       className="hero flex flex-col gap-3 rounded-card p-4"
     >
       <div>
-        <h2 id="express-transfer" className="font-display text-lg font-extrabold break-words">
+        <h2 id="express-transfer" className="font-game text-lg font-black uppercase break-words">
           {text.title}
         </h2>
         <p className="text-sm opacity-90">{text.hint}</p>
@@ -177,15 +177,15 @@ export function ExpressTransferPanel({
           {out && incoming && preview && (
             <>
               <div className="grid grid-cols-2 gap-2">
-                <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-[#5c1a1a] p-3 text-white">
+                <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-game-alert-text bg-game-alert-text/15 p-3">
                   <span className="text-sm font-bold break-words">{text.out(out.name)}</span>
-                  <span className="font-mono text-sm font-extrabold tabular-nums">
+                  <span className="font-game text-sm font-black tabular-nums">
                     {text.outGain(out.price)}
                   </span>
                 </div>
-                <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-[#14532d] p-3 text-white">
+                <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-game-win-text bg-game-win-text/15 p-3">
                   <span className="text-sm font-bold break-words">{text.in(incoming.name)}</span>
-                  <span className="font-mono text-sm font-extrabold tabular-nums">
+                  <span className="font-game text-sm font-black tabular-nums">
                     {text.inCost(incoming.price)}
                   </span>
                 </div>

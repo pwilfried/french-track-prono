@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { UseCaseError } from "@/application/errors";
 import {
@@ -36,7 +37,7 @@ function DuelSide({
       <Bib number={String(player.bib.number)} band={player.bib.color} size="sm" />
       <span className="max-w-full break-words text-sm font-semibold">{player.pseudo}</span>
       <span
-        className={`font-display text-3xl font-extrabold leading-none ${winner ? "" : "text-muted-foreground"}`}
+        className={`font-game text-3xl font-black leading-none ${winner ? "" : "text-muted-foreground"}`}
       >
         {text.score(score)}
       </span>
@@ -50,11 +51,7 @@ function DuelCard({ duel, href }: { duel: MatchdayDuel; href: string }) {
       aria-label={duel.mine ? text.myDuel : text.duelLabel(duel.home.pseudo, duel.away.pseudo)}
       className={`flex flex-col gap-2 rounded-card bg-card p-4 ${duel.mine ? "border-2 border-primary" : "border border-border"}`}
     >
-      {duel.mine && (
-        <span className="text-xs font-bold uppercase tracking-wide text-accent-text">
-          {text.myDuel}
-        </span>
-      )}
+      {duel.mine && <span className="text-xs font-bold text-accent-text">{text.myDuel}</span>}
       <div className="flex items-start gap-3">
         <DuelSide
           player={duel.home}
@@ -171,7 +168,7 @@ export default async function ManagerMatchdayPage({
           </ol>
         </nav>
 
-        <p className="text-sm text-muted-foreground">{details.join(" · ")}</p>
+        <p className="text-sm text-muted-foreground">{details.join(", ")}</p>
 
         {view.state === "bonus" ? (
           <p
@@ -186,10 +183,7 @@ export default async function ManagerMatchdayPage({
           </p>
         ) : (
           <section aria-labelledby="duels" className="flex flex-col gap-2">
-            <h2
-              id="duels"
-              className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-            >
+            <h2 id="duels" className={SECTION_TITLE}>
               {text.duels}
             </h2>
             <ul aria-labelledby="duels" className="flex flex-col gap-2">

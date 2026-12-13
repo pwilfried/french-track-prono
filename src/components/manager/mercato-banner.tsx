@@ -15,13 +15,11 @@ function OpensIn({ opensAt, now }: { opensAt: string | null; now?: Date }) {
   const state = opensAt === null ? null : countdown(current, opensAt);
   return (
     <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-      <span className="text-xs font-bold uppercase tracking-wide text-white/75">
-        {text.beforeMercato}
-      </span>
+      <span className="text-xs font-bold text-white/75">{text.beforeMercato}</span>
       {state?.phase === "open" ? (
         <span role="timer" aria-live="off" suppressHydrationWarning className="font-bold">
           {text.opensIn}{" "}
-          <span suppressHydrationWarning className="font-mono text-secondary tabular-nums">
+          <span suppressHydrationWarning className="font-game text-secondary tabular-nums">
             {messages.countdown.duration(splitDuration(state.remainingSeconds))}
           </span>
         </span>
@@ -64,10 +62,7 @@ export function MercatoBanner({
           ))}
         </ul>
         {newest && (
-          <p className="break-words text-sm text-white/85">
-            <span aria-hidden>👋 </span>
-            {text.justJoined(newest.pseudo)}
-          </p>
+          <p className="break-words text-sm text-white/85">{text.justJoined(newest.pseudo)}</p>
         )}
       </div>
       <p className="rounded-2xl bg-white/10 px-3 py-2 text-sm font-semibold">{text.prepare}</p>

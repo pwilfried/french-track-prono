@@ -24,11 +24,11 @@ test("the creator of a league of 6 competitions launches the mercato once 3 frie
   await expect(creatorPage.getByText("5 compétitions : il en faut au moins 6.")).toBeVisible();
   await chooseSeason(creatorPage, season, 6);
   await expect(
-    creatorPage.getByText("6 compétitions → 4 joueurs · 6 journées", { exact: true }),
+    creatorPage.getByText("6 compétitions, 4 joueurs, 6 journées", { exact: true }),
   ).toBeVisible();
   await createLeague(creatorPage);
   await expect(creatorPage.getByRole("heading", { level: 1 })).toHaveText(league);
-  await expect(creatorPage.getByText("1 / 4 participants · Privée")).toBeVisible();
+  await expect(creatorPage.getByText("1 / 4 participants, Privée")).toBeVisible();
   await expect(creatorPage.getByRole("heading", { name: "Inviter des amis" })).toBeVisible();
   await expect(
     creatorPage.getByRole("button", { name: "Encore 3 joueurs attendus" }),
@@ -44,7 +44,7 @@ test("the creator of a league of 6 competitions launches the mercato once 3 frie
   await expect(creatorPage.getByText("Réglages enregistrés.")).toBeVisible();
   const calendar = creatorPage.getByRole("list", { name: "Calendrier des tours" });
   await expect(calendar.getByRole("listitem")).toHaveCount(1);
-  await expect(calendar).toContainText("Tour 1 · 48 h");
+  await expect(calendar).toContainText("Tour 1, 48 h");
 
   // Three friends join with the invite link.
   const code = sql(`select invite_code from manager_leagues where name = '${league}'`);
@@ -61,7 +61,7 @@ test("the creator of a league of 6 competitions launches the mercato once 3 frie
 
   // The button unlocks; launching opens round 1.
   await creatorPage.reload();
-  await expect(creatorPage.getByText("4 / 4 participants · Privée")).toBeVisible();
+  await expect(creatorPage.getByText("4 / 4 participants, Privée")).toBeVisible();
   await creatorPage.getByRole("button", { name: "Lancer le mercato maintenant" }).click();
   await creatorPage.waitForURL(/\/catalogue$/);
   await expect(creatorPage.getByText("Fin du tour dans")).toBeVisible();
@@ -98,9 +98,9 @@ test("the creator is told when a custom mercato ends after the first competition
     await page.getByRole("checkbox", { name: new RegExp(`^${soon} ·`) }).check();
     await chooseSeason(page, season, 6);
     // 7 competitions: 4 players, one competition left over as a bonus matchday.
-    await expect(page.getByText("7 compétitions → 4 joueurs · 6 journées + 1 bonus")).toBeVisible();
+    await expect(page.getByText("7 compétitions, 4 joueurs, 6 journées + 1 bonus")).toBeVisible();
     await createLeague(page);
-    await expect(page.getByText("1 / 4 participants · Privée")).toBeVisible();
+    await expect(page.getByText("1 / 4 participants, Privée")).toBeVisible();
 
     // A first round of 72 hours ends after the meeting in 2 days: it will not count (#1166).
     await page.getByText("Personnalisé").click();

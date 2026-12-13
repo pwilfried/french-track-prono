@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
-import { CountryFlag } from "@/components/athletes/country-flag";
+import { Singlet } from "@/components/game/singlet";
 import { ChipStatus } from "@/components/ui/chip-status";
 import type { CatalogueAthlete } from "@/domain/manager-catalogue";
 import { cn } from "@/lib/utils";
@@ -33,14 +33,9 @@ export function CatalogueCard({
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <span
-          aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-xl"
-        >
-          <CountryFlag code={countryCode} />
-        </span>
+        <Singlet country={countryCode} size={40} />
         {available ? (
-          <ChipStatus tone="gold" className="font-mono text-sm">
+          <ChipStatus tone="gold" className="font-game text-sm">
             <span aria-hidden>{text.price(price)}</span>
             <span className="sr-only">{text.priceLabel(price)}</span>
           </ChipStatus>
@@ -62,7 +57,7 @@ export function CatalogueCard({
           )}
         </h3>
         <p className="text-xs text-muted-foreground">
-          {countryCode} · {discipline} {text.sexShort[sex]}
+          {countryCode}, {discipline} {text.sexShort[sex]}
         </p>
       </div>
       <dl className="flex gap-3">
@@ -71,10 +66,8 @@ export function CatalogueCard({
           [text.sb, sb],
         ].map(([label, mark]) => (
           <div key={label}>
-            <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              {label}
-            </dt>
-            <dd className="font-mono text-sm font-bold tabular-nums">{mark ?? "—"}</dd>
+            <dt className="text-[11px] font-bold text-muted-foreground">{label}</dt>
+            <dd className="font-game text-sm font-bold tabular-nums">{mark ?? text.noMark}</dd>
           </div>
         ))}
       </dl>

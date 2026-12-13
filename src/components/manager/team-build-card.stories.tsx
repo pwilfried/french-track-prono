@@ -61,7 +61,7 @@ export const InProgress: Story = {
     await expect(canvas.getByText("7/12")).toBeVisible();
     await expect(
       canvas.getByText(
-        /À compléter : Demi-fond\/fond · 1 H manquant, Sauts · 3 manquants dont 1 F et 1 H/,
+        /À compléter : Demi-fond\/fond, 1 H manquant, Sauts, 3 manquants dont 1 F et 1 H/,
       ),
     ).toBeVisible();
     // Each family gives its minimum by sex next to its total (#1168).

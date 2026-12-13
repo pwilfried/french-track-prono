@@ -75,7 +75,7 @@ export function BidForm({
           step={1}
           inputMode="numeric"
           required
-          className="min-h-11 w-16 shrink-0 rounded-xl border-2 border-border bg-card px-1 text-center font-mono text-base font-bold tabular-nums"
+          className="min-h-11 w-16 shrink-0 rounded-xl border-2 border-border bg-card px-1 text-center font-game text-base font-bold tabular-nums"
         />
         <button type="button" aria-label={text.more} onClick={() => nudge(1)} className={step}>
           +

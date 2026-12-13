@@ -426,7 +426,7 @@ export const PlaceSheet: Story = {
       );
 
     await open();
-    await expect(sheet().getByText("RP 11,02 · MPS 11,20")).toBeVisible();
+    await expect(sheet().getByText("RP 11,02, MPS 11,20")).toBeVisible();
     await userEvent.click(sheet().getByRole("radio", { name: "200 m" }));
     await expect(sheet().getByText(text.onlyDiscipline("200 m"))).toBeVisible();
     await expect(sheet().getByRole("radio", { name: /Nina Fictive/ })).toBeChecked();

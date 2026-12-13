@@ -33,7 +33,7 @@ export function RoundSummary({
 }) {
   return (
     <section aria-labelledby="round-summary" className="flex flex-col gap-3">
-      <h2 id="round-summary" className="font-display text-xl font-extrabold">
+      <h2 id="round-summary" className="font-game text-xl font-black uppercase">
         {text.allTitle(round)}
       </h2>
       {athletes.length === 0 ? (
@@ -49,14 +49,14 @@ export function RoundSummary({
                 <div className="flex items-center gap-3">
                   <span
                     aria-hidden
-                    className="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-b from-(--medal-gold-from) to-(--medal-gold-to) font-display font-extrabold text-(--medal-gold-ink)"
+                    className="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-b from-(--medal-gold-from) to-(--medal-gold-to) font-game font-black text-(--medal-gold-ink)"
                   >
                     {athleteInitials(athlete.name)}
                   </span>
                   <div className="min-w-0 flex-1">
                     <h3 className="break-words font-extrabold leading-tight">{athlete.name}</h3>
                     <p className="text-xs font-semibold text-muted-foreground">
-                      {athlete.discipline} · {text.offers(athlete.offers.length)}
+                      {athlete.discipline}, {text.offers(athlete.offers.length)}
                     </p>
                   </div>
                 </div>
@@ -77,11 +77,11 @@ export function RoundSummary({
                       )}
                       <span className="min-w-0 flex-1 break-words">{offer.pseudo}</span>
                       {offer.won && (
-                        <span className="rounded-full bg-(--medal-gold-ink) px-2 py-0.5 text-[11px] font-extrabold tracking-wider text-white">
+                        <span className="rounded-full bg-(--medal-gold-ink) px-2 py-0.5 text-[11px] font-extrabold text-white">
                           {text.won}
                         </span>
                       )}
-                      <span className="shrink-0 font-mono font-bold tabular-nums">
+                      <span className="shrink-0 font-game font-bold tabular-nums">
                         {messages.catalogue.price(offer.amount)}
                       </span>
                     </li>

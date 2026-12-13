@@ -1,6 +1,7 @@
 import { messages } from "@/app/messages.fr";
 import type { TeamBuild } from "@/domain/manager-build";
 import { cn } from "@/lib/utils";
+import { Check, Circle } from "@/components/game/icons";
 
 import { familyWords } from "./family-gap";
 
@@ -15,14 +16,13 @@ export function buildSentence(build: TeamBuild, left: number): string {
   return text.missing(gaps, left, build.missing, build.perMissing);
 }
 
-/** « F 1/1 · H 0/1 »: each sex against its minimum, what is reached in green (#1168). */
+/** « F 1/1, H 0/1 »: each sex against its minimum, what is reached in green (#1168). */
 export function SexCounts({ sexes }: { sexes: ReturnType<typeof familyWords>["sexes"] }) {
   return (
     <span aria-hidden="true" className="flex flex-wrap gap-x-1.5 tabular-nums">
-      {sexes.map((s, i) => (
+      {sexes.map((s) => (
         <span key={s.sex} className={s.done ? "text-success-text" : "text-accent-text"}>
-          {i > 0 && <span className="text-muted-foreground">· </span>}
-          {s.done ? "✓" : "○"}&nbsp;{s.label}
+          {s.done ? <Check className="inline" /> : <Circle className="inline" />}&nbsp;{s.label}
         </span>
       ))}
     </span>
@@ -44,7 +44,7 @@ export function TeamBuildCard({ build, left }: { build: TeamBuild; left: number 
         <h2 id="team-build" className="text-sm font-bold">
           {text.title}
         </h2>
-        <p className="font-mono text-sm font-bold tabular-nums">
+        <p className="font-game text-sm font-bold tabular-nums">
           {text.count(build.count, build.target)}
         </p>
       </div>
@@ -77,10 +77,10 @@ export function TeamBuildCard({ build, left }: { build: TeamBuild; left: number 
             >
               <span className="flex items-baseline gap-2">
                 <span aria-hidden="true" className="font-bold">
-                  {f.done ? "✓" : "○"}
+                  {f.done ? <Check /> : <Circle />}
                 </span>
                 <span className="min-w-0 flex-1 break-words">{words.name}</span>
-                <span aria-hidden="true" className="font-mono tabular-nums">
+                <span aria-hidden="true" className="font-game tabular-nums">
                   {words.total}
                 </span>
               </span>

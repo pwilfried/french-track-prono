@@ -49,24 +49,24 @@ export function ManagerTutorial({ onClose, onLeave, initialStep = 0 }: ManagerTu
     >
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-mono text-xs font-bold uppercase tracking-wide text-secondary">
+          <p className="font-game text-xs font-bold text-secondary">
             {text.progress(index + 1, steps.length)}
           </p>
           <button
             type="button"
             onClick={onClose}
             aria-label={text.skipLabel}
-            className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-[#d9e4f5] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+            className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-game-track underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
           >
             {text.skip}
           </button>
         </div>
         <Drawing step={index} />
         <div aria-live="polite" className="flex flex-col gap-2">
-          <h2 className="break-words font-display text-3xl font-extrabold uppercase leading-none">
+          <h2 className="break-words font-game text-3xl font-black uppercase leading-none">
             {step.title}
           </h2>
-          <p className="break-words text-base leading-snug text-[#d9e4f5]">{step.text}</p>
+          <p className="break-words text-base leading-snug text-game-track">{step.text}</p>
         </div>
         <ol className="flex justify-center gap-2">
           {steps.map((s, i) => (

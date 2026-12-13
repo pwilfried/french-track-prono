@@ -90,7 +90,7 @@ test("a participant plays a joker with their lineup and both sides see it from t
   const jokers = page.getByRole("region", { name: "🃏 Ta carte de la journée" });
   await expect(jokers).toContainText("Une carte par confrontation");
   await jokers.getByRole("button", { name: /Faux départ/ }).click();
-  await jokers.getByRole("button", { name: `❓ ${target}` }).click();
+  await jokers.getByRole("button", { name: target }).click();
   await expect(jokers.getByRole("status")).toHaveText(
     `✅ Faux départ sur ${target}. Enregistré avec ton alignement.`,
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { messages } from "@/app/messages.fr";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -16,7 +17,7 @@ export type LeagueRules = Pick<
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section aria-label={title} className="flex flex-col gap-2">
-      <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{title}</h3>
+      <h3 className={SECTION_TITLE}>{title}</h3>
       {children}
     </section>
   );
@@ -81,7 +82,7 @@ export function LeagueRulesSheet({
                     <th scope="row" className="py-1.5 pr-2 text-left font-normal">
                       {text.bonusName[b]}
                     </th>
-                    <td className="py-1.5 text-right font-mono font-bold tabular-nums text-gold-ink">
+                    <td className="py-1.5 text-right font-game font-bold tabular-nums text-gold-ink">
                       {text.bonusValue(rules.bonuses[b])}
                     </td>
                   </tr>

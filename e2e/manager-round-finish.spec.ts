@@ -68,16 +68,14 @@ test("two participants finish a mercato round: it closes at once and the next on
     // Who finished the round, first, and who is still bidding: their state only (#1168).
     const status = theirs.getByRole("list", { name: "Tour 1 : qui a fini ?" });
     await expect(status.getByRole("listitem").first()).toContainText(`${owner.pseudo}a fini`);
-    await expect(status.getByRole("listitem").nth(1)).toContainText(
-      `${rival.pseudo} · toien cours`,
-    );
+    await expect(status.getByRole("listitem").nth(1)).toContainText(`${rival.pseudo}, toien cours`);
     await theirs.getByRole("button", { name: "J'ai fini ce tour" }).click();
     await theirs.getByRole("button", { name: "Oui, j'ai fini" }).click();
     await rivalPage.waitForURL(/\/tour\/1$/);
     await expect(rivalPage.getByRole("heading", { level: 1 })).toHaveText("L'heure de vérité");
     // Back to the mercato: round 2, without the reveal again (#1120).
     await rivalPage.getByRole("button", { name: "Voir toutes les enchères du tour" }).click();
-    await rivalPage.getByRole("button", { name: "Retour au mercato · tour suivant" }).click();
+    await rivalPage.getByRole("button", { name: "Retour au mercato, tour suivant" }).click();
     await rivalPage.waitForURL(/\/catalogue$/);
     await expect(theirs.getByRole("button", { name: "J'ai fini ce tour" })).toBeVisible();
 

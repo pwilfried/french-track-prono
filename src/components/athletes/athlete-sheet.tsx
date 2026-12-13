@@ -2,7 +2,6 @@ import { messages } from "@/app/messages.fr";
 import { ErrorNotice } from "@/components/error-notice";
 import { ChipStatus } from "@/components/ui/chip-status";
 import { disciplineRecords, type AthleteSheet, type SheetRecord } from "@/domain/athlete";
-import { flagOf } from "@/domain/flag";
 import { athleteInitials } from "@/domain/manager-team";
 
 const text = messages.athlete;
@@ -48,8 +47,7 @@ function Hero({ sheet }: { sheet: AthleteSheet }) {
           {sheet.name}
         </h1>
         <p className="text-sm text-muted-foreground">
-          <span aria-hidden>{flagOf(sheet.countryCode)} </span>
-          {sheet.countryCode} · {messages.events.gender[sheet.gender]}
+          {sheet.countryCode}, {messages.events.gender[sheet.gender]}
         </p>
         {sheet.disciplines.length > 0 && (
           <ul aria-label={text.disciplines} className="mt-1 flex flex-wrap gap-1">

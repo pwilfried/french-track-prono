@@ -36,7 +36,7 @@ export const NoneFinished: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("0/5")).toBeVisible();
     await expect(canvas.getAllByText("en cours")).toHaveLength(5);
-    await expect(canvas.getByText(/· toi/)).toBeVisible();
+    await expect(canvas.getByText(/, toi/)).toBeVisible();
   },
 };
 

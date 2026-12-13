@@ -48,7 +48,7 @@ test("a player creates a private French Track Manager league that keeps its rule
     await chooseSeason(page, season);
     await createLeague(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Les Lanceurs du dimanche");
-    await expect(page.getByText("1 / 4 participants · Privée")).toBeVisible();
+    await expect(page.getByText("1 / 4 participants, Privée")).toBeVisible();
     // The creator is its admin and first participant; the code invites the others.
     const participants = page.getByRole("list", { name: "Participants" });
     await expect(participants.getByRole("listitem")).toHaveCount(1);

@@ -38,7 +38,7 @@ export const Links: Story = {
     const nav = canvas.getByRole("navigation", { name: "Voir les pronos" });
     await expect(within(nav).getAllByRole("link")).toHaveLength(3);
     const active = canvas.getByRole("link", { name: "À jouer 4" });
-    await expect(active).toHaveAttribute("aria-current", "true");
+    await expect(active).toHaveAttribute("aria-current", "page");
     await expect(active).toHaveClass("font-bold");
     await expect(active).toHaveAttribute("href", "/mes-pronos?vue=a-jouer");
     await expect(canvas.getByRole("link", { name: "Posés 3" })).not.toHaveAttribute("aria-current");
@@ -137,7 +137,7 @@ export const Dark: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole("link", { name: "À jouer 4" })).toHaveAttribute(
       "aria-current",
-      "true",
+      "page",
     );
   },
 };

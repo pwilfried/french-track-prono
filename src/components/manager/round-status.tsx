@@ -1,6 +1,7 @@
 import { messages } from "@/app/messages.fr";
 import type { RoundPlayer } from "@/application/manager-round-status";
 import { cn } from "@/lib/utils";
+import { Check } from "@/components/game/icons";
 
 const text = messages.catalogue.roundStatus;
 
@@ -17,7 +18,7 @@ export function RoundStatusList({ round, players }: { round: number; players: Ro
         <h3 id="round-status" className="text-sm font-bold">
           {text.title(round)}
         </h3>
-        <span className="font-mono text-sm font-bold tabular-nums">
+        <span className="font-game text-sm font-bold tabular-nums">
           {text.count(finished, players.length)}
         </span>
       </div>
@@ -31,11 +32,11 @@ export function RoundStatusList({ round, players }: { round: number; players: Ro
                 p.finished ? "bg-success text-nuit" : "border-2 border-border",
               )}
             >
-              {p.finished ? "✓" : ""}
+              {p.finished ? <Check /> : null}
             </span>
             <span className="min-w-0 flex-1 break-words font-semibold">
               {p.pseudo}
-              {p.me && <span className="font-normal text-muted-foreground"> · {text.me}</span>}
+              {p.me && <span className="font-normal text-muted-foreground">, {text.me}</span>}
             </span>
             <span
               className={cn(

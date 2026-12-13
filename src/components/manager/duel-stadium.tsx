@@ -24,9 +24,9 @@ function wins(card: DuelCard | null | undefined, other: DuelCard | null | undefi
 
 function Title({ title, value, leads }: { title: string; value: string; leads: boolean }) {
   return (
-    <h2 className="flex items-baseline justify-between gap-3 font-display text-2xl font-extrabold leading-tight text-nuit dark:text-foreground">
+    <h2 className="flex items-baseline justify-between gap-3 font-game text-2xl font-black uppercase leading-tight text-nuit dark:text-foreground">
       <span className="min-w-0 break-words">{title}</span>
-      <span className={cn("font-mono tabular-nums", leads && "text-accent-text")}>{value}</span>
+      <span className={cn("font-game tabular-nums", leads && "text-accent-text")}>{value}</span>
     </h2>
   );
 }
@@ -77,8 +77,8 @@ function Stadium({
  * stadium at the top with their score in night blue, the player's below (« Mon stade », the score in red when it leads), the score between the
  * two on a night blue pill. Both stadiums have the same places as the lineup: races on gold
  * cards, field events on white ones, each with the athlete's points or « à venir »; « ▲ » and a
- * thick frame for the card that wins the duel of its place; « ↻ » (a starter without a mark) or
- * « ⏱ » (tactical) on the card of a substitute who counted for the place (#1036).
+ * thick frame for the card that wins the duel of its place; « R » (a starter without a mark) or
+ * « T » (tactical) on the card of a substitute who counted for the place (#1036).
  */
 export function DuelStadium({
   places,
@@ -104,7 +104,7 @@ export function DuelStadium({
       <Stadium side={top} other={bottom} places={places} />
       <div className="flex items-center gap-3" aria-hidden>
         <span className="h-px flex-1 bg-border" />
-        <span className="rounded-full bg-nuit px-5 py-1.5 font-mono text-2xl font-extrabold tabular-nums text-secondary ring-1 ring-white/10">
+        <span className="rounded-full bg-nuit px-5 py-1.5 font-game text-2xl font-black tabular-nums text-secondary ring-1 ring-white/10">
           {text.scoreLine(score(topScore), score(bottomScore))}
         </span>
         <span className="h-px flex-1 bg-border" />

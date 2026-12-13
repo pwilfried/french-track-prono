@@ -127,7 +127,7 @@ test("the admin recomputes the Manager points and the participant reads them, su
   const starters = page.getByRole("list", { name: "Mes titulaires" }).getByRole("listitem");
   await expect(starters).toHaveCount(2);
   await expect(starters.first()).toHaveAccessibleName(winner);
-  await expect(starters.first()).toContainText("100 m · 10.90");
+  await expect(starters.first()).toContainText("100 m, 10.90");
   await expect(starters.first()).toContainText(
     `${alphaTable.toLocaleString("fr-FR")} ÷ 10 = ${alpha}`,
   );
@@ -135,13 +135,13 @@ test("the admin recomputes the Manager points and the participant reads them, su
   await expect(starters.first()).toContainText("Record perso +20");
   await expect(starters.first()).toContainText(`${alpha + 70}`);
   await expect(starters.last()).toHaveAccessibleName(substitute);
-  await expect(starters.last()).toContainText("100 m · 11.30");
-  await expect(starters.last()).toContainText(`entré·e à la place de ${dropout} ↻`);
+  await expect(starters.last()).toContainText("100 m, 11.30");
+  await expect(starters.last()).toContainText(`entré·e à la place de ${dropout} R`);
   const bench = page.getByRole("list", { name: "Sur le banc" }).getByRole("listitem");
   await expect(bench).toHaveCount(1);
   await expect(bench.first()).toHaveAccessibleName(dropout);
   await expect(bench.first()).toContainText(
-    `Remplacé·e par ${substitute} ↻ : n'a pas terminé (DNF).`,
+    `Remplacé·e par ${substitute} R : n'a pas terminé (DNF).`,
   );
 
   sql(`delete from manager_leagues where id = '${league}'`);

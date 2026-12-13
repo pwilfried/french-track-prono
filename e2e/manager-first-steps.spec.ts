@@ -19,7 +19,7 @@ test("a new player sees the guide of the first mercato once, then on demand (#10
 
   // Four cards over the catalogue, Passer from any of them.
   const guide = page.getByRole("dialog", { name: "Premier mercato" });
-  await expect(guide).toContainText("Premier mercato · 1 sur 4");
+  await expect(guide).toContainText("Premier mercato, 1 sur 4");
   await guide.getByRole("button", { name: "Suivant" }).click();
   await expect(guide).toContainText("Enchères secrètes");
   await guide.getByRole("button", { name: "Passer le guide du premier mercato" }).click();
@@ -28,11 +28,11 @@ test("a new player sees the guide of the first mercato once, then on demand (#10
   // « Mon équipe en construction » sits under the catalogue, empty.
   const build = page.getByRole("region", { name: "Mon équipe en construction" });
   await expect(build).toContainText("0/");
-  await expect(build).toContainText("À compléter : Sprint · 3 manquants dont 1 F et 1 H");
+  await expect(build).toContainText("À compléter : Sprint, 3 manquants dont 1 F et 1 H");
 
   // Not shown again, but « Comment ça marche ? » opens it.
   await page.reload();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("link", { name: "Comment ça marche ?" }).click();
-  await expect(guide).toContainText("Premier mercato · 1 sur 4");
+  await expect(guide).toContainText("Premier mercato, 1 sur 4");
 });

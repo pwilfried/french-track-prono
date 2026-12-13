@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { messages } from "@/app/messages.fr";
 import type { SeasonCompetition } from "@/application/manager-leagues";
@@ -28,7 +29,7 @@ const text = messages.manager;
 
 const chip =
   "inline-flex min-h-11 items-center rounded-full border-2 border-border bg-card px-4 text-sm font-semibold peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-4 peer-focus-visible:ring-ring";
-const legend = "text-sm font-bold uppercase tracking-wide text-muted-foreground";
+const legend = SECTION_TITLE;
 const select = "min-h-11 w-full rounded-xl border-2 border-border bg-card px-2.5 text-base";
 
 function FormOutcome({ state, saved }: { state: MercatoFormState; saved: string }) {

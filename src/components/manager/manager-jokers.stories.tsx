@@ -68,7 +68,7 @@ export const PickATarget: Story = {
     await expect(card).toHaveAttribute("aria-pressed", "true");
     await expect(canvas.getByText(text.explain.false_start)).toBeVisible();
     await expect(args.play).not.toHaveBeenCalled();
-    await userEvent.click(canvas.getByRole("button", { name: "❓ Noa Essai" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Noa Essai" }));
     await expect(args.play).toHaveBeenCalledWith("false_start", "m2");
     await expect(
       await canvas.findByText(text.targetDone(text.name.false_start, "Noa Essai")),
@@ -356,7 +356,7 @@ export const Duel: StoryObj<typeof DuelJokers> = {
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByText(
-        `🃏 ${text.duelLine("Moi", text.name.captain, "Alice Fictive")}`,
+        `${text.duelLine("Moi", text.name.captain, "Alice Fictive")}`,
       ),
     ).toBeVisible();
   },

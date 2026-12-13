@@ -1,6 +1,7 @@
 import type { StandingRow } from "@/domain/manager-championship";
 import type { ManagerParticipant } from "@/application/manager-leagues";
 import { Bib } from "@/components/game/bib";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { messages } from "../messages.fr";
 
@@ -29,7 +30,7 @@ export function StandingsTable({
     <table className="w-full border-separate border-spacing-y-1.5 text-sm">
       <caption className="sr-only">{caption}</caption>
       <thead>
-        <tr className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <tr className={SECTION_TITLE}>
           <th scope="col" className="w-8 px-1 text-left">
             <abbr title={columns.rank} className="no-underline">
               #
@@ -56,9 +57,7 @@ export function StandingsTable({
               : "bg-card";
           return (
             <tr key={r.userId} aria-current={r.mine ? "true" : undefined}>
-              <td
-                className={`${cell} rounded-l-2xl px-2 py-2.5 font-display text-base font-extrabold`}
-              >
+              <td className={`${cell} rounded-l-2xl px-2 py-2.5 font-game text-base font-black`}>
                 {r.rank}
               </td>
               <th scope="row" className={`${cell} px-1 py-2.5 text-left font-semibold`}>
@@ -72,8 +71,8 @@ export function StandingsTable({
                     {r.participant.pseudo}
                     {r.mine && <span className="font-normal"> ({me})</span>}
                     {r.champion && (
-                      <span className="ml-1 text-xs font-bold uppercase">
-                        · {messages.managerSeasonEnd.championBadge}
+                      <span className="ml-1 text-xs font-bold text-game-gold-text">
+                        {messages.managerSeasonEnd.championBadge}
                       </span>
                     )}
                   </span>
@@ -88,7 +87,7 @@ export function StandingsTable({
                 </td>
               )}
               <td
-                className={`${cell} rounded-r-2xl px-2 py-2.5 text-right font-display text-base font-extrabold`}
+                className={`${cell} rounded-r-2xl px-2 py-2.5 text-right font-game text-base font-black`}
               >
                 {r.points}
               </td>

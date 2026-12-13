@@ -93,8 +93,8 @@ test("a participant lines up their team before a competition and can no longer c
   await expect(
     page.getByText("Pas de banc dans cette ligue : seuls les titulaires jouent."),
   ).toBeVisible();
-  await page.getByText("Réserve · 5").click();
-  const reserve = page.getByRole("list", { name: "Réserve · 5" });
+  await page.getByText("Réserve, 5").click();
+  const reserve = page.getByRole("list", { name: "Réserve, 5" });
   await expect(reserve.getByRole("listitem").filter({ hasText: thrower })).toContainText(
     "Absent·e",
   );
@@ -125,7 +125,7 @@ test("a participant lines up their team before a competition and can no longer c
 
   await validate.click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
-    "✓ Alignement validé, modifiable jusqu'au verrouillage.",
+    "Alignement validé, modifiable jusqu'au verrouillage.",
   );
   expect(
     sql(`select cardinality(athlete_ids) from manager_lineups
@@ -150,7 +150,7 @@ test("a participant lines up their team before a competition and can no longer c
        where id = '${event}'`);
   await page.reload();
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
-    "🔒 Verrouillé : la compétition a commencé.",
+    "Verrouillé : la compétition a commencé.",
   );
   await expect(page.getByRole("button", { name: "Valider mon alignement" })).toHaveCount(0);
   await expect(page.getByText(`Place Sprint : ${sprinter}`)).toBeAttached();
@@ -249,7 +249,7 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   await expect(page.getByLabel("8 places remplies sur 8")).toBeVisible();
 
   // Four substitutes from the reserve, then the thrower comes in before the jumper.
-  await page.getByText("Réserve · 4").click();
+  await page.getByText("Réserve, 4").click();
   for (const key of ["s3", "d3", "j3", "t3"]) {
     await page.getByRole("button", { name: `Mettre ${nameOf(key)} sur le banc` }).click();
   }
@@ -261,7 +261,7 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
 
   // The sprinter's place: her substitute, who comes in if she runs slower than 11.50.
   await page.getByRole("button", { name: `Place Sprint : ${nameOf("s1")}, changer` }).click();
-  await expect(sheet.getByRole("heading", { name: "Titulaire · Sprint" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Titulaire, Sprint" })).toBeVisible();
   await sheet.getByRole("radio", { name: new RegExp(nameOf("s3")) }).check();
   await sheet
     .getByRole("switch", { name: "Remplacement tactique si la performance déçoit" })
@@ -274,12 +274,12 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   await expect(sheet).toBeHidden();
   await expect(bench.nth(0)).toContainText(/Remplace .* si plus lent que 11,50/);
   await expect(
-    page.getByText("8 titulaires · 4 remplaçants · 1 remplacement tactique"),
+    page.getByText("8 titulaires, 4 remplaçants, 1 remplacement tactique"),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Valider mon alignement" }).click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
-    "✓ Alignement validé, modifiable jusqu'au verrouillage.",
+    "Alignement validé, modifiable jusqu'au verrouillage.",
   );
   expect(
     sql(`select count(*) from manager_lineup_entries
@@ -291,7 +291,7 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   await expect(page.getByText("Validé", { exact: true })).toBeVisible();
   await expect(page.getByLabel("8 places remplies sur 8")).toBeVisible();
   await expect(
-    page.getByText("8 titulaires · 4 remplaçants · 1 remplacement tactique"),
+    page.getByText("8 titulaires, 4 remplaçants, 1 remplacement tactique"),
   ).toBeVisible();
   await expect(bench).toHaveCount(4);
   for (const [i, key] of ["s3", "d3", "t3", "j3"].entries()) {

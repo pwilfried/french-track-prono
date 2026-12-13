@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SECTION_TITLE } from "@/components/game/section-title";
+import { Check } from "@/components/game/icons";
 
 import type { MySeason } from "@/application/manager-home";
 import { messages } from "@/app/messages.fr";
@@ -12,8 +14,8 @@ import { managerPhase } from "./manager-league-card";
 
 const text = messages.managerHome;
 /** Light blue on the night blue, the same in both themes (AA). */
-export const soft = "text-[#d9e4f5]";
-export const eyebrow = `text-xs font-bold uppercase tracking-wide ${soft}`;
+export const soft = "text-game-track";
+export const eyebrow = `${SECTION_TITLE} ${soft}`;
 
 /**
  * The empty Manager tab (#606, #774): the mode in one line, « Créer » and « Rejoindre », then the
@@ -47,7 +49,7 @@ function actionHref(season: MySeason): string {
   }
 }
 
-/** « Aligner mon équipe · verrouillage dans 2 j » on the lineup step, else the step's action. */
+/** « Aligner mon équipe, verrouillage dans 2 j » on the lineup step, else the step's action. */
 function actionLabel(season: MySeason, now: Date): string {
   if (season.step !== "lineup" || !season.lineup) return text.action[season.step];
   const left = countdown(now, season.lineup.lockAt);
@@ -71,7 +73,7 @@ export function MySeasonCard({ season, now }: { season: MySeason; now: Date }) {
         <h2 id="my-season" className={eyebrow}>
           {text.mySeason}
         </h2>
-        <p className="break-words font-display text-xl font-extrabold leading-tight">
+        <p className="break-words font-game text-xl font-black leading-tight">
           {managerPhase(season)}
         </p>
         {!round && <p className={`text-sm ${soft}`}>{text.notStarted}</p>}
@@ -81,18 +83,18 @@ export function MySeasonCard({ season, now }: { season: MySeason; now: Date }) {
         <dl className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-2xl bg-white/10 px-2 py-2">
             <dt className={eyebrow}>{text.place}</dt>
-            <dd className="font-display text-2xl font-extrabold">{text.rank(standing.rank)}</dd>
+            <dd className="font-game text-2xl font-black">{text.rank(standing.rank)}</dd>
           </div>
           <div className="rounded-2xl bg-white/10 px-2 py-2">
             <dt className={eyebrow}>{text.points}</dt>
-            <dd className="font-display text-2xl font-extrabold">{standing.points}</dd>
+            <dd className="font-game text-2xl font-black">{standing.points}</dd>
             <dd className={`text-xs ${soft}`}>
               {text.record(standing.wins, standing.draws, standing.losses)}
             </dd>
           </div>
           <div className="rounded-2xl bg-white/10 px-2 py-2">
             <dt className={eyebrow}>{text.difference}</dt>
-            <dd className="font-display text-2xl font-extrabold">
+            <dd className="font-game text-2xl font-black">
               {messages.managerChampionship.difference(standing.difference)}
             </dd>
           </div>
@@ -135,7 +137,7 @@ function StartCard() {
       aria-labelledby="manager-start"
       className="flex flex-col gap-3 rounded-card bg-nuit p-4 text-white ring-1 ring-white/10"
     >
-      <h2 id="manager-start" className="font-display text-xl font-extrabold">
+      <h2 id="manager-start" className="font-game text-xl font-black uppercase">
         {text.startTitle}
       </h2>
       <p className={`text-sm ${soft}`}>{text.startText}</p>
@@ -155,10 +157,7 @@ function StartCard() {
 function SeasonSteps({ current }: { current: SeasonStep }) {
   return (
     <section aria-labelledby="season-steps" className="flex flex-col gap-2">
-      <h2
-        id="season-steps"
-        className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-      >
+      <h2 id="season-steps" className={SECTION_TITLE}>
         {text.stepsTitle}
       </h2>
       <ol aria-labelledby="season-steps" className="flex flex-col gap-1.5">
@@ -176,13 +175,13 @@ function SeasonSteps({ current }: { current: SeasonStep }) {
             <span
               aria-hidden="true"
               className={cn(
-                "flex size-8 flex-none items-center justify-center rounded-full font-display text-sm font-extrabold",
+                "flex size-8 flex-none items-center justify-center rounded-full font-game text-sm font-black",
                 state === "done" && "bg-success text-nuit",
                 state === "current" && "bg-primary text-primary-foreground",
                 state === "todo" && "bg-muted text-muted-foreground",
               )}
             >
-              {state === "done" ? "✓" : i + 1}
+              {state === "done" ? <Check /> : i + 1}
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="break-words font-bold">
