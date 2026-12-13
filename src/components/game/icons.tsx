@@ -76,11 +76,6 @@ export const Mic = (p: Props) => (
     <path d="M5 11a7 7 0 0 0 14 0m-7 7v3" />
   </Icon>
 );
-export const Pencil = (p: Props) => (
-  <Icon {...p}>
-    <path d="m4 20 1-4L16 5l3 3L8 19l-4 1Z" />
-  </Icon>
-);
 export const Share = (p: Props) => (
   <Icon {...p}>
     <path d="M12 15V4m-4 4 4-4 4 4M5 13v6h14v-6" />

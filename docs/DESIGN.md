@@ -261,11 +261,19 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   classement d'avant la dernière compétition terminée de la portée, ailleurs à la veille ; ex æquo signalés, ma ligne surlignée (cible `#moi` du lien « Autour de
   moi »), raison du départage sous le pseudo, pas de badge de série. Un classement long montre les
   10 premiers, « · · · N joueurs · · · », puis le joueur et deux voisins de chaque côté.
-- **Podium** (#551, #1131) : les trois premiers sur des marches 2-1-3 de hauteurs différentes
-  (or, argent, bronze), médaille 🥇🥈🥉, pseudo et points ; la marche du joueur est entourée ; lu
+- **Podium** (#551, #1131, #1488, direction « Jeu ») : les trois premiers sur des marches 2-1-3 de
+  hauteurs différentes (cerclées or, argent, bronze), dossard, pseudo et points, sans emoji ; la marche du joueur est entourée ; lu
   dans l'ordre 1-2-3 ; absent tant que personne n'a de points. La liste commence au 4e.
+- **Course du classement** (`RankingRace`, #1488) : dans « Ligues » et « Ce soir » (direction « Jeu »),
+  une piste tartan avec un couloir par joueur : rang à gauche (or, argent, bronze pour le podium),
+  dossard d'autant plus à droite qu'il a de points (« +24 » le soir), ligne d'arrivée en damier,
+  dossard or pour le joueur, « Lanterne rouge » sur le dernier d'une ligue ; au-delà de 15 joueurs,
+  le podium, le joueur et ses voisins, le dernier, et un bouton « tout le monde ». Dans le HTML, `RankingItem`
+  n'écrit jamais l'id du joueur (id React, #1487). Les onglets, la place (`MyPlaceCard`, dossard) et les cartes
+  club et visiteur de « Général » suivent le même style. L'ancienne description de l'onglet
+  ci-dessous garde ses emoji tant que l'écran n'a pas été revu : la direction « Jeu » n'en met aucun.
 - **Onglet Classement** (#551, #661, #1131) : titre « 🏆 Classement » ; onglets en pastilles dans un
-  rail (`RankingTabs`, l'actif plein) « 👥 Ligues » (ouvert par défaut), « 🌙 Ce soir »,
+  rail (`ViewTabs`, l'actif plein) « 👥 Ligues » (ouvert par défaut), « 🌙 Ce soir »,
   « 🌍 Général » ; dessous,
   dans « Ligues » et « Ce soir », un seul bouton pleine largeur (`LeagueSelector`, #1385, #1435 : 🏆, nom, « n joueurs · Toute la saison », « Changer ▾ ») qui ouvre une feuille « Mes ligues · n » (une ligne par ligue avec ma place, la ligue affichée encadrée en bleu, dans « Ce soir » « 🌍 Tous les joueurs » en dernier, « ＋ Créer ou rejoindre une ligue » ; la ligue choisie est la même dans les deux vues et retenue sur l'appareil) ; sans ligue, la puce « ＋ Créer ou rejoindre » ; dans « Général », des puces qui passent à la ligne (`ScopeChips`) : « 🌍 Tous », mes familles cochées, « 🏟️ Clubs », « ＋ Autre famille » (feuille), puis « 🏟️ Une compétition ▾ » (`CompetitionSheet`, #1435) qui ouvre la feuille des compétitions de la saison, la plus récente en haut, et prend le nom de la compétition choisie (les années de la saison vont de la première compétition à la dernière déjà
   commencée, jamais une compétition lointaine « 2099 », #924). Une ligne de contexte dessous :
