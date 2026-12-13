@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Classement, vue Général, mode clair</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1560px; position: relative; box-sizing: border-box; background: #FDFBF5; color: #052B5C; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 0 0 110px; overflow: hidden">
+  <dc-import name="Entete" hint-size="390px,64px"></dc-import>
+  <header style="padding: 18px 16px 0">
+    <h1 class="ttl" style="font-size: 42px">Classement</h1>
+    <p style="margin: 4px 0 0; font-size: 13px; color: #4A5A78">Saison 2026</p>
+  </header>
+  <nav aria-label="Vues du classement" style="margin: 16px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #D9E4F5">
+    <sc-if value="{{member}}" hint-placeholder-val="{{ true }}">
+      <a href="Main.dc.html" style="height: 44px; border-radius: 9px; color: #082E66; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">Ligues</a>
+      <a href="Soir.dc.html" style="height: 44px; border-radius: 9px; color: #082E66; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">Ce soir</a>
+    </sc-if>
+    <a href="General.dc.html" aria-current="page" style="height: 44px; border-radius: 9px; background: #052B5C; color: #FFFFFF; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; grid-column: {{genCol}}">Général</a>
+  </nav>
+
+  <div role="group" aria-label="Qui classer" style="margin: 14px 0 0; padding: 0 16px; display: flex; gap: 8px; flex-wrap: wrap">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+      <button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height: 44px; padding: 0 14px; border-radius: 22px; border: {{c.border}}; background: {{c.bg}}; color: {{c.color}}; font-size: 14px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px">
+        <sc-if value="{{c.animal}}" hint-placeholder-val="{{ false }}"><dc-import name="Animal" kind="{{c.animal}}" size="{{ 26 }}" disc="#F1EDE1" hint-size="26px,26px"></dc-import></sc-if>{{c.label}}<sc-if value="{{c.chevron}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></sc-if>
+      </button>
+    </sc-for>
+  </div>
+  <p style="margin: 12px 16px 0; font-size: 13px; font-weight: 600; color: #4A5A78">{{context}}</p>
+
+  <sc-if value="{{players}}" hint-placeholder-val="{{ true }}">
+    <section aria-label="Le podium" style="margin: 14px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px">
+      <sc-for list="{{podium}}" as="p" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0">
+          <span style="font-size: 13px; font-weight: 700; text-align: center; overflow-wrap: anywhere; line-height: 1.2">{{p.name}}</span>
+          <span class="num" style="font-size: 20px; font-weight: 800; color: #6E4A08">{{p.pts}} pts</span>
+          <div style="width: 100%; height: {{p.h}}; border-radius: 8px 8px 0 0; background: {{p.color}}; display: flex; justify-content: center; padding-top: 8px; box-sizing: border-box"><span class="num" style="font-size: 34px; font-weight: 900; color: #052B5C; line-height: 1">{{p.rank}}</span></div>
+        </div>
+      </sc-for>
+    </section>
+    <div aria-hidden="true" style="margin: 0 16px; height: 10px; background: repeating-conic-gradient(#FFFFFF 0 25%, #111214 0 50%) 0 0 / 10px 10px"></div>
+
+    <sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}">
+      <section aria-label="Ta place" style="margin: 18px 16px 0; border-radius: 14px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 14px; display: flex; align-items: center; gap: 14px">
+        <span class="num" style="width: 92px; flex-shrink: 0; border-radius: 6px; background: #FFFFFF; color: #052B5C; text-align: center; padding: 12px 0 6px; box-shadow: inset 0 7px 0 #E03020, 0 0 0 1px #D6CFBB; font-size: 40px; font-weight: 900; line-height: .95">{{me.rank}}<span style="font-size: 18px">e</span></span>
+        <div style="flex: 1; min-width: 0">
+          <p style="margin: 0; font-size: 14px; color: #4A5A78">sur {{me.total}} {{me.unit}}</p>
+          <p class="num" style="margin: 2px 0 0; font-size: 22px; font-weight: 800">{{me.pts}} pts</p>
+          <p style="margin: 2px 0 0; font-size: 13px; font-weight: 700; color: #0F6E42; display: flex; align-items: center; gap: 4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>{{me.move}}</p>
+          <p style="margin: 2px 0 0; font-size: 13px; color: #33456A">{{me.gap}}</p>
+        </div>
+      </section>
+    </sc-if>
+
+    <h2 class="ttl" style="font-size: 24px; margin: 22px 16px 8px">{{listTitle}}</h2>
+    <ol style="list-style: none; margin: 0 16px; padding: 0; border-radius: 14px; background: #FFFFFF; border: 1px solid #E0D9C6; overflow: hidden">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+        <li style="border-top: {{r.line}}">
+          <button type="button" onClick="{{r.open}}" aria-label="{{r.aria}}" style="width: 100%; min-height: 54px; border: 0; background: {{r.bg}}; box-shadow: {{r.ring}}; display: flex; align-items: center; gap: 10px; padding: 6px 12px; text-align: left">
+            <span class="num" style="width: 44px; flex-shrink: 0; font-size: 20px; font-weight: 800; color: #4A5A78">{{r.rank}}</span>
+            <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: {{r.weight}}; overflow-wrap: anywhere; line-height: 1.2">{{r.name}}</span><sc-if value="{{r.club}}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 12px; color: #4A5A78; overflow-wrap: anywhere">{{r.club}}</span></sc-if></span>
+            <span class="num" style="font-size: 22px; font-weight: 800; color: {{r.ptsColor}}">{{r.pts}}</span>
+          </button>
+        </li>
+      </sc-for>
+    </ol>
+    <sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}">
+      <button type="button" style="margin: 10px 16px 0; width: calc(100% - 32px); height: 46px; border-radius: 12px; border: 1px solid #C9C1AA; background: transparent; font-size: 14px; font-weight: 700">Voir le haut du classement</button>
+    </sc-if>
+  </sc-if>
+
+  <sc-if value="{{clubs}}" hint-placeholder-val="{{ false }}">
+    <section style="margin: 14px 16px 0; border-radius: 14px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 14px; display: flex; align-items: center; gap: 14px">
+      <span class="num" style="width: 80px; flex-shrink: 0; border-radius: 6px; background: #FFFFFF; color: #052B5C; text-align: center; padding: 10px 0 6px; box-shadow: inset 0 7px 0 #E03020, 0 0 0 1px #D6CFBB; font-size: 36px; font-weight: 900; line-height: .95">12<span style="font-size: 16px">e</span></span>
+      <div style="flex: 1; min-width: 0">
+        <p style="margin: 0; font-weight: 700; overflow-wrap: anywhere">Stade Athlétique de la Vallée et des Coteaux</p>
+        <p style="margin: 2px 0 0; font-size: 13px; color: #4A5A78">sur 40 clubs. Tu en apportes <span class="num" style="font-size: 16px; font-weight: 800; color: #052B5C; background: #FFC857; padding: 0 4px; border-radius: 4px">61 pts</span>.</p>
+      </div>
+    </section>
+    <ol style="list-style: none; margin: 16px 16px 0; padding: 0; border-radius: 14px; background: #FFFFFF; border: 1px solid #E0D9C6; overflow: hidden">
+      <sc-for list="{{clubRows}}" as="c" hint-placeholder-count="10">
+        <li style="min-height: 54px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-top: {{c.line}}; background: {{c.bg}}; box-shadow: {{c.ring}}">
+          <span class="num" style="width: 30px; flex-shrink: 0; font-size: 20px; font-weight: 800; color: {{c.rankColor}}">{{c.rank}}</span>
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600; overflow-wrap: anywhere; line-height: 1.2">{{c.name}}</span><span style="display: block; font-size: 12px; color: #4A5A78">{{c.players}} joueurs</span></span>
+          <span style="text-align: right"><span class="num" style="display: block; font-size: 22px; font-weight: 800; line-height: 1">{{c.avg}}</span><span style="font-size: 11px; color: #4A5A78">moyenne</span></span>
+        </li>
+      </sc-for>
+    </ol>
+    <p style="margin: 10px 16px 0; font-size: 13px; color: #4A5A78">Un club est classé à partir de 5 joueurs, sur la moyenne de leurs points.</p>
+  </sc-if>
+
+  <sc-if value="{{visitor}}" hint-placeholder-val="{{ false }}">
+    <section style="margin: 16px 16px 0; border-radius: 14px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 16px">
+      <p style="margin: 0; font-weight: 700">Toi aussi, fais tes podiums et entre au classement.</p>
+      <a href="#" style="margin-top: 12px; height: 50px; border-radius: 12px; background: #E03020; box-shadow: 0 3px 0 #9E1F14; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #FFFFFF">Se connecter</a>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}">
+    <a href="#" style="margin: 22px 16px 0; min-height: 72px; border-radius: 14px; background: #C24A33; color: #FFFFFF; display: flex; align-items: center; gap: 14px; padding: 12px 14px; box-sizing: border-box">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"></path></svg>
+      <span style="flex: 1; min-width: 0"><span class="ttl" style="display: block; font-size: 24px">Battez FrenchTrack</span><span style="display: block; font-size: 13px; color: #FFFFFF">Ton classement face aux pronos du podcast, sur la saison.</span></span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+    </a>
+  </sc-if>
+
+  <sc-if value="{{card}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(5,43,92,.45)"></div>
+    <section role="dialog" aria-label="Carte du joueur" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 20px 20px 0 0; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 10px 16px 110px">
+      <div aria-hidden="true" style="width: 40px; height: 4px; border-radius: 2px; background: #D6CFBB; margin: 0 auto 14px"></div>
+      <div style="display: flex; align-items: center; gap: 14px">
+        <span class="num" style="width: 74px; flex-shrink: 0; border-radius: 6px; background: #FFFFFF; color: #111214; text-align: center; padding: 12px 0 8px; box-shadow: inset 0 7px 0 #E03020, 0 0 0 1px #D6CFBB; font-size: 34px; font-weight: 900; line-height: 1">{{card.bib}}</span>
+        <div style="flex: 1; min-width: 0">
+          <p style="margin: 0; font-size: 19px; font-weight: 800; overflow-wrap: anywhere">{{card.name}}</p>
+          <p style="margin: 2px 0 0; font-size: 13px; color: #4A5A78; overflow-wrap: anywhere">{{card.club}}</p>
+          <p class="num" style="margin: 4px 0 0; font-size: 18px; font-weight: 800; color: #6E4A08">{{card.rank}}e sur 1 284, {{card.pts}} pts</p>
+        </div>
+      </div>
+      <button type="button" onClick="{{closeCard}}" style="margin-top: 16px; width: 100%; height: 48px; border-radius: 12px; border: 1px solid #C9C1AA; background: transparent; font-weight: 700">Fermer</button>
+    </section>
+  </sc-if>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0"><dc-import name="BarreBas" actif="Classement" hint-size="390px,80px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"visiteur":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1560}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { chip: 0, card: null }; }
+  renderVals() {
+    var self = this, s = this.state;
+    var visitor = this.props.visiteur ?? false;
+    var chip = visitor ? 0 : s.chip;
+    var defs = visitor ? [['Tous', null, false]] : [['Tous', null, false], ['Guépards', 'guepard', false], ['Clubs', null, false], ['Autre famille', null, true], ['Une compétition', null, true]];
+    var chips = defs.map(function (d, i) {
+      var on = chip === i;
+      return { label: d[0], animal: d[1], chevron: d[2], on: on, bg: on ? '#FFC857' : '#FFFFFF', color: '#052B5C', border: on ? '1px solid #FFC857' : '1px solid #C9C1AA', pick: function () { if (i < 3) self.setState({ chip: i }); } };
+    });
+    var family = chip === 1, clubs = chip === 2;
+    var clubNames = ['AC Montreuil', 'Stade Athlétique de la Vallée et des Coteaux', '', 'Lyon Athlé', '', 'Entente Nord Essonne', 'Bordeaux Running', '', 'US Ivry'];
+    var top = family ? [['Bolt du Dimanche', 88], ['Pointe de Vitesse', 96], ['Sprinteuse 92', 84]] : [['Le Lièvre de Bercy', 241], ['Pointe de Vitesse 75', 248], ['Javelotte', 236]];
+    var podium = top.map(function (p, i) {
+      var rank = [2, 1, 3][i];
+      return { name: p[0], pts: p[1], rank: rank, h: ['74px', '100px', '56px'][i], color: ['#C9CDD3', '#E9B949', '#D9A27C'][i] };
+    });
+    var base = family ? 33 : 408, mePts = family ? 61 : 61;
+    var names = visitor
+      ? ['Pointe de Vitesse 75', 'Le Lièvre de Bercy', 'Javelotte', 'Couloir4Forever', 'Tartan Express', 'Kenji du 400 m haies 93', 'Ludo Perche', 'Haies Hautes Helena', 'Fanfan Relais', 'La Foulée Bleue']
+      : ['Chrono Man', 'Cendrée', 'Steeple Chase', 'Toi', 'Marteau Max', 'Hauteur Hugo', 'Coach Céline', 'Témoin Perdu', 'Virage 200'];
+    var ptsList = visitor ? [248, 241, 236, 230, 228, 221, 219, 219, 214, 210] : [66, 65, 64, 61, 61, 60, 58, 57, 55];
+    var startRank = visitor ? 1 : base + 1;
+    var rows = names.map(function (n, i) {
+      var me = n === 'Toi';
+      var rank = startRank + i; var k = i; while (k > 0 && ptsList[k - 1] === ptsList[i]) { k--; rank--; }
+      var club = clubNames[(i + 3) % clubNames.length];
+      return { rank: rank + 'e', name: n, club: me ? 'Stade Athlétique de la Vallée et des Coteaux' : club, pts: ptsList[i],
+        line: i ? '1px solid #EDE7D6' : '0', bg: me ? '#FFF4D6' : 'transparent', ring: me ? 'inset 4px 0 0 #FFC857' : 'none',
+        weight: me ? 800 : 600, ptsColor: '#052B5C', aria: rank + 'e, ' + n + ', ' + ptsList[i] + ' points',
+        open: function () { if (!me) self.setState({ card: { name: n, rank: rank, pts: ptsList[i], club: club || 'Sans club', bib: (i * 53 + 17) % 999 } }); } };
+    });
+    var clubList = [['Lyon Athlé', 42, 188], ['AC Montreuil', 17, 176], ['Entente Nord Essonne', 9, 171], ['Bordeaux Running', 23, 165], ['Club des Hauts-de-Seine pour la promotion de l\'athlétisme', 6, 160], ['US Ivry', 12, 152], ['Nice Côte d\'Azur Athlé', 31, 149], ['Rennes Foulées', 8, 147], ['Stade Lavallois', 5, 141], ['Stade Athlétique de la Vallée et des Coteaux', 14, 138]];
+    var medal = ['#E9B949', '#C9CDD3', '#D9A27C'];
+    var clubRows = clubList.map(function (c, i) {
+      var mine = i === 9;
+      return { rank: mine ? 12 : i + 1, name: c[0], players: c[1], avg: c[2], line: i ? '1px solid #EDE7D6' : '0', rankColor: i < 3 ? ['#B07800', '#7D848F', '#A0603A'][i] : '#4A5A78', bg: mine ? '#FFF4D6' : 'transparent', ring: mine ? 'inset 4px 0 0 #FFC857' : 'none' };
+    });
+    return {
+      member: !visitor, genCol: visitor ? '1 / -1' : 'auto',
+      chips: chips, players: !clubs, clubs: clubs, visitor: visitor, signedIn: !visitor,
+      context: family ? 'Guépards, le sprint : 214 joueurs ont accepté d\'y être classés.' : clubs ? 'Les clubs, saison 2026 : 40 clubs classés.' : 'Tous les joueurs, saison 2026 : 1 284 joueurs.',
+      podium: podium,
+      me: { rank: family ? 37 : 412, total: family ? '214' : '1 284', unit: family ? 'guépards' : 'joueurs', pts: mePts, move: family ? '+4 places depuis Zurich' : '+18 places depuis Zurich', gap: family ? 'À égalité avec Marteau Max.' : '3 pts du 411e, Steeple Chase.' },
+      listTitle: visitor ? 'Le haut du classement' : 'Autour de toi',
+      rows: rows, clubRows: clubRows,
+      card: s.card, closeCard: function () { self.setState({ card: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

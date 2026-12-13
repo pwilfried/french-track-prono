@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Profil, mode clair</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1760px; position: relative; box-sizing: border-box; background: #FDFBF5; color: #052B5C; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 0 0 110px; overflow: hidden">
+  <dc-import name="Entete" hint-size="390px,64px"></dc-import>
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 14px 8px 0 16px">
+    <h1 class="ttl" style="font-size: 42px">Profil</h1>
+    <a href="Reglages.dc.html" aria-label="Réglages" style="width: 44px; height: 44px; border-radius: 22px; background: #F1EDE1; border: 1px solid #E0D9C6; box-sizing: border-box; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></a>
+  </header>
+
+  <section aria-label="Ta carte d'athlète" style="margin: 14px 16px 0; border-radius: 16px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 16px; overflow: hidden; position: relative">
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 6px; background: #C24A33"></div>
+    <div style="display: flex; align-items: center; gap: 14px; margin-top: 4px">
+      <dc-import name="Animal" kind="{{animal}}" size="{{ 76 }}" disc="#F1EDE1" hint-size="76px,76px"></dc-import>
+      <div style="flex: 1; min-width: 0">
+        <a href="#" aria-label="Modifier mon dossard" style="display: inline-flex; min-height: 44px; align-items: center"><span class="num" style="min-width: 62px; padding: 6px 8px 3px; border-radius: 5px; background: #FFFFFF; color: #111214; box-shadow: inset 0 5px 0 #E03020, 0 0 0 1px #D6CFBB; text-align: center; font-size: 28px; font-weight: 900; line-height: 1">127</span></a>
+        <p style="margin: 2px 0 0; font-size: 20px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere">{{pseudo}}</p>
+        <p style="margin: 2px 0 0; font-size: 14px; font-weight: 600; color: #6E4A08">{{animalLine}}</p>
+      </div>
+    </div>
+    <p style="margin: 10px 0 0; font-size: 13px; color: #4A5A78; overflow-wrap: anywhere">Stade Athlétique de la Vallée et des Coteaux, depuis le 12 sept. 2026</p>
+    <sc-if value="{{started}}" hint-placeholder-val="{{ true }}">
+      <dl style="margin: 14px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div style="border-radius: 10px; background: #FFC857; padding: 10px 12px"><dt style="font-size: 12px; color: #052B5C; font-weight: 600">Points</dt><dd class="num" style="margin: 0; font-size: 32px; font-weight: 900; color: #052B5C; line-height: 1.05">61</dd></div>
+        <div style="border-radius: 10px; background: #F1EDE1; padding: 10px 12px"><dt style="font-size: 12px; color: #4A5A78">sur 1 284 joueurs</dt><dd class="num" style="margin: 0; font-size: 32px; font-weight: 900; line-height: 1.05">412<span style="font-size: 18px">e</span></dd></div>
+      </dl>
+    </sc-if>
+    <div style="margin-top: 12px; display: grid; grid-template-columns: {{btnCols}}; gap: 8px">
+      <a href="#" style="height: 46px; border-radius: 12px; border: 1px solid #C9C1AA; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700">Modifier</a>
+      <sc-if value="{{started}}" hint-placeholder-val="{{ true }}"><a href="#" style="height: 46px; border-radius: 12px; background: #E03020; box-shadow: 0 3px 0 #9E1F14; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: #FFFFFF">Partager ma carte</a></sc-if>
+    </div>
+  </section>
+
+  <sc-if value="{{fresh}}" hint-placeholder-val="{{ false }}">
+    <section style="margin: 16px 16px 0; border-radius: 16px; background: #C24A33; color: #FFFFFF; padding: 18px 16px">
+      <h2 class="ttl" style="font-size: 28px">Ton premier prono</h2>
+      <p style="margin: 6px 0 0; font-size: 14px">Tes points, tes familles, tes badges et ta courbe arrivent après ta première épreuve corrigée.</p>
+      <a href="#" style="margin-top: 14px; height: 50px; border-radius: 12px; background: #FFFFFF; color: #052B5C; display: flex; align-items: center; justify-content: center; font-weight: 800">Faire mon podium du 200 m</a>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{started}}" hint-placeholder-val="{{ true }}">
+    <div role="tablist" aria-label="Mon profil" style="margin: 18px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #D9E4F5">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+        <button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="height: 44px; border: 0; border-radius: 9px; background: {{t.bg}}; color: {{t.color}}; font-size: 14px; font-weight: 700">{{t.label}}</button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{isSeason}}" hint-placeholder-val="{{ true }}">
+      <dl style="margin: 16px 16px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{stats}}" as="st" hint-placeholder-count="4">
+          <div style="border-radius: 10px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 10px 6px; text-align: center"><dd class="num" style="margin: 0; font-size: 28px; font-weight: 900; line-height: 1">{{st.n}}</dd><dt style="margin-top: 4px; font-size: 11px; line-height: 1.2; color: #4A5A78">{{st.l}}</dt></div>
+        </sc-for>
+      </dl>
+
+      <h2 class="ttl" style="font-size: 26px; margin: 24px 16px 4px">Tes familles</h2>
+      <p style="margin: 0 16px 10px; font-size: 13px; color: #4A5A78">Le sprint te rapporte le plus : le guépard est ton animal. L'impala, tes haies, est à <span class="num" style="font-size: 15px; font-weight: 800; color: #052B5C; background: #FFC857; padding: 0 4px; border-radius: 4px">4 pts</span>.</p>
+      <section aria-label="Tes points par famille" style="position: relative; background: #C24A33; color: #FFFFFF; box-shadow: inset 0 4px 0 #A83C28, inset 0 -4px 0 #A83C28">
+        <div aria-hidden="true" style="position: absolute; right: 20px; top: 0; bottom: 0; width: 6px; background: repeating-linear-gradient(#FFFFFF 0 6px, #111214 6px 12px)"></div>
+        <sc-for list="{{fams}}" as="f" hint-placeholder-count="7">
+          <div style="position: relative; height: 52px; border-top: {{f.line}}">
+            <span style="position: absolute; left: 10px; top: 8px"><dc-import name="Animal" kind="{{f.animal}}" size="{{ 36 }}" disc="#F1EDE1" hint-size="36px,36px"></dc-import></span>
+            <span style="position: absolute; left: 54px; top: 15px; font-size: 14px; font-weight: {{f.weight}}">{{f.name}}</span>
+            <span class="num" style="position: absolute; top: 9px; left: {{f.x}}; width: 44px; height: 34px; border-radius: 4px; background: {{f.bib}}; color: #052B5C; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,.25)">{{f.pts}}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <h2 class="ttl" style="font-size: 26px; margin: 24px 16px 10px">Ta saison</h2>
+      <section style="margin: 0 16px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 14px 12px 10px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+          <p class="num" style="margin: 0; font-size: 30px; font-weight: 900"><span style="background: #FFC857; padding: 0 6px; border-radius: 5px">61 pts</span></p>
+          <p style="margin: 0; font-size: 13px; color: #4A5A78">en 52 épreuves depuis le 12 sept.</p>
+        </div>
+        <svg viewBox="0 0 340 150" width="100%" height="150" role="img" aria-label="Points cumulés : de 0 à 61 en 52 épreuves, au-dessus de la moyenne des joueurs (44)" style="display: block; margin-top: 6px">
+          <path d="M0 140H340M0 100H340M0 60H340M0 20H340" stroke="#EDE7D6"></path>
+          <polyline points="{{avgLine}}" fill="none" stroke="#7A89A6" stroke-width="2" stroke-dasharray="5 5"></polyline>
+          <polyline points="{{curve}}" fill="none" stroke="#B07800" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></polyline>
+          <circle cx="{{best.x}}" cy="{{best.y}}" r="6" fill="#FFC857" stroke="#052B5C" stroke-width="2.5"></circle>
+        </svg>
+        <p style="margin: 6px 0 0; font-size: 12px; color: #4A5A78; display: flex; gap: 14px"><span><span aria-hidden="true" style="display: inline-block; width: 16px; height: 3px; background: #B07800; vertical-align: middle"></span> Toi</span><span><span aria-hidden="true" style="display: inline-block; width: 16px; border-top: 2px dashed #7A89A6; vertical-align: middle"></span> Moyenne des joueurs, 44 pts</span></p>
+      </section>
+
+      <section style="margin: 14px 16px 0; border-radius: 14px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 14px; display: flex; gap: 12px; align-items: center">
+        <dc-import name="Animal" kind="guepard" size="{{ 48 }}" disc="#F1EDE1" hint-size="48px,48px"></dc-import>
+        <div style="flex: 1; min-width: 0">
+          <p style="margin: 0; font-size: 12px; color: #4A5A78">Ton meilleur coup</p>
+          <p style="margin: 0; font-weight: 700">Podium parfait au 200 m femmes, Zurich</p>
+        </div>
+        <span class="num" style="font-size: 24px; font-weight: 900; color: #0F6E42">+14</span>
+      </section>
+
+      <ul style="list-style: none; margin: 14px 16px 0; padding: 0; border-radius: 14px; background: #FFFFFF; border: 1px solid #E0D9C6; overflow: hidden">
+        <li><a href="#" style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-weight: 600">Tous mes pronos<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5A78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a></li>
+        <li style="border-top: 1px solid #EDE7D6"><a href="General.dc.html" style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-weight: 600">Le classement de mon club<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5A78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a></li>
+      </ul>
+    </sc-if>
+
+    <sc-if value="{{isBadges}}" hint-placeholder-val="{{ false }}">
+      <section style="margin: 16px 16px 0; border-radius: 14px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 14px">
+        <p style="margin: 0; font-size: 12px; color: #4A5A78">Ton prochain badge</p>
+        <p style="margin: 2px 0 0; font-weight: 700">Chasseur en argent : encore 3 vainqueurs trouvés</p>
+        <div aria-hidden="true" style="margin-top: 10px; height: 8px; border-radius: 4px; background: #F1EDE1"><div style="width: 70%; height: 8px; border-radius: 4px; background: #FFC857"></div></div>
+      </section>
+      <h2 class="ttl" style="font-size: 24px; margin: 22px 16px 10px">Ta façon de jouer</h2>
+      <ul style="list-style: none; margin: 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{playBadges}}" as="b" hint-placeholder-count="5">
+          <li style="border-radius: 12px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; opacity: {{b.op}}">
+            <span style="width: 56px; height: 56px; border-radius: 28px; background: {{b.ring}}; display: flex; align-items: center; justify-content: center"><span style="width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#052B5C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.d}}"></path></svg></span></span>
+            <span style="font-size: 13px; font-weight: 700; line-height: 1.2">{{b.name}}</span>
+            <span style="font-size: 11px; color: #4A5A78; line-height: 1.2">{{b.level}}</span>
+          </li>
+        </sc-for>
+      </ul>
+      <h2 class="ttl" style="font-size: 24px; margin: 22px 16px 10px">Tes familles</h2>
+      <ul style="list-style: none; margin: 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{famBadges}}" as="b" hint-placeholder-count="7">
+          <li style="border-radius: 12px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; opacity: {{b.op}}">
+            <span style="width: 56px; height: 56px; border-radius: 28px; background: {{b.ring}}; display: flex; align-items: center; justify-content: center"><dc-import name="Animal" kind="{{b.animal}}" size="{{ 44 }}" disc="#F1EDE1" hint-size="44px,44px"></dc-import></span>
+            <span style="font-size: 13px; font-weight: 700; line-height: 1.2">{{b.name}}</span>
+            <span style="font-size: 11px; color: #4A5A78; line-height: 1.2">{{b.level}}</span>
+          </li>
+        </sc-for>
+      </ul>
+    </sc-if>
+
+    <sc-if value="{{isShowcase}}" hint-placeholder-val="{{ false }}">
+      <h2 class="ttl" style="font-size: 24px; margin: 22px 16px 10px">Saison 2026, 9 trophées</h2>
+      <section style="margin: 0 16px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 14px 10px 0">
+        <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 6px">
+          <sc-for list="{{trophies}}" as="t" hint-placeholder-count="9">
+            <li style="display: flex; flex-direction: column; align-items: center; text-align: center; padding-bottom: 14px; border-bottom: 6px solid #C24A33; margin-bottom: 14px">
+              <svg width="54" height="54" viewBox="0 0 48 48" fill="none" stroke="{{t.color}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"></path></svg>
+              <span style="margin-top: 6px; font-size: 13px; font-weight: 700; line-height: 1.2">{{t.name}}</span>
+              <span style="font-size: 11px; color: #4A5A78; line-height: 1.25; overflow-wrap: anywhere">{{t.detail}}</span>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+      <h2 class="ttl" style="font-size: 24px; margin: 22px 16px 10px">Palmarès Manager</h2>
+      <ul style="list-style: none; margin: 0 16px; padding: 0; display: flex; flex-direction: column; gap: 6px">
+        <li><a href="#" style="min-height: 52px; border-radius: 12px; background: #FFC857; color: #052B5C; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; font-weight: 700"><span style="overflow-wrap: anywhere">Les Pointes du Jeudi</span><span class="num" style="font-size: 18px; font-weight: 900">Champion</span></a></li>
+        <li><a href="#" style="min-height: 52px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E0D9C6; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; font-weight: 600"><span style="overflow-wrap: anywhere">Bureau 4e étage</span><span class="num" style="font-size: 18px; font-weight: 800">4e sur 10</span></a></li>
+      </ul>
+    </sc-if>
+  </sc-if>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0"><dc-import name="BarreBas" actif="aucun" hint-size="390px,80px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"nouveau":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1760}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0 }; }
+  renderVals() {
+    var self = this, s = this.state;
+    var fresh = this.props.nouveau ?? false;
+    var tabs = ['Saison', 'Badges', 'Vitrine'].map(function (l, i) {
+      var on = s.tab === i;
+      return { label: l, on: on, bg: on ? '#052B5C' : 'transparent', color: on ? '#FFFFFF' : '#082E66', pick: function () { self.setState({ tab: i }); } };
+    });
+    var famData = [['guepard', 'Sprint', 28], ['impala', 'Haies', 24], ['lievre', 'Demi-fond et fond', 5], ['kangourou', 'Sauts horizontaux', 2], ['chat', 'Sauts verticaux', 2], ['ours', 'Lancers', 0], ['renard', 'Épreuves combinées', 0]];
+    var fams = famData.map(function (f, i) {
+      return { animal: f[0], name: f[1], pts: f[2], line: i ? '1px solid rgba(255,255,255,.7)' : '0', x: Math.round(236 + f[2] / 28 * 60) + 'px', bib: i === 0 ? '#FFC857' : '#FFFFFF', weight: i === 0 ? 800 : 600 };
+    });
+    var pts = [], avg = [], tot = 0, a = 0;
+    var gains = [0, 3, 0, 0, 5, 0, 2, 0, 0, 1, 4, 0, 0, 2, 0, 0, 6, 0, 1, 0, 0, 3, 0, 0, 0, 2, 0, 14, 0, 0, 1, 0, 3, 0, 0, 2, 0, 0, 4, 0, 1, 0, 0, 2, 0, 3, 0, 0, 1, 0, 0, 1];
+    var bx = 0, by = 0;
+    gains.forEach(function (g, i) {
+      tot += g; a += 44 / 52;
+      var x = Math.round(i / 51 * 336 + 2), y = Math.round(140 - tot / 61 * 125);
+      pts.push(x + ',' + y); avg.push(x + ',' + Math.round(140 - a / 61 * 125));
+      if (g === 14) { bx = x; by = y; }
+    });
+    var lv = { or: '#E9B949', argent: '#C9CDD3', bronze: '#D9A27C', none: '#D6CFBB' };
+    var playBadges = [
+      ['Nostradamus', 'bronze', 'Bronze, 3 podiums parfaits', 'M12 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM8 21h8M10 17l-1 4M14 17l1 4'],
+      ['Chasseur', 'bronze', 'Bronze, 21 vainqueurs', 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 11.5v1'],
+      ['Flair', 'argent', 'Argent, 6 coups de flair', 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z'],
+      ['Série', 'or', 'Or, 7 épreuves de suite', 'M13 3L5 14h6l-1 7 8-11h-6z'],
+      ['Fidèle', 'none', 'À débloquer, 0 sur 1', 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4']
+    ].map(function (b) { return { name: b[0], ring: lv[b[1]], level: b[2], d: b[3], op: b[1] === 'none' ? 0.6 : 1 }; });
+    var famBadges = [['guepard', 'Foudre', 'or', 'Or, 28 pts'], ['impala', 'Haies hautes', 'argent', 'Argent, 24 pts'], ['lievre', 'Train d\'enfer', 'bronze', 'Bronze, 5 pts'], ['kangourou', 'Grand bond', 'none', '2 sur 5 pour le bronze'], ['chat', 'Envol', 'none', '2 sur 5 pour le bronze'], ['ours', 'Force tranquille', 'none', 'À débloquer'], ['renard', 'Touche-à-tout', 'none', 'À débloquer']]
+      .map(function (b) { return { animal: b[0], name: b[1], ring: lv[b[2]], level: b[3], op: b[2] === 'none' ? 0.6 : 1 }; });
+    var laurel = 'M24 40c-8-2-14-9-14-18M24 40c8-2 14-9 14-18M12 28l-4-2M11 22l-4-1M13 16l-3-3M36 28l4-2M37 22l4-1M35 16l3-3M24 40v4';
+    var cup = 'M16 8h16v8a8 8 0 0 1-16 0zM16 11h-5a5 5 0 0 0 5 6M32 11h5a5 5 0 0 1-5 6M24 24v8M17 40h14l-2-8H19z';
+    var chrono = 'M24 14a14 14 0 1 1 0 28 14 14 0 0 1 0-28zM24 21v8l5 3M20 6h8M24 6v8';
+    var record = 'M8 40h32M12 40V28h6v12M21 40V18h6v22M30 40V10h6v30';
+    var baton = 'M14 34L34 14M17 37l20-20M14 34l3 3M34 14l3 3M10 10l4 4M38 38l-4-4';
+    var trophies = [
+      ['Laurier', 'Top 10 général, Zurich', lv.argent, laurel], ['Ligue', '1er, Bureau 4e étage', lv.or, cup], ['Ligue', '3e, Famille Starting-Block', lv.bronze, cup],
+      ['Ligue', '2e, Club athlé du quartier, section vétérans', lv.argent, cup], ['Chrono figé', 'Meilleure soirée, Les Pointes du Jeudi', lv.or, chrono], ['Record de ligue', 'Bureau 4e étage', lv.or, record],
+      ['Témoin d\'or', 'Devant le compte FrenchTrack', lv.or, baton], ['Laurier', 'Top 10 général, Bruxelles', lv.bronze, laurel], ['Lièvre', 'Champion Manager, Les Pointes du Jeudi', lv.or, cup]
+    ].map(function (t) { var ink = { '#E9B949': '#B07800', '#C9CDD3': '#7D848F', '#D9A27C': '#A0603A' }; return { name: t[0], detail: t[1], color: ink[t[2]] || t[2], d: t[3] }; });
+    return {
+      fresh: fresh, started: !fresh, btnCols: fresh ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+      animal: fresh ? 'lievre' : 'guepard', pseudo: 'Pointe de Vitesse 75', animalLine: fresh ? 'Ton animal arrive avec tes premiers points' : 'Guépard, sprint',
+      tabs: tabs, isSeason: s.tab === 0, isBadges: s.tab === 1, isShowcase: s.tab === 2,
+      stats: [[86, 'pronos'], [3, 'podiums parfaits'], [21, 'vainqueurs'], [7, 'meilleure série']].map(function (x) { return { n: x[0], l: x[1] }; }),
+      fams: fams, curve: pts.join(' '), avgLine: avg.join(' '), best: { x: bx, y: by },
+      playBadges: playBadges, famBadges: famBadges, trophies: trophies
+    };
+  }
+}
+</script>
+</body>
+</html>

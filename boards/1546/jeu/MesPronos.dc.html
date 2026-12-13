@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mes pronos, mode clair</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.9;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.run{transition:left 600ms cubic-bezier(.2,0,0,1)}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1240px; position: relative; box-sizing: border-box; background: #FDFBF5; color: #052B5C; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 0 0 110px; overflow: hidden">
+  <dc-import name="Entete" hint-size="390px,64px"></dc-import>
+  <div style="margin: 14px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #D9E4F5">
+    <a href="#" style="height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 9px; font-size: 14px; font-weight: 600; color: #082E66">Compétitions</a>
+    <a href="#" style="height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9px; font-size: 14px; font-weight: 700; background: #052B5C; color: #FFFFFF">Mes pronos <span class="num" style="min-width: 20px; height: 20px; border-radius: 10px; background: #E03020; color: #FFFFFF; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center">4</span></a>
+  </div>
+  <div style="display: flex; gap: 8px; margin: 14px 16px 18px">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+      <button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: {{c.border}}; background: {{c.bg}}; color: {{c.color}}; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px">{{c.label}} <span class="num" style="font-size: 17px; font-weight: 800">{{c.n}}</span></button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{isPlay}}" hint-placeholder-val="{{ true }}">
+    <div style="padding: 0 16px 12px">
+      <p style="margin: 0 0 4px; font-size: 14px; color: #4A5A78">Première fermeture dans <span class="num" style="font-size: 17px; font-weight: 700; color: #C42818">00:48:12</span></p>
+      <h1 class="ttl" style="font-size: 44px">Ce soir à Lisbonne</h1>
+    </div>
+    <section aria-label="Finales du soir" style="position: relative; background: #C24A33; color: #FFFFFF; padding: 4px 0; box-shadow: inset 0 4px 0 #A83C28, inset 0 -4px 0 #A83C28">
+      <div aria-hidden="true" style="position: absolute; right: 52px; top: 0; bottom: 0; width: 6px; background: repeating-linear-gradient(#FFFFFF 0 6px, #111214 6px 12px)"></div>
+      <sc-for list="{{finals}}" as="f" hint-placeholder-count="6">
+        <button type="button" onClick="{{f.toggle}}" aria-label="{{f.aria}}" style="position: relative; display: block; width: 100%; height: 52px; border: 0; border-top: {{f.line}}; background: transparent; padding: 0; text-align: left">
+          <span class="num" style="position: absolute; left: 8px; top: 13px; font-size: 20px; font-weight: 800; color: #FFFFFF">{{f.lane}}</span>
+          <span style="position: absolute; left: 32px; top: 8px; opacity: {{f.textOp}}">
+            <span style="display: block; font-size: 14px; font-weight: 700; color: #FFFFFF">{{f.name}}</span>
+            <span style="display: block; font-size: 12px; color: #FFFFFF"><span class="num" style="font-size: 14px">{{f.time}}</span>, ferme dans <span class="num" style="font-size: 14px; font-weight: 700">{{f.close}}</span></span>
+          </span>
+          <span class="run" style="position: absolute; top: 7px; left: {{f.x}}"><dc-import name="Animal" kind="{{f.kind}}" size="{{ 38 }}" disc="#FFFFFF" hint-size="38px,38px"></dc-import></span>
+        </button>
+      </sc-for>
+    </section>
+    <div style="padding: 12px 16px 0; display: flex; gap: 8px; align-items: center">
+      <a href="Finale.dc.html" class="num" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; background: #E03020; color: #FFFFFF; box-shadow: 0 3px 0 #9E1F14; font-weight: 800; font-size: 24px; text-transform: uppercase">{{cta}}</a>
+      <span style="width: 96px; font-size: 13px; color: #4A5A78; line-height: 1.3"><span class="num" style="font-size: 20px; font-weight: 800; color: #052B5C">{{done}}/6</span><br>ont franchi la ligne</span>
+    </div>
+
+    <h2 class="ttl" style="font-size: 28px; margin: 28px 16px 10px">Plus tard</h2>
+    <div style="margin: 0 16px; border-radius: 12px; overflow: hidden; background: #FFFFFF; border: 1px solid #E0D9C6">
+      <sc-for list="{{later}}" as="g" hint-placeholder-count="3">
+        <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px; border-top: {{g.line}}; box-sizing: border-box">
+          <span style="width: 44px; flex-shrink: 0; text-align: center; border-radius: 6px; background: #F1EDE1; padding: 4px 0">
+            <span class="num" style="display: block; font-size: 22px; font-weight: 800; line-height: 1">{{g.day}}</span>
+            <span style="display: block; font-size: 11px; color: #4A5A78">{{g.month}}</span>
+          </span>
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{g.name}}</span><span style="display: block; font-size: 13px; color: #4A5A78">{{g.sub}}</span></span>
+          <span class="num" style="height: 26px; padding: 0 10px; border-radius: 13px; background: #FFC857; color: #052B5C; font-size: 16px; font-weight: 800; display: flex; align-items: center">{{g.n}}</span>
+        </a>
+      </sc-for>
+    </div>
+    <p style="margin: 12px 16px 0; font-size: 13px; color: #4A5A78"><span class="num" style="font-size: 16px; font-weight: 800; color: #052B5C">149</span> finales ouvertes en tout. Ce soir d'abord, le reste peut attendre.</p>
+  </sc-if>
+
+  <sc-if value="{{isPosed}}" hint-placeholder-val="{{ false }}">
+    <h1 class="ttl" style="font-size: 36px; margin: 0 16px 12px">Tes podiums posés</h1>
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 0 16px">
+      <sc-for list="{{posed}}" as="p" hint-placeholder-count="3">
+        <section style="border-radius: 14px; background: #FFFFFF; border: 1px solid #E0D9C6; padding: 12px 14px 14px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <dc-import name="Animal" kind="{{p.kind}}" size="{{ 34 }}" disc="#FFFFFF" hint-size="34px,34px"></dc-import>
+            <span style="flex: 1; font-weight: 700">{{p.name}}</span>
+            <a href="#" style="height: 44px; display: flex; align-items: center; padding: 0 4px; font-size: 14px; font-weight: 600; color: #4A5A78">Modifier</a>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px">
+            <sc-for list="{{p.podium}}" as="a" hint-placeholder-count="3">
+              <span style="border-radius: 4px; background: #FFFFFF; color: #052B5C; text-align: center; padding: 0 4px 6px; box-shadow: inset 0 5px 0 {{a.medal}}, 0 0 0 1px #D6CFBB">
+                <span class="num" style="display: block; font-size: 24px; font-weight: 900; line-height: 1.2; padding-top: 6px">{{a.place}}</span>
+                <span style="display: block; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{a.name}}</span>
+              </span>
+            </sc-for>
+          </div>
+          <p style="margin: 10px 0 0; font-size: 13px; color: #4A5A78">{{p.note}}</p>
+        </section>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isScored}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; margin: 0 16px 12px">
+      <h1 class="ttl" style="font-size: 36px">Rome, 1er déc.</h1>
+      <span class="num" style="font-size: 36px; font-weight: 900; line-height: 1; color: #052B5C; background: #FFC857; padding: 2px 8px 0; border-radius: 6px">+49 pts</span>
+    </div>
+    <div style="margin: 0 16px; border-radius: 12px; overflow: hidden; background: #FFFFFF; border: 1px solid #E0D9C6">
+      <sc-for list="{{scored}}" as="s" hint-placeholder-count="4">
+        <a href="Finale.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px; border-top: {{s.line}}; box-sizing: border-box">
+          <dc-import name="Animal" kind="{{s.kind}}" size="{{ 36 }}" disc="#FFFFFF" hint-size="36px,36px"></dc-import>
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{s.name}}</span><span style="display: block; font-size: 13px; color: #4A5A78">{{s.why}}</span></span>
+          <span class="num" style="min-width: 48px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 15px; background: {{s.bg}}; color: {{s.tx}}; font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center">{{s.pts}}</span>
+        </a>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0"><dc-import name="BarreBas" actif="Compétitions" hint-size="390px,80px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { chip: 0, done: [false, false, false, false, false, false] }; }
+  renderVals() {
+    var s = this.state, self = this;
+    var t = [['kangourou', 'Longueur femmes', '19:00', '48 min'], ['ours', 'Javelot femmes', '19:30', '1 h 18'], ['kangourou', 'Longueur hommes', '19:45', '1 h 33'],
+      ['impala', '400 m haies femmes', '20:05', '1 h 53'], ['kangourou', 'Triple saut hommes', '20:15', '2 h 03'], ['lievre', '800 m hommes', '20:30', '2 h 18']];
+    var finals = t.map(function (x, i) {
+      var d = s.done[i];
+      return { kind: x[0], name: x[1], time: x[2], close: x[3], lane: i + 1, x: d ? '346px' : '290px', textOp: d ? 0.5 : 1,
+        line: i ? '1px solid rgba(255,255,255,.75)' : '0', aria: x[1] + (d ? ', podium posé' : ', podium à faire'),
+        toggle: function () { var a = s.done.slice(); a[i] = !a[i]; self.setState({ done: a }); } };
+    });
+    var done = s.done.filter(Boolean).length, todo = 6 - done;
+    var later = [['15', 'déc.', 'Championnats de Lisbonne', 'Mar. et mer.', 12], ['18', 'déc.', 'Meeting de Monaco', 'Vendredi soir', 18], ['20', 'déc.', '4 autres compétitions', 'Jusqu’au 30 déc.', 113]]
+      .map(function (g, i) { return { day: g[0], month: g[1], name: g[2], sub: g[3], n: g[4], line: i ? '1px solid #EDE7D6' : '0' }; });
+    var medals = ['#E9B949', '#C9CDD3', '#B9774A'];
+    function pod(a) { return a.map(function (n, i) { return { place: i + 1, name: n, medal: medals[i] }; }); }
+    var posed = [
+      { kind: 'kangourou', name: 'Longueur hommes', podium: pod(['Okafor', 'Lindqvist', 'Barret']), note: 'Joker Double joué. Modifiable jusqu’à 19:45.' },
+      { kind: 'guepard', name: '200 m femmes', podium: pod(['Mensah', 'Duarte', 'Kowalczyk']), note: 'Modifiable jusqu’à 19:40.' },
+      { kind: 'lievre', name: '1500 m femmes', podium: pod(['Haddad', 'Moreau-Lindgren', 'Abebe']), note: 'Modifiable jusqu’à 21:10.' }
+    ];
+    var scored = [['guepard', '100 m hommes', 'Podium parfait', '+28', '#FFC857', '#052B5C'], ['chat', 'Hauteur hommes', 'Vainqueur trouvé', '+15', '#2BB673', '#052B5C'],
+      ['ours', 'Disque femmes', '2 athlètes sur le podium', '+6', '#2BB673', '#052B5C'], ['impala', '110 m haies', 'Aucun athlète sur le podium', '0', '#E03020', '#FFFFFF']]
+      .map(function (x, i) { return { kind: x[0], name: x[1], why: x[2], pts: x[3], bg: x[4], tx: x[5], line: i ? '1px solid #EDE7D6' : '0' }; });
+    var chips = [['À jouer', todo], ['Posés', done + 3], ['Corrigés', 4]].map(function (c, i) {
+      var on = s.chip === i;
+      return { label: c[0], n: c[1], on: on, bg: on ? '#FFC857' : '#FFFFFF', color: '#052B5C', border: on ? '1px solid #FFC857' : '1px solid #C9C1AA', pick: function () { self.setState({ chip: i }); } };
+    });
+    return { chips: chips, isPlay: s.chip === 0, isPosed: s.chip === 1, isScored: s.chip === 2, finals: finals, done: done,
+      cta: todo === 0 ? 'Tout est posé' : 'Je joue', later: later, posed: posed, scored: scored };
+  }
+}
+</script>
+</body>
+</html>
