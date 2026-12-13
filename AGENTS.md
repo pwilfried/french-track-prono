@@ -327,6 +327,10 @@ sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en 
   le test saisit lui-même un résultat dans sa saison ;
 - **ne suppose ni base vide ni rang précis** : il compare relativement (« au-dessus de », « contient »),
   jamais « 73e » ni « 3 ligues » ;
+- **prend `test` et `expect` de `e2e/fixtures.ts`**, jamais de `@playwright/test` : `page.goto`
+  et `page.reload` y attendent que React ait hydraté la page (marqueur `data-hydrated` posé par
+  le layout racine, #1526), donc un clic n'est jamais perdu et ne se relance pas test par test
+  (vérifié par `tools/e2e-fixtures.test.ts`) ;
 - **attend un état, pas une durée** (`expect(...).toBeVisible()`), avec les délais de
   `playwright.config.ts` ; pas de `waitForTimeout`. Un délai allongé dans un test se justifie dans
   la PR ;

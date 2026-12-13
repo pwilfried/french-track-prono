@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -73,13 +73,8 @@ test("an admin of pre-production opens the test tools from the phone menu and th
     .getByRole("navigation", { name: "Sections du back-office" })
     .getByRole("link", { name: /Outils de test/ })
     .first();
-  await expect(sideEntry).toBeVisible();
-  // On the slow shared pre-production a click can land before the page has hydrated and be lost
-  // (#1520): click again until the navigation happens, instead of waiting once for a lost click.
-  await expect(async () => {
-    await sideEntry.click({ timeout: 5_000 });
-    await expect(page).toHaveURL(/\/admin\/joueurs-demo$/, { timeout: 5_000 });
-  }).toPass({ timeout: 30_000 });
+  await sideEntry.click();
+  await expect(page).toHaveURL(/\/admin\/joueurs-demo$/);
   await expect(page.getByRole("list", { name: "Joueurs démo" })).toBeVisible();
 
   sql(`delete from auth.users where email = '${admin.email}'`);

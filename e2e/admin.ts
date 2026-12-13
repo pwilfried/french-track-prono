@@ -1,4 +1,4 @@
-import { expect, type BrowserContext, type Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 import { totpCode } from "../src/infra/contract/totp";
 
@@ -38,19 +38,11 @@ export async function passSecondFactor(page: Page) {
   }
   const appKey = appKeys.get(page.context());
   if (!appKey) throw new Error("this admin set up their app outside the test: no key to use");
-  // On the slow shared pre-production the click can land before the page has hydrated and be lost
-  // (#1522): type a fresh code and click again until the page moves on. A click that did land can
-  // be followed by a slow redirect (#1524): the page may have moved on between two attempts, so an
-  // attempt first checks where it is, and the fill and the click give up fast instead of waiting
-  // on a form that is gone.
-  const moved = () => new URL(page.url()).pathname !== "/admin/securite";
-  await expect(async () => {
-    if (!moved()) {
-      await code.fill(totpCode(appKey), { timeout: 5_000 });
-      await page.getByRole("button", { name: "Valider" }).click({ timeout: 5_000 });
-    }
-    await page.waitForURL((url) => url.pathname !== "/admin/securite", { timeout: 20_000 });
-  }).toPass({ timeout: 90_000 });
+  // The page has hydrated (e2e/fixtures.ts, #1526): the click is not lost. The redirect that
+  // follows can be slow on pre-production (#1524): wait for it as long as the test allows.
+  await code.fill(totpCode(appKey));
+  await page.getByRole("button", { name: "Valider" }).click();
+  await page.waitForURL((url) => url.pathname !== "/admin/securite");
   // Let the redirect finish: a goto sent while it is still loading is aborted (ERR_ABORTED) on
   // the slower pre-production.
   await page.waitForLoadState("load");
