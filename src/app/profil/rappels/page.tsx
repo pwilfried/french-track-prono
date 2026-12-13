@@ -26,7 +26,7 @@ export default async function RemindersPage() {
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-4">
       <BackHeader
         href="/profil/reglages"
-        label={messages.settings.title}
+        label={messages.reminders.back}
         title={messages.reminders.title}
         subtitle={messages.reminders.subtitle}
       />

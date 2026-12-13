@@ -21,10 +21,10 @@ test("a player sends a suggestion, an admin marks it done with a reply, the play
 
   // Réglages › Appli › « Une idée pour l'app ? ».
   await page.goto("/profil/reglages");
-  await page.getByRole("link", { name: "💡 Une idée pour l'app ?" }).click();
+  await page.getByRole("link", { name: "Une idée pour l'app ?" }).click();
   await page.waitForURL(/\/profil\/idee$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("💡 Une idée pour l'app ?");
-  await expect(page.getByRole("link", { name: "‹ Réglages › Appli" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Une idée pour l'app ?");
+  await expect(page.getByRole("link", { name: "Retour aux réglages" })).toBeVisible();
   await page.getByText("🐞 Bug", { exact: true }).click();
   await page.getByLabel("Ton message").fill(message);
   await page.getByLabel("Page concernée").fill("/ligues");
