@@ -7,6 +7,7 @@ import { messages } from "@/app/messages.fr";
 import { TIME_ZONE } from "@/domain/competition";
 import type { CurvePoint } from "@/domain/player-season";
 import type { ScoreReason } from "@/domain/scoring";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.profile;
 const t = text.curveView;
@@ -51,12 +52,11 @@ export function SeasonCurve({
   firstPronoHref?: string | null;
 }) {
   const [chosen, setChosen] = useState<number | null>(null);
-  const [compare, setCompare] = useState(false);
   const count = curve.length;
   const selected = Math.min(chosen ?? count - 1, count - 1);
   const total = curve.at(-1)?.total ?? 0;
   const averageTotal = average.at(-1) ?? 0;
-  const top = chartTop(Math.max(total, compare ? averageTotal : 0));
+  const top = chartTop(Math.max(total, averageTotal));
   const xOf = (i: number) => ((i + 1) / Math.max(1, count)) * 100;
   const yOf = (value: number) => 100 - (value / top) * 100;
   const best = curve.reduce(
@@ -65,12 +65,11 @@ export function SeasonCurve({
   );
 
   const heading = (
-    <h2 id="my-season" className="font-game text-lg font-black">
+    <h2 id="my-season" className={SECTION_TITLE}>
       {text.mySeason}
     </h2>
   );
-  const shell =
-    "flex flex-col gap-3 rounded-card bg-brand-ink p-4 text-brand-foreground dark:bg-card dark:text-foreground";
+  const shell = "flex flex-col gap-3 rounded-card bg-game-card p-4 text-game-ink";
 
   if (count === 0) {
     return (
@@ -90,7 +89,7 @@ export function SeasonCurve({
         {firstPronoHref ? (
           <Link
             href={firstPronoHref}
-            className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-4 font-bold text-primary-foreground"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-game-action px-4 font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)]"
           >
             {t.emptyAction}
           </Link>
@@ -112,30 +111,17 @@ export function SeasonCurve({
 
   return (
     <section aria-labelledby="my-season" className={shell}>
-      <div className="flex items-center justify-between gap-2">
-        {heading}
-        <button
-          type="button"
-          aria-pressed={compare}
-          aria-label={t.compareLabel}
-          onClick={() => setCompare((on) => !on)}
-          className={`min-h-11 rounded-full border px-3 text-sm font-bold ${
-            compare ? "border-secondary bg-secondary text-secondary-foreground" : "border-current"
-          }`}
-        >
-          {compare ? t.compareOn(Math.round(averageTotal)) : t.compare}
-        </button>
-      </div>
+      {heading}
 
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-game text-[40px] font-black leading-none tabular-nums">
+          <p className="font-game text-[40px] font-black leading-none text-game-gold tabular-nums">
             {t.total(total)}
           </p>
           <p className="mt-1 text-sm opacity-80">{t.since(count, t.date(curve[0]!.startsAt))}</p>
         </div>
         {lastEvening > 0 ? (
-          <p className="shrink-0 rounded-full bg-emerald-400/20 px-3 py-1 text-sm font-bold text-emerald-300 dark:bg-success-text/20 dark:text-success-text">
+          <p className="shrink-0 rounded-full bg-game-win/20 px-3 py-1 text-sm font-bold text-game-win">
             {t.lastEvening(lastEvening)}
           </p>
         ) : null}
@@ -178,7 +164,7 @@ export function SeasonCurve({
               ))}
               <path
                 d={`M${line(curve.map((p) => p.total))} L100 100 L0 100 Z`}
-                className="fill-secondary"
+                className="fill-game-gold"
                 opacity="0.15"
               />
               <path
@@ -186,19 +172,17 @@ export function SeasonCurve({
                 fill="none"
                 strokeWidth="3"
                 strokeLinejoin="round"
-                className="stroke-secondary"
+                className="stroke-game-gold"
                 vectorEffect="non-scaling-stroke"
               />
-              {compare ? (
-                <path
-                  d={`M${line(average)}`}
-                  fill="none"
-                  strokeWidth="2"
-                  strokeDasharray="4 4"
-                  className="stroke-current"
-                  vectorEffect="non-scaling-stroke"
-                />
-              ) : null}
+              <path
+                d={`M${line(average)}`}
+                fill="none"
+                strokeWidth="2"
+                strokeDasharray="4 4"
+                className="stroke-game-ink-soft"
+                vectorEffect="non-scaling-stroke"
+              />
               <line
                 x1={xOf(selected)}
                 x2={xOf(selected)}
@@ -206,7 +190,7 @@ export function SeasonCurve({
                 y2="100"
                 strokeWidth="1.5"
                 strokeDasharray="3 3"
-                className="stroke-secondary"
+                className="stroke-game-gold"
                 vectorEffect="non-scaling-stroke"
               />
             </svg>
@@ -219,13 +203,13 @@ export function SeasonCurve({
                   aria-pressed={active}
                   aria-label={t.pointLabel(eventName(p), t.date(p.startsAt), p.points, p.total)}
                   onClick={() => setChosen(i)}
-                  className="absolute flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+                  className="absolute flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-game-gold"
                   style={{ left: `${xOf(i)}%`, top: `${yOf(p.total)}%` }}
                 >
                   {i === best && !active ? (
                     <span
                       aria-hidden="true"
-                      className="size-3 rotate-45 bg-secondary"
+                      className="size-4 rounded-full border-[3px] border-game-gold bg-game-night"
                       data-best="true"
                     />
                   ) : (
@@ -233,10 +217,10 @@ export function SeasonCurve({
                       aria-hidden="true"
                       className={`block rounded-full ${
                         active
-                          ? "size-4 bg-secondary ring-4 ring-secondary/40"
+                          ? "size-4 bg-game-gold ring-4 ring-game-gold/40"
                           : p.points > 0
-                            ? "size-3 bg-white dark:bg-foreground"
-                            : "size-3 bg-slate-400"
+                            ? "size-3 bg-white"
+                            : "size-3 bg-game-ink-muted"
                       }`}
                     />
                   )}
@@ -258,16 +242,27 @@ export function SeasonCurve({
         </div>
       </div>
 
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-game-ink-soft">
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="h-0.5 w-4 rounded bg-game-gold" />
+          {t.you}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="w-4 border-t-2 border-dashed border-game-ink-soft" />
+          {t.average(Math.round(averageTotal))}
+        </span>
+      </p>
+
       <div
         aria-live="polite"
-        className="flex flex-col gap-1 rounded-card border border-secondary p-3"
+        className="flex flex-col gap-1 rounded-card border border-game-gold p-3"
       >
         <p className="text-xs opacity-80">{t.detailTotal(t.date(point.startsAt), point.total)}</p>
         <div className="flex items-baseline justify-between gap-2">
           <p className="font-bold [overflow-wrap:anywhere]">{eventName(point)}</p>
           <p
             className={`shrink-0 font-game font-bold tabular-nums ${
-              point.points > 0 ? "text-emerald-300 dark:text-success-text" : "opacity-70"
+              point.points > 0 ? "text-game-win" : "opacity-70"
             }`}
           >
             {messages.format.gain(point.points)}

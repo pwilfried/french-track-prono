@@ -1,27 +1,44 @@
+import type { ComponentType, SVGProps } from "react";
+
 import { messages } from "@/app/messages.fr";
+import { Animal, type AnimalKind } from "@/components/band/animal";
+import { Bolt, Calendar, Crystal, Eye, Flag, Target } from "@/components/game/icons";
 import type { Metal } from "@/domain/trophies";
 import { cn } from "@/lib/utils";
 
-import { Animal, type AnimalKind } from "@/components/band/animal";
-
-/** The medal of each level, from the game tokens. */
-const MEDAL: Record<Metal, string> = {
-  gold: "bg-game-medal-gold",
-  silver: "bg-game-medal-silver",
-  bronze: "bg-game-medal-bronze",
+/** The ring and the drawing of each level, from the game tokens. */
+const RING: Record<Metal, string> = {
+  gold: "border-game-medal-gold text-game-medal-gold",
+  silver: "border-game-medal-silver text-game-medal-silver",
+  bronze: "border-game-medal-bronze text-game-medal-bronze",
 };
 
+/** The line drawing of a game badge; a family badge shows the animal of its family instead. */
+export const BADGE_ICONS = {
+  nostradamus: Crystal,
+  chasseur: Target,
+  flair: Eye,
+  serie: Bolt,
+  bleus: Flag,
+  fidele: Calendar,
+} as const satisfies Record<string, ComponentType<SVGProps<SVGSVGElement>>>;
+
 /**
- * A badge as a medal (#1487, game direction): the animal of its discipline in a disc of the
- * colour of its level. Without a level the badge is still to win: a dimmed dashed disc.
+ * A badge as a medal (#1489, game direction): a ring of the colour of its level (bronze, silver,
+ * gold) around the line drawing of the badge, or the animal of its family. Without a level the
+ * badge is still to win: a muted ring, dimmed.
  */
 export function BadgeMedal({
   animal,
+  icon: Drawing,
   name,
   level,
   className = "",
 }: {
-  animal: AnimalKind;
+  /** The animal of a family badge. */
+  animal?: AnimalKind;
+  /** The line drawing of a game badge. */
+  icon?: ComponentType<SVGProps<SVGSVGElement>>;
   name: string;
   /** Null while the badge is still to win. */
   level: Metal | null;
@@ -35,18 +52,29 @@ export function BadgeMedal({
     >
       <span
         className={cn(
-          "flex aspect-square w-full max-w-24 items-center justify-center rounded-full border-2",
-          locked
-            ? "border-dashed border-game-ink-muted bg-game-card opacity-60"
-            : cn("border-game-ink/40 text-game-night", MEDAL[level]),
+          "flex size-16 items-center justify-center rounded-full border-4 bg-game-night",
+          locked ? "border-game-ink-muted/30 text-game-ink-muted opacity-60" : RING[level],
         )}
       >
-        <Animal kind={locked ? "locked" : animal} size="large" className="size-[70%]" />
+        {Drawing ? (
+          <Drawing className="size-8" />
+        ) : (
+          <Animal
+            kind={locked ? "locked" : (animal ?? "locked")}
+            size="large"
+            className="size-10"
+          />
+        )}
       </span>
-      <span className="font-game text-sm leading-tight font-black uppercase break-words">
+      <span
+        className={cn(
+          "font-game text-base leading-tight font-black break-words",
+          locked && "text-game-ink-muted",
+        )}
+      >
         {name}
       </span>
-      <span className="text-xs font-semibold text-game-ink-soft">
+      <span className="sr-only">
         {locked ? messages.profile.badgeLocked : messages.badgeLevels.name[level]}
       </span>
     </div>

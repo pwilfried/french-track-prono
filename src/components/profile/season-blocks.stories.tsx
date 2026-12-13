@@ -27,7 +27,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-[390px] bg-background p-4">
+      <div className="game-night w-[390px] p-4">
         <Story />
       </div>
     ),
@@ -37,12 +37,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** « Profil rempli » (#799): six figures, the total of the season last, never a lone dash. */
+/** « Profil rempli » (#799): four figures, the total of the season last, never a lone dash. */
 export const Filled: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("71 %")).toBeVisible();
-    await expect(canvas.getByText("29")).toBeVisible();
+    await expect(canvas.getByText("pronos")).toBeVisible();
+    await expect(canvas.getByText("meilleure série")).toBeVisible();
     await expect(canvasElement).not.toHaveTextContent("–");
   },
 };
@@ -51,12 +51,12 @@ export const Filled: Story = {
 export const FilledDark: Story = {
   decorators: [
     (Story) => (
-      <div className="dark w-[390px] bg-background p-4 text-foreground">
+      <div className="dark w-[390px] game-night p-4">
         <Story />
       </div>
     ),
   ],
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("points")).toBeVisible();
+    await expect(within(canvasElement).getByText("pronos")).toBeVisible();
   },
 };

@@ -14,7 +14,7 @@ const meta = {
   args: { progress: progress({ nostradamus: 3, chasseur: 2, serie: 12, fidele: 1, foudre: 64 }) },
   decorators: [
     (Story) => (
-      <div className="max-w-[390px] bg-background p-4">
+      <div className="game-night max-w-[390px] p-4">
         <Story />
       </div>
     ),
@@ -32,12 +32,12 @@ export const Default: Story = {
     await expect(items).toHaveLength(13);
     await expect(items[0]).toHaveAttribute("data-level", "silver");
     await expect(items[0]).toHaveTextContent("Niveau Argent");
-    await expect(items[0]).toHaveTextContent("3 / 10 pour l'or");
+    await expect(items[0]).toHaveTextContent("Argent, 3");
     await expect(items[1]).toHaveAttribute("data-earned", "false");
-    await expect(items[1]).toHaveTextContent("2 / 3 pour le bronze");
+    await expect(items[1]).toHaveTextContent("2 sur 3 pour le bronze");
     await expect(items[6]).toHaveAttribute("data-level", "bronze");
-    await expect(canvas.getByRole("heading", { name: "Badges de famille" })).toBeInTheDocument();
-    await expect(canvas.getByText("Prochain : Chasseur, le bronze (encore 1)")).toBeInTheDocument();
+    await expect(canvas.getByRole("heading", { name: "Tes familles" })).toBeInTheDocument();
+    await expect(canvas.getByText(/^Chasseur en bronze : encore 1/)).toBeInTheDocument();
   },
 };
 
@@ -46,8 +46,8 @@ export const Empty: Story = {
   args: { progress: progress({}) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText("À débloquer")).toHaveLength(13);
-    await expect(canvas.getByText("Prochain : Fidèle, le bronze (encore 1)")).toBeInTheDocument();
+    await expect(canvas.getAllByText(/À débloquer/)).toHaveLength(26);
+    await expect(canvas.getByText(/^Fidèle en bronze : encore 1/)).toBeInTheDocument();
   },
 };
 
@@ -66,7 +66,7 @@ export const FamilyNext: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText("Prochain : Foudre, l'argent (encore 10 pts)"),
+      within(canvasElement).getByText("Foudre en argent : encore 10 pts"),
     ).toBeInTheDocument();
   },
 };
@@ -76,7 +76,7 @@ export const AllGold: Story = {
   args: { progress: progress(Object.fromEntries(BADGES.map((b) => [b, 1000]))) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText("Niveau maximum")).toHaveLength(13);
+    await expect(canvas.getAllByText("Niveau Or")).toHaveLength(13);
     await expect(canvas.getByText("Tous les badges sont en or !")).toBeInTheDocument();
   },
 };
