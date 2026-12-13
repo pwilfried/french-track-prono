@@ -154,31 +154,31 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   await page.goto("/profil?vue=badges");
   const celebration = page.getByRole("status").filter({ hasText: "Le lièvre a une médaille" });
   await expect(celebration).toContainText("Nostradamus : Bronze");
-  const badges = page.getByRole("region", { name: "Badges" });
+  const badges = page.getByRole("region", { name: "Ta façon de jouer" });
   await expect(badges.getByRole("listitem").filter({ hasText: "Nostradamus" })).toHaveAttribute(
     "data-level",
     "bronze",
   );
   // The badges grid (#385): locked badges stay listed, and the next one is named.
-  await expect(badges).toContainText("Prochain :");
+  await expect(badges).toContainText("Ton prochain badge");
   // Once seen, the level is stored: the next visit does not celebrate it again.
   expect((await seen).ok()).toBe(true);
   await page.reload();
-  await expect(page.getByRole("region", { name: "Badges" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Ta façon de jouer" })).toBeVisible();
   await expect(celebration).toHaveCount(0);
   // The season tab, the default one (#1138): the band, the best shot and the season figures.
   await page.getByRole("tab", { name: "Saison" }).click();
   await page.waitForURL(/\/profil$/);
   // The band (#768): the seven families of the season with their points.
-  await expect(page.getByRole("region", { name: "Ma bande" }).getByRole("listitem")).toHaveCount(7);
-  await expect(page.getByRole("region", { name: "Mon meilleur coup" })).toContainText(
+  await expect(
+    page.getByRole("region", { name: "Tes familles" }).getByRole("listitem"),
+  ).toHaveCount(7);
+  await expect(page.getByRole("region", { name: "Ton meilleur coup" })).toContainText(
     "Podium parfait",
   );
-  await expect(page.getByRole("region", { name: "Mon meilleur coup" })).toContainText("+12 pts");
-  await expect(page.getByRole("region", { name: "Mes stats" })).toContainText("podiums parfaits");
-  // The share of computed predictions that gave points says what it counts (#490).
-  await expect(page.getByRole("region", { name: "Mes stats" })).toContainText(
-    "pronos qui rapportent",
+  await expect(page.getByRole("region", { name: "Ton meilleur coup" })).toContainText("+12 pts");
+  await expect(page.getByRole("region", { name: "Tes chiffres" })).toContainText(
+    "podiums parfaits",
   );
   await expect(page.getByRole("group", { name: /Points cumulés : de 0 à \d+/ })).toBeVisible();
 

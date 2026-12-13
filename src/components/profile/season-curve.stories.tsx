@@ -34,7 +34,7 @@ const meta = {
   args: { curve: season, average: [6, 9, 21, 27] },
   decorators: [
     (Story) => (
-      <div className="w-[390px] bg-background p-4">
+      <div className="game-night w-[390px] p-4">
         <Story />
       </div>
     ),
@@ -56,15 +56,11 @@ export const Season: Story = {
   },
 };
 
-/** « Comparer » adds the average of the players. */
+/** The average of the players is always drawn, named in the legend. */
 export const Compare: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const button = canvas.getByRole("button", { name: "Comparer avec la moyenne des joueurs" });
-    await expect(button).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(button);
-    await expect(button).toHaveAttribute("aria-pressed", "true");
-    await expect(button).toHaveTextContent("Moyenne : 27 pts");
+    await expect(canvas.getByText("Moyenne des joueurs, 27 pts")).toBeVisible();
   },
 };
 
@@ -107,7 +103,7 @@ export const LongText: Story = {
 export const Dark: Story = {
   decorators: [
     (Story) => (
-      <div className="dark w-[390px] bg-background p-4 text-foreground">
+      <div className="dark w-[390px] game-night p-4">
         <Story />
       </div>
     ),

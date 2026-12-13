@@ -86,3 +86,63 @@ export const Share = (p: Props) => (
     <path d="M12 15V4m-4 4 4-4 4 4M5 13v6h14v-6" />
   </Icon>
 );
+
+/** The line drawings of the game badges (#1489), one per way of playing. */
+export const Crystal = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="10" r="6" />
+    <path d="M8 20h8m-6-4-1 4m5-4 1 4" />
+  </Icon>
+);
+export const Target = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="4.5" />
+    <circle cx="12" cy="12" r="0.5" />
+  </Icon>
+);
+export const Eye = (p: Props) => (
+  <Icon {...p}>
+    <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" />
+    <circle cx="12" cy="12" r="2.8" />
+  </Icon>
+);
+export const Bolt = (p: Props) => (
+  <Icon {...p}>
+    <path d="M13 3 5 13h6l-1 8 8-10h-6l1-8Z" />
+  </Icon>
+);
+export const Flag = (p: Props) => (
+  <Icon {...p}>
+    <path d="M6 21V4m0 1h12l-2 4 2 4H6" />
+  </Icon>
+);
+export const Calendar = (p: Props) => (
+  <Icon {...p}>
+    <rect x="4" y="5" width="16" height="15" rx="2" />
+    <path d="M4 10h16M9 3v4m6-4v4" />
+  </Icon>
+);
+
+/** The line drawings of the trophies (#1489). */
+export const Laurel = (p: Props) => (
+  <Icon {...p}>
+    <path d="M12 21c-5 0-8-4-8-9m8 9c5 0 8-4 8-9M4 12c-1-3 0-5 1-7m15 7c1-3 0-5-1-7M3 5l2 1m16-1-2 1M8 17l-2-1m10 1 2-1" />
+  </Icon>
+);
+export const Stopwatch = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="14" r="7" />
+    <path d="M12 14V10m-2-7h4M12 3v4m7 0 1.5-1.5" />
+  </Icon>
+);
+export const Bars = (p: Props) => (
+  <Icon {...p}>
+    <path d="M4 21V14h4v7m2 0V9h4v12m2 0V4h4v17M3 21h18" />
+  </Icon>
+);
+export const Baton = (p: Props) => (
+  <Icon {...p}>
+    <path d="m5 19 3.5-1L19 7.5 16.5 5 6 15.5 5 19ZM14 7l3 3" />
+  </Icon>
+);

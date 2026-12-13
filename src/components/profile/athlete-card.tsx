@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
 import { Animal } from "@/components/band/animal";
-import { buttonVariants } from "@/components/ui/button";
 import type { Animal as AnimalName } from "@/domain/band";
 import type { Bib as BibValue } from "@/domain/bib";
 import { cn } from "@/lib/utils";
@@ -38,49 +37,62 @@ export function AthleteCard({
   return (
     <section
       aria-labelledby="me"
-      className="flex flex-col gap-4 rounded-[20px] bg-brand-ink p-4 text-brand-foreground dark:bg-card dark:text-foreground"
+      className="flex flex-col gap-4 overflow-hidden rounded-[20px] border-t-[6px] border-game-tartan bg-game-card p-4 text-game-ink"
     >
       <div className="flex items-center gap-4">
-        <Animal kind={animal ?? "locked"} size="large" label className="size-[76px] shrink-0" />
+        <Animal
+          kind={animal ?? "locked"}
+          size="large"
+          label
+          className="size-[76px] shrink-0 rounded-full bg-game-night"
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p id="me" className="flex min-w-0 items-center gap-2">
+          <p id="me" className="flex min-w-0 flex-col items-start gap-1">
             <Link
               href="/profil/modifier"
               aria-label={text.editBib}
               className="-m-2 inline-flex min-h-11 shrink-0 items-center p-2"
             >
-              <Bib number={String(bib.number)} band={bib.color} size="sm" />
+              <Bib number={String(bib.number)} band={bib.color} size="md" />
             </Link>
-            <span className="min-w-0 break-words font-game text-xl font-black">{pseudo}</span>
+            <span className="min-w-0 break-words font-game text-2xl leading-none font-black">
+              {pseudo}
+            </span>
           </p>
-          <p className="font-semibold text-secondary">
+          <p className="font-semibold text-game-gold">
             {animal
-              ? `${messages.band.animals[animal]}, ${messages.band.families[animal]}`
+              ? `${messages.band.animals[animal]}, ${messages.band.families[animal].toLowerCase()}`
               : messages.band.noAnimal}
           </p>
-          <p className="text-xs opacity-80">{text.since(club, since)}</p>
         </div>
       </div>
+      <p className="text-sm text-game-ink-soft [overflow-wrap:anywhere]">
+        {text.since(club, since)}
+      </p>
       {figures && (
         <dl className="grid grid-cols-2 gap-2">
           <Tile>
-            <dt className="text-xs opacity-80">{text.points}</dt>
-            <dd className="font-game text-2xl font-bold">{figures.points}</dd>
+            <dt className="text-xs text-game-ink-soft">{text.points}</dt>
+            <dd className="font-game text-4xl leading-none font-black text-game-gold tabular-nums">
+              {figures.points}
+            </dd>
           </Tile>
           <Tile>
-            <dt className="text-xs opacity-80">
+            <dt className="text-xs text-game-ink-soft">
               {figures.rank ? text.outOf(figures.players) : text.notRanked}
             </dt>
             {figures.rank && (
-              <dd className="font-game text-2xl font-bold">{text.rank(figures.rank)}</dd>
+              <dd className="font-game text-4xl leading-none font-black tabular-nums">
+                {text.rank(figures.rank)}
+              </dd>
             )}
           </Tile>
         </dl>
       )}
-      <div className="flex flex-col gap-2">
+      <div className={cn("grid gap-3", figures ? "grid-cols-2" : "grid-cols-1")}>
         <Link
           href="/profil/modifier"
-          className={cn(buttonVariants({ variant: "secondary" }), "w-full")}
+          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-game-ink-muted/50 px-3 text-center font-bold text-game-ink focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
         >
           {text.edit}
         </Link>
@@ -92,9 +104,5 @@ export function AthleteCard({
 }
 
 function Tile({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-white/10 p-3 dark:bg-muted">
-      {children}
-    </div>
-  );
+  return <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-game-night p-3">{children}</div>;
 }

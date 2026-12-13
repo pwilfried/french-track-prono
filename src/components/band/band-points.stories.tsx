@@ -18,7 +18,7 @@ const meta = {
   args: { band, animal: "guepard", toReach: { animal: "ours", points: 12 } },
   decorators: [
     (Story) => (
-      <div className="max-w-[390px] bg-background p-4">
+      <div className="game-night max-w-[390px] p-4">
         <Story />
       </div>
     ),

@@ -1,5 +1,5 @@
 import { messages } from "@/app/messages.fr";
-import { BadgeMedal } from "./badge-medal";
+import { BADGE_ICONS, BadgeMedal } from "./badge-medal";
 import {
   BADGE_FAMILIES,
   FAMILY_BADGES,
@@ -19,32 +19,51 @@ const levels = messages.badgeLevels;
 const isFamily = (badge: Badge): badge is FamilyBadge =>
   (FAMILY_BADGES as readonly Badge[]).includes(badge);
 
-/** The animal on the bib: the one of the family for a family badge, the hare (the mascot) else. */
-function animalFor(badge: Badge): Animal {
-  return animalOrHare(isFamily(badge) ? BADGE_FAMILIES[badge][0] : null);
+/** The animal of a family badge: the one of its family. */
+function animalFor(badge: FamilyBadge): Animal {
+  return animalOrHare(BADGE_FAMILIES[badge][0]);
 }
 
 /** What is left to the next level: a count, or points for a family badge. */
-export function badgeLeft(badge: Badge, left: number): string {
-  return isFamily(badge) ? messages.format.pts(left) : String(left);
+function badgeLeft(badge: Badge, left: number): string {
+  if (isFamily(badge)) return messages.format.pts(left);
+  const counts = messages.badges[badge].counts;
+  return `${left} ${counts.charAt(0).toLowerCase()}${counts.slice(1)}`;
+}
+
+/** « Bronze, 3 podiums parfaits », « 2 sur 5 pour le bronze », « À débloquer, 0 sur 1 ». */
+function tileText(p: BadgeProgress): string {
+  const b = messages.badges[p.badge];
+  const next = nextLevel(p.level);
+  if (p.level) {
+    const count = isFamily(p.badge)
+      ? messages.format.pts(p.current)
+      : `${p.current} ${b.counts.charAt(0).toLowerCase()}${b.counts.slice(1)}`;
+    return text.badgeHeld(levels.name[p.level], count);
+  }
+  return p.current > 0 && next
+    ? text.badgeToNext(p.current, p.target, levels.the[next])
+    : text.badgeToUnlock(p.current, p.target, isFamily(p.badge));
 }
 
 function BadgeTile({ p }: { p: BadgeProgress }) {
   const b = messages.badges[p.badge];
-  const next = nextLevel(p.level);
+  const medal = isFamily(p.badge) ? { animal: animalFor(p.badge) } : { icon: BADGE_ICONS[p.badge] };
   return (
     <li
       data-earned={p.level !== null}
       data-level={p.level ?? "none"}
-      className="flex min-w-0 flex-col items-center gap-1 text-center"
+      className="flex min-w-0 flex-col items-center gap-1 rounded-card bg-game-card p-3 text-center"
     >
-      <BadgeMedal animal={animalFor(p.badge)} name={b.name} level={p.level} />
+      <BadgeMedal {...medal} name={b.name} level={p.level} />
       {p.level && <span className="sr-only">{text.badgeLevel(levels.name[p.level])}</span>}
-      <span className="text-[11px] leading-tight break-words text-muted-foreground">
-        {b.counts}
-      </span>
-      <span className="text-[11px] leading-tight font-semibold break-words">
-        {next ? text.badgeToNext(p.current, p.target, levels.the[next]) : text.badgeMax}
+      <span
+        className={cn(
+          "text-xs leading-tight break-words",
+          p.level ? "text-game-ink-soft" : "text-game-ink-muted",
+        )}
+      >
+        {tileText(p)}
       </span>
     </li>
   );
@@ -59,13 +78,11 @@ export function BadgeGrid({ progress }: { progress: BadgeProgress[] }) {
   const game = progress.filter((p) => !isFamily(p.badge));
   const family = progress.filter((p) => isFamily(p.badge));
   return (
-    <section aria-labelledby="badges" className="flex flex-col gap-2">
-      <h2 id="badges" className={SECTION_TITLE}>
-        {text.badges}
+    <section aria-labelledby="badges" className="flex flex-col gap-3">
+      <NextBadge progress={progress} />
+      <h2 id="badges" className={cn("mt-2", SECTION_TITLE)}>
+        {text.playStyle}
       </h2>
-      <p className="rounded-card bg-brand-ink p-3 text-sm font-semibold text-brand-foreground dark:bg-card dark:text-foreground">
-        {nextBadgeText(progress)}
-      </p>
       <ul aria-labelledby="badges" className="grid grid-cols-3 gap-2">
         {game.map((p) => (
           <BadgeTile key={p.badge} p={p} />
@@ -76,7 +93,6 @@ export function BadgeGrid({ progress }: { progress: BadgeProgress[] }) {
           <h3 id="family-badges" className={cn("mt-2", SECTION_TITLE)}>
             {text.familyBadges}
           </h3>
-          <p className="text-xs text-muted-foreground">{text.familyBadgesHint}</p>
           <ul aria-labelledby="family-badges" className="grid grid-cols-3 gap-2">
             {family.map((p) => (
               <BadgeTile key={p.badge} p={p} />
@@ -98,4 +114,24 @@ export function nextBadgeText(progress: BadgeProgress[]): string {
         badgeLeft(next.badge, next.left),
       )
     : text.allBadges;
+}
+
+/** The badge nearest to its next level, with a gold bar of how far it is (#1489). */
+function NextBadge({ progress }: { progress: BadgeProgress[] }) {
+  const next = nextBadge(progress);
+  const ratio = next ? Math.min(1, next.current / next.target) : 1;
+  return (
+    <div className="flex flex-col gap-2 rounded-card bg-game-card p-4">
+      <p className="text-xs text-game-ink-soft">{text.nextBadgeTitle}</p>
+      <p className="font-bold">{nextBadgeText(progress)}</p>
+      {next && (
+        <span aria-hidden="true" className="h-2 rounded-full bg-game-night">
+          <span
+            className="block h-2 rounded-full bg-game-gold"
+            style={{ width: `${Math.round(ratio * 100)}%` }}
+          />
+        </span>
+      )}
+    </div>
+  );
 }

@@ -51,8 +51,8 @@ test("the ranking tab shows my club, the clubs, and unfolds the players of a clu
   await page.reload();
 
   // The profile links to the club ranking of the rankings tab: one way to see it (#1132).
-  await expect(page.getByRole("region", { name: "Classement des clubs" })).toHaveCount(0);
-  await page.getByRole("link", { name: /Classement des clubs/ }).click();
+  await expect(page.getByRole("region", { name: "Le classement de mon club" })).toHaveCount(0);
+  await page.getByRole("link", { name: /Le classement de mon club/ }).click();
   await expect(page).toHaveURL(/vue=general&clubs=1/);
   const chips = page.getByRole("navigation", { name: "Choisir le classement" });
   await expect(chips.getByRole("link", { name: "Clubs" })).toHaveAttribute("aria-current", "page");

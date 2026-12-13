@@ -1,7 +1,14 @@
 import { messages } from "@/app/messages.fr";
-import { Statuette, type StatuetteShape } from "@/components/band/statuette";
+import { type StatuetteShape } from "@/components/band/statuette";
+import { Cup, Laurel, Stopwatch, Bars, Baton } from "@/components/game/icons";
 import { seasonName } from "@/domain/season";
-import { trophyKey, type Trophy, type TrophyKind, type TrophyShelf } from "@/domain/trophies";
+import {
+  trophyKey,
+  type Metal,
+  type Trophy,
+  type TrophyKind,
+  type TrophyShelf,
+} from "@/domain/trophies";
 import { cn } from "@/lib/utils";
 import { SECTION_TITLE } from "@/components/game/section-title";
 
@@ -51,37 +58,94 @@ export function statuetteOf(trophy: Trophy) {
   };
 }
 
-function TrophyStatuette({ trophy, fresh }: { trophy: Trophy; fresh: boolean }) {
+/** The line drawing of each kind of trophy (#1489): a cup for a league, the drawing of the feat else. */
+const ART = {
+  general: Laurel,
+  league: Cup,
+  manager: Cup,
+  chrono: Stopwatch,
+  record: Bars,
+  witness: Baton,
+} as const;
+
+const METAL_TEXT: Record<Metal, string> = {
+  gold: "text-game-medal-gold",
+  silver: "text-game-medal-silver",
+  bronze: "text-game-medal-bronze",
+};
+
+/** One object on the shelf: drawn in the colour of its medal, named, with what it was won in. */
+function TrophyObject({
+  kind,
+  metal,
+  title,
+  lines,
+  fresh = false,
+}: {
+  kind: TrophyKind;
+  /** Null for a slot still to win: muted. */
+  metal: Metal | null;
+  title: string;
+  lines: string[];
+  fresh?: boolean;
+}) {
+  const Art = ART[kind];
   return (
     <li
-      data-kind={trophy.kind}
-      data-metal={trophy.metal ?? "none"}
+      data-kind={kind}
+      data-metal={metal ?? "empty"}
       data-fresh={fresh ? "true" : undefined}
       className={cn(
-        "relative min-w-0",
-        fresh && "rounded-md motion-safe:animate-trophy-glow ring-2 ring-gold-ink/60",
+        "relative flex min-w-0 flex-col items-center gap-1 border-b-[6px] border-game-tartan px-1 pt-3 pb-2 text-center",
+        fresh && "motion-safe:animate-trophy-glow",
+        !metal && "opacity-60",
       )}
     >
       {fresh && (
-        <span className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-primary-foreground">
+        <span className="absolute top-0 left-1/2 z-10 -translate-x-1/2 rounded-full bg-game-action px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-white">
           {text.celebration.fresh}
         </span>
       )}
-      <Statuette {...statuetteOf(trophy)} />
+      <Art
+        className={cn("mt-2 size-14", metal ? METAL_TEXT[metal] : "text-game-ink-muted")}
+        strokeWidth={1.5}
+      />
+      <span className="max-w-full font-game text-base leading-tight font-black break-words">
+        {title}
+      </span>
+      {lines.map((line) => (
+        <span
+          key={line}
+          className="max-w-full text-[11px] leading-tight break-words text-game-ink-soft"
+        >
+          {line}
+        </span>
+      ))}
     </li>
+  );
+}
+
+function TrophyStatuette({ trophy, fresh }: { trophy: Trophy; fresh: boolean }) {
+  const label = trophyLabel(trophy);
+  return (
+    <TrophyObject
+      kind={trophy.kind}
+      metal={trophy.metal ?? "gold"}
+      title={label.name}
+      lines={[label.detail]}
+      fresh={fresh}
+    />
   );
 }
 
 function EmptySlot({ kind }: { kind: keyof typeof FORM }) {
   return (
-    <li data-kind={kind} data-metal="empty" className="min-w-0">
-      <Statuette
-        shape={FORM[kind]}
-        metal={null}
-        title={text.kinds[kind].name}
-        plaque={[text.toWin, text.conditions[kind]]}
-      />
-    </li>
+    <TrophyObject
+      kind={kind}
+      metal={null}
+      title={text.kinds[kind].name}
+      lines={[text.toWin, text.conditions[kind]]}
+    />
   );
 }
 
@@ -110,20 +174,20 @@ export function TrophyShowcase({
             key={shelf.season}
             role="group"
             aria-labelledby={`shelf-${shelf.season}`}
-            className="flex flex-col gap-3 rounded-card bg-card px-3 pt-3 ring-1 ring-border"
+            className="flex flex-col gap-1 overflow-hidden rounded-card bg-game-card px-3 pt-3"
           >
             <p
               id={`shelf-${shelf.season}`}
               className="flex items-baseline justify-between gap-2 font-semibold"
             >
               <span>{text.season(seasonName(shelf.season))}</span>
-              <span className="text-sm font-normal text-muted-foreground">
+              <span className="text-sm font-normal text-game-ink-soft">
                 {text.count(shelf.trophies.length)}
               </span>
             </p>
             {/* The shelf itself: the statuettes stand on a thick board. On the latest one, each
                 feat not won yet keeps its slot, dashed, with what it takes. */}
-            <ul className="-mx-3 grid grid-cols-3 gap-x-1.5 gap-y-3 border-b-[6px] border-gold-ink/40 px-2 pb-3">
+            <ul className="-mx-3 grid grid-cols-3 gap-x-px gap-y-0 px-3 pb-1">
               {shelf.trophies.map((t) => (
                 <TrophyStatuette
                   key={`${t.kind}-${t.leagueId ?? ""}`}

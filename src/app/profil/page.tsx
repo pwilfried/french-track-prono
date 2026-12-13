@@ -10,9 +10,8 @@ import { getMySeason } from "@/application/get-my-season";
 import { getMyManagerHonours } from "@/application/manager-honours";
 import { getNewTrophies, getTrophyShowcase } from "@/application/trophies";
 import { rankingHref } from "@/components/leaderboard/ranking-href";
-import { RankingTabs } from "@/components/leaderboard/ranking-tabs";
 import { AthleteCard } from "@/components/profile/athlete-card";
-import { tabPanelProps } from "@/components/ui/view-tabs";
+import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import { BadgeCelebration } from "@/components/profile/badge-celebration";
 import { BadgeGrid } from "@/components/profile/badge-grid";
 import { ProfileStart } from "@/components/profile/profile-start";
@@ -163,131 +162,129 @@ export default async function ProfilePage({
   const showTabs = !starting || hasTrophies || honours.length > 0;
   const view = PROFILE_VIEWS.find((v) => v === params.vue) ?? PROFILE_VIEWS[0];
   return (
-    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-6">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="font-game text-3xl leading-none font-black uppercase">
-          {messages.settings.profileTitle}
-        </h1>
-        <Link
-          href="/profil/reglages"
-          aria-label={messages.settings.open}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-game-ink-muted/40 bg-game-card text-game-ink"
-        >
-          <Gear className="size-6" />
-        </Link>
-      </div>
-      <ClubNotices notices={clubNotices} />
-      <TrophyCelebration trophies={newTrophies} onSeen={markTrophiesSeenAction} />
-      {badges && <BadgeCelebration raised={badges.raised} onSeen={markBadgesSeenAction} />}
-      {notice ? (
-        <p role="status" className="rounded-card bg-muted p-4 font-semibold">
-          {notice}
-        </p>
-      ) : null}
-      <AnimalChange animal={season?.animal ?? null} />
-      <AthleteCard
-        pseudo={profile.pseudo}
-        bib={profile.bib}
-        animal={animal}
-        club={details?.club?.validated ? details.club.name : null}
-        since={since}
-        figures={
-          season && !starting
-            ? { points: season.points, rank: season.rank, players: season.players }
-            : null
-        }
-      />
-
-      {season && starting && !showTabs && (
-        <ProfileStart
-          predictions={season.stats.predictions}
-          finalSlug={finalSlug}
-          progress={badges?.progress ?? null}
-        />
-      )}
-      {showTabs && (
-        <>
-          <RankingTabs
-            label={text.tabsLabel}
-            tabs={PROFILE_VIEWS.map((v) => ({
-              id: v,
-              label: text.tabs[v],
-              href: v === "saison" ? "/profil" : `/profil?vue=${v}`,
-            }))}
-            selected={view}
-            idPrefix="vue"
-            panelId="profil-vue"
-          />
-          <div
-            id="profil-vue"
-            {...tabPanelProps(PROFILE_VIEWS.length, "vue", view)}
-            className="flex flex-col gap-5"
+    <main id="main" className="game-night flex flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-6">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-game text-3xl leading-none font-black uppercase">
+            {messages.settings.profileTitle}
+          </h1>
+          <Link
+            href="/profil/reglages"
+            aria-label={messages.settings.open}
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-game-card text-game-ink focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
           >
-            {view === "saison" &&
-              (season ? (
-                starting ? (
-                  <ProfileStart
-                    predictions={season.stats.predictions}
-                    finalSlug={finalSlug}
-                    progress={badges?.progress ?? null}
-                  />
-                ) : (
-                  <>
-                    <SeasonTiles stats={season.stats} />
-                    <BandPoints
-                      band={season.band}
-                      animal={season.animal}
-                      toReach={season.toReach}
-                    />
-                    <SeasonCurve curve={season.stats.curve} average={season.average} />
-                    <BestShot best={season.stats.bestShot} />
-                    {/* All my predictions live next to the game (#1347). */}
-                    <Link
-                      href="/mes-pronos"
-                      className="flex min-h-11 items-center justify-between rounded-card border border-border bg-card px-4 font-semibold"
-                    >
-                      {messages.myPredictions.profileLink}
-                      <ChevronRight className="size-5 shrink-0" />
-                    </Link>
-                    {/* The club ranking lives in the rankings tab (#1132): one way to see it. */}
-                    {details?.club?.validated && (
-                      <Link
-                        href={rankingHref("general", { clubs: true })}
-                        className="flex min-h-14 flex-col justify-center rounded-card border border-border bg-card px-4 py-2"
-                      >
-                        <span className="font-bold">{text.clubRanking}</span>
-                        <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                          {details.club.name}
-                        </span>
-                      </Link>
-                    )}
-                  </>
-                )
-              ) : (
-                <Unavailable />
-              ))}
-            {view === "badges" &&
-              (badges ? <BadgeGrid progress={badges.progress} /> : <Unavailable />)}
-            {view === "vitrine" && (
-              <>
-                {shelves ? (
-                  <TrophyShowcase shelves={shelves} fresh={newTrophies.map(trophyKey)} />
+            <Gear className="size-6" />
+          </Link>
+        </div>
+        <ClubNotices notices={clubNotices} />
+        <TrophyCelebration trophies={newTrophies} onSeen={markTrophiesSeenAction} />
+        {badges && <BadgeCelebration raised={badges.raised} onSeen={markBadgesSeenAction} />}
+        {notice ? (
+          <p role="status" className="rounded-card bg-muted p-4 font-semibold">
+            {notice}
+          </p>
+        ) : null}
+        <AnimalChange animal={season?.animal ?? null} />
+        <AthleteCard
+          pseudo={profile.pseudo}
+          bib={profile.bib}
+          animal={animal}
+          club={details?.club?.validated ? details.club.name : null}
+          since={since}
+          figures={
+            season && !starting
+              ? { points: season.points, rank: season.rank, players: season.players }
+              : null
+          }
+        />
+
+        {season && starting && !showTabs && (
+          <ProfileStart predictions={season.stats.predictions} finalSlug={finalSlug} />
+        )}
+        {showTabs && (
+          <>
+            <ViewTabs
+              label={text.tabsLabel}
+              tabs={PROFILE_VIEWS.map((v) => ({
+                id: v,
+                label: text.tabs[v],
+                href: v === "saison" ? "/profil" : `/profil?vue=${v}`,
+              }))}
+              selected={view}
+              idPrefix="vue"
+              panelId="profil-vue"
+              tone="game"
+            />
+            <div
+              id="profil-vue"
+              {...tabPanelProps(PROFILE_VIEWS.length, "vue", view)}
+              className="flex flex-col gap-5"
+            >
+              {view === "saison" &&
+                (season ? (
+                  starting ? (
+                    <ProfileStart predictions={season.stats.predictions} finalSlug={finalSlug} />
+                  ) : (
+                    <>
+                      <SeasonTiles stats={season.stats} />
+                      <BandPoints
+                        band={season.band}
+                        animal={season.animal}
+                        toReach={season.toReach}
+                      />
+                      <SeasonCurve curve={season.stats.curve} average={season.average} />
+                      <BestShot best={season.stats.bestShot} animal={season.animal} />
+                      {/* All my predictions live next to the game (#1347). */}
+                      <div className="flex flex-col rounded-card bg-game-card">
+                        <Link
+                          href="/mes-pronos"
+                          className="flex min-h-12 items-center justify-between px-4 font-bold"
+                        >
+                          {messages.myPredictions.profileLink}
+                          <ChevronRight className="size-5 shrink-0" />
+                        </Link>
+                        {/* The club ranking lives in the rankings tab (#1132): one way to see it. */}
+                        {details?.club?.validated && (
+                          <Link
+                            href={rankingHref("general", { clubs: true })}
+                            className="flex min-h-12 items-center justify-between gap-3 border-t border-game-night px-4 py-2 font-bold"
+                          >
+                            <span className="min-w-0 [overflow-wrap:anywhere]">
+                              {text.clubRanking}
+                              <span className="sr-only">, {details.club.name}</span>
+                            </span>
+                            <ChevronRight className="size-5 shrink-0" />
+                          </Link>
+                        )}
+                      </div>
+                    </>
+                  )
                 ) : (
                   <Unavailable />
-                )}
-                {honours.length > 0 && <Honours honours={honours} />}
-              </>
-            )}
-          </div>
-        </>
-      )}
+                ))}
+              {view === "badges" &&
+                (badges ? <BadgeGrid progress={badges.progress} /> : <Unavailable />)}
+              {view === "vitrine" && (
+                <>
+                  {shelves ? (
+                    <TrophyShowcase shelves={shelves} fresh={newTrophies.map(trophyKey)} />
+                  ) : (
+                    <Unavailable />
+                  )}
+                  {honours.length > 0 && <Honours honours={honours} />}
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </div>
     </main>
   );
 }
 
 function Unavailable() {
   return (
-    <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
+    <p className="rounded-card bg-game-card p-4 text-sm text-game-ink-soft">
       {messages.profile.unavailable}
     </p>
   );
@@ -315,10 +312,10 @@ function Honours({
           <li key={h.leagueId}>
             <Link
               href={`/manager/${h.leagueId}/fin-de-saison`}
-              className={`flex min-h-12 items-center justify-between gap-3 rounded-card border px-4 py-2 font-semibold ${h.champion ? "border-transparent bg-gold-soft text-gold-ink" : "border-border bg-card"}`}
+              className={`flex min-h-12 items-center justify-between gap-3 rounded-card border px-4 py-2 font-semibold ${h.champion ? "border-transparent bg-game-gold text-game-night" : "border-transparent bg-game-card"}`}
             >
               <span className="min-w-0 break-words">{h.leagueName}</span>
-              <span className="shrink-0 text-sm">
+              <span className="shrink-0 font-game text-lg font-black">
                 {messages.managerSeasonEnd.honourPlace(h.champion, h.rank, h.players)}
               </span>
             </Link>

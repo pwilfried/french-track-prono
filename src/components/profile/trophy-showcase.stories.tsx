@@ -48,7 +48,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="max-w-[390px] bg-background p-4">
+      <div className="game-night max-w-[390px] p-4">
         <Story />
       </div>
     ),
@@ -120,7 +120,7 @@ export const LongText: Story = {
 export const Dark: Story = {
   decorators: [
     (Story) => (
-      <div className="dark max-w-[390px] bg-background p-4 text-foreground">
+      <div className="dark max-w-[390px] game-night p-4">
         <Story />
       </div>
     ),

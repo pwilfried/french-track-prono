@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
-import { buttonVariants } from "@/components/ui/button";
 import { reportError } from "@/lib/report-error";
 
 const text = messages.seasonCard;
@@ -50,12 +49,12 @@ export function ShareSeasonCard() {
         onClick={share}
         disabled={state === "busy"}
         aria-label={state === "busy" ? undefined : text.share}
-        className={`${buttonVariants({ variant: "outline" })} w-full border-current hover:bg-white/10 dark:hover:bg-muted`}
+        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-game-action px-3 text-center font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)] focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none active:translate-y-px disabled:opacity-60"
       >
         {state === "busy" ? text.preparing : messages.profile.card.share}
       </button>
       {state === "error" && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert">
           {text.error}
         </p>
       )}
