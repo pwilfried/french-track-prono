@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil, le matin après une soirée</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1000px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 0 0 96px; overflow: hidden">
+  <header style="height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: {{t.sep}}">
+    <a href="#" aria-label="French Track, accueil" style="display: flex; flex-direction: column; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 900; font-size: 19px; line-height: .86; margin-right: auto">
+      <span style="color: {{t.logo}}">FRENCH</span>
+      <span style="color: #FFFFFF; background: #E03020; padding: 1px 2px 0; margin-top: 1px">TRACK</span>
+    </a>
+    <a href="#" style="height: 44px; border-radius: 22px; background: {{t.pill}}; border: {{t.pillB}}; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 16px; font-weight: 700; font-size: 15px">Kenji du 400
+      <span class="num" style="width: 40px; height: 30px; border-radius: 4px; background: #FFFFFF; box-shadow: inset 0 4px 0 #FFC857, inset 0 -4px 0 #E03020; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; color: #111214">412</span>
+    </a>
+  </header>
+
+  <section aria-labelledby="h-title" style="margin: 14px 16px 0; border-radius: 16px; background: {{t.card}}; border: {{t.cardB}}; overflow: hidden">
+    <div style="padding: 14px 14px 0; display: flex; align-items: flex-start; gap: 10px">
+      <div style="flex: 1; min-width: 0">
+        <p style="margin: 0; font-size: 13px; color: {{t.soft}}">Hier soir, Ligue de diamant de Rome</p>
+        <h2 id="h-title" class="ttl" style="font-size: 34px; margin-top: 4px">Tu as gagné</h2>
+      </div>
+      <span class="num" style="flex-shrink: 0; padding: 2px 12px; border-radius: 14px; background: #2BB673; color: #052B5C; font-size: 40px; font-weight: 900; line-height: 1.1">+23<span style="font-size: 20px"> pts</span></span>
+    </div>
+
+    <div style="margin: 12px 14px 0; border-radius: 12px; background: {{t.tile}}; padding: 10px 12px">
+      <p style="margin: 0; font-size: 14px"><strong>Tu passes 2e de Bureau Athlé</strong><span style="color: {{t.soft}}">, tu étais 4e.</span></p>
+      <div aria-hidden="true" style="position: relative; margin-top: 10px; height: 34px; border-radius: 6px; background: repeating-linear-gradient(180deg, #C24A33 0 16px, #FFFFFF 16px 17px, #C24A33 17px 34px); overflow: hidden">
+        <span style="position: absolute; right: 0; top: 0; bottom: 0; width: 10px; background: conic-gradient(#111214 25%, #FFFFFF 0 50%, #111214 0 75%, #FFFFFF 0) 0 0 / 10px 10px"></span>
+        <span class="num" style="position: absolute; left: 82%; top: 4px; width: 26px; height: 10px; border-radius: 2px; background: #FFFFFF; font-size: 8px; line-height: 10px; text-align: center; font-weight: 900; color: #111214">214</span>
+        <span class="num" style="position: absolute; left: 50%; top: 4px; width: 26px; height: 10px; border-radius: 2px; background: #FFFFFF; font-size: 8px; line-height: 10px; text-align: center; font-weight: 900; color: #111214; opacity: .85">377</span>
+        <span class="num" style="position: absolute; left: 74%; top: 20px; width: 30px; height: 12px; border-radius: 2px; background: #FFC857; font-size: 9px; line-height: 12px; text-align: center; font-weight: 900; color: #052B5C">412</span>
+        <span style="position: absolute; left: 58%; top: 25px; width: 15%; height: 2px; background: rgba(255,255,255,.8)"></span>
+      </div>
+      <p style="margin: 6px 0 0; font-size: 13px; color: {{t.soft}}">Inès Haies est à <span class="num" style="font-size: 15px; font-weight: 700; color: {{t.tx}}">21</span> pts devant toi.</p>
+    </div>
+
+    <div style="margin: 10px 14px 0; display: flex; align-items: center; gap: 10px">
+      <dc-import name="Animal" kind="lievre" size="{{ 40 }}" hint-size="40px,40px"></dc-import>
+      <p style="margin: 0; flex: 1; font-size: 14px"><span style="display: block; font-size: 12px; color: {{t.soft}}">Ton meilleur coup</span><strong>Podium parfait au 1500 m femmes</strong>, <span class="num" style="font-size: 16px; font-weight: 800">12</span> pts</p>
+    </div>
+    <div style="display: flex; gap: 8px; padding: 14px">
+      <a href="#" style="flex: 1; height: 48px; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #9E1F14">Partager ma soirée</a>
+      <a href="#" style="flex: 1; height: 48px; border-radius: 12px; border: {{t.chipB}}; font-weight: 700; display: flex; align-items: center; justify-content: center">Voir le détail</a>
+    </div>
+  </section>
+
+  <section aria-labelledby="dd-title" style="margin: 12px 16px 0; border-radius: 16px; background: {{t.card}}; border: {{t.cardB}}; padding: 14px">
+    <p style="margin: 0; font-size: 13px; color: {{t.soft}}">Défi reçu, Bureau Athlé</p>
+    <h2 id="dd-title" class="ttl" style="font-size: 26px; margin-top: 4px">Malo Perche te défie</h2>
+    <p style="margin: 6px 0 0; font-size: 14px; color: {{t.sub}}">Sur la Ligue de diamant de mai, samedi 16 mai, 14 finales. Tu as jusqu'au début de la compétition pour répondre.</p>
+    <sc-if value="{{pending}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; gap: 8px; margin-top: 12px">
+        <button type="button" onClick="{{accept}}" style="flex: 1; height: 48px; border-radius: 12px; border: 0; background: #E03020; color: #FFFFFF; font-weight: 700; box-shadow: 0 3px 0 #9E1F14">Accepter</button>
+        <button type="button" onClick="{{refuse}}" style="flex: 1; height: 48px; border-radius: 12px; border: {{t.chipB}}; background: transparent; font-weight: 700">Refuser</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{answered}}" hint-placeholder-val="{{ false }}">
+      <p role="status" style="margin: 12px 0 0; font-size: 14px; font-weight: 700">{{answerTx}}</p>
+    </sc-if>
+  </section>
+
+  <section aria-labelledby="j-title" style="margin: 12px 16px 0; border-radius: 16px; background: {{t.card}}; border: {{t.cardB}}; padding: 14px">
+    <h2 id="j-title" class="ttl" style="font-size: 26px">À jouer</h2>
+    <p style="margin: 4px 0 0; font-size: 14px; color: {{t.sub}}">4 podiums à faire, le premier ferme ce soir à <span class="num" style="font-size: 16px; font-weight: 700; color: {{t.tx}}">19:40</span>.</p>
+    <a href="#" style="margin-top: 12px; height: 48px; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #9E1F14">Faire mes podiums</a>
+  </section>
+
+  <div style="position: absolute; left: 0; bottom: 0"><dc-import name="Barre" theme="{{theme}}" actif="Accueil" hint-size="390px,80px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["nuit","clair"],"default":"nuit"},"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { ans: null }; }
+  renderVals() {
+    var self = this, theme = this.props.theme ?? 'nuit', clair = theme === 'clair', a = this.state.ans;
+    var t = clair
+      ? { bg: '#FDFBF5', card: '#FFFFFF', cardB: '1px solid #E0D9C6', tile: '#F1EDE1', tx: '#052B5C', sub: '#22375A', soft: '#4A5A78', sep: '1px solid #E0D9C6', chipB: '1px solid #C9C1AA', logo: '#084595', pill: '#F1EDE1', pillB: '1px solid #E0D9C6' }
+      : { bg: '#052B5C', card: '#0A3A7A', cardB: '0', tile: '#041F45', tx: '#F8F8F8', sub: '#DCE5F3', soft: '#B7C6E0', sep: '1px solid rgba(255,255,255,.1)', chipB: '1px solid rgba(255,255,255,.3)', logo: '#FFFFFF', pill: '#0A3A7A', pillB: '1px solid rgba(255,255,255,.15)' };
+    return { t: t, theme: theme, pending: !a, answered: !!a,
+      answerTx: a === 'yes' ? 'Défi accepté. Le duel commence le 16 mai, il s’affiche dans la ligue.' : 'Défi refusé. Malo est prévenu.',
+      accept: function () { self.setState({ ans: 'yes' }); }, refuse: function () { self.setState({ ans: 'no' }); } };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Débardeur d'athlète</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<svg width="{{w}}" height="{{h}}" viewBox="0 0 60 64" aria-hidden="true" style="display: block">
+  <defs>
+    <clipPath id="{{cid}}"><path d="M17 3 C20 11 40 11 43 3 L51 7 C47 17 47 24 52 31 L52 61 Q30 64 8 61 L8 31 C13 24 13 17 9 7 Z"></path></clipPath>
+  </defs>
+  <g clip-path="url(#{{cid}})">
+    <rect x="0" y="0" width="60" height="64" fill="{{c1}}"></rect>
+    <sc-if value="{{diag}}" hint-placeholder-val="{{ true }}"><path d="M-4 40 L60 8 L60 22 L-4 54 Z" fill="{{c2}}"></path></sc-if>
+    <sc-if value="{{band}}" hint-placeholder-val="{{ false }}"><rect x="0" y="16" width="60" height="9" fill="{{c2}}"></rect><rect x="0" y="25" width="60" height="5" fill="{{c3}}"></rect></sc-if>
+    <sc-if value="{{side}}" hint-placeholder-val="{{ false }}"><rect x="0" y="0" width="14" height="64" fill="{{c2}}"></rect><rect x="46" y="0" width="14" height="64" fill="{{c3}}"></rect></sc-if>
+    <rect x="17" y="34" width="26" height="18" rx="2" fill="#FFFFFF" stroke="rgba(0,0,0,.25)" stroke-width="0.8"></rect>
+    <text x="30" y="48" text-anchor="middle" font-family="'Barlow Condensed', system-ui, sans-serif" font-size="14" font-weight="900" fill="#111214">{{bib}}</text>
+  </g>
+  <path d="M17 3 C20 11 40 11 43 3 L51 7 C47 17 47 24 52 31 L52 61 Q30 64 8 61 L8 31 C13 24 13 17 9 7 Z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"></path>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"c1":{"editor":"color","default":"#0055A4"},"c2":{"editor":"color","default":"#FFFFFF"},"c3":{"editor":"color","default":"#EF4135"},"pattern":{"editor":"enum","options":["diag","band","side","plain"],"default":"band"},"bib":{"editor":"text","default":"112"},"size":{"editor":"int","default":56},"$preview":{"width":56,"height":60}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var p = this.props.pattern ?? 'band', sz = this.props.size ?? 56;
+    return { w: sz, h: Math.round(sz * 64 / 60), c1: this.props.c1 ?? '#0055A4', c2: this.props.c2 ?? '#FFFFFF', c3: this.props.c3 ?? '#EF4135',
+      diag: p === 'diag', band: p === 'band', side: p === 'side', bib: this.props.bib ?? '112', cid: 'sg' + String(this.props.bib ?? '112') + p };
+  }
+}
+</script>
+</body>
+</html>

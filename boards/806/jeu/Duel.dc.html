@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ligue, défier un membre</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1180px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 96px; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 0 8px">
+    <a href="#" aria-label="Retour aux ligues" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="flex: 1; min-width: 0">
+      <h1 class="ttl" style="font-size: 34px">Bureau Athlé</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; color: {{t.soft}}">14 membres, saison 2026-27</p>
+    </div>
+  </header>
+  <div role="tablist" aria-label="Vue de la ligue" style="margin: 12px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: {{t.track}}">
+    <a href="#" role="tab" aria-selected="true" style="height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; background: {{t.segOn}}; color: {{t.segOnTx}}">Classement</a>
+    <a href="#" role="tab" aria-selected="false" style="height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: {{t.soft}}">Pronos</a>
+    <a href="#" role="tab" aria-selected="false" style="height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: {{t.soft}}">Jokers</a>
+  </div>
+
+  <section aria-labelledby="d-title" style="margin: 14px 16px 0; border-radius: 14px; background: {{t.card}}; border: {{t.cardB}}; padding: 12px 14px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <h2 id="d-title" class="ttl" style="font-size: 22px; flex: 1">Tes duels</h2>
+      <a href="DuelMatch.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; color: {{t.link}}">Voir</a>
+    </div>
+    <p style="margin: 0; font-size: 14px">Contre <strong>Malo Perche</strong> sur le Mondial en salle : <span class="num" style="font-size: 18px; font-weight: 800">31</span> à <span class="num" style="font-size: 18px; font-weight: 800">24</span> pour toi, 6 finales à jouer.</p>
+    <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 6px 0 0; font-size: 14px; color: {{t.soft}}">Défi envoyé à <strong style="color: {{t.tx}}">{{target.name}}</strong> pour {{comp.name}}, en attente de sa réponse.</p></sc-if>
+  </section>
+
+  <ol style="list-style: none; margin: 12px 0 0; padding: 0">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+      <li style="border-top: {{t.sep}}; background: {{r.bg}}; min-height: 60px; padding: 8px 16px; display: flex; align-items: center; gap: 10px">
+        <span class="num" style="width: 26px; font-size: 20px; font-weight: 800; color: {{r.rankC}}; text-align: right">{{r.rank}}</span>
+        <span aria-hidden="true" class="num" style="width: 40px; height: 30px; flex-shrink: 0; border-radius: 4px; background: #FFFFFF; box-shadow: inset 0 4px 0 {{r.band}}, 0 0 0 1px {{t.bibB}}; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 900; color: #111214">{{r.bib}}</span>
+        <span style="flex: 1; min-width: 0; font-weight: {{r.w}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+        <span class="num" style="font-size: 20px; font-weight: 800">{{r.pts}}</span>
+        <sc-if value="{{r.can}}" hint-placeholder-val="{{ true }}">
+          <button type="button" aria-label="{{r.aria}}" onClick="{{r.pick}}" style="height: 36px; min-width: 44px; padding: 0 10px; border-radius: 18px; border: {{t.chipB}}; background: transparent; font-size: 13px; font-weight: 700; margin: 4px 0">Défier</button>
+        </sc-if>
+        <sc-if value="{{r.tag}}" hint-placeholder-val="{{ false }}"><span style="width: 66px; font-size: 12px; color: {{t.soft}}; text-align: center">{{r.tag}}</span></sc-if>
+      </li>
+    </sc-for>
+  </ol>
+  <button type="button" style="margin: 10px 16px 0; width: calc(100% - 32px); height: 44px; border-radius: 12px; border: {{t.chipB}}; background: transparent; font-weight: 700">Voir les 4 autres membres</button>
+
+  <div style="position: absolute; left: 0; bottom: 0"><dc-import name="Barre" theme="{{theme}}" actif="Ligues" hint-size="390px,80px"></dc-import></div>
+
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: {{t.veil}}" onClick="{{close}}"></div>
+    <section role="dialog" aria-modal="true" aria-labelledby="s-title" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 20px 20px 0 0; background: {{t.sheet}}; padding: 8px 16px 28px; box-shadow: 0 -12px 30px rgba(0,0,0,.3)">
+      <div aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: {{t.handle}}; margin: 0 auto 8px"></div>
+      <div style="display: flex; align-items: center">
+        <h2 id="s-title" class="ttl" style="font-size: 30px; flex: 1">Défier {{target.name}}</h2>
+        <button type="button" aria-label="Fermer" onClick="{{close}}" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <p style="margin: 4px 0 0; font-size: 14px; color: {{t.sub}}">Toi contre {{target.short}}, sur une compétition : vos points de ses finales seulement. Celui qui en a le plus gagne le duel ; à égalité, match nul.</p>
+      <fieldset style="border: 0; margin: 14px 0 0; padding: 0">
+        <legend style="padding: 0; font-size: 14px; font-weight: 700">Sur quelle compétition ?</legend>
+        <sc-for list="{{comps}}" as="c" hint-placeholder-count="3">
+          <label style="margin-top: 8px; min-height: 56px; padding: 8px 12px; box-sizing: border-box; border-radius: 12px; border: {{c.border}}; background: {{c.bg}}; display: flex; align-items: center; gap: 10px">
+            <input type="radio" name="comp" checked="{{c.on}}" onChange="{{c.pick}}" style="width: 20px; height: 20px; margin: 0; accent-color: #E03020">
+            <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 700">{{c.name}}</span><span style="display: block; font-size: 13px; color: {{t.soft}}">{{c.when}}</span></span>
+          </label>
+        </sc-for>
+      </fieldset>
+      <p style="margin: 10px 0 0; font-size: 13px; color: {{t.soft}}">{{target.short}} a jusqu'au début de la compétition pour accepter. Sans réponse, le défi tombe.</p>
+      <button type="button" onClick="{{send}}" disabled="{{sending}}" style="margin-top: 14px; width: 100%; height: 52px; border-radius: 12px; border: 0; background: #E03020; color: #FFFFFF; font-size: 16px; font-weight: 700; box-shadow: 0 3px 0 #9E1F14; opacity: {{op}}">{{sendTx}}</button>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["nuit","clair"],"default":"nuit"},"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { who: 0, comp: 0, step: 'sheet' }; }
+  renderVals() {
+    var self = this, s = this.state, theme = this.props.theme ?? 'nuit', clair = theme === 'clair';
+    var t = clair
+      ? { bg: '#FDFBF5', card: '#FFFFFF', cardB: '1px solid #E0D9C6', tx: '#052B5C', sub: '#22375A', soft: '#4A5A78', sep: '1px solid #E0D9C6', chipB: '1px solid #C9C1AA', track: '#D9E4F5', segOn: '#052B5C', segOnTx: '#FFFFFF', sheet: '#FFFFFF', veil: 'rgba(5,43,92,.45)', link: '#084595', handle: '#E0D9C6', me: '#FFF3D6', meRank: '#6E4A08', bibB: '#D6CFBB', optOn: '#FFF3D6' }
+      : { bg: '#052B5C', card: '#0A3A7A', cardB: '0', tx: '#F8F8F8', sub: '#DCE5F3', soft: '#B7C6E0', sep: '1px solid rgba(255,255,255,.08)', chipB: '1px solid rgba(255,255,255,.3)', track: '#0A3A7A', segOn: '#F8F8F8', segOnTx: '#052B5C', sheet: '#0A3A7A', veil: 'rgba(4,15,35,.6)', link: '#FFC857', handle: 'rgba(255,255,255,.3)', me: 'rgba(255,200,87,.12)', meRank: '#FFC857', bibB: 'transparent', optOn: 'rgba(255,200,87,.12)' };
+    var M = [['Inès Haies', 'Inès', 214, 412, '#E03020', null], ['Kenji du 400', 'toi', 412, 391, '#FFC857', 'me'], ['Malo Perche', 'Malo', 377, 389, '#084595', 'en duel'], ['Sacha 1500', 'Sacha', 105, 377, '#2BB673', null], ['Nina Javelot', 'Nina', 88, 361, '#E03020', null], ['Tom Relais', 'Tom', 41, 352, '#084595', null], ['Léa Triple', 'Léa', 63, 340, '#FFC857', null], ['Yanis 110', 'Yanis', 110, 318, '#2BB673', null], ['Chloé Fond', 'Chloé', 500, 297, '#E03020', null], ['Bastien Poids', 'Bastien', 7, 271, '#084595', null]];
+    var C = [['Mondial en salle', 'du vendredi 5 au dimanche 7 mars, 26 finales'], ['Ligue de diamant, étape de mai', 'samedi 16 mai, 14 finales'], ['Championnats de France Élite', 'du 26 au 28 juin, 38 finales']];
+    var who = M[s.who];
+    var rows = M.map(function (m, i) {
+      var me = m[5] === 'me';
+      return { rank: i + 1, name: me ? m[0] + ' (toi)' : m[0], bib: m[2], pts: m[3], band: m[4], bg: me ? t.me : 'transparent', rankC: me ? t.meRank : t.soft, w: me ? 800 : 600,
+        can: !m[5], tag: m[5] === 'en duel' ? 'en duel' : null, aria: 'Défier ' + m[0],
+        pick: function () { self.setState({ who: i, comp: 1, step: 'sheet' }); } };
+    });
+    var comps = C.map(function (c, i) { var on = s.comp === i; return { name: c[0], when: c[1], on: on, border: on ? '2px solid #FFC857' : t.chipB, bg: on ? t.optOn : 'transparent', pick: function () { self.setState({ comp: i }); } }; });
+    var sending = s.step === 'sending';
+    return { t: t, theme: theme, rows: rows, comps: comps, target: { name: who[0], short: who[1] }, comp: { name: C[s.comp][0] },
+      sheet: s.step === 'sheet' || sending, sent: s.step === 'sent', sending: sending, op: sending ? 0.7 : 1, sendTx: sending ? 'Envoi en cours…' : 'Envoyer le défi',
+      close: function () { self.setState({ step: 'none' }); },
+      send: function () { self.setState({ step: 'sending' }); setTimeout(function () { self.setState({ step: 'sent' }); }, 900); } };
+  }
+}
+</script>
+</body>
+</html>

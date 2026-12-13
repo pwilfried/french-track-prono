@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compléter mon profil, athlète favori</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1000px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 40px; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 0 8px">
+    <a href="#" aria-label="Étape précédente" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <p style="margin: 0; flex: 1; font-size: 14px; font-weight: 600; color: {{t.soft}}">Compléter mon profil, étape 3 sur 3</p>
+  </header>
+  <div aria-hidden="true" style="margin: 4px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+    <span style="height: 6px; border-radius: 3px; background: #FFC857"></span><span style="height: 6px; border-radius: 3px; background: #FFC857"></span><span style="height: 6px; border-radius: 3px; background: #FFC857"></span>
+  </div>
+
+  <sc-if value="{{choosing}}" hint-placeholder-val="{{ true }}">
+    <div style="padding: 0 16px">
+      <h1 class="ttl" style="font-size: 40px; margin-top: 18px">Ton athlète favori</h1>
+      <p style="margin: 8px 0 0; font-size: 15px; color: {{t.sub}}">Facultatif. On te prévient quand il est sur une liste de départ, et ton profil dit que tu es fan.</p>
+      <div style="margin-top: 14px; position: relative">
+        <label for="fq" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Chercher un athlète</label>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.soft}}" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 14px; top: 15px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+        <input id="fq" maxlength="40" value="{{q}}" onChange="{{setQ}}" placeholder="Chercher par nom" style="width: 100%; height: 48px; box-sizing: border-box; border-radius: 12px; border: {{t.fieldB}}; background: {{t.field}}; padding: 0 14px 0 40px; font-size: 16px">
+      </div>
+      <p style="margin: 14px 0 0; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700">{{listTitle}}</p>
+    </div>
+    <div role="radiogroup" aria-label="Athlètes proposés" style="margin: 8px 16px 0; display: flex; flex-direction: column; gap: 8px">
+      <sc-for list="{{rows}}" as="a" hint-placeholder-count="6">
+        <button type="button" role="radio" aria-checked="{{a.on}}" onClick="{{a.pick}}" style="min-height: 64px; padding: 8px 12px; border-radius: 12px; border: {{a.border}}; background: {{a.bg}}; display: flex; align-items: center; gap: 12px; text-align: left">
+          <dc-import name="Singlet" c1="{{a.k1}}" c2="{{a.k2}}" c3="{{a.k3}}" pattern="{{a.pat}}" bib="" size="{{ 36 }}" hint-size="36px,38px"></dc-import>
+          <span style="flex: 1; min-width: 0"><span class="num" style="display: block; font-size: 19px; font-weight: 800; text-transform: uppercase; line-height: 1.05"><span style="color: {{t.soft}}; margin-right: 4px">{{a.c}}</span>{{a.name}}</span><span style="display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 13px; color: {{t.sub}}"><dc-import name="Animal" kind="{{a.kind}}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>{{a.event}}</span></span>
+          <span aria-hidden="true" style="width: 24px; height: 24px; flex-shrink: 0; border-radius: 12px; box-sizing: border-box; border: {{a.dotB}}; background: {{a.dot}}"></span>
+        </button>
+      </sc-for>
+      <sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><p style="margin: 4px 0 0; font-size: 14px; color: {{t.soft}}">Aucun athlète du jeu à ce nom. Seuls les athlètes engagés dans une compétition du jeu sont proposés.</p></sc-if>
+    </div>
+    <div style="margin: 18px 16px 0; display: flex; flex-direction: column; gap: 8px">
+      <button type="button" onClick="{{save}}" disabled="{{noPick}}" style="height: 52px; border-radius: 12px; border: 0; background: #E03020; color: #FFFFFF; font-size: 16px; font-weight: 700; box-shadow: 0 3px 0 #9E1F14; opacity: {{op}}">{{saveTx}}</button>
+      <a href="#" style="height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: {{t.link}}">Passer</a>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+    <div style="padding: 0 16px">
+      <h1 class="ttl" style="font-size: 40px; margin-top: 18px">Profil complet</h1>
+      <p style="margin: 8px 0 0; font-size: 15px; color: {{t.sub}}">Voilà ce que les autres joueurs voient sur ta carte.</p>
+    </div>
+    <section aria-label="Ta carte de joueur" style="margin: 16px 16px 0; border-radius: 16px; background: {{t.card}}; border: {{t.cardB}}; padding: 16px; display: flex; gap: 14px; align-items: center">
+      <span aria-hidden="true" class="num" style="width: 84px; height: 62px; flex-shrink: 0; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 7px 0 #FFC857, 0 0 0 1px {{t.bibB}}; padding-top: 10px; box-sizing: border-box; text-align: center; font-size: 34px; font-weight: 900; color: #111214; line-height: 1">412</span>
+      <div style="min-width: 0">
+        <h2 class="ttl" style="font-size: 26px">Kenji du 400</h2>
+        <p style="margin: 4px 0 0; font-size: 13px; color: {{t.soft}}">Athlé Val-de-Lys, Sprint et Haies</p>
+        <p style="margin: 8px 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700"><dc-import name="Singlet" c1="{{fav.k1}}" c2="{{fav.k2}}" c3="{{fav.k3}}" pattern="{{fav.pat}}" bib="" size="{{ 26 }}" hint-size="26px,28px"></dc-import>Fan de {{fav.name}}</p>
+      </div>
+    </section>
+    <p style="margin: 12px 16px 0; font-size: 14px; color: {{t.sub}}">Tu le changes quand tu veux dans ton profil. Prochaine fois qu'il court : 400 m haies hommes, vendredi <span class="num" style="font-size: 16px; font-weight: 700; color: {{t.tx}}">21:12</span>.</p>
+    <div style="margin: 18px 16px 0; display: flex; flex-direction: column; gap: 8px">
+      <a href="#" style="height: 52px; border-radius: 12px; background: #E03020; color: #FFFFFF; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #9E1F14">Faire mes premiers podiums</a>
+      <button type="button" onClick="{{back}}" style="height: 48px; border-radius: 12px; border: 0; background: transparent; font-weight: 700; color: {{t.link}}">Changer d'athlète</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["nuit","clair"],"default":"nuit"},"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: '', pick: 0, step: 'choose' }; }
+  renderVals() {
+    var self = this, s = this.state, theme = this.props.theme ?? 'nuit', clair = theme === 'clair';
+    var t = clair
+      ? { bg: '#FDFBF5', card: '#FFFFFF', cardB: '1px solid #E0D9C6', tx: '#052B5C', sub: '#22375A', soft: '#4A5A78', field: '#FFFFFF', fieldB: '2px solid #C9C1AA', chipB: '1px solid #C9C1AA', link: '#084595', opt: '#FFFFFF', optOn: '#FFF3D6', bibB: '#D6CFBB' }
+      : { bg: '#052B5C', card: '#0A3A7A', cardB: '0', tx: '#F8F8F8', sub: '#DCE5F3', soft: '#B7C6E0', field: '#041F45', fieldB: '2px solid rgba(255,255,255,.22)', chipB: '1px solid rgba(255,255,255,.22)', link: '#FFC857', opt: '#0A3A7A', optOn: 'rgba(255,200,87,.14)', bibB: 'transparent' };
+    var kits = { FRA: ['#0055A4', '#FFFFFF', '#EF4135', 'band'], USA: ['#0A3161', '#FFFFFF', '#B31942', 'band'], JAM: ['#111214', '#FED100', '#009B3A', 'diag'], NED: ['#AE1C28', '#FFFFFF', '#21468B', 'band'], GBR: ['#012169', '#FFFFFF', '#C8102E', 'diag'], NOR: ['#BA0C2F', '#FFFFFF', '#00205B', 'band'], SWE: ['#006AA7', '#FECC00', '#006AA7', 'band'] };
+    var L = [['FRA', 'Lemaréchal', 'impala', '400 m haies hommes'], ['USA', 'Bramwell', 'guepard', '100 m hommes'], ['JAM', 'Ashcombe', 'guepard', '100 m femmes'], ['NED', 'van der Berg', 'impala', '400 m haies femmes'], ['FRA', 'Samba-Kouadio', 'impala', '400 m haies hommes'], ['GBR', 'Ashworth', 'guepard', '200 m hommes'], ['NOR', 'Haugland', 'lievre', '1500 m hommes'], ['SWE', 'Lindqvist', 'chat', 'Perche hommes']];
+    var q = s.q.trim().toLowerCase();
+    var src = q ? L.map(function (a, i) { return [a, i]; }).filter(function (x) { return x[0][1].toLowerCase().indexOf(q) >= 0; }) : L.slice(0, 6).map(function (a, i) { return [a, i]; });
+    var rows = src.map(function (x) {
+      var a = x[0], i = x[1], k = kits[a[0]], on = s.pick === i;
+      return { c: a[0], name: a[1], kind: a[2], event: a[3], k1: k[0], k2: k[1], k3: k[2], pat: k[3], on: on,
+        border: on ? '2px solid #FFC857' : t.chipB, bg: on ? t.optOn : t.opt, dot: on ? '#FFC857' : 'transparent', dotB: on ? '7px solid #FFC857' : '2px solid ' + t.soft,
+        pick: function () { self.setState({ pick: on ? -1 : i }); } };
+    });
+    var fa = s.pick >= 0 ? L[s.pick] : L[0], fk = kits[fa[0]];
+    return { t: t, q: s.q, rows: rows, none: rows.length === 0, choosing: s.step !== 'done', done: s.step === 'done',
+      listTitle: q ? 'Résultats' : 'Dans tes familles : Sprint et Haies',
+      noPick: s.pick < 0 || s.step === 'saving', op: s.pick < 0 ? 0.5 : s.step === 'saving' ? 0.7 : 1,
+      saveTx: s.step === 'saving' ? 'Enregistrement en cours…' : s.pick < 0 ? 'Choisis un athlète' : 'Choisir ' + fa[1],
+      fav: { name: fa[1], k1: fk[0], k2: fk[1], k3: fk[2], pat: fk[3] },
+      setQ: function (e) { self.setState({ q: e.target.value }); },
+      save: function () { self.setState({ step: 'saving' }); setTimeout(function () { self.setState({ step: 'done' }); }, 900); },
+      back: function () { self.setState({ step: 'choose' }); } };
+  }
+}
+</script>
+</body>
+</html>

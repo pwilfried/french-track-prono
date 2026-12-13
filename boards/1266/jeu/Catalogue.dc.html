@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mercato, courses de la saison</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1240px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 96px; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 0 8px">
+    <a href="#" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="flex: 1; min-width: 0">
+      <h1 class="ttl" style="font-size: 34px">Mercato</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; color: {{t.soft}}">Bureau Athlé, clôture lundi <span class="num" style="font-size: 15px; font-weight: 700; color: {{t.tx}}">20:00</span></p>
+    </div>
+    <a href="#" style="min-height: 44px; padding: 0 8px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; color: {{t.link}}">Mes enchères</a>
+  </header>
+  <p style="margin: 12px 16px 0; padding: 10px 12px; border-radius: 12px; background: {{t.card}}; border: {{t.cardB}}; font-size: 13px; color: {{t.sub}}">Courses comptées sur la saison 2025-26 : la saison 2026-27 n'a pas encore 3 compétitions du jeu.</p>
+
+  <div role="group" aria-label="Montrer" style="scrollbar-width: none; display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 2px">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+      <button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="flex-shrink: 0; height: 44px; padding: 0 14px; border-radius: 22px; border: {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 14px; font-weight: 700; white-space: nowrap">{{c.label}}</button>
+    </sc-for>
+  </div>
+
+  <ul style="list-style: none; margin: 8px 0 0; padding: 0">
+    <sc-for list="{{rows}}" as="a" hint-placeholder-count="9">
+      <li style="border-top: {{t.sep}}">
+        <button type="button" aria-label="{{a.aria}}" style="width: 100%; min-height: 84px; border: 0; background: transparent; padding: 12px 16px; display: flex; align-items: center; gap: 12px; text-align: left">
+          <dc-import name="Singlet" c1="{{a.k1}}" c2="{{a.k2}}" c3="{{a.k3}}" pattern="{{a.pat}}" bib="" size="{{ 40 }}" hint-size="40px,43px"></dc-import>
+          <span style="flex: 1; min-width: 0">
+            <span class="num" style="display: block; font-size: 19px; font-weight: 800; text-transform: uppercase; line-height: 1.05"><span style="color: {{t.soft}}; margin-right: 4px">{{a.c}}</span>{{a.name}}</span>
+            <span style="display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 13px; color: {{t.sub}}"><dc-import name="Animal" kind="{{a.kind}}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>{{a.event}}<span class="num" style="font-size: 15px; color: {{t.soft}}; margin-left: 4px">{{a.pb}}</span></span>
+            <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; font-size: 12px; color: {{a.rc}}">
+              <span><span class="num" style="font-size: 15px; font-weight: 800">{{a.races}}</span> {{a.raceTx}}</span>
+              <sc-if value="{{a.reg}}" hint-placeholder-val="{{ false }}"><span style="height: 22px; padding: 0 8px; border-radius: 11px; border: {{t.tagB}}; color: {{t.tx}}; font-weight: 700; display: inline-flex; align-items: center">{{a.regTx}}</span></sc-if>
+            </span>
+          </span>
+          <span class="num" style="flex-shrink: 0; min-width: 56px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 15px; background: #FFC857; color: #052B5C; font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{a.priceTx}}</span>
+        </button>
+      </li>
+    </sc-for>
+  </ul>
+  <div style="position: absolute; left: 0; bottom: 0"><dc-import name="Barre" theme="{{theme}}" actif="Manager" hint-size="390px,80px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["nuit","clair"],"default":"nuit"},"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { show: 'all' }; }
+  renderVals() {
+    var self = this, s = this.state, theme = this.props.theme ?? 'nuit', clair = theme === 'clair';
+    var t = clair
+      ? { bg: '#FDFBF5', card: '#FFFFFF', cardB: '1px solid #E0D9C6', tx: '#052B5C', sub: '#22375A', soft: '#4A5A78', sep: '1px solid #E0D9C6', chipB: '1px solid #C9C1AA', link: '#084595', rare: '#A0603A', tagB: '1px solid #052B5C' }
+      : { bg: '#052B5C', card: '#0A3A7A', cardB: '0', tx: '#F8F8F8', sub: '#DCE5F3', soft: '#B7C6E0', sep: '1px solid rgba(255,255,255,.08)', chipB: '1px solid rgba(255,255,255,.22)', link: '#FFC857', rare: '#FFB38A', tagB: '1px solid #F8F8F8' };
+    var kits = { FRA: ['#0055A4', '#FFFFFF', '#EF4135', 'band'], KEN: ['#BB0000', '#111214', '#006600', 'band'], JAM: ['#111214', '#FED100', '#009B3A', 'diag'], SWE: ['#006AA7', '#FECC00', '#006AA7', 'band'], USA: ['#0A3161', '#FFFFFF', '#B31942', 'band'], NOR: ['#BA0C2F', '#FFFFFF', '#00205B', 'band'], ITA: ['#0064AA', '#FFFFFF', '#0064AA', 'band'], GER: ['#111214', '#DD0000', '#FFCE00', 'band'], GBR: ['#012169', '#FFFFFF', '#C8102E', 'diag'] };
+    var L = [
+      ['USA', 'Bramwell', 'guepard', '100 m H', '9,79', 34, 11],
+      ['SWE', 'Lindqvist', 'chat', 'Perche H', '6,26', 33, 9],
+      ['KEN', 'Wanjiru', 'lievre', '1500 m F', '3:49,10', 27, 7],
+      ['FRA', 'Lemaréchal', 'impala', '400 m haies H', '46,29', 24, 12],
+      ['NOR', 'Haugland', 'lievre', '1500 m H', '3:26,73', 22, 2],
+      ['JAM', 'Ashcombe', 'guepard', '100 m F', '10,71', 29, 8],
+      ['GER', 'Hoffmeister', 'ours', 'Javelot H', '90,12', 11, 7],
+      ['GBR', 'Ashworth', 'guepard', '200 m H', '19,95', 7, 2],
+      ['ITA', 'Benedetti', 'chat', 'Hauteur F', '2,03', 9, 1]
+    ];
+    var defs = [['all', 'Tous'], ['reg', 'Réguliers'], ['rare', 'Courent rarement']];
+    var chips = defs.map(function (d) { var on = s.show === d[0]; return { label: d[1], on: on, bg: on ? '#FFC857' : 'transparent', fg: on ? '#052B5C' : t.tx, border: on ? '1px solid #FFC857' : t.chipB, pick: function () { self.setState({ show: d[0] }); } }; });
+    var rows = L.map(function (a) {
+      var k = kits[a[0]], n = a[6];
+      var o = { c: a[0], name: a[1], kind: a[2], event: a[3], pb: a[4], price: a[5], races: n, k1: k[0], k2: k[1], k3: k[2], pat: k[3], reg: n >= 6, rare: n <= 2, regTx: / F$/.test(a[3]) ? 'Régulière' : 'Régulier' };
+      o.raceTx = n <= 2 ? (n > 1 ? 'courses en 2025-26, il rapportera peu' : 'course en 2025-26, il rapportera peu') : 'courses en 2025-26';
+      o.priceTx = o.price + '\u00a0cr.';
+      o.rc = o.rare ? t.rare : t.soft;
+      o.aria = a[1] + ', ' + a[3] + ', ' + a[5] + ' crédits, ' + n + ' ' + o.raceTx;
+      return o;
+    }).filter(function (a) { return s.show === 'all' || (s.show === 'reg' ? a.reg : a.rare); });
+    return { t: t, theme: theme, chips: chips, rows: rows };
+  }
+}
+</script>
+</body>
+</html>
