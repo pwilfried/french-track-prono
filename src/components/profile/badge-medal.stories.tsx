@@ -8,7 +8,7 @@ const meta = {
   args: { animal: "guepard", name: "Foudre", level: "gold" },
   decorators: [
     (Story) => (
-      <div className="game-night w-28 p-4">
+      <div className="bg-game-page text-game-ink w-28 p-4">
         <Story />
       </div>
     ),

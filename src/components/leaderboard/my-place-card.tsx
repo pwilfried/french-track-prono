@@ -1,5 +1,6 @@
 import { messages } from "@/app/messages.fr";
 import { Bib } from "@/components/game/bib";
+import { GOLD_POINTS } from "@/components/game/gold-points";
 import type { Place } from "@/domain/ranking";
 
 const text = messages.ranking.place;
@@ -50,7 +51,7 @@ export function MyPlaceCard({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-3 rounded-card bg-game-card p-4 text-game-ink"
+      className="flex flex-col gap-3 rounded-card bg-game-card p-4 text-game-ink ring-1 ring-game-line"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -58,7 +59,7 @@ export function MyPlaceCard({
           <Bib number={text.rank(place.rank)} tone="plain" size="lg" />
         </div>
         <p className="flex shrink-0 flex-col items-end gap-1">
-          <span className="font-game text-xl font-bold text-game-gold tabular-nums">
+          <span className={`font-game text-xl font-bold tabular-nums ${GOLD_POINTS}`}>
             {text.points(place.points)}
           </span>
         </p>

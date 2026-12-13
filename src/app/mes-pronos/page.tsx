@@ -147,7 +147,7 @@ export default async function MyPredictionsPage({
   }
 
   return (
-    <main id="main" className="flex flex-1 flex-col bg-game-night text-game-ink">
+    <main id="main" className="game-night-tokens flex flex-1 flex-col bg-game-night text-game-ink">
       <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pt-3 pb-6">
         <h1 className="sr-only">{text.title}</h1>
         <GameRail selected="mine" toDo={railDot(toDo, now)} game />

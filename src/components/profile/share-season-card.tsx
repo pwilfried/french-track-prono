@@ -54,7 +54,7 @@ export function ShareSeasonCard() {
         {state === "busy" ? text.preparing : messages.profile.card.share}
       </button>
       {state === "error" && (
-        <p role="alert" className="text-sm font-semibold text-game-alert">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {text.error}
         </p>
       )}

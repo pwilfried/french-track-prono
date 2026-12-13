@@ -37,14 +37,14 @@ export function AthleteCard({
   return (
     <section
       aria-labelledby="me"
-      className="flex flex-col gap-4 overflow-hidden rounded-[20px] border-t-[6px] border-game-tartan bg-game-card p-4 text-game-ink"
+      className="flex flex-col gap-4 overflow-hidden rounded-[20px] border-t-[6px] border-game-tartan bg-game-card p-4 text-game-ink ring-1 ring-game-line"
     >
       <div className="flex items-center gap-4">
         <Animal
           kind={animal ?? "locked"}
           size="large"
           label
-          className="size-[76px] shrink-0 rounded-full bg-game-night"
+          className="size-[76px] shrink-0 rounded-full bg-game-inset"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p id="me" className="flex min-w-0 flex-col items-start gap-1">
@@ -59,7 +59,7 @@ export function AthleteCard({
               {pseudo}
             </span>
           </p>
-          <p className="font-semibold text-game-gold">
+          <p className="font-semibold text-game-gold-text">
             {animal
               ? `${messages.band.animals[animal]}, ${messages.band.families[animal].toLowerCase()}`
               : messages.band.noAnimal}
@@ -71,9 +71,11 @@ export function AthleteCard({
       </p>
       {figures && (
         <dl className="grid grid-cols-2 gap-2">
-          <Tile>
-            <dt className="text-xs text-game-ink-soft">{text.points}</dt>
-            <dd className="font-game text-4xl leading-none font-black text-game-gold tabular-nums">
+          <Tile gold>
+            <dt className="text-xs font-semibold text-game-night dark:font-normal dark:text-game-ink-soft">
+              {text.points}
+            </dt>
+            <dd className="font-game text-4xl leading-none font-black text-game-night tabular-nums dark:text-game-gold">
               {figures.points}
             </dd>
           </Tile>
@@ -103,6 +105,16 @@ export function AthleteCard({
   );
 }
 
-function Tile({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-game-night p-3">{children}</div>;
+/** A figure of the card; the points one in gold in the light theme, gold figure at night (#1546). */
+function Tile({ gold = false, children }: { gold?: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-1 rounded-xl p-3",
+        gold ? "bg-game-gold dark:bg-game-inset" : "bg-game-inset",
+      )}
+    >
+      {children}
+    </div>
+  );
 }

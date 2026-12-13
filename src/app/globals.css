@@ -78,14 +78,13 @@
   --spot-field: #ffffff;
   --spot-ink: #052b5c;
   --spot-field-label: #c42818;
-  /* Game direction (docs/DESIGN.md, 12 Dec 2026, #1456): one set for both themes, the screens
-     redone in it sit on the night. Contrasts checked in src/app/game-tokens.test.ts: inks AA on
-     night, card and nav; the section title on nav only; the green of points won AA on night and
-     nav, large numbers only on a card; red never as text. */
+  /* Game direction (docs/DESIGN.md, 12 Dec 2026, #1456). The game objects keep one colour in
+     both themes: night, tartan, finish line, lanes, red action, gold, green, medals, bibs. The
+     surfaces and inks follow the theme (#1546): cream page, white cards and beige tiles with night
+     ink in the light theme, the night in the dark one. Contrasts checked in
+     src/app/game-tokens.test.ts: every ink AA on page, card and tile in both themes; red never
+     as text; gold and green as text only through their -text tokens (dark inks in the light). */
   --game-night: #052b5c;
-  --game-card: #0a3a7a;
-  --game-nav: #041f45;
-  --game-section-title: #7e93b8;
   --game-tartan: #c24a33;
   --game-lane: #ffffff;
   --game-finish: #111214;
@@ -96,13 +95,34 @@
   --game-medal-gold: #e9b949;
   --game-medal-silver: #c9cdd3;
   --game-medal-bronze: #b9774a;
-  --game-ink: #f8f8f8;
-  --game-ink-soft: #b7c6e0;
-  --game-ink-muted: #9db0d0;
   --game-cream: #fdfbf5;
   --game-alert: #ff8a7d;
   --game-bib-ink: #111214;
   --game-bib-blue: #084595;
+  /* Surfaces and inks, light values (the dark ones below). */
+  --game-page: #fdfbf5;
+  --game-card: #ffffff;
+  --game-line: #e0d9c6;
+  --game-nav: #f1ede1;
+  --game-inset: #f1ede1;
+  --game-highlight: #fff4d6;
+  --game-section-title: #4a5a78;
+  --game-ink: #052b5c;
+  --game-ink-soft: #4a5a78;
+  --game-ink-muted: #4a5a78;
+  --game-gold-text: #6e4a08;
+  --game-gold-stroke: #b07800;
+  --game-win-text: #0f6e42;
+  --game-alert-text: #c42818;
+  --game-medal-gold-ink: #b07800;
+  --game-medal-silver-ink: #7d848f;
+  --game-medal-bronze-ink: #a0603a;
+  --game-bib-line: #d6cfbb;
+  --game-chip-line: #c9c1aa;
+  --game-track: #d9e4f5;
+  --game-track-ink: #082e66;
+  --game-tab: #052b5c;
+  --game-tab-ink: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -133,12 +153,64 @@
     --gold-ink: #f7d37b;
     --track: #8e3626;
     --field: #1f5a32;
+    --game-page: #052b5c;
+    --game-card: #0a3a7a;
+    --game-line: #0a3a7a;
+    --game-nav: #041f45;
+    --game-inset: #052b5c;
+    --game-highlight: #052b5c;
+    --game-section-title: #7e93b8;
+    --game-ink: #f8f8f8;
+    --game-ink-soft: #b7c6e0;
+    --game-ink-muted: #9db0d0;
+    --game-gold-text: #ffc857;
+    --game-gold-stroke: #ffc857;
+    --game-win-text: #2bb673;
+    --game-alert-text: #ff8a7d;
+    --game-medal-gold-ink: #e9b949;
+    --game-medal-silver-ink: #c9cdd3;
+    --game-medal-bronze-ink: #b9774a;
+    --game-bib-line: #ffffff;
+    --game-chip-line: #0a3a7a;
+    --game-track: #0a3a7a;
+    --game-track-ink: #b7c6e0;
+    --game-tab: #ffffff;
+    --game-tab-ink: #052b5c;
   }
 }
 
-/* A screen redone in the game direction (#1447) sits on the night in both themes: inside it, the
-   theme tokens take their dark values, so the blocks it keeps from the « Officiel » look (season,
-   feed, members, forms) stay readable on the night. Same values as the dark theme above. */
+/* The screens still on the night in both themes until they get their light variant (#1548):
+   `game-night-tokens` keeps the game surfaces and inks on their dark values (same as the dark
+   theme above, checked in src/app/game-tokens.test.ts). */
+.game-night,
+.game-night-tokens {
+  --game-page: #052b5c;
+  --game-card: #0a3a7a;
+  --game-line: #0a3a7a;
+  --game-nav: #041f45;
+  --game-inset: #052b5c;
+  --game-highlight: #052b5c;
+  --game-section-title: #7e93b8;
+  --game-ink: #f8f8f8;
+  --game-ink-soft: #b7c6e0;
+  --game-ink-muted: #9db0d0;
+  --game-gold-text: #ffc857;
+  --game-gold-stroke: #ffc857;
+  --game-win-text: #2bb673;
+  --game-alert-text: #ff8a7d;
+  --game-medal-gold-ink: #e9b949;
+  --game-medal-silver-ink: #c9cdd3;
+  --game-medal-bronze-ink: #b9774a;
+  --game-bib-line: #ffffff;
+  --game-chip-line: #0a3a7a;
+  --game-track: #0a3a7a;
+  --game-track-ink: #b7c6e0;
+  --game-tab: #ffffff;
+  --game-tab-ink: #052b5c;
+}
+
+/* `game-night` also gives the theme tokens their dark values, so the blocks a night screen keeps
+   from the « Officiel » look (feed, members, forms) stay readable on it. */
 .game-night {
   color-scheme: dark;
   --background: #052b5c;
@@ -234,6 +306,23 @@
   --color-game-alert: var(--game-alert);
   --color-game-bib-ink: var(--game-bib-ink);
   --color-game-bib-blue: var(--game-bib-blue);
+  --color-game-page: var(--game-page);
+  --color-game-line: var(--game-line);
+  --color-game-inset: var(--game-inset);
+  --color-game-highlight: var(--game-highlight);
+  --color-game-gold-text: var(--game-gold-text);
+  --color-game-gold-stroke: var(--game-gold-stroke);
+  --color-game-win-text: var(--game-win-text);
+  --color-game-alert-text: var(--game-alert-text);
+  --color-game-medal-gold-ink: var(--game-medal-gold-ink);
+  --color-game-medal-silver-ink: var(--game-medal-silver-ink);
+  --color-game-medal-bronze-ink: var(--game-medal-bronze-ink);
+  --color-game-bib-line: var(--game-bib-line);
+  --color-game-chip-line: var(--game-chip-line);
+  --color-game-track: var(--game-track);
+  --color-game-track-ink: var(--game-track-ink);
+  --color-game-tab: var(--game-tab);
+  --color-game-tab-ink: var(--game-tab-ink);
   --radius-card: var(--radius);
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-bricolage), system-ui, sans-serif;

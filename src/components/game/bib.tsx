@@ -19,9 +19,9 @@ export const BIB_BAND: Record<BibColor, string> = {
 
 /** The paper of the bib: white with the red strip at the bottom, gold for the leaders, night for me. */
 const TONE: Record<BibTone, string> = {
-  plain: "bg-white text-game-bib-ink",
+  plain: "bg-white text-game-bib-ink ring-1 ring-game-bib-line",
   gold: "bg-game-gold text-game-night",
-  me: "bg-game-night text-game-ink ring-2 ring-game-gold",
+  me: "bg-game-night text-game-lane ring-2 ring-game-gold",
 };
 
 // The red strip stays on the white bib only: on gold or night it would read as a state.

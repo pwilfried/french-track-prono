@@ -64,7 +64,7 @@ export function ScopeChips({
                 wrap && "max-w-full",
                 chip.selected
                   ? "bg-game-gold font-bold text-game-night"
-                  : "bg-game-card font-semibold text-game-ink",
+                  : "bg-game-card font-semibold text-game-ink ring-1 ring-game-chip-line ring-inset",
               )}
             >
               {chip.animal && <Animal kind={chip.animal} className="size-8" />}

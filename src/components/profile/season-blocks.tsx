@@ -24,7 +24,7 @@ export function SeasonTiles({ stats }: { stats: SeasonStats }) {
         {tiles.map(([value, label]) => (
           <div
             key={label}
-            className="flex flex-col items-center gap-0.5 rounded-card bg-game-card px-1 py-3 text-center"
+            className="flex flex-col items-center gap-0.5 rounded-card bg-game-card px-1 py-3 text-center ring-1 ring-game-line"
           >
             <dd className="font-game text-3xl leading-none font-black tabular-nums">{value}</dd>
             <dt className="text-xs leading-tight break-words text-game-ink-soft">{label}</dt>
@@ -46,7 +46,7 @@ export function BestShot({
   return (
     <section
       aria-labelledby="best-shot"
-      className="flex items-center gap-3 rounded-card bg-game-card p-4"
+      className="flex items-center gap-3 rounded-card bg-game-card p-4 ring-1 ring-game-line"
     >
       {best && <Animal kind={animal ?? "lievre"} size="small" className="size-12" />}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -69,7 +69,7 @@ export function BestShot({
         )}
       </div>
       {best && (
-        <strong className="shrink-0 font-game text-3xl leading-none font-black text-game-win tabular-nums">
+        <strong className="shrink-0 font-game text-3xl leading-none font-black text-game-win-text tabular-nums">
           {text.bestPoints(best.points)}
         </strong>
       )}

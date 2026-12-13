@@ -45,7 +45,7 @@ export function RaceLanes({
   const [all, setAll] = useState(false);
   if (rows.length === 0) {
     return (
-      <p className="rounded-2xl bg-game-card p-4 text-game-ink-soft">
+      <p className="rounded-2xl bg-game-card p-4 text-game-ink-soft ring-1 ring-game-line">
         {messages.leaderboard.empty}
       </p>
     );
@@ -72,7 +72,7 @@ export function RaceLanes({
                 <li
                   key={`gap-${index}`}
                   aria-hidden="true"
-                  className="bg-black/20 px-4 py-2 text-center text-xs font-bold text-game-ink"
+                  className="bg-black/20 px-4 py-2 text-center text-xs font-bold text-white"
                 >
                   {item.gap === "between" ? text.between(item.hidden) : text.below(item.hidden)}
                 </li>
@@ -101,7 +101,7 @@ export function RaceLanes({
                   />
                 }
                 className={cn(
-                  "scroll-mt-24 border-b border-white/40 pr-5 pl-4 text-game-ink",
+                  "scroll-mt-24 border-b border-white/40 pr-5 pl-4 text-white",
                   me && "bg-black/30",
                   item.departure && "opacity-70",
                 )}
@@ -109,7 +109,7 @@ export function RaceLanes({
                 <span
                   className={cn(
                     "w-7 shrink-0 text-center font-game text-2xl font-black tabular-nums",
-                    item.rank <= 3 ? RANK_TONE[item.rank - 1] : "text-game-ink",
+                    item.rank <= 3 ? RANK_TONE[item.rank - 1] : "text-white",
                   )}
                 >
                   <span className="sr-only">
