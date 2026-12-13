@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { AccountHero } from "@/components/account/account-hero";
+import { BackHeader } from "@/components/game/back-header";
 
 import { messages } from "../../messages.fr";
 import { getCurrentUser } from "../../session";
@@ -11,12 +11,14 @@ export default async function DeleteAccountPage() {
   if (!user) redirect(`/connexion?next=${encodeURIComponent("/profil/supprimer")}`);
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <AccountHero
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-4">
+      <BackHeader
+        href="/profil/reglages"
+        label={messages.editProfile.cancel}
         title={messages.deleteAccount.title}
         subtitle={messages.deleteAccount.subtitle}
       />
-      <div className="mx-auto w-full max-w-md px-4 py-6">
+      <div>
         <DeleteForm />
       </div>
     </main>

@@ -58,7 +58,7 @@ export const PrivateFoldedThenOpened: Story = {
     const canvas = within(canvasElement);
     const toggle = canvas.getByRole("button", { name: /Privé : sexe et disciplines/ });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(toggle).toHaveTextContent("Femme · 100 m, Longueur");
+    await expect(toggle).toHaveTextContent("Femme, 100 m, Longueur");
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getByText(messages.editProfile.privateHint)).toBeVisible();

@@ -38,7 +38,7 @@ test("a player whose accepted texts are out of date accepts the new rules before
   // The new versions are added; the old ones stay, as proof.
   expect(sql(`select count(*) from consents where user_id = ${me}`)).toBe("4");
   await page.goto("/profil/consentements");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("📜 Mes consentements");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mes consentements");
   await expect(page.getByText("À jour")).toHaveCount(2);
   await expect(page.getByText(/^Acceptées le /)).toBeVisible();
 

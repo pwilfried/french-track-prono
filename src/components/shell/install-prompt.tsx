@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { ChevronRight, Download } from "@/components/game/icons";
 import { type InstallWay, installWay, shouldOfferInstall } from "@/domain/install-prompt";
 
 /** The browser event that lets a page offer "add to home screen" (Chrome, Edge, Android). */
@@ -199,21 +200,22 @@ export function InstallEntry({ grouped = false }: { grouped?: boolean } = {}) {
           setDeferred(null);
         }}
       >
-        {label}
-        <span aria-hidden="true">›</span>
+        <span className="flex items-center gap-3">
+          {grouped && <Download className="size-6 shrink-0 text-muted-foreground" />}
+          {label}
+        </span>
+        <ChevronRight className="size-5 shrink-0" />
       </button>
     );
   }
   return (
     <details className={`group ${card}`}>
       <summary className={`${row} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-        {label}
-        <span
-          aria-hidden="true"
-          className="transition-transform group-open:rotate-90 motion-reduce:transition-none"
-        >
-          ›
+        <span className="flex items-center gap-3">
+          {grouped && <Download className="size-6 shrink-0 text-muted-foreground" />}
+          {label}
         </span>
+        <ChevronRight className="size-5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
       </summary>
       <p className="px-4 pb-3 text-sm text-muted-foreground">
         <Steps way={way} />

@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { listDisciplines } from "@/application/disciplines";
 import { getProfile } from "@/application/get-profile";
 import { getPlayerDetails } from "@/application/player-details";
-import { BackLink } from "./back-link";
-import { AccountHero } from "@/components/account/account-hero";
+import { BackHeader } from "@/components/game/back-header";
 import {
   createSupabaseDisciplineRepository,
   createSupabasePlayerDetailsRepository,
@@ -39,10 +38,14 @@ export default async function EditProfilePage({
   ]);
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <BackLink fallback="/profil/reglages" label={messages.editProfile.back} />
-      <AccountHero title={messages.editProfile.title} subtitle={messages.editProfile.subtitle} />
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-4">
+      <BackHeader
+        href="/profil/reglages"
+        label={messages.editProfile.cancel}
+        title={messages.editProfile.title}
+        subtitle={messages.editProfile.subtitle}
+      />
+      <div className="flex flex-col gap-4">
         <EditProfileForm
           save={editProfileAction}
           searchClubs={findClubsAction}
