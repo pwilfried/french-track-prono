@@ -123,7 +123,9 @@ test("the season ends after the bonus matchday: the champion, the final standing
 
   const mySeason = page.getByRole("region", { name: "Ma saison" });
   await expect(mySeason).toContainText("Points Manager marqués1650");
-  await expect(mySeason).toContainText("V, N, D1, 1, 0");
+  await expect(mySeason).toContainText(/1\s*victoire/);
+  await expect(mySeason).toContainText(/1\s*nul/);
+  await expect(mySeason).toContainText(/0\s*défaite/);
   await expect(mySeason).toContainText(`Meilleur athlète${athleteName}, 1650 pts`);
   await expect(mySeason).toContainText(`Face à ${rivalPseudo}1 V, 1 N, 0 D`);
 
