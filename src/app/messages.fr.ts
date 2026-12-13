@@ -738,7 +738,7 @@ export const messages = {
     forfeitRule:
       "R : un titulaire DNS, DNF ou DQ laisse sa place à son remplaçant désigné, sinon au premier remplaçant de sa famille sur le banc ; sinon 0 point.",
     tacticalRule:
-      "T : remplacement tactique : si le titulaire fait moins bien que son seuil, son remplaçant entre et c'est sa marque qui compte.",
+      "Remplacement tactique (T) : si le titulaire fait moins bien que son seuil, son remplaçant entre et c'est sa marque qui compte.",
     substituteRule:
       "Un remplaçant ne sert qu'à un titulaire de la même famille, homme ou femme ; un réserviste ne remplace jamais.",
     tables: (divisor: number) =>
@@ -1653,7 +1653,7 @@ export const messages = {
       substitute: string,
       change: number | null,
     ) =>
-      `T, remplacement tactique : ${starter}${
+      `Remplacement tactique : ${starter}${
         mark && threshold
           ? threshold.unit === "time"
             ? ` a couru ${mark}, plus lent que ${threshold.mark}.`
@@ -1854,7 +1854,7 @@ export const messages = {
     started: "🔥 Déjà lancée",
     eventsPlayed: (n: number) => `${eventsCount(n)} ${n <= 1 ? "jouée" : "jouées"}`,
     countsFromNext:
-      "T️ Tu comptes à partir de la prochaine épreuve : celles déjà jouées ne comptent pas pour toi.",
+      "⏱️ Tu comptes à partir de la prochaine épreuve : celles déjà jouées ne comptent pas pour toi.",
     /** « 2 épreuves jouées sur 14 » (#1256): the events of the league's families only. */
     eventsPlayedOf: (played: number, total: number) =>
       `${eventsCount(played)} ${played <= 1 ? "jouée" : "jouées"} sur ${total}`,
@@ -1869,7 +1869,7 @@ export const messages = {
         timeZone: "Europe/Paris",
       }),
     countsFromNextEvent: (event: string, when: string) =>
-      `T️ Tu comptes à partir de la prochaine épreuve : ${event} · ${when}`,
+      `⏱️ Tu comptes à partir de la prochaine épreuve : ${event} · ${when}`,
     /** « 7 / 50 membres présents · 2 épreuves jouées sur 14 » on a card of « Mes ligues ». */
     presentOf: (n: number, capacity: number) => `${n} / ${capacity} membres présents`,
     /** After joining a league under way (#1256). */
@@ -2040,7 +2040,7 @@ export const messages = {
       mirrored: (leaderPoints: number, leader: string | null, bonus: number, points: number) =>
         `${pts(leaderPoints)} ${leader ? `de ${leader}` : "du leader"} + ${bonus} = ${pts(points)}`,
       /** The emoji of a trophy moment, by trophy (#1134); the medals of a podium. */
-      trophyEmoji: { league: "🏆", manager: "🏆", chrono: "T️", record: "📜" },
+      trophyEmoji: { league: "🏆", manager: "🏆", chrono: "⏱️", record: "📜" },
       medals: { gold: "🥇", silver: "🥈", bronze: "🥉" },
       text: {
         perfect_podium: (pseudo: string, event: string | null) =>
@@ -2089,7 +2089,7 @@ export const messages = {
           podium: string | null,
         ) =>
           kind === "chrono"
-            ? `Chrono figé pour ${pseudo}${score !== null ? ` : ${points(score)} en une soirée` : ""}, la meilleure de la saison T️`
+            ? `Chrono figé pour ${pseudo}${score !== null ? ` : ${points(score)} en une soirée` : ""}, la meilleure de la saison ⏱️`
             : kind === "record"
               ? `Record de ligue battu par ${pseudo}${score !== null ? ` : ${points(score)} sur une compétition` : ""} 📜`
               : `${podium ? `Podium final : ${podium}. ` : ""}${pseudo} décroche le ${statuette}. Rendez-vous la saison prochaine pour la revanche 😤`,
@@ -3021,7 +3021,7 @@ export const messages = {
       outsider: "🦄",
       sabotage: "💣",
       mirror: "🪞",
-      chrono: "T️",
+      chrono: "⏱️",
       cocorico: "🇫🇷",
     },
     explain: {
@@ -3072,7 +3072,7 @@ export const messages = {
     mirrorTopHelp:
       "🪞 Le Miroir est fait pour remonter, pas pour creuser l'écart : il se joue hors du top 3.",
     /** « Chrono » (#1248): the panel under the hand, then the card put down. */
-    chronoAsk: (margin: string) => `T️ Le chrono du vainqueur ? (à ±${margin} près)`,
+    chronoAsk: (margin: string) => `⏱️ Le chrono du vainqueur ? (à ±${margin} près)`,
     chronoLabel: "Marque du vainqueur",
     chronoGo: "Poser",
     chronoPlaced: (mark: string, margin: string) =>
@@ -3535,7 +3535,7 @@ export const messages = {
         .join(" · "),
     enterEvening: "🌙 Saisir la soirée",
     newCompetition: "+ Compétition",
-    next48h: "T️ Prochaines 48 h",
+    next48h: "⏱️ Prochaines 48 h",
     noLock: "Aucun verrou dans les 48 h.",
     when: { tonight: "Ce soir", tomorrow: "Demain" },
     lockIn: (minutes: number) =>
@@ -5061,7 +5061,7 @@ export const messages = {
     perfect: "🎯 Podium parfait",
     flair: "✨ Coup de flair",
     odds: "📈 Cotes",
-    marks: "T️ Perf juste",
+    marks: "⏱️ Perf juste",
     none: "Aucun athlète sur le podium",
     subtotal: "Sous-total",
     joker: (emoji: string, name: string) => `${emoji} Joker ${name}`,

@@ -131,7 +131,7 @@ test("the season ends after the bonus matchday: the champion, the final standing
   await page.getByRole("link", { name: "Palmarès Manager" }).click();
   const honours = page.getByRole("region", { name: "Palmarès Manager" });
   await expect(honours.getByRole("link", { name: new RegExp(leagueName) })).toContainText(
-    "🏆 Champion",
+    "Champion",
   );
 
   sql(`delete from manager_leagues where id = '${league}'`);

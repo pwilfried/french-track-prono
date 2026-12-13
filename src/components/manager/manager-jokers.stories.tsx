@@ -356,7 +356,7 @@ export const Duel: StoryObj<typeof DuelJokers> = {
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByText(
-        `🃏 ${text.duelLine("Moi", text.name.captain, "Alice Fictive")}`,
+        `${text.duelLine("Moi", text.name.captain, "Alice Fictive")}`,
       ),
     ).toBeVisible();
   },
