@@ -94,8 +94,8 @@ export function RankingRow({
         />
       }
       className={cn(
-        "flex scroll-mt-24 flex-col rounded-xl px-2 py-1.5",
-        me && "border border-(--medal-gold-from) bg-gold-soft text-gold-ink",
+        "flex min-h-[54px] scroll-mt-24 flex-col rounded-xl px-2 py-1",
+        me && "border-2 border-game-gold bg-game-night text-game-ink",
         row.departure && !me && "border border-dashed border-border text-muted-foreground",
       )}
     >
@@ -114,7 +114,7 @@ export function RankingRow({
           <span
             className={cn(
               "block text-xs font-semibold",
-              me ? "text-gold-ink/80" : "text-muted-foreground",
+              me ? "text-game-gold" : "text-game-ink-soft",
             )}
           >
             {detail}

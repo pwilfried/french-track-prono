@@ -40,8 +40,8 @@ export function CompetitionSheet({
           scopeChipClass,
           "max-w-full",
           chosen
-            ? "bg-foreground font-bold text-background"
-            : "border border-border bg-card font-semibold text-foreground",
+            ? "bg-game-gold font-bold text-game-night"
+            : "bg-game-card font-semibold text-game-ink",
         )}
       >
         <span className="truncate">{text.chip(chosen?.name ?? null)}</span>

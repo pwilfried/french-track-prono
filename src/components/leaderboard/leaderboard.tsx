@@ -83,7 +83,7 @@ export function Leaderboard({
     <>
       <ol
         aria-label={messages.leaderboard.label}
-        className="flex flex-col gap-0.5 rounded-card border border-border bg-card p-2"
+        className="flex flex-col gap-0.5 rounded-card bg-game-card p-2"
       >
         {/* The header of the points column: the rows show bare figures under it (#706). */}
         <li

@@ -8,17 +8,17 @@ const STEPS = [
   {
     order: "order-2",
     height: "h-24",
-    medal: "from-(--medal-gold-from) to-(--medal-gold-to) text-(--medal-gold-ink)",
+    medal: "border-game-medal-gold",
   },
   {
     order: "order-1",
     height: "h-16",
-    medal: "from-(--medal-silver-from) to-(--medal-silver-to) text-(--medal-silver-ink)",
+    medal: "border-game-medal-silver",
   },
   {
     order: "order-3",
     height: "h-12",
-    medal: "from-(--medal-bronze-from) to-(--medal-bronze-to) text-(--medal-bronze-ink)",
+    medal: "border-game-medal-bronze",
   },
 ] as const;
 
@@ -45,7 +45,7 @@ export function Podium({
         {["h-28", "h-36", "h-24"].map((h) => (
           <div
             key={h}
-            className={cn(h, "animate-pulse rounded-2xl bg-muted motion-reduce:animate-none")}
+            className={cn(h, "animate-pulse rounded-2xl bg-card motion-reduce:animate-none")}
           />
         ))}
       </div>
@@ -55,7 +55,10 @@ export function Podium({
   if (top.length === 0) return null;
 
   return (
-    <ol aria-label={messages.leaderboard.podium} className="grid grid-cols-3 items-end gap-2">
+    <ol
+      aria-label={messages.leaderboard.podium}
+      className="-mx-4 grid grid-cols-3 items-end gap-2 bg-game-tartan px-4 pt-5"
+    >
       {top.map((row, index) => {
         const step = STEPS[index]!;
         const me = row.userId === meId;
@@ -68,22 +71,22 @@ export function Podium({
           >
             <span
               className={cn(
-                "w-full text-center text-sm font-bold leading-tight [overflow-wrap:anywhere]",
-                me && "rounded-md bg-brand-soft px-1 text-brand-ink",
+                "w-full text-center text-sm font-bold leading-tight text-game-lane [overflow-wrap:anywhere]",
+                me && "rounded-md bg-game-gold px-1 text-game-night",
               )}
             >
               {row.pseudo}
             </span>
-            <span className="font-game text-sm font-bold tabular-nums">
+            <span className="font-game text-sm font-bold text-game-lane tabular-nums">
               {messages.format.pts(row.points)}
             </span>
             <span
               aria-hidden
               className={cn(
-                "grid w-full place-items-center rounded-t-2xl bg-gradient-to-b font-game text-3xl leading-none font-black uppercase",
+                "grid w-full place-items-start justify-items-center rounded-t-md border-t-8 bg-game-lane pt-1 font-game text-4xl leading-none font-black text-game-night",
                 step.height,
                 step.medal,
-                me && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
+                me && "ring-2 ring-game-gold",
               )}
             >
               {row.rank}

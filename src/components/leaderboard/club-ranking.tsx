@@ -23,19 +23,19 @@ export function MyClubCard({
   return (
     <section
       aria-label={text.myClubTitle}
-      className="flex flex-col gap-2 rounded-card bg-foreground p-4 text-background"
+      className="flex flex-col gap-2 rounded-card bg-game-card p-4 text-game-ink"
     >
-      <h2 className="text-sm font-bold opacity-80">{text.myClubTitle}</h2>
+      <h2 className="text-sm font-bold text-game-ink-soft">{text.myClubTitle}</h2>
       {mine ? (
         <>
           <p className="font-game text-xl font-black leading-tight [overflow-wrap:anywhere]">
             {mine.name}
           </p>
           <div className="flex flex-wrap gap-2 text-sm font-bold">
-            <p className="min-h-11 min-w-0 flex-1 basis-28 rounded-xl bg-background/15 px-3 py-2">
+            <p className="min-h-11 min-w-0 flex-1 basis-28 rounded-xl bg-game-nav px-3 py-2">
               {text.myClubRank(mine.rank, clubs.length)}
             </p>
-            <p className="min-h-11 min-w-0 flex-1 basis-28 rounded-xl bg-background/15 px-3 py-2">
+            <p className="min-h-11 min-w-0 flex-1 basis-28 rounded-xl bg-game-nav px-3 py-2">
               {text.average(decimal(mine.average))}
             </p>
           </div>
@@ -79,7 +79,7 @@ export function ClubRanking({
       ) : (
         <ol
           aria-label={text.title}
-          className="flex flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-card"
+          className="flex flex-col divide-y divide-border overflow-hidden rounded-card bg-game-card"
         >
           {clubs.map((club) => (
             <ClubRow key={club.clubId} club={club} mine={club.clubId === myClub?.id} meId={meId} />

@@ -33,6 +33,7 @@ import { RankingRace } from "@/components/leaderboard/ranking-race";
 import { LeagueSelector } from "@/components/leaderboard/league-selector";
 import { ScopeChips, type ScopeChip } from "@/components/leaderboard/scope-chips";
 import { InviteBanner } from "@/components/leagues/invite-banner";
+import { ChevronRight, Mic } from "@/components/game/icons";
 import { Bib } from "@/components/game/bib";
 import { PAGE_TITLE } from "@/components/game/section-title";
 import { buttonVariants } from "@/components/ui/button";
@@ -524,9 +525,12 @@ export default async function RankingPage({
             rows.length > 0 && <Leaderboard rows={rows} meId={meId} retryHref={here} />
           ) : noEvening ? (
             // Finals tonight, results to come; or no evening with points yet.
-            <p className="rounded-card bg-muted p-4 text-muted-foreground">
-              {finalsTonight ? text.tonightEmpty : text.noFinal(null)}
-            </p>
+            <section className="flex flex-col gap-2 rounded-card bg-game-card p-4">
+              <h2 className={`${PAGE_TITLE} text-2xl`}>{text.race.tonightTitle}</h2>
+              <p className="text-game-ink-soft">
+                {finalsTonight ? text.tonightEmpty : text.noFinal(null)}
+              </p>
+            </section>
           ) : (
             <>
               {place && view === "general" && (
@@ -576,7 +580,7 @@ export default async function RankingPage({
                 </>
               )}
               {!user ? (
-                <section className="flex flex-col gap-3 rounded-card bg-muted p-4">
+                <section className="flex flex-col gap-3 rounded-card bg-game-card p-4">
                   <p>{text.visitor}</p>
                   <Link
                     href={`/connexion?next=${encodeURIComponent(here)}`}
@@ -616,10 +620,14 @@ export default async function RankingPage({
           {user && view === "general" && (
             <Link
               href="/classement/frenchtrack"
-              className="flex min-h-14 flex-col justify-center rounded-card border border-border bg-card px-4 py-2"
+              className="flex min-h-14 items-center gap-3 rounded-card bg-game-action px-4 py-3 text-white shadow-[0_4px_0_var(--game-action-shadow)] focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
             >
-              <span className="font-game text-lg font-black">{text.challenge}</span>
-              <span className="text-sm text-muted-foreground">{text.challengeHint}</span>
+              <Mic className="size-6 shrink-0" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className={`${PAGE_TITLE} text-xl`}>{text.challenge}</span>
+                <span className="text-sm">{text.challengeHint}</span>
+              </span>
+              <ChevronRight className="size-4 shrink-0" />
             </Link>
           )}
         </div>
