@@ -2,7 +2,19 @@ import { cn } from "@/lib/utils";
 
 /** The drawings of the joker cards (docs/DESIGN.md, game direction), one athletics object each. */
 export const JOKER_ARTS = ["batons", "pistol", "mat", "binoculars", "blocks"] as const;
-export type JokerArtKind = (typeof JOKER_ARTS)[number];
+/** The Manager jokers (boards/1480 `MJoker`): the scout keeps the binoculars above. */
+export const MANAGER_JOKER_ARTS = [
+  "armband",
+  "false_start",
+  "bench",
+  "board",
+  "stand",
+  "stopwatch",
+  "binoculars",
+  "jersey",
+] as const;
+export type JokerArtKind = (typeof JOKER_ARTS)[number] | (typeof MANAGER_JOKER_ARTS)[number];
+const GOLD = "var(--game-gold)";
 
 const INK = "var(--game-night)";
 const RED = "var(--game-action)";
@@ -65,6 +77,69 @@ function Drawing({ kind }: { kind: JokerArtKind }) {
           <path d="M26 28l2-10h8l2 10M29 34h6" />
           <circle cx="18" cy="36" r="1.6" fill="#FFFFFF" stroke="none" />
           <circle cx="42" cy="36" r="1.6" fill="#FFFFFF" stroke="none" />
+        </g>
+      );
+    case "armband":
+      return (
+        <g>
+          <path d="M12 22c8-4 32-4 40 0v20c-8 4-32 4-40 0z" fill={GOLD} />
+          <path d="M12 26c8-4 32-4 40 0M12 38c8 4 32 4 40 0" strokeWidth="1.6" />
+          <path d="M36 27c-2-2-8-2-9 3s3 7 9 4" stroke={RED} strokeWidth="3.2" />
+        </g>
+      );
+    case "false_start":
+      return (
+        <g>
+          <path d="M8 24h34v10H26l-3 16h-9l3-16H8z" fill={INK} />
+          <path d="M42 26h6" strokeWidth="3" />
+          <path d="M26 34c2 3 5 3 7 0" />
+          <path d="M50 18l6-4M51 26h7M50 34l6 4" stroke={RED} strokeWidth="3" />
+        </g>
+      );
+    case "bench":
+      return (
+        <g>
+          <rect x="6" y="28" width="52" height="8" rx="2" fill={GOLD} />
+          <rect x="6" y="16" width="52" height="8" rx="2" fill={CREAM} />
+          <path d="M12 36v14M52 36v14M12 24v4M52 24v4" />
+          <path d="M32 40v10M27 45h10" stroke={RED} strokeWidth="3.2" />
+        </g>
+      );
+    case "board":
+      return (
+        <g>
+          <rect x="14" y="10" width="36" height="46" rx="4" fill={CREAM} />
+          <rect x="24" y="6" width="16" height="8" rx="2" fill={INK} />
+          <circle cx="24" cy="26" r="3" fill={RED} stroke="none" />
+          <path d="M34 22l6 6M40 22l-6 6" />
+          <path d="M24 30c2 8 8 12 14 12" strokeDasharray="3 3" />
+          <path d="M36 40l3 2-2 3" />
+        </g>
+      );
+    case "stand":
+      return (
+        <g>
+          <path d="M6 48l6-22h40l6 22z" fill={CREAM} />
+          <path d="M10 40h44M8 46h48M12 34h40" strokeWidth="1.6" />
+          <path d="M32 26V8" />
+          <path d="M32 9h14l-4 5 4 5H32z" fill={RED} />
+        </g>
+      );
+    case "stopwatch":
+      return (
+        <g>
+          <circle cx="32" cy="36" r="20" fill={CREAM} />
+          <rect x="27" y="8" width="10" height="6" rx="1.5" fill={INK} />
+          <path d="M48 18l4-4" />
+          <path d="M32 36V22" stroke={RED} strokeWidth="3.2" />
+          <path d="M32 36l8 6" />
+        </g>
+      );
+    case "jersey":
+      return (
+        <g>
+          <path d="M10 18l12-6 6 4c2 2 6 2 8 0l6-4 12 6-4 10-6-2v22H20V26l-6 2z" fill={GOLD} />
+          <path d="M24 38h18M37 33l5 5-5 5" stroke={RED} strokeWidth="3" />
         </g>
       );
     case "blocks":

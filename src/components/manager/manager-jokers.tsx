@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
-import { JokerHand, type HandCard } from "@/components/jokers/joker-hand";
+import { JokerCard } from "@/components/game/joker-card";
+import type { JokerArtKind } from "@/components/game/joker-art";
+import { Animal } from "@/components/band/animal";
 import { buttonVariants } from "@/components/ui/button";
 import { formatMark, type MarkUnit } from "@/domain/discipline";
 import {
@@ -18,6 +20,7 @@ import {
   type ManagerJokerHand,
   type ScoutReport,
 } from "@/domain/manager-jokers";
+import type { Animal as AnimalName } from "@/domain/band";
 import { MANAGER_FAMILIES, type ManagerFamily } from "@/domain/manager-rules";
 import { cn } from "@/lib/utils";
 
@@ -97,11 +100,36 @@ type MatchdayJokersProps = {
   teamHref?: string;
 };
 
-const familyEmoji = (family: ManagerFamily | null) =>
-  family ? `${text.familyEmoji[family]} ` : "";
+/** The animal of the band that stands for each Manager family (the drawings of « Ma bande »). */
+const FAMILY_ANIMAL: Record<ManagerFamily, AnimalName> = {
+  sprint: "guepard",
+  distance: "lievre",
+  jumps: "kangourou",
+  throws: "ours",
+};
+
+/** The drawing of a family, small, next to a name that says it (decorative). */
+export function FamilyMark({ family }: { family: ManagerFamily | null }) {
+  return family ? <Animal kind={FAMILY_ANIMAL[family]} className="size-6" /> : null;
+}
+
+/** The drawing of each joker (boards/1480 « MJoker »): one object per card. */
+const JOKER_DRAWING: Record<ManagerJoker, JokerArtKind> = {
+  captain: "armband",
+  false_start: "false_start",
+  extended_bench: "bench",
+  coaching: "board",
+  home_advantage: "stand",
+  personal_best: "stopwatch",
+  scout: "binoculars",
+  express_transfer: "jersey",
+};
+
+/** « Joker 3/8 »: the place of a joker among the eight. */
+const jokerNumber = (kind: ManagerJoker) => MANAGER_JOKERS.indexOf(kind) + 1;
 
 /** An athlete to choose as the target of a joker: a chip of at least 44 px. */
-type Chip = { id: string; label: string; disabled?: boolean };
+type Chip = { id: string; label: string; family?: ManagerFamily | null; disabled?: boolean };
 
 function Chips({
   label,
@@ -128,16 +156,112 @@ function Chips({
             disabled={disabled || chip.disabled}
             onClick={() => onPick(chip.id)}
             className={cn(
-              "inline-flex min-h-11 max-w-full items-center rounded-full border-2 px-3 text-left text-sm font-semibold break-words disabled:opacity-50",
+              "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border-2 px-3 text-left text-sm font-semibold break-words disabled:opacity-50",
               on
                 ? "border-gold-ink bg-gold-ink text-gold-soft"
                 : "border-gold-ink/40 bg-background text-foreground",
             )}
           >
-            {chip.label}
+            {chip.family && <FamilyMark family={chip.family} />}
+            <span className="min-w-0">{chip.label}</span>
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** One card of the hand. */
+type HandCard = {
+  id: ManagerJoker;
+  name: string;
+  /** Played on another matchday. */
+  played: boolean;
+  /** Not playable here (away from home, played from the team page): the label it shows. */
+  off?: string;
+  /** New in the game, never played: a red « NEW » tag on its corner (#1247). */
+  isNew: boolean;
+};
+
+/**
+ * The hand of the matchday on the game direction (#1481): the cards of the season in four
+ * columns, touch a free card to put it down (lifted, gold ring), touch it again to take it back.
+ * A card played is hatched. While a choice is sent every card waits; a refusal shows under it.
+ */
+function ManagerHand({
+  cards,
+  placed,
+  onPlace,
+  pending = false,
+  frozen = false,
+  error,
+  explain,
+  children,
+}: {
+  cards: HandCard[];
+  placed: string | null;
+  onPlace: (id: string | null) => void;
+  pending?: boolean;
+  /** Nothing changes any more: the scout is down. */
+  frozen?: boolean;
+  error?: ErrorCode | null;
+  explain?: ReactNode;
+  children?: ReactNode;
+}) {
+  const hand = messages.managerJokers;
+  const inHand = cards.filter((c) => !c.played && !c.off && c.id !== placed).length;
+  const down = cards.find((c) => c.id === placed);
+  return (
+    <div className="flex flex-col gap-2" aria-busy={pending || undefined}>
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="font-bold">{messages.jokerHand.title}</span>
+        <span className="text-muted-foreground">{hand.handCount(inHand)}</span>
+      </div>
+      <ul className="grid grid-cols-[repeat(4,minmax(0,1fr))] gap-1.5 pt-2">
+        {cards.map((card) => {
+          const isDown = card.id === placed;
+          return (
+            <li key={card.id} className="relative flex">
+              {card.isNew && !card.played && !card.off && !isDown && (
+                <span className="pointer-events-none absolute -top-1.5 -right-1 z-10 rounded-full bg-[var(--countdown-very-soon)] px-1.5 py-0.5 text-[10px] leading-none font-extrabold text-[var(--countdown-very-soon-foreground)] shadow">
+                  {messages.jokerHand.isNew}
+                </span>
+              )}
+              <JokerCard
+                className="w-full"
+                name={card.name}
+                number={jokerNumber(card.id)}
+                total={MANAGER_JOKERS.length}
+                art={JOKER_DRAWING[card.id]}
+                selected={isDown}
+                played={card.played}
+                off={card.off ?? null}
+                pending={pending || (frozen && !card.played && !card.off)}
+                onSelect={() => onPlace(isDown ? null : card.id)}
+              />
+            </li>
+          );
+        })}
+      </ul>
+      {down ? (
+        <div className="flex flex-col gap-1 rounded-2xl bg-gold-soft p-3 text-gold-ink">
+          <p className="font-extrabold break-words">{hand.placed(down.name)}</p>
+          {explain && <p className="text-sm">{explain}</p>}
+          {children}
+        </div>
+      ) : (
+        !frozen && <p className="text-sm text-muted-foreground">{hand.handHint}</p>
+      )}
+      {pending && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {hand.sending}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm font-semibold text-accent-text">
+          {messages.errors[error]}
+        </p>
+      )}
     </div>
   );
 }
@@ -216,15 +340,15 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
   const spent = new Set(hand.used.map((u) => u.kind).filter((k) => k !== hand.onMatchday));
   const cards: HandCard[] = MANAGER_JOKERS.filter((k) => kinds.has(k)).map((k) => ({
     id: k,
-    emoji: text.emoji[k],
     name: text.name[k],
     off: spent.has(k)
-      ? { emoji: "", label: messages.jokerHand.played }
+      ? undefined
       : k === "home_advantage" && !home
         ? text.away
         : k === "express_transfer"
           ? text.transferElsewhere
           : undefined,
+    played: spent.has(k),
     isNew: NEW_MANAGER_JOKERS.includes(k) && !spent.has(k),
   }));
   // « Scout » sent stays on the matchday: the hand no longer changes.
@@ -233,11 +357,11 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
 
   const chips: Chip[] =
     placed === "captain"
-      ? props.starters.map((a) => ({ id: a.athleteId, label: familyEmoji(a.family) + a.name }))
+      ? props.starters.map((a) => ({ id: a.athleteId, label: a.name, family: a.family }))
       : placed === "false_start"
         ? props.opponentTeam.map((a) => ({ id: a.athleteId, label: a.name }))
         : placed === "extended_bench"
-          ? props.offSheet.map((a) => ({ id: a.athleteId, label: familyEmoji(a.family) + a.name }))
+          ? props.offSheet.map((a) => ({ id: a.athleteId, label: a.name, family: a.family }))
           : placed === "personal_best"
             ? props.starters.map((a) => {
                 const record = props.records?.find((r) => r.athleteId === a.athleteId)?.record;
@@ -252,7 +376,7 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <JokerHand
+      <ManagerHand
         cards={cards}
         placed={placed}
         onPlace={onPlace}
@@ -260,7 +384,6 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
         frozen={scouting}
         error={error}
         explain={placed && text.explain[placed]}
-        columns={4}
       >
         {hasTarget(placed) && (
           <div className="flex flex-col gap-2 pt-1">
@@ -311,7 +434,7 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
               : text.targetDone(text.name[placed], props.names[target] ?? "?")}
           </p>
         )}
-      </JokerHand>
+      </ManagerHand>
       {transferInHand && props.teamHref && (
         <Link
           href={props.teamHref}
@@ -345,8 +468,9 @@ export function ScoutView({ report }: { report: ScoutReport }) {
                 key={family}
                 className="flex min-h-11 items-center justify-between gap-2 rounded-lg bg-muted px-2.5 text-sm"
               >
-                <span className="min-w-0 break-words font-semibold">
-                  {text.familyEmoji[family]} {text.familyName[family]}
+                <span className="flex min-w-0 items-center gap-1.5 font-semibold break-words">
+                  <FamilyMark family={family} />
+                  {text.familyName[family]}
                 </span>
                 <span className="font-game font-black tabular-nums">{report.byFamily[family]}</span>
               </li>
@@ -354,9 +478,9 @@ export function ScoutView({ report }: { report: ScoutReport }) {
           </ul>
           <ul className="flex flex-col gap-1 text-sm">
             {report.starters.map((s) => (
-              <li key={s.athleteId} className="break-words">
-                {familyEmoji(s.family)}
-                {s.name}
+              <li key={s.athleteId} className="flex items-center gap-1.5 break-words">
+                <FamilyMark family={s.family} />
+                <span className="min-w-0">{s.name}</span>
               </li>
             ))}
           </ul>
@@ -379,14 +503,21 @@ function FaceUp({
   athlete: string | null;
 }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl border-2 border-[var(--medal-gold-to)] bg-gold-soft px-2 py-3 text-center text-gold-ink">
+    <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center">
       <span className="text-xs font-bold">{who}</span>
-      <span aria-hidden className="text-[30px] leading-none">
-        {kind ? text.emoji[kind] : ""}
-      </span>
-      <span className="text-sm font-extrabold break-words">
-        {kind ? text.name[kind] : text.noCard}
-      </span>
+      {kind ? (
+        <JokerCard
+          className="w-full max-w-28"
+          name={text.name[kind]}
+          number={jokerNumber(kind)}
+          total={MANAGER_JOKERS.length}
+          art={JOKER_DRAWING[kind]}
+        />
+      ) : (
+        <span className="flex aspect-[2/3] w-full max-w-28 items-center justify-center rounded-[10px] border-2 border-dashed border-current/40 px-1 text-sm font-extrabold">
+          {text.noCard}
+        </span>
+      )}
       {athlete && <span className="w-full text-xs break-words">{athlete}</span>}
     </div>
   );
@@ -429,7 +560,8 @@ function Coaching({ starters, offSheet, coach }: MatchdayJokersProps) {
   const candidates = out?.family ? offSheet.filter((a) => a.family === out.family) : [];
   const chip = (a: JokerAthlete): Chip => ({
     id: a.athleteId,
-    label: familyEmoji(a.family) + a.name,
+    label: a.name,
+    family: a.family,
   });
 
   return (
