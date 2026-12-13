@@ -73,7 +73,7 @@ export function LeaguePronos({
       {picker}
 
       <section aria-labelledby="pronos-open" className="flex flex-col gap-3">
-        <h2 id="pronos-open" className={cn(sectionTitle, "text-game-gold")}>
+        <h2 id="pronos-open" className={cn(sectionTitle, "text-game-gold-text")}>
           {text.toPredict}
         </h2>
         {first.length === 0 ? (
@@ -85,7 +85,7 @@ export function LeaguePronos({
         )}
         {hidden > 0 && (
           <details className="group flex flex-col gap-3">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center rounded-xl border border-white/15 px-4 font-bold text-game-ink [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center rounded-xl border border-game-edge px-4 font-bold text-game-ink [&::-webkit-details-marker]:hidden">
               {text.seeMore(hidden)}
             </summary>
             <div className="mt-3 flex flex-col gap-4">
@@ -106,12 +106,12 @@ export function LeaguePronos({
 
       {live.length > 0 && (
         <section aria-labelledby="pronos-live" className="flex flex-col gap-1">
-          <h2 id="pronos-live" className={cn(sectionTitle, "text-game-alert")}>
+          <h2 id="pronos-live" className={cn(sectionTitle, "text-game-alert-text")}>
             {text.live}
           </h2>
           <ul className="flex flex-col">
             {live.map((f) => (
-              <li key={f.id} className="border-b border-white/10 last:border-b-0">
+              <li key={f.id} className="border-b border-game-edge last:border-b-0">
                 <Link
                   href={`/epreuves/${f.slug}?ligue=${leagueId}`}
                   className="flex min-h-14 items-start gap-3 py-2.5 focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
@@ -147,7 +147,7 @@ export function LeaguePronos({
           </summary>
           <ul className="flex flex-col">
             {finished.map((f) => (
-              <li key={f.id} className="border-b border-white/10 last:border-b-0">
+              <li key={f.id} className="border-b border-game-edge last:border-b-0">
                 <Link
                   href={`/ligues/${leagueId}/epreuves/${f.slug}`}
                   className="flex min-h-14 items-center gap-3 py-2.5 focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
@@ -166,7 +166,7 @@ export function LeaguePronos({
                         "shrink-0 rounded-full px-2.5 py-1 font-game text-base font-extrabold tabular-nums",
                         f.points > 0
                           ? "bg-game-win text-game-night"
-                          : "bg-white/10 text-game-ink-soft",
+                          : "bg-game-tile text-game-ink-soft",
                       )}
                     >
                       <span aria-hidden>{text.gain(f.points)}</span>

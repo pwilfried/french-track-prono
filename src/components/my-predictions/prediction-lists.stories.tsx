@@ -146,7 +146,7 @@ export const Scored: Story = {
     await expect(canvas.getByText("Sabotage joué")).toBeVisible();
     // The points in a pill: green when won, grey otherwise; each line opens its event.
     await expect(canvas.getByText("+27 pts")).toHaveClass(/bg-game-win/);
-    await expect(canvas.getByText("0 pt")).toHaveClass(/bg-white/);
+    await expect(canvas.getByText("0 pt")).toHaveClass(/bg-game-tile/);
     await expect(canvas.getByRole("link", { name: /Saut en hauteur/ })).toHaveAttribute(
       "href",
       "/epreuves/hauteur",

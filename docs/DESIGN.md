@@ -56,8 +56,9 @@ reste la même.
   pastille or à chiffre nuit (`GOLD_POINTS`) ; médailles en texte ou trait : `--game-medal-*-ink`
   (`#B07800`, `#7D848F`, `#A0603A`) ; la ligne du joueur sur `--game-highlight` (`#FFF4D6`).
   Sélecteur « game » : piste `--brand-soft`, vue choisie nuit à texte blanc. Barre du bas crème,
-  onglet actif rouge avec un trait rouge. Les écrans pas encore passés (#1548 : épreuve, ligue,
-  Mes pronos) gardent la nuit par la classe `game-night` ou `game-night-tokens`.
+  onglet actif rouge avec un trait rouge. Finale, ligue et Mes pronos suivent aussi le thème
+  (#1548) ; filets `--game-edge` / `--game-edge-strong` et tuiles `--game-tile` (blanc translucide en
+  sombre), carte joker avec un filet `#E0D9C6` en clair et un anneau nuit autour de l'anneau or.
 - Reste valable plus bas sauf contradiction : règles de contraste, points, unités, sélecteurs, icône
   de l'appli.
 

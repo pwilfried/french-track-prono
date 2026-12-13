@@ -61,7 +61,14 @@ export function CountdownChip({ now, lockAt }: { now: Date; lockAt: string }) {
   if (left.phase === "locked") return null;
   const duration = messages.countdown.duration(splitDuration(left.remainingSeconds));
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-game-gold/15 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-game-gold">
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap",
+        left.level === "very-soon"
+          ? "bg-game-alert-text/15 text-game-alert-text"
+          : "bg-game-gold/15 text-game-gold-text",
+      )}
+    >
       <HourglassIcon />
       <span aria-hidden>{text.closesIn(duration)}</span>
       <span className="sr-only">{text.closesInLabel(duration)}</span>
@@ -126,7 +133,7 @@ export function PredictCard({
             {podium.slice(0, 3).map((athlete, i) => (
               <li
                 key={i}
-                className="flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl bg-white/10 px-2 py-1.5 text-sm font-bold"
+                className="flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl bg-game-tile px-2 py-1.5 text-sm font-bold"
               >
                 <MedalDot place={(i + 1) as 1 | 2 | 3} />
                 <span className="sr-only">{text.slot(i + 1)} : </span>
@@ -139,7 +146,7 @@ export function PredictCard({
               <span className="rounded-lg bg-game-win/20 px-2 py-1 text-game-ink">
                 {text.countsHere}
               </span>
-              <span className="rounded-lg bg-white/10 px-2 py-1 text-game-ink-soft">
+              <span className="rounded-lg bg-game-tile px-2 py-1 text-game-ink-soft">
                 {text.otherLeagues(leagues.others, leagues.joker)}
               </span>
             </div>

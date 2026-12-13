@@ -9,6 +9,7 @@ import type {
 } from "@/application/my-predictions";
 import { eventPhase } from "@/domain/countdown";
 import type { ScoreHeadline } from "@/domain/prediction-history";
+import { GOLD_POINTS } from "@/components/game/gold-points";
 import { cn } from "@/lib/utils";
 
 import {
@@ -48,14 +49,14 @@ function EveningHeading({
   return (
     <h2
       id={id}
-      className="flex items-baseline justify-between gap-3 text-xs font-bold tracking-wide text-game-gold uppercase"
+      className="flex items-baseline justify-between gap-3 text-xs font-bold tracking-wide text-game-gold-text uppercase"
     >
       <span className="min-w-0 break-words">
         {text.evening(eveningName(day, now), competitionOf(lines))}
       </span>
       {total !== undefined && (
         <span
-          className={cn(gameNumber, "shrink-0 text-lg font-extrabold text-game-win normal-case")}
+          className={cn(gameNumber, GOLD_POINTS, "shrink-0 text-lg font-extrabold normal-case")}
         >
           {messages.points.line(total)}
         </span>
@@ -68,7 +69,7 @@ function EveningHeading({
 function PickChip({ pick, slot }: { pick: MyPick; slot: number }) {
   const name = pick.name ?? text.other;
   return (
-    <li className="flex min-w-0 flex-col items-center gap-0.5 overflow-hidden rounded-md bg-white/10 pb-1.5 text-center">
+    <li className="flex min-w-0 flex-col items-center gap-0.5 overflow-hidden rounded-md bg-game-tile pb-1.5 text-center">
       <span aria-hidden="true" className={cn("h-1 w-full shrink-0", medals[slot])} />
       <span aria-hidden="true" className={cn(gameNumber, "text-lg leading-tight font-extrabold")}>
         {slot + 1}
@@ -112,7 +113,7 @@ export function PlacedList({
                 return (
                   <li
                     key={line.eventId}
-                    className="flex flex-col gap-2 rounded-[14px] bg-game-card px-3.5 py-2.5 ring-1 ring-white/10"
+                    className="flex flex-col gap-2 rounded-[14px] bg-game-card px-3.5 py-2.5 ring-1 ring-game-edge"
                   >
                     <span className="flex items-center gap-2.5">
                       <FinalAnimal final={line} className="size-8" />
@@ -186,9 +187,9 @@ export function ScoredList({
               now={now}
               total={evening.total}
             />
-            <ul className="flex flex-col overflow-hidden rounded-[14px] bg-game-card ring-1 ring-white/10">
+            <ul className="flex flex-col overflow-hidden rounded-[14px] bg-game-card ring-1 ring-game-edge">
               {evening.lines.map((line, n) => (
-                <li key={line.eventId} className={cn(n > 0 && "border-t border-white/10")}>
+                <li key={line.eventId} className={cn(n > 0 && "border-t border-game-edge")}>
                   <Link
                     href={eventHref(line)}
                     className="flex min-h-16 items-center gap-3 px-3.5 py-2"
@@ -203,7 +204,7 @@ export function ScoredList({
                         <span>· {headlineText(line.headline)}</span>
                       </span>
                       {line.jokers.map(({ joker, points }) => (
-                        <span key={joker} className="text-xs font-bold text-game-gold">
+                        <span key={joker} className="text-xs font-bold text-game-gold-text">
                           {text.scored.joker(messages.leagueJokers.name[joker], points)}
                         </span>
                       ))}
@@ -214,7 +215,7 @@ export function ScoredList({
                         "inline-flex h-8 min-w-12 shrink-0 items-center justify-center rounded-full px-2.5 text-base font-extrabold whitespace-nowrap",
                         line.points > 0
                           ? "bg-game-win text-game-night"
-                          : "bg-white/15 text-game-ink",
+                          : "bg-game-tile text-game-ink",
                       )}
                     >
                       {messages.points.line(line.points)}

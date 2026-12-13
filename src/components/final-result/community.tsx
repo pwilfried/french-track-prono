@@ -45,7 +45,7 @@ export function Community({ view }: { view: CommunityView }) {
             </p>
             {view.original && (
               <p className="flex flex-col rounded-[14px] bg-game-card p-4 text-sm">
-                <strong className={cn(gameNumber, "text-4xl font-black text-game-gold")}>
+                <strong className={cn(gameNumber, "text-4xl font-black text-game-gold-text")}>
                   {view.original.alone ? text.alone : text.percent(view.original.percent)}
                 </strong>
                 {view.original.alone
@@ -63,7 +63,7 @@ export function Community({ view }: { view: CommunityView }) {
                       {text.favourite(p.place, p.name)}
                       {p.right && (
                         <span className="ml-1 inline-flex align-[-2px]">
-                          <CheckMark className="text-game-win" />
+                          <CheckMark className="text-game-win-text" />
                           <span className="sr-only">{text.right}</span>
                         </span>
                       )}
@@ -82,7 +82,7 @@ export function Community({ view }: { view: CommunityView }) {
               ))}
             </ol>
             {view.total >= DISTRIBUTION_MIN ? (
-              <div className="flex flex-col gap-2 border-t border-white/10 pt-3">
+              <div className="flex flex-col gap-2 border-t border-game-edge pt-3">
                 <h3 className="text-sm font-semibold">{text.spreadTitle}</h3>
                 <ul className="flex flex-col gap-1.5">
                   {view.ranges.map((range) => {

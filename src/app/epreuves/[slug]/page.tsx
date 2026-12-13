@@ -499,17 +499,14 @@ export default async function EventPage({
 
   if (winner) {
     return (
-      <main
-        id="main"
-        className="game-night-tokens flex flex-1 flex-col bg-game-night text-game-ink"
-      >
+      <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
         {user && <ForgetPodium eventId={event.id} />}
         <header className="px-4 pt-4 pb-5">
           <div className="mx-auto flex max-w-md flex-col gap-2">
             <Link
               href={`/competitions?competition=${competition.slug}&jour=${competitionDay(event.startsAt)}`}
               aria-label={messages.event.back}
-              className="inline-flex size-11 items-center justify-center self-start rounded-full bg-white/10"
+              className="inline-flex size-11 items-center justify-center self-start rounded-full bg-game-tile"
             >
               <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4">
                 <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth={2} />
@@ -561,7 +558,7 @@ export default async function EventPage({
           {/* The earlier rounds stay, folded (#1453, Prince's answer of 12 Dec 2026). */}
           <PreviousRounds rounds={event.previousRounds} slug={slug} tone="game" />
           {/* Once the result is in, the start list folds away (#1453). */}
-          <details className="rounded-[14px] bg-game-card ring-1 ring-white/10">
+          <details className="rounded-[14px] bg-game-card ring-1 ring-game-edge">
             <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold">
               {messages.finalResult.entries(startList.length)}
             </summary>
@@ -569,7 +566,7 @@ export default async function EventPage({
               {startList.map((entry) => (
                 <li
                   key={entry.athleteId}
-                  className="flex min-h-11 items-center gap-3 border-t border-white/10"
+                  className="flex min-h-11 items-center gap-3 border-t border-game-edge"
                 >
                   <span className="w-10 shrink-0 text-xs text-game-ink-soft">
                     {entry.countryCode}
