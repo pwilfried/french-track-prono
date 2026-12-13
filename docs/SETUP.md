@@ -525,7 +525,11 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   « Pre-production e2e partiel (n tests) », qui ne relance que les tests ratés (`.last-run.json` du
   run rouge, gardé en artefact avec le SHA). Un autre fichier changé : suite complète. Un passage
   partiel vert sur le commit même du passage rouge (aucun commit depuis) = test instable : pas de
-  tag. L'issue « Go prod » liste le passage complet et le passage partiel. Le run appelle le job `.github/workflows/preprod-e2e.yml`, qui lance toute la suite `e2e/` contre l'adresse de préprod (`E2E_BASE_URL`,
+  tag. L'issue « Go prod » liste le passage complet et le passage partiel. L'issue d'échec que le
+  passage rouge ouvre dans le milestone ne compte pas comme « dernière issue fermée » : la fermer
+  avec son correctif ne fait pas oublier le passage rouge (#1527). Les tests réussis du run rouge
+  se lisent dans ses journaux (`ci/preprod/passed-tests.sh`), qui échoue avec l'erreur de GitHub
+  plutôt que de relancer en silence toute la suite. Le run appelle le job `.github/workflows/preprod-e2e.yml`, qui lance toute la suite `e2e/` contre l'adresse de préprod (`E2E_BASE_URL`,
   sans serveur local). Le SQL des tests passe par l'API de gestion Supabase (renvoyé jusqu'à 6 fois, une trentaine de secondes, sur une erreur de
   passerelle 502, 503 ou 504, #871, ou quand l'API n'arrive plus un moment à vérifier le jeton :
   500 « Failed to check user auth status », 401 « Invalid access token », #888), la connexion des
