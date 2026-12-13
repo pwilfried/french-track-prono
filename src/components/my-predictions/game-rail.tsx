@@ -50,7 +50,7 @@ export function GameRail({
                   game
                     ? cn(
                         "rounded-lg",
-                        active ? "bg-game-ink text-game-night" : "text-game-ink-soft",
+                        active ? "bg-game-tab text-game-tab-ink" : "text-game-ink-soft",
                       )
                     : cn("rounded-full", segmentSurface(active)),
                   active ? "font-bold" : "font-semibold",

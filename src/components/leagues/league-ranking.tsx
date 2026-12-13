@@ -14,7 +14,7 @@ export function PerfectIcon({ className }: { className?: string }) {
     <svg
       aria-hidden
       viewBox="0 0 24 24"
-      className={cn("size-4 shrink-0 text-game-gold", className)}
+      className={cn("size-4 shrink-0 text-game-gold-text", className)}
       fill="none"
       stroke="currentColor"
       strokeWidth="2.2"
@@ -32,7 +32,7 @@ export function WinnerIcon({ className }: { className?: string }) {
     <svg
       aria-hidden
       viewBox="0 0 24 24"
-      className={cn("size-4 shrink-0 text-game-medal-gold", className)}
+      className={cn("size-4 shrink-0 text-game-medal-gold-ink", className)}
       fill="none"
       stroke="currentColor"
       strokeWidth="2.2"
@@ -83,7 +83,7 @@ export function LeagueRanking({ rows, meId }: { rows: LeaderboardRow[]; meId: st
                 />
               }
               className={cn(
-                "scroll-mt-24 border-b border-white/10 px-2",
+                "scroll-mt-24 border-b border-game-edge px-2",
                 me && "rounded-xl border border-game-action bg-game-action/15",
                 row.departure && "text-game-ink-muted",
               )}

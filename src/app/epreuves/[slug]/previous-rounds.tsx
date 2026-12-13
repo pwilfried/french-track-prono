@@ -20,12 +20,12 @@ export function PreviousRounds({
   if (rounds.length === 0) return null;
   const game = tone === "game";
   const soft = game ? "text-game-ink-soft" : "text-muted-foreground";
-  const line = game ? "border-white/10" : "border-border";
+  const line = game ? "border-game-edge" : "border-border";
   return (
     <details
       className={
         game
-          ? "rounded-[14px] bg-game-card ring-1 ring-white/10"
+          ? "rounded-[14px] bg-game-card ring-1 ring-game-edge"
           : "mx-auto mt-4 w-full max-w-md px-4"
       }
     >

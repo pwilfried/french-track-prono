@@ -504,7 +504,7 @@ export default async function LeaguePage({
           key={v}
           href={`/ligues/${id}?onglet=${v}`}
           aria-current={v === view ? "page" : undefined}
-          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-game-card px-2 text-center text-sm font-bold text-game-ink focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none aria-[current=page]:bg-white aria-[current=page]:text-game-night"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-game-card px-2 ring-1 ring-game-edge text-center text-sm font-bold text-game-ink focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none aria-[current=page]:bg-game-tab aria-[current=page]:text-game-tab-ink"
         >
           {label}
         </Link>
@@ -513,7 +513,7 @@ export default async function LeaguePage({
   );
 
   return (
-    <main id="main" className="game-night relative z-0 flex flex-1 flex-col">
+    <main id="main" className="relative z-0 flex flex-1 flex-col bg-game-page text-game-ink">
       <LeagueHeader
         name={league.name}
         isPublic={league.isPublic}

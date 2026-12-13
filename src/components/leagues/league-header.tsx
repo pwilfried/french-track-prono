@@ -74,7 +74,7 @@ export function LeagueHeader({
           <Link
             href={toPlayHref}
             aria-label={text.toPlayLabel(toPlay)}
-            className="flex min-h-20 w-full flex-col justify-between rounded-2xl border border-game-gold/60 bg-game-gold/10 p-3 text-game-gold focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none"
+            className="flex min-h-20 w-full flex-col justify-between rounded-2xl border border-game-gold-stroke/60 bg-game-gold/10 p-3 text-game-gold-text focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none"
           >
             <span className="text-xs font-bold">{text.toPlay}</span>
             <span className="font-game text-3xl leading-none font-black tabular-nums">

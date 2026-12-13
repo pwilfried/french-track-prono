@@ -50,14 +50,14 @@ export function MyResult({
             className={cn(
               gameNumber,
               "inline-flex h-11 min-w-16 items-center justify-center rounded-full px-4 text-3xl font-black whitespace-nowrap",
-              points > 0 ? "bg-game-win text-game-night" : "bg-white/15 text-game-ink",
+              points > 0 ? "bg-game-win text-game-night" : "bg-game-tile text-game-ink",
             )}
           >
             {text.points(points)}
           </span>
         )}
       </div>
-      <ol className="flex flex-col divide-y divide-white/10">
+      <ol className="flex flex-col divide-y divide-game-edge">
         {picks.map((pick, i) => (
           <li
             key={i}
@@ -91,7 +91,7 @@ export function MyResult({
       {points === null ? (
         <p className="text-sm text-game-ink-soft">{text.notComputed}</p>
       ) : (
-        <details className="group border-t border-white/10 pt-1">
+        <details className="group border-t border-game-edge pt-1">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-game-ink-soft [&::-webkit-details-marker]:hidden">
             {text.why(points)}
             <svg
@@ -107,21 +107,27 @@ export function MyResult({
               <div key={i} className="flex items-baseline justify-between gap-3">
                 <dt className="min-w-0">{line.label}</dt>
                 {line.points !== null && (
-                  <dd className={cn(gameNumber, "shrink-0 text-base font-bold text-game-gold")}>
+                  <dd
+                    className={cn(gameNumber, "shrink-0 text-base font-bold text-game-gold-text")}
+                  >
                     {messages.breakdown.signed(line.points)}
                   </dd>
                 )}
               </div>
             ))}
-            <div className="flex items-baseline justify-between gap-3 border-t border-white/10 pt-1.5 font-bold">
+            <div className="flex items-baseline justify-between gap-3 border-t border-game-edge pt-1.5 font-bold">
               <dt>{text.total}</dt>
-              <dd className={cn(gameNumber, "text-base text-game-gold")}>{text.points(points)}</dd>
+              <dd className={cn(gameNumber, "text-base text-game-gold-text")}>
+                {text.points(points)}
+              </dd>
             </div>
             {jokers.map((line, i) => (
               <div key={i} className="flex items-baseline justify-between gap-3">
                 <dt className="min-w-0">{line.label}</dt>
                 {line.points !== null && (
-                  <dd className={cn(gameNumber, "shrink-0 text-base font-bold text-game-gold")}>
+                  <dd
+                    className={cn(gameNumber, "shrink-0 text-base font-bold text-game-gold-text")}
+                  >
                     {messages.breakdown.signed(line.points)}
                   </dd>
                 )}
@@ -137,7 +143,7 @@ export function MyResult({
 /** « Ton résultat » without a prediction: a link to the next open final, when there is one. */
 export function NoResult({ nextHref }: { nextHref: string | null }) {
   return (
-    <section className="flex flex-col gap-3 rounded-[14px] bg-game-card p-4 ring-1 ring-white/10">
+    <section className="flex flex-col gap-3 rounded-[14px] bg-game-card p-4 ring-1 ring-game-edge">
       <h2 className="text-lg font-bold">{text.title}</h2>
       <p className="text-sm text-game-ink-soft">{text.none}</p>
       {nextHref && (
