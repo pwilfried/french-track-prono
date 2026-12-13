@@ -2339,6 +2339,22 @@ export const messages = {
       loading: "Chargement de ta place…",
       error: "Ta place n'est pas disponible pour le moment.",
     },
+    /** The race of « Ligues » and « Ce soir » (#1488): lanes on the tartan, the bib moves with the points. */
+    race: {
+      title: "La course",
+      tonightTitle: "Ce soir",
+      label: "La course des points",
+      tie: "Ex aequo",
+      between: (n: number) => `${playersCount(n)} entre le podium et toi`,
+      below: (n: number) => `${n} ${n <= 1 ? "joueur plus bas" : "joueurs plus bas"}`,
+      seeAll: (n: number) => `Voir les ${n} joueurs`,
+      seeLess: "Voir moins de joueurs",
+      /** Under the race: who is just ahead of the player, or the lead. */
+      ahead: (pseudo: string, gap: number) =>
+        gap === 0 ? `${pseudo} est à égalité avec toi.` : `${pseudo} est à ${pts(gap)} devant toi.`,
+      lead: "Tu mènes la course.",
+      tonightPoints: (points: number) => (points > 0 ? `+${points}` : "0"),
+    },
     challenge: "Battez FrenchTrack",
     challengeHint: "Qui bat FrenchTrack le plus souvent ?",
     gap: (hidden: number) => playersCount(hidden),
