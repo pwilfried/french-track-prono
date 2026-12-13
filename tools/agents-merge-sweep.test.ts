@@ -397,3 +397,43 @@ it("merges the fix of a flaky test issue first (#1515)", () => {
   });
   expect(out).toContain("Merging #71");
 });
+
+const cancelled: Check = {
+  __typename: "CheckRun",
+  name: "db",
+  status: "COMPLETED",
+  conclusion: "CANCELLED",
+  detailsUrl: "https://github.com/owner/repo/actions/runs/5555/job/9999",
+};
+
+it("reruns a cancelled check once without Claude instead of crashing the sweep (#1536)", () => {
+  const out = sweep("MERGEABLE", [green, cancelled]);
+  expect(out).toContain("gh run rerun 5555 --failed");
+  expect(out).toContain("agents:rerun sha=abcdef1");
+  expect(out).not.toContain("agents:fix");
+});
+
+it("asks the owner once when a check is cancelled again after its rerun (#1536)", () => {
+  const out = sweep("MERGEABLE", [cancelled], "workflow_run", "", {
+    comments: "Jobs relancés <!-- agents:rerun sha=abcdef1 -->",
+  });
+  expect(out).toContain("agents:cancelled sha=abcdef1");
+  expect(out).toContain("agent:needs-answer");
+  expect(out).not.toContain("agents:fix");
+  const again = sweep("MERGEABLE", [cancelled], "workflow_run", "", {
+    comments:
+      "Jobs relancés <!-- agents:rerun sha=abcdef1 -->\nAnnulé <!-- agents:cancelled sha=abcdef1 -->",
+  });
+  expect(again).not.toContain("agent:needs-answer");
+});
+
+it("reruns a cancelled job along with a job that failed on an outage (#1536)", () => {
+  const out = sweep(
+    "MERGEABLE",
+    [red, cancelled],
+    "workflow_run",
+    "The requested URL returned error: 503",
+  );
+  expect(out).toContain("gh run rerun 4321 --failed");
+  expect(out).toContain("gh run rerun 5555 --failed");
+});

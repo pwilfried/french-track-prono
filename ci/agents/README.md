@@ -32,6 +32,9 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    CI rouge : si les logs montrent une panne de l'outil (GitHub en 5xx, réseau npm, runner perdu),
    les jobs en échec sont relancés une fois, sans Claude ; sinon la PR repart à Claude avec les
    logs (2 essais, puis le propriétaire, #1012). Conflit : la PR repart à Claude (3 essais).
+   Un check annulé (`CANCELLED`, sans log d'échec) n'est jamais envoyé à Claude : ses jobs sont
+   relancés une fois, puis, s'il est encore annulé sur le même commit, le propriétaire est
+   prévenu une fois ; une PR dans ce cas n'arrête plus le passage des autres (#1536).
    Un conflit avec `main` repart à Claude même quand la PR n'a pas de CI (GitHub n'en lance pas
    sur une branche en conflit) ou que sa CI tourne encore (#713).
    `main` rouge (#1515) : une PR rouge dont tous les tests en échec échouent aussi sur la
