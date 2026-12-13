@@ -7,7 +7,12 @@
 # Before merging, a PR behind main gets main merged in (a merge commit, never a rebase) and waits
 # for its CI again, so what is merged was tested on top of the latest main. One merge per run.
 # A merged PR that changes the interface leaves a needs-human issue to look at its screens.
-# Env: BOT_TOKEN, PAT_TOKEN, EVENT.
+# Main red (#1515): a red PR that fails only tests main fails too waits, without Claude, until main
+# is green again, then gets main merged in. Only the next PR to merge is brought up to date with
+# main (the others would run their CI again after each merge); a PR fixing a flaky test, or one
+# touching only e2e/ while main is red, comes first. Every Claude run on a PR takes one of the
+# AGENTS_CLAUDE_SLOTS, like an issue: none is sent while they are all busy.
+# Env: BOT_TOKEN, PAT_TOKEN, EVENT, AGENTS_CLAUDE_SLOTS.
 set -euo pipefail
 here=$(dirname "$0")
 # shellcheck source=ci/agents/lib.sh
@@ -55,8 +60,57 @@ check_state() {
       else "green" end' <<< "$1"
 }
 
+# The latest finished CI of main (#1515): its state (red, green, or empty when unknown), run and
+# failed tests. A cancelled run says nothing about the code.
+IFS=$'\t' read -r main_run main_state main_url < <(as_bot gh api \
+  "repos/$repo/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=20" --jq '
+    [.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")] | .[0] // empty
+    | "\(.id)\t\(.conclusion)\t\(.html_url)"' 2>/dev/null || true) || true
+case ${main_state:-} in failure) main_state=red ;; success) main_state=green ;; *) main_state="" ;; esac
+main_tests=""
+if [ "$main_state" = red ]; then
+  main_tests=$(as_bot gh run view "$main_run" -R "$repo" --log-failed 2>/dev/null | failed_tests || true)
+fi
+echo "Main: ${main_state:-unknown}${main_tests:+, failing:$'\n'$main_tests}"
+
+# Claude's free slots (#1515): issue runs and PR fixes share AGENTS_CLAUDE_SLOTS. Each PR sent
+# back takes one at once, as Claude labels it only when it starts; next.sh hears of them.
+claude_free=0 claude_sent=0
+to_claude() { # $1 number; true when a slot is free, taking it
+  if [ "$claude_free" -le 0 ]; then echo "#$1: no Claude slot free, waits for a next sweep"; return 1; fi
+  claude_free=$((claude_free - 1)) claude_sent=$((claude_sent + 1))
+}
+
+pr_failed_tests() { # $1 PR JSON
+  failed_runs "$1" | while read -r r; do as_bot gh run view "$r" -R "$repo" --log-failed 2>/dev/null || true; done | failed_tests
+}
+
+# A red PR failing only tests main fails too (#1515): not its fault, Claude is not sent. One
+# comment per commit; once main is green again, main is merged in and its CI runs again.
+held_by_main() { # $1 number, $2 PR JSON; true when the PR waits for main
+  local n=$1 sha hold mine out; sha=$(jq -r '.headRefOid[0:7]' <<< "$2"); hold="<!-- agents:main-red sha=$sha -->"
+  if [ "$main_state" = red ] && [ -n "$main_tests" ]; then
+    mine=$(pr_failed_tests "$2")
+    [ -n "$mine" ] && [ -z "$(comm -23 <(echo "$mine") <(echo "$main_tests"))" ] || return 1
+    echo "#$n fails the same tests as main: waits for main to be green"
+    seen "$n" "$hold" || comment as_bot "$n" "En attente : les checks de $sha échouent sur des tests qui échouent aussi sur \`main\` ([CI de main]($main_url)) :
+
+$(sed 's/^/- `/; s/$/`/' <<< "$mine")
+
+Ce n'est pas cette PR : Claude n'est pas relancé. Quand \`main\` repassera au vert, \`main\` sera fusionnée dans cette branche et la CI repartira d'elle-même.
+$hold"
+    return 0
+  fi
+  [ "$main_state" = green ] && seen "$n" "$hold" || return 1
+  echo "#$n: main is green again, merging main in so that its CI runs again"
+  out=$(as_owner gh api -X PUT "repos/$repo/pulls/$n/update-branch" -f expected_head_sha="$(jq -r .headRefOid <<< "$2")" 2>&1) && return 0
+  grep -qi conflict <<< "$out" && { send_back_conflict "$n" "$sha"; return 0; }
+  return 1 # already up to date with main: its failure is its own
+}
+
 send_back_red() { # $1 number, $2 PR JSON
   local n=$1 sha mark; sha=$(jq -r '.headRefOid[0:7]' <<< "$2"); mark="<!-- agents:fix sha=$sha -->"
+  held_by_main "$n" "$2" && return 0
   if seen "$n" "$mark"; then
     # Claude answered without pushing (it judged the failure foreign to the PR, 30 Nov 2026): the
     # PR would stay red forever in silence, so the owners are asked once for this commit.
@@ -93,7 +147,7 @@ $rerun"
   fi
   if [ "$(count "$n" '<!-- agents:fix ')" -ge 2 ]; then
     ask_owner "$n" "Les checks sont encore rouges après 2 corrections automatiques."
-  else
+  elif to_claude "$n"; then
     comment as_owner "$n" "@claude Les checks ont échoué sur $sha. Corrige-les sur cette branche (pas de rebase, pas de force-push), puis pousse.
 
 $logs
@@ -107,6 +161,7 @@ send_back_conflict() { # $1 number, $2 short sha
   if [ "$(count "$n" '<!-- agents:conflict ')" -ge 3 ]; then
     ask_owner "$n" "Cette PR est encore en conflit avec main après 3 résolutions automatiques."; return 0
   fi
+  to_claude "$n" || return 0
   comment as_owner "$n" "@claude Cette PR est en conflit avec main. Fais \`git merge origin/main\` dans la branche (jamais de rebase ni de force-push), résous les conflits, puis pousse.
 $mark"
 }
@@ -117,7 +172,10 @@ $mark"
 current=$(open_milestones | head -1 | cut -f1)
 echo "Current milestone: ${current:-none}"
 prs=$(as_bot gh pr list -R "$repo" --state open --limit 100 \
-  --json number,title,headRefName,headRefOid,isCrossRepository,isDraft,labels,mergeable,milestone,files,statusCheckRollup)
+  --json number,title,body,headRefName,headRefOid,isCrossRepository,isDraft,labels,mergeable,milestone,files,statusCheckRollup)
+issues_state=$(as_bot gh issue list -R "$repo" --state open --limit 200 --json number,title,labels)
+issues_state=${issues_state:-[]}
+claude_free=$((${AGENTS_CLAUDE_SLOTS:-2} - $(claude_busy "$issues_state" "$prs")))
 
 claude_prs='[.[] | select(.isCrossRepository | not) | select(.headRefName | startswith("claude/")) | select(.isDraft | not)]'
 if [ -n "$current" ]; then
@@ -163,6 +221,7 @@ send_back_migrations() { # $1 number, $2 short sha, $3 files
   if [ "$(count "$n" '<!-- agents:migration ')" -ge 2 ]; then
     ask_owner "$n" "Les migrations de cette PR passent encore avant celles de main après 2 corrections."; return 0
   fi
+  to_claude "$n" || return 0
   comment as_owner "$n" "@claude Ces migrations ont un numéro plus ancien que la dernière migration de main : Supabase les appliquerait dans le désordre. Renomme-les avec un numéro postérieur (vérifie qu'aucune fonction SQL réécrite ne part d'une version périmée), puis pousse.
 
 $(sed 's/^/- /' <<< "$3")
@@ -170,11 +229,18 @@ $mark"
 }
 
 # Claude's PRs, no milestone first (CI, tooling), then the current milestone, p1 first, then the oldest.
-candidates=$(jq -c --arg m "$current" '[.[]
+# Before all (#1515): a PR closing a « Flaky … » issue, or touching only e2e/ while main is red,
+# which likely repairs main (12 Dec 2026: a p2 PR merged first put the p3 fix of main in conflict).
+flaky=$(jq -c '[.[] | select(.title // "" | test("^flaky"; "i")) | .number]' <<< "$issues_state")
+candidates=$(jq -c --arg m "$current" --argjson flaky "$flaky" --arg red "$main_state" '[.[]
     | select(.isCrossRepository | not) | select(.headRefName | startswith("claude/")) | select(.isDraft | not)
     | select([.labels[].name] | any(. == "agent:needs-answer" or . == "milestone-plan" or . == "agent:working-claude") | not)
     | select(.milestone == null or .milestone.title == $m)]
-  | sort_by((if .milestone == null then 0 else 1 end),
+  | sort_by((if ([(.body // "") | scan("(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?) #([0-9]+)") | .[0] | tonumber]
+                  | any(. as $i | $flaky | index($i)))
+                or ($red == "red" and (.files | length) > 0 and all(.files[]; .path | startswith("e2e/")))
+               then 0 else 1 end),
+      (if .milestone == null then 0 else 1 end),
       ([.labels[].name] | if index("p1") then 0 elif index("p2") then 1 elif index("p3") then 2 else 3 end), .number) | .[]' <<< "$prs")
 
 while read -r -u 3 pr; do
@@ -193,11 +259,17 @@ while read -r -u 3 pr; do
     red) send_back_red "$n" "$pr"; continue ;;
     pending | none) continue ;;
   esac
+  # Only the next PR to merge is brought up to date (#1515): the others wait for their turn
+  # rather than run their CI again after each merge. Red and conflicting ones are still sent back.
+  [ -z "${next_up:-}" ] || { echo "#$n waits for #$next_up"; continue; }
   behind=$(as_bot gh api "repos/$repo/compare/$full...main" --jq .ahead_by)
   if [ "$behind" -gt 0 ]; then
     echo "#$n is $behind commit(s) behind main: merging main in, its CI runs again"
-    out=$(as_owner gh api -X PUT "repos/$repo/pulls/$n/update-branch" -f expected_head_sha="$full" 2>&1) ||
-      { grep -qi conflict <<< "$out" && send_back_conflict "$n" "$sha"; }
+    if out=$(as_owner gh api -X PUT "repos/$repo/pulls/$n/update-branch" -f expected_head_sha="$full" 2>&1); then
+      next_up=$n
+    else
+      grep -qi conflict <<< "$out" && send_back_conflict "$n" "$sha"
+    fi
     continue
   fi
   late=$(late_migrations "$pr")
@@ -227,4 +299,4 @@ fi
 # A finished milestone on a green main is tagged, which deploys it (release.sh).
 "$here/release.sh" || echo "::warning::The release check failed; the next sweep tries again."
 
-"$here/next.sh"
+CLAUDE_SENT=$claude_sent "$here/next.sh"

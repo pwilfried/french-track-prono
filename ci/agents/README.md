@@ -37,6 +37,16 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    prévenu une fois ; une PR dans ce cas n'arrête plus le passage des autres (#1536).
    Un conflit avec `main` repart à Claude même quand la PR n'a pas de CI (GitHub n'en lance pas
    sur une branche en conflit) ou que sa CI tourne encore (#713).
+   `main` rouge (#1515) : une PR rouge dont tous les tests en échec échouent aussi sur la
+   dernière CI de `main` (Vitest, Playwright, pgTAP, lus dans les logs : `failed_tests`,
+   `lib.sh`) ne repart pas à Claude ; elle reçoit un commentaire qui nomme les tests et le run de
+   `main`, puis attend. Quand `main` repasse au vert, `main` est fusionnée dans sa branche et sa CI
+   repart, sans Claude. Seule la prochaine PR à fusionner est mise à jour avec `main` : les autres
+   attendent leur tour au lieu de refaire leur CI après chaque fusion. Passe en premier une PR qui
+   ferme une issue « Flaky… », ou qui ne touche que `e2e/` quand `main` est rouge.
+   Chaque renvoi à Claude (checks rouges, conflit, migrations) prend un créneau
+   `AGENTS_CLAUDE_SLOTS`, comme une issue ; tant qu'ils sont tous pris, la PR attend le passage
+   suivant.
 5. Chaque fusion dans `main` part en préprod (`preprod.yml`), correctifs `vX.Y.Z` compris :
    migrations sur la base de préprod, seed et jeu de démo, puis déploiement sur
    https://french-track-preprod.vercel.app (test de fumée, retour arrière automatique s'il
@@ -127,7 +137,8 @@ automatiquement, seules les branches `claude/…` de ce dépôt.
    ```bash
    gh variable set AGENTS_OWNER -R pwilfried/french-track-prono --body "pwilfried ydiarra"
    ```
-5. Facultatif : `AGENTS_CLAUDE_SLOTS` (2 par défaut), le nombre d'issues traitées en même temps.
+5. Facultatif : `AGENTS_CLAUDE_SLOTS` (2 par défaut), le nombre de sessions Claude en même temps,
+   issues et corrections de PR comprises (#1515).
 6. **Réglages du dépôt** (Settings) :
    - Actions, General, « Fork pull request workflows from outside collaborators » : garder
      « Require approval for all external contributors ».
