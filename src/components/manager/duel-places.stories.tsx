@@ -73,7 +73,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Every starter ran: their marks, bonuses and points against the opponent's, ▲ to the winner. */
+/** Every starter ran: their marks, bonuses and points against the opponent's, the winner in green. */
 export const Scored: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

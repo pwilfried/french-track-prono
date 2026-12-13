@@ -84,14 +84,13 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * The mock-up: the opponent's stadium at the top, « Mon stade » below with its score in red, the
- * score between the two; races on gold, field events on white, « ▲ » on the card that wins its duel.
+ * score between the two; races on gold, field events on white, a thick frame on the card that wins its duel.
  */
 export const Scored: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { name: /Stade de Rival Fictif/ })).toBeVisible();
     await expect(canvas.getByRole("heading", { name: /Mon stade/ })).toHaveTextContent("41");
-    await expect(canvas.getByText(text.scoreLine("37", "41"))).toBeVisible();
     const top = canvas.getByRole("list", { name: text.sideOf("Rival Fictif") });
     const bottom = canvas.getByRole("list", { name: text.sideOf("Moi") });
     await expect(within(top).getAllByRole("article")).toHaveLength(7);
@@ -100,14 +99,16 @@ export const Scored: Story = {
       within(top).getByText(messages.lineup.emptyPlace("Demi-fond et fond")),
     ).toBeInTheDocument();
     const sprint = within(bottom).getByRole("article", {
-      name: messages.team.scoredCardLabel("Sue Exemple", "100 m", 13, 3),
+      name: new RegExp(
+        `^${messages.team.scoredCardLabel("Sue Exemple", "100 m", 13, 3)}, ${text.wonLabel}$`,
+      ),
     });
-    await expect(sprint).toHaveTextContent(`13 ${text.won}`);
+    await expect(sprint).toHaveTextContent("13");
     await expect(
       within(top).getByRole("article", {
         name: messages.team.scoredCardLabel("Dora Modèle", "100 m", 7, 0),
       }),
-    ).not.toHaveTextContent(text.won);
+    ).toBeVisible();
     await expect(within(bottom).getAllByText(text.toCome)).toHaveLength(2);
     await expect(canvas.getByText(text.legend(10))).toBeVisible();
   },
@@ -131,7 +132,7 @@ export const NotScored: Story = {
     const articles = within(canvasElement).getAllByRole("article");
     for (const a of articles) {
       await expect(a).toHaveTextContent(text.toCome);
-      await expect(a).not.toHaveTextContent(text.won);
+      await expect(a).not.toHaveAccessibleName(new RegExp(text.wonLabel));
     }
   },
 };

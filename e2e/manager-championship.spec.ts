@@ -62,7 +62,7 @@ test("a participant reads the matchday results and the Manager standings, bonus 
   // The calendar opens on the first matchday not played yet.
   await next.getByRole("link", { name: "Voir le calendrier" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Journée 2");
-  await expect(page.getByRole("link", { name: "Journée 2", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "J2", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
   );
