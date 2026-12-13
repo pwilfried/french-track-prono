@@ -6,7 +6,12 @@ import { messages } from "@/app/messages.fr";
 import { Bib } from "@/components/game/bib";
 import { PlayerCard } from "@/components/leaderboard/player-card";
 import { PlayerName, RankingItem } from "@/components/leaderboard/player-name";
-import { RACE_FULL_LIMIT, raceItems, type RaceLane } from "@/components/leaderboard/race-rows";
+import {
+  RACE_FULL_LIMIT,
+  raceItems,
+  type RaceItem,
+  type RaceLane,
+} from "@/components/leaderboard/race-rows";
 import { cn } from "@/lib/utils";
 
 const text = messages.ranking.race;
@@ -27,13 +32,23 @@ const FINISH =
  * A client component: it gets lanes without any player id (#1544); `RankingRace` makes them.
  */
 export function RaceLanes({
-  lanes: rows,
+  lanes,
+  total = lanes.length,
+  max: maxPoints,
+  fixed = false,
   tonight = false,
   lantern = false,
   title = text.title,
   caption,
 }: {
-  lanes: RaceLane[];
+  /** Every lane, or (`fixed`) the lanes and gaps already cut by the server. */
+  lanes: RaceItem<RaceLane>[];
+  /** Players in the whole race, when `lanes` is cut (`fixed`). */
+  total?: number;
+  /** Most points of the whole race, when `lanes` is cut (`fixed`). */
+  max?: number;
+  /** `lanes` is already the cut race: no button for everyone (#1549). */
+  fixed?: boolean;
   /** Points of the evening: « +24 », and « 0 » without a sign. */
   tonight?: boolean;
   /** Mark the last lane « Lanterne rouge » (a league). */
@@ -43,6 +58,7 @@ export function RaceLanes({
   caption?: string;
 }) {
   const [all, setAll] = useState(false);
+  const rows = lanes.filter((lane): lane is RaceLane => !("gap" in lane));
   if (rows.length === 0) {
     return (
       <p className="rounded-2xl bg-game-card p-4 text-game-ink-soft ring-1 ring-game-line">
@@ -50,11 +66,8 @@ export function RaceLanes({
       </p>
     );
   }
-  const max = Math.max(1, ...rows.map((r) => r.points));
-  const sharing = new Map<number, number>();
-  for (const row of rows) sharing.set(row.rank, (sharing.get(row.rank) ?? 0) + 1);
-  const items = raceItems(rows, all);
-  const last = rows.length > 1 ? rows.at(-1) : undefined;
+  const max = Math.max(1, maxPoints ?? 0, ...rows.map((r) => r.points));
+  const items = fixed ? lanes : raceItems(rows, all);
   return (
     <section aria-label={text.label} className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
@@ -79,8 +92,8 @@ export function RaceLanes({
               );
             }
             const me = item.me;
-            const tied = (sharing.get(item.rank) ?? 0) > 1;
-            const lanternRow = lantern && item === last && !item.departure;
+            const tied = item.tied;
+            const lanternRow = lantern && item.last && !item.departure;
             const note = [
               item.departure ? messages.leaderboard.departure[item.departure] : null,
               tied ? text.tie : null,
@@ -97,7 +110,7 @@ export function RaceLanes({
                     bib={item.bib}
                     club={item.club ?? null}
                     rank={item.rank}
-                    total={rows.length}
+                    total={total}
                   />
                 }
                 className={cn(
@@ -140,14 +153,14 @@ export function RaceLanes({
           })}
         </ol>
       </div>
-      {rows.length > RACE_FULL_LIMIT && (
+      {!fixed && total > RACE_FULL_LIMIT && (
         <button
           type="button"
           aria-expanded={all}
           onClick={() => setAll((value) => !value)}
           className="min-h-11 rounded-xl border border-game-ink-soft/50 px-4 text-sm font-bold text-game-ink focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
         >
-          {all ? text.seeLess : text.seeAll(rows.length)}
+          {all ? text.seeLess : text.seeAll(total)}
         </button>
       )}
     </section>
