@@ -163,7 +163,7 @@ test("the ranking opens on my league, and the general one adds up every competit
     await expect(page).toHaveURL(new RegExp(`competition=${tag}-0$`));
     await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/\b40\spts/);
     await expect(
-      scope.getByRole("button", { name: new RegExp(`🏟️ Test général ${tag} 0 ▾`) }),
+      scope.getByRole("button", { name: new RegExp(`Test général ${tag} 0`) }),
     ).toHaveAttribute("aria-current", "page");
 
     // Touching the pseudo shows the minimal card: club and rank, no e-mail (#342).
