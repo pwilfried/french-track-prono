@@ -4279,7 +4279,10 @@ export const messages = {
     email: "E-mail",
     private: "privé",
     phone: "Notifications sur ce téléphone",
-    reminders: "⏰ Mes rappels",
+    reminders: "Mes rappels",
+    disciplines: "Mes disciplines",
+    disciplinesValue: (names: string[]) =>
+      names.length === 0 ? "Aucune, privé" : `${names.join(", ")}, privé`,
     remindersSummary: (on: number, total: number) =>
       on === 0 ? "Tout est coupé" : on === total ? "Tout est allumé" : `${on} sur ${total} allumés`,
     install: "Installer l'appli",
@@ -4475,7 +4478,7 @@ export const messages = {
     back: "Retour aux réglages",
   },
   editProfile: {
-    title: "✏️ Mon dossard",
+    title: "Pseudo et dossard",
     subtitle: "Ce que les autres joueurs voient de toi. Les changements s'affichent en direct.",
     link: "Modifier mon profil",
     back: "Retour",
@@ -4484,13 +4487,13 @@ export const messages = {
     emptyPseudo: "…",
     bibCard: "Dossard",
     pseudoLabel: "Pseudo",
-    clubCard: "🏟️ Club",
+    clubCard: "Club",
     clubValidated: "✓ Club validé",
-    privateTitle: "🔒 Privé : sexe et disciplines",
+    privateTitle: "Privé : sexe et disciplines",
     privateHint:
       "Sert à te proposer tes épreuves en premier. Ce que tu pratiques reste privé, sauf si tu choisis d'apparaître dans le classement de ta famille.",
     privateNone: "Rien de renseigné",
-    privateSummary: (parts: string[]) => parts.join(" · "),
+    privateSummary: (parts: string[]) => parts.join(", "),
     save: "Enregistrer",
     saving: "Enregistrement…",
     saved: "Ton profil est à jour.",
@@ -4574,9 +4577,9 @@ export const messages = {
   },
   /** « 💡 Une idée pour l'app ? », « Mes suggestions » and the « Boîte à idées » (#1349). */
   suggestions: {
-    title: "💡 Une idée pour l'app ?",
-    backToSettings: "‹ Réglages › Appli",
-    back: "‹ Retour",
+    title: "Une idée pour l'app ?",
+    backToSettings: "Retour aux réglages",
+    back: "Retour",
     intro: "Une envie, un bug, un truc qui t'agace : dis-le-nous, on lit tout.",
     kindLegend: "C'est…",
     kind: { idea: "💡 Idée", bug: "🐞 Bug", other: "💬 Autre" },
@@ -4600,8 +4603,8 @@ export const messages = {
       another: "Envoyer une autre idée",
     },
     list: {
-      title: "📋 Mes suggestions",
-      back: "‹ Une idée pour l'app ?",
+      title: "Mes suggestions",
+      back: "Une idée pour l'app ?",
       summary: (sent: number, left: number) =>
         `${sent} ${sent <= 1 ? "envoyée" : "envoyées"} · ${
           left === 0
@@ -4635,7 +4638,7 @@ export const messages = {
       declined: "pas pour le moment, mais on la garde",
     },
     /** The entries: Réglages › Appli, the footer, the end of the welcome tour. */
-    settingsEntry: "💡 Une idée pour l'app ?",
+    settingsEntry: "Une idée pour l'app ?",
     footerEntry: "💡 Une idée ?",
     tourEntry: "💡 Une idée pour l'app ? Dis-le-nous",
   },
@@ -4707,11 +4710,11 @@ export const messages = {
       refuse: "Je refuse : supprimer mon compte",
     },
     mine: {
-      back: "‹ Réglages",
-      title: "📜 Mes consentements",
+      back: "Réglages",
+      title: "Mes consentements",
       intro: "Ce que tu as accepté, et quand. On ne peut ni le modifier ni l'effacer à ta place.",
-      terms: "📄 Conditions d'utilisation",
-      privacy: "🔒 Politique de confidentialité",
+      terms: "Conditions d'utilisation",
+      privacy: "Politique de confidentialité",
       read: "Lire",
       /** « Acceptées le 6 décembre 2026 à 10 h 40 », in Paris time. */
       acceptedOn: (text: "terms" | "privacy", at: Date) => {

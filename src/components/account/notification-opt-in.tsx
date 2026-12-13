@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { PushDevice } from "@/application/push-subscriptions";
+import { Phone } from "@/components/game/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { reportError } from "@/lib/report-error";
 
@@ -104,8 +105,9 @@ export function NotificationSwitchRow({
   }[state as "unsupported" | "denied" | "failed"];
   const blocked = state === "unsupported" || state === "denied";
   return (
-    <div className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-2">
-      <div className="min-w-0">
+    <div className="flex min-h-[60px] items-center gap-3 px-4 py-2">
+      <Phone className="size-6 shrink-0 text-muted-foreground" />
+      <div className="min-w-0 flex-1">
         <p className="font-bold">{messages.settings.phone}</p>
         {note && (
           <p role="status" className="text-sm text-muted-foreground">

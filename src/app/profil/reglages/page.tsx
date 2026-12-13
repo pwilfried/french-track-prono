@@ -17,19 +17,30 @@ import { messages } from "../../messages.fr";
 import { turnOffNotificationsAction, turnOnNotificationsAction } from "../../push-actions";
 import { readOr } from "../../read-or";
 import { getCurrentUser, getSessionClient, getSessionProfiles } from "../../session";
-import { ChevronRight } from "@/components/game/icons";
+import { BackHeader } from "@/components/game/back-header";
+import {
+  Bell,
+  Book,
+  Bulb,
+  ChevronRight,
+  DocCheck,
+  IdCard,
+  Lock,
+  Mail,
+  PlayCircle,
+  Runner,
+  Shelter,
+} from "@/components/game/icons";
 import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.settings;
 const CARD = "flex flex-col divide-y divide-border rounded-card border border-border bg-card";
-const ROW = "flex min-h-[60px] items-center justify-between gap-3 px-4 py-2";
-const ACTION =
-  "inline-flex min-h-11 shrink-0 items-center font-semibold text-primary underline underline-offset-4";
+const ROW = "flex min-h-[60px] items-center gap-3 px-4 py-2";
 
 function Group({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h2 id={id} className={SECTION_TITLE}>
+      <h2 id={id} className={`${SECTION_TITLE} px-1`}>
         {title}
       </h2>
       <div className={CARD}>{children}</div>
@@ -37,35 +48,31 @@ function Group({ id, title, children }: { id: string; title: string; children: R
   );
 }
 
-/** A row with a label, a small grey value and an action link on the right. */
-function ValueRow({
+/** One setting (#1490): a line icon, the label, its value under it, a chevron on the right. */
+function SettingRow({
+  icon: IconComponent,
   label,
   value,
   href,
-  action,
-  tag,
 }: {
+  icon: (props: { className?: string }) => React.ReactNode;
   label: string;
-  value: string;
+  value?: string;
   href: string;
-  action: string;
-  tag?: string;
 }) {
   return (
-    <div className={ROW}>
-      <div className="min-w-0">
-        <p className="font-bold">
-          {label}
-          {tag && (
-            <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-bold">{tag}</span>
-          )}
-        </p>
-        <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{value}</p>
-      </div>
-      <Link href={href} aria-label={`${action} : ${label}`} className={ACTION}>
-        {action}
-      </Link>
-    </div>
+    <Link href={href} className={ROW}>
+      <IconComponent className="size-6 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold">{label}</span>
+        {value && (
+          <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {value}
+          </span>
+        )}
+      </span>
+      <ChevronRight className="size-5 shrink-0" />
+    </Link>
   );
 }
 
@@ -99,41 +106,36 @@ export default async function SettingsPage() {
     : null;
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-6">
-      <Link
-        href="/profil"
-        className="inline-flex min-h-11 items-center self-start font-semibold text-primary"
-      >
-        {text.back}
-      </Link>
-      <h1 className="font-game text-3xl leading-none font-black uppercase">{text.title}</h1>
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-4">
+      <BackHeader href="/profil" label={text.back} title={text.title} />
 
       <Group id="settings-account" title={text.account}>
-        <ValueRow
+        <SettingRow
+          icon={IdCard}
           label={text.pseudo}
           value={text.pseudoValue(profile.pseudo, profile.bib.number)}
           href="/profil/modifier"
-          action={text.edit}
         />
-        <ValueRow
+        <SettingRow
+          icon={Shelter}
           label={text.club}
           value={
             details?.club ? text.clubValue(details.club.name, details.club.validated) : text.noClub
           }
           href="/profil/modifier"
-          action={text.change}
         />
-        <ValueRow
+        <SettingRow
+          icon={Mail}
           label={text.email}
-          tag={text.private}
-          value={user.email}
+          value={`${user.email}, ${text.private}`}
           href="/profil/email"
-          action={text.change}
         />
-        <Link href="/profil/consentements" className={ROW}>
-          <span className="font-bold">{text.consents}</span>
-          <ChevronRight className="size-5 shrink-0" />
-        </Link>
+        <SettingRow
+          icon={Runner}
+          label={text.disciplines}
+          value={text.disciplinesValue(details?.disciplines ?? [])}
+          href="/profil/modifier?section=discipline"
+        />
       </Group>
 
       <Group id="settings-notifications" title={text.notifications}>
@@ -142,36 +144,32 @@ export default async function SettingsPage() {
           turnOn={turnOnNotificationsAction}
           turnOff={turnOffNotificationsAction}
         />
-        <Link href="/profil/rappels" className={ROW}>
-          <span className="min-w-0">
-            <span className="block font-bold">{text.reminders}</span>
-            {on !== null && (
-              <span className="block text-sm text-muted-foreground">
-                {text.remindersSummary(on, SHOWN_REMINDER_FAMILIES.length)}
-              </span>
-            )}
-          </span>
-          <ChevronRight className="size-5 shrink-0" />
-        </Link>
+        <SettingRow
+          icon={Bell}
+          label={text.reminders}
+          value={
+            on !== null ? text.remindersSummary(on, SHOWN_REMINDER_FAMILIES.length) : undefined
+          }
+          href="/profil/rappels"
+        />
       </Group>
 
       <Group id="settings-app" title={text.app}>
         <InstallEntry grouped />
-        <Link href="/regles" className={ROW}>
-          <span className="font-bold">{text.rules}</span>
-          <ChevronRight className="size-5 shrink-0" />
-        </Link>
-        <Link href="/visite?revoir=1&next=%2Fprofil%2Freglages" className={ROW}>
-          <span className="font-bold">{text.replayTour}</span>
-          <ChevronRight className="size-5 shrink-0" />
-        </Link>
-        <Link href="/profil/idee" className={ROW}>
-          <span className="font-bold">{messages.suggestions.settingsEntry}</span>
-          <ChevronRight className="size-5 shrink-0" />
-        </Link>
+        <SettingRow icon={Book} label={text.rules} href="/regles" />
+        <SettingRow icon={DocCheck} label={text.consents} href="/profil/consentements" />
+        <SettingRow
+          icon={PlayCircle}
+          label={text.replayTour}
+          href="/visite?revoir=1&next=%2Fprofil%2Freglages"
+        />
+        <SettingRow icon={Bulb} label={messages.suggestions.settingsEntry} href="/profil/idee" />
       </Group>
 
-      <p className="text-sm text-muted-foreground">{text.privacy}</p>
+      <p className="flex items-start gap-3 px-1 text-sm text-muted-foreground">
+        <Lock className="mt-0.5 size-5 shrink-0" />
+        {text.privacy}
+      </p>
       <form action="/auth/sign-out" method="post">
         <SubmitButton variant="outline" pendingLabel={text.signingOut} navigates>
           {text.signOut}

@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getProfile } from "@/application/get-profile";
 import { getReminderSettings } from "@/application/reminder-settings";
-import { AccountHero } from "@/components/account/account-hero";
+import { BackHeader } from "@/components/game/back-header";
 import { createSupabaseProfileRepository, createSupabaseReminderSettingsRepository } from "@/infra";
 
 import { messages } from "../../messages.fr";
@@ -24,16 +23,15 @@ export default async function RemindersPage() {
   }).execute();
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <AccountHero title={messages.reminders.title} subtitle={messages.reminders.subtitle} />
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-4">
+      <BackHeader
+        href="/profil/reglages"
+        label={messages.settings.title}
+        title={messages.reminders.title}
+        subtitle={messages.reminders.subtitle}
+      />
+      <div className="flex flex-col gap-4">
         <RemindersForm initial={{ settings, saved: false, error: null }} />
-        <Link
-          href="/profil/reglages"
-          className="flex min-h-11 items-center justify-center font-semibold text-primary underline underline-offset-4"
-        >
-          {messages.reminders.back}
-        </Link>
       </div>
     </main>
   );

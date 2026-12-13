@@ -86,3 +86,65 @@ export const Share = (p: Props) => (
     <path d="M12 15V4m-4 4 4-4 4 4M5 13v6h14v-6" />
   </Icon>
 );
+
+/** Icons of the settings rows (#1490). */
+export const IdCard = (p: Props) => (
+  <Icon {...p}>
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M4 8h16m-11 4h6" />
+  </Icon>
+);
+export const Shelter = (p: Props) => (
+  <Icon {...p}>
+    <path d="M4 21V10l8-6 8 6v11M9 21v-6h6v6" />
+  </Icon>
+);
+export const Mail = (p: Props) => (
+  <Icon {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="m3 7 9 6 9-6" />
+  </Icon>
+);
+export const Runner = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="14" cy="4.5" r="1.5" />
+    <path d="m9 21 3-6-3-3 2-5 4 3 3 1M12 15l4 2v4M8 9l-3 3" />
+  </Icon>
+);
+export const Phone = (p: Props) => (
+  <Icon {...p}>
+    <rect x="7" y="2" width="10" height="20" rx="2" />
+    <path d="M11 18h2" />
+  </Icon>
+);
+export const Bell = (p: Props) => (
+  <Icon {...p}>
+    <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 21h4" />
+  </Icon>
+);
+export const Download = (p: Props) => (
+  <Icon {...p}>
+    <path d="M12 3v12m-5-5 5 5 5-5M4 21h16" />
+  </Icon>
+);
+export const Book = (p: Props) => (
+  <Icon {...p}>
+    <path d="M3 5h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H3V5Zm18 0h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7V5Z" />
+  </Icon>
+);
+export const DocCheck = (p: Props) => (
+  <Icon {...p}>
+    <path d="M6 3h12v18H6V3Zm3 9 2 2 4-4" />
+  </Icon>
+);
+export const PlayCircle = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m10 8.5 5 3.5-5 3.5v-7Z" />
+  </Icon>
+);
+export const Bulb = (p: Props) => (
+  <Icon {...p}>
+    <path d="M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" />
+  </Icon>
+);

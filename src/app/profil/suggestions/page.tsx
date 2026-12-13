@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackHeader } from "@/components/game/back-header";
 import { redirect } from "next/navigation";
 
 import { getProfile } from "@/application/get-profile";
@@ -33,13 +33,7 @@ export default async function MySuggestionsPage() {
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-6">
-      <Link
-        href="/profil/idee"
-        className="inline-flex min-h-11 items-center self-start font-semibold text-primary"
-      >
-        {text.back}
-      </Link>
-      <h1 className="font-game text-3xl leading-none font-black uppercase">{text.title}</h1>
+      <BackHeader href="/profil/idee" label={text.back} title={text.title} />
       <SuggestionList
         suggestions={mine?.suggestions ?? null}
         remainingToday={mine?.remainingToday ?? 0}

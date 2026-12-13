@@ -23,7 +23,7 @@ test("a player changes pseudo and club, then signs in with a new address", async
 
   // Pseudo and club
   await page.getByRole("link", { name: "Réglages" }).click();
-  await page.getByRole("link", { name: /Modifier : / }).click();
+  await page.getByRole("link", { name: /^Pseudo et dossard/ }).click();
   await page.waitForURL(/\/profil\/modifier$/);
   const pseudo = `Nouveau ${player.pseudo.slice(-6)}`;
   await page.getByLabel("Pseudo", { exact: true }).fill(pseudo);
@@ -40,7 +40,7 @@ test("a player changes pseudo and club, then signs in with a new address", async
   ).toBeVisible();
 
   // Bib: a number on the keypad and a colour, previewed, then shown on the profile
-  await page.getByRole("link", { name: /Modifier : / }).click();
+  await page.getByRole("link", { name: /^Pseudo et dossard/ }).click();
   await expect(page.getByLabel("Numéro", { exact: true })).toHaveAttribute("inputmode", "numeric");
   // The field takes 3 digits at most (1000 cannot be typed): a leading zero is the wrong case.
   await page.getByLabel("Numéro", { exact: true }).fill("007");
@@ -66,7 +66,7 @@ test("a player changes pseudo and club, then signs in with a new address", async
 
   // A banned pseudo is refused
   await page.getByRole("link", { name: "Réglages" }).click();
-  await page.getByRole("link", { name: /Modifier : / }).click();
+  await page.getByRole("link", { name: /^Pseudo et dossard/ }).click();
   await page.getByLabel("Pseudo", { exact: true }).fill("SuperConnard");
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("pseudo n'est pas possible");
@@ -76,7 +76,7 @@ test("a player changes pseudo and club, then signs in with a new address", async
   const moved = `moved-${player.email}`;
   await clearMailbox(moved);
   await clearMailbox(player.email);
-  await page.getByRole("link", { name: /Changer : .*E-mail/ }).click();
+  await page.getByRole("link", { name: /^E-mail/ }).click();
   await page.getByLabel("Ta nouvelle adresse").fill(moved);
   await page.getByRole("button", { name: "Recevoir les codes" }).click();
   await page
