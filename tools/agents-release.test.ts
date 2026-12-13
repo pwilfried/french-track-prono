@@ -32,6 +32,7 @@ function release({
   sameCommit,
   launch,
   changed,
+  regressionClosedAt,
 }: {
   runs?: string[];
   e2e?: Pass[];
@@ -42,6 +43,8 @@ function release({
   launch?: number[];
   /** Files changed between the old failed pass and main (#1396). */
   changed?: string[];
+  /** When the milestone's pre-production failure issue (#1527) was closed, if it was. */
+  regressionClosedAt?: string;
 } = {}) {
   // By default the owner has given the go on the commit of the first green pass.
   const passed = (e2e ?? [{}]).filter((pass) => (pass.state ?? "success") === "success").at(-1);
@@ -73,6 +76,14 @@ function release({
     "repos/owner/repo/issues?milestone=7&state=closed&per_page=100": [
       { closed_at: "2026-11-15T17:00:00Z" },
       { closed_at: "2026-11-15T18:00:00Z" },
+      ...(regressionClosedAt
+        ? [
+            {
+              closed_at: regressionClosedAt,
+              body: "Échec en préprod\n<!-- preprod-regression:0123456789ab -->",
+            },
+          ]
+        : []),
     ],
     // Full e2e passes against pre-production, newest first (#743, #967).
     "repos/owner/repo/actions/workflows/preprod.yml/runs?event=workflow_dispatch&branch=main&per_page=20":
@@ -288,6 +299,15 @@ it("reruns only the failed tests when only e2e/ changed since the failed pass (#
   const out = release({ e2e: [oldFailure], changed: ["e2e/manager.spec.ts"] });
   expect(out).toContain("starting a partial e2e pass (the failed tests of run 777)");
   expect(out).toContain("-f inputs[e2e]=true -f inputs[failed_run]=777");
+});
+
+it("reruns only the failed tests after the fix closed the pre-production failure issue (#1527)", () => {
+  const out = release({
+    e2e: [{ ...oldFailure, at: "2026-11-15T19:00:00Z" }],
+    changed: ["e2e/manager.spec.ts"],
+    regressionClosedAt: "2026-11-15T20:00:00Z",
+  });
+  expect(out).toContain("starting a partial e2e pass (the failed tests of run 777)");
 });
 
 it("reruns the full suite when an app file changed besides e2e/", () => {

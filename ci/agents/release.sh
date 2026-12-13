@@ -67,8 +67,11 @@ passed=false
 # started after the milestone's last issue closed: its commit then holds the whole version. The tag
 # goes on THAT commit, even when main has moved on since (#967): agents keep merging the next
 # version, and waiting for a green pass on main's newest commit could last forever.
+# The issue a failed pass files in the milestone (ci/preprod/regression-report.sh) does not count:
+# its fix closes it after that pass, which would drop the pass and run the full suite again instead
+# of only the failed tests (#1527).
 last_close=$(as_bot gh api --paginate "repos/$repo/issues?milestone=$number&state=closed&per_page=100" \
-  --jq '.[].closed_at' | sort | tail -1)
+  --jq '.[] | select(.body // "" | contains("<!-- preprod-regression:") | not) | .closed_at' | sort | tail -1)
 passes=$(as_bot gh api "repos/$repo/actions/workflows/preprod.yml/runs?event=workflow_dispatch&branch=main&per_page=20" \
   --jq '.workflow_runs[] | select(.display_title | startswith("Pre-production e2e"))
     | "\(.created_at)|\(.status)|\(.conclusion)|\(.head_sha)|\(.display_title)|\(.id)"' |
