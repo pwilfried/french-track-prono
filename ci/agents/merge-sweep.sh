@@ -19,9 +19,16 @@ seen() { comments_of "$1" | grep -qF "$2"; }
 last_comment() { as_bot gh api "repos/$repo/issues/$1/comments?per_page=100" --jq 'last.body // ""'; }
 count() { comments_of "$1" | grep -cF "$2" || true; }
 
+# A check is red by its conclusion. CANCELLED (a run stopped by hand or by GitHub) leaves no
+# failed log: it is rerun once like a failure of the tool, never sent to Claude (#1536).
+# grep finds nothing when no check matches: "|| true", or set -e would end the whole sweep.
+checks_with() { # $1 PR JSON, $2 conclusions regex: the details URLs of the matching checks
+  jq -r --arg re "$2" '.statusCheckRollup[] | select((.conclusion // "") | test($re)) | .detailsUrl // empty' <<< "$1"
+}
+
 failed_logs() { # last lines of each failed job of a PR's checks, at most 2 jobs
-  jq -r '.statusCheckRollup[] | select(.conclusion == "FAILURE" or .conclusion == "TIMED_OUT" or .conclusion == "STARTUP_FAILURE") | .detailsUrl // empty' <<< "$1" |
-    grep -oE '/job/[0-9]+' | head -2 | while read -r j; do
+  { checks_with "$1" '^(FAILURE|TIMED_OUT|STARTUP_FAILURE)$' | grep -oE '/job/[0-9]+' || true; } |
+    head -2 | while read -r j; do
       echo "#### job ${j#/job/}"
       echo '```'
       as_bot gh run view -R "$repo" --job "${j#/job/}" --log-failed 2>/dev/null | cut -f3- | tail -60
@@ -29,9 +36,9 @@ failed_logs() { # last lines of each failed job of a PR's checks, at most 2 jobs
     done
 }
 
-failed_runs() { # the workflow runs of a PR's failed checks, one id per line
-  jq -r '.statusCheckRollup[] | select(.conclusion == "FAILURE" or .conclusion == "TIMED_OUT" or .conclusion == "STARTUP_FAILURE") | .detailsUrl // empty' <<< "$1" |
-    grep -oE '/runs/[0-9]+' | cut -d/ -f3 | sort -u
+failed_runs() { # the workflow runs of a PR's failed or cancelled checks, one id per line
+  { checks_with "$1" '^(FAILURE|TIMED_OUT|STARTUP_FAILURE|CANCELLED)$' | grep -oE '/runs/[0-9]+' || true; } |
+    cut -d/ -f3 | sort -u
 }
 
 # green, red, pending or none, from the latest run of each check.
@@ -62,8 +69,22 @@ $stuck"
   fi
   local logs rerun="<!-- agents:rerun sha=$sha -->"
   logs=$(failed_logs "$2")
-  # The tool's fault (#1012): rerun the failed jobs once, Claude has nothing to fix. A second
-  # failure on the same commit goes to Claude as usual.
+  # Only cancelled checks (#1536): no log to give Claude. Rerun once; cancelled again on the same
+  # commit, the owners are asked once.
+  if [ -z "$logs" ]; then
+    local cancelled="<!-- agents:cancelled sha=$sha -->"
+    if ! seen "$n" "$rerun"; then
+      failed_runs "$2" | while read -r r; do as_owner gh run rerun "$r" --failed -R "$repo" || true; done
+      comment as_bot "$n" "Check annulé sur $sha, sans log d'échec : jobs relancés une fois, sans Claude. ([run]($run_url))
+$rerun"
+    elif ! seen "$n" "$cancelled"; then
+      ask_owner "$n" "Un check est encore annulé sur $sha après sa relance : relance-le à la main ou regarde pourquoi il s'arrête.
+$cancelled"
+    fi
+    return 0
+  fi
+  # The tool's fault (#1012): rerun the failed (and cancelled) jobs once, Claude has nothing to
+  # fix. A second failure on the same commit goes to Claude as usual.
   if grep -qiE "$infra_re" <<< "$logs" && ! seen "$n" "$rerun"; then
     failed_runs "$2" | while read -r r; do as_owner gh run rerun "$r" --failed -R "$repo" || true; done
     comment as_bot "$n" "Échec dû à l'outil (GitHub, réseau ou runner), pas au code : jobs relancés une fois, sans Claude. ([run]($run_url))
