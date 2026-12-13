@@ -66,7 +66,7 @@ test("the ranking tab shows my club, the clubs, and unfolds the players of a clu
   const list = page.getByRole("list", { name: "Classement des clubs" });
   const first = list.getByRole("listitem").first();
   await expect(first).toContainText(club);
-  await expect(first).toContainText("🥇");
+  await expect(first).toContainText("1er");
   await expect(first).toHaveAttribute("aria-current", "true");
   await expect(first).toContainText("4 joueurs");
 

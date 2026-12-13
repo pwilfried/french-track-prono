@@ -70,7 +70,7 @@ test("the ranking opens on my league, and the general one adds up every competit
 
     // « Ligues »: the league's competition only; the player on the podium, outlined, the friend
     // without points in the list, last of the league (#1131).
-    await expect(page.getByText("Ligue E2E · 2 joueurs")).toBeVisible();
+    await expect(page.getByText("Ligue E2E, 2 joueurs")).toBeVisible();
     const onPodium = page
       .getByRole("list", { name: "Podium" })
       .getByRole("listitem")
@@ -120,7 +120,7 @@ test("the ranking opens on my league, and the general one adds up every competit
     await expect(page).toHaveURL(new RegExp(`vue=soir&ligue=${leagueId}`));
     await views.getByRole("tab", { name: "Ligues" }).click();
     await expect(page).toHaveURL(new RegExp(`vue=ligue&ligue=${leagueId}`));
-    await expect(page.getByText("Ligue E2E · 2 joueurs")).toBeVisible();
+    await expect(page.getByText("Ligue E2E, 2 joueurs")).toBeVisible();
     await views.getByRole("tab", { name: "Ce soir" }).click();
     await page.getByRole("button", { name: /Ligue E2E.*Changer/ }).click();
     await page
