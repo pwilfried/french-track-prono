@@ -49,7 +49,7 @@ export const Up: Story = {
   args: { row: { ...row, change: 2 } },
   play: async ({ canvasElement }) => {
     const item = within(canvasElement).getByRole("listitem");
-    await expect(item).toHaveTextContent("▲2");
+    await expect(item).toHaveTextContent("2");
     await expect(item).toHaveTextContent("gagne 2 places");
     await expect(item).not.toHaveAttribute("id");
   },
@@ -60,7 +60,7 @@ export const Down: Story = {
   args: { row: { ...row, change: -1 } },
   play: async ({ canvasElement }) => {
     const item = within(canvasElement).getByRole("listitem");
-    await expect(item).toHaveTextContent("▼1");
+    await expect(item).toHaveTextContent("1");
     await expect(item).toHaveTextContent("perd 1 place");
   },
 };
@@ -69,7 +69,7 @@ export const Down: Story = {
 export const Same: Story = {
   play: async ({ canvasElement }) => {
     const item = within(canvasElement).getByRole("listitem");
-    await expect(item).toHaveTextContent("–");
+    await expect(item).toHaveTextContent("0");
     await expect(item).toHaveTextContent("garde sa place");
   },
 };

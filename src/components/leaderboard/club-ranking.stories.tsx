@@ -45,11 +45,11 @@ export const Default: Story = {
     const card = canvas.getByRole("region", { name: "Ton club" });
     await expect(card).toHaveTextContent(longName);
     await expect(card).toHaveTextContent("4e sur 4");
-    await expect(card).toHaveTextContent("👟 Tu en apportes 45");
+    await expect(card).toHaveTextContent("Tu en apportes 45");
     const list = canvas.getByRole("list", { name: "Classement des clubs" });
     await expect(within(list).getAllByRole("button")).toHaveLength(4);
     await expect(within(list).getAllByRole("button")[0]).toHaveAttribute("aria-expanded", "false");
-    await expect(within(list).getAllByRole("button")[0]).toHaveTextContent("🥇");
+    await expect(within(list).getAllByRole("button")[0]).toHaveTextContent("1");
     await expect(within(list).getAllByRole("button")[3]).toHaveTextContent("moy.");
     await expect(within(list).getAllByRole("listitem")[3]).toHaveAttribute("aria-current", "true");
   },

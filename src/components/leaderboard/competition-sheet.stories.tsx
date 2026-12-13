@@ -39,7 +39,7 @@ export const NoneChosen: Story = {
 export const Chosen: Story = {
   args: { chosen: season[1]! },
   play: async ({ canvasElement }) => {
-    const chip = within(canvasElement).getByRole("button", { name: "🏟️ Meeting démo 4 ▾" });
+    const chip = within(canvasElement).getByRole("button", { name: "Meeting démo 4" });
     await expect(chip).toHaveAttribute("aria-current", "page");
   },
 };
@@ -68,7 +68,7 @@ export const SheetOpen: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: /Meeting démo 3/ }));
     const sheet = within(await within(document.body).findByRole("dialog"));
-    await expect(sheet.getByText("Compétitions de la saison · 5")).toBeVisible();
+    await expect(sheet.getByText("Compétitions de la saison, 5")).toBeVisible();
     const links = sheet.getAllByRole("link");
     await expect(links).toHaveLength(5);
     await expect(links[0]).toHaveTextContent("Meeting démo 5");

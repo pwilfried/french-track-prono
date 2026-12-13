@@ -54,7 +54,7 @@ export function MyPlaceCard({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-sm font-bold opacity-80">{title}</h2>
-          <p className="font-game text-6xl font-black leading-none">{text.rank(place.rank)}</p>
+          <p className="font-game text-6xl font-black leading-none">{text.rank(place.rank)} </p>
         </div>
         <p className="flex shrink-0 flex-col items-end gap-1">
           <span className="font-game text-xl font-bold tabular-nums">

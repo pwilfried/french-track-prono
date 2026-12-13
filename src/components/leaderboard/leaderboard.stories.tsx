@@ -72,8 +72,8 @@ export const WithChanges: Story = {
     const items = canvas.getAllByRole("listitem");
     await expect(canvas.getByText("gagne 2 places")).toBeInTheDocument();
     await expect(canvas.getByText("perd 1 place")).toBeInTheDocument();
-    await expect(items[0]).toHaveTextContent("▲2");
-    await expect(items[2]).toHaveTextContent("–");
+    await expect(items[0]).toHaveTextContent("2");
+    await expect(items[2]).toHaveTextContent("0");
     await expect(items[4]).not.toHaveTextContent(/[▲▼=]/);
     await expect(canvasElement).not.toHaveTextContent("🔥");
   },
@@ -90,7 +90,7 @@ const many: LeaderboardRow[] = rankPlayers(
   })),
 ).map((p, i) => ({ ...p, bib: bibs[i % bibs.length]! }));
 
-/** A long ranking: the first ten, « · · · N joueurs · · · », then me and two neighbours on each side. */
+/** A long ranking: the first ten, « N joueurs », then me and two neighbours on each side. */
 export const AroundMe: Story = {
   args: { rows: many, meId: "p20", aroundMe: true },
   play: async ({ canvasElement }) => {
@@ -99,7 +99,7 @@ export const AroundMe: Story = {
     await expect(items).toHaveLength(15);
     await expect(items[12]).toHaveAttribute("aria-current", "true");
     await expect(items[12]).toHaveAttribute("id", "moi");
-    await expect(canvas.getByText(/^· · · \d+ joueurs · · ·$/)).toBeInTheDocument();
+    await expect(canvas.getByText(/^\d+ joueurs$/)).toBeInTheDocument();
     await expect(canvas.queryByText("Démo 15")).toBeNull();
   },
 };
