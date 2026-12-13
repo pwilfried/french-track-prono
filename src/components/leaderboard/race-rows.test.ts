@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+
+import { raceItems } from "./race-rows";
+
+const players = (n: number) => Array.from({ length: n }, (_, i) => ({ userId: `u${i}` }));
+
+describe("raceItems", () => {
+  it("keeps every lane of a small league", () => {
+    expect(raceItems(players(15), "u4")).toHaveLength(15);
+  });
+
+  it("cuts a league of 40 to the podium, me with my neighbours and the last", () => {
+    const items = raceItems(players(40), "u13");
+    expect(items.map((i) => ("gap" in i ? `${i.gap}:${i.hidden}` : i.userId))).toEqual([
+      "u0",
+      "u1",
+      "u2",
+      "between:9",
+      "u12",
+      "u13",
+      "u14",
+      "below:24",
+      "u39",
+    ]);
+  });
+
+  it("does not count a gap between lanes that follow each other", () => {
+    const items = raceItems(players(40), "u3");
+    expect(items.some((i) => "gap" in i && i.hidden === 0)).toBe(false);
+    expect(items.slice(0, 5).every((i) => !("gap" in i))).toBe(true);
+  });
+
+  it("shows the podium and the last when I am not in the league", () => {
+    const items = raceItems(players(40), undefined);
+    expect(items).toHaveLength(5);
+  });
+
+  it("shows everyone on demand", () => {
+    expect(raceItems(players(40), "u13", true)).toHaveLength(40);
+  });
+});
