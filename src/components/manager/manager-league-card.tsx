@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { MySeason } from "@/application/manager-home";
 import type { ManagerLeague } from "@/application/manager-leagues";
 import { messages } from "@/app/messages.fr";
+import { Bib } from "@/components/game/bib";
+import { ChevronRight } from "@/components/game/icons";
 import { countdown, splitDuration } from "@/domain/countdown";
 
 const text = messages.managerLeagueCard;
@@ -44,39 +46,49 @@ export function ManagerLeagueCard({ league, season, now }: ManagerLeagueCardProp
   const due = season && deadline(season, now);
   const metaId = `league-${league.id}-meta`;
   const cueId = `league-${league.id}-cue`;
+  const rank = season?.standing?.rank;
   return (
     <Link
       href={`/manager/${league.id}`}
       aria-label={league.name}
       aria-describedby={cue ? `${metaId} ${cueId}` : metaId}
-      className="flex min-h-16 flex-col gap-1 rounded-card border border-border bg-card p-3.5"
+      className="flex min-h-16 flex-col overflow-hidden rounded-card bg-game-card text-game-ink ring-1 ring-game-line focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
     >
-      <span className="flex items-start gap-2">
-        <span className="min-w-0 flex-1 break-words font-extrabold">{league.name}</span>
-        {cue && (
-          <span
-            id={cueId}
-            className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground"
-          >
-            {cue}
-          </span>
+      <span className="flex items-center gap-3 px-3.5 pt-3.5 pb-2.5">
+        {rank !== undefined && (
+          <Bib number={String(rank)} tone={rank === 1 ? "gold" : "plain"} size="md" />
         )}
-      </span>
-      <span id={metaId} className="flex flex-col text-sm text-muted-foreground">
-        {season && (
-          <span className="break-words font-semibold text-foreground">
-            {[
-              managerPhase(season),
-              ...(season.standing ? [text.place(season.standing.rank)] : []),
-            ].join(", ")}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="font-game text-[22px] leading-none font-extrabold break-words uppercase">
+            {league.name}
           </span>
-        )}
-        <span>
-          {messages.manager.participantsCount(league.memberCount, league.target)},{" "}
-          {league.isPublic ? messages.manager.publicBadge : messages.manager.privateBadge}
+          <span id={metaId} className="flex flex-col text-sm text-game-ink-soft">
+            {season && (
+              <span className="font-semibold break-words text-game-ink">
+                {[
+                  managerPhase(season),
+                  ...(season.standing ? [text.place(season.standing.rank)] : []),
+                ].join(", ")}
+              </span>
+            )}
+            <span>
+              {messages.manager.participantsCount(league.memberCount, league.target)},{" "}
+              {league.isPublic ? messages.manager.publicBadge : messages.manager.privateBadge}
+            </span>
+          </span>
         </span>
-        {due && <span className="break-words">{due}</span>}
+        <ChevronRight className="size-5 shrink-0 text-game-ink-soft" />
       </span>
+      {(cue || due) && (
+        <span className="flex items-center justify-between gap-2 border-t border-game-line bg-game-action/15 px-3.5 py-2.5 text-sm">
+          {cue && (
+            <span id={cueId} className="font-semibold break-words">
+              {cue}
+            </span>
+          )}
+          {due && <span className="min-w-0 text-right break-words text-game-ink-soft">{due}</span>}
+        </span>
+      )}
     </Link>
   );
 }
