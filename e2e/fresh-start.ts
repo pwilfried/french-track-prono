@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { onPreprod, sql } from "../src/infra/contract/database";
+import { clearTimings } from "./timings";
 
 /**
  * Global set-up (#1361): the suite starts from the same state at every pass.
@@ -17,5 +18,6 @@ import { onPreprod, sql } from "../src/infra/contract/database";
  * switched off on pre-production failed #1334).
  */
 export default function freshStart(): void {
+  clearTimings();
   if (onPreprod()) sql(readFileSync(join(__dirname, "../ci/preprod/cleanup-e2e.sql"), "utf8"));
 }
