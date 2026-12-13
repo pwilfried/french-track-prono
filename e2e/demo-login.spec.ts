@@ -69,12 +69,18 @@ test("an admin of pre-production opens the test tools from the phone menu and th
   // Computer: the side column.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/admin/tableau-de-bord");
-  await page
+  const sideEntry = page
     .getByRole("navigation", { name: "Sections du back-office" })
     .getByRole("link", { name: /Outils de test/ })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/admin\/joueurs-demo$/);
+    .first();
+  await expect(sideEntry).toBeVisible();
+  // On the slow shared pre-production a click can land before the page has hydrated and be lost
+  // (#1520): click again until the navigation happens, instead of waiting once for a lost click.
+  await expect(async () => {
+    await sideEntry.click({ timeout: 5_000 });
+    await expect(page).toHaveURL(/\/admin\/joueurs-demo$/, { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(page.getByRole("list", { name: "Joueurs démo" })).toBeVisible();
 
   sql(`delete from auth.users where email = '${admin.email}'`);
 });
