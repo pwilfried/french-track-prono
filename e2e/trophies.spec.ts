@@ -7,6 +7,8 @@ import { newPlayer, signUp } from "./players";
 test("an admin sets the FrenchTrack account and draws the trophies; a player sees them on the shelf of their season", async ({
   page,
 }) => {
+  // Long on the slow shared pre-production (#1529): the draw and the profile take their time.
+  test.setTimeout(240_000);
   // The account of the Témoin d'or is shared with the other tests and pre-production: put back.
   const witness = sql("select coalesce(witness_id::text, 'null') from trophy_settings");
   const player = newPlayer("vitrine");
@@ -58,7 +60,7 @@ test("an admin sets the FrenchTrack account and draws the trophies; a player see
   sql(`insert into trophies (user_id, season, kind, metal, league_id, league_name, animal) values
     ('${userId}', 2099, 'league', 'gold', gen_random_uuid(), 'Ligue des lanceurs', 'ours'),
     ('${userId}', 2099, 'chrono', null, gen_random_uuid(), 'Ligue des lanceurs', null)`);
-  await page.goto("/profil?vue=vitrine");
+  await page.goto("/profil?vue=vitrine", { waitUntil: "domcontentloaded" });
   const shelf = showcase.getByRole("group", { name: /Saison 2098-99/ });
   await expect(shelf).toContainText("2 trophées");
   // Drawn statuettes (#856): the bear of the league, the stopwatch; the feats not won yet keep
