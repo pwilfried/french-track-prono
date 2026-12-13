@@ -69,9 +69,9 @@ const ART = {
 } as const;
 
 const METAL_TEXT: Record<Metal, string> = {
-  gold: "text-game-medal-gold",
-  silver: "text-game-medal-silver",
-  bronze: "text-game-medal-bronze",
+  gold: "text-game-medal-gold-ink",
+  silver: "text-game-medal-silver-ink",
+  bronze: "text-game-medal-bronze-ink",
 };
 
 /** One object on the shelf: drawn in the colour of its medal, named, with what it was won in. */
@@ -174,7 +174,7 @@ export function TrophyShowcase({
             key={shelf.season}
             role="group"
             aria-labelledby={`shelf-${shelf.season}`}
-            className="flex flex-col gap-1 overflow-hidden rounded-card bg-game-card px-3 pt-3"
+            className="flex flex-col gap-1 overflow-hidden rounded-card bg-game-card px-3 pt-3 ring-1 ring-game-line"
           >
             <p
               id={`shelf-${shelf.season}`}

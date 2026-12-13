@@ -162,7 +162,7 @@ export default async function ProfilePage({
   const showTabs = !starting || hasTrophies || honours.length > 0;
   const view = PROFILE_VIEWS.find((v) => v === params.vue) ?? PROFILE_VIEWS[0];
   return (
-    <main id="main" className="game-night flex flex-1 flex-col">
+    <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-6">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-game text-3xl leading-none font-black uppercase">
@@ -171,7 +171,7 @@ export default async function ProfilePage({
           <Link
             href="/profil/reglages"
             aria-label={messages.settings.open}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-game-card text-game-ink focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-game-card text-game-ink ring-1 ring-game-line focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
           >
             <Gear className="size-6" />
           </Link>
@@ -235,7 +235,7 @@ export default async function ProfilePage({
                       <SeasonCurve curve={season.stats.curve} average={season.average} />
                       <BestShot best={season.stats.bestShot} animal={season.animal} />
                       {/* All my predictions live next to the game (#1347). */}
-                      <div className="flex flex-col rounded-card bg-game-card">
+                      <div className="flex flex-col rounded-card bg-game-card ring-1 ring-game-line">
                         <Link
                           href="/mes-pronos"
                           className="flex min-h-12 items-center justify-between px-4 font-bold"
@@ -247,7 +247,7 @@ export default async function ProfilePage({
                         {details?.club?.validated && (
                           <Link
                             href={rankingHref("general", { clubs: true })}
-                            className="flex min-h-12 items-center justify-between gap-3 border-t border-game-night px-4 py-2 font-bold"
+                            className="flex min-h-12 items-center justify-between gap-3 border-t border-game-inset px-4 py-2 font-bold"
                           >
                             <span className="min-w-0 [overflow-wrap:anywhere]">
                               {text.clubRanking}
@@ -284,7 +284,7 @@ export default async function ProfilePage({
 
 function Unavailable() {
   return (
-    <p className="rounded-card bg-game-card p-4 text-sm text-game-ink-soft">
+    <p className="rounded-card bg-game-card p-4 text-sm text-game-ink-soft ring-1 ring-game-line">
       {messages.profile.unavailable}
     </p>
   );
@@ -312,7 +312,7 @@ function Honours({
           <li key={h.leagueId}>
             <Link
               href={`/manager/${h.leagueId}/fin-de-saison`}
-              className={`flex min-h-12 items-center justify-between gap-3 rounded-card border px-4 py-2 font-semibold ${h.champion ? "border-transparent bg-game-gold text-game-night" : "border-transparent bg-game-card"}`}
+              className={`flex min-h-12 items-center justify-between gap-3 rounded-card border px-4 py-2 font-semibold ${h.champion ? "border-transparent bg-game-gold text-game-night" : "border-game-line bg-game-card"}`}
             >
               <span className="min-w-0 break-words">{h.leagueName}</span>
               <span className="shrink-0 font-game text-lg font-black">

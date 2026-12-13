@@ -53,7 +53,7 @@ function BadgeTile({ p }: { p: BadgeProgress }) {
     <li
       data-earned={p.level !== null}
       data-level={p.level ?? "none"}
-      className="flex min-w-0 flex-col items-center gap-1 rounded-card bg-game-card p-3 text-center"
+      className="flex min-w-0 flex-col items-center gap-1 rounded-card bg-game-card p-3 text-center ring-1 ring-game-line"
     >
       <BadgeMedal {...medal} name={b.name} level={p.level} />
       {p.level && <span className="sr-only">{text.badgeLevel(levels.name[p.level])}</span>}
@@ -121,11 +121,11 @@ function NextBadge({ progress }: { progress: BadgeProgress[] }) {
   const next = nextBadge(progress);
   const ratio = next ? Math.min(1, next.current / next.target) : 1;
   return (
-    <div className="flex flex-col gap-2 rounded-card bg-game-card p-4">
+    <div className="flex flex-col gap-2 rounded-card bg-game-card p-4 ring-1 ring-game-line">
       <p className="text-xs text-game-ink-soft">{text.nextBadgeTitle}</p>
       <p className="font-bold">{nextBadgeText(progress)}</p>
       {next && (
-        <span aria-hidden="true" className="h-2 rounded-full bg-game-night">
+        <span aria-hidden="true" className="h-2 rounded-full bg-game-inset">
           <span
             className="block h-2 rounded-full bg-game-gold"
             style={{ width: `${Math.round(ratio * 100)}%` }}

@@ -41,7 +41,7 @@ export function CompetitionSheet({
           "max-w-full",
           chosen
             ? "bg-game-gold font-bold text-game-night"
-            : "bg-game-card font-semibold text-game-ink",
+            : "bg-game-card font-semibold text-game-ink ring-1 ring-game-chip-line ring-inset",
         )}
       >
         <span className="truncate">{text.chip(chosen?.name ?? null)}</span>

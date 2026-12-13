@@ -18,7 +18,7 @@ export const segmentSurface = (selected: boolean) =>
   cn(
     "rounded-lg",
     selected
-      ? "bg-game-night text-game-ink dark:bg-game-ink dark:text-game-night"
+      ? "bg-game-night text-game-lane dark:bg-game-lane dark:text-game-night"
       : "text-brand-ink dark:text-game-ink-soft",
   );
 
@@ -52,7 +52,7 @@ export function ViewTabs({
   selected: string;
   idPrefix: string;
   panelId: string;
-  /** « game »: on the night of the game direction (#1447), the active view on white. */
+  /** « game »: the game direction (#1447, #1546), its track and chosen view following the theme. */
   tone?: "theme" | "game";
 }) {
   if (tabs.length < 2) return null;
@@ -61,7 +61,7 @@ export function ViewTabs({
     <div
       role="tablist"
       aria-label={label}
-      className={game ? "grid gap-1 rounded-2xl bg-game-card p-1" : segmentedTrack}
+      className={game ? "grid gap-1 rounded-2xl bg-game-track p-1" : segmentedTrack}
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
       {tabs.map((t) => {
@@ -79,7 +79,7 @@ export function ViewTabs({
               game
                 ? cn(
                     "rounded-xl focus-visible:ring-game-gold",
-                    active ? "bg-white text-game-night shadow-sm" : "text-game-ink-soft",
+                    active ? "bg-game-tab text-game-tab-ink shadow-sm" : "text-game-track-ink",
                   )
                 : cn("focus-visible:ring-ring", segmentSurface(active)),
               active ? "font-bold" : "font-semibold",

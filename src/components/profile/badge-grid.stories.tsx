@@ -14,7 +14,7 @@ const meta = {
   args: { progress: progress({ nostradamus: 3, chasseur: 2, serie: 12, fidele: 1, foudre: 64 }) },
   decorators: [
     (Story) => (
-      <div className="game-night max-w-[390px] p-4">
+      <div className="bg-game-page text-game-ink max-w-[390px] p-4">
         <Story />
       </div>
     ),

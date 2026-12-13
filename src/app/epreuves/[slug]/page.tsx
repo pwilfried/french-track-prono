@@ -499,7 +499,10 @@ export default async function EventPage({
 
   if (winner) {
     return (
-      <main id="main" className="flex flex-1 flex-col bg-game-night text-game-ink">
+      <main
+        id="main"
+        className="game-night-tokens flex flex-1 flex-col bg-game-night text-game-ink"
+      >
         {user && <ForgetPodium eventId={event.id} />}
         <header className="px-4 pt-4 pb-5">
           <div className="mx-auto flex max-w-md flex-col gap-2">

@@ -400,7 +400,7 @@ export default async function RankingPage({
   const podiumCount = Array.isArray(rows) ? rows.slice(0, 3).filter((r) => r.points > 0).length : 0;
 
   return (
-    <main id="main" className="game-night flex flex-1 flex-col">
+    <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       <header className="px-4 pt-5">
         <div className="mx-auto flex max-w-md items-start justify-between gap-3">
           <div className="min-w-0">
@@ -525,7 +525,7 @@ export default async function RankingPage({
             rows.length > 0 && <Leaderboard rows={rows} meId={meId} retryHref={here} />
           ) : noEvening ? (
             // Finals tonight, results to come; or no evening with points yet.
-            <section className="flex flex-col gap-2 rounded-card bg-game-card p-4">
+            <section className="flex flex-col gap-2 rounded-card bg-game-card p-4 ring-1 ring-game-line">
               <h2 className={`${PAGE_TITLE} text-2xl`}>{text.race.tonightTitle}</h2>
               <p className="text-game-ink-soft">
                 {finalsTonight ? text.tonightEmpty : text.noFinal(null)}
@@ -580,7 +580,7 @@ export default async function RankingPage({
                 </>
               )}
               {!user ? (
-                <section className="flex flex-col gap-3 rounded-card bg-game-card p-4">
+                <section className="flex flex-col gap-3 rounded-card bg-game-card p-4 ring-1 ring-game-line">
                   <p>{text.visitor}</p>
                   <Link
                     href={`/connexion?next=${encodeURIComponent(here)}`}

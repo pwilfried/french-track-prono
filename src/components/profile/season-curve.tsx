@@ -7,6 +7,7 @@ import { messages } from "@/app/messages.fr";
 import { TIME_ZONE } from "@/domain/competition";
 import type { CurvePoint } from "@/domain/player-season";
 import type { ScoreReason } from "@/domain/scoring";
+import { GOLD_POINTS } from "@/components/game/gold-points";
 import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.profile;
@@ -69,7 +70,8 @@ export function SeasonCurve({
       {text.mySeason}
     </h2>
   );
-  const shell = "flex flex-col gap-3 rounded-card bg-game-card p-4 text-game-ink";
+  const shell =
+    "flex flex-col gap-3 rounded-card bg-game-card p-4 text-game-ink ring-1 ring-game-line";
 
   if (count === 0) {
     return (
@@ -115,13 +117,15 @@ export function SeasonCurve({
 
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-game text-[40px] font-black leading-none text-game-gold tabular-nums">
+          <p
+            className={`w-fit font-game text-[40px] font-black leading-none tabular-nums ${GOLD_POINTS}`}
+          >
             {t.total(total)}
           </p>
           <p className="mt-1 text-sm opacity-80">{t.since(count, t.date(curve[0]!.startsAt))}</p>
         </div>
         {lastEvening > 0 ? (
-          <p className="shrink-0 rounded-full bg-game-win/20 px-3 py-1 text-sm font-bold text-game-win">
+          <p className="shrink-0 rounded-full bg-game-win/20 px-3 py-1 text-sm font-bold text-game-win-text">
             {t.lastEvening(lastEvening)}
           </p>
         ) : null}
@@ -172,7 +176,7 @@ export function SeasonCurve({
                 fill="none"
                 strokeWidth="3"
                 strokeLinejoin="round"
-                className="stroke-game-gold"
+                className="stroke-game-gold-stroke"
                 vectorEffect="non-scaling-stroke"
               />
               <path
@@ -190,7 +194,7 @@ export function SeasonCurve({
                 y2="100"
                 strokeWidth="1.5"
                 strokeDasharray="3 3"
-                className="stroke-game-gold"
+                className="stroke-game-gold-stroke"
                 vectorEffect="non-scaling-stroke"
               />
             </svg>
@@ -209,7 +213,7 @@ export function SeasonCurve({
                   {i === best && !active ? (
                     <span
                       aria-hidden="true"
-                      className="size-4 rounded-full border-[3px] border-game-gold bg-game-night"
+                      className="size-4 rounded-full border-[3px] border-game-gold-stroke bg-game-inset"
                       data-best="true"
                     />
                   ) : (
@@ -219,7 +223,7 @@ export function SeasonCurve({
                         active
                           ? "size-4 bg-game-gold ring-4 ring-game-gold/40"
                           : p.points > 0
-                            ? "size-3 bg-white"
+                            ? "size-3 bg-game-ink"
                             : "size-3 bg-game-ink-muted"
                       }`}
                     />
@@ -244,7 +248,7 @@ export function SeasonCurve({
 
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-game-ink-soft">
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="h-0.5 w-4 rounded bg-game-gold" />
+          <span aria-hidden="true" className="h-0.5 w-4 rounded bg-game-gold-stroke" />
           {t.you}
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -262,7 +266,7 @@ export function SeasonCurve({
           <p className="font-bold [overflow-wrap:anywhere]">{eventName(point)}</p>
           <p
             className={`shrink-0 font-game font-bold tabular-nums ${
-              point.points > 0 ? "text-game-win" : "opacity-70"
+              point.points > 0 ? "text-game-win-text" : "opacity-70"
             }`}
           >
             {messages.format.gain(point.points)}

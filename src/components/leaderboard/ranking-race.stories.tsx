@@ -28,7 +28,7 @@ const meta = {
   args: { rows: league(7), meId: "p4", lantern: true, caption: "après Zurich, 28 août" },
   decorators: [
     (Story) => (
-      <div className="game-night max-w-[390px] px-4 py-4">
+      <div className="bg-game-page text-game-ink max-w-[390px] px-4 py-4">
         <Story />
       </div>
     ),

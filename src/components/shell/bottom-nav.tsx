@@ -8,7 +8,8 @@ import { messages } from "@/app/messages.fr";
 import { NavIcon } from "./nav-icon";
 import { isItemActive, MOBILE_NAV } from "./nav-items";
 
-/** Bottom bar on phones (hidden from md): the five sections, the current one in red. */
+/** Bottom bar on phones (hidden from md): the five sections, the current one in red, with a red bar
+ * over it in the light theme (#1546). */
 export function BottomNav() {
   const pathname = usePathname();
   return (
@@ -24,10 +25,19 @@ export function BottomNav() {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-[11px] font-semibold tracking-tight ${
-                  active ? "text-accent-text" : "text-muted-foreground"
+                className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-[11px] tracking-tight ${
+                  active
+                    ? "font-bold text-accent-text dark:font-semibold"
+                    : "font-semibold text-muted-foreground"
                 }`}
               >
+                {/* The red bar over the current tab, in the light theme (#1546). */}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-px h-[3px] w-7 rounded-b-[3px] bg-primary dark:hidden"
+                  />
+                )}
                 <NavIcon icon={item.icon} />
                 {item.label}
               </Link>
