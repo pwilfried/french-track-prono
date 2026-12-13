@@ -144,7 +144,7 @@ test("the ranking opens on my league, and the general one adds up every competit
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /Changer de classement/ })).toHaveCount(0);
     // The player's points (40 + 33), never a rank: the history and the demo set rank others too.
-    await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/\b73\spts/);
+    await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/(?<!\d)73\spts/);
     await expect(page.getByRole("link", { name: /Battez FrenchTrack/ })).toBeVisible();
 
     // The ranking of one finished competition, chosen in the sheet of « Une compétition »,
@@ -159,7 +159,7 @@ test("the ranking opens on my league, and the general one adds up every competit
       .getByRole("link", { name: new RegExp(`Test général ${tag} 0`) })
       .click();
     await expect(page).toHaveURL(new RegExp(`competition=${tag}-0$`));
-    await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/\b40\spts/);
+    await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/(?<!\d)40\spts/);
     await expect(
       scope.getByRole("button", { name: new RegExp(`Test général ${tag} 0`) }),
     ).toHaveAttribute("aria-current", "page");

@@ -1,4 +1,5 @@
 import { messages } from "@/app/messages.fr";
+import { Bib } from "@/components/game/bib";
 import type { Place } from "@/domain/ranking";
 
 const text = messages.ranking.place;
@@ -6,9 +7,9 @@ const text = messages.ranking.place;
 /** The move since the last finished competition, as a tile; none when there is no earlier ranking. */
 function moveOf(change: number | null): { label: string; style: string } | null {
   if (change === null) return null;
-  if (change > 0) return { label: text.up(change), style: "bg-success-soft text-success-ink" };
-  if (change < 0) return { label: text.down(-change), style: "bg-accent-text text-background" };
-  return { label: text.same, style: "bg-background/15" };
+  if (change > 0) return { label: text.up(change), style: "bg-game-win text-game-night" };
+  if (change < 0) return { label: text.down(-change), style: "bg-game-alert text-game-night" };
+  return { label: text.same, style: "bg-game-nav text-game-ink" };
 }
 
 /**
@@ -49,15 +50,15 @@ export function MyPlaceCard({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-3 rounded-card bg-foreground p-4 text-background"
+      className="flex flex-col gap-3 rounded-card bg-game-card p-4 text-game-ink"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-bold opacity-80">{title}</h2>
-          <p className="font-game text-6xl font-black leading-none">{text.rank(place.rank)} </p>
+          <h2 className="mb-2 text-sm font-bold text-game-ink-soft">{title}</h2>
+          <Bib number={text.rank(place.rank)} tone="plain" size="lg" />
         </div>
         <p className="flex shrink-0 flex-col items-end gap-1">
-          <span className="font-game text-xl font-bold tabular-nums">
+          <span className="font-game text-xl font-bold text-game-gold tabular-nums">
             {text.points(place.points)}
           </span>
         </p>
@@ -70,7 +71,7 @@ export function MyPlaceCard({
             {move.label}
           </p>
         )}
-        <p className="min-h-11 min-w-0 flex-1 basis-32 rounded-xl bg-background/15 px-3 py-2 text-sm font-bold [overflow-wrap:anywhere]">
+        <p className="min-h-11 min-w-0 flex-1 basis-32 rounded-xl bg-game-nav px-3 py-2 text-sm font-bold [overflow-wrap:anywhere]">
           {gap}
         </p>
       </div>

@@ -33,7 +33,7 @@ export function ClubRow({
   return (
     <li
       aria-current={mine ? "true" : undefined}
-      className="flex flex-col aria-[current]:bg-gold-soft aria-[current]:text-gold-ink"
+      className="flex flex-col aria-[current]:border-l-4 aria-[current]:border-game-gold aria-[current]:bg-game-night"
     >
       <button
         type="button"

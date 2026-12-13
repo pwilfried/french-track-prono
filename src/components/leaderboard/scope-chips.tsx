@@ -63,8 +63,8 @@ export function ScopeChips({
                 chip.animal && "pl-1.5",
                 wrap && "max-w-full",
                 chip.selected
-                  ? "bg-foreground font-bold text-background"
-                  : "border border-border bg-card font-semibold text-foreground",
+                  ? "bg-game-gold font-bold text-game-night"
+                  : "bg-game-card font-semibold text-game-ink",
               )}
             >
               {chip.animal && <Animal kind={chip.animal} className="size-8" />}
