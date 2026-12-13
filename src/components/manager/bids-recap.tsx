@@ -1,7 +1,7 @@
 import { messages } from "@/app/messages.fr";
 import type { TeamBuild } from "@/domain/manager-build";
 import { cn } from "@/lib/utils";
-import { Check } from "@/components/game/icons";
+import { Check, ChevronDown } from "@/components/game/icons";
 
 import { familyWords } from "./family-gap";
 import { SexCounts } from "./team-build-card";
@@ -112,7 +112,7 @@ export function BidsRecapBar({
           aria-hidden="true"
           className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
         >
-          ▾
+          <ChevronDown className="size-5" />
         </span>
       </summary>
       <div className="absolute inset-x-0 top-full max-h-[70vh] overflow-y-auto border-b border-border bg-background p-4 shadow-lg md:rounded-b-card md:border-x">

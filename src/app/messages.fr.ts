@@ -1039,7 +1039,10 @@ export const messages = {
     confirm: "Valider",
     cancel: "Annuler",
     withdraw: "Retirer",
-    bidding: "…",
+    bidding: "Envoi en cours…",
+    /** What is left of the budget after this bid, and the secret (#1483). */
+    leftAfter: (n: number) => `Reste après enchère : ${n} cr.`,
+    othersCantSee: "Les autres ne voient pas ton montant.",
   },
   roundReveal: {
     title: "L'heure de vérité",

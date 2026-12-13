@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const text = messages.catalogue;
 
 /**
- * One athlete of the mercato catalogue, a tile of the catalogue grid (#503): flag and price (or
+ * One athlete of the mercato catalogue, a row of the catalogue list (#1483): singlet, country code before the name in capitals, price (or
  * « Recruté »), who, which event, PB and SB. `children` goes at the bottom: the
  * player's bid while the mercato is open (#422). With `href`, the name opens the athlete's page
  * (#679).
@@ -27,51 +27,54 @@ export function CatalogueCard({
   return (
     <article
       aria-label={name}
-      className={cn(
-        "flex h-full flex-col gap-2 rounded-card border border-border bg-card p-3",
-        !available && "opacity-60",
-      )}
+      className="flex h-full flex-col gap-2 border-b border-border px-1 py-3"
     >
-      <div className="flex items-start justify-between gap-2">
-        <Singlet country={countryCode} size={40} />
+      <div className={cn("flex items-center gap-3", !available && "opacity-60")}>
+        <Singlet country={countryCode} size={36} />
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words font-game text-lg leading-tight font-black uppercase">
+            <span aria-hidden className="mr-1.5 text-muted-foreground">
+              {countryCode}
+            </span>
+            <span className="sr-only">{countryCode}, </span>
+            {href ? (
+              <Link
+                href={href}
+                className="inline-flex min-h-11 items-center underline underline-offset-2"
+              >
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
+          </h3>
+          <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
+            <span>
+              {discipline} {text.sexShort[sex]}
+            </span>
+            <dl className="flex gap-2">
+              {[
+                [text.pb, pb],
+                [text.sb, sb],
+              ].map(([label, mark]) => (
+                <div key={label} className="flex gap-1">
+                  <dt className="font-bold">{label}</dt>
+                  <dd className="font-game font-bold tabular-nums">{mark ?? text.noMark}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
         {available ? (
-          <ChipStatus tone="gold" className="font-game text-sm">
+          <ChipStatus tone="gold" className="shrink-0 font-game text-base font-black">
             <span aria-hidden>{text.price(price)}</span>
             <span className="sr-only">{text.priceLabel(price)}</span>
           </ChipStatus>
         ) : (
-          <ChipStatus>{text.taken}</ChipStatus>
+          <ChipStatus className="shrink-0">{text.taken}</ChipStatus>
         )}
       </div>
-      <div className="min-w-0">
-        <h3 className="break-words font-extrabold leading-tight">
-          {href ? (
-            <Link
-              href={href}
-              className="inline-flex min-h-11 items-center underline underline-offset-2"
-            >
-              {name}
-            </Link>
-          ) : (
-            name
-          )}
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          {countryCode}, {discipline} {text.sexShort[sex]}
-        </p>
-      </div>
-      <dl className="flex gap-3">
-        {[
-          [text.pb, pb],
-          [text.sb, sb],
-        ].map(([label, mark]) => (
-          <div key={label}>
-            <dt className="text-[11px] font-bold text-muted-foreground">{label}</dt>
-            <dd className="font-game text-sm font-bold tabular-nums">{mark ?? text.noMark}</dd>
-          </div>
-        ))}
-      </dl>
-      {children && <div className="mt-auto">{children}</div>}
+      {children && <div>{children}</div>}
     </article>
   );
 }

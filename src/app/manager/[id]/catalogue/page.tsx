@@ -477,10 +477,9 @@ export default async function CataloguePage({
                 {filtered ? text.empty : text.emptyCatalogue}
               </p>
             ) : (
-              <ul aria-label={text.title} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <ul aria-label={text.title} className="flex flex-col">
                 {view.rows.map((athlete) => (
-                  // The tile takes the whole row while its bid form is open (#503).
-                  <li key={athlete.athleteId} className="has-[form]:col-span-2">
+                  <li key={athlete.athleteId}>
                     <CatalogueCard
                       athlete={athlete}
                       href={athleteHref(athlete.slug, pageHref(view.page))}
