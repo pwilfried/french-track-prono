@@ -51,7 +51,7 @@ export const Season: Story = {
     await expect(canvas.getByText("48 pts")).toBeVisible();
     await expect(canvas.getByText("Un athlète sur le podium")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: /Saut en longueur/ }));
-    await expect(canvas.getByText("Podium parfait 🎯")).toBeVisible();
+    await expect(canvas.getByText("Podium parfait")).toBeVisible();
     await expect(canvas.getByText("+28 pts")).toBeVisible();
   },
 };
@@ -68,12 +68,13 @@ export const Compare: Story = {
   },
 };
 
-/** The best shot is chosen: its detail carries the star. */
+/** The best shot is chosen: its detail shows, and the diamond marker gives way to the active dot. */
 export const BestShotSelected: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /Saut en longueur/ }));
-    await expect(canvas.getByText(/★/)).toBeVisible();
+    await expect(canvasElement.querySelector("[data-best]")).toBeNull();
+    await expect(canvas.getByText("Podium parfait")).toBeVisible();
   },
 };
 

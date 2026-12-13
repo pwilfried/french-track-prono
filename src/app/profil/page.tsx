@@ -42,6 +42,8 @@ import { badgePorts } from "./badge-ports";
 import { markTrophiesSeenAction } from "./trophy-actions";
 import { publicEventReader, publicDisciplines, publicRanking } from "../public-data";
 import { readOr } from "../read-or";
+import { ChevronRight, Gear } from "@/components/game/icons";
+import { SECTION_TITLE } from "@/components/game/section-title";
 
 const PROFILE_VIEWS = ["saison", "badges", "vitrine"] as const;
 
@@ -163,13 +165,15 @@ export default async function ProfilePage({
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-extrabold">{messages.settings.profileTitle}</h1>
+        <h1 className="font-game text-3xl leading-none font-black uppercase">
+          {messages.settings.profileTitle}
+        </h1>
         <Link
           href="/profil/reglages"
           aria-label={messages.settings.open}
-          className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xl"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-game-ink-muted/40 bg-game-card text-game-ink"
         >
-          <span aria-hidden="true">⚙️</span>
+          <Gear className="size-6" />
         </Link>
       </div>
       <ClubNotices notices={clubNotices} />
@@ -243,7 +247,7 @@ export default async function ProfilePage({
                       className="flex min-h-11 items-center justify-between rounded-card border border-border bg-card px-4 font-semibold"
                     >
                       {messages.myPredictions.profileLink}
-                      <span aria-hidden="true">›</span>
+                      <ChevronRight className="size-5 shrink-0" />
                     </Link>
                     {/* The club ranking lives in the rankings tab (#1132): one way to see it. */}
                     {details?.club?.validated && (
@@ -303,7 +307,7 @@ function Honours({
 }) {
   return (
     <section aria-labelledby="honours" className="flex flex-col gap-2">
-      <h2 id="honours" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+      <h2 id="honours" className={SECTION_TITLE}>
         {messages.managerSeasonEnd.honoursTitle}
       </h2>
       <ul aria-labelledby="honours" className="flex flex-col gap-1.5">

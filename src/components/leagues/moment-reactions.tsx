@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
   PRESET_MESSAGES,
@@ -105,7 +105,7 @@ export function MomentReactions({
               key={m.id}
               className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-background px-2.5 py-1.5 text-sm"
             >
-              {m.bib && <Bib bib={m.bib} />}
+              {m.bib && <Bib number={String(m.bib.number)} band={m.bib.color} size="sm" />}
               <span className="min-w-0 flex-1 break-words">
                 <span className="font-bold">{m.pseudo}</span> · {text.messages[m.code]}
               </span>

@@ -10,7 +10,8 @@ import {
   validateBib,
   type Bib as BibValue,
 } from "@/domain/bib";
-import { Bib, BIB_PALETTE } from "@/components/profile/bib";
+import { BIB_BAND } from "@/components/game/bib";
+import { BibPreview } from "@/components/profile/bib-preview";
 
 import { Field } from "./field";
 
@@ -58,7 +59,7 @@ export function BibPicker({
       </legend>
       {hidePreview ? null : (
         <div className="flex justify-center" aria-live="polite">
-          <Bib bib={preview} size="large" pseudo={pseudo} />
+          <BibPreview bib={preview} pseudo={pseudo} />
         </div>
       )}
       <Field
@@ -109,11 +110,7 @@ export function BibPicker({
               />
               <span
                 aria-hidden="true"
-                style={{
-                  backgroundColor: BIB_PALETTE[code].background,
-                  borderColor: BIB_PALETTE[code].border,
-                }}
-                className="block aspect-square min-h-11 rounded-xl border-2 peer-checked:ring-4 peer-checked:ring-primary peer-checked:ring-offset-2 peer-checked:ring-offset-background peer-focus-visible:ring-4 peer-focus-visible:ring-ring"
+                className={`block aspect-square min-h-11 rounded-xl border-2 border-game-bib-ink/20 ${BIB_BAND[code]} peer-checked:ring-4 peer-checked:ring-primary peer-checked:ring-offset-2 peer-checked:ring-offset-background peer-focus-visible:ring-4 peer-focus-visible:ring-ring`}
               />
             </label>
           ))}

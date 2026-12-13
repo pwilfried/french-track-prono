@@ -65,8 +65,7 @@ export function SeasonCurve({
   );
 
   const heading = (
-    <h2 id="my-season" className="font-display text-lg font-extrabold">
-      <span aria-hidden="true">📈 </span>
+    <h2 id="my-season" className="font-game text-lg font-black">
       {text.mySeason}
     </h2>
   );
@@ -130,7 +129,7 @@ export function SeasonCurve({
 
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-[40px] font-extrabold leading-none tabular-nums">
+          <p className="font-game text-[40px] font-black leading-none tabular-nums">
             {t.total(total)}
           </p>
           <p className="mt-1 text-sm opacity-80">{t.since(count, t.date(curve[0]!.startsAt))}</p>
@@ -145,7 +144,7 @@ export function SeasonCurve({
       <div className="flex gap-2">
         <div
           aria-hidden="true"
-          className="relative my-5 w-8 shrink-0 font-mono text-xs tabular-nums opacity-80"
+          className="relative my-5 w-8 shrink-0 font-game text-xs tabular-nums opacity-80"
         >
           {[top, top / 2, 0].map((v) => (
             <span
@@ -224,9 +223,11 @@ export function SeasonCurve({
                   style={{ left: `${xOf(i)}%`, top: `${yOf(p.total)}%` }}
                 >
                   {i === best && !active ? (
-                    <span aria-hidden="true" className="text-lg leading-none text-secondary">
-                      ★
-                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="size-3 rotate-45 bg-secondary"
+                      data-best="true"
+                    />
                   ) : (
                     <span
                       aria-hidden="true"
@@ -263,12 +264,9 @@ export function SeasonCurve({
       >
         <p className="text-xs opacity-80">{t.detailTotal(t.date(point.startsAt), point.total)}</p>
         <div className="flex items-baseline justify-between gap-2">
-          <p className="font-bold [overflow-wrap:anywhere]">
-            {selected === best ? "★ " : ""}
-            {eventName(point)}
-          </p>
+          <p className="font-bold [overflow-wrap:anywhere]">{eventName(point)}</p>
           <p
-            className={`shrink-0 font-mono font-bold tabular-nums ${
+            className={`shrink-0 font-game font-bold tabular-nums ${
               point.points > 0 ? "text-emerald-300 dark:text-success-text" : "opacity-70"
             }`}
           >

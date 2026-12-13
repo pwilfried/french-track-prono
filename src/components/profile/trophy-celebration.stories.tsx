@@ -32,7 +32,7 @@ export const Default: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("1er de Ma Ligue")).toBeInTheDocument();
     await expect(args.onSeen).not.toHaveBeenCalled();
-    await userEvent.click(canvas.getByRole("button", { name: "Poser dans ma vitrine 🏆" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Poser dans ma vitrine" }));
     await expect(args.onSeen).toHaveBeenCalledTimes(1);
     await expect(canvas.queryByRole("dialog")).not.toBeInTheDocument();
   },
@@ -44,9 +44,9 @@ export const Several: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("1 / 3")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Suivant 👉" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Suivant" }));
     await expect(canvas.getByText("Meilleure soirée de Ma Ligue")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Suivant 👉" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Suivant" }));
     await expect(canvas.getByText("3 / 3")).toBeInTheDocument();
     await expect(args.onSeen).not.toHaveBeenCalled();
   },

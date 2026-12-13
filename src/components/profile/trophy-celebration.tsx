@@ -81,7 +81,7 @@ export function TrophyCelebration({
       role="dialog"
       aria-modal="true"
       aria-label={words.label}
-      className="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto bg-[#052b5c] px-5 py-6 text-white"
+      className="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto bg-game-night px-5 py-6 text-white"
       style={{
         backgroundImage: "radial-gradient(circle at 50% 40%, #0b4a94 0%, #052b5c 70%)",
       }}
@@ -106,7 +106,7 @@ export function TrophyCelebration({
           {trophies.length > 1 && (
             <span
               aria-label={words.step(index + 1, trophies.length)}
-              className="font-mono text-sm font-bold"
+              className="font-game text-sm font-bold"
             >
               {words.counter(index + 1, trophies.length)}
             </span>
@@ -120,8 +120,8 @@ export function TrophyCelebration({
           <div className="w-24 [zoom:1.7] motion-safe:animate-trophy-pop">
             <Statuette {...statuetteOf(trophy)} />
           </div>
-          <p className="mt-10 font-display text-lg font-extrabold break-words">{reason(trophy)}</p>
-          <p className="font-semibold break-words text-[#F5C542]">{words.tease[trophy.kind]}</p>
+          <p className="mt-10 font-game text-lg font-black break-words">{reason(trophy)}</p>
+          <p className="font-semibold break-words text-game-gold">{words.tease[trophy.kind]}</p>
         </div>
         {trophies.length > 1 && (
           <span aria-hidden="true" className="flex gap-2">

@@ -7,7 +7,7 @@ import type { Animal as AnimalName } from "@/domain/band";
 import type { Bib as BibValue } from "@/domain/bib";
 import { cn } from "@/lib/utils";
 
-import { Bib } from "./bib";
+import { Bib } from "@/components/game/bib";
 import { ProfileHelp } from "./profile-help";
 import { ShareSeasonCard } from "./share-season-card";
 
@@ -49,15 +49,13 @@ export function AthleteCard({
               aria-label={text.editBib}
               className="-m-2 inline-flex min-h-11 shrink-0 items-center p-2"
             >
-              <Bib bib={bib} />
+              <Bib number={String(bib.number)} band={bib.color} size="sm" />
             </Link>
-            <span className="min-w-0 break-words font-display text-xl font-extrabold">
-              {pseudo}
-            </span>
+            <span className="min-w-0 break-words font-game text-xl font-black">{pseudo}</span>
           </p>
           <p className="font-semibold text-secondary">
             {animal
-              ? `${messages.band.animals[animal]} · ${messages.band.families[animal]}`
+              ? `${messages.band.animals[animal]}, ${messages.band.families[animal]}`
               : messages.band.noAnimal}
           </p>
           <p className="text-xs opacity-80">{text.since(club, since)}</p>
@@ -67,14 +65,14 @@ export function AthleteCard({
         <dl className="grid grid-cols-2 gap-2">
           <Tile>
             <dt className="text-xs opacity-80">{text.points}</dt>
-            <dd className="font-mono text-2xl font-bold">{figures.points}</dd>
+            <dd className="font-game text-2xl font-bold">{figures.points}</dd>
           </Tile>
           <Tile>
             <dt className="text-xs opacity-80">
               {figures.rank ? text.outOf(figures.players) : text.notRanked}
             </dt>
             {figures.rank && (
-              <dd className="font-mono text-2xl font-bold">{text.rank(figures.rank)}</dd>
+              <dd className="font-game text-2xl font-bold">{text.rank(figures.rank)}</dd>
             )}
           </Tile>
         </dl>

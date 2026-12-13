@@ -1,5 +1,5 @@
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import type { Bib as BibValue } from "@/domain/bib";
 import type { SlotOutcome } from "@/domain/podium";
 import { cn } from "@/lib/utils";
@@ -57,7 +57,7 @@ export function ScoredPredictionCard({
         <span className="w-8 shrink-0 text-center font-mono tabular-nums">
           {rank === null ? "" : (text.medals[rank] ?? text.rank(rank))}
         </span>
-        <Bib bib={bib} />
+        <Bib number={String(bib.number)} band={bib.color} size="sm" />
         <span className="min-w-0 flex-1 truncate">{name}</span>
         {joker && (
           <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-extrabold text-secondary-foreground">
@@ -171,7 +171,7 @@ export function NoPredictionCard({
   return (
     <li className="flex min-h-13 items-center gap-2.5 rounded-card border-2 border-dashed border-border bg-muted p-3.5 text-muted-foreground">
       <span className="w-8 shrink-0" />
-      <Bib bib={bib} />
+      <Bib number={String(bib.number)} band={bib.color} size="sm" />
       <span className="min-w-0 flex-1 truncate font-bold">
         {mine ? messages.reveal.me : pseudo}
       </span>

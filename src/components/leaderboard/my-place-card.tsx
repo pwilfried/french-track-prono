@@ -53,16 +53,11 @@ export function MyPlaceCard({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-xs font-bold uppercase tracking-wide opacity-80">{title}</h2>
-          <p className="font-display text-6xl font-extrabold leading-none">
-            {text.rank(place.rank)}
-          </p>
+          <h2 className="text-sm font-bold opacity-80">{title}</h2>
+          <p className="font-game text-6xl font-black leading-none">{text.rank(place.rank)} </p>
         </div>
         <p className="flex shrink-0 flex-col items-end gap-1">
-          <span aria-hidden className="text-4xl leading-none">
-            {text.medal(place.rank)}
-          </span>
-          <span className="font-mono text-xl font-bold tabular-nums">
+          <span className="font-game text-xl font-bold tabular-nums">
             {text.points(place.points)}
           </span>
         </p>

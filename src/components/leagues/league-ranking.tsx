@@ -3,7 +3,7 @@ import { Change, type LeaderboardRow } from "@/components/leaderboard/ranking-ro
 import { PlayerCard } from "@/components/leaderboard/player-card";
 import { PlayerName, RankingItem } from "@/components/leaderboard/player-name";
 import { MEDAL } from "@/components/my-predictions/predict-card";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { cn } from "@/lib/utils";
 
 const text = messages.leagues.page;
@@ -73,10 +73,8 @@ export function LeagueRanking({ rows, meId }: { rows: LeaderboardRow[]; meId: st
               key={row.userId}
               id={me ? "moi" : undefined}
               current={me}
-              cardId={`player-card-${row.userId}`}
               card={
                 <PlayerCard
-                  id={`player-card-${row.userId}`}
                   pseudo={row.pseudo}
                   bib={row.bib}
                   club={row.club ?? null}
@@ -102,7 +100,7 @@ export function LeagueRanking({ rows, meId }: { rows: LeaderboardRow[]; meId: st
                 </span>
                 <span aria-hidden>{row.rank}</span>
               </span>
-              <Bib bib={row.bib} />
+              <Bib number={String(row.bib.number)} band={row.bib.color} size="sm" />
               <span className="flex min-w-0 flex-1 items-center gap-1.5">
                 <PlayerName pseudo={row.pseudo}>{row.pseudo}</PlayerName>
                 {row.perfectPodiums > 0 ? (

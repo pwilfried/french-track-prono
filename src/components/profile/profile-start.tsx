@@ -31,7 +31,7 @@ export function ProfileStart({
       aria-labelledby="profile-start"
       className="flex flex-col gap-3 rounded-card border border-border bg-card p-4"
     >
-      <h2 id="profile-start" className="font-display text-lg font-extrabold">
+      <h2 id="profile-start" className="font-game text-lg font-black">
         {predictions === 0 ? text.title : text.waitingTitle}
       </h2>
       <p className="text-sm text-muted-foreground">

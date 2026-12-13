@@ -1,10 +1,21 @@
 import { messages } from "@/app/messages.fr";
+import type { BibColor } from "@/domain/bib";
 import { cn } from "@/lib/utils";
 
 const text = messages.game;
 
 export type BibTone = "plain" | "gold" | "me";
 export type BibSize = "sm" | "md" | "lg";
+
+/** The colour a player chose: it paints the top band of the bib only, the paper stays white. */
+export const BIB_BAND: Record<BibColor, string> = {
+  blue: "bg-game-bib-blue",
+  red: "bg-game-action",
+  gold: "bg-game-gold",
+  green: "bg-game-win",
+  white: "bg-white ring-1 ring-inset ring-game-bib-ink/25",
+  night: "bg-game-night",
+};
 
 /** The paper of the bib: white with the red strip at the bottom, gold for the leaders, night for me. */
 const TONE: Record<BibTone, string> = {
@@ -38,6 +49,7 @@ export function Bib({
   number,
   tone = "plain",
   size = "md",
+  band,
   loading = false,
   className = "",
 }: {
@@ -45,6 +57,8 @@ export function Bib({
   number: string | null;
   tone?: BibTone;
   size?: BibSize;
+  /** The colour the player chose, painted as the top band (the player's own bib only). */
+  band?: BibColor;
   /** The number is on its way: an empty paper that pulses. */
   loading?: boolean;
   className?: string;
@@ -58,7 +72,7 @@ export function Bib({
       aria-busy={loading || undefined}
       data-tone={tone}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center font-game leading-none font-extrabold whitespace-nowrap tabular-nums shadow-[0_2px_0_rgb(0_0_0/0.25)]",
+        "relative inline-flex shrink-0 items-center justify-center font-game leading-none font-extrabold whitespace-nowrap tabular-nums shadow-[0_2px_0_rgb(0_0_0/0.25)]",
         box,
         TONE[tone],
         tone === "plain" && strip,
@@ -66,6 +80,13 @@ export function Bib({
         className,
       )}
     >
+      {band && !loading && (
+        <span
+          aria-hidden="true"
+          data-band={band}
+          className={cn("absolute inset-x-0 top-0 h-[18%] rounded-t-[inherit]", BIB_BAND[band])}
+        />
+      )}
       {!loading && number && <span aria-hidden="true">{number}</span>}
     </span>
   );

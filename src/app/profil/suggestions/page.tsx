@@ -39,7 +39,7 @@ export default async function MySuggestionsPage() {
       >
         {text.back}
       </Link>
-      <h1 className="font-display text-3xl font-extrabold uppercase leading-tight">{text.title}</h1>
+      <h1 className="font-game text-3xl leading-none font-black uppercase">{text.title}</h1>
       <SuggestionList
         suggestions={mine?.suggestions ?? null}
         remainingToday={mine?.remainingToday ?? 0}

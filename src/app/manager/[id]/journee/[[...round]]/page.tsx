@@ -9,7 +9,7 @@ import {
 } from "@/application/manager-championship";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { createSupabaseManagerSeasonRepository } from "@/infra";
 
 import { messages } from "../../../../messages.fr";
@@ -33,7 +33,7 @@ function DuelSide({
     <div
       className={`flex min-w-0 flex-1 flex-col gap-1 ${align === "end" ? "items-end text-right" : "items-start"}`}
     >
-      <Bib bib={player.bib} />
+      <Bib number={String(player.bib.number)} band={player.bib.color} size="sm" />
       <span className="max-w-full break-words text-sm font-semibold">{player.pseudo}</span>
       <span
         className={`font-display text-3xl font-extrabold leading-none ${winner ? "" : "text-muted-foreground"}`}

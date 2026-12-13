@@ -49,7 +49,7 @@ export const LivePreview: Story = {
     await userEvent.type(pseudo, "Nina");
     await userEvent.click(canvas.getByRole("radio", { name: messages.bib.colors.gold }));
     const bib = canvas.getByRole("img", { name: "Dossard 12, Nina" });
-    await expect(bib).toHaveAttribute("data-bib-color", "gold");
+    await expect(bib.querySelector('[data-band="gold"]')).not.toBeNull();
   },
 };
 

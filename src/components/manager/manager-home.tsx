@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import type { MySeason } from "@/application/manager-home";
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { buttonVariants } from "@/components/ui/button";
 import { countdown, splitDuration } from "@/domain/countdown";
 import { seasonSteps, type SeasonStep } from "@/domain/manager-home";
@@ -106,10 +106,14 @@ export function MySeasonCard({ season, now }: { season: MySeason; now: Date }) {
             aria-label={text.nextDuel(next.me.pseudo, next.opponent.pseudo)}
             className="flex flex-wrap items-center gap-2 font-semibold"
           >
-            <Bib bib={next.me.bib} />
+            <Bib number={String(next.me.bib.number)} band={next.me.bib.color} size="sm" />
             <span className="min-w-0 break-words">{next.me.pseudo}</span>
             <span className={`text-sm ${soft}`}>{text.vs}</span>
-            <Bib bib={next.opponent.bib} />
+            <Bib
+              number={String(next.opponent.bib.number)}
+              band={next.opponent.bib.color}
+              size="sm"
+            />
             <span className="min-w-0 break-words">{next.opponent.pseudo}</span>
           </p>
         </div>

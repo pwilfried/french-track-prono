@@ -50,13 +50,16 @@ test("a player changes pseudo and club, then signs in with a new address", async
   await page
     .locator("label", { has: page.getByRole("radio", { name: "Or", exact: true }) })
     .click();
-  await expect(page.getByRole("img", { name: new RegExp(`^Dossard 7, ${pseudo}`) })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Dossard 7,/ })).toBeVisible();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await page.waitForURL(/\/profil\?enregistre=1$/);
   // The profile header (#768): the animal, then the bib chip next to the pseudo.
   await expect(
-    page.getByRole("region", { name: pseudo }).locator('[data-bib-color="gold"]'),
-  ).toHaveText("7");
+    page.getByRole("region", { name: pseudo }).locator('[data-band="gold"]'),
+  ).toBeAttached();
+  await expect(
+    page.getByRole("region", { name: pseudo }).getByRole("img", { name: "Dossard 7" }),
+  ).toBeVisible();
   expect(
     sql(`select bib_number || ' ' || bib_color from profiles where pseudo = '${pseudo}'`),
   ).toBe("7 gold");

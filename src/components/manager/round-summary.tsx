@@ -1,5 +1,5 @@
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import type { Bib as BibValue } from "@/domain/bib";
 import { athleteInitials } from "@/domain/manager-team";
 import { cn } from "@/lib/utils";
@@ -72,7 +72,9 @@ export function RoundSummary({
                         offer.mine && "font-extrabold",
                       )}
                     >
-                      {offer.bib && <Bib bib={offer.bib} />}
+                      {offer.bib && (
+                        <Bib number={String(offer.bib.number)} band={offer.bib.color} size="sm" />
+                      )}
                       <span className="min-w-0 flex-1 break-words">{offer.pseudo}</span>
                       {offer.won && (
                         <span className="rounded-full bg-(--medal-gold-ink) px-2 py-0.5 text-[11px] font-extrabold tracking-wider text-white">

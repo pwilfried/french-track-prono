@@ -66,9 +66,6 @@ export function Podium({
             aria-label={messages.leaderboard.podiumPlace(row.rank, row.pseudo, row.points)}
             className={cn("flex min-w-0 flex-col items-center gap-1", step.order)}
           >
-            <span aria-hidden className="text-2xl leading-none">
-              {messages.leaderboard.medals[index]}
-            </span>
             <span
               className={cn(
                 "w-full text-center text-sm font-bold leading-tight [overflow-wrap:anywhere]",
@@ -77,13 +74,13 @@ export function Podium({
             >
               {row.pseudo}
             </span>
-            <span className="font-mono text-sm font-bold tabular-nums">
+            <span className="font-game text-sm font-bold tabular-nums">
               {messages.format.pts(row.points)}
             </span>
             <span
               aria-hidden
               className={cn(
-                "grid w-full place-items-center rounded-t-2xl bg-gradient-to-b font-display text-2xl font-extrabold",
+                "grid w-full place-items-center rounded-t-2xl bg-gradient-to-b font-game text-3xl leading-none font-black uppercase",
                 step.height,
                 step.medal,
                 me && "ring-2 ring-foreground ring-offset-2 ring-offset-background",

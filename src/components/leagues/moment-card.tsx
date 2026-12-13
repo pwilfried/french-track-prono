@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/profile/bib";
+import { Bib } from "@/components/game/bib";
 import { ChipStatus, type ChipTone } from "@/components/ui/chip-status";
 import { MIRROR_BONUS } from "@/domain/league-jokers";
 import type { FeedMoment, FeedTrophy, MomentKind } from "@/domain/league-moments";
@@ -219,7 +219,9 @@ export function MomentCard({
             )}
           </div>
           <p className="flex min-w-0 items-start gap-2 text-sm">
-            {moment.bib && <Bib bib={moment.bib} />}
+            {moment.bib && (
+              <Bib number={String(moment.bib.number)} band={moment.bib.color} size="sm" />
+            )}
             <span className="min-w-0 break-words">{momentText(moment)}</span>
           </p>
           <JokerPoints moment={moment} />
