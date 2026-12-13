@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { addFriendTo, countInLeagues, newPlayer, signUp } from "./players";

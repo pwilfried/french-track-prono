@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 import { messages } from "../src/app/messages.fr";
 import { onPreprod, sql } from "../src/infra/contract/database";

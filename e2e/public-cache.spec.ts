@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 import { createTestEvent, onPreprod, sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
