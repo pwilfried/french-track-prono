@@ -76,7 +76,7 @@ export const AllGold: Story = {
   args: { progress: progress(Object.fromEntries(BADGES.map((b) => [b, 1000]))) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText("Niveau maximum")).toHaveLength(13);
+    await expect(canvas.getAllByText("Niveau Or")).toHaveLength(13);
     await expect(canvas.getByText("Tous les badges sont en or !")).toBeInTheDocument();
   },
 };
