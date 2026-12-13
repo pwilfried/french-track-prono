@@ -87,9 +87,9 @@ export const Manager: Story = {
     await expect(submit).toBeEnabled();
 
     // Another quick selection replaces the first one.
-    await userEvent.click(canvas.getByRole("button", { name: "Diamond League · 4" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Diamond League, 4" }));
     await expect(canvas.getByText(manager.seasonTooFew(4))).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Diamond League · 4" })).toHaveAttribute(
+    await expect(canvas.getByRole("button", { name: "Diamond League, 4" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

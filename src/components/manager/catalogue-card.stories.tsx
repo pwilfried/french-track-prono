@@ -94,8 +94,8 @@ export const LongNameNoRecords: Story = {
   },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("article");
-    await expect(card).toHaveTextContent("PB—");
-    await expect(card).toHaveTextContent("SB—");
+    await expect(card).toHaveTextContent("PBpas de marque");
+    await expect(card).toHaveTextContent("SBpas de marque");
     await expect(card).toHaveTextContent("125 cr.");
   },
 };
