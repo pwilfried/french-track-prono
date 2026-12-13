@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the next issues of the current milestone (lowest "vX.Y …" milestone with an issue that no
 # open PR closes yet)
-# while Claude has a free slot (AGENTS_CLAUDE_SLOTS, default 2: two issues at a time).
+# while Claude has a free slot (AGENTS_CLAUDE_SLOTS, default 2: two runs at a time, PR fixes included).
 # Every open issue of that milestone is a candidate, agent:ready or not (owner's decision of
 # 13 Nov 2026, #655). It is picked when it is not given to Claude yet, no open PR closes it, nobody
 # is assigned to it (a person works on it), it has no needs-human, agent:blocked, after-ui nor
@@ -12,7 +12,7 @@
 # (the adversarial check, 12 Dec 2026), then docs-check last. A zone:db issue waits while another one is in progress (one migration at a time), and
 # nothing starts more than one version ahead of the version to tag (#1062).
 # It labels each picked issue agent:claude as an owner (AGENTS_PAT), which starts Claude.
-# Env: BOT_TOKEN, PAT_TOKEN, AGENTS_CLAUDE_SLOTS.
+# Env: BOT_TOKEN, PAT_TOKEN, AGENTS_CLAUDE_SLOTS, CLAUDE_SENT (PR fixes merge-sweep.sh has just sent).
 set -euo pipefail
 here=$(dirname "$0")
 # shellcheck source=ci/agents/lib.sh
@@ -27,11 +27,9 @@ if quota_recent; then echo "Claude out of plan in the last 2 hours: nothing star
 
 # Issues an open PR closes: Claude has handed its work over, they do not hold a slot.
 closing=$(jq -r '.[].body // ""' <<< "$open_prs" | closed_by)
-on_issue=$(jq --arg closing "$closing" '($closing | split("\n") | map(select(. != "") | tonumber)) as $done
-  | [.[] | select(.number as $n | $done | index($n) | not)
-  | select([.labels[].name] | any(. == "agent:claude" or . == "agent:working-claude"))] | length' <<< "$issues_state")
-on_pr=$(jq '[.[] | select([.labels[].name] | index("agent:working-claude"))] | length' <<< "$open_prs")
-slots=${AGENTS_CLAUDE_SLOTS:-2} busy=$((on_issue + on_pr))
+# PR fixes count too (#1515), with those merge-sweep.sh has just sent (CLAUDE_SENT): the PR gets
+# its agent:working-claude label only once Claude starts.
+slots=${AGENTS_CLAUDE_SLOTS:-2} busy=$(($(claude_busy "$issues_state" "$open_prs") + ${CLAUDE_SENT:-0}))
 echo "Claude: $busy of $slots slot(s) busy"
 free=$((slots - busy))
 [ "$free" -gt 0 ] || { echo "No slot free: nothing started."; exit 0; }

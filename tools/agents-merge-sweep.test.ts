@@ -37,6 +37,13 @@ function sweep(
     files = [],
     onMain = "",
     comments = "",
+    mainCi = "",
+    mainLog = "",
+    issues = [],
+    others = [],
+    behind = 0,
+    pr: overrides = {},
+    slots,
   }: {
     milestone?: { title: string } | null;
     milestones?: string;
@@ -44,12 +51,28 @@ function sweep(
     onMain?: string;
     /** Bodies of the PR's comments, oldest first. */
     comments?: string;
+    /** The latest finished CI of main, as the script's --jq prints it: "<id>\t<conclusion>\t<url>". */
+    mainCi?: string;
+    /** The failed log of main's CI run 4400. */
+    mainLog?: string;
+    /** Open issues (number, title, labels). */
+    issues?: { number: number; title?: string; labels: { name: string }[] }[];
+    /** Other open PRs, after #70. */
+    others?: Record<string, unknown>[];
+    /** Commits main is ahead of every PR. */
+    behind?: number;
+    /** Fields of #70 to change. */
+    pr?: Record<string, unknown>;
+    slots?: string;
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "agents-sweep-"));
   for (const f of ["merge-sweep.sh", "lib.sh"]) copyFileSync(`ci/agents/${f}`, join(dir, f));
-  for (const f of ["release.sh", "next.sh"]) {
-    writeFileSync(join(dir, f), "#!/usr/bin/env bash\n");
+  for (const [f, body] of [
+    ["release.sh", ""],
+    ["next.sh", 'echo "next.sh CLAUDE_SENT=$CLAUDE_SENT"'],
+  ]) {
+    writeFileSync(join(dir, f), `#!/usr/bin/env bash\n${body}\n`);
     chmodSync(join(dir, f), 0o755);
   }
   const pr = {
@@ -64,8 +87,12 @@ function sweep(
     milestone,
     files,
     statusCheckRollup: checks,
+    ...overrides,
   };
-  writeFileSync(join(dir, "prs.json"), JSON.stringify([pr]));
+  writeFileSync(join(dir, "prs.json"), JSON.stringify([pr, ...others]));
+  writeFileSync(join(dir, "issues.json"), JSON.stringify(issues));
+  writeFileSync(join(dir, "main-ci.txt"), mainCi);
+  writeFileSync(join(dir, "main.log"), mainLog);
   writeFileSync(join(dir, "job.log"), log);
   writeFileSync(join(dir, "milestones.txt"), milestones);
   writeFileSync(join(dir, "main.txt"), onMain);
@@ -75,7 +102,10 @@ function sweep(
     `#!/usr/bin/env bash
 case "$*" in
   *"pr list"*) cat "${dir}/prs.json" ;;
-  *compare*) echo 0 ;;
+  *"issue list"*) cat "${dir}/issues.json" ;;
+  *"workflows/ci.yml/runs"*) cat "${dir}/main-ci.txt" ;;
+  *"run view 4400 "*) cat "${dir}/main.log" ;;
+  *compare*) echo ${behind} ;;
   *milestones*) cat "${dir}/milestones.txt" ;;
   *contents/supabase/migrations*) cat "${dir}/main.txt" ;;
   *"run view"*) cat "${dir}/job.log" ;;
@@ -96,6 +126,7 @@ esac
       BOT_TOKEN: "bot",
       PAT_TOKEN: "pat",
       EVENT: event,
+      AGENTS_CLAUDE_SLOTS: slots ?? "",
     },
   });
   expect(run.status).toBe(0);
@@ -225,6 +256,146 @@ it("waits while Claude is still on a red check it was sent", () => {
     comments: "@claude Les checks ont échoué <!-- agents:fix sha=abcdef1 -->",
   });
   expect(out).not.toContain("agents:stuck");
+});
+
+// Main red with a test that is not the PR's fault (#1515): the REX of v0.43 sent every red PR back
+// to Claude for the same time-dependent e2e test of main.
+const mainRed = "4400\tfailure\thttps://github.com/owner/repo/actions/runs/4400";
+const mainGreen = "4401\tsuccess\thttps://github.com/owner/repo/actions/runs/4401";
+const e2eFailure = [
+  "e2e\tRun e2e\t2026-12-12T10:00:00.0000000Z   1) [chromium] › e2e/leagues.spec.ts:42:3 › shows the season ranking ─────",
+  "e2e\tRun e2e\t2026-12-12T10:00:01.0000000Z     Error: expect(locator).toBeVisible() failed",
+  "e2e\tRun e2e\t2026-12-12T10:00:02.0000000Z   1 failed",
+  "e2e\tRun e2e\t2026-12-12T10:00:02.0000000Z     [chromium] › e2e/leagues.spec.ts:42:3 › shows the season ranking",
+].join("\n");
+
+it("holds a red PR that fails the same test as main, with one comment and no Claude (#1515)", () => {
+  // The same test, moved a few lines down by the PR.
+  const out = sweep("MERGEABLE", [red], "workflow_run", e2eFailure.replaceAll(":42:3", ":48:3"), {
+    mainCi: mainRed,
+    mainLog: e2eFailure,
+  });
+  expect(out).toContain("agents:main-red sha=abcdef1");
+  expect(out).toContain("e2e/leagues.spec.ts › shows the season ranking");
+  expect(out).toContain("https://github.com/owner/repo/actions/runs/4400");
+  expect(out).not.toContain("agents:fix");
+  expect(out).toContain("CLAUDE_SENT=0");
+});
+
+it("comments only once on a PR held while main stays red (#1515)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", e2eFailure, {
+    mainCi: mainRed,
+    mainLog: e2eFailure,
+    comments: "En attente <!-- agents:main-red sha=abcdef1 -->",
+  });
+  expect(out).not.toContain("body=En attente");
+  expect(out).not.toContain("agents:fix");
+});
+
+it("sends a red PR back to Claude when main fails another test (#1515)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", e2eFailure, {
+    mainCi: mainRed,
+    mainLog: " FAIL  src/domain/scoring.test.ts > scores a podium",
+  });
+  expect(out).toContain("agents:fix sha=abcdef1");
+  expect(out).not.toContain("agents:main-red");
+});
+
+it("sends a red PR back to Claude when main is green (#1515)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", e2eFailure, { mainCi: mainGreen });
+  expect(out).toContain("agents:fix sha=abcdef1");
+  expect(out).not.toContain("agents:main-red");
+  expect(out).toContain("CLAUDE_SENT=1");
+});
+
+it("merges main into a held PR once main is green again, without Claude (#1515)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", e2eFailure, {
+    mainCi: mainGreen,
+    comments: "En attente <!-- agents:main-red sha=abcdef1 -->",
+    behind: 1,
+  });
+  expect(out).toContain("#70: main is green again, merging main in");
+  expect(out).not.toContain("agents:fix");
+});
+
+it("does not send a red PR back to Claude while every slot is busy (#1515)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", e2eFailure, {
+    mainCi: mainGreen,
+    issues: [
+      { number: 80, labels: [{ name: "agent:working-claude" }] },
+      { number: 81, labels: [{ name: "agent:claude" }] },
+    ],
+  });
+  expect(out).toContain("#70: no Claude slot free");
+  expect(out).not.toContain("agents:fix");
+});
+
+it("counts a PR Claude is fixing in the slots (#1515)", () => {
+  const out = sweep("CONFLICTING", [], "workflow_run", "", {
+    slots: "1",
+    others: [
+      {
+        number: 71,
+        title: "feat: other",
+        headRefName: "claude/issue-60-y",
+        headRefOid: "1111111",
+        isCrossRepository: false,
+        isDraft: false,
+        labels: [{ name: "agent:working-claude" }],
+        mergeable: "MERGEABLE",
+        milestone: null,
+        files: [],
+        statusCheckRollup: [],
+      },
+    ],
+  });
+  expect(out).toContain("#70: no Claude slot free");
+  expect(out).not.toContain("agents:conflict");
+});
+
+const other = (number: number, extra: Record<string, unknown> = {}) => ({
+  number,
+  title: "feat: other",
+  headRefName: `claude/issue-${number}-y`,
+  headRefOid: `${number}00000`,
+  isCrossRepository: false,
+  isDraft: false,
+  labels: [],
+  mergeable: "MERGEABLE",
+  milestone: null,
+  files: [{ path: "src/x.ts" }],
+  statusCheckRollup: [green],
+  ...extra,
+});
+
+it("brings only the next PR to merge up to date with main (#1515)", () => {
+  const out = sweep("MERGEABLE", [green], "workflow_run", "", {
+    behind: 2,
+    others: [other(71), other(72)],
+  });
+  expect(out).toContain("#70 is 2 commit(s) behind main: merging main in");
+  expect(out).toContain("#71 waits for #70");
+  expect(out).toContain("#72 waits for #70");
+  expect(out).not.toContain("#71 is 2 commit(s) behind");
+});
+
+it("merges a PR that only touches e2e/ first while main is red (#1515)", () => {
+  const out = sweep("MERGEABLE", [green], "workflow_run", "", {
+    mainCi: mainRed,
+    pr: { labels: [{ name: "p2" }] },
+    others: [other(71, { labels: [{ name: "p3" }], files: [{ path: "e2e/leagues.spec.ts" }] })],
+  });
+  expect(out).toContain("Merging #71");
+  expect(out).not.toContain("Merging #70");
+});
+
+it("merges the fix of a flaky test issue first (#1515)", () => {
+  const out = sweep("MERGEABLE", [green], "workflow_run", "", {
+    pr: { labels: [{ name: "p1" }] },
+    issues: [{ number: 60, title: "Flaky: the season ranking test", labels: [] }],
+    others: [other(71, { labels: [{ name: "p3" }], body: "Closes #60" })],
+  });
+  expect(out).toContain("Merging #71");
 });
 
 const cancelled: Check = {
