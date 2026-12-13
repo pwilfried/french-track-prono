@@ -347,7 +347,6 @@ export const messages = {
     back: "Retour à l'accueil",
     empty:
       "Rien de neuf pour l'instant. Les moments de tes ligues, les annonces FrenchTrack et les sondages arriveront ici.",
-    momentsTitle: "Dans mes ligues",
     /** The page feed (#1452): filters, one card per league evening. */
     feed: {
       back: "Retour",
@@ -385,8 +384,6 @@ export const messages = {
           timeZone: "Europe/Paris",
         }),
     },
-    announcementsTitle: "FrenchTrack",
-    pollsTitle: "Sondages",
     announcement: {
       label: {
         episode: "Nouvel épisode",
