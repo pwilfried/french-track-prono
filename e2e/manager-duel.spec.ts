@@ -138,7 +138,6 @@ test("a participant opens their head-to-head from the matchday and sees both lin
     stadium.getByRole("heading", { name: new RegExp(`^Stade de ${rivalPseudo}`) }),
   ).toContainText("812");
   await expect(stadium.getByRole("heading", { name: /^Mon stade/ })).toContainText("930");
-  await expect(stadium.getByText("812 - 930")).toBeVisible();
   await expect(stadium.getByRole("article")).toHaveCount(16);
   await expect(
     stadium.getByRole("list", { name: `Alignement de ${rivalPseudo}` }).getByRole("article"),
@@ -150,14 +149,13 @@ test("a participant opens their head-to-head from the matchday and sees both lin
   // Each card reads its points, bonus included; the rival wins the duel of the first place.
   const myList = stadium.getByRole("list", { name: `Alignement de ${player.pseudo}` });
   await expect(myList.getByRole("article", { name: /, 0\spt$/ })).toHaveCount(1);
-  await expect(myList.getByRole("article", { name: /dont 20 de bonus$/ })).toHaveCount(1);
+  await expect(myList.getByRole("article", { name: /dont 20 de bonus/ })).toHaveCount(1);
   await expect(
     stadium
       .getByRole("list", { name: `Alignement de ${rivalPseudo}` })
-      .getByRole("article")
-      .filter({ hasText: "▲" }),
+      .getByRole("article", { name: /duel gagné/ }),
   ).toHaveCount(1);
-  await expect(myCards.filter({ hasText: "▲" })).toHaveCount(0);
+  await expect(myList.getByRole("article", { name: /duel gagné/ })).toHaveCount(0);
 
   // The header gives both scores and the result; the substitute stands on the shot putter's place,
   // « R » on her card, and « Place par place » says what happened (#1036).
@@ -166,7 +164,7 @@ test("a participant opens their head-to-head from the matchday and sees both lin
   await expect(scores).toContainText("930");
   await expect(scores).toContainText("Victoire");
   await expect(
-    stadium.getByText("Tables ÷ 10 + bonus. ▲ : duel gagné à cette place."),
+    stadium.getByText("Tables ÷ 10 + bonus. Un cadre épais marque le duel gagné à cette place."),
   ).toBeVisible();
   const substituteCard = myList.getByRole("article", {
     name: new RegExp(`^Duelme Remplaçante ${tag}.*entré·e à la place de Duelme Athlete2 ${tag}$`),

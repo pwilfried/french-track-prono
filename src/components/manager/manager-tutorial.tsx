@@ -123,7 +123,7 @@ function Drawing({ step }: { step: number }) {
     // The principle: the stadium, a track around a field, with the starters.
     <div
       key="principle"
-      className="flex h-28 w-48 items-center justify-center rounded-full border-[10px] border-track bg-field"
+      className="flex h-28 w-48 items-center justify-center rounded-full border-[10px] border-game-tartan bg-field"
     >
       <div className="grid grid-cols-4 gap-2">
         {Array.from({ length: 8 }, (_, i) => (

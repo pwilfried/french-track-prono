@@ -68,16 +68,9 @@
   --medal-bronze-from: #d99464;
   --medal-bronze-to: #8b4513;
   --medal-bronze-ink: #ffffff;
-  /* The Manager stadium (#427): a red running track around a green field. */
-  --track: #c8553d;
+  /* The Manager stadium (#427): the game tartan track around a green field. */
   --field: #3d8b4f;
   --field-foreground: #ffffff;
-  /* The cards on the stadium (#775): races on gold, field events on white, navy ink, in both
-     themes (the field label in red, AA on white). */
-  --spot-race: #ffc857;
-  --spot-field: #ffffff;
-  --spot-ink: #052b5c;
-  --spot-field-label: #c42818;
   /* Game direction (docs/DESIGN.md, 12 Dec 2026, #1456). The game objects keep one colour in
      both themes: night, tartan, finish line, lanes, red action, gold, green, medals, bibs. The
      surfaces and inks follow the theme (#1546): cream page, white cards and beige tiles with night
@@ -154,7 +147,6 @@
     --success-ink: #8ce4ac;
     --gold-soft: #3a2a0b;
     --gold-ink: #f7d37b;
-    --track: #8e3626;
     --field: #1f5a32;
     --game-page: #052b5c;
     --game-card: #0a3a7a;
@@ -246,7 +238,6 @@
   --success-ink: #8ce4ac;
   --gold-soft: #3a2a0b;
   --gold-ink: #f7d37b;
-  --track: #8e3626;
   --field: #1f5a32;
   background: var(--game-night);
   color: var(--game-ink);
@@ -287,13 +278,8 @@
   --color-success-ink: var(--success-ink);
   --color-gold-soft: var(--gold-soft);
   --color-gold-ink: var(--gold-ink);
-  --color-track: var(--track);
   --color-field: var(--field);
   --color-field-foreground: var(--field-foreground);
-  --color-spot-race: var(--spot-race);
-  --color-spot-field: var(--spot-field);
-  --color-spot-ink: var(--spot-ink);
-  --color-spot-field-label: var(--spot-field-label);
   --color-game-night: var(--game-night);
   --color-game-card: var(--game-card);
   --color-game-nav: var(--game-nav);

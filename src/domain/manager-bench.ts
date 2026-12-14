@@ -43,6 +43,18 @@ export function removeFromBench(plan: BenchPlan, athleteId: string): BenchPlan {
   };
 }
 
+/**
+ * A reservist takes the place and the rank of a substitute, who goes back to the reserve; a starter
+ * who counted on that substitute no longer has a planned replacement (#1440).
+ */
+export function swapOnBench(plan: BenchPlan, outId: string, inId: string): BenchPlan {
+  if (!plan.bench.includes(outId) || plan.bench.includes(inId)) return plan;
+  return {
+    bench: plan.bench.map((id) => (id === outId ? inId : id)),
+    settings: undesignate(plan.settings, outId),
+  };
+}
+
 /** Moves the substitute at `from` to `to` in the order of entry. */
 export function moveOnBench(plan: BenchPlan, from: number, to: number): BenchPlan {
   const { bench } = plan;

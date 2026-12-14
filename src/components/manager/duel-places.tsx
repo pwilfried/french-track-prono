@@ -3,6 +3,7 @@ import type { DuelCard } from "@/application/manager-duel";
 import type { LineupPlace } from "@/domain/manager-lineup";
 import { cn } from "@/lib/utils";
 import { SECTION_TITLE } from "@/components/game/section-title";
+import { Singlet } from "@/components/game/singlet";
 
 import type { DuelStadiumSide } from "./duel-stadium";
 
@@ -22,7 +23,7 @@ export function placeNote(card: DuelCard): string | null {
 /**
  * « Place par place » (#1036), under the stadiums of a scored head-to-head: for each place, its
  * discipline, the athlete who counted for the player with their mark and bonuses, their points
- * against the opponent's, « ▲ » on the winner; under a place where a substitute counted, what
+ * against the opponent's, the winner's points in green; under a place where a substitute counted, what
  * happened.
  */
 export function DuelPlaces({
@@ -62,7 +63,8 @@ export function DuelPlaces({
                   </span>
                   {card ? (
                     <>
-                      <span className="break-words font-semibold">
+                      <span className="flex items-center gap-2 break-words font-semibold">
+                        <Singlet country={card.countryCode ?? null} size={28} />
                         {card.name}
                         {card.replaced && ` ${text.replacedMark[card.replaced.reason]}`}
                       </span>
@@ -74,7 +76,7 @@ export function DuelPlaces({
                           {card.bonuses.map((b) => (
                             <span
                               key={b.bonus}
-                              className="rounded-full bg-gold-soft px-2 py-0.5 text-xs font-bold text-gold-ink"
+                              className="rounded-full bg-game-gold px-2 py-0.5 text-xs font-bold text-game-night"
                             >
                               {text.bonusTag(b.bonus, b.points)}
                             </span>
@@ -88,18 +90,21 @@ export function DuelPlaces({
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-0.5 font-game tabular-nums">
                   <span
-                    className={cn("text-xl font-extrabold", won && "text-gold-ink")}
+                    className={cn("text-xl font-extrabold", won && "text-game-win-text")}
                     aria-label={card ? text.placeMine(card.name, myPoints) : undefined}
                   >
                     {myPoints}
-                    {won && ` ${text.won}`}
+                    {won && <span className="sr-only"> {text.won}</span>}
                   </span>
                   <span
-                    className={cn("text-xs text-muted-foreground", lost && "font-bold")}
+                    className={cn(
+                      "text-xs text-muted-foreground",
+                      lost && "font-bold text-game-win-text",
+                    )}
                     aria-label={text.placeTheirs(theirs.pseudo, theirPoints)}
                   >
                     {theirPoints}
-                    {lost && ` ${text.won}`}
+                    {lost && <span className="sr-only"> {text.won}</span>}
                   </span>
                 </div>
               </div>

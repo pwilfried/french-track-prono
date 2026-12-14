@@ -26,7 +26,7 @@ function Title({ title, value, leads }: { title: string; value: string; leads: b
   return (
     <h2 className="flex items-baseline justify-between gap-3 font-game text-2xl font-black uppercase leading-tight text-nuit dark:text-foreground">
       <span className="min-w-0 break-words">{title}</span>
-      <span className={cn("font-game tabular-nums", leads && "text-accent-text")}>{value}</span>
+      <span className={cn("font-game tabular-nums", leads && "text-game-win-text")}>{value}</span>
     </h2>
   );
 }
@@ -58,6 +58,7 @@ function Stadium({
         note={card.replaced ? text.replacedMark[card.replaced.reason] : undefined}
         label={[
           messages.team.scoredCardLabel(card.name, card.discipline, card.points, card.bonus),
+          other.linedUp && wins(card, other.cards[i]) && text.wonLabel,
           card.replaced && text.replacedLabel(card.replaced.starterName),
         ]
           .filter(Boolean)
@@ -74,9 +75,9 @@ function Stadium({
 
 /**
  * « Confrontation stade contre stade » (#605, #775), as in the validated mock-up: the opponent's
- * stadium at the top with their score in night blue, the player's below (« Mon stade », the score in red when it leads), the score between the
- * two on a night blue pill. Both stadiums have the same places as the lineup: races on gold
- * cards, field events on white ones, each with the athlete's points or « à venir »; « ▲ » and a
+ * stadium at the top, the player's below (« Mon stade »), and between them the two scores in
+ * big Barlow figures on the tartan, a finish line between them, the leading one in green (#1484). Both stadiums have the same places as the lineup: races on gold
+ * cards, field events on white ones, each with the athlete's points or « à venir »; a
  * thick frame for the card that wins the duel of its place; « R » (a starter without a mark) or
  * « T » (tactical) on the card of a substitute who counted for the place (#1036).
  */
@@ -102,12 +103,27 @@ export function DuelStadium({
     <section aria-label={text.stadium} className="flex flex-col gap-3">
       <Title title={text.stadiumOf(top.pseudo)} value={score(topScore)} leads={false} />
       <Stadium side={top} other={bottom} places={places} />
-      <div className="flex items-center gap-3" aria-hidden>
-        <span className="h-px flex-1 bg-border" />
-        <span className="rounded-full bg-nuit px-5 py-1.5 font-game text-2xl font-black tabular-nums text-secondary ring-1 ring-white/10">
-          {text.scoreLine(score(topScore), score(bottomScore))}
+      <div
+        aria-hidden
+        className="relative -mx-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 bg-game-tartan px-4 py-4 text-center text-white"
+      >
+        <span
+          className={cn(
+            "border-b-4 border-transparent font-game text-6xl font-black leading-none tabular-nums",
+            leads(topScore, bottomScore) && "border-game-win",
+          )}
+        >
+          {score(topScore)}
         </span>
-        <span className="h-px flex-1 bg-border" />
+        <span className="h-full min-h-16 w-2 bg-[repeating-conic-gradient(var(--game-finish)_0_25%,white_0_50%)] bg-[length:8px_8px]" />
+        <span
+          className={cn(
+            "border-b-4 border-transparent font-game text-6xl font-black leading-none tabular-nums",
+            leads(bottomScore, topScore) && "border-game-win",
+          )}
+        >
+          {score(bottomScore)}
+        </span>
       </div>
       <Stadium side={bottom} other={top} places={places} />
       <Title

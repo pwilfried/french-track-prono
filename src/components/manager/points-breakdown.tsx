@@ -107,7 +107,7 @@ export function PointsBreakdown({
                           {a.bonuses.map((b) => (
                             <span
                               key={b.bonus}
-                              className="rounded-full bg-gold-soft px-2 py-0.5 text-xs font-bold text-gold-ink"
+                              className="rounded-full bg-game-gold px-2 py-0.5 text-xs font-bold text-game-night"
                             >
                               {text.bonusTag(b.bonus, b.points)}
                             </span>

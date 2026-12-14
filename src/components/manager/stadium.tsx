@@ -17,18 +17,18 @@ const EXTRA_ROW = 54;
 const RACES: DisciplineFamily[] = ["sprint", "hurdles", "middle", "long", "relay"];
 const isRace = (family: DisciplineFamily) => RACES.includes(family);
 
-/** The oval seen from above: a brick red track with a thin light line, the green field inside. */
+/** The oval seen from above: the tartan track with a thin white line, the green field inside. */
 function StadiumDrawing() {
   return (
     <svg aria-hidden viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full">
-      <ellipse cx={W / 2} cy={H / 2} rx={W / 2 - 3} ry={H / 2} className="fill-track" />
+      <ellipse cx={W / 2} cy={H / 2} rx={W / 2 - 3} ry={H / 2} className="fill-game-tartan" />
       <ellipse
         cx={W / 2}
         cy={H / 2}
         rx={W / 2 - 5.5}
         ry={H / 2 - 2.5}
         fill="none"
-        className="stroke-white/70"
+        className="stroke-game-lane/70"
         strokeWidth={0.4}
       />
       <ellipse cx={W / 2} cy={H / 2} rx={W / 2 - 11} ry={H / 2 - 8} className="fill-field" />
@@ -88,7 +88,7 @@ const SPOT =
 /**
  * An athlete on their spot (#775): the discipline in capitals (navy for a race, red for a field
  * event), the first name and the initial of the last name, then in a head-to-head the points
- * (« à venir » until scored), « ▲ » and a thick navy frame when they win the duel of their place.
+ * (« à venir » until scored) and a thick navy frame when they win the duel of their place.
  * Races on gold, field events on white, in both themes. With `label`, it reads as an article.
  */
 export function PlacedSpot({
@@ -113,15 +113,15 @@ export function PlacedSpot({
       aria-label={label}
       className={cn(
         SPOT,
-        "text-spot-ink shadow-md",
-        race ? "bg-spot-race" : "bg-spot-field",
-        won && "outline-3 outline-spot-ink",
+        "text-game-night shadow-md",
+        race ? "bg-game-gold" : "bg-game-lane",
+        won && "outline-3 outline-game-night",
       )}
     >
       <span
         className={cn(
           "w-full truncate text-[9px] font-extrabold uppercase leading-none",
-          !race && "text-spot-field-label",
+          !race && "text-game-action-shadow",
         )}
       >
         {athlete.discipline}
@@ -133,7 +133,6 @@ export function PlacedSpot({
       {points !== undefined && (
         <span className="w-full truncate font-game text-[11px] font-bold leading-tight tabular-nums">
           {points === null ? messages.managerDuel.toCome : points}
-          {won && ` ${messages.managerDuel.won}`}
         </span>
       )}
     </span>
@@ -146,8 +145,8 @@ export function SpotSwatch({ family }: { family: DisciplineFamily }) {
     <span
       aria-hidden
       className={cn(
-        "grid size-11 shrink-0 place-items-center rounded-lg text-[10px] font-extrabold text-spot-ink shadow-sm ring-1 ring-border",
-        isRace(family) ? "bg-spot-race" : "bg-spot-field",
+        "grid size-11 shrink-0 place-items-center rounded-lg text-[10px] font-extrabold text-game-night shadow-sm ring-1 ring-border",
+        isRace(family) ? "bg-game-gold" : "bg-game-lane",
       )}
     >
       {messages.team.codes[managerFamilyOf(family) ?? "sprint"]}

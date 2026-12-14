@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 
@@ -373,20 +373,20 @@ export const WithSubstitutes: Story = {
     await expect(
       bench().getByText(text.role({ kind: "absent", starter: "Inès Démo" })),
     ).toBeVisible();
-    await expect(bench().getAllByText(text.role({ kind: "bench" }))).toHaveLength(2);
     await expect(canvas.getByText(text.summary(8, 4, 1))).toBeVisible();
 
     // Ada comes in before Nina, then Ève goes back to the reserve and Lina takes her seat.
-    await userEvent.click(canvas.getByRole("button", { name: text.moveUp("Ada Démo") }));
+    await userEvent.click(canvas.getByRole("button", { name: text.moreActions("Ada Démo") }));
+    await userEvent.click(canvas.getByRole("menuitem", { name: text.menuUp }));
     await expect(order()[0]).toContain("Ada Démo");
     await expect(order()[1]).toContain("Nina Fictive");
     // The reserve opens on a touch; the bench is full, nobody goes on it.
     await userEvent.click(canvas.getByText(text.reserve(2)));
     await expect(canvas.getByText(text.reserveHint)).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: text.toBenchLabel("Lina Fictive") }),
-    ).toBeDisabled();
-    await userEvent.click(canvas.getByRole("button", { name: text.toReserve("Ève Modèle") }));
+    await expect(canvas.getByText(text.benchFullHint)).toBeVisible();
+    await expect(canvas.queryByText(text.benchFull)).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: text.moreActions("Ève Modèle") }));
+    await userEvent.click(canvas.getByRole("menuitem", { name: text.menuRemove }));
     await expect(canvas.getByText(text.reserve(3))).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: text.toBenchLabel("Lina Fictive") }));
     await expect(order()[3]).toContain("Lina Fictive");
@@ -406,6 +406,34 @@ export const WithSubstitutes: Story = {
         ],
         bench: [{ athleteId: "m3" }, { athleteId: "s3" }, { athleteId: "j3" }, { athleteId: "s4" }],
       }),
+    );
+  },
+};
+
+/** A full bench: « Échanger » opens a sheet, the reservist takes the rank of who leaves. */
+export const SwapSheet: Story = {
+  args: fullRules,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText(text.reserve(2)));
+    await userEvent.click(canvas.getByRole("button", { name: text.swapLabel("Lina Fictive") }));
+    const sheet = within(await screen.findByRole("dialog"));
+    await expect(sheet.getByText(text.swapTitle("Lina Fictive"))).toBeVisible();
+    await expect(sheet.getByRole("button", { name: text.swap })).toBeDisabled();
+    await userEvent.click(sheet.getByRole("button", { name: /Nina Fictive/ }));
+    await userEvent.click(sheet.getByRole("button", { name: text.swapConfirm("Nina Fictive") }));
+    await userEvent.click(canvas.getByRole("button", { name: text.validate }));
+    await waitFor(() =>
+      expect(args.onValidate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          bench: [
+            { athleteId: "s4" },
+            { athleteId: "m3" },
+            { athleteId: "j3" },
+            { athleteId: "t3" },
+          ],
+        }),
+      ),
     );
   },
 };

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
+import { FamilyMark } from "@/components/manager/manager-jokers";
 import { buttonVariants } from "@/components/ui/button";
 import type { DisciplineFamily } from "@/domain/discipline";
 import { expressTransferCheck } from "@/domain/manager-jokers";
@@ -11,7 +12,6 @@ import { managerFamilyOf, type ManagerSex, type TeamQuota } from "@/domain/manag
 import { cn } from "@/lib/utils";
 
 const text = messages.expressTransfer;
-const familyEmoji = messages.managerJokers.familyEmoji;
 
 /** An athlete of the panel: one of the team (`price` paid) or a free one (`price` asked). */
 export type TransferCandidate = {
@@ -35,19 +35,16 @@ export type ExpressTransferPanelProps = {
   sign: (outId: string, inId: string) => Promise<{ error?: ErrorCode }>;
 };
 
-const emojiOf = (family: DisciplineFamily) => {
-  const f = managerFamilyOf(family);
-  return f ? `${familyEmoji[f]} ` : "";
-};
-
 /** An athlete to choose: a chip of at least 44 px, pressed when chosen. */
 function Pick({
   label,
+  family = null,
   on,
   disabled,
   onPick,
 }: {
   label: string;
+  family?: DisciplineFamily | null;
   on: boolean;
   disabled?: boolean;
   onPick: () => void;
@@ -59,13 +56,14 @@ function Pick({
       disabled={disabled}
       onClick={onPick}
       className={cn(
-        "inline-flex min-h-11 max-w-full items-center rounded-full border-2 px-3 text-left text-sm font-semibold break-words disabled:opacity-50",
+        "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border-2 px-3 text-left text-sm font-semibold break-words disabled:opacity-50",
         on
           ? "border-white bg-white text-[var(--nuit)]"
           : "border-white/40 bg-transparent text-current",
       )}
     >
-      {label}
+      <FamilyMark family={family ? managerFamilyOf(family) : null} />
+      <span className="min-w-0">{label}</span>
     </button>
   );
 }
@@ -136,7 +134,8 @@ export function ExpressTransferPanel({
             {team.map((a) => (
               <Pick
                 key={a.athleteId}
-                label={`${emojiOf(a.family)}${a.name}`}
+                label={a.name}
+                family={a.family}
                 on={a.athleteId === outId}
                 disabled={pending}
                 onPick={() => {

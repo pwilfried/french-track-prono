@@ -1226,6 +1226,25 @@ export const messages = {
     toBench: "Au banc",
     toBenchLabel: (name: string) => `Mettre ${name} sur le banc`,
     benchFull: "Banc complet",
+    benchFullHint:
+      "Banc complet : touche « Échanger » pour faire entrer un réserviste à la place d'un remplaçant.",
+    swap: "Échanger",
+    swapLabel: (name: string) => `Échanger ${name} contre un remplaçant`,
+    swapTitle: (name: string) => `Faire entrer ${name}`,
+    swapSubtitle: (discipline: string) =>
+      `${discipline}, il ou elle prend la place d'un remplaçant, qui part en réserve.`,
+    swapWho: "Qui sort du banc ?",
+    swapSameFamily: "même famille",
+    swapPlannedFor: (name: string) => `remplaçant prévu de ${name}`,
+    swapChosen: "Choisie",
+    swapNote: (name: string) =>
+      `${name} prend la place et le rang de la personne qui sort. Si celle-ci était le remplaçant prévu d'un titulaire, ce remplacement est retiré.`,
+    swapConfirm: (name: string) => `Échanger avec ${name}`,
+    swapClose: "Fermer",
+    moreActions: (name: string) => `Actions pour ${name}`,
+    menuUp: "Monter",
+    menuDown: "Descendre",
+    menuRemove: "Retirer du banc",
     summary: (starters: number, substitutes: number, tactical: number) =>
       `${starters} ${starters > 1 ? "titulaires" : "titulaire"}, ${substitutes} ${substitutes > 1 ? "remplaçants" : "remplaçant"}, ${tactical} ${tactical > 1 ? "remplacements tactiques" : "remplacement tactique"}`,
     starterTitle: (family: string) => `Titulaire, ${family}`,
@@ -1353,7 +1372,6 @@ export const messages = {
     standingsLink: "Classement",
     matchdays: "Journées du championnat",
     matchdayTab: (round: number) => `J${round}`,
-    matchdayTabLabel: (round: number) => `Journée ${round}`,
     matchdayTitle: (round: number) => `Journée ${round}`,
     noCompetition: "Sans compétition",
     leg: { first: "Aller", return: "Retour" } as Record<"first" | "return", string>,
@@ -1629,8 +1647,10 @@ export const messages = {
     myStadium: "Mon stade",
     scoreLine: (top: string, bottom: string) => `${top} - ${bottom}`,
     toCome: "à venir",
-    won: "▲",
-    legend: (divisor: number) => `Tables ÷ ${divisor} + bonus. ▲ : duel gagné à cette place.`,
+    won: "gagné",
+    wonLabel: "duel gagné à cette place",
+    legend: (divisor: number) =>
+      `Tables ÷ ${divisor} + bonus. Un cadre épais marque le duel gagné à cette place.`,
     /** The tag of the result in the header (#1036). */
     result: { win: "Victoire", draw: "Nul", loss: "Défaite" } as Record<
       "win" | "draw" | "loss",
@@ -1690,10 +1710,13 @@ export const messages = {
     standingsTitle: "Classement final",
     standingsCaption: "Classement final du championnat",
     championBadge: "Champion",
+    podiumScore: (n: number) => pts(n),
+    cupLabel: "Coupe du champion",
+    winsLabel: (n: number) => (n <= 1 ? "victoire" : "victoires"),
+    drawsLabel: (n: number) => (n <= 1 ? "nul" : "nuls"),
+    lossesLabel: (n: number) => (n <= 1 ? "défaite" : "défaites"),
     mySeason: "Ma saison",
     managerPoints: "Points Manager marqués",
-    record: "V, N, D",
-    recordValue: (wins: number, draws: number, losses: number) => `${wins}, ${draws}, ${losses}`,
     bestAthlete: "Meilleur athlète",
     bestAthleteValue: (name: string, points: number) => `${name}, ${pts(points)}`,
     noBestAthlete: "Aucun athlète aligné",
@@ -2847,6 +2870,7 @@ export const messages = {
   /** The jokers of the Manager leagues (#1091). */
   /** The objects of the game direction (#1456): bib, singlet, joker card. No emoji. */
   game: {
+    podium: "Podium",
     bib: (n: string) => `Dossard ${n}`,
     bibUnknown: "Dossard sans numéro",
     bibLoading: "Chargement du dossard…",
@@ -2879,16 +2903,6 @@ export const messages = {
       scout: "Scout",
       express_transfer: "Transfert express",
     },
-    emoji: {
-      captain: "🎖️",
-      false_start: "🔫",
-      extended_bench: "🪑",
-      coaching: "📋",
-      home_advantage: "🏟️",
-      personal_best: "🔥",
-      scout: "🔭",
-      express_transfer: "🔄",
-    },
     explain: {
       captain:
         "Un titulaire voit ses points × 2 (tables et bonus). S'il est remplacé, son remplaçant n'en profite pas.",
@@ -2905,74 +2919,77 @@ export const messages = {
       express_transfer:
         "Hors mercato, échange un athlète de ton équipe contre un athlète libre : tu récupères son prix d'achat, tu paies le prix du nouveau. Pas pendant une confrontation en cours.",
     },
-    /** The family of an athlete, on the chips of a target. */
-    familyEmoji: { sprint: "💨", distance: "🫁", jumps: "🦘", throws: "💪" },
     /** On the lineup of a matchday. */
-    title: "🃏 Ta carte de la journée",
+    title: "Ta carte de la journée",
+    /** The hand above the matchday card. */
+    handCount: (n: number) =>
+      n === 0 ? "Plus de cartes en main" : n === 1 ? "1 carte en main" : `${n} cartes en main`,
+    handHint: "Touche une carte pour la poser, touche-la encore pour la reprendre.",
+    placed: (name: string) => `${name} posé !`,
+    sending: "Envoi en cours…",
     hint: "Une carte par confrontation, chacune une fois dans la saison. Ton adversaire la découvre au verrou, avec ton équipe.",
     bonusDay: "Journée bonus : pas de confrontation, donc pas de carte.",
     /** « Avantage terrain » away from home: the card cannot be played. */
-    away: { emoji: "🚌", label: "Extérieur" },
+    away: "Extérieur",
     target: {
-      captain: "🎖️ Qui porte le brassard ?",
-      false_start: (opponent: string) => `🎯 Qui tu vises chez ${opponent} ? (à l'aveugle)`,
-      extended_bench: "🪑 Qui monte en 9e titulaire ?",
-      personal_best: "🔥 Record perso : qui va casser son chrono ?",
+      captain: "Qui porte le brassard ?",
+      false_start: (opponent: string) => `Qui tu vises chez ${opponent} ? (à l'aveugle)`,
+      extended_bench: "Qui monte en 9e titulaire ?",
+      personal_best: "Record perso : qui va casser son chrono ?",
     },
     /** « Record perso »: a starter and their record, or none known (the chip is greyed). */
     recordChip: (athlete: string, mark: string | null) =>
       mark ? `${athlete} — record : ${mark}` : `${athlete} — pas de record connu`,
     recordUnit: { time: "s", distance: "m", points: "pts" },
-    recordDone: (athlete: string) => `🔥 Record perso sur ${athlete} : record battu = points × 2.`,
+    recordDone: (athlete: string) => `Record perso sur ${athlete} : record battu = points × 2.`,
     recordKeep:
       "Le record est celui de son épreuve sur ta feuille : si tu la changes, repose la carte.",
     targetDone: (joker: string, athlete: string) =>
-      `✅ ${joker} sur ${athlete}. Enregistré avec ton alignement.`,
+      `${joker} sur ${athlete}. Enregistré avec ton alignement.`,
     opponentName: "ton adversaire",
     noTarget: "Aucun athlète possible pour cette carte.",
-    coachingWaits:
-      "⏳ Elle se déclenche après le verrou : tu choisiras alors qui sort et qui entre.",
+    coachingWaits: "Elle se déclenche après le verrou : tu choisiras alors qui sort et qui entre.",
     /** After the lock: both cards face up. */
-    revealed: "🔒 Verrou passé · cartes révélées",
+    revealed: "Verrou passé, cartes révélées",
     you: "Toi",
     them: "Adversaire",
     noCard: "Pas de carte",
     revealTaunt: (mine: boolean, theirs: boolean) =>
       mine && theirs
-        ? "Carte contre carte : que le meilleur gagne. 🍿"
+        ? "Carte contre carte : que le meilleur gagne."
         : mine
-          ? "Ton adversaire part les mains vides. Profite. 😏"
+          ? "Ton adversaire part les mains vides. Profite."
           : theirs
-            ? "Il a sorti une carte, pas toi. À toi de courir plus vite. 😤"
-            : "Personne n'a sorti de carte : à la loyale. 🤝",
+            ? "Il a sorti une carte, pas toi. À toi de courir plus vite."
+            : "Personne n'a sorti de carte : à la loyale.",
     coachOut: "1. Qui sort ?",
     coachIn: "2. Qui entre ?",
     coachPickOut: "Choisis d'abord le titulaire qui sort.",
-    coachSend: "🔄 Faire entrer",
+    coachSend: "Faire entrer",
     coachSending: "En cours…",
-    coachDone: (inName: string, outName: string) => `✅ ${inName} remplace ${outName}`,
+    coachDone: (inName: string, outName: string) => `${inName} remplace ${outName}`,
     coachNone: "Aucun athlète non aligné de la même famille.",
     /** « Scout » (#1249): put down before the lock, it stays. */
     scoutWarn:
       "Une fois lancé, le Scout reste sur cette journée : pas d'autre carte. Ton adversaire est prévenu tout de suite.",
-    scoutSend: "🔭 Lancer le Scout",
+    scoutSend: "Lancer le Scout",
     scoutSending: "Espionnage en cours…",
-    scoutTitle: (opponent: string) => `🔭 L'alignement de ${opponent}, à l'instant`,
+    scoutTitle: (opponent: string) => `L'alignement de ${opponent}, à l'instant`,
     scoutCount: (count: number) => `${count} titulaire${count > 1 ? "s" : ""}`,
     scoutNoLineup: "Pas encore d'alignement validé chez lui. Repasse plus tard.",
-    scoutCaptain: (down: boolean) => (down ? "🎖️ Capitaine posé" : "Pas de capitaine posé"),
+    scoutCaptain: (down: boolean) => (down ? "Capitaine posé" : "Pas de capitaine posé"),
     scoutNow: "C'est l'état à l'instant : il peut encore tout changer jusqu'au verrou.",
     familyName: { sprint: "Sprint", distance: "Demi-fond", jumps: "Sauts", throws: "Lancers" },
     /** « Transfert express » on the hand of a matchday: played from the team page. */
-    transferElsewhere: { emoji: "👕", label: "Mon équipe" },
-    transferLink: "🔄 Ton Transfert express se joue depuis Mon équipe",
+    transferElsewhere: "Mon équipe",
+    transferLink: "Ton Transfert express se joue depuis Mon équipe",
     /** In « Mes points » and the head-to-head: what each joker did. */
     effectsTitle: "Jokers",
     effect: (joker: string, by: "me" | "opponent", athlete: string | null) =>
-      `${by === "me" ? joker : `${joker} de l'adversaire`}${athlete ? ` · ${athlete}` : ""}`,
+      `${by === "me" ? joker : `${joker} de l'adversaire`}${athlete ? ` sur ${athlete}` : ""}`,
     effectPoints: (points: number) => (points > 0 ? `+${pts(points)}` : pts(points)),
     duelLine: (pseudo: string, joker: string, athlete: string | null) =>
-      `${pseudo} · ${joker}${athlete ? ` · ${athlete}` : ""}`,
+      `${pseudo} : ${joker}${athlete ? ` sur ${athlete}` : ""}`,
     noEffect: "sans effet",
     brought: (points: number) => `${pts(points)} apportés`,
     inTotal: (points: number) =>

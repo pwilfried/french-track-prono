@@ -26,7 +26,8 @@ import { RefreshButton } from "./refresh-button";
 
 const text = messages.seasonHead;
 const sectionTitle = SECTION_TITLE;
-const nightCard = "flex flex-col gap-3.5 rounded-card bg-nuit p-4 text-white ring-1 ring-white/10";
+const nightCard =
+  "flex flex-col gap-3.5 rounded-card bg-game-card p-4 text-game-ink ring-1 ring-game-line";
 
 /** The stages whose head this file draws; the mercato keeps « Ma saison ». */
 export const HEAD_STAGES = [
@@ -156,7 +157,7 @@ export function PreviousResultLink({
     <Link
       href={duelHref(leagueId, previous)}
       aria-label={text.previousLabel(round, outcome, opponent.pseudo, myScore, theirScore)}
-      className="flex min-h-12 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2"
+      className="flex min-h-12 items-center gap-3 rounded-2xl bg-game-card px-3.5 py-2 ring-1 ring-game-line"
     >
       <span className="text-sm font-bold text-muted-foreground">{text.previousRound(round)}</span>
       <OutcomeLetter outcome={outcome} />
@@ -289,7 +290,7 @@ export function MiniStandings({
         </h2>
         <Link
           href={`/manager/${leagueId}/classement`}
-          className="inline-flex min-h-11 items-center text-sm font-bold text-accent-text underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-bold text-game-gold-text underline-offset-4 hover:underline"
         >
           {text.seeAll}
         </Link>
@@ -300,13 +301,24 @@ export function MiniStandings({
             key={r.participant.userId}
             aria-current={r.mine ? "true" : undefined}
             className={cn(
-              "flex min-h-12 items-center gap-3 rounded-2xl border px-3.5",
-              r.mine ? "border-primary bg-primary-soft text-primary-ink" : "border-border bg-card",
+              "flex min-h-12 items-center gap-3 rounded-2xl px-3.5 ring-1",
+              r.mine
+                ? "bg-game-night text-game-lane ring-game-gold"
+                : "bg-game-card text-game-ink ring-game-line",
               // A gap before the lines out of the top 3.
               i === 3 && "mt-2",
             )}
           >
-            <span className="w-7 flex-none font-game font-black tabular-nums">{r.rank}</span>
+            <span
+              className={cn(
+                "w-7 flex-none font-game text-xl font-black tabular-nums",
+                r.rank === 1 && "text-game-medal-gold-ink",
+                r.rank === 2 && "text-game-medal-silver-ink",
+                r.rank === 3 && "text-game-medal-bronze-ink",
+              )}
+            >
+              {r.rank}
+            </span>
             <Bib
               number={String(r.participant.bib.number)}
               band={r.participant.bib.color}
@@ -317,7 +329,9 @@ export function MiniStandings({
               {r.mine && <span className="sr-only"> ({messages.managerChampionship.me})</span>}
             </span>
             <span className="whitespace-nowrap">
-              <span className="font-game font-bold tabular-nums">{r.points}</span>{" "}
+              <span className="font-game text-lg font-extrabold text-game-gold-text tabular-nums">
+                {r.points}
+              </span>{" "}
               <span className="text-sm">{text.pointsUnit(r.points)}</span>
             </span>
           </li>
@@ -342,7 +356,7 @@ export function TeamBrief({ team }: { team: HeadTeam }) {
       <h2 id="team-brief" className={sectionTitle}>
         {text.teamTitle}
       </h2>
-      <div className="flex flex-col gap-3 rounded-card bg-muted p-4">
+      <div className="flex flex-col gap-3 rounded-card bg-game-card p-4 ring-1 ring-game-line">
         <p className="font-game text-lg font-black">{text.teamSize(team.size)}</p>
         <p className="break-words text-sm font-semibold text-muted-foreground">
           {text.enteredIn(team.competitionName)}
@@ -386,7 +400,10 @@ export function SeasonCalendar({ calendar }: { calendar: HeadCalendarDay[] }) {
       <h2 id="season-calendar" className={sectionTitle}>
         {text.calendarTitle}
       </h2>
-      <ol aria-labelledby="season-calendar" className="flex flex-col gap-1.5">
+      <ol
+        aria-labelledby="season-calendar"
+        className="relative flex flex-col gap-1.5 before:absolute before:top-3 before:bottom-3 before:left-[1.1rem] before:w-0.5 before:bg-game-line"
+      >
         {calendar.map((d) => {
           const state = text.calendarState[d.state];
           return (
@@ -394,14 +411,19 @@ export function SeasonCalendar({ calendar }: { calendar: HeadCalendarDay[] }) {
               key={d.round}
               aria-current={d.state === "next" ? "step" : undefined}
               className={cn(
-                "flex min-h-12 items-center gap-3 rounded-2xl border px-3.5 py-2",
+                "relative flex min-h-12 items-center gap-3 rounded-2xl px-3.5 py-2 ring-1",
                 d.state === "next"
-                  ? "border-primary bg-primary-soft text-primary-ink"
-                  : "border-border bg-card",
-                (d.state === "played" || d.state === "not_played") && "text-muted-foreground",
+                  ? "bg-game-action/15 text-game-ink ring-game-action"
+                  : "bg-game-card text-game-ink ring-game-line",
+                (d.state === "played" || d.state === "not_played") && "text-game-ink-soft",
               )}
             >
-              <span className="w-8 flex-none font-extrabold tabular-nums">
+              <span
+                className={cn(
+                  "w-8 flex-none font-game text-lg font-black tabular-nums",
+                  d.state === "next" && "text-game-gold-text",
+                )}
+              >
                 {text.calendarRound(d.round)}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
@@ -425,7 +447,7 @@ export function SeasonCalendar({ calendar }: { calendar: HeadCalendarDay[] }) {
                     </span>
                   )}
                   {state && (
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-foreground">
+                    <span className="rounded-full bg-game-tile px-2 py-0.5 text-xs font-bold text-game-ink">
                       {state}
                     </span>
                   )}
@@ -446,7 +468,7 @@ export function MercatoRecap({ leagueId, mercato }: { leagueId: string; mercato:
       <h2 id="mercato-recap" className={sectionTitle}>
         {text.mercatoTitle}
       </h2>
-      <div className="flex flex-col gap-3 rounded-card bg-muted p-4">
+      <div className="flex flex-col gap-3 rounded-card bg-game-card p-4 ring-1 ring-game-line">
         <dl className="flex flex-col gap-2 text-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-x-2">
             <dt className="text-muted-foreground">{text.biggest}</dt>

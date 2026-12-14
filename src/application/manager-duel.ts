@@ -68,6 +68,8 @@ export type DuelCard = {
   discipline: string;
   family: DisciplineFamily;
   sex: ManagerSex;
+  /** IOC code, for the singlet; absent in older fixtures. */
+  countryCode?: string | null;
   /** Null until the competition is scored. */
   points: number | null;
   /** The sporting bonuses within the points. */
@@ -207,6 +209,7 @@ export function getManagerDuel(ports: {
               discipline: counted?.discipline ?? a.discipline,
               family: a.family,
               sex: a.sex,
+              countryCode: a.countryCode,
               points: scored ? (counted?.total ?? 0) : null,
               bonus: counted?.bonusPoints ?? 0,
               mark: counted?.mark ?? null,
