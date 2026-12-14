@@ -41,6 +41,7 @@ test("each player closes their own mercato: the last one to close it starts the 
         await card.getByRole("button", { name: "Enchérir" }).click({ timeout: 5_000 });
         await card.getByLabel(`Mon offre sur ${name}, en crédits`).fill("10", { timeout: 5_000 });
         await card.getByRole("button", { name: "Valider" }).click({ timeout: 5_000 });
+        await card.getByRole("button", { name: "Fermer" }).click({ timeout: 5_000 });
       }
       await expect(card).toContainText("Mon offre : 10 cr.", { timeout: 10_000 });
     }).toPass({ timeout: 60_000 });

@@ -92,6 +92,8 @@ test("a player prepares a draft before the launch, then validates it as their ro
     await draft.getByRole("button", { name: `Modifier mon brouillon sur ${first}` }).click();
     await draft.getByLabel(`Mon brouillon sur ${first}, en crédits`).fill("30");
     await draft.getByRole("button", { name: "Valider", exact: true }).click();
+    await expect(draft.getByRole("status")).toBeVisible();
+    await draft.getByRole("button", { name: "Fermer" }).click();
     await expect(draft).toContainText("Mon brouillon : 30 cr.");
 
     // One action makes it the bids of round 1.
