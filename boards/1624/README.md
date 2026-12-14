@@ -1,6 +1,6 @@
-# Page d’une ligue : fil, invitation, saison, membres, direction Jeu (maquette du 14 déc. 2026, à valider par Prince)
+# Page d’une ligue : fil, invitation, saison, membres, direction Jeu (maquette validée par Prince le 14 déc. 2026)
 
-Référence visuelle de #1624. Tant que l'issue porte `after-ui`, la maquette n'est pas validée. **À reproduire avec les composants et jetons de l'app, pas à copier** ; données inventées, ne pas les recopier. En cas d'écart avec l'issue, l'issue décide.
+Référence visuelle de #1624. **À reproduire avec les composants et jetons de l'app, pas à copier** ; données inventées, ne pas les recopier. En cas d'écart avec l'issue, l'issue décide.
 
 ## Écrans (`jeu/`, captures à 390 px)
 

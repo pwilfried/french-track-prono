@@ -1,6 +1,6 @@
-# Sous-pages d’une ligue : résultat d’une finale, ajouter une famille, confier, direction Jeu (maquette du 14 déc. 2026, à valider par Prince)
+# Sous-pages d’une ligue : résultat d’une finale, ajouter une famille, confier, direction Jeu (maquette validée par Prince le 14 déc. 2026)
 
-Référence visuelle de #1625. Tant que l'issue porte `after-ui`, la maquette n'est pas validée. **À reproduire avec les composants et jetons de l'app, pas à copier** ; données inventées, ne pas les recopier. En cas d'écart avec l'issue, l'issue décide.
+Référence visuelle de #1625. **À reproduire avec les composants et jetons de l'app, pas à copier** ; données inventées, ne pas les recopier. En cas d'écart avec l'issue, l'issue décide.
 
 ## Écrans (`jeu/`, captures à 390 px)
 
