@@ -97,7 +97,8 @@ l'interface, à regarder en préprod), reste la vérification humaine.
 - Un milestone par version (`vX.Y …`). Sa description est le critère « It works when… ».
 - Chaque milestone contient quatre issues de pilotage : `milestone-plan` (découper la version),
   `refactor-check` (revue des doublons et du code mort), `break-check` (contrôle adversarial :
-  voir « Closing a milestone »), `docs-check` (docs à jour).
+  voir « Closing a milestone »), `docs-check` (docs à jour). Exception : le milestone correctif
+  des actions d'un REX (`vX.Y.1 Actions du REX vX.Y.0`, voir « REX after the tag ») n'en a aucune.
 - Labels : type (`feature`, `bug`, `chore`, `docs`, `spike`), zone (`zone:domain`,
   `zone:application`, `zone:infra`, `zone:app`, `zone:db`, `zone:ci`), composant métier
   (`c:scoring`, `c:predictions`, `c:leagues`, `c:leaderboard`, `c:auth`, `c:admin`),
@@ -282,9 +283,16 @@ Décision du propriétaire du 13 déc. 2026. Dès qu'une version est taguée, `r
 l'issue « REX vX.Y.Z » (sans milestone, `docs`, `p3`) et la lance sur Claude. L'agent écrit
 `docs/rex/vX.Y.Z.md` d'après le modèle `docs/rex/README.md`, à partir des faits du milestone
 (passages e2e de préprod, PR renvoyées ou fermées sans fusion, coupures de quota, délai jusqu'au
-tag) : pour chaque erreur, ce qui s'est passé, la cause vérifiée, l'action. Une action qui change
-la chaîne ou une règle devient une issue sans milestone. L'agent qui ouvre le milestone suivant
-(`milestone-plan`) lit les actions du dernier REX.
+tag) : pour chaque erreur, ce qui s'est passé, la cause vérifiée, l'action. L'agent qui ouvre le
+milestone suivant (`milestone-plan`) lit les actions du dernier REX.
+
+Une action qui change la chaîne ou une règle devient une issue `p2` du milestone correctif
+`vX.Y.1 Actions du REX vX.Y.0` (décision du propriétaire du 14 déc. 2026, #1635 : sans milestone,
+ces issues dormaient), ou du prochain numéro correctif libre ; `release.sh` donne ce nom dans
+l'issue REX. L'agent du REX crée ce milestone, sans issues de pilotage (les actions sont petites) ;
+sans action de ce genre, pas de milestone. La chaîne le traite et le tague (`vX.Y.1`) avant la
+version suivante. Il porte la ligne « Go prod : donné » seulement si aucune action ne touche `src/`
+ni `supabase/` (outillage, tests, docs) ; sinon, l'issue « Go prod » habituelle.
 
 ## Commands
 

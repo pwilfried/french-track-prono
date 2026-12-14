@@ -177,6 +177,24 @@ it("works one version ahead of the version waiting for its tag (#1062)", () => {
   expect(out).toContain("Next: #75");
 });
 
+it("works through a patch milestone of REX actions without steering issues (#1635)", () => {
+  const out = next(
+    [
+      { number: 77, labels: label("chore", "zone:ci", "p2") },
+      { number: 78, labels: label("docs", "p2") },
+    ],
+    {
+      milestones: [
+        { title: "v0.13.1 Test", open_issues: 2, closed_issues: 0 },
+        { title: "v0.13.2 Next", open_issues: 3, closed_issues: 1 },
+      ],
+    },
+  );
+  expect(out).toContain("Next: #77 (v0.13.1 Test)");
+  expect(out).toContain("Next: #78 (v0.13.1 Test)");
+  expect(out).not.toContain("wait");
+});
+
 it("starts nothing two versions ahead of the version waiting for its tag (#1062)", () => {
   const out = next([{ number: 76, labels: label("feature", "p1") }], {
     milestones: [
