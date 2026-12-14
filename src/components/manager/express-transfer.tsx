@@ -266,9 +266,10 @@ export function ExpressTransferRow(props: ExpressTransferPanelProps) {
         <ChevronRight className="size-5 shrink-0" />
       </button>
       {/* The sheet closes once signed: the confirmation stays where the player is, on the page. */}
-      {(props.used || signed) && (
+      {/* « signed » first: the page is revalidated after signing and then also passes `used`. */}
+      {(signed || props.used) && (
         <p role="status" className="font-bold break-words">
-          {props.used ? text.used(props.used.inName, props.used.outName) : text.done(signed ?? "")}
+          {signed ? text.done(signed) : text.used(props.used!.inName, props.used!.outName)}
         </p>
       )}
       <BottomSheet open={open} onClose={() => setOpen(false)} title={text.sheetTitle}>
