@@ -135,3 +135,37 @@ claude_busy() {
         | select([.labels[].name] | any(. == "agent:claude" or . == "agent:working-claude"))] | length)
       + ([$prs[] | select([.labels[].name] | index("agent:working-claude"))] | length)' <<< "$1"
 }
+
+# One migration at a time (#1095, #1124): the zone:db issues with Claude plus the open PRs that
+# add a migration (by the label or by their files, #1288), one held for a later tag aside.
+# Args: open issues JSON (number, labels), open PRs JSON (labels, body, files), and optionally an
+# issue number to leave out with the PRs that handle it (route.sh asks for that issue, #1654).
+migrations_in_progress() {
+  local mine
+  mine=$( [ -n "${3:-}" ] && jq -r '.[] | select((.body // "") | test("(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?|part of) #'"$3"'([^0-9]|$)")) | .number' <<< "$2" )
+  { jq --argjson me "${3:-0}" '[.[] | select(.number != $me) | select([.labels[].name] | index("zone:db"))
+      | select([.labels[].name] | any(. == "agent:claude" or . == "agent:working-claude"))] | length' <<< "$1"
+    jq --arg mine "$mine" '($mine | split("\n") | map(select(. != "") | tonumber)) as $skip
+      | [.[] | select(.number as $n | $skip | index($n) | not)
+        | select(([.labels[].name] | index("zone:db")) or any((.files // [])[]; .path | startswith("supabase/migrations/")))
+        | select([.labels[].name] | index("agent:held") | not)] | length' <<< "$2"
+  } | awk '{ s += $1 } END { print s + 0 }'
+}
+
+# Supabase keys a migration by its number (#514, #1654): a PR's new migration (file names on
+# stdin) must take a number no file of main has, nor another of its files, and come after main's
+# last one. Prints « <file>\tsame » or « <file>\tolder » for each offending one.
+# Arg: main's migration file names, one per line.
+migration_clashes() {
+  local max name v seen=""
+  max=$(grep -oE '^[0-9]+' <<< "$1" | sort -n | tail -1 || true)
+  while read -r name || [ -n "$name" ]; do
+    [ -n "$name" ] || continue
+    grep -qxF "$name" <<< "$1" && continue # already on main: an edit, not a new migration
+    v=${name%%_*}
+    if grep -qE "^${v}_" <<< "$1" || [[ " $seen " == *" $v "* ]]; then printf '%s\tsame\n' "$name"
+    elif [ -n "$max" ] && [ "$v" -le "$max" ]; then printf '%s\tolder\n' "$name"
+    fi
+    seen="$seen $v"
+  done
+}

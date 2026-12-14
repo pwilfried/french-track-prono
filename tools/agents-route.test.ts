@@ -1,0 +1,107 @@
+import { spawnSync } from "node:child_process";
+import { chmodSync, copyFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { expect, it } from "vitest";
+
+const label = (...names: string[]) => names.map((name) => ({ name }));
+
+/** Runs ci/agents/route.sh on an @claude comment on issue #90 against a fake gh; nothing is written. */
+function route({
+  labels,
+  issues = [],
+  prs = [],
+  pullRequest = false,
+}: {
+  labels: { name: string }[];
+  issues?: { number: number; labels: { name: string }[] }[];
+  prs?: { number: number; labels: { name: string }[]; body: string; files?: { path: string }[] }[];
+  pullRequest?: boolean;
+}) {
+  const dir = mkdtempSync(join(tmpdir(), "agents-route-"));
+  for (const f of ["route.sh", "lib.sh"]) copyFileSync(`ci/agents/${f}`, join(dir, f));
+  writeFileSync(join(dir, "probe.sh"), "#!/usr/bin/env bash\n");
+  chmodSync(join(dir, "probe.sh"), 0o755);
+  writeFileSync(join(dir, "issues.json"), JSON.stringify([{ number: 90, labels }, ...issues]));
+  writeFileSync(join(dir, "prs.json"), JSON.stringify(prs));
+  writeFileSync(join(dir, "labels.txt"), labels.map((l) => l.name).join(","));
+  writeFileSync(
+    join(dir, "gh"),
+    `#!/usr/bin/env bash
+case "$*" in
+  *"issue list"*) cat "${dir}/issues.json" ;;
+  *"pr list"*) cat "${dir}/prs.json" ;;
+  *"issues/comments?since"*) ;;
+  *"issues/90 "*"pull_request"*) echo ${pullRequest} ;;
+  *"issues/90 "*"labels"*) cat "${dir}/labels.txt" ;;
+  *"issues/90 "*) echo "Body" ;;
+esac
+`,
+  );
+  chmodSync(join(dir, "gh"), 0o755);
+  const output = join(dir, "output.txt");
+  writeFileSync(output, "");
+  const run = spawnSync("bash", [join(dir, "route.sh")], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: `${dir}:${process.env.PATH}`,
+      GITHUB_REPOSITORY: "owner/repo",
+      GITHUB_OUTPUT: output,
+      AGENTS_OWNER: "owner",
+      DRY_RUN: "1",
+      BOT_TOKEN: "bot",
+      PAT_TOKEN: "pat",
+      EVENT: "issue_comment",
+      ACTION: "created",
+      BODY: "@claude Décision : garde la règle.",
+      SENDER: "owner",
+      NUMBER: "90",
+    },
+  });
+  expect(run.status).toBe(0);
+  return run.stdout + run.stderr;
+}
+
+it("holds an @claude comment on a zone:db issue while another one is with Claude (#1654)", () => {
+  const out = route({
+    labels: label("bug", "zone:db"),
+    issues: [{ number: 91, labels: label("zone:db", "agent:working-claude") }],
+  });
+  expect(out).toContain("#90: waits for the migration in progress");
+  expect(out).not.toContain("agent:working-claude");
+});
+
+it("holds an @claude comment on a zone:db issue while a PR adds a migration (#1654)", () => {
+  const out = route({
+    labels: label("bug", "zone:db"),
+    prs: [
+      {
+        number: 92,
+        labels: label("feature"),
+        body: "Closes #89",
+        files: [{ path: "supabase/migrations/20261214190000_spy.sql" }],
+      },
+    ],
+  });
+  expect(out).toContain("#90: waits for the migration in progress");
+});
+
+it("starts a zone:db issue whose own PR is the one adding the migration (#1654)", () => {
+  const out = route({
+    labels: label("bug", "zone:db"),
+    prs: [{ number: 93, labels: label("zone:db"), body: "Part of #90" }],
+  });
+  expect(out).not.toContain("waits for the migration");
+  expect(out).toContain("agent:working-claude");
+});
+
+it("starts an issue outside zone:db while a migration is in progress (#1654)", () => {
+  const out = route({
+    labels: label("bug"),
+    issues: [{ number: 91, labels: label("zone:db", "agent:working-claude") }],
+  });
+  expect(out).not.toContain("waits for the migration");
+  expect(out).toContain("agent:working-claude");
+});
