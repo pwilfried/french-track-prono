@@ -84,7 +84,12 @@ test("a result entered tells « podium parfait » in the feed of the player's le
       .getByLabel("Place")
       .fill(`${n + 1}`);
   }
-  await page.getByRole("button", { name: "Enregistrer et calculer les points" }).click();
+  // #1303: nothing is sent before the check, then « Envoyer ».
+  await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+  await page
+    .getByRole("dialog", { name: "Vérifie avant d'envoyer" })
+    .getByRole("button", { name: "Envoyer" })
+    .click();
   await page.waitForURL(new RegExp(`/admin/${slug}\\?enregistre=1$`));
   sql(`update profiles set is_admin = false where id = '${playerId}'`);
 

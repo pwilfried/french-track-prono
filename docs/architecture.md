@@ -304,8 +304,12 @@ règle en TypeScript : `expressTransferCheck()`.
 **Résultats et points (v0.4, puis #665).** L'admin saisit une seule feuille de résultats par
 épreuve (`/admin/<épreuve>/performances`) : le podium officiel des pronos en est tiré (places 1
 à 3, ex æquo compris : les athlètes partagent la place, décision du propriétaire), et
-l'enregistrement calcule tout de suite les points (`src/application/save-result-sheet.ts`) ; le
-bouton « Recalculer » relance le même calcul en secours. Le coup de flair est calculé sur tous les
+l'envoi calcule tout de suite les points (`src/application/save-result-sheet.ts`) ; le
+bouton « Recalculer » relance le même calcul en secours. Rien ne part sans vérification (#1303) :
+« Vérifier avant d'envoyer » (`previewResultSheet`) contrôle la feuille comme l'envoi, puis calcule
+en mémoire (`scoreEvent`, partagé avec `computeEventPoints`) le podium, les joueurs notés, les
+podiums parfaits et ceux qui battent FrenchTrack, sans rien écrire ; « Envoyer » fait le calcul réel,
+avec les mêmes chiffres (test de propriété). Le coup de flair est calculé sur tous les
 pronos de l'épreuve. Le joueur voit le détail dans « Mes pronos › Corrigés » (`/mes-pronos`, #1347). Depuis #666, l'admin peut
 coller le tableau de la page de résultats World Athletics : `src/domain/result-import.ts` le lit
 (place, nom, pays, marque, records, DNS / DNF / DQ) et le rapproche de la liste de départ par nom
@@ -875,8 +879,9 @@ des 24 h viennent du port `ErrorCounter` (jeton en lecture seule, `docs/sentry.m
 lien vers Sentry. Une ligne qui n'est pas « OK » mène à GitHub Actions, Supabase ou Sentry.
 Les résultats à saisir comptent toutes les compétitions, même finies (#1208) : `ResultBacklogReader`
 lit en une requête les épreuves verrouillées sans résultat (`status <> 'finished'`, tenu par le
-trigger `results_sync_event_status`) ; après une feuille enregistrée l'épreuve propose la suivante
-(même soirée d'abord). La page « 🌙 Soirées » (`/admin`, #1301, `listAdminEvenings`) range toutes les
+trigger `results_sync_event_status`) ; après une feuille envoyée l'épreuve dit combien de joueurs sont
+notés et propose la suivante dans l'ordre de « Saisir la soirée » (celle qui suit dans la soirée, par heure de
+départ, toutes compétitions, #1303). La page « 🌙 Soirées » (`/admin`, #1301, `listAdminEvenings`) range toutes les
 compétitions par soirée (`competitionDay`) puis par compétition, sur 7 jours en arrière et 7 en avant
 (plus tout résultat restant à saisir) ; chaque épreuve a quatre étapes (`eventSteps`,
 `src/domain/admin-evenings.ts`) : départ, cotes et FrenchTrack (finales seules, possibles une fois le
