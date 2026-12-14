@@ -192,24 +192,24 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
     );
   await page.getByRole("button", { name: "Analyser" }).click();
   await expect(
-    page.getByText("2 à créer · 1 déjà connu · 0 à confirmer · 0 ligne invalide"),
+    page.getByText("2 à créer, 1 déjà connu, 0 à confirmer, 0 ligne invalide"),
   ).toBeVisible();
   const report = page.getByRole("list", { name: "Aperçu de l'import" });
-  await expect(report).toContainText(`Déjà là : ${kept.name} · FRA`);
+  await expect(report).toContainText(`Déjà là : ${kept.name}, FRA`);
   await page.getByRole("button", { name: "Créer 2 athlètes" }).click();
-  await expect(page.getByText("✓ 2 athlètes créés.")).toBeVisible();
+  await expect(page.getByText("2 athlètes créés.")).toBeVisible();
 
   // The duplicate merges into the athlete kept: its PB goes with it.
   await page.goto(`/admin/athletes/collee-doublon-${tag}`);
   await page.getByRole("searchbox", { name: "Nom de l'athlète à garder" }).fill(kept.name);
   await page.getByRole("button", { name: "Chercher" }).click();
-  await page.getByRole("link", { name: `Garder ${kept.name} · FRA` }).click();
+  await page.getByRole("link", { name: `Garder ${kept.name}, FRA` }).click();
   await expect(
     page.getByText(`Fusionner Collée Doublon ${tag} · FRA dans ${kept.name} · FRA ?`),
   ).toBeVisible();
   await page.getByRole("button", { name: "Fusionner", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/athletes/${kept.slug}\\?fusionne=1$`));
-  await expect(page.locator("main").getByRole("status")).toHaveText("✓ Athlètes fusionnés.");
+  await expect(page.locator("main").getByRole("status")).toHaveText("Athlètes fusionnés.");
   await expect(page.getByLabel("PB au 100 m")).toHaveValue("11.30");
   expect(sql(`select count(*) from athletes where slug = 'collee-doublon-${tag}'`).trim()).toBe(
     "0",
@@ -220,7 +220,7 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
   await page.getByText("Supprimer cette fiche…").click();
   await page.getByRole("button", { name: "Oui, supprimer la fiche" }).click();
   await expect(page).toHaveURL(/\/admin\/athletes\?supprime=1$/);
-  await expect(page.getByText("✓ Athlète supprimé.")).toBeVisible();
+  await expect(page.getByText("Athlète supprimé.")).toBeVisible();
 
   sql(`delete from athletes where slug like 'collee-%'`);
 });

@@ -94,7 +94,7 @@ test("an admin applies the suggested odds to the open finals without odds, never
   await page.goto(`/admin/competitions/${slug}`);
   await page.getByText("Appliquer les cotes suggérées").click();
   await page.getByRole("button", { name: "Oui, appliquer les cotes" }).click();
-  await expect(page.locator("main").getByRole("status")).toHaveText("✓ 1 finale cotée.");
+  await expect(page.locator("main").getByRole("status")).toHaveText("1 finale cotée.");
 
   // The open final has its odds saved; the locked one has none.
   await page.goto(`/admin/${slug}-open/cotes`);

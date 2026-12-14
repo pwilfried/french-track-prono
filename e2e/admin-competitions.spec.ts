@@ -75,7 +75,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${name} bis`);
 
   // Two entered athletes.
-  await page.getByRole("link", { name: /Engagés/ }).click();
+  await page.getByRole("tab", { name: /Engagés/ }).click();
   for (const athlete of ["Sha'Carri Richardson", "Julien Alfred"]) {
     await page.getByRole("searchbox", { name: "Rechercher un athlète" }).fill(athlete);
     await page.getByRole("button", { name: "Filtrer" }).click();
@@ -89,8 +89,8 @@ test("an admin creates a French competition, an event and its entered athletes, 
 
   // The start list of the event offers the entered athletes only.
   await page
-    .getByRole("navigation", { name: "Contenu de la compétition" })
-    .getByRole("link", { name: /^Épreuves/ })
+    .getByRole("tablist", { name: "Contenu de la compétition" })
+    .getByRole("tab", { name: /^Épreuves/ })
     .click();
   await page.getByRole("list", { name: "épreuves" }).getByRole("link").first().click();
   await page.getByRole("link", { name: /Liste de départ/ }).click();

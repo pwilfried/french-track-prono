@@ -35,7 +35,7 @@ test("an admin undoes a change of the scale from the log, and the undo is a line
   // Only their own lines: the sign-in is the one security event.
   await page
     .getByRole("navigation", { name: "Type d'action" })
-    .getByRole("link", { name: "🔒 Sécurité" })
+    .getByRole("link", { name: "Sécurité" })
     .click();
   await expect(lines).toHaveCount(1);
   await expect(lines.first()).toContainText("Connexion admin");

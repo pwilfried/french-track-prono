@@ -53,13 +53,13 @@ test("the dashboard lists the locks of the next 48 hours with what each event st
   // The final locking in 2 hours is urgent and needs its start list first.
   await expect(soon).toContainText(/verrou dans (1 h|\d+ min)/);
   await expect(soon.getByLabel("Départ : manquant")).toBeVisible();
-  await expect(soon.getByRole("link", { name: "Préparer l'épreuve →" })).toHaveAttribute(
+  await expect(soon.getByRole("link", { name: "Préparer l'épreuve" })).toHaveAttribute(
     "href",
     `/admin/${slug}-soon/depart`,
   );
   // Tomorrow's final has its start list and waits for its odds.
   await expect(later.getByLabel("Départ : prêt")).toBeVisible();
-  await expect(later.getByRole("link", { name: "Poser les cotes →" })).toHaveAttribute(
+  await expect(later.getByRole("link", { name: "Poser les cotes" })).toHaveAttribute(
     "href",
     `/admin/${slug}-later/cotes`,
   );
