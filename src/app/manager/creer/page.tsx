@@ -2,7 +2,7 @@ import { UseCaseError } from "@/application/errors";
 import { listNewLeagueJokers } from "@/application/league-jokers";
 import { listSeasonCompetitions, type SeasonCompetition } from "@/application/manager-leagues";
 import { ErrorNotice } from "@/components/error-notice";
-import { LeagueHero } from "@/components/leagues/league-hero";
+import { BackHeader } from "@/components/game/back-header";
 import { ManagerJokerList } from "@/components/manager/manager-jokers";
 import { isManagerJoker, type ManagerJoker } from "@/domain/manager-jokers";
 import { createSupabaseLeagueJokerRepository } from "@/infra";
@@ -41,14 +41,17 @@ export default async function CreateManagerLeaguePage() {
   }
   const newJokers = await jokers;
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <LeagueHero
-        title={messages.manager.createTitle}
-        subtitle={messages.manager.createSubtitle}
-        back={{ href: "/manager", label: messages.manager.back }}
-      />
+    <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
+      <div className="mx-auto w-full max-w-md px-4 pt-3">
+        <BackHeader
+          href="/manager"
+          label={messages.manager.back}
+          title={messages.manager.createTitle}
+          subtitle={messages.manager.createSubtitle}
+        />
+      </div>
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
-        <p className="rounded-card bg-brand-soft p-4 text-sm leading-relaxed text-brand-ink">
+        <p className="rounded-card bg-game-card p-4 text-sm leading-relaxed text-game-ink-soft ring-1 ring-game-line">
           {messages.manager.rulesNote}
         </p>
         {competitions === "error" ? (
@@ -58,7 +61,7 @@ export default async function CreateManagerLeaguePage() {
         )}
         {newJokers && (
           <section aria-labelledby="league-jokers" className="flex flex-col gap-2">
-            <h2 id="league-jokers" className="font-game text-xl font-black uppercase">
+            <h2 id="league-jokers" className="font-game text-2xl leading-none font-black uppercase">
               {messages.leagueJokers.createTitle}
             </h2>
             <p className="text-sm text-muted-foreground">{messages.managerJokers.createText}</p>

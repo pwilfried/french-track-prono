@@ -1707,10 +1707,13 @@ export const messages = {
     standingsTitle: "Classement final",
     standingsCaption: "Classement final du championnat",
     championBadge: "Champion",
+    podiumScore: (n: number) => pts(n),
+    cupLabel: "Coupe du champion",
+    winsLabel: (n: number) => (n <= 1 ? "victoire" : "victoires"),
+    drawsLabel: (n: number) => (n <= 1 ? "nul" : "nuls"),
+    lossesLabel: (n: number) => (n <= 1 ? "défaite" : "défaites"),
     mySeason: "Ma saison",
     managerPoints: "Points Manager marqués",
-    record: "V, N, D",
-    recordValue: (wins: number, draws: number, losses: number) => `${wins}, ${draws}, ${losses}`,
     bestAthlete: "Meilleur athlète",
     bestAthleteValue: (name: string, points: number) => `${name}, ${pts(points)}`,
     noBestAthlete: "Aucun athlète aligné",
@@ -2864,6 +2867,7 @@ export const messages = {
   /** The jokers of the Manager leagues (#1091). */
   /** The objects of the game direction (#1456): bib, singlet, joker card. No emoji. */
   game: {
+    podium: "Podium",
     bib: (n: string) => `Dossard ${n}`,
     bibUnknown: "Dossard sans numéro",
     bibLoading: "Chargement du dossard…",

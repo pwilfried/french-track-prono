@@ -161,7 +161,7 @@ export default async function ManagerLeaguePage({
       : null;
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
+    <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       <LeagueHero
         title={league.name}
         subtitle={[
@@ -215,7 +215,7 @@ export default async function ManagerLeaguePage({
             {!closed && (
               <div
                 role="status"
-                className={`flex flex-col gap-1 rounded-2xl px-3.5 py-3 text-sm font-semibold ${open || awaited === 0 ? "bg-success/15 text-success-text" : "bg-muted text-foreground"}`}
+                className={`flex flex-col gap-1 rounded-2xl px-3.5 py-3 text-sm font-semibold ${open || awaited === 0 ? "bg-success/15 text-success-text" : "bg-game-card text-game-ink ring-1 ring-game-line"}`}
               >
                 {status.phase === "round" ? (
                   <p>{text.mercatoRound(status.round, text.when(status.endsAt))}</p>
@@ -269,7 +269,7 @@ export default async function ManagerLeaguePage({
                 </h2>
                 <ol
                   aria-labelledby="calendar"
-                  className="flex flex-col gap-1 rounded-card bg-muted p-4 text-sm"
+                  className="flex flex-col gap-1 rounded-card bg-game-card p-4 text-sm ring-1 ring-game-line"
                 >
                   {calendar.map((r) => (
                     <li
@@ -346,7 +346,7 @@ export default async function ManagerLeaguePage({
                 {league.participants.map((p) => (
                   <li
                     key={p.userId}
-                    className="flex min-h-12 items-center gap-3 rounded-2xl border border-border bg-card px-3.5"
+                    className="flex min-h-12 items-center gap-3 rounded-2xl bg-game-card px-3.5 ring-1 ring-game-line"
                   >
                     <Bib number={String(p.bib.number)} band={p.bib.color} size="sm" />
                     <span className="min-w-0 flex-1 break-words font-semibold">{p.pseudo}</span>

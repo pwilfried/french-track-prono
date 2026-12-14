@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { checkManagerInvite } from "@/application/manager-leagues";
-import { LeagueHero } from "@/components/leagues/league-hero";
+import { BackHeader } from "@/components/game/back-header";
 import { buttonVariants } from "@/components/ui/button";
 
 import { messages } from "../../messages.fr";
@@ -40,16 +40,22 @@ export default async function JoinManagerLeaguePage({
         ? messages.errors.MANAGER_LEAGUE_FULL
         : null;
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <LeagueHero
-        title={messages.manager.joinTitle}
-        subtitle={messages.manager.joinSubtitle}
-        back={{ href: "/manager", label: messages.manager.back }}
-      />
+    <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
+      <div className="mx-auto w-full max-w-md px-4 pt-3">
+        <BackHeader
+          href="/manager"
+          label={messages.manager.back}
+          title={messages.manager.joinTitle}
+          subtitle={messages.manager.joinSubtitle}
+        />
+      </div>
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
         {closed ? (
           <>
-            <p role="alert" className="rounded-card bg-muted p-4 font-semibold text-accent-text">
+            <p
+              role="alert"
+              className="rounded-card bg-game-card p-4 font-semibold text-game-alert-text ring-1 ring-game-line"
+            >
               {closed}
             </p>
             <Link href="/manager" className={`${buttonVariants({ variant: "muted" })} w-full`}>

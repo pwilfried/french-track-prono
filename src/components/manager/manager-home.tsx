@@ -14,7 +14,7 @@ import { managerPhase } from "./manager-league-card";
 
 const text = messages.managerHome;
 /** Light blue on the night blue, the same in both themes (AA). */
-export const soft = "text-game-track";
+export const soft = "text-game-ink-soft";
 export const eyebrow = `${SECTION_TITLE} ${soft}`;
 
 /**
@@ -67,7 +67,7 @@ export function MySeasonCard({ season, now }: { season: MySeason; now: Date }) {
   return (
     <section
       aria-labelledby="my-season"
-      className="flex flex-col gap-3.5 rounded-card bg-nuit p-4 text-white ring-1 ring-white/10"
+      className="flex flex-col gap-3.5 rounded-card bg-game-card p-4 text-game-ink ring-1 ring-game-line"
     >
       <div className="flex flex-col gap-0.5">
         <h2 id="my-season" className={eyebrow}>
@@ -81,20 +81,22 @@ export function MySeasonCard({ season, now }: { season: MySeason; now: Date }) {
 
       {standing && (
         <dl className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-2xl bg-white/10 px-2 py-2">
+          <div className="rounded-2xl bg-game-tile px-2 py-2">
             <dt className={eyebrow}>{text.place}</dt>
-            <dd className="font-game text-2xl font-black">{text.rank(standing.rank)}</dd>
+            <dd className="font-game text-2xl font-black tabular-nums">
+              {text.rank(standing.rank)}
+            </dd>
           </div>
-          <div className="rounded-2xl bg-white/10 px-2 py-2">
+          <div className="rounded-2xl bg-game-tile px-2 py-2">
             <dt className={eyebrow}>{text.points}</dt>
-            <dd className="font-game text-2xl font-black">{standing.points}</dd>
+            <dd className="font-game text-2xl font-black tabular-nums">{standing.points}</dd>
             <dd className={`text-xs ${soft}`}>
               {text.record(standing.wins, standing.draws, standing.losses)}
             </dd>
           </div>
-          <div className="rounded-2xl bg-white/10 px-2 py-2">
+          <div className="rounded-2xl bg-game-tile px-2 py-2">
             <dt className={eyebrow}>{text.difference}</dt>
-            <dd className="font-game text-2xl font-black">
+            <dd className="font-game text-2xl font-black tabular-nums">
               {messages.managerChampionship.difference(standing.difference)}
             </dd>
           </div>
@@ -123,7 +125,10 @@ export function MySeasonCard({ season, now }: { season: MySeason; now: Date }) {
 
       <Link
         href={actionHref(season)}
-        className={cn(buttonVariants(), "w-full whitespace-normal px-4 py-2 text-center")}
+        className={cn(
+          buttonVariants(),
+          "w-full rounded-xl bg-game-action px-4 py-2 text-center font-game text-xl font-extrabold whitespace-normal text-white uppercase shadow-[0_3px_0_var(--game-action-shadow)] hover:bg-game-action",
+        )}
       >
         {actionLabel(season, now)}
       </Link>
@@ -135,18 +140,27 @@ function StartCard() {
   return (
     <section
       aria-labelledby="manager-start"
-      className="flex flex-col gap-3 rounded-card bg-nuit p-4 text-white ring-1 ring-white/10"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-card bg-game-tartan p-4 text-white"
     >
-      <h2 id="manager-start" className="font-game text-xl font-black uppercase">
+      <h2 id="manager-start" className="font-game text-3xl leading-none font-black uppercase">
         {text.startTitle}
       </h2>
-      <p className={`text-sm ${soft}`}>{text.startText}</p>
-      <Link href="/manager/creer" className={cn(buttonVariants(), "w-full")}>
+      <p className="text-sm">{text.startText}</p>
+      <Link
+        href="/manager/creer"
+        className={cn(
+          buttonVariants(),
+          "w-full rounded-xl bg-game-action font-game text-xl font-extrabold text-white uppercase shadow-[0_3px_0_var(--game-action-shadow)] hover:bg-game-action",
+        )}
+      >
         {messages.manager.create}
       </Link>
       <Link
         href="/manager/rejoindre"
-        className={cn(buttonVariants({ variant: "muted" }), "w-full")}
+        className={cn(
+          buttonVariants({ variant: "muted" }),
+          "w-full rounded-xl bg-game-lane text-game-bib-ink hover:bg-game-lane",
+        )}
       >
         {messages.manager.joinWithCode}
       </Link>
@@ -168,17 +182,17 @@ function SeasonSteps({ current }: { current: SeasonStep }) {
             className={cn(
               "flex min-h-12 items-center gap-3 rounded-2xl border px-3.5 py-2",
               state === "current"
-                ? "border-primary bg-primary-soft text-primary-ink"
-                : "border-border bg-card",
+                ? "border-game-action bg-game-action/15"
+                : "border-game-line bg-game-card",
             )}
           >
             <span
               aria-hidden="true"
               className={cn(
                 "flex size-8 flex-none items-center justify-center rounded-full font-game text-sm font-black",
-                state === "done" && "bg-success text-nuit",
-                state === "current" && "bg-primary text-primary-foreground",
-                state === "todo" && "bg-muted text-muted-foreground",
+                state === "done" && "bg-game-win text-game-night",
+                state === "current" && "bg-game-action text-white",
+                state === "todo" && "bg-game-tile text-game-ink-soft",
               )}
             >
               {state === "done" ? <Check /> : i + 1}
@@ -191,7 +205,7 @@ function SeasonSteps({ current }: { current: SeasonStep }) {
               <span
                 className={cn(
                   "break-words text-sm",
-                  state === "current" ? "text-primary-ink" : "text-muted-foreground",
+                  state === "current" ? "text-game-ink" : "text-game-ink-soft",
                 )}
               >
                 {text.steps[step].text}
