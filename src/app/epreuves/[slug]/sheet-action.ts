@@ -12,7 +12,8 @@ import {
   createSupabaseRevealRepository,
 } from "@/infra";
 
-import { publicEventReader, publicRanking } from "../../public-data";
+import { publicEventReader } from "../../public-data";
+import { playerRanking } from "../../player-ranking";
 import { getCurrentUser, getSessionClient } from "../../session";
 import { nameOfAthlete } from "./final-result-names";
 
@@ -43,7 +44,7 @@ export async function leagueSheetAction(
       reveal: createSupabaseRevealRepository(client),
       leagues,
       jokers: createSupabaseLeagueJokerRepository(client),
-      ranking: publicRanking(),
+      ranking: playerRanking(client),
     }).execute({ leagueId, eventId: event.id, league });
     const sheet = leagueSheet(result, event.results);
     const nameOf = nameOfAthlete(event);

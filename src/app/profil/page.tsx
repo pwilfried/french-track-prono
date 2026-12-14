@@ -39,7 +39,8 @@ import { getCurrentUser, getSessionClient, getSessionProfiles } from "../session
 import { markBadgesSeenAction } from "./badge-actions";
 import { badgePorts } from "./badge-ports";
 import { markTrophiesSeenAction } from "./trophy-actions";
-import { publicEventReader, publicDisciplines, publicRanking } from "../public-data";
+import { publicEventReader, publicDisciplines } from "../public-data";
+import { playerRanking } from "../player-ranking";
 import { readOr } from "../read-or";
 import { ChevronRight, Gear } from "@/components/game/icons";
 import { SECTION_TITLE } from "@/components/game/section-title";
@@ -57,7 +58,7 @@ async function loadSeason(userId: string) {
     readOr(
       "profile season",
       getMySeason({
-        ranking: publicRanking(),
+        ranking: playerRanking(client),
         predictions: createSupabasePredictionRepository(client),
         events,
         disciplines: publicDisciplines(),
