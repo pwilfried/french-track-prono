@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       e2e:
-        description: Run only the full e2e suite against what is deployed (before a tag)
+        description: Run only the e2e tests against what is deployed (before a tag, the critical journeys of ci/preprod/critical-specs.txt)
         type: boolean
         default: false
       failed_run:
@@ -31,8 +31,12 @@ on:
         description: With e2e, run only these spec files, space-separated (e2e/x.spec.ts or e2e/x.spec.ts:LINE)
         type: string
         default: ""
+      full:
+        description: With e2e, run the whole suite instead of the critical journeys (#1591)
+        type: boolean
+        default: false
 
-run-name: ${{ inputs.e2e && ((inputs.failed_run != '' || inputs.tests != '') && 'Pre-production e2e partiel' || 'Pre-production e2e') || 'Pre-production' }}
+run-name: ${{ inputs.e2e && ((inputs.failed_run != '' || inputs.tests != '') && 'Pre-production e2e partiel' || (inputs.full && 'Pre-production e2e complet' || 'Pre-production e2e')) || 'Pre-production' }}
 
 permissions:
   contents: read
@@ -144,7 +148,7 @@ jobs:
           VERCEL_EXTRA_ENV: NEXT_PUBLIC_SITE_NOINDEX=1
         run: ci/vercel-deploy.sh "$PREPROD_URL"
 
-  # The full e2e suite, once per version: ci/agents/release.sh starts it (e2e=true) when a
+  # The critical e2e journeys (ci/preprod/critical-specs.txt, #1591), once per version: ci/agents/release.sh starts them (e2e=true) when a
   # finished milestone is green on main, and tags only after it passed (#743). Not at every merge:
   # it wore the free pre-production database out (owner's decision, 15 Nov 2026).
   e2e:
@@ -159,4 +163,5 @@ jobs:
     with:
       failed_run: ${{ inputs.failed_run }}
       tests: ${{ inputs.tests }}
+      full: ${{ inputs.full }}
     secrets: inherit

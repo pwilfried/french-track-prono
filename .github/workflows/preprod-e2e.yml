@@ -1,7 +1,9 @@
 name: Pre-production e2e
 
 # The e2e suite against https://french-track-preprod.vercel.app on the demo set (#695), in one
-# place (#743): called by preprod.yml once per version, before the tag (no daily run since
+# place (#743): called by preprod.yml once per version, before the tag. Before a tag, only the
+# critical journeys of ci/preprod/critical-specs.txt run (#1591, owner's decision of 14 Dec 2026):
+# the whole suite already runs in every PR's CI; `full` runs it all here (no daily run since
 # 22 Nov 2026, owner's decision). A failing test opens a `bug` issue that mentions the owner, a green pass again
 # says so (ci/preprod/regression-report.sh). No retry (AGENTS.md). The e2e-… accounts of the pass
 # are deleted, failed or not. No concurrency block here: the callers hold the `preprod` group.
@@ -18,6 +20,10 @@ on:
         # when reading the failed run's log does not work (#1527).
         type: string
         default: ""
+      full:
+        # The whole suite (diagnosis, weekly pass) instead of the critical journeys (#1591).
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -96,9 +102,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FAILED_RUN: ${{ inputs.failed_run }}
           ONLY: ${{ inputs.tests }}
+          FULL: ${{ inputs.full }}
         run: |
-          list=""
+          # Before a tag: the critical journeys only (#1591); `full` or `tests` widen or narrow it.
+          scope=""
+          [ "$FULL" = true ] || scope=$(grep -vE '^[[:space:]]*(#|$)' ci/preprod/critical-specs.txt | tr '\n' ' ')
+          list="$scope"
           if [ -n "$ONLY" ]; then
+            list=""
             for t in $ONLY; do
               [[ "$t" =~ ^e2e/[A-Za-z0-9_./-]+\.spec\.ts(:[0-9]+)?$ ]] || { echo "::error::Not a spec file: $t"; exit 1; }
               [ -f "${t%%:*}" ] || { echo "::error::No such spec file: $t"; exit 1; }
@@ -113,7 +124,7 @@ jobs:
             done
             passed=$(tr ' ' '\n' <<< "$passed" | grep -v '^$' | sort -u || true)
             # --list prints « [chromium] › x.spec.ts:7:1 › … » or « x.spec.ts:7:1 › … » relative to e2e/.
-            all=$(npx playwright test --list | grep -oE '[A-Za-z0-9_./-]+\.spec\.ts:[0-9]+' | sed -E 's|^(e2e/)?|e2e/|' | sort -u)
+            all=$(npx playwright test --list $scope | grep -oE '[A-Za-z0-9_./-]+\.spec\.ts:[0-9]+' | sed -E 's|^(e2e/)?|e2e/|' | sort -u)
             if [ -n "$passed" ]; then
               list=$(comm -23 <(echo "$all") <(echo "$passed") | tr '\n' ' ')
             fi
