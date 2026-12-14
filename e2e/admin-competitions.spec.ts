@@ -148,7 +148,9 @@ test("correcting the time of a locked event keeps it locked unless the admin reo
   await page.getByLabel("Verrouillage").selectOption("15");
   await page.getByLabel("Motif").fill("Verrou posé trop tôt");
   await page.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
-  await expect(saved).toContainText("Enregistré");
+  // Reopening is the longest save (lock, history, revalidation): on the shared pre-production
+  // database the button was still « Enregistrement… » after 20 s (#1649).
+  await expect(saved).toContainText("Enregistré", { timeout: 60_000 });
   expect(isLocked()).toBe("f");
 
   // Once its result is in, the event cannot reopen.
