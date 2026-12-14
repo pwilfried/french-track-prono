@@ -2418,39 +2418,44 @@ export const messages = {
     band: "Back-office",
     signOut: "Se déconnecter",
     viewSite: "Voir le site",
-    statsLabel: "État de la compétition",
-    stats: {
-      open: "Ouvertes aux pronos",
-      todo: "Résultat à saisir",
-      entered: "Points à calculer",
-      scored: "Points calculés",
-    },
-    title: "Soirées",
-    subtitle: (competition: string, count: number) =>
-      `${competition} · ${count} ${count <= 1 ? "épreuve verrouillée" : "épreuves verrouillées"}`,
+    title: "🌙 Soirées",
+    intro:
+      "Toutes les compétitions, soirée par soirée. Une pastille par étape : départ, cotes, FrenchTrack, résultat.",
     filters: "Filtrer par état",
-    filter: {
-      open: (n: number) => `Ouvertes (${n})`,
-      todo: (n: number) => `À saisir (${n})`,
-      entered: (n: number) => `Saisis (${n})`,
-      scored: (n: number) => `Calculés (${n})`,
+    tab: {
+      todo: (n: number) => `À traiter · ${n}`,
+      upcoming: "À venir",
+      done: "Terminées",
     },
-    state: {
-      open: "Liste de départ",
-      todo: "Sans résultat",
-      entered: "Résultat saisi",
-      scored: "Points calculés",
+    when: { yesterday: "Hier soir", tonight: "Ce soir", tomorrow: "Demain" },
+    block: (when: string, competition: string) => `${when} · ${competition}`,
+    toEnter: (n: number) => `${n} à saisir`,
+    toPrepare: (n: number) => `${n} à préparer`,
+    steps: "Étapes",
+    step: (label: string, state: "done" | "missing" | "later" | "none") =>
+      `${label} : ${{ done: "fait", missing: "manquant", later: "pas encore", none: "sans objet" }[state]}`,
+    qualify: {
+      series: "Qualifiés",
+      quarter: "Qualifiés pour les quarts",
+      semi: "Qualifiés pour les demies",
+      final: "Qualifiés pour la finale",
     },
+    enterEvening: (when: string, n: number) =>
+      `Saisir ${when} · ${n} ${n <= 1 ? "épreuve" : "épreuves"} →`,
+    enterWhen: {
+      yesterday: "la soirée d'hier",
+      tonight: "la soirée",
+      tomorrow: "la soirée de demain",
+    },
+    enterDay: (day: string) => `la soirée du ${day}`,
     empty: "Aucune épreuve dans cet état.",
-    backlogSubtitle: (count: number) =>
-      `Toutes compétitions · ${count} ${count <= 1 ? "épreuve sans résultat" : "épreuves sans résultat"}`,
-    evening: (day: string) => `Soirée du ${day}`,
+    emptyTab: {
+      todo: "Rien à traiter : toutes les soirées sont prêtes ou saisies.",
+      upcoming: "Aucune soirée dans les 7 prochains jours.",
+      done: "Aucune soirée terminée ces 7 derniers jours.",
+    },
     next: "Épreuve suivante à saisir ›",
     allDone: "Tout est saisi 🎉",
-    oddsMissing: "Finales ouvertes sans cote",
-    allOpen: "Toutes les épreuves ouvertes",
-    lockedOnly:
-      "Une épreuve encore ouverte se verrouille quand on enregistre son résultat : les pronos se ferment et se dévoilent.",
     lockOnSave:
       "Cette épreuve n'est pas encore verrouillée : enregistrer le résultat la verrouille maintenant.",
     noSheet:
@@ -3560,7 +3565,7 @@ export const messages = {
     when: { tonight: "Ce soir", tomorrow: "Demain" },
     lockIn: (minutes: number) =>
       minutes < 60 ? `verrou dans ${minutes} min` : `verrou dans ${Math.floor(minutes / 60)} h`,
-    checks: { startList: "Départ", odds: "Cotes", frenchTrack: "FrenchTrack" },
+    checks: { startList: "Départ", odds: "Cotes", frenchTrack: "FrenchTrack", result: "Résultat" },
     checkState: (label: string, ok: boolean) => `${label} : ${ok ? "prêt" : "manquant"}`,
     action: {
       promote: "Qualifier le tour suivant →",
