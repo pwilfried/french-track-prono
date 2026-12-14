@@ -12,8 +12,8 @@ import { CARD_WIDTH, STADIUM_RATIO, stadiumSpots } from "./stadium-spots";
 
 const W = 100;
 const H = W * STADIUM_RATIO;
-/** Where a place beyond the stadium sits: in rows of four under it. */
-const EXTRA_ROW = 54;
+/** Where a place beyond the stadium sits: in rows of two under it. */
+const EXTRA_ROW = 116;
 
 /** The oval seen from above: the tartan track with a thin white line, the green field inside. */
 function StadiumDrawing() {
@@ -57,14 +57,14 @@ export function StadiumMap({
     const k = extras++;
     return {
       width,
-      left: `${12.5 + 25 * (k % 4)}%`,
-      top: `calc(100% + ${EXTRA_ROW / 2 + 8 + Math.floor(k / 4) * EXTRA_ROW}px)`,
+      left: `${29 + 42 * (k % 2)}%`,
+      top: `calc(100% + ${EXTRA_ROW / 2 + 8 + Math.floor(k / 2) * EXTRA_ROW}px)`,
     };
   });
   return (
     <div
       className="relative mx-auto w-full max-w-sm"
-      style={{ marginBottom: extras > 0 ? Math.ceil(extras / 4) * EXTRA_ROW + 16 : undefined }}
+      style={{ marginBottom: extras > 0 ? Math.ceil(extras / 2) * EXTRA_ROW + 16 : undefined }}
     >
       <div className="relative" style={{ aspectRatio: `${W} / ${H}` }}>
         <StadiumDrawing />

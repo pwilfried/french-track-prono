@@ -1,51 +1,48 @@
 import type { LineupPlace } from "@/domain/manager-lineup";
 
 /**
- * Where the places of a lineup sit on the stadium seen from above (#775), as in the validated
- * mock-up « Confrontation stade contre stade »: in percent of the width (x) and of the height (y)
- * of the stadium. Races on the track: sprint at the bottom of the home straight (« 100 m »), then
- * the left bend (« 400 m »); middle and long distance on the right bend (« 1500 m »), then the
- * back straight at the top. Field events on the grass: jumps at the top (« hauteur ») then on the
- * left (« longueur »), throws on the right (« javelot ») then in the centre (« poids »). Two
- * places per family (#1017) fill the eight spots; a family with more places than its zone takes
- * the next free spot.
+ * Where the places of a lineup sit on the stadium seen from above (#775, #1440), as in the
+ * validated game mock-up: in percent of the width (x) and of the height (y) of the stadium, two
+ * cards per row. Sprint and hurdles on the track at the top, then jumps and throws on the grass,
+ * then middle and long distance on the track at the bottom. Two places per family (#1017) fill the
+ * eight spots; a family with more places than its zone takes the next free spot.
  */
 export type StadiumSpot = { x: number; y: number };
 
-/** The height of the stadium for a width of 1: an oval a little wider than high. */
-export const STADIUM_RATIO = 0.92;
+/** The height of the stadium for a width of 1: an oval taller than wide, four rows of cards. */
+export const STADIUM_RATIO = 1.6;
 
-/** The width of a card, in percent of the stadium: four fit side by side on the middle row,
- * inside the oval (#929). */
-export const CARD_WIDTH = 21.5;
+/** The width of a card, in percent of the stadium: two fit side by side on each row. */
+export const CARD_WIDTH = 40;
 
-const BOTTOM_STRAIGHT: StadiumSpot = { x: 50, y: 89 };
-const LEFT_BEND: StadiumSpot = { x: 15, y: 50 };
-const RIGHT_BEND: StadiumSpot = { x: 85, y: 50 };
-const BACK_STRAIGHT: StadiumSpot = { x: 50, y: 11 };
-const HIGH_JUMP: StadiumSpot = { x: 50, y: 29 };
-const LONG_JUMP: StadiumSpot = { x: 38.5, y: 50 };
-const JAVELIN: StadiumSpot = { x: 61.5, y: 50 };
-const SHOT_PUT: StadiumSpot = { x: 50, y: 71 };
+const LEFT = 29;
+const RIGHT = 71;
+const SPRINT: StadiumSpot[] = [
+  { x: LEFT, y: 11 },
+  { x: RIGHT, y: 11 },
+];
+const JUMPS: StadiumSpot[] = [
+  { x: LEFT, y: 35 },
+  { x: RIGHT, y: 35 },
+];
+const THROWS: StadiumSpot[] = [
+  { x: LEFT, y: 59 },
+  { x: RIGHT, y: 59 },
+];
+const DISTANCE: StadiumSpot[] = [
+  { x: LEFT, y: 86 },
+  { x: RIGHT, y: 86 },
+];
 
 const ZONES: Record<LineupPlace, StadiumSpot[]> = {
-  sprint: [BOTTOM_STRAIGHT, LEFT_BEND],
-  distance: [RIGHT_BEND, BACK_STRAIGHT],
-  jumps: [HIGH_JUMP, LONG_JUMP],
-  throws: [JAVELIN, SHOT_PUT],
+  sprint: SPRINT,
+  distance: DISTANCE,
+  jumps: JUMPS,
+  throws: THROWS,
 };
 
 /** Every spot, in the order a family that overflows its zone takes them. */
-const ALL: StadiumSpot[] = [
-  BOTTOM_STRAIGHT,
-  LEFT_BEND,
-  RIGHT_BEND,
-  BACK_STRAIGHT,
-  HIGH_JUMP,
-  LONG_JUMP,
-  JAVELIN,
-  SHOT_PUT,
-];
+const ALL: StadiumSpot[] = [...SPRINT, ...JUMPS, ...THROWS, ...DISTANCE];
 
 export const STADIUM_SPOTS = ALL.length;
 

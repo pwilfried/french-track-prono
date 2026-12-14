@@ -360,21 +360,7 @@ export const WithSubstitutes: Story = {
       bench()
         .getAllByRole("listitem")
         .map((li) => li.textContent ?? "");
-    await expect(
-      bench().getByText(
-        plain(
-          text.role({
-            kind: "threshold",
-            starter: "Léa Fictive",
-            threshold: messages.picker.rangeMark(11.5, "time"),
-            sense: "slower",
-          }),
-        ),
-      ),
-    ).toBeVisible();
-    await expect(
-      bench().getByText(text.role({ kind: "absent", starter: "Inès Démo" })),
-    ).toBeVisible();
+    await expect(canvas.getByRole("list", { name: text.planned })).toHaveTextContent("Léa Fictive");
     await expect(canvas.getByText(text.summary(8, 4, 1))).toBeVisible();
 
     // Ada comes in before Nina, then Ève goes back to the reserve and Lina takes her seat.

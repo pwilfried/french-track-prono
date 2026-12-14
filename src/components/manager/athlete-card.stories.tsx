@@ -26,7 +26,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Family code, price paid, initials, first name and initial, event. */
+/** Singlet, price paid, full name, event; the family code is read aloud. */
 export const Normal: Story = {
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("article", {
@@ -34,8 +34,7 @@ export const Normal: Story = {
     });
     await expect(card).toHaveTextContent("SPR");
     await expect(card).toHaveTextContent("18 cr.");
-    await expect(card).toHaveTextContent("LF");
-    await expect(card).toHaveTextContent("Léa F.");
+    await expect(card).toHaveTextContent("Léa Fictive");
     await expect(card).toHaveTextContent("100 m haies F");
     await expect(card).not.toHaveTextContent(text.absent);
   },
@@ -50,7 +49,7 @@ export const Absent: Story = {
   },
 };
 
-/** A long name and a long event still fit: the card shows the first name and an initial. */
+/** A long name and a long event still fit: the name wraps, never cut. */
 export const LongName: Story = {
   args: {
     athlete: {
@@ -64,8 +63,9 @@ export const LongName: Story = {
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("article");
     await expect(card).toHaveTextContent("DEM");
-    await expect(card).toHaveTextContent("Marie-Charlotte P.");
-    await expect(card).toHaveTextContent("MP");
+    await expect(card).toHaveTextContent(
+      "Marie-Charlotte Démonstration-Fictive de la Grande Piste",
+    );
     await expect(card).toHaveTextContent("120 cr.");
   },
 };
