@@ -1126,9 +1126,10 @@ Fonctions SQL (#457) : règle pour toute nouvelle fonction, vérifiée par
   `grant execute … to authenticated`. Depuis #457, une nouvelle fonction n'est plus exécutable par
   `anon` par défaut ; l'ouvrir à `anon` demande de l'ajouter, avec sa raison, à la liste du test
   (aujourd'hui `search_clubs()`, `club_search_key()` et `club_key_matches()`, pour le choix du
-  club avant l'inscription, et `is_blocked()`, pour le classement général des visiteurs).
-  Une fonction appelée par une policy ouverte à `anon` doit y figurer, sinon les lectures publiques
-  cassent ;
+  club avant l'inscription). Une fonction appelée par une policy ouverte à `anon` mais qu'aucun
+  visiteur ne doit appeler par l'API vit dans `private` (non exposé), avec `grant execute … to anon`
+  et sans droit d'usage du schéma pour `anon` : la policy l'appelle par son oid, le nom ne se résout
+  pas (`private.is_blocked()`, #1357) ;
 - une fonction `admin_*` commence par `if not is_admin() then raise … using errcode = '42501'` ;
   `is_admin()` n'est vrai que pour une session passée par la double vérification (claim `aal` du
   JWT à `aal2`, #1296) : le drapeau `profiles.is_admin` ne suffit plus, un appel direct à l'API
