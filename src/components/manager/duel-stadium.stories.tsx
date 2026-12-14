@@ -163,6 +163,21 @@ export const LongNames: Story = {
   },
 };
 
+/** A draw: the same score on both sides, no green underline, no winning frame. */
+export const Draw: Story = {
+  args: {
+    top: { pseudo: "Rival Fictif", linedUp: true, score: 40, cards: opponent },
+    bottom: { pseudo: "Moi", linedUp: true, score: 40, cards: mine },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: /Mon stade/ })).toHaveTextContent("40");
+    await expect(canvas.getByRole("heading", { name: /Stade de Rival Fictif/ })).toHaveTextContent(
+      "40",
+    );
+  },
+};
+
 /** On the night background of the dark theme. */
 export const Dark: Story = {
   decorators: [

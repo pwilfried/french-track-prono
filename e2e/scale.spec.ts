@@ -25,7 +25,7 @@ test("an admin adjusts the points of a mark within the tolerance", async ({ page
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Salut ${player.pseudo}`);
   await expect(page.getByRole("link", { name: "Saisir la soirée" })).toHaveAttribute(
     "href",
-    "/admin?etat=todo",
+    "/admin",
   );
   await expect(page.getByRole("heading", { name: "Prochaine compétition" })).toBeVisible();
   // The game pulse is counted in the database (#1293), with no chart of the sign-ups.

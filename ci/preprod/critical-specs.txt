@@ -1,0 +1,34 @@
+# The critical e2e journeys replayed against pre-production before each tag (#1591, owner's
+# decision of 14 Dec 2026, option « Préprod allégée »). The whole suite keeps running in every PR's
+# CI on local Supabase; here, only what the hosted pre-production can break: its auth settings,
+# its database and its deploy. One spec file per line; `#` starts a comment.
+
+# Hosted auth settings differ from local Supabase (second factor, consent)
+e2e/sign-up.spec.ts
+e2e/consent.spec.ts
+e2e/admin-second-factor.spec.ts
+
+# Predictions, lock and points
+e2e/prediction.spec.ts
+e2e/result-before-lock.spec.ts
+e2e/league-result.spec.ts
+e2e/final-result.spec.ts
+
+# Leagues, ranking and home
+e2e/leagues.spec.ts
+e2e/prediction-leagues.spec.ts
+e2e/general-ranking.spec.ts
+e2e/home.spec.ts
+
+# French Track Manager
+e2e/manager-join.spec.ts
+e2e/manager-bids.spec.ts
+e2e/manager-lineup.spec.ts
+e2e/manager-points.spec.ts
+
+# Back-office
+e2e/admin-competitions.spec.ts
+
+# Security and GDPR on the real hosted database
+e2e/ranking-attacks.spec.ts
+e2e/delete-account.spec.ts

@@ -774,6 +774,15 @@ export const messages = {
     join: "Rejoindre",
     joining: "…",
     joinWithCode: "Rejoindre avec un code",
+    /** The place bib at the head of a league page (#1482). */
+    placeLabel: (rank: number, total: number, points: number) =>
+      `Ta place : ${rank === 1 ? "1er" : `${rank}e`} sur ${total}, ${points} pts`,
+    placeOf: (total: number, points: number) => `sur ${total}, ${points} pts`,
+    /** The code typed on the Manager home (#1482). */
+    joinCodeTitle: "Rejoindre une ligue",
+    joinCodePlaceholder: "Code d'invitation",
+    joinCodeSubmit: "Rejoindre",
+    joinChecking: "Vérification…",
     joinTitle: "Rejoindre une ligue Manager",
     joinSubtitle: "Avec le code ou le lien reçu du créateur.",
     codeLabel: "Code d'invitation",
@@ -884,7 +893,6 @@ export const messages = {
     reserved: "Réservé",
     left: "Disponible",
     roundEndsIn: "Fin du tour dans",
-    myTeam: "Mes athlètes",
     noTeam: "Aucun athlète remporté pour l'instant.",
     /** « Mon équipe en construction » (#1037): the card under the catalogue until the mercato ends. */
     build: {
@@ -1043,6 +1051,24 @@ export const messages = {
     /** What is left of the budget after this bid, and the secret (#1483). */
     leftAfter: (n: number) => `Reste après enchère : ${n} cr.`,
     othersCantSee: "Les autres ne voient pas ton montant.",
+    /** The bid sheet over the list, and its confirmation in place (#1483). */
+    sheet: {
+      title: (name: string) => `Enchère sur ${name}`,
+      startPrice: (n: number) => `Prix de départ : ${n} cr.`,
+      saved: (n: number) =>
+        `Offre enregistrée : ${n} cr. Elle reste secrète jusqu'à la fin du tour.`,
+      savedDraft: (n: number) => `Choix gardé : ${n} cr.`,
+      withdrawn: "Offre retirée.",
+    },
+    /** A family chip with the number of athletes it holds (#1483). */
+    familyCount: (name: string, count: number) => `${name} ${count}`,
+    /** The three tiles of the budget and the families of « Ton équipe se monte » (#1483). */
+    tiles: { left: "Disponible", reserved: "Réservé", spent: "Dépensé" },
+    teamGrows: "Ton équipe se monte",
+    signed: "Déjà signés",
+    familyMin: (have: number, need: number) => `${have} sur ${need}`,
+    familyOk: "Famille complète",
+    familyTodo: "À compléter",
   },
   roundReveal: {
     title: "L'heure de vérité",
@@ -1087,8 +1113,10 @@ export const messages = {
     summary: "Résumé de mon équipe",
     athletes: "Effectif",
     count: athletesCount,
-    spent: "Crédits dépensés",
-    left: "Crédits restants",
+    spent: "Dépensé",
+    left: "Restant",
+    athletesUnit: "athlètes",
+    creditsUnit: "cr.",
     fixed: "Équipe fixe pour la saison",
     notFixed: "Le mercato n'est pas fini : ton équipe peut encore changer.",
     empty: "Aucun athlète dans ton équipe pour l'instant.",
@@ -1199,7 +1227,12 @@ export const messages = {
     unfillablePlace: (place: string) => `Place ${place} : aucun athlète de ton équipe disponible`,
     nobody: "Aucun athlète engagé",
     add: "+",
-    bench: "Remplaçants",
+    bench: "Mon banc",
+    planned: "Mes remplaçants prévus",
+    plannedLine: (starter: string, substitute: string, threshold: string | null) =>
+      threshold
+        ? `${substitute} remplace ${starter} si besoin, seuil ${threshold}`
+        : `${substitute} remplace ${starter} s'il ne participe pas`,
     benchOrder: "Dans l'ordre d'entrée",
     benchCount: (count: number, size: number) => `${count}/${size}`,
     benchEmpty: "Banc vide : mets des remplaçants depuis la réserve.",
@@ -1220,7 +1253,7 @@ export const messages = {
     moveDown: (name: string) => `Faire entrer ${name} plus tard`,
     toReserve: (name: string) => `Renvoyer ${name} en réserve`,
     toReserveShort: "Réserve",
-    reserve: (count: number) => `Réserve, ${count}`,
+    reserve: (count: number) => `Ma réserve, ${count}`,
     reserveHint: "Ne jouent pas cette compétition",
     reserveEmpty: "Personne en réserve : toute ton équipe joue.",
     toBench: "Au banc",
@@ -1421,8 +1454,10 @@ export const messages = {
     tieRule:
       "Victoire 3 points, nul 1, défaite 0. À égalité : nombre de victoires, puis différence de points Manager (marqués moins encaissés), puis points Manager marqués. Les journées bonus ne comptent pas.",
     notStarted: "Le calendrier sera tiré à la clôture du mercato : tout le monde part de zéro.",
-    nextTitle: (round: number) => `Journée ${round}, le choc`,
-    nextAgainst: (home: boolean) => (home ? "À domicile contre" : "À l'extérieur contre"),
+    nextTitle: "Prochaine journée",
+    nextRound: (round: number, competition: string | null) =>
+      competition ? `Journée ${round}, ${competition}` : `Journée ${round}`,
+    versus: "contre",
     noNext: "Plus de confrontation à jouer cette saison.",
     calendarLink: "Voir le calendrier",
     ended: "Saison terminée : le classement est figé.",
@@ -2418,39 +2453,44 @@ export const messages = {
     band: "Back-office",
     signOut: "Se déconnecter",
     viewSite: "Voir le site",
-    statsLabel: "État de la compétition",
-    stats: {
-      open: "Ouvertes aux pronos",
-      todo: "Résultat à saisir",
-      entered: "Points à calculer",
-      scored: "Points calculés",
-    },
     title: "Soirées",
-    subtitle: (competition: string, count: number) =>
-      `${competition}, ${count} ${count <= 1 ? "épreuve verrouillée" : "épreuves verrouillées"}`,
+    intro:
+      "Toutes les compétitions, soirée par soirée. Une pastille par étape : départ, cotes, FrenchTrack, résultat.",
     filters: "Filtrer par état",
-    filter: {
-      open: "Ouvertes",
-      todo: "À saisir",
-      entered: "Saisis",
-      scored: "Calculés",
+    tab: {
+      todo: "À traiter",
+      upcoming: "À venir",
+      done: "Terminées",
     },
-    state: {
-      open: "Liste de départ",
-      todo: "Sans résultat",
-      entered: "Résultat saisi",
-      scored: "Points calculés",
+    when: { yesterday: "Hier soir", tonight: "Ce soir", tomorrow: "Demain" },
+    block: (when: string, competition: string) => `${when} · ${competition}`,
+    toEnter: (n: number) => `${n} à saisir`,
+    toPrepare: (n: number) => `${n} à préparer`,
+    steps: "Étapes",
+    step: (label: string, state: "done" | "missing" | "later" | "none") =>
+      `${label} : ${{ done: "fait", missing: "manquant", later: "pas encore", none: "sans objet" }[state]}`,
+    qualify: {
+      series: "Qualifiés",
+      quarter: "Qualifiés pour les quarts",
+      semi: "Qualifiés pour les demies",
+      final: "Qualifiés pour la finale",
     },
+    enterEvening: (when: string, n: number) =>
+      `Saisir ${when} · ${n} ${n <= 1 ? "épreuve" : "épreuves"} →`,
+    enterWhen: {
+      yesterday: "la soirée d'hier",
+      tonight: "la soirée",
+      tomorrow: "la soirée de demain",
+    },
+    enterDay: (day: string) => `la soirée du ${day}`,
     empty: "Aucune épreuve dans cet état.",
-    backlogSubtitle: (count: number) =>
-      `Toutes compétitions, ${count} ${count <= 1 ? "épreuve sans résultat" : "épreuves sans résultat"}`,
-    evening: (day: string) => `Soirée du ${day}`,
+    emptyTab: {
+      todo: "Rien à traiter : toutes les soirées sont prêtes ou saisies.",
+      upcoming: "Aucune soirée dans les 7 prochains jours.",
+      done: "Aucune soirée terminée ces 7 derniers jours.",
+    },
     next: "Épreuve suivante à saisir ›",
     allDone: "Tout est saisi",
-    oddsMissing: "Finales ouvertes sans cote",
-    allOpen: "Toutes les épreuves ouvertes",
-    lockedOnly:
-      "Une épreuve encore ouverte se verrouille quand on enregistre son résultat : les pronos se ferment et se dévoilent.",
     lockOnSave:
       "Cette épreuve n'est pas encore verrouillée : enregistrer le résultat la verrouille maintenant.",
     noSheet:
@@ -2999,6 +3039,10 @@ export const messages = {
   },
   /** « Transfert express » on the team page (#1249). */
   expressTransfer: {
+    rowTitle: "Transfert express, 1 par saison",
+    rowHint: "Échange un athlète contre un athlète libre de la ligue.",
+    rowUsed: "Joué cette saison.",
+    sheetTitle: "Transfert express",
     title: "🔄 Transfert express · 1 par saison",
     hint: "Échange un athlète de ton équipe contre un athlète libre de la ligue.",
     closed:
@@ -3559,7 +3603,7 @@ export const messages = {
     when: { tonight: "Ce soir", tomorrow: "Demain" },
     lockIn: (minutes: number) =>
       minutes < 60 ? `verrou dans ${minutes} min` : `verrou dans ${Math.floor(minutes / 60)} h`,
-    checks: { startList: "Départ", odds: "Cotes", frenchTrack: "FrenchTrack" },
+    checks: { startList: "Départ", odds: "Cotes", frenchTrack: "FrenchTrack", result: "Résultat" },
     checkState: (label: string, ok: boolean) => `${label} : ${ok ? "prêt" : "manquant"}`,
     action: {
       promote: "Qualifier le tour suivant",

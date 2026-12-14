@@ -182,22 +182,28 @@ test("« Scout » shows the rival's lineup, « Transfert express » swaps an ath
   // « Transfert express » from the team page: a sprinter let go, the free one signed.
   const out = `Jokerme Athlete1 ${tag}`;
   await page.goto(`/manager/${league}/equipe`);
+  await page.getByRole("button", { name: /Transfert express, 1 par saison/ }).click();
   const transfer = page.getByRole("region", { name: "🔄 Transfert express · 1 par saison" });
   await transfer.getByRole("button", { name: out }).click();
   await transfer.getByRole("button", { name: `${freeName} · 10 cr.` }).click();
   await expect(transfer).toContainText(`Tu libères ${out}`);
   await expect(transfer).toContainText(`Tu recrutes ${freeName} (libre)`);
   await transfer.getByRole("button", { name: "✍️ Signer" }).click();
-  await expect(transfer.getByRole("status")).toHaveText(
-    `🔄 ${freeName} signe chez toi ! Plus de Transfert express cette saison.`,
-  );
+  // The sheet closes once signed; the confirmation stays on the page.
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: `${freeName} signe chez toi ! Plus de Transfert express cette saison.` }),
+  ).toBeVisible();
   expect(
     sql(`select string_agg(athlete_id::text, ',' order by athlete_id) from manager_awards
          where league_id = '${league}' and user_id = '${playerId}'`),
   ).toBe([mine[1], free].sort().join(","));
   await page.reload();
   await expect(
-    page.getByText(`🔄 Transfert express joué : ${freeName} a remplacé ${out}.`, { exact: false }),
+    page.getByRole("status").filter({
+      hasText: `🔄 Transfert express joué : ${freeName} a remplacé ${out}.`,
+    }),
   ).toBeVisible();
 
   cleanUp();

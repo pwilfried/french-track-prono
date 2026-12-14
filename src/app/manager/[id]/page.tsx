@@ -16,7 +16,7 @@ import {
 } from "@/application/manager-leagues";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueFeed } from "@/components/leagues/league-feed";
-import { LeagueHero } from "@/components/leagues/league-hero";
+import { LeagueHead } from "@/components/manager/league-head";
 import { LeagueTabs } from "@/components/leagues/league-tabs";
 import { ShareInvite } from "@/components/leagues/share-invite";
 import { LeagueRulesSheet } from "@/components/manager/league-rules-sheet";
@@ -162,8 +162,13 @@ export default async function ManagerLeaguePage({
 
   return (
     <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
-      <LeagueHero
-        title={league.name}
+      <LeagueHead
+        name={league.name}
+        place={
+          season !== "error" && season.standing
+            ? { rank: season.standing.rank, total: count, points: season.standing.points }
+            : null
+        }
         subtitle={[
           ...(season === "error" ? [] : [managerPhase(season)]),
           text.participantsCount(count, mercato.target),

@@ -10,6 +10,8 @@
 # full e2e suite runs once per version, started here when the rest is green (preprod.yml with
 # e2e=true), and nowhere else: running it at every merge wore the free pre-production database
 # out (owner's decision, 15 Nov 2026), and the daily run was dropped (owner's decision, 22 Nov 2026).
+# Since 14 Dec 2026 (owner's decision, #1591) that pass replays only the critical journeys of
+# ci/preprod/critical-specs.txt: the whole suite already runs in every PR's CI on local Supabase.
 # After a failed full pass, when only e2e/ files changed since it, only the failed tests run again
 # (a « Pre-production e2e partiel » run, ci/agents/e2e-rerun-mode.sh, #1396): the app is the same
 # code, so each test has passed on it. A green partial pass on the failed pass's own commit is a

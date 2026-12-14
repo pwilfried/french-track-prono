@@ -13,12 +13,12 @@ const text = messages.catalogue.roundStatus;
 export function RoundStatusList({ round, players }: { round: number; players: RoundPlayer[] }) {
   const finished = players.filter((p) => p.finished).length;
   return (
-    <div className="flex flex-col gap-1 border-t border-border pt-3">
+    <div className="flex flex-col gap-2 rounded-card bg-game-card p-3.5 text-game-ink shadow-sm">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 id="round-status" className="text-sm font-bold">
+        <h3 id="round-status" className="font-game text-lg font-black uppercase">
           {text.title(round)}
         </h3>
-        <span className="font-game text-sm font-bold tabular-nums">
+        <span className="font-game text-base font-black tabular-nums text-game-gold-text">
           {text.count(finished, players.length)}
         </span>
       </div>
@@ -29,7 +29,7 @@ export function RoundStatusList({ round, players }: { round: number; players: Ro
               aria-hidden="true"
               className={cn(
                 "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                p.finished ? "bg-success text-nuit" : "border-2 border-border",
+                p.finished ? "bg-game-win text-white" : "border-2 border-game-line",
               )}
             >
               {p.finished ? <Check /> : null}

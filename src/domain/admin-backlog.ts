@@ -7,19 +7,6 @@ type Timed = { id: string; slug: string; startsAt: string };
 const byStart = <T extends Timed>(a: T, b: T) =>
   a.startsAt.localeCompare(b.startsAt) || a.slug.localeCompare(b.slug);
 
-/** An evening of competition (Paris time, the night until 6 am included) and its events. */
-export type Evening<T> = { day: string; events: T[] };
-
-/** Groups events by evening, the oldest first, each evening in start order. */
-export function byEvening<T extends Timed>(events: readonly T[]): Evening<T>[] {
-  const evenings = new Map<string, T[]>();
-  for (const event of [...events].sort(byStart)) {
-    const day = competitionDay(event.startsAt);
-    evenings.set(day, [...(evenings.get(day) ?? []), event]);
-  }
-  return [...evenings.entries()].map(([day, list]) => ({ day, events: list }));
-}
-
 /**
  * The event to enter after the one just saved: the same evening of the same competition first,
  * then the same evening elsewhere, then the oldest one left. Null when everything is entered.

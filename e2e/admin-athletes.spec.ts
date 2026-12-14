@@ -161,9 +161,9 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
 test("an admin pastes athletes, merges a duplicate into the athlete kept and deletes one never used", async ({
   page,
 }) => {
-  // A failed run leaves its athletes behind (pre-production is never reset, #819).
-  sql(`delete from athletes where slug like 'collee-%'`);
-  const tag = `${Date.now() % 1000000}`;
+  // Pre-production is shared and never reset (#819): the test only touches the athletes carrying
+  // its own tag, so another run cannot delete them under it, and it cannot delete another run's.
+  const tag = `${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
   const kept = { name: `Collée Gardée ${tag}`, slug: `collee-gardee-${tag}` };
   sql(`insert into athletes (slug, name, country_code, gender)
     values ('${kept.slug}', '${kept.name}', 'FRA', 'F')`);
@@ -222,5 +222,5 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
   await expect(page).toHaveURL(/\/admin\/athletes\?supprime=1$/);
   await expect(page.getByText("Athlète supprimé.")).toBeVisible();
 
-  sql(`delete from athletes where slug like 'collee-%'`);
+  sql(`delete from athletes where slug like 'collee-%-${tag}'`);
 });

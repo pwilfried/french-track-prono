@@ -13,7 +13,7 @@ import {
 import { FirstLineupCard } from "@/components/manager/first-lineup-card";
 import { LockLine } from "@/components/countdown/lock-line";
 import { ErrorNotice } from "@/components/error-notice";
-import { LeagueHero } from "@/components/leagues/league-hero";
+import { LeagueHead } from "@/components/manager/league-head";
 import { ChipStatus, type ChipTone } from "@/components/ui/chip-status";
 import type { LineupStatus } from "@/domain/manager-lineup";
 import {
@@ -71,9 +71,9 @@ export default async function MyLineupsPage({ params }: { params: Promise<{ id: 
   }
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <LeagueHero
-        title={text.title}
+    <main id="main" className="game-surface flex flex-1 flex-col">
+      <LeagueHead
+        name={text.title}
         subtitle={text.subtitle}
         back={{ href: `/manager/${id}`, label: messages.manager.back }}
       />

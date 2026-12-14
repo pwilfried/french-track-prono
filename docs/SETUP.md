@@ -518,8 +518,15 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
 - **Tests e2e contre la préprod** (#695, #743) : pas à chaque fusion (la suite épuisait la base
   gratuite de préprod, décision du propriétaire du 15 nov. 2026) mais une fois par version, avant
   le tag (`release.sh` lance `preprod.yml` avec `e2e=true` : run « Pre-production e2e », sans
-  migrations ni déploiement). Plus de passage quotidien depuis le 22 nov. 2026 (décision du
-  propriétaire). **Passage partiel** (décision du 6 déc. 2026, #1396) : après un passage complet rouge,
+  migrations ni déploiement), et seulement les **parcours critiques** de
+  `ci/preprod/critical-specs.txt` (décision du 14 déc. 2026, #1591 ; toute la suite tourne déjà dans
+  la CI de chaque PR ; `full=true` relance toute la suite en préprod). Plus de passage quotidien
+  depuis le 22 nov. 2026 (décision du propriétaire). **Passe hebdomadaire** (#1592) :
+  `preprod-weekly.yml` rejoue toute la suite le dimanche vers 3 h (heure de Paris), en trois lots
+  séparés de 10 min pour ménager le budget d'E/S disque de la base gratuite ; dans le groupe
+  `preprod` (jamais pendant une passe de release ni un déploiement) ; un échec ouvre une issue
+  « Préprod (passe hebdomadaire) » **sans milestone** : elle ne retient aucun tag. Une issue d'échec
+  ne se ferme « de nouveau vert » que si tous ses tests ont tourné dans la passe et sont verts. **Passage partiel** (décision du 6 déc. 2026, #1396) : après un passage complet rouge,
   si tous les fichiers changés depuis son commit sont sous `e2e/` (`ci/agents/e2e-rerun-mode.sh`),
   `release.sh` lance `preprod.yml` avec `e2e=true` et `failed_run=<id du run rouge>` : run
   « Pre-production e2e partiel (n tests) », qui ne relance que les tests ratés (`.last-run.json` du

@@ -1,263 +1,228 @@
 import Link from "next/link";
 
-import { FilterChips } from "@/components/ui/filter-chips";
-
+import {
+  listAdminEvenings,
+  type AdminEvenings,
+  type EveningBlock,
+  type EveningRow,
+} from "@/application/admin-evenings";
 import { UseCaseError } from "@/application/errors";
-import { listEvents } from "@/application/list-events";
-import { listResultBacklog } from "@/application/result-backlog";
 import { ErrorNotice } from "@/components/error-notice";
+import { FilterChips } from "@/components/ui/filter-chips";
+import type { EveningTab, EveningWhen, Step } from "@/domain/admin-evenings";
 import { TIME_ZONE } from "@/domain/competition";
-import { eventPhase } from "@/domain/countdown";
-import type { EventSummary } from "@/domain/event";
 import { cn } from "@/lib/utils";
 import {
   createPublicSupabaseClient,
-  createSupabaseEventReader,
-  createSupabasePointsRepository,
+  createSupabaseFrenchTrackRepository,
   createSupabaseReadinessReader,
   createSupabaseResultBacklog,
 } from "@/infra";
 
-import { currentCompetition } from "../competition";
+import { loadSeasonCutover } from "../competition";
 import { messages } from "../messages.fr";
 import { AdminShell } from "./competitions/admin-shell";
 import { adminOnly } from "./guard";
 
-type State = "open" | "todo" | "entered" | "scored";
-const STATES: State[] = ["open", "todo", "entered", "scored"];
-const tagStyle: Record<State, string> = {
-  open: "bg-brand-soft text-brand-ink",
-  todo: "bg-muted text-foreground",
-  entered: "bg-secondary/40 text-foreground",
-  scored: "bg-success/20 text-success-text",
-};
+const text = messages.admin;
+const checks = messages.adminDashboard.checks;
 
-/** The current competition, and the results left to enter in every competition (#1208). */
-async function load(
-  client: Awaited<ReturnType<typeof adminOnly>>["client"],
-  now: Date,
-  oddsMissing: boolean,
-) {
-  const competition = await currentCompetition();
-  const publicClient = createPublicSupabaseClient();
-  try {
-    const [events, progress, evenings, readiness] = await Promise.all([
-      listEvents({ events: createSupabaseEventReader(publicClient) }).execute({
-        competitionSlug: competition.slug,
-        withRounds: true,
-      }),
-      createSupabasePointsRepository(client).progress(competition.slug),
-      listResultBacklog({ backlog: createSupabaseResultBacklog(publicClient) }).execute({ now }),
-      oddsMissing ? createSupabaseReadinessReader(publicClient).readiness(competition.slug) : null,
-    ]);
-    return { events, progress, evenings, withOdds: new Set(readiness?.withOdds ?? []) };
-  } catch (error) {
-    if (error instanceof UseCaseError) return "error" as const;
-    throw error;
-  }
+/** The tabs, with their address (`?onglet=`); « À traiter » is the default. */
+const TABS: { tab: EveningTab; param: string | null }[] = [
+  { tab: "todo", param: null },
+  { tab: "upcoming", param: "a-venir" },
+  { tab: "done", param: "terminees" },
+];
+const tabHref = (param: string | null) => (param ? `/admin?onglet=${param}` : "/admin");
+
+const stepStyle: Record<Step, string> = {
+  done: "bg-success-soft text-success-ink",
+  missing: "bg-primary-soft text-primary-ink",
+  later: "bg-muted text-muted-foreground",
+  none: "bg-muted text-muted-foreground opacity-60",
+};
+const stepMark: Record<Step, string> = { done: "✓", missing: "!", later: "·", none: "·" };
+
+const hour = new Intl.DateTimeFormat("fr-FR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: TIME_ZONE,
+});
+const date = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+const dayName = (day: string) => date.format(new Date(`${day}T12:00:00Z`));
+const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** « Hier soir », « Ce soir », « Demain », or the date. */
+function eveningName(day: string, when: EveningWhen): string {
+  return when === "other" ? capitalized(dayName(day)) : text.when[when];
 }
 
-/** One event of the list, to its admin page. */
-function EventLine({ event, when, state }: { event: EventSummary; when: string; state: State }) {
+function StepPill({ label, step }: { label: string; step: Step }) {
+  return (
+    <li
+      aria-label={text.step(label, step)}
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold",
+        stepStyle[step],
+      )}
+    >
+      <span aria-hidden="true">{stepMark[step]}</span>
+      {label}
+    </li>
+  );
+}
+
+function Row({ row, now }: { row: EveningRow; now: Date }) {
+  const { event, steps } = row;
+  const minutes = Math.max(1, Math.floor((Date.parse(event.lockAt) - now.getTime()) / 60_000));
+  return (
+    <li className="flex flex-col gap-2 border-t border-border p-3 first:border-t-0">
+      <div className="flex items-start gap-3">
+        <time dateTime={event.startsAt} className="pt-0.5 font-mono text-sm font-bold">
+          {hour.format(new Date(event.startsAt))}
+        </time>
+        <Link
+          href={`/admin/${event.slug}`}
+          className="min-w-0 flex-1 break-words font-bold underline-offset-2 hover:underline"
+        >
+          {messages.events.name(event.discipline, event.gender)}
+          {` · ${messages.rounds.name[event.round]}`}
+        </Link>
+        {row.urgent && (
+          <span className="shrink-0 rounded-full bg-countdown-very-soon px-2 py-0.5 text-xs font-bold text-countdown-very-soon-foreground">
+            {messages.adminDashboard.lockIn(minutes)}
+          </span>
+        )}
+      </div>
+      <ul aria-label={text.steps} className="flex flex-wrap gap-1.5">
+        <StepPill label={checks.startList} step={steps.startList} />
+        <StepPill label={checks.odds} step={steps.odds} />
+        <StepPill label={checks.frenchTrack} step={steps.frenchTrack} />
+        <StepPill label={checks.result} step={steps.result} />
+      </ul>
+      {row.qualify && (
+        <p className="text-sm font-bold text-primary-ink">
+          <span aria-hidden="true">! </span>
+          {text.qualify[row.qualify]}
+        </p>
+      )}
+    </li>
+  );
+}
+
+function Block({ block, now }: { block: EveningBlock; now: Date }) {
+  const id = `soiree-${block.day}-${block.competitionSlug}`;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id={id} className="min-w-0 break-words font-display text-lg font-extrabold">
+          {text.block(eveningName(block.day, block.when), block.competitionName)}
+        </h2>
+        <span className="flex flex-wrap gap-1.5">
+          {block.toEnter > 0 && (
+            <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-extrabold text-primary-foreground">
+              {text.toEnter(block.toEnter)}
+            </span>
+          )}
+          {block.toPrepare > 0 && (
+            <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-extrabold text-gold-ink">
+              {text.toPrepare(block.toPrepare)}
+            </span>
+          )}
+        </span>
+      </div>
+      <ul className="rounded-card border border-border bg-card">
+        {block.rows.map((row) => (
+          <Row key={row.event.id} row={row} now={now} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** « Saisir la soirée d'hier · n épreuves → »: the oldest evening first, then chained (#1208). */
+function EnterButton({ enter }: { enter: NonNullable<AdminEvenings["enter"]> }) {
+  const which =
+    enter.when === "other" ? text.enterDay(dayName(enter.day)) : text.enterWhen[enter.when];
   return (
     <Link
-      href={`/admin/${event.slug}`}
-      className="flex min-h-16 items-center gap-3 rounded-card border border-border bg-card p-3.5"
+      href={`/admin/${enter.slug}`}
+      className="flex min-h-12 items-center justify-center rounded-full bg-primary px-4 text-center font-extrabold text-primary-foreground"
     >
-      <span className="min-w-0 flex-1">
-        <span className="block break-words font-bold">
-          {messages.events.name(event.discipline, event.gender)}
-          {event.round !== "final" && ` · ${messages.rounds.name[event.round]}`}
-        </span>
-        <span className="block break-words text-sm text-muted-foreground first-letter:uppercase">
-          {when}
-        </span>
-      </span>
-      <span
-        className={cn(
-          "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-extrabold",
-          tagStyle[state],
-        )}
-      >
-        {messages.admin.state[state]}
-      </span>
+      {text.enterEvening(which, enter.count)}
     </Link>
   );
 }
 
+async function load(
+  client: Awaited<ReturnType<typeof adminOnly>>["client"],
+  now: Date,
+): Promise<AdminEvenings | "error"> {
+  const publicClient = createPublicSupabaseClient();
+  try {
+    return await listAdminEvenings({
+      backlog: createSupabaseResultBacklog(publicClient),
+      readiness: createSupabaseReadinessReader(publicClient),
+      frenchTrack: createSupabaseFrenchTrackRepository(client),
+    }).execute({ now, cutover: await loadSeasonCutover() });
+  } catch (error) {
+    if (error instanceof UseCaseError) return "error";
+    throw error;
+  }
+}
+
+/**
+ * Back-office « Soirées » (#1301): every competition, evening by evening, each event with its
+ * steps (start list, odds, FrenchTrack, result).
+ */
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ etat?: string; cotes?: string }>;
+  searchParams: Promise<{ onglet?: string }>;
 }) {
   const { client } = await adminOnly();
-  const competition = await currentCompetition();
-  const { etat, cotes } = await searchParams;
-  const wanted = STATES.find((s) => s === etat) ?? "todo";
-  // The open finals without odds only (#1208).
-  const oddsMissing = wanted === "open" && cotes === "manquantes";
+  const { onglet } = await searchParams;
+  const wanted = TABS.find((t) => t.param === onglet)?.tab ?? "todo";
   const now = new Date();
-  const loaded = await load(client, now, oddsMissing);
-
-  const stateOf = (event: EventSummary): State =>
-    eventPhase(now, event.lockAt) === "open"
-      ? "open"
-      : loaded !== "error" && loaded.progress.scored.includes(event.id)
-        ? "scored"
-        : loaded !== "error" && loaded.progress.withResult.includes(event.id)
-          ? "entered"
-          : "todo";
-  const all = loaded === "error" ? [] : loaded.events;
-  const evenings = loaded === "error" ? [] : loaded.evenings;
-  const backlog = evenings.reduce((n, evening) => n + evening.events.length, 0);
-  // « À saisir » counts every competition; the other states, the current one.
-  const count = (state: State) =>
-    state === "todo" ? backlog : all.filter((e) => stateOf(e) === state).length;
-  const shown = all.filter(
-    (e) =>
-      stateOf(e) === wanted &&
-      (!oddsMissing || (e.round === "final" && loaded !== "error" && !loaded.withOdds.has(e.id))),
-  );
-  const day = new Intl.DateTimeFormat("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  });
-  const hour = new Intl.DateTimeFormat("fr-FR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: TIME_ZONE,
-  });
-  const time = new Intl.DateTimeFormat("fr-FR", {
-    weekday: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: TIME_ZONE,
-  });
+  const loaded = await load(client, now);
 
   return (
-    <AdminShell title={messages.admin.title} section="results">
-      <p className="text-sm text-muted-foreground">
-        {wanted === "todo"
-          ? messages.admin.backlogSubtitle(backlog)
-          : messages.admin.subtitle(
-              competition.name,
-              all.filter((e) => eventPhase(now, e.lockAt) === "locked").length,
-            )}
-      </p>
+    <AdminShell title={text.title} section="results">
+      <p className="text-sm text-muted-foreground">{text.intro}</p>
       {loaded === "error" ? (
-        <ErrorNotice retryHref="/admin" message={messages.errors.POINTS_UNAVAILABLE} />
+        <ErrorNotice retryHref="/admin" message={messages.errors.EVENTS_UNAVAILABLE} />
       ) : (
         <>
-          <ul aria-label={messages.admin.statsLabel} className="grid grid-cols-2 gap-2">
-            {[
-              {
-                value: count("open"),
-                label: messages.admin.stats.open,
-                href: "/admin?etat=open",
-              },
-              {
-                value: count("todo"),
-                label: messages.admin.stats.todo,
-                href: "/admin?etat=todo",
-              },
-              {
-                value: count("entered"),
-                label: messages.admin.stats.entered,
-                href: "/admin?etat=entered",
-              },
-              {
-                value: count("scored"),
-                label: messages.admin.stats.scored,
-                href: "/admin?etat=scored",
-              },
-            ].map((tile) => (
-              <li key={tile.label}>
-                <Link
-                  href={tile.href}
-                  className="block min-h-20 rounded-card border border-border bg-card p-3"
-                >
-                  <span className="block font-game tabular-nums text-3xl font-bold tabular-nums">
-                    {tile.value}
-                  </span>
-                  <span className="block text-sm font-bold text-muted-foreground">
-                    {tile.label}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
           <FilterChips
-            label={messages.admin.filters}
+            label={text.filters}
             selected={wanted}
-            hrefOf={(id) => `/admin?etat=${id}`}
-            chips={STATES.map((state) => ({
-              id: state,
-              label: messages.admin.filter[state],
-              count: count(state),
+            hrefOf={(id) => tabHref(TABS.find((t) => t.tab === id)?.param ?? null)}
+            chips={TABS.map(({ tab }) => ({
+              id: tab,
+              label: text.tab[tab],
+              count:
+                tab === "todo"
+                  ? loaded.tabs.todo.reduce((n, b) => n + b.toEnter + b.toPrepare, 0)
+                  : undefined,
             }))}
           />
-          {oddsMissing && (
-            <p className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-bold">{messages.admin.oddsMissing}</span>
-              <Link
-                href="/admin?etat=open"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-brand dark:text-secondary"
-              >
-                {messages.admin.allOpen}
-              </Link>
-            </p>
-          )}
-          {wanted === "todo" ? (
-            evenings.length === 0 ? (
-              <p className="rounded-card bg-muted p-4">{messages.admin.allDone}</p>
-            ) : (
-              evenings.map((evening) => (
-                <section
-                  key={evening.day}
-                  aria-labelledby={`soiree-${evening.day}`}
-                  className="flex flex-col gap-2"
-                >
-                  <h2
-                    id={`soiree-${evening.day}`}
-                    className="text-sm font-bold text-muted-foreground"
-                  >
-                    {messages.admin.evening(day.format(new Date(`${evening.day}T12:00:00Z`)))}
-                  </h2>
-                  <ul className="flex flex-col gap-2">
-                    {evening.events.map((event) => (
-                      <li key={event.id}>
-                        <EventLine
-                          event={event}
-                          when={`${event.competitionName} · ${hour.format(new Date(event.startsAt))}`}
-                          state="todo"
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))
-            )
-          ) : shown.length === 0 ? (
-            <p className="rounded-card bg-muted p-4">{messages.admin.empty}</p>
+          {loaded.tabs[wanted].length === 0 ? (
+            <p className="rounded-card bg-muted p-4">{text.emptyTab[wanted]}</p>
           ) : (
-            <ul className="flex flex-col gap-2">
-              {shown.map((event) => (
-                <li key={event.id}>
-                  <EventLine
-                    event={event}
-                    when={time.format(new Date(event.startsAt))}
-                    state={stateOf(event)}
-                  />
-                </li>
-              ))}
-            </ul>
+            loaded.tabs[wanted].map((block) => (
+              <Block key={`${block.day}-${block.competitionSlug}`} block={block} now={now} />
+            ))
           )}
-          <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
-            {messages.admin.lockedOnly}
-          </p>
+          {wanted === "todo" && loaded.enter && (
+            <div className="sticky bottom-4">
+              <EnterButton enter={loaded.enter} />
+            </div>
+          )}
         </>
       )}
     </AdminShell>

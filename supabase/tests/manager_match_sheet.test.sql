@@ -9,7 +9,7 @@
 --   Player 2: a11 M 100 m.
 -- Starters a1, a4, a6, a7; the bench is made of a2, a3, a5, a8 (and a10). Rolled back at the end.
 begin;
-select plan(26);
+select plan(28);
 
 insert into auth.users (id, email) values
   ('5ee00000-0000-0000-0000-000000000001', 'sheet-one@example.test'),
@@ -162,6 +162,11 @@ select throws_ok(pg_temp.save(1, pg_temp.sheet('{}', array[11])), 'FT024', null,
   'a substitute of another team is refused');
 select throws_ok(pg_temp.save(1, pg_temp.sheet('{}', array[1])), 'FT024', null,
   'a starter on the bench as well is refused');
+-- The swap sheet (#1440, break-check #1504): a bench forged by hand stays refused.
+select throws_ok(pg_temp.save(1, pg_temp.sheet('{}', array[2, 2])), 'FT024', null,
+  'the same substitute twice on the bench is refused');
+select throws_ok(pg_temp.save(1, pg_temp.sheet('{"substitute": 3}', array[2, 5])), 'FT038',
+  null, 'a starter keeping the substitute swapped back to the reserve is refused');
 
 -- The discipline that counts.
 select throws_ok(pg_temp.save(1, pg_temp.sheet('{"discipline": "400 m"}')), 'FT036', null,
