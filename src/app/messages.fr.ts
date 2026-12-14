@@ -1223,6 +1223,25 @@ export const messages = {
     toBench: "Au banc",
     toBenchLabel: (name: string) => `Mettre ${name} sur le banc`,
     benchFull: "Banc complet",
+    benchFullHint:
+      "Banc complet : touche « Échanger » pour faire entrer un réserviste à la place d'un remplaçant.",
+    swap: "Échanger",
+    swapLabel: (name: string) => `Échanger ${name} contre un remplaçant`,
+    swapTitle: (name: string) => `Faire entrer ${name}`,
+    swapSubtitle: (discipline: string) =>
+      `${discipline}, il ou elle prend la place d'un remplaçant, qui part en réserve.`,
+    swapWho: "Qui sort du banc ?",
+    swapSameFamily: "même famille",
+    swapPlannedFor: (name: string) => `remplaçant prévu de ${name}`,
+    swapChosen: "Choisie",
+    swapNote: (name: string) =>
+      `${name} prend la place et le rang de la personne qui sort. Si celle-ci était le remplaçant prévu d'un titulaire, ce remplacement est retiré.`,
+    swapConfirm: (name: string) => `Échanger avec ${name}`,
+    swapClose: "Fermer",
+    moreActions: (name: string) => `Actions pour ${name}`,
+    menuUp: "Monter",
+    menuDown: "Descendre",
+    menuRemove: "Retirer du banc",
     summary: (starters: number, substitutes: number, tactical: number) =>
       `${starters} ${starters > 1 ? "titulaires" : "titulaire"}, ${substitutes} ${substitutes > 1 ? "remplaçants" : "remplaçant"}, ${tactical} ${tactical > 1 ? "remplacements tactiques" : "remplacement tactique"}`,
     starterTitle: (family: string) => `Titulaire, ${family}`,
@@ -1687,10 +1706,13 @@ export const messages = {
     standingsTitle: "Classement final",
     standingsCaption: "Classement final du championnat",
     championBadge: "Champion",
+    podiumScore: (n: number) => pts(n),
+    cupLabel: "Coupe du champion",
+    winsLabel: (n: number) => (n <= 1 ? "victoire" : "victoires"),
+    drawsLabel: (n: number) => (n <= 1 ? "nul" : "nuls"),
+    lossesLabel: (n: number) => (n <= 1 ? "défaite" : "défaites"),
     mySeason: "Ma saison",
     managerPoints: "Points Manager marqués",
-    record: "V, N, D",
-    recordValue: (wins: number, draws: number, losses: number) => `${wins}, ${draws}, ${losses}`,
     bestAthlete: "Meilleur athlète",
     bestAthleteValue: (name: string, points: number) => `${name}, ${pts(points)}`,
     noBestAthlete: "Aucun athlète aligné",
@@ -2844,6 +2866,7 @@ export const messages = {
   /** The jokers of the Manager leagues (#1091). */
   /** The objects of the game direction (#1456): bib, singlet, joker card. No emoji. */
   game: {
+    podium: "Podium",
     bib: (n: string) => `Dossard ${n}`,
     bibUnknown: "Dossard sans numéro",
     bibLoading: "Chargement du dossard…",

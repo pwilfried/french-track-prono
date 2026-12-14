@@ -7,6 +7,7 @@ import {
   matchSheetOf,
   moveOnBench,
   removeFromBench,
+  swapOnBench,
   tacticalCount,
   thresholdPoints,
   thresholdSense,
@@ -177,5 +178,31 @@ describe("thresholdPoints", () => {
 
   it("gives nothing for a discipline the tables do not cover", () => {
     expect(thresholdPoints("Relais mixte 4x100 m", "M", 40, 10)).toBeNull();
+  });
+});
+
+describe("swapOnBench", () => {
+  it("brings a reservist in at the rank of the substitute who leaves", () => {
+    const plan: BenchPlan = { bench: ["b1", "b2", "b3"], settings: {} };
+    expect(swapOnBench(plan, "b2", "r1").bench).toEqual(["b1", "r1", "b3"]);
+  });
+
+  it("drops the planned replacement of a starter who counted on the one who leaves", () => {
+    const plan: BenchPlan = {
+      bench: ["b1", "b2"],
+      settings: {
+        s1: { substituteId: "b2", threshold: 52 },
+        s2: { substituteId: "b1", threshold: 10 },
+      },
+    };
+    const next = swapOnBench(plan, "b2", "r1");
+    expect(next.settings.s1).toEqual({ substituteId: null, threshold: null });
+    expect(next.settings.s2).toEqual({ substituteId: "b1", threshold: 10 });
+  });
+
+  it("changes nothing when the one leaving is not on the bench or the one coming is", () => {
+    const plan: BenchPlan = { bench: ["b1", "b2"], settings: {} };
+    expect(swapOnBench(plan, "x", "r1")).toBe(plan);
+    expect(swapOnBench(plan, "b1", "b2")).toBe(plan);
   });
 });

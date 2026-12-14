@@ -2,7 +2,7 @@
 
 import { Fragment, useRef, useState } from "react";
 import { SECTION_TITLE } from "@/components/game/section-title";
-import { ArrowDown, ArrowUp, Check, Lock } from "@/components/game/icons";
+import { Check, Grip, Lock, More } from "@/components/game/icons";
 
 import { messages } from "@/app/messages.fr";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -16,6 +16,7 @@ import {
   matchSheetOf,
   moveOnBench,
   removeFromBench,
+  swapOnBench,
   tacticalCount,
   thresholdSense,
   type BenchPlan,
@@ -118,6 +119,10 @@ export function LineupBoard({
   const [plan, setPlan] = useState(initialPlan);
   const [drafts, setDrafts] = useState<Record<string, PlaceDraft>>({});
   const [open, setOpen] = useState<number | null>(null);
+  const [menu, setMenu] = useState<number | null>(null);
+  // The reservist being brought in, and the substitute chosen to leave (#1440).
+  const [swapIn, setSwapIn] = useState<string | null>(null);
+  const [swapOut, setSwapOut] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
   const [saving, setSaving] = useState(false);
   // Saved from this screen: the banner shows at once, before the page brings its new status (#874).
@@ -448,7 +453,7 @@ export function LineupBoard({
                           onPointerCancel={() => (dragging.current = null)}
                           className="flex h-11 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-lg text-muted-foreground"
                         >
-                          ≡
+                          <Grip />
                         </span>
                       )}
                       <span
@@ -458,41 +463,74 @@ export function LineupBoard({
                         {k + 1}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block break-words text-sm font-bold">
-                          {a.name}, {countsIn(a, undefined)?.name ?? a.discipline}
+                        <span className="block break-words text-sm font-bold">{a.name}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {countsIn(a, undefined)?.name ?? a.discipline}{" "}
+                          {messages.catalogue.sexShort[a.sex]}
                         </span>
-                        <span className="block text-xs font-semibold text-muted-foreground">
-                          {a.entered ? benchLine(a) : messages.team.absent}
-                        </span>
+                        {a.entered &&
+                          benchRole(sentPlan, starters, a.athleteId).kind !== "bench" && (
+                            <span className="block text-xs font-semibold">{benchLine(a)}</span>
+                          )}
+                        {!a.entered && (
+                          <span className="block text-xs font-semibold">
+                            {messages.team.absent}
+                          </span>
+                        )}
                       </span>
                       {editable && (
-                        <span className="flex shrink-0 gap-1">
+                        <span
+                          className="relative shrink-0"
+                          onKeyDown={(event) => event.key === "Escape" && setMenu(null)}
+                        >
                           <button
                             type="button"
-                            aria-label={text.moveUp(a.name)}
-                            disabled={k === 0}
-                            onClick={() => changePlan(moveOnBench(plan, k, k - 1))}
+                            aria-label={text.moreActions(a.name)}
+                            aria-haspopup="menu"
+                            aria-expanded={menu === k}
+                            onClick={() => setMenu(menu === k ? null : k)}
                             className={SMALL_BUTTON}
                           >
-                            <ArrowUp />
+                            <More />
                           </button>
-                          <button
-                            type="button"
-                            aria-label={text.moveDown(a.name)}
-                            disabled={k === bench.length - 1}
-                            onClick={() => changePlan(moveOnBench(plan, k, k + 1))}
-                            className={SMALL_BUTTON}
-                          >
-                            <ArrowDown />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={text.toReserve(a.name)}
-                            onClick={() => changePlan(removeFromBench(plan, a.athleteId))}
-                            className={SMALL_BUTTON}
-                          >
-                            ×
-                          </button>
+                          {menu === k && (
+                            <div
+                              role="menu"
+                              className="absolute right-0 top-12 z-10 flex min-w-48 flex-col rounded-2xl border border-border bg-background p-1 shadow-lg"
+                            >
+                              {[
+                                {
+                                  label: text.menuUp,
+                                  disabled: k === 0,
+                                  run: () => changePlan(moveOnBench(plan, k, k - 1)),
+                                },
+                                {
+                                  label: text.menuDown,
+                                  disabled: k === bench.length - 1,
+                                  run: () => changePlan(moveOnBench(plan, k, k + 1)),
+                                },
+                                {
+                                  label: text.menuRemove,
+                                  disabled: false,
+                                  run: () => changePlan(removeFromBench(plan, a.athleteId)),
+                                },
+                              ].map((item) => (
+                                <button
+                                  key={item.label}
+                                  type="button"
+                                  role="menuitem"
+                                  disabled={item.disabled}
+                                  onClick={() => {
+                                    item.run();
+                                    setMenu(null);
+                                  }}
+                                  className="min-h-11 rounded-xl px-3 text-left text-sm font-semibold hover:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+                                >
+                                  {item.label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </span>
                       )}
                     </li>
@@ -516,6 +554,9 @@ export function LineupBoard({
               <span className="text-sm text-muted-foreground">{text.reserveHint}</span>
             </summary>
             <div className="px-3 pb-3">
+              {editable && benchSize > 0 && benchFull && reserve.some((a) => a.entered) && (
+                <p className="mb-2 text-sm font-semibold">{text.benchFullHint}</p>
+              )}
               {reserve.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{text.reserveEmpty}</p>
               ) : (
@@ -540,15 +581,20 @@ export function LineupBoard({
                         benchSize > 0 && (
                           <button
                             type="button"
-                            aria-label={text.toBenchLabel(a.name)}
-                            disabled={benchFull}
-                            onClick={() => changePlan(addToBench(plan, a.athleteId, benchSize))}
+                            aria-label={
+                              benchFull ? text.swapLabel(a.name) : text.toBenchLabel(a.name)
+                            }
+                            onClick={() =>
+                              benchFull
+                                ? (setSwapIn(a.athleteId), setSwapOut(null))
+                                : changePlan(addToBench(plan, a.athleteId, benchSize))
+                            }
                             className={cn(
                               buttonVariants({ variant: "outline" }),
                               "min-h-11 shrink-0 px-4 text-sm",
                             )}
                           >
-                            {benchFull ? text.benchFull : text.toBench}
+                            {benchFull ? text.swap : text.toBench}
                           </button>
                         )
                       )}
@@ -696,6 +742,79 @@ export function LineupBoard({
               );
             })}
           </ul>
+        )}
+      </BottomSheet>
+      <BottomSheet
+        open={swapIn !== null && byId.has(swapIn)}
+        onClose={() => setSwapIn(null)}
+        title={swapIn && byId.get(swapIn) ? text.swapTitle(byId.get(swapIn)!.name) : ""}
+      >
+        {swapIn && byId.get(swapIn) && (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              {text.swapSubtitle(
+                `${countsIn(byId.get(swapIn)!, undefined)?.name ?? byId.get(swapIn)!.discipline} ${messages.catalogue.sexShort[byId.get(swapIn)!.sex]}`,
+              )}
+            </p>
+            <h3 className={SECTION_TITLE}>{text.swapWho}</h3>
+            <ul aria-label={text.swapWho} className="flex flex-col gap-2">
+              {bench.map((b, k) => {
+                const incoming = byId.get(swapIn)!;
+                const forStarter = starters.find(
+                  (s) => plan.settings[s]?.substituteId === b.athleteId,
+                );
+                const chosen = swapOut === b.athleteId;
+                return (
+                  <li key={b.athleteId}>
+                    <button
+                      type="button"
+                      aria-pressed={chosen}
+                      onClick={() => setSwapOut(b.athleteId)}
+                      className={cn(
+                        "flex min-h-14 w-full items-center gap-3 rounded-2xl border border-border px-3 py-2 text-left",
+                        "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring",
+                        chosen ? "border-2 border-primary" : "hover:bg-muted",
+                      )}
+                    >
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand font-game font-black text-[var(--medal-gold-from)]">
+                        {k + 1}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words font-bold">{b.name}</span>
+                        <span className="block text-sm text-muted-foreground">
+                          {countsIn(b, undefined)?.name ?? b.discipline}{" "}
+                          {messages.catalogue.sexShort[b.sex]}
+                        </span>
+                        {(forStarter || b.family === incoming.family) && (
+                          <span className="block text-xs font-semibold">
+                            {forStarter
+                              ? text.swapPlannedFor(byId.get(forStarter)?.name ?? "")
+                              : text.swapSameFamily}
+                          </span>
+                        )}
+                      </span>
+                      {chosen && <span className="text-xs font-bold">{text.swapChosen}</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="text-sm text-muted-foreground">
+              {text.swapNote(shortAthleteName(byId.get(swapIn)!.name))}
+            </p>
+            <button
+              type="button"
+              disabled={swapOut === null}
+              onClick={() => {
+                if (swapOut !== null) changePlan(swapOnBench(plan, swapOut, swapIn));
+                setSwapIn(null);
+                setSwapOut(null);
+              }}
+              className={cn(buttonVariants(), "w-full")}
+            >
+              {swapOut && byId.get(swapOut) ? text.swapConfirm(byId.get(swapOut)!.name) : text.swap}
+            </button>
+          </div>
         )}
       </BottomSheet>
     </div>
