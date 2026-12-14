@@ -97,14 +97,14 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "À valider · 2" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^À valider\s*2/ })).toBeInTheDocument();
     await userEvent.type(canvas.getByLabelText("Chercher un club"), "etoile");
     await expect(canvas.getByText("1–1 sur 1")).toBeInTheDocument();
     await userEvent.clear(canvas.getByLabelText("Chercher un club"));
     await userEvent.selectOptions(canvas.getByLabelText("Ville"), "Testville");
     await expect(canvas.getByText("1–1 sur 1")).toBeInTheDocument();
     await userEvent.selectOptions(canvas.getByLabelText("Ville"), "");
-    await userEvent.click(canvas.getByRole("button", { name: "À valider · 2" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^À valider\s*2/ }));
     await expect(canvas.getByText("1–2 sur 2")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Ouvrir Foulées de Fictiville" }));
     const panel = canvas.getByRole("complementary", { name: "Foulées de Fictiville" });
@@ -156,7 +156,7 @@ export const NoDefaultFilter: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "À valider · 0" })).toHaveAttribute(
+    await expect(canvas.getByRole("button", { name: /^À valider\s*0/ })).toHaveAttribute(
       "aria-pressed",
       "false",
     );
