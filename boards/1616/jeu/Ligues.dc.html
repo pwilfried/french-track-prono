@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ligues</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 980px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--page); border-bottom: 1px solid var(--line)">
+    <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 22px; line-height: 0.88"><span style="color: var(--brand)">FRENCH</span><br><span style="color: #E03020">TRACK</span></div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 22px; color: var(--gold)">49 pts</span>
+      <span style="background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; min-width: 54px; text-align: center">
+        <span style="font: 900 24px 'Barlow Condensed', sans-serif; padding: 2px 8px 0">112</span><span style="height: 5px; background: #E03020"></span>
+      </span>
+    </div>
+  </header>
+
+  <main style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 18px 16px 24px">
+    <h1 style="margin: 0; font: 900 44px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">Ligues</h1>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <a href="#" style="min-height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E03020; color: #fff; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 4px 0 #9E1F14">Créer une ligue</a>
+      <a href="#" style="min-height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 16px; border: 2px solid var(--edge); color: var(--ink); font-weight: 800; font-size: 16px; text-decoration: none; box-sizing: border-box">J'ai un code</a>
+    </div>
+
+    <nav aria-label="Ligues" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--segTrack)">
+      <a href="#" aria-current="page" style="min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 9px; background: var(--segOn); color: var(--segOnInk); font-weight: 800; font-size: 15px; text-decoration: none">Mes ligues <span style="font: 800 17px 'Barlow Condensed', sans-serif">6</span></a>
+      <a href="#" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 9px; color: var(--segOffInk); font-weight: 700; font-size: 15px; text-decoration: none">Découvrir</a>
+    </nav>
+
+    <a href="#" style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); text-decoration: none">
+      <span style="display: flex; align-items: flex-start; gap: 12px">
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+          <span style="font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Démo Club du jeudi</span>
+          <span style="display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--edge); color: var(--soft); font-size: 12px; font-weight: 700"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Privée</span>
+        </span>
+        <span style="flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px">
+          <span style="background: #fff; color: #111214; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; min-width: 60px; text-align: center">
+            <span style="height: 6px; background: #E03020"></span><span style="font: 900 30px/1.1 'Barlow Condensed', sans-serif; padding: 2px 8px">2<sup style="font-size: 15px">e</sup></span>
+          </span>
+          <span style="font-size: 12px; color: var(--soft)">sur 10</span>
+        </span>
+      </span>
+      <span style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+        <span style="padding: 8px; border-radius: 12px; background: var(--tile)"><span style="display: inline-block; background: #FFC857; color: #052B5C; border-radius: 6px; padding: 0 5px; font: 900 20px/1.15 'Barlow Condensed', sans-serif">24 pts</span><span style="display: block; font-size: 11px; color: var(--soft); margin-top: 2px">mes points</span></span>
+        <span style="padding: 8px; border-radius: 12px; background: var(--tile)"><span style="font: 900 20px/1.15 'Barlow Condensed', sans-serif">10<span style="color: var(--soft); font-size: 15px">/50</span></span><span style="display: block; font-size: 11px; color: var(--soft); margin-top: 2px">joueurs</span></span>
+        <span style="padding: 8px; border-radius: 12px; background: var(--tile)"><span style="font: 900 20px/1.15 'Barlow Condensed', sans-serif">5<span style="color: var(--soft); font-size: 15px">/38</span></span><span style="display: block; font-size: 11px; color: var(--soft); margin-top: 2px">épreuves jouées</span></span>
+      </span>
+      <span style="display: flex; align-items: center; gap: 8px; font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #E03020; flex: none"></span><span><b>En cours</b> <span style="color: var(--soft)">Championnats démo de Lisbonne</span></span></span>
+    </a>
+
+    <a href="#" style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); text-decoration: none">
+      <span style="display: flex; align-items: flex-start; gap: 12px">
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+          <span style="font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Démo Les Sprinteurs</span>
+          <span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+            <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--edge); color: var(--soft); font-size: 12px; font-weight: 700"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>Publique</span>
+            <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--soft)"><dc-import name="Animal" kind="guepard" size="{{ 22 }}" disc="#FFFFFF" hint-size="22px,22px"></dc-import>Sprint</span>
+          </span>
+        </span>
+        <span style="flex: none; width: 68px; text-align: center; font-size: 12px; line-height: 1.3; color: var(--soft)">Pas encore classé</span>
+      </span>
+      <span style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+        <span style="padding: 8px; border-radius: 12px; background: var(--tile)"><span style="font: 900 20px/1.15 'Barlow Condensed', sans-serif">0 pt</span><span style="display: block; font-size: 11px; color: var(--soft); margin-top: 2px">mes points</span></span>
+        <span style="padding: 8px; border-radius: 12px; background: var(--tile)"><span style="font: 900 20px/1.15 'Barlow Condensed', sans-serif">17<span style="color: var(--soft); font-size: 15px">/200</span></span><span style="display: block; font-size: 11px; color: var(--soft); margin-top: 2px">joueurs</span></span>
+        <span style="padding: 8px; border-radius: 12px; background: var(--tile)"><span style="font: 900 20px/1.15 'Barlow Condensed', sans-serif">17<span style="color: var(--soft); font-size: 15px">/98</span></span><span style="display: block; font-size: 11px; color: var(--soft); margin-top: 2px">épreuves jouées</span></span>
+      </span>
+      <span style="font-size: 13px; color: var(--soft)">5 compétitions, de déc. 2026 à janv. 2027</span>
+    </a>
+
+    <a href="#" style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); text-decoration: none">
+      <span style="display: flex; align-items: flex-start; gap: 12px">
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+          <span style="font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Démo Sauts et lancers</span>
+          <span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+            <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--edge); color: var(--soft); font-size: 12px; font-weight: 700"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Privée</span>
+            <span style="display: inline-flex; align-items: center; gap: 2px"><dc-import name="Animal" kind="kangourou" size="{{ 22 }}" disc="#FFFFFF" hint-size="22px,22px"></dc-import><dc-import name="Animal" kind="chat" size="{{ 22 }}" disc="#FFFFFF" hint-size="22px,22px"></dc-import><dc-import name="Animal" kind="ours" size="{{ 22 }}" disc="#FFFFFF" hint-size="22px,22px"></dc-import></span>
+            <span style="font-size: 12px; color: var(--soft)">Sauts, lancers</span>
+          </span>
+        </span>
+        <span style="flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px">
+          <span style="background: #fff; color: #111214; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; min-width: 60px; text-align: center">
+            <span style="height: 6px; background: #FFC857"></span><span style="font: 900 30px/1.1 'Barlow Condensed', sans-serif; padding: 2px 8px">1<sup style="font-size: 15px">er</sup></span>
+          </span>
+          <span style="font-size: 12px; color: var(--soft)">sur 4</span>
+        </span>
+      </span>
+      <span style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+        <span style="padding: 8px; border-radius: 12px; background: var(--tile)"><span style="display: inline-block; background: #FFC857; color: #052B5C; border-radius: 6px; padding: 0 5px; font: 900 20px/1.15 'Barlow Condensed', sans-serif">31 pts</span><span style="display: block; font-size: 11px; color: var(--soft); margin-top: 2px">mes points</span></span>
+        <span style="padding: 8px; border-radius: 12px; background: var(--tile)"><span style="font: 900 20px/1.15 'Barlow Condensed', sans-serif">4<span style="color: var(--soft); font-size: 15px">/20</span></span><span style="display: block; font-size: 11px; color: var(--soft); margin-top: 2px">joueurs</span></span>
+        <span style="padding: 8px; border-radius: 12px; background: var(--tile)"><span style="font: 900 20px/1.15 'Barlow Condensed', sans-serif">8<span style="color: var(--soft); font-size: 15px">/22</span></span><span style="display: block; font-size: 11px; color: var(--soft); margin-top: 2px">épreuves jouées</span></span>
+      </span>
+      <span style="font-size: 13px; color: var(--soft)">Prochaine : Meeting démo de Monaco, 18 déc.</span>
+    </a>
+  </main>
+
+  <nav aria-label="Navigation" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--nav); border-top: 1px solid var(--line); padding: 6px 0 14px">
+    <a href="#" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--navInk); font-size: 11px; font-weight: 600; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Accueil</a>
+    <a href="Main.dc.html" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--navInk); font-size: 11px; font-weight: 600; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Compétitions</a>
+    <a href="#" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--navInk); font-size: 11px; font-weight: 600; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 20V11M12 20V4M18 20v-6"></path></svg>Classement</a>
+    <a href="#" aria-current="page" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--navOn); font-size: 11px; font-weight: 800; text-decoration: none; border-top: 3px solid var(--navOn); margin-top: -6px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"></path></svg>Ligues</a>
+    <a href="#" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--navInk); font-size: 11px; font-weight: 600; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3 2.8 3 6"></path></svg>Manager</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', tile: 'rgba(255,255,255,.07)', edge: 'rgba(255,255,255,.28)', nav: '#041F45', line: 'rgba(255,255,255,.08)', ink: '#F8F8F8', soft: '#B7C6E0', brand: '#F8F8F8', gold: '#FFC857', segTrack: '#0A3A7A', segOn: '#F8F8F8', segOnInk: '#052B5C', segOffInk: '#B7C6E0', navInk: '#9DB0D0', navOn: '#FFC857' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', tile: '#F1EDE1', edge: '#9AA3B5', nav: '#FDFBF5', line: '#E0D9C6', ink: '#052B5C', soft: '#4A5A78', brand: '#084595', gold: '#6E4A08', segTrack: '#D9E4F5', segOn: '#052B5C', segOnInk: '#FFFFFF', segOffInk: '#052B5C', navInk: '#4A5A78', navOn: '#C42818' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { vars: vars };
+  }
+}
+</script>
+</body>
+</html>

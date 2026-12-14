@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Épreuve ouverte, pronostiquer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 1740px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line)">
+    <a href="Main.dc.html" aria-label="Retour aux compétitions" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <span style="font-size: 14px; font-weight: 700; color: var(--soft)">Championnats démo de Lisbonne</span>
+  </header>
+
+  <main style="flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 16px 16px 28px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 14px; color: var(--soft)">Lundi 14 déc., finale à 20:40</span>
+        <h1 style="margin: 0; font: 900 46px/0.92 'Barlow Condensed', sans-serif; text-transform: uppercase">1500 m femmes</h1>
+      </span>
+      <dc-import name="Animal" kind="lievre" size="{{ 72 }}" disc="#FFFFFF" hint-size="72px,72px"></dc-import>
+    </div>
+
+    <div role="timer" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2M10 2h4M12 2v3"></path></svg>
+      <span style="flex: 1; font-size: 15px; font-weight: 700">Verrouillage dans</span>
+      <b style="font: 900 28px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums">06:04:48</b>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <h2 style="margin: 0; font: 900 28px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Mon podium</h2>
+      <button type="button" aria-haspopup="dialog" style="min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--edge); background: transparent; color: var(--ink); font: 800 14px Inter, sans-serif"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17v.5"></path></svg>Règles</button>
+    </div>
+
+    <div style="margin: 0 -16px; padding: 18px 12px 0; background: #C24A33; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end">
+      <button type="button" aria-label="2e place : Siobhan Keane" style="display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; color: #fff; font-family: Inter, sans-serif; padding: 0">
+        <span style="font-weight: 800; font-size: 14px; text-align: center; line-height: 1.2">Siobhan Keane</span><span style="font-size: 12px; opacity: .9">IRL</span>
+        <span style="width: 100%; height: 92px; background: #fff; border-radius: 6px 6px 0 0; border-top: 6px solid #C9CDD3; display: flex; align-items: center; justify-content: center; color: #052B5C; font: 900 46px 'Barlow Condensed', sans-serif">2</span>
+      </button>
+      <button type="button" aria-label="1re place : Aster Wolde" style="display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; color: #fff; font-family: Inter, sans-serif; padding: 0">
+        <span style="font-weight: 800; font-size: 14px; text-align: center; line-height: 1.2">Aster Wolde</span><span style="font-size: 12px; opacity: .9">ETH</span>
+        <span style="width: 100%; height: 124px; background: #fff; border-radius: 6px 6px 0 0; border-top: 6px solid #E9B949; display: flex; align-items: center; justify-content: center; color: #052B5C; font: 900 56px 'Barlow Condensed', sans-serif">1</span>
+      </button>
+      <button type="button" aria-label="3e place : Halima Cheruto" style="display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; color: #fff; font-family: Inter, sans-serif; padding: 0">
+        <span style="font-weight: 800; font-size: 14px; text-align: center; line-height: 1.2">Halima Cheruto</span><span style="font-size: 12px; opacity: .9">KEN</span>
+        <span style="width: 100%; height: 74px; background: #fff; border-radius: 6px 6px 0 0; border-top: 6px solid #B9774A; display: flex; align-items: center; justify-content: center; color: #052B5C; font: 900 42px 'Barlow Condensed', sans-serif">3</span>
+      </button>
+    </div>
+
+    <p role="status" style="margin: 0; display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-radius: 14px; background: #2BB673; color: #052B5C; font-size: 14px; font-weight: 800"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Podium enregistré. Modifiable jusqu'au verrouillage.</p>
+
+    <section aria-labelledby="start" style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <h2 id="start" style="margin: 0; font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Liste de départ</h2>
+        <span style="font-size: 12px; color: var(--soft)">par meilleure marque de la saison</span>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button type="button" aria-pressed="true" style="flex: 1; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 14px; border: 2px solid var(--pick); background: var(--picked); color: var(--ink); font-family: Inter, sans-serif; text-align: left">
+          <span style="flex: none; width: 40px; padding: 2px 0; border-radius: 6px; background: var(--inset); font: 800 12px Inter, sans-serif; text-align: center">ETH</span>
+          <span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 16px">Aster Wolde</b><span style="font-size: 12px; color: var(--soft)">SB <b style="font: 800 14px 'Barlow Condensed', sans-serif; color: var(--ink)">3:56.60</b></span></span>
+          <span style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: #E9B949; color: #052B5C; display: flex; align-items: center; justify-content: center; font: 900 20px 'Barlow Condensed', sans-serif">1</span>
+        </button>
+        <button type="button" aria-label="Fiche d'Aster Wolde" style="flex: none; width: 48px; border-radius: 14px; border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); color: var(--ink); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path></svg></button>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button type="button" aria-pressed="false" style="flex: 1; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 14px; border: 2px solid transparent; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); color: var(--ink); font-family: Inter, sans-serif; text-align: left">
+          <span style="flex: none; width: 40px; padding: 2px 0; border-radius: 6px; background: var(--inset); font: 800 12px Inter, sans-serif; text-align: center">SWE</span>
+          <span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 16px">Freya Lindqvist</b><span style="font-size: 12px; color: var(--soft)">SB <b style="font: 800 14px 'Barlow Condensed', sans-serif; color: var(--ink)">4:01.10</b></span></span>
+          <span style="flex: none; padding: 6px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--edge); font-size: 13px; font-weight: 800">Choisir</span>
+        </button>
+        <button type="button" aria-label="Fiche de Freya Lindqvist" style="flex: none; width: 48px; border-radius: 14px; border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); color: var(--ink); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path></svg></button>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button type="button" aria-pressed="true" style="flex: 1; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 14px; border: 2px solid var(--pick); background: var(--picked); color: var(--ink); font-family: Inter, sans-serif; text-align: left">
+          <span style="flex: none; width: 40px; padding: 2px 0; border-radius: 6px; background: var(--inset); font: 800 12px Inter, sans-serif; text-align: center">KEN</span>
+          <span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 16px">Halima Cheruto</b><span style="font-size: 12px; color: var(--soft)">SB <b style="font: 800 14px 'Barlow Condensed', sans-serif; color: var(--ink)">4:02.60</b></span></span>
+          <span style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: #B9774A; color: #fff; display: flex; align-items: center; justify-content: center; font: 900 20px 'Barlow Condensed', sans-serif">3</span>
+        </button>
+        <button type="button" aria-label="Fiche d'Halima Cheruto" style="flex: none; width: 48px; border-radius: 14px; border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); color: var(--ink); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path></svg></button>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button type="button" aria-pressed="true" style="flex: 1; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 14px; border: 2px solid var(--pick); background: var(--picked); color: var(--ink); font-family: Inter, sans-serif; text-align: left">
+          <span style="flex: none; width: 40px; padding: 2px 0; border-radius: 6px; background: var(--inset); font: 800 12px Inter, sans-serif; text-align: center">IRL</span>
+          <span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 16px">Siobhan Keane</b><span style="font-size: 12px; color: var(--soft)">SB <b style="font: 800 14px 'Barlow Condensed', sans-serif; color: var(--ink)">4:03.05</b></span></span>
+          <span style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: #C9CDD3; color: #052B5C; display: flex; align-items: center; justify-content: center; font: 900 20px 'Barlow Condensed', sans-serif">2</span>
+        </button>
+        <button type="button" aria-label="Fiche de Siobhan Keane" style="flex: none; width: 48px; border-radius: 14px; border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); color: var(--ink); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path></svg></button>
+      </div>
+    </section>
+
+    <section aria-labelledby="perfs" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+      <h2 id="perfs" style="margin: 0; font: 900 22px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Tes perfs</h2>
+      <label style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; font-size: 15px; font-weight: 700">Aster Wolde</span><input value="3:55.80" inputmode="decimal" maxlength="8" aria-describedby="fmt" style="width: 120px; height: 48px; box-sizing: border-box; border-radius: 12px; border: 2px solid var(--edge); background: var(--field); color: var(--ink); text-align: right; padding: 0 12px; font: 800 22px 'Barlow Condensed', sans-serif"></label>
+      <label style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; font-size: 15px; font-weight: 700">Siobhan Keane</span><input placeholder="3:35.20" inputmode="decimal" maxlength="8" style="width: 120px; height: 48px; box-sizing: border-box; border-radius: 12px; border: 2px solid var(--edge); background: var(--field); color: var(--ink); text-align: right; padding: 0 12px; font: 800 22px 'Barlow Condensed', sans-serif"></label>
+      <label style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; font-size: 15px; font-weight: 700">Halima Cheruto</span><input value="4:02.00" inputmode="decimal" maxlength="8" style="width: 120px; height: 48px; box-sizing: border-box; border-radius: 12px; border: 2px solid var(--edge); background: var(--field); color: var(--ink); text-align: right; padding: 0 12px; font: 800 22px 'Barlow Condensed', sans-serif"></label>
+      <span id="fmt" style="font-size: 12px; color: var(--soft)">Format m:ss.cc, facultatif.</span>
+    </section>
+
+    <button type="submit" style="min-height: 56px; border: 0; border-radius: 16px; background: #E03020; color: #fff; font: 800 17px Inter, sans-serif; box-shadow: 0 5px 0 #9E1F14">Enregistrer mon podium</button>
+
+    <section aria-labelledby="jok" style="display: flex; flex-direction: column; gap: 12px">
+      <h2 id="jok" style="margin: 0; font: 900 28px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Sors tes jokers</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45; color: var(--soft)">Allume une ligue, puis pose une carte. Une carte par épreuve et par ligue.</p>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+        <span style="flex: 1; font-weight: 800; font-size: 15px">Classement général</span>
+        <span style="padding: 3px 10px; border-radius: 999px; background: var(--inset); color: var(--soft); font-size: 12px; font-weight: 700">Toujours, sans joker</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 2px #FFC857">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font: 900 20px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Démo Club du jeudi</b><span style="font-size: 12px; color: var(--soft)">pas encore de points, 10 joueurs</span></span>
+          <button type="button" role="switch" aria-checked="true" aria-label="Compter ce prono dans Démo Club du jeudi" style="flex: none; width: 52px; height: 32px; border-radius: 16px; border: 0; padding: 3px; display: flex; justify-content: flex-end; background: #2BB673"><span style="width: 26px; height: 26px; border-radius: 50%; background: #fff; display: block"></span></button>
+        </div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between"><b style="font-size: 14px">Ta main</b><span style="font-size: 13px; color: var(--soft)"><b style="font: 800 16px 'Barlow Condensed', sans-serif; color: var(--ink)">5</b> cartes</span></div>
+        <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px">
+          <button type="button" style="border: 0; padding: 0; border-radius: 10px; background: #FFF8E8; color: #052B5C; overflow: hidden; box-shadow: 0 0 0 1px #E0D9C6"><span style="display: block; background: #E03020; color: #fff; font: 800 10px/16px Inter, sans-serif">1/5</span><span style="display: flex; justify-content: center; padding: 6px 0 2px"><dc-import name="JokerArt" kind="double" size="{{ 36 }}" hint-size="36px,36px"></dc-import></span><span style="display: block; font: 900 13px/1.1 'Barlow Condensed', sans-serif; padding: 0 2px 6px">Double</span></button>
+          <button type="button" style="border: 0; padding: 0; border-radius: 10px; background: #FFF8E8; color: #052B5C; overflow: hidden; box-shadow: 0 0 0 1px #E0D9C6"><span style="display: block; background: #E03020; color: #fff; font: 800 10px/16px Inter, sans-serif">2/5</span><span style="display: flex; justify-content: center; padding: 6px 0 2px"><dc-import name="JokerArt" kind="all" size="{{ 36 }}" hint-size="36px,36px"></dc-import></span><span style="display: block; font: 900 13px/1.1 'Barlow Condensed', sans-serif; padding: 0 2px 6px">Tout ou rien</span></button>
+          <button type="button" style="border: 0; padding: 0; border-radius: 10px; background: #FFF8E8; color: #052B5C; overflow: hidden; box-shadow: 0 0 0 1px #E0D9C6"><span style="display: block; background: #E03020; color: #fff; font: 800 10px/16px Inter, sans-serif">3/5</span><span style="display: flex; justify-content: center; padding: 6px 0 2px"><dc-import name="JokerArt" kind="net" size="{{ 36 }}" hint-size="36px,36px"></dc-import></span><span style="display: block; font: 900 13px/1.1 'Barlow Condensed', sans-serif; padding: 0 2px 6px">Filet</span></button>
+          <button type="button" style="border: 0; padding: 0; border-radius: 10px; background: #FFF8E8; color: #052B5C; overflow: hidden; box-shadow: 0 0 0 1px #E0D9C6"><span style="display: block; background: #E03020; color: #fff; font: 800 10px/16px Inter, sans-serif">4/5</span><span style="display: flex; justify-content: center; padding: 6px 0 2px"><dc-import name="JokerArt" kind="spy" size="{{ 36 }}" hint-size="36px,36px"></dc-import></span><span style="display: block; font: 900 13px/1.1 'Barlow Condensed', sans-serif; padding: 0 2px 6px">Espion</span></button>
+          <button type="button" style="border: 0; padding: 0; border-radius: 10px; background: #FFF8E8; color: #052B5C; overflow: hidden; box-shadow: 0 0 0 1px #E0D9C6"><span style="display: block; background: #E03020; color: #fff; font: 800 10px/16px Inter, sans-serif">5/5</span><span style="display: flex; justify-content: center; padding: 6px 0 2px"><dc-import name="JokerArt" kind="out" size="{{ 36 }}" hint-size="36px,36px"></dc-import></span><span style="display: block; font: 900 13px/1.1 'Barlow Condensed', sans-serif; padding: 0 2px 6px">Outsider</span></button>
+        </div>
+        <p style="margin: 0; font-size: 13px; color: var(--soft)">Touche une carte pour la poser, touche-la encore pour la reprendre.</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font: 900 20px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Démo Les Sprinteurs</b><span style="font-size: 12px; color: var(--soft)">tu es 4e, 17 joueurs</span></span>
+        <button type="button" role="switch" aria-checked="false" aria-label="Compter ce prono dans Démo Les Sprinteurs" style="flex: none; width: 52px; height: 32px; border-radius: 16px; border: 0; padding: 3px; display: flex; justify-content: flex-start; background: var(--switchOff)"><span style="width: 26px; height: 26px; border-radius: 50%; background: #fff; display: block"></span></button>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":1740}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', inset: '#041F45', field: '#041F45', line: 'rgba(255,255,255,.1)', edge: 'rgba(255,255,255,.28)', pick: '#FFC857', picked: '#0D4690', switchOff: 'rgba(255,255,255,.22)', ink: '#F8F8F8', soft: '#B7C6E0' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', inset: '#F1EDE1', field: '#FFFFFF', line: '#E0D9C6', edge: '#9AA3B5', pick: '#052B5C', picked: '#FFF4D6', switchOff: '#9AA3B5', ink: '#052B5C', soft: '#4A5A78' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { vars: vars };
+  }
+}
+</script>
+</body>
+</html>

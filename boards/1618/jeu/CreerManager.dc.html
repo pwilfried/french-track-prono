@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Créer une ligue Manager</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+input::placeholder{color:var(--faint)}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 1260px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line)">
+    <a href="#" aria-label="Retour à French Track Manager" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <span style="font-size: 14px; font-weight: 700; color: var(--soft)">French Track Manager</span>
+  </header>
+
+  <form style="flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 18px 16px 28px" onsubmit="return false">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 style="margin: 0; font: 900 42px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">Créer une ligue Manager</h1>
+      <p style="margin: 0; font-size: 15px; color: var(--soft)">Tu en deviens l'administrateur.</p>
+    </div>
+    <p style="margin: 0; display: flex; gap: 10px; padding: 14px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); font-size: 13px; line-height: 1.45; color: var(--soft)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path></svg>Les règles (budget, quotas, alignement) sont celles de French Track Prono au moment de la création, et ne changent plus ensuite.</p>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="mname" style="font-size: 14px; font-weight: 700">Nom de la ligue</label>
+      <input id="mname" maxlength="40" value="Le mercato du jeudi" style="height: 52px; box-sizing: border-box; border-radius: 14px; border: 2px solid var(--edge); background: var(--field); color: var(--ink); font: 500 16px Inter, sans-serif; padding: 0 14px">
+      <span style="font-size: 13px; color: var(--soft)">2 à 40 caractères.</span>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <label for="mpub" style="font-size: 15px; font-weight: 800">Ligue publique</label>
+        <span style="font-size: 13px; line-height: 1.4; color: var(--soft)">Tout joueur peut s'inscrire tant qu'il reste des places. Sinon, sur invitation.</span>
+      </span>
+      <button id="mpub" type="button" role="switch" aria-checked="true" style="flex: none; width: 52px; height: 32px; border-radius: 16px; border: 0; padding: 3px; display: flex; justify-content: flex-end; background: #2BB673"><span style="width: 26px; height: 26px; border-radius: 50%; background: #fff; display: block"></span></button>
+    </div>
+
+    <section aria-labelledby="mcomp" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 id="mcomp" style="margin: 0; font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Compétitions de la saison</h2>
+      <p style="margin: 0; font-size: 13px; line-height: 1.45; color: var(--soft)">Au moins 6, parmi celles qui ne sont pas terminées. Le championnat est un aller-retour : le nombre de joueurs en découle.</p>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <span style="padding: 10px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><b style="display: block; font: 900 26px/1 'Barlow Condensed', sans-serif">8</b><span style="font-size: 12px; color: var(--soft)">compétitions</span></span>
+        <span style="padding: 10px; border-radius: 14px; background: #FFC857; color: #052B5C"><b style="display: block; font: 900 26px/1 'Barlow Condensed', sans-serif">5</b><span style="font-size: 12px">joueurs</span></span>
+        <span style="padding: 10px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><b style="display: block; font: 900 26px/1 'Barlow Condensed', sans-serif">8</b><span style="font-size: 12px; color: var(--soft)">journées</span></span>
+      </div>
+      <div style="display: flex; gap: 6px; overflow-x: auto">
+        <button type="button" style="flex: none; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 0; background: #FFC857; color: #052B5C; font: 800 13px Inter, sans-serif">Toute la saison <span style="font-family: 'Barlow Condensed'; font-size: 15px">12</span></button>
+        <button type="button" style="flex: none; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 13px Inter, sans-serif">En salle <span style="font-family: 'Barlow Condensed'; font-size: 15px">5</span></button>
+        <button type="button" style="flex: none; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 13px Inter, sans-serif">Grands championnats <span style="font-family: 'Barlow Condensed'; font-size: 15px">3</span></button>
+      </div>
+      <span style="font-size: 12px; font-weight: 800; color: var(--soft); margin-top: 4px">Décembre</span>
+      <div style="border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden">
+        <label style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line)">
+          <span style="flex: none; width: 44px; height: 46px; border-radius: 10px; background: var(--inset); display: flex; flex-direction: column; align-items: center; justify-content: center"><b style="font: 900 20px/1 'Barlow Condensed', sans-serif">12</b><span style="font-size: 11px; color: var(--soft)">déc.</span></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 800; font-size: 15px">Championnats démo de Lisbonne</span><span style="font-size: 12px; color: var(--soft)">Lisbonne, salle</span></span>
+          <input type="checkbox" checked style="width: 24px; height: 24px; accent-color: #E03020; flex: none">
+        </label>
+        <label style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line)">
+          <span style="flex: none; width: 44px; height: 46px; border-radius: 10px; background: var(--inset); display: flex; flex-direction: column; align-items: center; justify-content: center"><b style="font: 900 20px/1 'Barlow Condensed', sans-serif">18</b><span style="font-size: 11px; color: var(--soft)">déc.</span></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 800; font-size: 15px">Meeting démo de Monaco</span><span style="font-size: 12px; color: var(--soft)">Monaco, plein air</span></span>
+          <input type="checkbox" checked style="width: 24px; height: 24px; accent-color: #E03020; flex: none">
+        </label>
+        <label style="display: flex; align-items: center; gap: 12px; padding: 10px 12px">
+          <span style="flex: none; width: 44px; height: 46px; border-radius: 10px; background: var(--inset); display: flex; flex-direction: column; align-items: center; justify-content: center"><b style="font: 900 20px/1 'Barlow Condensed', sans-serif">28</b><span style="font-size: 11px; color: var(--soft)">déc.</span></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 800; font-size: 15px">Meeting démo de Liévin</span><span style="font-size: 12px; color: var(--soft)">Liévin, salle</span></span>
+          <input type="checkbox" style="width: 24px; height: 24px; accent-color: #E03020; flex: none">
+        </label>
+      </div>
+      <a href="#" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Voir les 9 autres compétitions</a>
+    </section>
+
+    <section aria-labelledby="mjok" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 id="mjok" style="margin: 0; font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Les jokers de la ligue</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.4; color: var(--soft)">Les mêmes cartes que dans « Créer une ligue », version Manager.</p>
+    </section>
+
+    <button type="submit" style="min-height: 56px; border: 0; border-radius: 16px; background: #E03020; color: #fff; font: 800 17px Inter, sans-serif; box-shadow: 0 5px 0 #9E1F14">Créer la ligue</button>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":1260}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', inset: '#041F45', field: '#041F45', line: 'rgba(255,255,255,.1)', edge: 'rgba(255,255,255,.28)', ink: '#F8F8F8', soft: '#B7C6E0', faint: '#7E93B8' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', inset: '#F1EDE1', field: '#FFFFFF', line: '#E0D9C6', edge: '#9AA3B5', ink: '#052B5C', soft: '#4A5A78', faint: '#7D848F' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { vars: vars };
+  }
+}
+</script>
+</body>
+</html>

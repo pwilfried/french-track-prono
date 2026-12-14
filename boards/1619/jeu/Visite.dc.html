@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Visite de bienvenue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+</style>
+</helmet>
+<section aria-label="Visite de bienvenue" style="{{ vars }} width: 390px; height: 800px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div style="display: flex; gap: 4px" aria-hidden="true">
+        <sc-for list="{{ dots }}" as="d" hint-placeholder-count="5"><span style="{{ d.style }}"></span></sc-for>
+      </div>
+      <span style="font-size: 13px; color: var(--soft)">Carte {{ card }} sur 5</span>
+    </div>
+    <button type="button" aria-label="Passer la visite" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--soft); font: 700 14px Inter, sans-serif">Passer</button>
+  </div>
+
+  <div style="flex: none; height: 330px; display: flex; align-items: center; justify-content: center; position: relative">
+    <sc-if value="{{ is1 }}" hint-placeholder-val="{{ true }}">
+      <div style="position: absolute; inset: 20px 0; background: #C24A33; display: grid; grid-template-columns: repeat(3, 96px); gap: 8px; align-items: end; justify-content: center; padding-top: 30px; box-sizing: border-box">
+        <span style="position: absolute; inset: 0; background: repeating-linear-gradient(180deg, transparent 0 46px, rgba(255,255,255,.5) 46px 48px)" aria-hidden="true"></span>
+        <span style="position: relative; height: 110px; background: #fff; border-top: 6px solid #C9CDD3; border-radius: 6px 6px 0 0; display: flex; align-items: center; justify-content: center; color: #052B5C; font: 900 52px 'Barlow Condensed', sans-serif">2</span>
+        <span style="position: relative; height: 160px; background: #fff; border-top: 6px solid #E9B949; border-radius: 6px 6px 0 0; display: flex; align-items: center; justify-content: center; color: #052B5C; font: 900 64px 'Barlow Condensed', sans-serif">1</span>
+        <span style="position: relative; height: 80px; background: #fff; border-top: 6px solid #B9774A; border-radius: 6px 6px 0 0; display: flex; align-items: center; justify-content: center; color: #052B5C; font: 900 44px 'Barlow Condensed', sans-serif">3</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{ is2 }}" hint-placeholder-val="{{ false }}">
+      <div style="width: 320px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 10px"><b style="font: 800 20px 'Barlow Condensed', sans-serif">20:45</b><span style="flex: 1; font-weight: 800">100 m, finale hommes</span><span style="font-size: 12px; font-weight: 700; color: var(--alert)">Fermé dans 2 h</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: var(--picked); box-shadow: inset 0 0 0 2px var(--pick)"><span style="width: 30px; height: 30px; border-radius: 50%; background: #E9B949; color: #052B5C; display: flex; align-items: center; justify-content: center; font: 900 18px 'Barlow Condensed', sans-serif">1</span><span>Athlète du couloir 4</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: var(--picked); box-shadow: inset 0 0 0 2px var(--pick)"><span style="width: 30px; height: 30px; border-radius: 50%; background: #C9CDD3; color: #052B5C; display: flex; align-items: center; justify-content: center; font: 900 18px 'Barlow Condensed', sans-serif">2</span><span>Athlète du couloir 5</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: var(--picked); box-shadow: inset 0 0 0 2px var(--pick)"><span style="width: 30px; height: 30px; border-radius: 50%; background: #B9774A; color: #fff; display: flex; align-items: center; justify-content: center; font: 900 18px 'Barlow Condensed', sans-serif">3</span><span>Athlète du couloir 6</span></div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ is3 }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
+        <div style="width: 250px; background: #fff; color: #111214; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB, 0 8px 0 rgba(0,0,0,.2); transform: rotate(-3deg)">
+          <div style="height: 20px; background: #E03020; color: #fff; font: 800 11px/20px Inter, sans-serif; text-align: center">Code d'invitation</div>
+          <div style="text-align: center; font: 900 54px/1.2 'Barlow Condensed', sans-serif; letter-spacing: 5px; padding: 4px 0 8px">7A2F9C</div>
+        </div>
+        <div style="width: 300px; display: flex; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+          <span style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #FFC857; color: #052B5C; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg></span>
+          <span style="display: flex; flex-direction: column; gap: 2px; font-size: 13px"><b style="font-size: 14px">Pas d'amis sous la main ?</b><span style="color: var(--soft)">Découvre les ligues publiques et rejoins-en une.</span></span>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ is4 }}" hint-placeholder-val="{{ false }}">
+      <div style="position: relative; width: 300px; height: 220px">
+        <span style="position: absolute; left: 10px; top: 30px; width: 110px; border-radius: 12px; background: #FFF8E8; color: #052B5C; overflow: hidden; box-shadow: 0 0 0 1px #E0D9C6, 0 6px 0 rgba(0,0,0,.18); transform: rotate(-12deg)"><span style="display: block; background: #E03020; color: #fff; font: 800 11px/20px Inter, sans-serif; text-align: center">Joker</span><span style="display: flex; justify-content: center; padding: 10px 0 4px"><dc-import name="JokerArt" kind="spy" size="{{ 56 }}" hint-size="56px,56px"></dc-import></span><span style="display: block; text-align: center; font: 900 18px 'Barlow Condensed', sans-serif; padding-bottom: 10px">Espion</span></span>
+        <span style="position: absolute; left: 95px; top: 0; width: 110px; border-radius: 12px; background: #FFF8E8; color: #052B5C; overflow: hidden; box-shadow: 0 0 0 1px #E0D9C6, 0 6px 0 rgba(0,0,0,.18); z-index: 2"><span style="display: block; background: #E03020; color: #fff; font: 800 11px/20px Inter, sans-serif; text-align: center">Joker</span><span style="display: flex; justify-content: center; padding: 10px 0 4px"><dc-import name="JokerArt" kind="double" size="{{ 56 }}" hint-size="56px,56px"></dc-import></span><span style="display: block; text-align: center; font: 900 18px 'Barlow Condensed', sans-serif; padding-bottom: 10px">Double</span></span>
+        <span style="position: absolute; left: 180px; top: 30px; width: 110px; border-radius: 12px; background: #FFF8E8; color: #052B5C; overflow: hidden; box-shadow: 0 0 0 1px #E0D9C6, 0 6px 0 rgba(0,0,0,.18); transform: rotate(12deg)"><span style="display: block; background: #E03020; color: #fff; font: 800 11px/20px Inter, sans-serif; text-align: center">Joker</span><span style="display: flex; justify-content: center; padding: 10px 0 4px"><dc-import name="JokerArt" kind="net" size="{{ 56 }}" hint-size="56px,56px"></dc-import></span><span style="display: block; text-align: center; font: 900 18px 'Barlow Condensed', sans-serif; padding-bottom: 10px">Filet</span></span>
+      </div>
+    </sc-if>
+    <sc-if value="{{ is5 }}" hint-placeholder-val="{{ false }}">
+      <div style="width: 330px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><span style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: #FFC857; color: #052B5C; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 18l6-6 4 4 6-8"></path></svg></span><span style="display: flex; flex-direction: column"><b>Classement</b><span style="font-size: 13px; color: var(--soft)">Général, ce soir, par club.</span></span></div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><span style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: #E9B949; color: #052B5C; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="15" r="5"></circle><path d="M9 3l3 7 3-7"></path></svg></span><span style="display: flex; flex-direction: column"><b>Trophées et badges</b><span style="font-size: 13px; color: var(--soft)">Gagne-les au fil des finales.</span></span></div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><span style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: #E03020; color: #fff; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3c0 2 1.8 3 4 3s4-1 4-3l3 2-1 5h-2v11H8V10H6L5 5z"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column"><b>French Track Manager</b><span style="font-size: 13px; color: var(--soft)">Recrute ton équipe d'athlètes et affronte tes amis.</span></span></div>
+        <a href="#" aria-label="Voir le tuto de French Track Manager" style="align-self: flex-end; min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Voir le tuto</a>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 10px 20px 0">
+    <h1 style="margin: 0; font: 900 40px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">{{ title }}</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--soft)">{{ text }}</p>
+  </div>
+
+  <div style="padding: 0 16px 22px; display: flex; flex-direction: column; gap: 10px">
+    <sc-if value="{{ notLast }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; gap: 10px">
+        <button type="button" aria-label="Carte précédente" style="flex: none; width: 56px; height: 56px; border-radius: 16px; border: 2px solid var(--edge); background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+        <button type="button" style="flex: 1; height: 56px; border: 0; border-radius: 16px; background: #E03020; color: #fff; font: 800 17px Inter, sans-serif; box-shadow: 0 5px 0 #9E1F14">Suivant</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isLast }}" hint-placeholder-val="{{ false }}">
+      <button type="button" style="height: 56px; border: 0; border-radius: 16px; background: #E03020; color: #fff; font: 800 17px Inter, sans-serif; box-shadow: 0 5px 0 #9E1F14">Faire mon premier prono</button>
+      <button type="button" style="height: 52px; border-radius: 16px; border: 2px solid var(--edge); background: transparent; color: var(--ink); font: 800 16px Inter, sans-serif">Rejoindre une ligue</button>
+      <p style="margin: 0; text-align: center; font-size: 12px; color: var(--soft)">Tu pourras revoir la visite dans Réglages, Appli.</p>
+    </sc-if>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"card":{"editor":"int","min":1,"max":5,"default":1},"$preview":{"width":390,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', edge: 'rgba(255,255,255,.28)', pick: '#FFC857', picked: '#0D4690', dotOn: '#FFC857', dotOff: 'rgba(255,255,255,.22)', ink: '#F8F8F8', soft: '#B7C6E0', alert: '#FF6B5B' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', edge: '#052B5C', pick: '#052B5C', picked: '#FFF4D6', dotOn: '#052B5C', dotOff: '#E0D9C6', ink: '#052B5C', soft: '#4A5A78', alert: '#C42818' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    var n = Number(this.props.card ?? 1);
+    var copy = [
+      ['Devine le podium de chaque finale', "Avant le départ, tu places 3 athlètes sur le podium. Après la course, tu marques des points. Pas besoin d'être un expert : ton intuition compte autant que tes stats."],
+      ['Ton prono en 3 touches', 'Le bon athlète à la bonne place rapporte le plus. Sur le podium mais pas à la bonne marche ? Tu marques quand même.'],
+      ['Joue entre potes', 'Crée ta ligue, envoie le code à tes amis, ton club ou ta famille, et chambrez-vous à chaque finale.'],
+      ['Tes jokers retournent une soirée', "Dans chaque ligue, tu reçois quelques cartes à jouer au bon moment. Et d'autres cartes à découvrir dans tes ligues."],
+      ['Grimpe, collectionne, recrute', 'Classement, trophées, et ton équipe au Manager.']
+    ][n - 1];
+    var dots = [1, 2, 3, 4, 5].map(function (i) { return { style: 'height: 6px; border-radius: 3px; width: ' + (i === n ? 22 : 8) + 'px; background: ' + (i <= n ? t.dotOn : t.dotOff) + ';' }; });
+    return { vars: vars, card: n, dots: dots, title: copy[0], text: copy[1], is1: n === 1, is2: n === 2, is3: n === 3, is4: n === 4, is5: n === 5, isLast: n === 5, notLast: n !== 5 };
+  }
+}
+</script>
+</body>
+</html>

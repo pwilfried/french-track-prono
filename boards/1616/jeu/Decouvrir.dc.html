@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ligues, Découvrir</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+input::placeholder{color:var(--faint)}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 1100px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line)">
+    <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 22px; line-height: 0.88"><span style="color: var(--brand)">FRENCH</span><br><span style="color: #E03020">TRACK</span></div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 22px; color: var(--gold)">49 pts</span>
+      <span style="background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; min-width: 54px; text-align: center"><span style="font: 900 24px 'Barlow Condensed', sans-serif; padding: 2px 8px 0">112</span><span style="height: 5px; background: #E03020"></span></span>
+    </div>
+  </header>
+
+  <main style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 18px 16px 24px">
+    <h1 style="margin: 0; font: 900 44px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">Ligues</h1>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <a href="CreerLigue.dc.html" style="min-height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E03020; color: #fff; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 4px 0 #9E1F14">Créer une ligue</a>
+      <a href="Rejoindre.dc.html" style="min-height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 16px; border: 2px solid var(--edge); color: var(--ink); font-weight: 800; font-size: 16px; text-decoration: none; box-sizing: border-box">J'ai un code</a>
+    </div>
+    <nav aria-label="Ligues" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--segTrack)">
+      <a href="Ligues.dc.html" style="min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 9px; color: var(--segOffInk); font-weight: 700; font-size: 15px; text-decoration: none">Mes ligues <span style="font: 800 17px 'Barlow Condensed', sans-serif">6</span></a>
+      <a href="#" aria-current="page" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--segOn); color: var(--segOnInk); font-weight: 800; font-size: 15px; text-decoration: none">Découvrir</a>
+    </nav>
+
+    <section aria-labelledby="official" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: #041F45; color: #F8F8F8; box-shadow: inset 0 0 0 2px #FFC857">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span role="img" aria-label="FrenchTrack" style="flex: none; width: 52px; height: 52px; border-radius: 12px; background: #052B5C; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 900 14px/0.95 'Barlow Condensed', sans-serif"><span>FRENCH</span><span style="background: #E03020; padding: 0 2px; margin-top: 1px">TRACK</span></span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+          <span style="align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: #FFC857; color: #052B5C; font-size: 12px; font-weight: 800">Officielle</span>
+          <h2 id="official" style="margin: 0; font: 900 26px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Ligue FrenchTrack</h2>
+        </span>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #B7C6E0">Mesure-toi à toute la communauté FrenchTrack. Ouverte à tous, toute la saison.</p>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="font-size: 13px; color: #B7C6E0"><b style="font: 900 20px 'Barlow Condensed', sans-serif; color: #F8F8F8">1 284</b> joueurs</span>
+        <a href="#" style="flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #E03020; color: #fff; font-weight: 800; font-size: 15px; text-decoration: none; box-shadow: 0 4px 0 #9E1F14">Rejoindre</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="others" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 id="others" style="margin: 0; font: 900 26px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Autres ligues publiques</h2>
+      <div style="position: relative">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="position: absolute; left: 14px; top: 13px; color: var(--soft)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+        <input aria-label="Chercher une ligue publique" placeholder="Nom de la ligue" maxlength="40" style="width: 100%; height: 44px; box-sizing: border-box; border-radius: 12px; border: 2px solid var(--edge); background: var(--field); color: var(--ink); font: 500 15px Inter, sans-serif; padding: 0 12px 0 40px">
+      </div>
+      <div role="group" aria-label="Famille d'épreuves" style="display: flex; gap: 6px; overflow-x: auto">
+        <button type="button" aria-pressed="true" style="flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: #FFC857; color: #052B5C; font: 800 13px Inter, sans-serif">Toutes</button>
+        <button type="button" aria-pressed="false" style="flex: none; min-height: 40px; padding: 0 12px 0 6px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 13px Inter, sans-serif; display: flex; align-items: center; gap: 6px"><dc-import name="Animal" kind="guepard" size="{{ 26 }}" disc="#FFFFFF" hint-size="26px,26px"></dc-import>Sprint</button>
+        <button type="button" aria-pressed="false" style="flex: none; min-height: 40px; padding: 0 12px 0 6px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 13px Inter, sans-serif; display: flex; align-items: center; gap: 6px"><dc-import name="Animal" kind="lievre" size="{{ 26 }}" disc="#FFFFFF" hint-size="26px,26px"></dc-import>Demi-fond</button>
+        <button type="button" aria-pressed="false" style="flex: none; min-height: 40px; padding: 0 12px 0 6px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 13px Inter, sans-serif; display: flex; align-items: center; gap: 6px"><dc-import name="Animal" kind="kangourou" size="{{ 26 }}" disc="#FFFFFF" hint-size="26px,26px"></dc-import>Sauts</button>
+      </div>
+      <label style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--soft)">Trier par
+        <select style="min-height: 44px; border-radius: 12px; border: 2px solid var(--edge); background: var(--field); color: var(--ink); font: 700 14px Inter, sans-serif; padding: 0 10px"><option>Places restantes</option><option>Plus de joueurs</option><option>Plus récentes</option></select>
+      </label>
+
+      <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+        <li style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <dc-import name="Animal" kind="guepard" size="{{ 36 }}" disc="#FFFFFF" hint-size="36px,36px"></dc-import>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font: 900 20px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Démo Les Sprinteurs</b><span style="font-size: 12px; color: var(--soft)">Sprint, 5 compétitions</span></span>
+            <button type="button" aria-label="Signaler la ligue Démo Les Sprinteurs à l'admin" style="flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--soft); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg></button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 12px; color: var(--soft)"><b style="font: 800 15px 'Barlow Condensed', sans-serif; color: var(--ink)">17/200</b> joueurs</span>
+              <span role="img" aria-label="17 places prises sur 200" style="height: 6px; border-radius: 3px; background: var(--track); overflow: hidden"><span style="display: block; width: 9%; height: 100%; background: #FFC857"></span></span>
+            </span>
+            <a href="#" aria-label="Rejoindre la ligue publique Démo Les Sprinteurs" style="flex: none; min-height: 44px; display: flex; align-items: center; padding: 0 16px; border-radius: 12px; background: #E03020; color: #fff; font-weight: 800; font-size: 14px; text-decoration: none; box-shadow: 0 3px 0 #9E1F14">Rejoindre</a>
+          </div>
+        </li>
+        <li style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <dc-import name="Animal" kind="lievre" size="{{ 36 }}" disc="#FFFFFF" hint-size="36px,36px"></dc-import>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font: 900 20px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Les fondus du 1500</b><span style="font-size: 12px; color: var(--soft)">Demi-fond, 3 compétitions</span></span>
+            <button type="button" aria-label="Signaler la ligue Les fondus du 1500 à l'admin" style="flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--soft); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg></button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 12px; color: var(--soft)"><b style="font: 800 15px 'Barlow Condensed', sans-serif; color: var(--ink)">48/200</b> joueurs, déjà lancée</span>
+              <span role="img" aria-label="48 places prises sur 200" style="height: 6px; border-radius: 3px; background: var(--track); overflow: hidden"><span style="display: block; width: 24%; height: 100%; background: #FFC857"></span></span>
+            </span>
+            <a href="#" aria-label="Rejoindre la ligue publique Les fondus du 1500" style="flex: none; min-height: 44px; display: flex; align-items: center; padding: 0 16px; border-radius: 12px; background: #E03020; color: #fff; font-weight: 800; font-size: 14px; text-decoration: none; box-shadow: 0 3px 0 #9E1F14">Rejoindre</a>
+          </div>
+        </li>
+        <li style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <dc-import name="Animal" kind="kangourou" size="{{ 36 }}" disc="#FFFFFF" hint-size="36px,36px"></dc-import>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font: 900 20px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Sauteurs du dimanche</b><span style="font-size: 12px; color: var(--soft)">Sauts, 2 compétitions</span></span>
+            <button type="button" aria-label="Signaler la ligue Sauteurs du dimanche à l'admin" style="flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--soft); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg></button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 12px; color: var(--soft)"><b style="font: 800 15px 'Barlow Condensed', sans-serif; color: var(--ink)">186/200</b> joueurs</span>
+              <span role="img" aria-label="186 places prises sur 200" style="height: 6px; border-radius: 3px; background: var(--track); overflow: hidden"><span style="display: block; width: 93%; height: 100%; background: #FFC857"></span></span>
+            </span>
+            <a href="#" aria-label="Rejoindre la ligue publique Sauteurs du dimanche" style="flex: none; min-height: 44px; display: flex; align-items: center; padding: 0 16px; border-radius: 12px; background: #E03020; color: #fff; font-weight: 800; font-size: 14px; text-decoration: none; box-shadow: 0 3px 0 #9E1F14">Rejoindre</a>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', field: '#041F45', track: 'rgba(255,255,255,.14)', edge: 'rgba(255,255,255,.28)', line: 'rgba(255,255,255,.08)', ink: '#F8F8F8', soft: '#B7C6E0', faint: '#7E93B8', brand: '#F8F8F8', gold: '#FFC857', segTrack: '#0A3A7A', segOn: '#F8F8F8', segOnInk: '#052B5C', segOffInk: '#B7C6E0' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', field: '#FFFFFF', track: '#F1EDE1', edge: '#9AA3B5', line: '#E0D9C6', ink: '#052B5C', soft: '#4A5A78', faint: '#7D848F', brand: '#084595', gold: '#6E4A08', segTrack: '#D9E4F5', segOn: '#052B5C', segOnInk: '#FFFFFF', segOffInk: '#052B5C' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { vars: vars };
+  }
+}
+</script>
+</body>
+</html>
