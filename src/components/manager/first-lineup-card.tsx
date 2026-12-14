@@ -28,13 +28,13 @@ export function FirstLineupCard({ done, current, href, rulesLines }: FirstLineup
   return (
     <section
       aria-labelledby="first-lineup"
-      className="flex flex-col gap-3 rounded-card border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-card bg-game-card p-4 text-game-ink ring-1 ring-game-line"
     >
       <div className="flex flex-col gap-0.5">
-        <h2 id="first-lineup" className="text-base font-bold">
+        <h2 id="first-lineup" className="font-game text-2xl leading-none font-black uppercase">
           {text.title}
         </h2>
-        <p className="text-sm text-muted-foreground">{text.subtitle}</p>
+        <p className="text-sm text-game-ink-soft">{text.subtitle}</p>
       </div>
       <ol className="flex flex-col gap-1.5">
         {FIRST_LINEUP_STEPS.map((step, i) => (
@@ -44,8 +44,8 @@ export function FirstLineupCard({ done, current, href, rulesLines }: FirstLineup
             aria-label={(done[step] ? text.done : text.todo)(text.steps[step])}
             className={cn(
               "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold",
-              step === current ? "bg-gold-soft text-gold-ink" : "bg-muted",
-              done[step] && "bg-success-soft text-success-ink",
+              step === current ? "bg-game-gold text-game-night" : "bg-game-tile",
+              done[step] && "bg-game-win/20 text-game-ink",
             )}
           >
             <span aria-hidden="true" className="w-4 text-center font-game font-bold">
@@ -58,11 +58,11 @@ export function FirstLineupCard({ done, current, href, rulesLines }: FirstLineup
           </li>
         ))}
       </ol>
-      <p className="text-xs text-muted-foreground">{text.forgot}</p>
+      <p className="text-xs text-game-ink-soft">{text.forgot}</p>
       {href && current && (
         <Link
           href={href}
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 font-bold text-primary-foreground"
+          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-game-action px-5 font-game text-xl font-extrabold text-white uppercase shadow-[0_3px_0_var(--game-action-shadow)]"
         >
           {text.go}
         </Link>
