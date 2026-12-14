@@ -1,8 +1,10 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
+import { Animal } from "@/components/band/animal";
 import { Singlet } from "@/components/game/singlet";
 import { ChipStatus } from "@/components/ui/chip-status";
+import { animalOrHare } from "@/domain/band";
 import type { CatalogueAthlete } from "@/domain/manager-catalogue";
 import { cn } from "@/lib/utils";
 
@@ -48,8 +50,9 @@ export function CatalogueCard({
               name
             )}
           </h3>
-          <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-            <span>
+          <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <Animal kind={animalOrHare(athlete.family)} className="size-5" />
               {discipline} {text.sexShort[sex]}
             </span>
             <dl className="flex gap-2">
