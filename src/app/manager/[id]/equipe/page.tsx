@@ -24,12 +24,29 @@ import { TransferPanel } from "./transfer-panel";
 
 const text = messages.team;
 
-/** A figure of the night-blue summary. */
-function Figure({ label, value }: { label: string; value: string }) {
+/** A figure of the night-blue summary: label, the number alone in fixed-width digits, the unit. */
+function Figure({
+  label,
+  value,
+  unit,
+  gold = false,
+}: {
+  label: string;
+  value: number;
+  unit: string;
+  gold?: boolean;
+}) {
   return (
-    <div className="flex flex-col">
+    <div className="flex min-w-0 flex-col rounded-2xl bg-white/10 px-3 py-2">
       <dt className="text-xs font-semibold opacity-80">{label}</dt>
-      <dd className="font-game text-2xl font-black tabular-nums">{value}</dd>
+      <dd className="flex items-baseline gap-1">
+        <span
+          className={`font-game text-2xl font-black tabular-nums ${gold ? "text-game-gold" : ""}`}
+        >
+          {value}
+        </span>{" "}
+        <span className="text-xs">{unit}</span>
+      </dd>
     </div>
   );
 }
@@ -99,9 +116,13 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
                 {text.summary}
               </h2>
               <dl className="grid grid-cols-3 gap-3">
-                <Figure label={text.athletes} value={text.count(team.athletes.length)} />
-                <Figure label={text.spent} value={messages.catalogue.price(team.spent)} />
-                <Figure label={text.left} value={messages.catalogue.price(team.left)} />
+                <Figure
+                  label={text.athletes}
+                  value={team.athletes.length}
+                  unit={text.athletesUnit}
+                />
+                <Figure label={text.spent} value={team.spent} unit={text.creditsUnit} />
+                <Figure label={text.left} value={team.left} unit={text.creditsUnit} gold />
               </dl>
               <p className="flex items-center gap-1.5 text-sm font-semibold">
                 {team.mercatoClosed && <Lock />}

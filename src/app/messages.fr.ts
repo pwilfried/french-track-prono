@@ -1096,8 +1096,10 @@ export const messages = {
     summary: "Résumé de mon équipe",
     athletes: "Effectif",
     count: athletesCount,
-    spent: "Crédits dépensés",
-    left: "Crédits restants",
+    spent: "Dépensé",
+    left: "Restant",
+    athletesUnit: "athlètes",
+    creditsUnit: "cr.",
     fixed: "Équipe fixe pour la saison",
     notFixed: "Le mercato n'est pas fini : ton équipe peut encore changer.",
     empty: "Aucun athlète dans ton équipe pour l'instant.",
@@ -3013,6 +3015,10 @@ export const messages = {
   },
   /** « Transfert express » on the team page (#1249). */
   expressTransfer: {
+    rowTitle: "Transfert express, 1 par saison",
+    rowHint: "Échange un athlète contre un athlète libre de la ligue.",
+    rowUsed: "Joué cette saison.",
+    sheetTitle: "Transfert express",
     title: "🔄 Transfert express · 1 par saison",
     hint: "Échange un athlète de ton équipe contre un athlète libre de la ligue.",
     closed:

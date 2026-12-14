@@ -182,6 +182,7 @@ test("« Scout » shows the rival's lineup, « Transfert express » swaps an ath
   // « Transfert express » from the team page: a sprinter let go, the free one signed.
   const out = `Jokerme Athlete1 ${tag}`;
   await page.goto(`/manager/${league}/equipe`);
+  await page.getByRole("button", { name: /Transfert express, 1 par saison/ }).click();
   const transfer = page.getByRole("region", { name: "🔄 Transfert express · 1 par saison" });
   await transfer.getByRole("button", { name: out }).click();
   await transfer.getByRole("button", { name: `${freeName} · 10 cr.` }).click();
