@@ -288,7 +288,9 @@ export const LongText: Story = {
     initial: ["s1", "m1", null, null],
   },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Marie-Clémentine B.")).toBeVisible();
+    await expect(
+      within(canvasElement).getByText("Marie-Clémentine Bartholomée-Vandenberghe"),
+    ).toBeVisible();
   },
 };
 

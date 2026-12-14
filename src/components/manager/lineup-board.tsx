@@ -2,7 +2,7 @@
 
 import { Fragment, useRef, useState } from "react";
 import { SECTION_TITLE } from "@/components/game/section-title";
-import { Check, Grip, Lock, More } from "@/components/game/icons";
+import { Check, Grip, Lock, More, Swap } from "@/components/game/icons";
 
 import { messages } from "@/app/messages.fr";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -41,6 +41,8 @@ import {
   type PlaceDraft,
   type SubstituteChoice,
 } from "./place-settings";
+import { Singlet } from "@/components/game/singlet";
+
 import { EmptySpot, PlacedSpot, SpotSwatch, StadiumMap } from "./stadium";
 
 const text = messages.lineup;
@@ -57,6 +59,7 @@ export type BoardAthlete = {
   disciplines?: LineupDiscipline[];
   pb?: string | null;
   sb?: string | null;
+  countryCode?: string | null;
 };
 
 const EMPTY_PLAN: BenchPlan = { bench: [], settings: {} };
@@ -352,6 +355,12 @@ export function LineupBoard({
   };
 
   const tactical = tacticalCount(starters, sentPlan);
+  const planned = starters.flatMap((id) => {
+    const starter = byId.get(id);
+    const subId = plan.settings[id]?.substituteId;
+    const substitute = subId && sentPlan.bench.includes(subId) ? byId.get(subId) : undefined;
+    return starter && substitute ? [{ starter, substitute }] : [];
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -462,8 +471,16 @@ export function LineupBoard({
                       >
                         {k + 1}
                       </span>
+                      <Singlet country={a.countryCode ?? null} size={30} />
                       <span className="min-w-0 flex-1">
-                        <span className="block break-words text-sm font-bold">{a.name}</span>
+                        <span className="block break-words font-game text-base leading-tight font-black uppercase">
+                          {a.countryCode && (
+                            <span aria-hidden className="mr-1 text-muted-foreground">
+                              {a.countryCode}
+                            </span>
+                          )}
+                          {a.name}
+                        </span>
                         <span className="block text-xs text-muted-foreground">
                           {countsIn(a, undefined)?.name ?? a.discipline}{" "}
                           {messages.catalogue.sexShort[a.sex]}
@@ -540,6 +557,29 @@ export function LineupBoard({
             )}
           </section>
 
+          {planned.length > 0 && (
+            <section aria-labelledby="planned" className="flex flex-col gap-2">
+              <h2 id="planned" className={SECTION_TITLE}>
+                {text.planned}
+              </h2>
+              <ul aria-labelledby="planned" className="flex flex-col gap-2">
+                {planned.map(({ starter: s, substitute: b }) => (
+                  <li
+                    key={s.athleteId}
+                    className="flex items-center gap-2 rounded-2xl border border-game-gold p-2"
+                  >
+                    <Singlet country={s.countryCode ?? null} size={26} />
+                    <Swap className="size-4 shrink-0 text-game-gold" />
+                    <Singlet country={b.countryCode ?? null} size={26} />
+                    <span className="min-w-0 flex-1 break-words text-sm font-semibold">
+                      {text.plannedLine(s.name, b.name, thresholdOf(s.athleteId)?.label ?? null)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <details className="group rounded-2xl border border-border">
             <summary className="flex min-h-11 cursor-pointer list-none flex-col justify-center px-3 py-2">
               <span className="flex items-center justify-between gap-2">
@@ -566,9 +606,16 @@ export function LineupBoard({
                       key={a.athleteId}
                       className={cn("flex min-h-11 items-center gap-3", !a.entered && "opacity-60")}
                     >
-                      <SpotSwatch family={a.family} />
+                      <Singlet country={a.countryCode ?? null} size={30} />
                       <span className="min-w-0 flex-1">
-                        <span className="block break-words text-sm font-bold">{a.name}</span>
+                        <span className="block break-words font-game text-base leading-tight font-black uppercase">
+                          {a.countryCode && (
+                            <span aria-hidden className="mr-1 text-muted-foreground">
+                              {a.countryCode}
+                            </span>
+                          )}
+                          {a.name}
+                        </span>
                         <span className="block text-xs text-muted-foreground">
                           {countsIn(a, undefined)?.name ?? a.discipline}{" "}
                           {messages.catalogue.sexShort[a.sex]}

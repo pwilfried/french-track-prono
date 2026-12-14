@@ -1225,7 +1225,12 @@ export const messages = {
     unfillablePlace: (place: string) => `Place ${place} : aucun athlète de ton équipe disponible`,
     nobody: "Aucun athlète engagé",
     add: "+",
-    bench: "Remplaçants",
+    bench: "Mon banc",
+    planned: "Mes remplaçants prévus",
+    plannedLine: (starter: string, substitute: string, threshold: string | null) =>
+      threshold
+        ? `${substitute} remplace ${starter} si besoin, seuil ${threshold}`
+        : `${substitute} remplace ${starter} s'il ne participe pas`,
     benchOrder: "Dans l'ordre d'entrée",
     benchCount: (count: number, size: number) => `${count}/${size}`,
     benchEmpty: "Banc vide : mets des remplaçants depuis la réserve.",
@@ -1246,7 +1251,7 @@ export const messages = {
     moveDown: (name: string) => `Faire entrer ${name} plus tard`,
     toReserve: (name: string) => `Renvoyer ${name} en réserve`,
     toReserveShort: "Réserve",
-    reserve: (count: number) => `Réserve, ${count}`,
+    reserve: (count: number) => `Ma réserve, ${count}`,
     reserveHint: "Ne jouent pas cette compétition",
     reserveEmpty: "Personne en réserve : toute ton équipe joue.",
     toBench: "Au banc",
