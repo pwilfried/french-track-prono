@@ -1,22 +1,14 @@
 import { notFound } from "next/navigation";
 
-import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
-import { getEventOdds } from "@/application/set-event-odds";
-import { eventOddsSuggestion } from "@/application/suggest-odds";
 import { ErrorNotice } from "@/components/error-notice";
-import { tidyMark } from "@/domain/discipline";
-import {
-  createPublicSupabaseClient,
-  createSupabaseDisciplineRepository,
-  createSupabaseEventReader,
-  createSupabaseOddsRepository,
-} from "@/infra";
+import { createPublicSupabaseClient, createSupabaseEventReader } from "@/infra";
 
 import { messages } from "../../../messages.fr";
 import { ActionNotice, AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
+import { loadOddsForm } from "./odds-data";
 import { OddsForm } from "./odds-form";
 
 async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>["client"]) {
@@ -24,13 +16,7 @@ async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>[
     const event = await getEvent({
       events: createSupabaseEventReader(createPublicSupabaseClient()),
     }).execute({ competitionSlug: null, eventSlug: slug });
-    const [page, disciplines] = await Promise.all([
-      getEventOdds({ odds: createSupabaseOddsRepository(client) }).execute({ eventId: event.id }),
-      listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
-    ]);
-    // Suggested odds (#1212): they fill an empty form, never replace saved odds.
-    const { odds: suggestion } = eventOddsSuggestion({ event, marks: page.marks, disciplines });
-    return { event, ...page, suggestion };
+    return { event, ...(await loadOddsForm(event, client)) };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "EVENT_NOT_FOUND") notFound();
@@ -63,10 +49,7 @@ export default async function OddsPage({
       </AdminShell>
     );
   }
-  const { event, odds, marks, suggestion } = loaded;
-  // PR and SB written alike, whatever way they were typed ("11,4" → "11.40").
-  const tidy = (mark: string | null) =>
-    mark && event.markUnit ? tidyMark(mark, event.markUnit) : mark;
+  const { event, odds, suggestion, startList } = loaded;
   return (
     <AdminShell
       title={messages.odds.titleOf(messages.events.name(event.discipline, event.gender))}
@@ -89,13 +72,7 @@ export default async function OddsPage({
           slug={slug}
           initial={odds}
           suggestion={suggestion}
-          startList={event.entries.map((e) => ({
-            athleteId: e.athleteId,
-            name: e.name,
-            countryCode: e.countryCode,
-            pr: tidy(marks.get(e.athleteId)?.pr ?? null),
-            sb: tidy(marks.get(e.athleteId)?.sb ?? e.seasonBest),
-          }))}
+          startList={startList}
         />
       </div>
     </AdminShell>

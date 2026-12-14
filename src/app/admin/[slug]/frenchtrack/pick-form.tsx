@@ -15,17 +15,22 @@ const PLACES = [
   ["third", 3],
 ] as const;
 
-/** FrenchTrack's podium: three athletes of the start list, then save; or remove the challenge. */
+/**
+ * FrenchTrack's podium: three athletes of the start list, then save; or remove the challenge.
+ * `from="event"`: the form sits in the event checklist (#1302), and saving goes back there.
+ */
 export function FrenchTrackPickForm({
   eventId,
   slug,
   startList,
   initial,
+  from,
 }: {
   eventId: string;
   slug: string;
   startList: { athleteId: string; name: string; countryCode: string }[];
   initial: Podium | null;
+  from?: "event";
 }) {
   const [state, action] = useActionState<AdminActionState, FormData>(saveFrenchTrackPickAction, {});
   return (
@@ -33,6 +38,7 @@ export function FrenchTrackPickForm({
       <form action={action} className="flex flex-col gap-3">
         <input type="hidden" name="eventId" value={eventId} />
         <input type="hidden" name="slug" value={slug} />
+        {from && <input type="hidden" name="from" value={from} />}
         {PLACES.map(([place, rank]) => (
           <label key={place} className="flex flex-col gap-1 text-sm font-bold">
             {text.place(rank)}
@@ -64,6 +70,7 @@ export function FrenchTrackPickForm({
         <form action={action}>
           <input type="hidden" name="eventId" value={eventId} />
           <input type="hidden" name="slug" value={slug} />
+          {from && <input type="hidden" name="from" value={from} />}
           <SubmitButton intent="remove" variant="outline" pendingLabel={text.removing}>
             {text.remove}
           </SubmitButton>

@@ -304,8 +304,12 @@ règle en TypeScript : `expressTransferCheck()`.
 **Résultats et points (v0.4, puis #665).** L'admin saisit une seule feuille de résultats par
 épreuve (`/admin/<épreuve>/performances`) : le podium officiel des pronos en est tiré (places 1
 à 3, ex æquo compris : les athlètes partagent la place, décision du propriétaire), et
-l'enregistrement calcule tout de suite les points (`src/application/save-result-sheet.ts`) ; le
-bouton « Recalculer » relance le même calcul en secours. Le coup de flair est calculé sur tous les
+l'envoi calcule tout de suite les points (`src/application/save-result-sheet.ts`) ; le
+bouton « Recalculer » relance le même calcul en secours. Rien ne part sans vérification (#1303) :
+« Vérifier avant d'envoyer » (`previewResultSheet`) contrôle la feuille comme l'envoi, puis calcule
+en mémoire (`scoreEvent`, partagé avec `computeEventPoints`) le podium, les joueurs notés, les
+podiums parfaits et ceux qui battent FrenchTrack, sans rien écrire ; « Envoyer » fait le calcul réel,
+avec les mêmes chiffres (test de propriété). Le coup de flair est calculé sur tous les
 pronos de l'épreuve. Le joueur voit le détail dans « Mes pronos › Corrigés » (`/mes-pronos`, #1347). Depuis #666, l'admin peut
 coller le tableau de la page de résultats World Athletics : `src/domain/result-import.ts` le lit
 (place, nom, pays, marque, records, DNS / DNF / DQ) et le rapproche de la liste de départ par nom
@@ -875,8 +879,9 @@ des 24 h viennent du port `ErrorCounter` (jeton en lecture seule, `docs/sentry.m
 lien vers Sentry. Une ligne qui n'est pas « OK » mène à GitHub Actions, Supabase ou Sentry.
 Les résultats à saisir comptent toutes les compétitions, même finies (#1208) : `ResultBacklogReader`
 lit en une requête les épreuves verrouillées sans résultat (`status <> 'finished'`, tenu par le
-trigger `results_sync_event_status`) ; après une feuille enregistrée l'épreuve propose la suivante
-(même soirée d'abord). La page « 🌙 Soirées » (`/admin`, #1301, `listAdminEvenings`) range toutes les
+trigger `results_sync_event_status`) ; après une feuille envoyée l'épreuve dit combien de joueurs sont
+notés et propose la suivante dans l'ordre de « Saisir la soirée » (celle qui suit dans la soirée, par heure de
+départ, toutes compétitions, #1303). La page « 🌙 Soirées » (`/admin`, #1301, `listAdminEvenings`) range toutes les
 compétitions par soirée (`competitionDay`) puis par compétition, sur 7 jours en arrière et 7 en avant
 (plus tout résultat restant à saisir) ; chaque épreuve a quatre étapes (`eventSteps`,
 `src/domain/admin-evenings.ts`) : départ, cotes et FrenchTrack (finales seules, possibles une fois le
@@ -1126,9 +1131,10 @@ Fonctions SQL (#457) : règle pour toute nouvelle fonction, vérifiée par
   `grant execute … to authenticated`. Depuis #457, une nouvelle fonction n'est plus exécutable par
   `anon` par défaut ; l'ouvrir à `anon` demande de l'ajouter, avec sa raison, à la liste du test
   (aujourd'hui `search_clubs()`, `club_search_key()` et `club_key_matches()`, pour le choix du
-  club avant l'inscription, et `is_blocked()`, pour le classement général des visiteurs).
-  Une fonction appelée par une policy ouverte à `anon` doit y figurer, sinon les lectures publiques
-  cassent ;
+  club avant l'inscription). Une fonction appelée par une policy ouverte à `anon` mais qu'aucun
+  visiteur ne doit appeler par l'API vit dans `private` (non exposé), avec `grant execute … to anon`
+  et sans droit d'usage du schéma pour `anon` : la policy l'appelle par son oid, le nom ne se résout
+  pas (`private.is_blocked()`, #1357) ;
 - une fonction `admin_*` commence par `if not is_admin() then raise … using errcode = '42501'` ;
   `is_admin()` n'est vrai que pour une session passée par la double vérification (claim `aal` du
   JWT à `aal2`, #1296) : le drapeau `profiles.is_admin` ne suffit plus, un appel direct à l'API
@@ -1395,6 +1401,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R13 | Scout : lire l'alignement adverse sans la carte ; reprendre ou remplacer le Scout ; Transfert express hors budget, deuxième fois, athlète déjà pris, équipe plus conforme, pendant une confrontation en cours (#1249) | refusés (FT045, FT057, FT059, FT045, FT060, FT053, FT058) ; l'adversaire du Scout est prévenu |
 | R14 | L'admin corrige l'horaire d'une épreuve déjà verrouillée (`admin_update_event`) ; avec un résultat (podium ou feuille), il demande un verrou après `now()` (#1207) | le verrou reste où il était, sauf « Rouvrir les pronos » (`p_reopen`, ligne `reopen_event` au journal admin) ; avec un résultat, refusé (FT061) |
 | R15 | Modifier, effacer ou vider `admin_actions`, en admin ou en propriétaire de la base ; annuler deux fois, annuler une ligne non réversible ou changée depuis (#1299) | refusés (42501, FT067, FT069, FT068, FT070) ; un compte ou une épreuve supprimé laisse ses lignes |
+| R16 | Après le verrou, l'admin change l'horaire, le tour ou rouvre une épreuve sans motif, ou avec un motif vide ou de plus de 200 caractères, même par un appel direct (#1302) | refusé (FT074) ; avec « Corriger une erreur » et un motif, accepté, le motif noté au journal admin ; une épreuve ouverte change sans motif |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

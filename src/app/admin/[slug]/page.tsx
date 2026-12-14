@@ -2,18 +2,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
+import { getChallenge } from "@/application/frenchtrack";
 import { getEvent } from "@/application/get-event";
 import { nextResultToEnter, type BacklogEvent } from "@/application/result-backlog";
+import { StepCard } from "@/components/admin/step-card";
 import { ErrorNotice } from "@/components/error-notice";
 import { PodiumMedals } from "@/components/podium/podium-medals";
 import { buttonVariants } from "@/components/ui/button";
-import { TIME_ZONE } from "@/domain/competition";
-import { eventPhase } from "@/domain/countdown";
+import { ChipStatus } from "@/components/ui/chip-status";
+import { eventSteps, eveningWhen, type Step } from "@/domain/admin-evenings";
+import { competitionDay, TIME_ZONE } from "@/domain/competition";
+import { countdown, eventPhase, splitDuration } from "@/domain/countdown";
 import type { EventDetail } from "@/domain/event";
+import { flagOf } from "@/domain/flag";
 import { missingPodiumRanks } from "@/domain/official-result";
 import {
   createPublicSupabaseClient,
   createSupabaseEventReader,
+  createSupabaseFrenchTrackRepository,
   createSupabasePointsRepository,
   createSupabaseProfileRepository,
   createSupabaseResultBacklog,
@@ -24,7 +30,10 @@ import { messages } from "../../messages.fr";
 import { ActionNotice, AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
 import { ComputeForm } from "./compute-form";
-import { EventEdit } from "./event-edit";
+import { loadOddsForm } from "./cotes/odds-data";
+import { OddsForm } from "./cotes/odds-form";
+import { EventSettings } from "./event-settings";
+import { FrenchTrackPickForm } from "./frenchtrack/pick-form";
 import { LockWarning } from "./lock-warning";
 import { PromoteForm } from "./promote-form";
 import { ScoreTable, type Scored } from "./score-table";
@@ -73,26 +82,110 @@ async function nextEvent(event: EventDetail): Promise<BacklogEvent | null | unde
   }
 }
 
-/** « Épreuve suivante à saisir › » after a saved sheet, or « Tout est saisi 🎉 » (#1208). */
+type Client = Awaited<ReturnType<typeof adminOnly>>["client"];
+
+/** A step of the checklist read on its own: when it cannot be, its card says so, the page stays. */
+async function step<T>(read: () => Promise<T>): Promise<T | "error"> {
+  try {
+    return await read();
+  } catch (error) {
+    if (error instanceof UseCaseError) return "error";
+    throw error;
+  }
+}
+
+/** What the odds and FrenchTrack cards of a final need (#1302). */
+async function finalSteps(event: EventDetail, client: Client) {
+  return Promise.all([
+    step(() => loadOddsForm(event, client)),
+    step(() =>
+      getChallenge({ frenchTrack: createSupabaseFrenchTrackRepository(client) }).execute({
+        eventId: event.id,
+      }),
+    ),
+  ]);
+}
+
+const text = messages.adminEvent;
+const hour = new Intl.DateTimeFormat("fr-FR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: TIME_ZONE,
+});
+const date = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
+/** « Ce soir 19:05 · Meeting · verrou à 19:00 », or the date when it is not around tonight. */
+function whenLine(event: EventDetail, competition: string, now: Date): string {
+  const day = competitionDay(event.startsAt);
+  const when = eveningWhen(day, now);
+  const evening =
+    when === "other"
+      ? date.format(new Date(`${day}T12:00:00Z`)).replace(/^./, (c) => c.toUpperCase())
+      : messages.admin.when[when];
+  return text.when(
+    evening,
+    hour.format(new Date(event.startsAt)),
+    competition,
+    hour.format(new Date(event.lockAt)),
+  );
+}
+
+/** « Verrou dans 2 h », hot in the last hour; « Verrouillée » after. */
+function LockChip({ event, now }: { event: EventDetail; now: Date }) {
+  const left = countdown(now, event.lockAt);
+  if (left.phase === "locked") return <ChipStatus>{text.locked}</ChipStatus>;
+  const { days, hours, minutes } = splitDuration(left.remainingSeconds);
+  return (
+    <ChipStatus tone={left.level === "far" ? "brand" : "hot"}>
+      {text.lockIn(days, hours, minutes)}
+    </ChipStatus>
+  );
+}
+
+function Saved() {
+  return (
+    <p
+      role="status"
+      className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+    >
+      {text.saved}
+    </p>
+  );
+}
+
+const pageLink =
+  "inline-flex min-h-11 items-center self-start text-sm font-bold text-brand underline dark:text-secondary";
+
+/**
+ * « Épreuve suivante · 200 m hommes → » after a sent sheet, in the order of « Saisir la soirée »
+ * (#1208, #1303), or « Tout est saisi 🎉 ».
+ */
 function NextToEnter({ next }: { next: BacklogEvent | null }) {
   return next ? (
     <Link href={`/admin/${next.slug}`} className={`${buttonVariants()} w-full`}>
-      <span className="min-w-0 truncate">
-        {messages.admin.next}
-        <span className="sr-only"> {messages.events.name(next.discipline, next.gender)}</span>
-      </span>
+      {messages.admin.next(messages.events.name(next.discipline, next.gender))}
     </Link>
   ) : (
     <p className="rounded-card bg-muted p-4 text-sm font-semibold">{messages.admin.allDone}</p>
   );
 }
 
+/**
+ * The page of an event (#1302): its settings behind ⚙️, then its steps as a checklist, each done on
+ * the spot — start list, odds and FrenchTrack's podium for a final, then the result at the lock.
+ * The pages of each step stay as a fallback.
+ */
 export default async function AdminEventPage({
   params,
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ enregistre?: string; erreur?: string }>;
+  searchParams: Promise<{ enregistre?: string; erreur?: string; reglages?: string }>;
 }) {
   const { client } = await adminOnly();
   const { slug } = await params;
@@ -101,6 +194,9 @@ export default async function AdminEventPage({
     search.erreur && search.erreur in messages.errors
       ? messages.errors[search.erreur as ErrorCode]
       : null;
+  // A refused save of the settings shows in their sheet, opened again; the rest at the top.
+  const settingsError = search.reglages ? notice : null;
+  const savedStep = search.enregistre === "cotes" || search.enregistre === "frenchtrack";
   const loaded = await load(slug, client);
 
   if (loaded === "error") {
@@ -112,136 +208,266 @@ export default async function AdminEventPage({
   }
 
   const { event, scores } = loaded;
+  const now = new Date();
   // Times in the event's own competition.
   const competition = await currentCompetition(event.competitionSlug);
-  const locked = eventPhase(new Date(), event.lockAt) === "locked";
+  const locked = eventPhase(now, event.lockAt) === "locked";
+  const final = event.round === "final";
   const hasResult = event.results.length > 0;
   const scored = scores.length > 0;
   const missing = missingPodiumRanks(event.results);
-  // #1208: once a sheet is saved, on to the next event to enter.
-  const next = search.enregistre && hasResult ? await nextEvent(event) : undefined;
-  const when = new Intl.DateTimeFormat("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: TIME_ZONE,
-  }).format(new Date(event.startsAt));
+  const [odds, challenge] = final ? await finalSteps(event, client) : [null, null];
+  const entries = event.entries.length;
+  const steps = eventSteps({
+    locked,
+    final,
+    result: hasResult,
+    startList: entries > 0,
+    odds: !!odds && odds !== "error" && odds.odds !== null,
+    frenchTrack: !!challenge && challenge !== "error" && !!challenge.podium,
+    roundsLeft: event.previousRounds.some((r) => r.status !== "finished"),
+  });
+  // #1208, #1303: once a sheet is sent, how many players it scored, then on to the next event.
+  const sent = !!search.enregistre && !savedStep && hasResult;
+  const next = sent ? await nextEvent(event) : undefined;
+  const name = (id: string) => event.entries.find((e) => e.athleteId === id);
+  const startListStatus: Record<Step, string> = {
+    done: text.startList.done(entries),
+    missing: text.startList.missing,
+    later: text.startList.later,
+    none: text.startList.later,
+  };
+  const frenchTrackStatus: Record<Step, string> = {
+    done: text.frenchTrack.done,
+    missing: text.frenchTrack.missing,
+    later: text.frenchTrack.later,
+    none: text.frenchTrack.none,
+  };
+  const resultStatus: Record<Step, string> = {
+    done: text.result.done,
+    missing: text.result.missing,
+    later: text.result.later,
+    none: text.result.later,
+  };
+  const oddsSet = odds && odds !== "error" ? (odds.odds?.proposed.length ?? 0) : 0;
 
   return (
     <AdminShell
       title={messages.events.name(event.discipline, event.gender)}
-      back={{
-        href: event.competitionSlug ? `/admin/competitions/${event.competitionSlug}` : "/admin",
-        label: competition.name,
-      }}
+      back={{ href: "/admin", label: text.back }}
+      action={
+        <EventSettings
+          // A new address (saved, refused) starts the sheet again: closed, or open on its error.
+          key={JSON.stringify(search)}
+          event={event}
+          locked={locked}
+          hasResult={hasResult}
+          error={settingsError}
+        />
+      }
       section="results"
     >
-      <header className="-mt-3">
-        <div>
-          {event.round !== "final" && (
-            <p className="mt-1 text-sm font-boldr text-muted-foreground">
-              {messages.rounds.name[event.round]}
-            </p>
-          )}
-          <p className="mt-2 text-sm text-muted-foreground first-letter:uppercase">
-            {when.replace(" à ", " · ")}
+      <header className="-mt-3 flex flex-col gap-2">
+        {!final && (
+          <p className="text-sm font-boldr text-muted-foreground">
+            {messages.rounds.name[event.round]}
           </p>
-          <Link
-            href={`/admin/${slug}/depart`}
-            className="mt-2 inline-flex min-h-11 items-center rounded-full bg-brand-soft px-4 text-sm font-bold text-brand-ink"
-          >
-            {messages.startList.link(event.entries.length)}
-          </Link>
-          <Link
-            href={`/admin/${slug}/cotes`}
-            className="ml-2 mt-2 inline-flex min-h-11 items-center rounded-full bg-gold-soft px-4 text-sm font-bold text-gold-ink"
-          >
-            {messages.odds.link}
-          </Link>
-          <Link
-            href={`/admin/${slug}/performances`}
-            className="ml-2 mt-2 inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-bold"
-          >
-            {messages.performances.link}
-          </Link>
-          <Link
-            href={`/admin/${slug}/frenchtrack`}
-            className="ml-2 mt-2 inline-flex min-h-11 items-center rounded-full bg-nuit px-4 text-sm font-bold text-white"
-          >
-            {messages.challenge.admin.link}
-          </Link>
-          {event.previousRounds.length > 0 && (
-            <nav aria-label={messages.rounds.previousLinks} className="mt-2 flex flex-wrap gap-2">
-              {event.previousRounds.map((round, index) => (
-                <Link
-                  key={round.slug}
-                  href={`/admin/${round.slug}`}
-                  className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold"
-                >
-                  {messages.rounds.label(round.round, index + 1)}
-                </Link>
-              ))}
-            </nav>
-          )}
-          <div className="mt-3 flex flex-col gap-3">
-            <ActionNotice saved={!!search.enregistre} error={notice} />
-            {next !== undefined && <NextToEnter next={next} />}
-            <EventEdit event={event} locked={locked} hasResult={hasResult} />
-          </div>
-          {hasResult && (
-            <div className="mt-4 rounded-card border border-border bg-card p-4">
-              <PodiumMedals results={event.results} />
-            </div>
-          )}
+        )}
+        <p className="text-sm text-muted-foreground">{whenLine(event, competition.name, now)}</p>
+        <div className="flex flex-wrap gap-2">
+          <LockChip event={event} now={now} />
         </div>
+        {event.previousRounds.length > 0 && (
+          <nav aria-label={messages.rounds.previousLinks} className="flex flex-wrap gap-2">
+            {event.previousRounds.map((round, index) => (
+              <Link
+                key={round.slug}
+                href={`/admin/${round.slug}`}
+                className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold"
+              >
+                {messages.rounds.label(round.round, index + 1)}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {sent && final && !notice ? (
+          <p
+            role="status"
+            className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+          >
+            {messages.admin.sent(scores.length)}
+          </p>
+        ) : (
+          <ActionNotice
+            saved={!!search.enregistre && !savedStep}
+            error={settingsError ? null : notice}
+          />
+        )}
+        {next !== undefined && <NextToEnter next={next} />}
       </header>
 
-      <div className="flex flex-col gap-4 pb-6">
-        {!hasResult ? (
-          <div className="flex flex-col gap-3">
-            <p className="rounded-card bg-muted p-4 text-sm">{messages.admin.noSheet}</p>
-            {/* #1063: saving a result before the lock locks the event at once. */}
-            {!locked && <LockWarning />}
-            <Link href={`/admin/${slug}/performances`} className={`${buttonVariants()} w-full`}>
-              {messages.admin.enterSheet}
-            </Link>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            <p
-              role="status"
-              className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-            >
-              {scored ? messages.admin.computed(scores.length) : messages.admin.resultSaved}
-            </p>
-            {scored ? (
-              <ScoreTable lines={scores} title={messages.admin.detail} />
-            ) : missing.length > 0 ? (
-              <p role="alert" className="rounded-card bg-muted p-4 text-sm font-semibold">
-                {messages.admin.missingRanks(missing)}
-              </p>
+      <div className="flex flex-col gap-3 pb-6">
+        <StepCard
+          id="depart"
+          number={1}
+          title={text.startList.title}
+          step={steps.startList}
+          status={startListStatus[steps.startList]}
+        >
+          <Link href={`/admin/${slug}/depart`} className={pageLink}>
+            {text.startList.edit}
+          </Link>
+        </StepCard>
+
+        {final && (
+          <StepCard
+            id="cotes"
+            number={2}
+            title={text.odds.title}
+            step={steps.odds}
+            status={
+              steps.odds === "later"
+                ? text.odds.later
+                : locked && oddsSet === 0
+                  ? text.odds.closed
+                  : text.odds.count(oddsSet, entries)
+            }
+            foldable
+            open={search.enregistre === "cotes" || steps.odds === "missing"}
+          >
+            {search.enregistre === "cotes" && <Saved />}
+            {odds === "error" ? (
+              <p className="text-sm">{text.unavailable}</p>
             ) : (
-              event.round === "final" && (
-                <p className="rounded-card bg-muted p-4 text-sm">{messages.admin.noPrediction}</p>
+              odds &&
+              !locked &&
+              entries > 0 && (
+                <>
+                  {odds.suggestion && <p className="text-sm">{text.odds.intro}</p>}
+                  <div className="-mx-3.5">
+                    <OddsForm
+                      eventId={event.id}
+                      slug={slug}
+                      initial={odds.odds}
+                      suggestion={odds.suggestion}
+                      startList={odds.startList}
+                      from="event"
+                      compact
+                    />
+                  </div>
+                </>
               )
             )}
-            {event.round !== "final" ? (
-              <PromoteForm eventId={event.id} slug={slug} />
-            ) : (
-              missing.length === 0 && <ComputeForm slug={slug} />
-            )}
-            <Link
-              href={`/admin/${slug}/performances`}
-              className={`${buttonVariants({ variant: "muted" })} w-full`}
-            >
-              {messages.admin.correct}
+            <Link href={`/admin/${slug}/cotes`} className={pageLink}>
+              {text.odds.page}
             </Link>
-            <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
-              {messages.admin.computeNote}
-            </p>
-          </div>
+          </StepCard>
         )}
+
+        {final && (
+          <StepCard
+            id="frenchtrack"
+            number={3}
+            title={text.frenchTrack.title}
+            step={steps.frenchTrack}
+            status={frenchTrackStatus[steps.frenchTrack]}
+            foldable
+            open={
+              search.enregistre === "frenchtrack" ||
+              (steps.frenchTrack === "missing" && steps.odds !== "missing")
+            }
+          >
+            {search.enregistre === "frenchtrack" && <Saved />}
+            {challenge === "error" ? (
+              <p className="text-sm">{text.unavailable}</p>
+            ) : (
+              <>
+                {challenge?.podium && (
+                  <ol aria-label={text.frenchTrack.title} className="flex flex-col gap-1 text-sm">
+                    {(["first", "second", "third"] as const).map((place, index) => {
+                      const athlete = name(challenge.podium![place]);
+                      return (
+                        <li key={place} className="font-semibold">
+                          <span aria-hidden="true">{["🥇", "🥈", "🥉"][index]}</span>{" "}
+                          {athlete ? flagOf(athlete.countryCode) : null} {athlete?.name ?? "?"}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+                {!locked && entries >= 3 && (
+                  <FrenchTrackPickForm
+                    eventId={event.id}
+                    slug={slug}
+                    startList={event.entries}
+                    initial={challenge?.podium ?? null}
+                    from="event"
+                  />
+                )}
+              </>
+            )}
+            <Link href={`/admin/${slug}/frenchtrack`} className={pageLink}>
+              {text.frenchTrack.page}
+            </Link>
+          </StepCard>
+        )}
+
+        <StepCard
+          id="resultat"
+          number={final ? 4 : 2}
+          title={text.result.title}
+          step={steps.result}
+          status={resultStatus[steps.result]}
+        >
+          {!hasResult ? (
+            <>
+              <p className="text-sm">{messages.admin.noSheet}</p>
+              {/* #1063: saving a result before the lock locks the event at once. */}
+              {!locked && <LockWarning />}
+              <Link
+                href={`/admin/${slug}/performances`}
+                className={`${buttonVariants({ variant: locked ? "default" : "muted" })} w-full`}
+              >
+                {messages.admin.enterSheet}
+              </Link>
+            </>
+          ) : (
+            <>
+              <div className="rounded-card border border-border bg-background p-4">
+                <PodiumMedals results={event.results} />
+              </div>
+              <p
+                role="status"
+                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+              >
+                {scored ? messages.admin.computed(scores.length) : messages.admin.resultSaved}
+              </p>
+              {scored ? (
+                <ScoreTable lines={scores} title={messages.admin.detail} />
+              ) : missing.length > 0 ? (
+                <p role="alert" className="rounded-card bg-muted p-4 text-sm font-semibold">
+                  {messages.admin.missingRanks(missing)}
+                </p>
+              ) : (
+                final && (
+                  <p className="rounded-card bg-muted p-4 text-sm">{messages.admin.noPrediction}</p>
+                )
+              )}
+              {!final ? (
+                <PromoteForm eventId={event.id} slug={slug} />
+              ) : (
+                missing.length === 0 && <ComputeForm slug={slug} />
+              )}
+              <Link
+                href={`/admin/${slug}/performances`}
+                className={`${buttonVariants({ variant: "muted" })} w-full`}
+              >
+                {messages.admin.correct}
+              </Link>
+              <p className="text-sm text-muted-foreground">{messages.admin.computeNote}</p>
+            </>
+          )}
+        </StepCard>
       </div>
     </AdminShell>
   );

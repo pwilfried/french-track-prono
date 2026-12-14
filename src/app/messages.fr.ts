@@ -2489,7 +2489,9 @@ export const messages = {
       upcoming: "Aucune soirée dans les 7 prochains jours.",
       done: "Aucune soirée terminée ces 7 derniers jours.",
     },
-    next: "Épreuve suivante à saisir ›",
+    next: (event: string) => `Épreuve suivante · ${event} →`,
+    sent: (players: number) =>
+      `Résultats envoyés, ${players} ${players <= 1 ? "joueur noté" : "joueurs notés"}.`,
     allDone: "Tout est saisi",
     lockOnSave:
       "Cette épreuve n'est pas encore verrouillée : enregistrer le résultat la verrouille maintenant.",
@@ -2518,7 +2520,6 @@ export const messages = {
   startList: {
     title: "Liste de départ",
     back: "Épreuve",
-    link: (n: number) => `Liste de départ (${n})`,
     chosen: "Au départ",
     count: (n: number, max: number) => `${n} / ${max}`,
     empty: "Personne au départ pour l'instant : cherche un athlète ci-dessous.",
@@ -2546,7 +2547,6 @@ export const messages = {
   performances: {
     title: "Feuille de résultats",
     back: "Épreuve",
-    link: "Feuille de résultats",
     intro:
       "Une seule saisie par épreuve : les places 1 à 3 font le podium officiel des pronos, les marques et les records comptent pour French Track Manager. À l'enregistrement, les points des pronos et du Manager sont calculés. Une nouvelle saisie remplace la précédente.",
     empty: "Personne au départ : saisis d'abord la liste de départ.",
@@ -2580,13 +2580,27 @@ export const messages = {
       ar: "Record continental",
       wr: "Record du monde",
     },
-    save: "Enregistrer et calculer les points",
-    saving: "Enregistrement et calcul…",
+    check: "Vérifier avant d'envoyer",
+    checking: "Vérification en cours…",
+    review: {
+      title: "Vérifie avant d'envoyer",
+      podium: "Podium",
+      noMark: "sans marque",
+      scored: "joueurs notés",
+      perfect: "podiums parfaits",
+      beatFrenchTrack: "ont battu FT",
+      note: "Les points partent tout de suite chez tous les joueurs. Une erreur se corrige en renvoyant la feuille : les points sont remplacés, jamais ajoutés deux fois.",
+      heatNote:
+        "Une série ne donne pas de points de pronos : la feuille compte pour le Manager et les qualifiés.",
+      correct: "Corriger",
+      send: "Envoyer",
+      sending: "Envoi en cours…",
+    },
     confirmOutOfRange: "J'ai vérifié : enregistrer ces marques quand même",
     outOfRange: "Hors des valeurs habituelles",
     paste: {
       title: "Coller les résultats",
-      hint: "Copie le tableau de la page de résultats World Athletics et colle-le ici : la feuille se pré-remplit. Vérifie-la, rien n'est enregistré avant « Enregistrer ».",
+      hint: "Copie le tableau de la page de résultats World Athletics et colle-le ici : la feuille se pré-remplit. Vérifie-la, rien n'est envoyé avant « Envoyer ».",
       label: "Tableau de résultats",
       apply: "Pré-remplir la feuille",
       none: "Aucune ligne de résultat trouvée dans le texte collé.",
@@ -3730,6 +3744,55 @@ export const messages = {
     noMatch: "Aucun résultat pour cette recherche.",
     failed: "L'action n'a pas abouti. Réessaie.",
   },
+  /** The page of one event in the back-office: a checklist before the lock (#1302). */
+  adminEvent: {
+    back: "Soirées",
+    settings: "Réglages de l'épreuve",
+    /** « Ce soir 19:05 · Meeting de Paris · verrou à 19:00 ». */
+    when: (evening: string, time: string, competition: string, lock: string) =>
+      `${evening} ${time} · ${competition} · verrou à ${lock}`,
+    lockIn: (days: number, hours: number, minutes: number) =>
+      `Verrou dans ${days > 0 ? `${days} j` : hours > 0 ? `${hours} h` : `${Math.max(minutes, 1)} min`}`,
+    locked: "Verrouillée",
+    saved: "✓ Enregistré.",
+    startList: {
+      title: "Liste de départ",
+      done: (n: number) => `✓ ${athletesCount(n)}`,
+      missing: "! Liste vide",
+      later: "Après le tour précédent",
+      edit: "Modifier la liste",
+    },
+    odds: {
+      title: "Cotes",
+      count: (set: number, total: number) => `${set > 0 ? "✓" : "!"} ${set} sur ${total}`,
+      later: "Après la liste",
+      closed: "Fermées au verrou",
+      intro:
+        "Cotes suggérées à partir des meilleures perfs de la saison. Tu gardes le dernier mot.",
+      apply: "Appliquer les suggestions",
+      page: "Ouvrir la page des cotes",
+    },
+    frenchTrack: {
+      title: "Prono FrenchTrack",
+      done: "✓ Posé",
+      missing: "! À poser",
+      later: "Après la liste",
+      none: "Pas posé",
+      page: "Ouvrir la page FrenchTrack",
+    },
+    result: {
+      title: "Résultat",
+      later: "Au verrou",
+      missing: "! À saisir",
+      done: "✓ Saisi",
+    },
+    unavailable: "Pas chargé pour l'instant : ouvre la page de l'étape.",
+    settingsNote:
+      "🔒 Ces champs se bloquent au verrou. Après, seul « Corriger une erreur » les rouvre, avec un motif.",
+    correct: "Corriger une erreur",
+    reason: "Motif",
+    reasonHint: "Obligatoire, 200 caractères au plus. Noté dans l'historique.",
+  },
   adminCompetitions: {
     edit: "Modifier",
     editTitle: "Modifier la compétition",
@@ -3743,10 +3806,7 @@ export const messages = {
     deleteHint:
       "Possible tant que personne n'a pronostiqué : ses épreuves, engagés et cotes partent avec elle.",
     deleteSubmit: (name: string) => `Supprimer « ${name} »`,
-    editEvent: "Modifier l'épreuve",
     editEventSubmit: "Enregistrer l'épreuve",
-    editEventHint:
-      "L'horaire se change à tout moment, le verrouillage tant que l'épreuve n'est pas verrouillée ; le tour, seulement tant que personne n'a pronostiqué.",
     deleteEvent: "Supprimer l'épreuve",
     deleteEventHint: "Possible tant que personne n'a pronostiqué cette épreuve.",
     needsFinal: "Pas de prono : ajoute la finale",
@@ -3924,7 +3984,6 @@ export const messages = {
       }.`,
   },
   odds: {
-    link: "Cotes",
     title: "Cotes",
     titleOf: (event: string) => `Cotes · ${event}`,
     intro:
@@ -5733,6 +5792,8 @@ export const messages = {
       "Des joueurs ont déjà pronostiqué : on ne peut plus supprimer, ni changer le tour d'une épreuve.",
     EVENT_HAS_RESULT:
       "Le résultat de cette épreuve est saisi : ses pronos ne peuvent plus rouvrir. L'horaire se corrige, le verrouillage reste.",
+    EVENT_LOCKED:
+      "L'épreuve est verrouillée : horaire, tour et verrou ne changent qu'avec « Corriger une erreur » et un motif.",
     EVENT_INVALID: "Il faut une discipline, une catégorie, un tour, un horaire et un verrouillage.",
     ATHLETE_ON_START_LIST:
       "Cet athlète est sur une liste de départ de la compétition : retire-le d'abord.",

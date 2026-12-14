@@ -82,7 +82,8 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   // A finisher with neither a place nor a mark is refused.
   const card = (name: string) => page.getByRole("listitem", { name, exact: true });
   await card(charlie).getByLabel("Statut").selectOption({ label: "Arrivé" });
-  await page.getByRole("button", { name: "Enregistrer et calculer les points" }).click();
+  // The check before sending (#1303) refuses it already.
+  await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
   await expect(page.locator("main").getByRole("alert")).toHaveText(
     "Un athlète arrivé a besoin d'une place ou d'une marque.",
   );
@@ -96,7 +97,12 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   await card(charlie).getByLabel("Place").fill("3");
   await card(delta).getByLabel("Place").fill("4");
   await card(delta).getByLabel("Marque").fill("11.50");
-  await page.getByRole("button", { name: "Enregistrer et calculer les points" }).click();
+  // #1303: nothing is sent before the check, then « Envoyer ».
+  await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+  await page
+    .getByRole("dialog", { name: "Vérifie avant d'envoyer" })
+    .getByRole("button", { name: "Envoyer" })
+    .click();
 
   // Back on the event: the podium is drawn from the sheet and the prediction points are computed.
   await page.waitForURL(new RegExp(`/admin/${slug}\\?enregistre=1$`));

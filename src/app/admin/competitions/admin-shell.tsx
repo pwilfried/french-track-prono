@@ -11,12 +11,15 @@ import { AdminMenuWithTodo, type AdminSection } from "./admin-menu";
 export function AdminShell({
   title,
   back,
+  action,
   section,
   wide = false,
   children,
 }: {
   title: ReactNode;
   back?: { href: string; label: string };
+  /** A button on the right of the back link (the ⚙️ of an event, #1302). */
+  action?: ReactNode;
   section?: AdminSection;
   /** A list page (#380): the content takes the whole width beside the menu. */
   wide?: boolean;
@@ -36,13 +39,18 @@ export function AdminShell({
             wide ? "max-w-md md:max-w-none lg:px-8" : "max-w-md lg:max-w-2xl",
           )}
         >
-          {back && (
-            <Link
-              href={back.href}
-              className="inline-flex min-h-11 items-center self-start font-semibold text-brand dark:text-secondary"
-            >
-              ‹ {back.label}
-            </Link>
+          {(back || action) && (
+            <div className="flex items-center justify-between gap-3">
+              {back && (
+                <Link
+                  href={back.href}
+                  className="inline-flex min-h-11 items-center font-semibold text-brand dark:text-secondary"
+                >
+                  ‹ {back.label}
+                </Link>
+              )}
+              {action}
+            </div>
           )}
           <h1 className={`${PAGE_TITLE} text-4xl [overflow-wrap:anywhere]`}>{title}</h1>
           {children}

@@ -52,15 +52,22 @@ test("the admin posts FrenchTrack's podium, a player predicts, the result is in 
     );
     await passSecondFactor(adminPage);
     await adminPage.goto(`/admin/${slug}`);
-    await adminPage.getByRole("link", { name: "Battez FrenchTrack" }).click();
-    await adminPage.getByLabel("1re place").selectOption(third);
-    await adminPage.getByLabel("2e place").selectOption(second);
-    await adminPage.getByLabel("3e place").selectOption(first);
-    await adminPage.getByRole("button", { name: "Enregistrer le prono FrenchTrack" }).click();
-    await expect(adminPage).toHaveURL(new RegExp(`/admin/${slug}/frenchtrack\\?enregistre=1$`), {
+    // On the spot, in the FrenchTrack card of the checklist (#1302); it is shut while the odds
+    // of the final are missing.
+    const step = adminPage.locator("#frenchtrack");
+    if ((await step.getAttribute("open")) === null) {
+      await step.getByRole("heading", { name: "Prono FrenchTrack" }).click();
+    }
+    await step.getByLabel("1re place").selectOption(third);
+    await step.getByLabel("2e place").selectOption(second);
+    await step.getByLabel("3e place").selectOption(first);
+    await step.getByRole("button", { name: "Enregistrer le prono FrenchTrack" }).click();
+    await expect(adminPage).toHaveURL(new RegExp(`/admin/${slug}\\?enregistre=frenchtrack$`), {
       timeout: 60_000,
     });
-    await expect(adminPage.getByRole("status")).toContainText("Enregistré.");
+    await expect(adminPage.locator("#frenchtrack").getByRole("status")).toContainText(
+      "Enregistré.",
+    );
 
     // Before the lock, the player knows FrenchTrack posted its podium, not which one.
     await playerPage.reload();
@@ -84,7 +91,12 @@ test("the admin posts FrenchTrack's podium, a player predicts, the result is in 
         .getByLabel("Place")
         .fill(`${index + 1}`);
     }
-    await adminPage.getByRole("button", { name: "Enregistrer et calculer les points" }).click();
+    // #1303: nothing is sent before the check, then « Envoyer ».
+    await adminPage.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+    await adminPage
+      .getByRole("dialog", { name: "Vérifie avant d'envoyer" })
+      .getByRole("button", { name: "Envoyer" })
+      .click();
     await expect(adminPage).toHaveURL(new RegExp(`/admin/${slug}\\?enregistre=1$`), {
       timeout: 60_000,
     });

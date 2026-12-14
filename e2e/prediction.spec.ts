@@ -84,7 +84,18 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
       .getByLabel("Place")
       .fill(`${index + 1}`);
   }
-  await page.getByRole("button", { name: "Enregistrer et calculer les points" }).click();
+  // #1303: nothing is sent before the check: the podium and what it gives, then « Envoyer ».
+  await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+  const review = page.getByRole("dialog", { name: "Vérifie avant d'envoyer" });
+  await expect(review.getByRole("list", { name: "Podium" }).getByRole("listitem")).toHaveText(
+    podium.map((name) => new RegExp(name)),
+  );
+  await expect(review.getByText("podiums parfaits")).toBeVisible();
+  expect(
+    sql(`select count(*) from results r join events e on e.id = r.event_id
+              where e.slug = '${slug}'`),
+  ).toBe("0");
+  await review.getByRole("button", { name: "Envoyer" }).click();
 
   // Back on the event: the points are already computed.
   // The action redirects on the client: wait for the URL, not for a « load » event (#840).

@@ -31,7 +31,8 @@ test("an admin proposes athletes with their odds and another athlete's, a wrong 
   await passSecondFactor(page);
 
   await page.goto(`/admin/${slug}-f-100m`);
-  await page.getByRole("link", { name: "Cotes", exact: true }).click();
+  // The odds card of the checklist is open while the odds are missing (#1302); its page stays.
+  await page.getByRole("link", { name: "Ouvrir la page des cotes" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cotes · 100 m femmes");
 
   // Suggested odds may fill the empty form (#1212): start from an empty list.

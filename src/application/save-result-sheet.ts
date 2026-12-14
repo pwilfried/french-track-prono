@@ -1,4 +1,4 @@
-import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
+import { parseMark, type DisciplineFamily, type MarkUnit } from "@/domain/discipline";
 import { isValidOfficialPodium } from "@/domain/official-result";
 import {
   outOfRangeMarks,
@@ -7,9 +7,15 @@ import {
   tidyPerformances,
   type Performance,
   type PerformanceProblem,
+  type PodiumLine,
 } from "@/domain/performance";
 
-import { computeEventPoints, type PointsRepository, type ScoreLine } from "./compute-event-points";
+import {
+  computeEventPoints,
+  scoreEvent,
+  type PointsRepository,
+  type ScoreLine,
+} from "./compute-event-points";
 import type { PerformanceRepository } from "./enter-performances";
 import { UseCaseError, type ErrorCode } from "./errors";
 import type { FrenchTrackRepository } from "./frenchtrack";
@@ -82,6 +88,78 @@ export function recomputeResultSheet(ports: Ports) {
   };
 }
 
+/** What a results sheet is sent with: its event, the unit of its marks, its lines. */
+type SheetInput = SheetEvent & {
+  unit: MarkUnit;
+  family?: DisciplineFamily;
+  lines: Performance[];
+  /** The admin checked the out-of-range marks and saves them anyway. */
+  confirmOutOfRange?: boolean;
+};
+
+/** The lines of a sheet, tidied, once checked; the sending and its check refuse the same sheets. */
+function checkedLines(input: SheetInput): Performance[] {
+  const lines = tidyPerformances(input.lines, input.unit);
+  const problem = performanceProblem(lines, input.unit);
+  if (problem) throw new UseCaseError(PROBLEMS[problem]);
+  if (!input.confirmOutOfRange && outOfRangeMarks(lines, input.unit, input.family).length > 0) {
+    throw new UseCaseError("MARK_OUT_OF_RANGE_CONFIRM");
+  }
+  if (!isValidOfficialPodium(podiumFromPerformances(lines))) {
+    throw new UseCaseError("RESULT_INVALID");
+  }
+  return lines;
+}
+
+/** The figures of the check before sending (#1303); `beatFrenchTrack` null without a challenge. */
+export type SheetSummary = { scored: number; perfect: number; beatFrenchTrack: number | null };
+
+/** Players scored, perfect podiums, and players who scored strictly more than FrenchTrack. */
+export function sheetSummary(lines: ScoreLine[], frenchTrack: number | null): SheetSummary {
+  return {
+    scored: lines.length,
+    perfect: lines.filter((l) => l.reasons.some((r) => r.kind === "perfect_podium")).length,
+    beatFrenchTrack:
+      frenchTrack === null ? null : lines.filter((l) => l.points > frenchTrack).length,
+  };
+}
+
+/** The check before sending: the podium, and on a final the points it would give. */
+export type SheetPreview = {
+  podium: PodiumLine[];
+  /** Null on a heat: no prediction points. */
+  predictions: ScoreLine[] | null;
+  summary: SheetSummary | null;
+};
+
+/**
+ * « Vérifier avant d'envoyer » (#1303): the sheet is checked as the sending checks it, then the
+ * points of the event are computed in memory from its podium, as the database draws it, with
+ * nothing written. Sending the same sheet then stores the same points.
+ */
+export function previewResultSheet(ports: Pick<Ports, "points" | "frenchTrack">) {
+  return {
+    async execute(input: SheetInput): Promise<SheetPreview> {
+      const lines = checkedLines(input);
+      const podium = podiumFromPerformances(lines);
+      if (!input.final) return { podium, predictions: null, summary: null };
+      const event = await ports.points.loadEvent(input.eventId);
+      if (!event) throw new UseCaseError("EVENT_NOT_FOUND");
+      const results = podium.map(({ athleteId, rank, mark }) => {
+        const markValue = mark ? parseMark(mark, input.unit) : null;
+        return { athleteId, rank, ...(markValue !== null ? { markValue } : {}) };
+      });
+      const challenge = await ports.frenchTrack?.challenge(input.eventId);
+      const scored = scoreEvent({ ...event, results }, challenge?.podium ?? null);
+      return {
+        podium,
+        predictions: scored.lines,
+        summary: sheetSummary(scored.lines, scored.frenchTrack),
+      };
+    },
+  };
+}
+
 /**
  * The admin enters the one results sheet of an event (#665): places, marks and records of its
  * athletes, or DNS, DNF, DQ. The official podium of the predictions is drawn from it (places 1 to
@@ -91,24 +169,8 @@ export function recomputeResultSheet(ports: Ports) {
  */
 export function saveResultSheet(ports: Ports) {
   return {
-    async execute(
-      input: SheetEvent & {
-        unit: MarkUnit;
-        family?: DisciplineFamily;
-        lines: Performance[];
-        /** The admin checked the out-of-range marks and saves them anyway. */
-        confirmOutOfRange?: boolean;
-      },
-    ): Promise<SheetComputation & { performances: Performance[] }> {
-      const lines = tidyPerformances(input.lines, input.unit);
-      const problem = performanceProblem(lines, input.unit);
-      if (problem) throw new UseCaseError(PROBLEMS[problem]);
-      if (!input.confirmOutOfRange && outOfRangeMarks(lines, input.unit, input.family).length > 0) {
-        throw new UseCaseError("MARK_OUT_OF_RANGE_CONFIRM");
-      }
-      if (!isValidOfficialPodium(podiumFromPerformances(lines))) {
-        throw new UseCaseError("RESULT_INVALID");
-      }
+    async execute(input: SheetInput): Promise<SheetComputation & { performances: Performance[] }> {
+      const lines = checkedLines(input);
       const outcome = await ports.performances.replace(input.eventId, lines);
       if (outcome !== "saved") throw new UseCaseError(OUTCOMES[outcome]);
       const computed = await recomputeResultSheet(ports).execute(input);

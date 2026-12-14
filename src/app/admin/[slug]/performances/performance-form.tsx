@@ -4,6 +4,8 @@ import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
+import { buttonVariants } from "@/components/ui/button";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
 import { flagOf } from "@/domain/flag";
 import { readMark } from "@/domain/mark-range";
@@ -15,8 +17,7 @@ import {
 } from "@/domain/performance";
 import { matchResults, parseResultsTable, type ResultRow } from "@/domain/result-import";
 
-import type { AdminActionState } from "../actions";
-import { savePerformancesAction } from "./actions";
+import { savePerformancesAction, type SheetActionState } from "./actions";
 
 /** An athlete of the start list, and what the admin entered for them ("" = nothing yet). */
 export type PerformanceRow = {
@@ -37,7 +38,8 @@ const t = messages.performances;
  * a Manager league first: status (finished, DNS, DNF, DQ, or not entered), place, mark and records.
  * Typing a place or a mark marks the athlete as finished; an athlete left « not entered » has no
  * line. Places 1 to 3 make the podium of the predictions; without a Manager league on the
- * competition (`manager` false) they are all it needs.
+ * competition (`manager` false) they are all it needs. Nothing is sent before a check (#1303): the
+ * podium and what it would give, computed without writing, then « Envoyer » or « Corriger ».
  */
 export function PerformanceForm({
   eventId,
@@ -55,8 +57,17 @@ export function PerformanceForm({
   family?: DisciplineFamily;
   initial: PerformanceRow[];
 }) {
-  const [state, action] = useActionState<AdminActionState, FormData>(savePerformancesAction, {});
+  const [state, action] = useActionState<SheetActionState, FormData>(savePerformancesAction, {});
   const [rows, setRows] = useState<PerformanceRow[]>(initial);
+  // The check opens over the sheet each time it comes back; « Corriger » closes it.
+  const [checked, setChecked] = useState(state);
+  const [reviewing, setReviewing] = useState(false);
+  if (state !== checked) {
+    setChecked(state);
+    setReviewing(!!state.preview);
+  }
+  // Once the admin confirms the out-of-range marks (#702), the box stays for the sending.
+  const [confirmed, setConfirmed] = useState(false);
   const [pasted, setPasted] = useState("");
   const [report, setReport] = useState<{ matched: number; unmatched: ResultRow[] } | null>(null);
   const missing = rows.filter((r) => r.linedUp && r.status === "").length;
@@ -290,13 +301,107 @@ export function PerformanceForm({
         </p>
       )}
       {/* #702: a mark out of the usual range is a warning; the admin may confirm it. */}
-      {state.error === "MARK_OUT_OF_RANGE_CONFIRM" && (
+      {(state.error === "MARK_OUT_OF_RANGE_CONFIRM" || confirmed) && (
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
-          <input type="checkbox" name="confirmOutOfRange" className="size-5 accent-primary" />
+          <input
+            type="checkbox"
+            name="confirmOutOfRange"
+            checked={confirmed}
+            onChange={(e) => setConfirmed(e.target.checked)}
+            className="size-5 accent-primary"
+          />
           {t.confirmOutOfRange}
         </label>
       )}
-      <SubmitButton pendingLabel={t.saving}>{t.save}</SubmitButton>
+      <SubmitButton intent="check" pendingLabel={t.checking}>
+        {t.check}
+      </SubmitButton>
+
+      <BottomSheet open={reviewing} onClose={() => setReviewing(false)} title={t.review.title}>
+        {state.preview && (
+          <Review preview={state.preview} rows={rows} onCorrect={() => setReviewing(false)} />
+        )}
+      </BottomSheet>
     </form>
+  );
+}
+
+const MEDALS = ["🥇", "🥈", "🥉"];
+
+/**
+ * « Vérifie avant d'envoyer » (#1303): the podium with its marks, what it gives (players scored,
+ * perfect podiums, players who beat FrenchTrack on a challenge), then « Corriger » or « Envoyer ».
+ * Inside the sheet's form: « Envoyer » sends the lines checked.
+ */
+function Review({
+  preview,
+  rows,
+  onCorrect,
+}: {
+  preview: NonNullable<SheetActionState["preview"]>;
+  rows: PerformanceRow[];
+  onCorrect: () => void;
+}) {
+  const { podium, summary } = preview;
+  const tiles = summary
+    ? [
+        { value: summary.scored, label: t.review.scored },
+        { value: summary.perfect, label: t.review.perfect },
+        ...(summary.beatFrenchTrack !== null
+          ? [{ value: summary.beatFrenchTrack, label: t.review.beatFrenchTrack }]
+          : []),
+      ]
+    : [];
+  return (
+    <div className="flex flex-col gap-4">
+      <ol aria-label={t.review.podium} className="flex flex-col gap-2">
+        {podium.map((line) => {
+          const athlete = rows.find((r) => r.athleteId === line.athleteId);
+          return (
+            <li
+              key={line.athleteId}
+              className="flex min-h-11 items-center gap-2 rounded-xl bg-muted px-3 py-2"
+            >
+              <span aria-hidden className="text-lg">
+                {MEDALS[line.rank - 1]}
+              </span>
+              <span aria-hidden>{athlete ? flagOf(athlete.countryCode) : null}</span>
+              <span className="min-w-0 flex-1 break-words font-semibold">
+                {athlete?.name ?? "?"}
+              </span>
+              <span className="shrink-0 font-mono text-sm">
+                {line.mark ?? (
+                  <span className="font-sans text-muted-foreground">{t.review.noMark}</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {tiles.length > 0 && (
+        <dl className="grid grid-cols-3 gap-2">
+          {tiles.map((tile) => (
+            <div
+              key={tile.label}
+              className="flex flex-col-reverse items-center gap-0.5 rounded-xl border border-border p-2 text-center"
+            >
+              <dt className="text-xs font-semibold text-muted-foreground">{tile.label}</dt>
+              <dd className="font-mono text-2xl font-extrabold">{tile.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="rounded-2xl bg-gold-soft px-3.5 py-3 text-sm font-semibold text-gold-ink">
+        {summary ? t.review.note : t.review.heatNote}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={onCorrect} className={buttonVariants({ variant: "muted" })}>
+          {t.review.correct}
+        </button>
+        <SubmitButton intent="send" pendingLabel={t.review.sending}>
+          {t.review.send}
+        </SubmitButton>
+      </div>
+    </div>
   );
 }

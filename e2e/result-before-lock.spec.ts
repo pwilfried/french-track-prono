@@ -58,7 +58,12 @@ test("a result saved before the lock locks the event: predictions are refused an
       .getByLabel("Place")
       .fill(`${n + 1}`);
   }
-  await page.getByRole("button", { name: "Enregistrer et calculer les points" }).click();
+  // #1303: nothing is sent before the check, then « Envoyer ».
+  await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+  await page
+    .getByRole("dialog", { name: "Vérifie avant d'envoyer" })
+    .getByRole("button", { name: "Envoyer" })
+    .click();
   await page.waitForURL(new RegExp(`/admin/${slug}\\?enregistre=1$`));
   await expect(page.getByText("Points calculés pour 1 joueur.")).toBeVisible();
 
