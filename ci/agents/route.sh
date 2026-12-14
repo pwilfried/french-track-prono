@@ -3,6 +3,7 @@
 #   "@claude …" in a comment, a review or a new issue's body, or the label agent:claude -> Claude.
 # Only an owner (AGENTS_OWNER) starts anything: the repository is public, anyone can comment.
 # The label starts nothing on an issue an open PR closes or a person is assigned to.
+# A comment starts no zone:db issue while another migration is in progress (#1654).
 # Before starting, a one-word probe checks the plan has usage left; if not, the issue waits
 # (agent:waiting-quota) and agents-merge retries it every hour.
 # Writes claude, auto and model (model_for, #1012) to $GITHUB_OUTPUT. Env: EVENT, ACTION, LABEL, BODY, SENDER, NUMBER,
@@ -36,6 +37,19 @@ else
 fi
 if [[ ",$(labels_of "$NUMBER")," == *",agent:working-claude,"* ]]; then
   echo "Claude already works on #$NUMBER: nothing to do."; exit 0
+fi
+# One migration at a time (#1654): an @claude comment must not start a zone:db issue the chain
+# holds back (next.sh). It waits; the chain gives it to Claude later, this comment included.
+if ! { [ "$EVENT" = issues ] && [ "$ACTION" = labeled ]; } &&
+  [[ ",$(labels_of "$NUMBER")," == *",zone:db,"* ]] &&
+  [ "$(as_bot gh api "repos/$repo/issues/$NUMBER" --jq '.pull_request != null')" = false ]; then
+  busy=$(migrations_in_progress \
+    "$(as_bot gh issue list -R "$repo" --state open --limit 200 --json number,labels)" \
+    "$(as_bot gh pr list -R "$repo" --state open --limit 50 --json number,labels,body,files)" "$NUMBER")
+  if [ "$busy" -gt 0 ]; then
+    comment as_bot "$NUMBER" "Une autre migration est en cours (\`zone:db\`, une à la fois) : Claude ne démarre pas maintenant. La chaîne prendra cette issue quand la base sera libre, avec ce commentaire. Pour transmettre une décision sans lancer Claude, écris-la dans le corps de l'issue, sans \`@claude\`. ([run]($run_url))"
+    echo "#$NUMBER: waits for the migration in progress (zone:db)."; exit 0
+  fi
 fi
 
 rc=0

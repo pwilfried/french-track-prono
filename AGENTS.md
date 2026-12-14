@@ -205,7 +205,10 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   la dernière de `main`, sinon la PR repart à Claude ; une seule issue `zone:db` à la fois, une PR
   comptant comme en cours dès qu'elle ajoute un fichier dans `supabase/migrations/`, label ou non (#1095) ;
   les issues `zone:db` de la version d'avance attendent le tag de la précédente (décision du
-  propriétaire du 30 nov. 2026).
+  propriétaire du 30 nov. 2026). Un `@claude` sur une issue `zone:db` attend aussi la base libre
+  (#1654) : une décision à transmettre sans lancer Claude va dans le corps de l'issue, sans `@claude`.
+  Deux migrations au même numéro sont refusées par la CI (`tools/migrations.test.ts`) et par
+  `merge-sweep.sh`.
 - Rouge : renvoyée à Claude 2 fois, puis au propriétaire ; si l'échec vient
   de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. Si
   `main` est rouge sur les mêmes tests, la PR attend sans Claude que `main` repasse au vert, puis

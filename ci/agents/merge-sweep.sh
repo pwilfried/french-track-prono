@@ -199,32 +199,30 @@ if [ -n "$current" ]; then
       | select([.labels[].name] | any(. == "agent:needs-answer" or . == "agent:working-claude") | not)' <<< "$prs")
 fi
 
-# Migrations (#1095, #1124): a new migration must come after every migration of main, or Supabase
-# applies the versions out of order. Prints the PR's offending files, nothing when all is fine.
-late_migrations() { # $1 PR JSON
-  local mine on_main max
-  mine=$(jq -r '.files[]?.path | select(test("^supabase/migrations/[0-9]+_.*\\.sql$"))' <<< "$1")
+# Migrations (#1095, #1124, #1654): a new migration must take a number of its own and come after
+# every migration of main, or Supabase refuses it or applies the versions out of order. Prints
+# the PR's offending files (migration_clashes in lib.sh), nothing when all is fine.
+bad_migrations() { # $1 PR JSON
+  local mine on_main
+  mine=$(jq -r '.files[]?.path | select(test("^supabase/migrations/[0-9]+_.*\\.sql$")) | sub(".*/"; "")' <<< "$1")
   [ -n "$mine" ] || return 0
   on_main=$(as_bot gh api "repos/$repo/contents/supabase/migrations?ref=main" --jq '.[].name' 2>/dev/null || true)
-  max=$(grep -oE '^[0-9]+' <<< "$on_main" | sort -n | tail -1 || true)
-  [ -n "$max" ] || return 0
-  while read -r path; do
-    name=${path##*/}
-    grep -qxF "$name" <<< "$on_main" && continue # already on main: an edit, not a new migration
-    [ "${name%%_*}" -gt "$max" ] || echo "$name"
-  done <<< "$mine"
+  [ -n "$on_main" ] || return 0
+  migration_clashes "$on_main" <<< "$mine"
 }
 
-send_back_migrations() { # $1 number, $2 short sha, $3 files
-  local n=$1 mark="<!-- agents:migration sha=$2 -->"
+send_back_migrations() { # $1 number, $2 short sha, $3 files (migration_clashes)
+  local n=$1 mark="<!-- agents:migration sha=$2 -->" why=""
   seen "$n" "$mark" && return 0
   if [ "$(count "$n" '<!-- agents:migration ')" -ge 2 ]; then
-    ask_owner "$n" "Les migrations de cette PR passent encore avant celles de main après 2 corrections."; return 0
+    ask_owner "$n" "Les migrations de cette PR ont encore un numéro déjà pris ou plus ancien que la dernière de main après 2 corrections."; return 0
   fi
   to_claude "$n" || return 0
-  comment as_owner "$n" "@claude Ces migrations ont un numéro plus ancien que la dernière migration de main : Supabase les appliquerait dans le désordre. Renomme-les avec un numéro postérieur (vérifie qu'aucune fonction SQL réécrite ne part d'une version périmée), puis pousse.
+  grep -q $'\tsame$' <<< "$3" && why="Certaines ont le même numéro qu'une migration de main ou de cette PR : Supabase n'en appliquerait qu'une. "
+  grep -q $'\tolder$' <<< "$3" && why="${why}Certaines ont un numéro plus ancien que la dernière migration de main : Supabase les appliquerait dans le désordre. "
+  comment as_owner "$n" "@claude ${why}Renomme-les avec un numéro postérieur à la dernière migration de main (vérifie qu'aucune fonction SQL réécrite ne part d'une version périmée), puis pousse.
 
-$(sed 's/^/- /' <<< "$3")
+$(cut -f1 <<< "$3" | sed 's/^/- /')
 $mark"
 }
 
@@ -259,6 +257,10 @@ while read -r -u 3 pr; do
     red) send_back_red "$n" "$pr"; continue ;;
     pending | none) continue ;;
   esac
+  # Before bringing it up to date (#1654): a migration number main already took would only turn
+  # its CI red after one more run.
+  bad=$(bad_migrations "$pr")
+  if [ -n "$bad" ]; then send_back_migrations "$n" "$sha" "$bad"; continue; fi
   # Only the next PR to merge is brought up to date (#1515): the others wait for their turn
   # rather than run their CI again after each merge. Red and conflicting ones are still sent back.
   [ -z "${next_up:-}" ] || { echo "#$n waits for #$next_up"; continue; }
@@ -272,8 +274,6 @@ while read -r -u 3 pr; do
     fi
     continue
   fi
-  late=$(late_migrations "$pr")
-  if [ -n "$late" ]; then send_back_migrations "$n" "$sha" "$late"; continue; fi
   remove_label "$n" agent:held
   echo "Merging #$n"
   # Our own commit message: GitHub's default one lists every commit author as a co-author, and
