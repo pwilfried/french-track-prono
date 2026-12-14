@@ -215,6 +215,12 @@ test("a visitor sees the general ranking alone, and signs in to play", async ({ 
   const ranking = page.getByRole("list", { name: "Podium" });
   await expect(ranking.getByText(shown.pseudo)).toBeVisible();
   await expect(page.getByText(blocked.pseudo)).toHaveCount(0);
+  // Read through public_ranking_lines: the page holds no player's id, not even in its data (#1357).
+  const ids = sql(`select string_agg(id::text, ' ') from profiles
+    where pseudo in ('${shown.pseudo}', '${blocked.pseudo}')`).split(" ");
+  expect(ids).toHaveLength(2);
+  const html = await page.content();
+  for (const id of ids) expect(html).not.toContain(id);
 
   await page.locator("main").getByRole("link", { name: "Se connecter" }).click();
   await expect(page).toHaveURL(/\/connexion\?next=/);

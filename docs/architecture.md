@@ -188,9 +188,12 @@ Conséquences :
   session de l'admin (`profiles.is_admin`, posé en SQL seulement) : pas de clé `service_role` dans
   l'application.
 - Les joueurs ne peuvent pas écrire dans `score_events` (policy `admin_write` réservée à l'admin).
-- Un visiteur (`anon`, #573) lit le classement général : les lignes de `score_events` et, des
-  profils, seulement `id`, `pseudo`, `bib_number`, `bib_color` et `club_id` (droits colonne par
-  colonne), jamais d'un joueur bloqué ; il n'écrit rien.
+- Un visiteur (`anon`, #573) lit le classement général par `public_ranking_lines(slug)` seulement
+  (`security definer`, au plus 20 000 lignes) : pseudo, dossard, club validé, points, épreuve, jamais
+  d'identifiant de joueur ni de joueur bloqué (#1357). Il ne lit ni `score_events` ni `profiles`,
+  qui portent les identifiants des comptes ; il n'écrit rien. Dans ces lignes, `userId` vaut le
+  pseudo (unique, casse comprise). Les pages d'un joueur connecté lisent les lignes avec sa session
+  (`playerRanking`, `src/app/player-ranking.ts`), gardées le temps du rendu seulement.
 - Un joueur connecté (#912) lit des autres profils seulement `id`, `pseudo`, `bib_number`,
   `bib_color`, `club_id` et `created_at` (droits colonne par colonne). Son propre profil entier
   (`is_admin`, `age_confirmed_at`…) passe par `read_profile(p_user)`, qui rend aussi n'importe
@@ -399,7 +402,7 @@ reste est relu à chaque page, comme avant.
   | Épreuves d'une compétition (`EventReader.listByCompetition` : horaires, verrouillage, tours, statut) | `events` | accueil, compétitions, épreuve, profil, mes points, ligues |
   | Disciplines (`DisciplineRepository.list`) | `disciplines` | règles, profil, ligues |
   | Barème (`loadScale`) | `scale` | accueil, règles |
-  | Lignes de score d'une compétition (`RankingRepository.competitionLines`, #824) : pseudo, dossard, club, points ; les mêmes pour tous, déjà publiques (#573) | `rankings` | accueil, classement (général, ce soir, ligue), compétition, ligue, profil (saison, clubs), carte |
+  | Lignes de score d'une compétition (`RankingRepository.competitionLines` par `public_ranking_lines`, #824, #1357) : pseudo, dossard, club, points, sans identifiant de joueur ; les mêmes pour tous les visiteurs (#573) | `rankings` | classement général d'un visiteur |
 
 - Durée : 120 s (`PUBLIC_CACHE_SECONDS`) ; une invalidation manquée se répare d'elle-même dans ce
   délai. Au sein d'un rendu, une même lecture demandée deux fois (deux ligues sur une même
@@ -431,8 +434,8 @@ reste est relu à chaque page, comme avant.
   verrouillage), les pronos, les points du joueur, les ligues et leurs membres, le profil, le
   Manager, et tout ce qui dépend du joueur. Le refus d'un prono après le verrouillage reste décidé
   par la base. Le back-office lit la base directement (les trophées de fin de saison comptent sur
-  les lignes fraîches). Lues sans session, les lignes d'un joueur bloqué ne lui sont plus montrées,
-  à lui non plus. Un test vérifie que `public-data.ts` ne bâtit ses lectures que sur le client
+  les lignes fraîches). Le classement gardé est celui du visiteur (`public_ranking_lines`, sans
+  identifiant, #1357) ; un joueur connecté lit le sien avec sa session, sans cache partagé. Un test vérifie que `public-data.ts` ne bâtit ses lectures que sur le client
   anonyme et ne lit ni cookie, ni session, ni joueur (`src/app/public-cache.test.ts`).
 - Par requête (#824) : `getSessionClient`, `getCurrentUser` et le profil du joueur
   (`getSessionProfiles`) sont lus une fois par rendu (React `cache`) ; l'en-tête et la page ne
@@ -1132,10 +1135,10 @@ Fonctions SQL (#457) : règle pour toute nouvelle fonction, vérifiée par
   `grant execute … to authenticated`. Depuis #457, une nouvelle fonction n'est plus exécutable par
   `anon` par défaut ; l'ouvrir à `anon` demande de l'ajouter, avec sa raison, à la liste du test
   (aujourd'hui `search_clubs()`, `club_search_key()` et `club_key_matches()`, pour le choix du
-  club avant l'inscription). Une fonction appelée par une policy ouverte à `anon` mais qu'aucun
-  visiteur ne doit appeler par l'API vit dans `private` (non exposé), avec `grant execute … to anon`
-  et sans droit d'usage du schéma pour `anon` : la policy l'appelle par son oid, le nom ne se résout
-  pas (`private.is_blocked()`, #1357) ;
+  club avant l'inscription). Une fonction appelée par une policy mais qu'aucun
+  visiteur ni joueur ne doit appeler par l'API vit dans `private` (non exposé) : la policy l'appelle
+  par son oid, le nom ne se résout pas (`private.is_blocked()`, #1357 ; plus aucune policy ouverte à
+  `anon` ne l'appelle) ;
 - une fonction `admin_*` commence par `if not is_admin() then raise … using errcode = '42501'` ;
   `is_admin()` n'est vrai que pour une session passée par la double vérification (claim `aal` du
   JWT à `aal2`, #1296) : le drapeau `profiles.is_admin` ne suffit plus, un appel direct à l'API
