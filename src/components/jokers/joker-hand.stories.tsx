@@ -121,14 +121,14 @@ export const LongNames: Story = {
     cards: [
       ...(["captain", "false_start", "extended_bench", "coaching"] as const).map((id) => ({
         id,
-        emoji: messages.managerJokers.emoji[id],
+        emoji: "🃏",
         name: messages.managerJokers.name[id],
       })),
       {
         id: "home_advantage",
-        emoji: messages.managerJokers.emoji.home_advantage,
+        emoji: "🃏",
         name: messages.managerJokers.name.home_advantage,
-        off: messages.managerJokers.away,
+        off: { emoji: "🚌", label: messages.managerJokers.away },
       },
     ],
     placed: "extended_bench",
@@ -144,6 +144,6 @@ export const LongNames: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("button", { name: /Avantage terrain/ })).toBeDisabled();
-    await expect(canvas.getByText(messages.managerJokers.away.label)).toBeVisible();
+    await expect(canvas.getByText(messages.managerJokers.away)).toBeVisible();
   },
 };

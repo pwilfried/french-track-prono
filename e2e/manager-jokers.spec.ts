@@ -87,17 +87,17 @@ test("a participant plays a joker with their lineup and both sides see it from t
 
   // On the lineup of the first matchday: the false start card, aimed at an athlete of the rival.
   await page.goto(`/manager/${league}/alignement/${slug}`);
-  const jokers = page.getByRole("region", { name: "🃏 Ta carte de la journée" });
+  const jokers = page.getByRole("region", { name: "Ta carte de la journée" });
   await expect(jokers).toContainText("Une carte par confrontation");
   await jokers.getByRole("button", { name: /Faux départ/ }).click();
   await jokers.getByRole("button", { name: target }).click();
   await expect(jokers.getByRole("status")).toHaveText(
-    `✅ Faux départ sur ${target}. Enregistré avec ton alignement.`,
+    `Faux départ sur ${target}. Enregistré avec ton alignement.`,
   );
   await page.reload();
   await expect(
     page
-      .getByRole("region", { name: "🃏 Ta carte de la journée" })
+      .getByRole("region", { name: "Ta carte de la journée" })
       .getByRole("button", { name: /Faux départ/ }),
   ).toHaveAttribute("aria-pressed", "true");
 
@@ -109,14 +109,14 @@ test("a participant plays a joker with their lineup and both sides see it from t
   sql(`update events set lock_at = now() - interval '1 hour', starts_at = now() - interval '1 hour'
        where competition_id = '${competition}'`);
   await page.reload();
-  const revealed = page.getByRole("region", { name: "🃏 Ta carte de la journée" });
-  await expect(revealed).toContainText("🔒 Verrou passé · cartes révélées");
+  const revealed = page.getByRole("region", { name: "Ta carte de la journée" });
+  await expect(revealed).toContainText("Verrou passé, cartes révélées");
   await expect(revealed).toContainText("Faux départ");
   await expect(revealed).toContainText(target);
 
   await page.goto(`/manager/${league}/confrontation/1/${home}`);
   await expect(page.getByRole("region", { name: "Jokers" })).toContainText(
-    `${player.pseudo} · Faux départ · ${target}`,
+    `${player.pseudo} : Faux départ sur ${target}`,
   );
 
   cleanUp();
@@ -132,15 +132,15 @@ test("« Record perso » aims at a starter with a known personal best (#1250)", 
   const [first, second] = [1, 2].map((n) => `Jokerme Athlete${n} ${tag}`);
 
   await page.goto(`/manager/${league}/alignement/${slug}`);
-  const jokers = page.getByRole("region", { name: "🃏 Ta carte de la journée" });
+  const jokers = page.getByRole("region", { name: "Ta carte de la journée" });
   await jokers.getByRole("button", { name: /Record perso/ }).click();
-  await expect(jokers).toContainText("🔥 Record perso : qui va casser son chrono ?");
+  await expect(jokers).toContainText("Record perso : qui va casser son chrono ?");
   await expect(
     jokers.getByRole("button", { name: `${second} — pas de record connu` }),
   ).toBeDisabled();
   await jokers.getByRole("button", { name: `${first} — record : 11,02 s` }).click();
   await expect(jokers.getByRole("status")).toHaveText(
-    `🔥 Record perso sur ${first} : record battu = points × 2.`,
+    `Record perso sur ${first} : record battu = points × 2.`,
   );
   // The record is copied with the card.
   expect(
@@ -171,10 +171,10 @@ test("« Scout » shows the rival's lineup, « Transfert express » swaps an ath
 
   // « Scout », confirmed, shows the rival's starters of now.
   await page.goto(`/manager/${league}/alignement/${slug}`);
-  const jokers = page.getByRole("region", { name: "🃏 Ta carte de la journée" });
+  const jokers = page.getByRole("region", { name: "Ta carte de la journée" });
   await jokers.getByRole("button", { name: /Scout/ }).click();
-  await jokers.getByRole("button", { name: "🔭 Lancer le Scout" }).click();
-  await expect(jokers).toContainText("🔭 L'alignement de ton adversaire, à l'instant");
+  await jokers.getByRole("button", { name: "Lancer le Scout" }).click();
+  await expect(jokers).toContainText("L'alignement de ton adversaire, à l'instant");
   await expect(jokers).toContainText(`Jokerrival Athlete1 ${tag}`);
   await expect(jokers).toContainText("Pas de capitaine posé");
   await expect(jokers.getByRole("button", { name: /Capitaine/ })).toBeDisabled();
@@ -183,7 +183,7 @@ test("« Scout » shows the rival's lineup, « Transfert express » swaps an ath
   const out = `Jokerme Athlete1 ${tag}`;
   await page.goto(`/manager/${league}/equipe`);
   const transfer = page.getByRole("region", { name: "🔄 Transfert express · 1 par saison" });
-  await transfer.getByRole("button", { name: `💨 ${out}` }).click();
+  await transfer.getByRole("button", { name: out }).click();
   await transfer.getByRole("button", { name: `${freeName} · 10 cr.` }).click();
   await expect(transfer).toContainText(`Tu libères ${out}`);
   await expect(transfer).toContainText(`Tu recrutes ${freeName} (libre)`);

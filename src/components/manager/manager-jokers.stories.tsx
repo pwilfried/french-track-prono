@@ -62,7 +62,7 @@ type Story = StoryObj<typeof meta>;
 export const PickATarget: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(hand.hint)).toBeVisible();
+    await expect(canvas.getByText(text.handHint)).toBeVisible();
     const card = canvas.getByRole("button", { name: /Faux départ/ });
     await userEvent.click(card);
     await expect(card).toHaveAttribute("aria-pressed", "true");
@@ -76,13 +76,13 @@ export const PickATarget: Story = {
   },
 };
 
-/** The captain: the eight starters with the emoji of their family. */
+/** The captain: the starters, each with the animal of their family. */
 export const Captain: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /Capitaine/ }));
     await expect(canvas.getByText(text.target.captain)).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "💨 Alice Fictive" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Alice Fictive" }));
     await expect(args.play).toHaveBeenCalledWith("captain", "s1");
   },
 };
@@ -198,7 +198,7 @@ export const Away: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("button", { name: /Avantage terrain/ })).toBeDisabled();
-    await expect(canvas.getByText(text.away.label)).toBeVisible();
+    await expect(canvas.getByText(text.away)).toBeVisible();
   },
 };
 
@@ -263,9 +263,9 @@ export const CoachingDark: Story = {
     await expect(canvas.getByText(text.revealed)).toBeVisible();
     await expect(canvas.getByText(text.revealTaunt(true, true))).toBeVisible();
     await expect(canvas.getByText(text.coachPickOut)).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "💨 Alice Fictive" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Alice Fictive" }));
     const comeIn = within(canvas.getByRole("group", { name: text.coachIn })).getAllByRole("button");
-    await expect(comeIn.map((b) => b.textContent)).toEqual(["💨 Chloé Exemple"]);
+    await expect(comeIn.map((b) => b.textContent)).toEqual(["Chloé Exemple"]);
     await userEvent.click(comeIn[0]!);
     await userEvent.click(canvas.getByRole("button", { name: text.coachSend }));
     await expect(args.coach).toHaveBeenCalledWith("s1", "o1");
@@ -294,6 +294,23 @@ export const AllPlayed: Story = {
   },
 };
 
+/** One card played on another matchday: hatched and « Joué », the seven others free. */
+export const OneCardPlayed: Story = {
+  args: {
+    hand: {
+      remaining: all.filter((k) => k !== "captain"),
+      used: [{ kind: "captain", competitionId: "c1" }],
+      onMatchday: null,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: /Capitaine/ })).toBeDisabled();
+    await expect(canvas.getByText(hand.played)).toBeVisible();
+    await expect(canvas.getByText(text.handCount(6))).toBeVisible();
+  },
+};
+
 /** Before the lock, every card played on other matchdays: hatched, no card left. */
 export const HandEmpty: Story = {
   args: {
@@ -305,7 +322,7 @@ export const HandEmpty: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(hand.count(0))).toBeVisible();
+    await expect(canvas.getByText(text.handCount(0))).toBeVisible();
     for (const button of canvas.getAllByRole("button")) await expect(button).toBeDisabled();
   },
 };
