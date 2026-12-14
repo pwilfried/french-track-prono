@@ -40,15 +40,13 @@ export function RevealCard({ card, revealed }: RevealCardProps) {
       aria-label={text.cardLabel(card.name, card.won)}
       className={cn(
         "flex aspect-[3/4] flex-col justify-between gap-1 rounded-card p-2.5 text-center shadow-sm motion-safe:animate-card-flip",
-        card.won
-          ? "bg-gradient-to-b from-(--medal-gold-from) to-(--medal-gold-to) text-(--medal-gold-ink)"
-          : "bg-muted text-muted-foreground grayscale",
+        card.won ? "bg-game-gold text-game-night" : "bg-muted text-muted-foreground grayscale",
       )}
     >
       <span
         className={cn(
           "self-center rounded-full px-2 py-0.5 text-[11px] font-extrabold",
-          card.won ? "bg-(--medal-gold-ink) text-white" : "bg-foreground/15 text-foreground",
+          card.won ? "bg-game-night text-white" : "bg-foreground/15 text-foreground",
         )}
       >
         {card.won ? text.won : text.lost}

@@ -8,6 +8,7 @@ import {
   type ManagerMatchdayView,
   type MatchdayDuel,
 } from "@/application/manager-championship";
+import { FilterChips } from "@/components/ui/filter-chips";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { Bib } from "@/components/game/bib";
@@ -142,38 +143,22 @@ export default async function ManagerMatchdayPage({
         back={{ href: `/manager/${id}`, label: view.leagueName }}
       />
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
-        <nav aria-label={text.matchdays} className="-mx-4 overflow-x-auto px-4">
-          <ol className="flex gap-2">
-            {view.matchdays.map((m) => {
-              const current = m.round === view.round;
-              return (
-                <li key={m.round}>
-                  <Link
-                    href={`/manager/${id}/journee/${m.round}`}
-                    aria-label={text.matchdayTabLabel(m.round)}
-                    aria-current={current ? "page" : undefined}
-                    className={`grid min-h-11 min-w-11 place-items-center rounded-full px-3 text-sm font-bold ${
-                      current
-                        ? "bg-nuit text-white"
-                        : m.state === "bonus"
-                          ? "bg-gold-soft text-gold-ink"
-                          : "bg-muted text-foreground"
-                    }`}
-                  >
-                    {text.matchdayTab(m.round)}
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+        <FilterChips
+          label={text.matchdays}
+          chips={view.matchdays.map((m) => ({
+            id: String(m.round),
+            label: text.matchdayTab(m.round),
+          }))}
+          selected={String(view.round)}
+          hrefOf={(round) => `/manager/${id}/journee/${round}`}
+        />
 
         <p className="text-sm text-muted-foreground">{details.join(", ")}</p>
 
         {view.state === "bonus" ? (
           <p
             role="status"
-            className="rounded-card bg-gold-soft p-4 text-sm font-semibold text-gold-ink"
+            className="rounded-card bg-game-gold p-4 text-sm font-semibold text-game-night"
           >
             {text.bonusText}
           </p>

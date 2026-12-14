@@ -1369,7 +1369,6 @@ export const messages = {
     standingsLink: "Classement",
     matchdays: "Journées du championnat",
     matchdayTab: (round: number) => `J${round}`,
-    matchdayTabLabel: (round: number) => `Journée ${round}`,
     matchdayTitle: (round: number) => `Journée ${round}`,
     noCompetition: "Sans compétition",
     leg: { first: "Aller", return: "Retour" } as Record<"first" | "return", string>,
@@ -1645,8 +1644,10 @@ export const messages = {
     myStadium: "Mon stade",
     scoreLine: (top: string, bottom: string) => `${top} - ${bottom}`,
     toCome: "à venir",
-    won: "▲",
-    legend: (divisor: number) => `Tables ÷ ${divisor} + bonus. ▲ : duel gagné à cette place.`,
+    won: "gagné",
+    wonLabel: "duel gagné à cette place",
+    legend: (divisor: number) =>
+      `Tables ÷ ${divisor} + bonus. Un cadre épais marque le duel gagné à cette place.`,
     /** The tag of the result in the header (#1036). */
     result: { win: "Victoire", draw: "Nul", loss: "Défaite" } as Record<
       "win" | "draw" | "loss",

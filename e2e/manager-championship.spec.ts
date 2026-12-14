@@ -62,13 +62,13 @@ test("a participant reads the matchday results and the Manager standings, bonus 
   // The calendar opens on the first matchday not played yet.
   await next.getByRole("link", { name: "Voir le calendrier" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Journée 2");
-  await expect(page.getByRole("link", { name: "Journée 2", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "J2", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
   );
 
   // Matchday 1: the player's head-to-head, won.
-  await page.getByRole("link", { name: "Journée 1", exact: true }).click();
+  await page.getByRole("link", { name: "J1", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Journée 1");
   await expect(
     page.getByText(`Meeting Champ 1 ${tag}, Aller, 1 confrontation, Terminée`),
@@ -79,7 +79,7 @@ test("a participant reads the matchday results and the Manager standings, bonus 
   await expect(mine).toContainText(/Victoire (à domicile|à l'extérieur), \+3/);
 
   // Matchday 3: a bonus one, without head-to-head.
-  await page.getByRole("link", { name: "Journée 3", exact: true }).click();
+  await page.getByRole("link", { name: "J3", exact: true }).click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
     "Journée bonus : chacun marque ses points Manager, sans confrontation ni points au classement.",
   );
