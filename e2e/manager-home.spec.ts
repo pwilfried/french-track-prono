@@ -72,7 +72,10 @@ test("the Manager tab lists my leagues; a league tells my season and the action 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Ma saison" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Créer une ligue Manager" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Rejoindre avec un code" })).toBeVisible();
+  // The code is typed on the home itself; a wrong one is refused in clear text (#1482).
+  await page.getByLabel("Code d'invitation").fill("ZZZZZZ");
+  await page.getByRole("button", { name: "Rejoindre", exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
   const mine = page.getByRole("list", { name: "Mes ligues Manager" });
   await expect(mine.getByRole("listitem")).toHaveCount(2);
   const seasonCard = mine.getByRole("link", { name: `Accueil ${tag}`, exact: true });
