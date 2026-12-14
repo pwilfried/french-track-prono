@@ -41,10 +41,19 @@ test("the admin enters two results of an evening in a row, from the results page
   sql(`update profiles set is_admin = true where id = '${adminId}'`);
   await passSecondFactor(page);
 
-  // The results page still lists the meeting once it is over, by evening, with its name.
+  // The evenings page (#1301) still shows the meeting once it is over, in its own block of the
+  // evening, each final with its steps, and leads to the oldest evening left to enter.
   await page.goto("/admin");
-  const line = page.getByRole("link", { name: new RegExp(`100\\sm\\sfemmes.*${competitionName}`) });
-  await expect(line).toBeVisible();
+  await expect(page.getByRole("link", { name: /^À traiter · \d+$/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const block = page.getByRole("region", { name: new RegExp(`· ${competitionName}$`) });
+  await expect(block.getByText("2 à saisir")).toBeVisible();
+  await expect(block.getByLabel("Résultat : manquant")).toHaveCount(2);
+  await expect(block.getByLabel("Départ : fait")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: /^Saisir la soirée/ })).toBeVisible();
+  const line = block.getByRole("link", { name: /100\sm\sfemmes/ });
   await line.click();
   await page.waitForURL(new RegExp(`/admin/${first.slug}$`));
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { byEvening, finalsWithoutChallenge, nextToEnter } from "./admin-backlog";
+import { finalsWithoutChallenge, nextToEnter } from "./admin-backlog";
 import { parisToUtc } from "./competition";
 import type { Round } from "./rounds";
 
@@ -17,36 +17,6 @@ const line = (id: string, paris: string, competitionSlug = "meeting", round: Rou
   const at = parisToUtc(paris);
   return { id, slug: id, startsAt: at, lockAt: at, round, competitionSlug } satisfies Line;
 };
-
-describe("byEvening", () => {
-  it("groups events by evening, the oldest first, each in start order", () => {
-    const evenings = byEvening([
-      line("late", "2026-08-11T21:00"),
-      line("old", "2026-08-10T20:00"),
-      line("early", "2026-08-11T19:00"),
-    ]);
-    expect(evenings.map((e) => [e.day, e.events.map((x) => x.id)])).toEqual([
-      ["2026-08-10", ["old"]],
-      ["2026-08-11", ["early", "late"]],
-    ]);
-  });
-
-  it("keeps a final run after midnight on the evening it belongs to", () => {
-    const evenings = byEvening([
-      line("night", "2026-08-11T01:30"),
-      line("evening", "2026-08-10T22:00"),
-      line("morning", "2026-08-11T06:00"),
-    ]);
-    expect(evenings.map((e) => [e.day, e.events.map((x) => x.id)])).toEqual([
-      ["2026-08-10", ["evening", "night"]],
-      ["2026-08-11", ["morning"]],
-    ]);
-  });
-
-  it("gives no evening without events", () => {
-    expect(byEvening([])).toEqual([]);
-  });
-});
 
 describe("nextToEnter", () => {
   const saved = line("saved", "2026-08-11T20:00", "worlds");

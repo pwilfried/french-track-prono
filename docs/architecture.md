@@ -875,8 +875,14 @@ des 24 h viennent du port `ErrorCounter` (jeton en lecture seule, `docs/sentry.m
 lien vers Sentry. Une ligne qui n'est pas « OK » mène à GitHub Actions, Supabase ou Sentry.
 Les résultats à saisir comptent toutes les compétitions, même finies (#1208) : `ResultBacklogReader`
 lit en une requête les épreuves verrouillées sans résultat (`status <> 'finished'`, tenu par le
-trigger `results_sync_event_status`) ; la page Résultats les range par soirée (`competitionDay`), et
-après une feuille enregistrée l'épreuve propose la suivante (même soirée d'abord). Programme collé
+trigger `results_sync_event_status`) ; après une feuille enregistrée l'épreuve propose la suivante
+(même soirée d'abord). La page « 🌙 Soirées » (`/admin`, #1301, `listAdminEvenings`) range toutes les
+compétitions par soirée (`competitionDay`) puis par compétition, sur 7 jours en arrière et 7 en avant
+(plus tout résultat restant à saisir) ; chaque épreuve a quatre étapes (`eventSteps`,
+`src/domain/admin-evenings.ts`) : départ, cotes et FrenchTrack (finales seules, possibles une fois le
+départ posé et avant le verrou), résultat. Onglets (`eveningTab`) : « À traiter » (résultat à saisir,
+étape manquante d'une épreuve des 48 h, qualifiés d'une série à passer au tour suivant), « À venir »,
+« Terminées ». Le bouton « Saisir la soirée » ouvre la plus ancienne épreuve à saisir. Programme collé
 (#1209) : sur la page d'une compétition, l'admin colle son programme (une épreuve par ligne : heure, discipline,
 sexe, tour) ; `parseTimetable` et `timetableReport` (`src/domain/timetable-import.ts`) le lisent et signalent chaque ligne
 (discipline inconnue, heure invalide, sexe inconnu, doublon) avant tout ajout ; `addCompetitionEvents`

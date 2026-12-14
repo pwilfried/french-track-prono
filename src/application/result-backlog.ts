@@ -1,4 +1,4 @@
-import { byEvening, nextToEnter, type Evening } from "@/domain/admin-backlog";
+import { nextToEnter } from "@/domain/admin-backlog";
 import type { EventStatus, EventSummary } from "@/domain/event";
 
 /** A locked event still waiting for its official result, with its competition (#1208). */
@@ -23,15 +23,6 @@ export interface ResultBacklogReader {
 }
 
 type Backlog = { backlog: Pick<ResultBacklogReader, "listWithoutResult"> };
-
-/** The results left to enter, by evening, the oldest first. */
-export function listResultBacklog(ports: Backlog) {
-  return {
-    async execute(input: { now: Date }): Promise<Evening<BacklogEvent>[]> {
-      return byEvening(await ports.backlog.listWithoutResult(input.now));
-    },
-  };
-}
 
 /** After a results sheet is saved: the next event to enter, null when all is entered. */
 export function nextResultToEnter(ports: Backlog) {
