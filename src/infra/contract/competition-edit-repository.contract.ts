@@ -63,6 +63,7 @@ export function competitionEditRepositoryContract(
           startsAt: "2099-06-11T18:35:00.000Z",
           lockAt: "2099-06-11T18:30:00.000Z",
           reopen: false,
+          reason: null,
         }),
       ).toBe("saved");
 
@@ -107,6 +108,7 @@ export function competitionEditRepositoryContract(
         startsAt: "2099-06-10T18:35:00.000Z",
         lockAt: "2099-06-10T18:30:00.000Z",
         reopen: false,
+        reason: null,
       };
 
       expect(await w.player.removeEvent(free)).toBe("not_admin");
@@ -118,6 +120,35 @@ export function competitionEditRepositoryContract(
       expect(await w.admin.removeEvent(free)).toBe("saved");
       expect(await w.admin.removeEvent(free)).toBe("unknown");
       expect((await w.admin.find(slug))?.eventList.map((e) => e.slug)).toEqual([predicted]);
+    });
+
+    it("changes a locked event only with a reason (« Corriger une erreur »)", async () => {
+      const w = await world();
+      const { slug } = await setUp(w);
+      const past = (await w.admin.addEvent(slug, {
+        slug: `${slug}-f-200m`,
+        discipline: "200 m",
+        gender: "F",
+        round: "final",
+        startsAt: "2000-06-10T18:35:00.000Z",
+        lockAt: "2000-06-10T18:30:00.000Z",
+      })) as string;
+      const change = {
+        round: "final" as const,
+        startsAt: "2000-06-10T19:05:00.000Z",
+        lockAt: "2000-06-10T19:00:00.000Z",
+        reopen: false,
+      };
+
+      expect(await w.admin.updateEvent(past, { ...change, reason: null })).toBe("locked");
+      expect((await w.admin.find(slug))?.eventList.find((e) => e.slug === past)?.startsAt).toBe(
+        "2000-06-10T18:35:00.000Z",
+      );
+      expect(await w.admin.updateEvent(past, { ...change, reason: "Wrong time" })).toBe("saved");
+      expect((await w.admin.find(slug))?.eventList.find((e) => e.slug === past)?.startsAt).toBe(
+        "2000-06-10T19:05:00.000Z",
+      );
+      await w.admin.remove(slug);
     });
   });
 }

@@ -25,10 +25,17 @@ const oddsField = (wrong: boolean) =>
     wrong ? "border-primary" : "border-border"
   }`;
 
+/** Athlete, PR, SB, odds, remove; `compact` (in the event checklist, #1302) leaves the PR out. */
+const columns = (compact: boolean) =>
+  compact
+    ? "grid-cols-[minmax(0,1fr)_3.25rem_4.75rem_2.75rem]"
+    : "grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_4.75rem_2.75rem]";
+
 /**
  * The admin picks athletes of the start list (as many as he wants) and types each one's odds, plus
  * another athlete's. Without saved odds, the suggested ones fill the form (#1212); saved odds are
- * never replaced by a suggestion.
+ * never replaced by a suggestion unless the admin asks (« Appliquer les suggestions », #1302).
+ * `from="event"`: the form sits in the event checklist, and saving goes back there.
  */
 export function OddsForm({
   eventId,
@@ -36,21 +43,25 @@ export function OddsForm({
   startList,
   initial,
   suggestion,
+  from,
+  compact = false,
 }: {
   eventId: string;
   slug: string;
   startList: Athlete[];
   initial: EventOdds | null;
   suggestion: EventOdds | null;
+  from?: "event";
+  compact?: boolean;
 }) {
   const [state, action] = useActionState<AdminActionState, FormData>(saveOddsAction, {});
   const start = initial ?? suggestion;
-  const [rows, setRows] = useState<Row[]>(
-    (start?.proposed ?? []).flatMap((p) => {
+  const rowsOf = (odds: EventOdds | null, suggested: boolean): Row[] =>
+    (odds?.proposed ?? []).flatMap((p) => {
       const athlete = startList.find((a) => a.athleteId === p.athleteId);
-      return athlete ? [{ ...athlete, odds: String(p.odds), suggested: !initial }] : [];
-    }),
-  );
+      return athlete ? [{ ...athlete, odds: String(p.odds), suggested }] : [];
+    });
+  const [rows, setRows] = useState<Row[]>(rowsOf(start, !initial));
   const [other, setOther] = useState(start ? String(start.other) : "");
   const [otherSuggested, setOtherSuggested] = useState(!initial && !!suggestion);
   const suggestedOf = (athleteId: string) =>
@@ -67,10 +78,11 @@ export function OddsForm({
     wrong === OTHER_ATHLETE ? messages.odds.other : rows.find((r) => r.athleteId === wrong)?.name;
   const marks = (a: Athlete) => (
     <>
-      <span className="text-right font-mono text-[13px]">{a.pr ?? "—"}</span>
+      {!compact && <span className="text-right font-mono text-[13px]">{a.pr ?? "—"}</span>}
       <span className="text-right font-mono text-[13px]">{a.sb ?? "—"}</span>
     </>
   );
+  const grid = columns(compact);
 
   return (
     <form
@@ -87,6 +99,7 @@ export function OddsForm({
     >
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="slug" value={slug} />
+      {from && <input type="hidden" name="from" value={from} />}
       <input
         type="hidden"
         name="startList"
@@ -111,10 +124,10 @@ export function OddsForm({
         </h2>
         <div
           aria-hidden="true"
-          className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_4.75rem_2.75rem] gap-1.5 px-2.5 text-[11px] font-bold uppercase text-muted-foreground"
+          className={`grid ${grid} gap-1.5 px-2.5 text-[11px] font-bold uppercase text-muted-foreground`}
         >
           <span>{messages.odds.athlete}</span>
-          <span className="text-right">{messages.athlete.pr}</span>
+          {!compact && <span className="text-right">{messages.athlete.pr}</span>}
           <span className="text-right">{messages.athlete.sb}</span>
           <span className="text-right">{messages.odds.odds}</span>
           <span />
@@ -126,7 +139,7 @@ export function OddsForm({
           {rows.map((r) => (
             <li
               key={r.athleteId}
-              className="grid min-h-14 grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_4.75rem_2.75rem] items-center gap-1.5 rounded-2xl border border-border bg-card py-1.5 pl-2.5"
+              className={`grid min-h-14 ${grid} items-center gap-1.5 rounded-2xl border border-border bg-card py-1.5 pl-2.5`}
             >
               <span className="min-w-0 break-words text-sm font-bold">
                 {r.name} <span className="font-medium text-muted-foreground">{r.countryCode}</span>
@@ -159,12 +172,14 @@ export function OddsForm({
               </button>
             </li>
           ))}
-          <li className="grid min-h-14 grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_4.75rem_2.75rem] items-center gap-1.5 rounded-2xl border border-brand-soft bg-brand-soft py-1.5 pl-2.5 text-brand-ink">
+          <li
+            className={`grid min-h-14 ${grid} items-center gap-1.5 rounded-2xl border border-brand-soft bg-brand-soft py-1.5 pl-2.5 text-brand-ink`}
+          >
             <span className="text-sm font-bold">
               {messages.odds.other}
               {otherSuggested && suggestedMark}
             </span>
-            <span />
+            {!compact && <span />}
             <span />
             <input
               aria-label={messages.odds.otherOdds}
@@ -243,6 +258,20 @@ export function OddsForm({
         <p role="alert" className="text-sm font-semibold text-accent-text">
           {messages.errors[state.error]}
         </p>
+      )}
+      {suggestion && (
+        <button
+          type="button"
+          onClick={() => {
+            setRows(rowsOf(suggestion, true));
+            setOther(String(suggestion.other));
+            setOtherSuggested(true);
+            setWrong(null);
+          }}
+          className="min-h-11 rounded-full bg-brand-soft px-4 text-sm font-bold text-brand-ink"
+        >
+          {messages.adminEvent.odds.apply}
+        </button>
       )}
       <SubmitButton pendingLabel={messages.startList.saving}>{messages.odds.save}</SubmitButton>
     </form>

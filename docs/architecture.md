@@ -1396,6 +1396,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R13 | Scout : lire l'alignement adverse sans la carte ; reprendre ou remplacer le Scout ; Transfert express hors budget, deuxième fois, athlète déjà pris, équipe plus conforme, pendant une confrontation en cours (#1249) | refusés (FT045, FT057, FT059, FT045, FT060, FT053, FT058) ; l'adversaire du Scout est prévenu |
 | R14 | L'admin corrige l'horaire d'une épreuve déjà verrouillée (`admin_update_event`) ; avec un résultat (podium ou feuille), il demande un verrou après `now()` (#1207) | le verrou reste où il était, sauf « Rouvrir les pronos » (`p_reopen`, ligne `reopen_event` au journal admin) ; avec un résultat, refusé (FT061) |
 | R15 | Modifier, effacer ou vider `admin_actions`, en admin ou en propriétaire de la base ; annuler deux fois, annuler une ligne non réversible ou changée depuis (#1299) | refusés (42501, FT067, FT069, FT068, FT070) ; un compte ou une épreuve supprimé laisse ses lignes |
+| R16 | Après le verrou, l'admin change l'horaire, le tour ou rouvre une épreuve sans motif, ou avec un motif vide ou de plus de 200 caractères, même par un appel direct (#1302) | refusé (FT074) ; avec « Corriger une erreur » et un motif, accepté, le motif noté au journal admin ; une épreuve ouverte change sans motif |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

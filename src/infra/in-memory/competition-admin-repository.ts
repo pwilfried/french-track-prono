@@ -19,6 +19,8 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
   const onStartList = new Set<string>();
   const predicted = new Set<string>();
   const resulted = new Set<string>();
+  /** The lock time of each event, by slug. */
+  const locks = new Map<string, string>();
   const withResults = (c: CompetitionFile) =>
     c.eventList.filter((e) => resulted.has(e.slug)).length;
   const free = (slug: string, taken: (s: string) => boolean) => {
@@ -97,6 +99,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
             startsAt: event.startsAt,
             entries: 0,
           });
+          locks.set(slug, event.lockAt);
           return slug;
         },
         async setAthlete(competition, athleteId, entered) {
@@ -128,16 +131,28 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
           if (!options.isAdmin) return "not_admin";
           const event = stored.flatMap((c) => c.eventList).find((e) => e.slug === eventSlug);
           if (!event) return "unknown";
+          const lock = locks.get(eventSlug);
+          const locked = lock !== undefined && Date.parse(lock) <= Date.now();
+          const changed =
+            change.round !== event.round ||
+            Date.parse(change.startsAt) !== Date.parse(event.startsAt) ||
+            change.reopen;
+          if (locked && changed && !change.reason) return "locked";
           if (change.round !== event.round && predicted.has(eventSlug)) return "has_predictions";
           event.round = change.round;
           event.startsAt = change.startsAt;
+          if (!locked || change.reopen) locks.set(eventSlug, change.lockAt);
           return "saved";
         },
         async shiftEvents(slug, days) {
           if (!options.isAdmin) return "not_admin";
           const found = find(slug);
           if (!found) return "unknown";
-          for (const event of found.eventList) event.startsAt = shiftDays(event.startsAt, days);
+          for (const event of found.eventList) {
+            event.startsAt = shiftDays(event.startsAt, days);
+            const lock = locks.get(event.slug);
+            if (lock) locks.set(event.slug, shiftDays(lock, days));
+          }
           return "saved";
         },
         async removeEvent(eventSlug) {
