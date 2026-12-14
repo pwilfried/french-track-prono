@@ -12,6 +12,9 @@ import { UseCaseError } from "./errors";
 
 type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_result";
 
+/** The longest reason the admin gives to correct a locked event (#1302). */
+export const MAX_CORRECTION_REASON = 200;
+
 export type CompetitionFields = {
   name: string;
   scope: CompetitionScope;
@@ -31,12 +34,19 @@ export interface CompetitionEditRepository {
   remove(slug: string): Promise<Outcome>;
   /**
    * An event already locked keeps its lock unless `reopen` (#1207); an event with a result never
-   * gets a lock after now (`has_result`).
+   * gets a lock after now (`has_result`). After its lock, its time, round or lock change only with
+   * a `reason` (« Corriger une erreur », #1302): `locked` otherwise.
    */
   updateEvent(
     eventSlug: string,
-    change: { round: Round; startsAt: string; lockAt: string; reopen: boolean },
-  ): Promise<Outcome>;
+    change: {
+      round: Round;
+      startsAt: string;
+      lockAt: string;
+      reopen: boolean;
+      reason: string | null;
+    },
+  ): Promise<Outcome | "locked">;
   removeEvent(eventSlug: string): Promise<Outcome>;
   /**
    * Moves every event of a competition by whole days (#1070): each keeps its Paris time, its lock
@@ -45,11 +55,12 @@ export interface CompetitionEditRepository {
   shiftEvents(slug: string, days: number): Promise<"saved" | "not_admin" | "unknown">;
 }
 
-function check(outcome: Outcome, notFound: "COMPETITION_NOT_FOUND" | "EVENT_NOT_FOUND") {
+function check(outcome: Outcome | "locked", notFound: "COMPETITION_NOT_FOUND" | "EVENT_NOT_FOUND") {
   if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
   if (outcome === "unknown") throw new UseCaseError(notFound);
   if (outcome === "has_predictions") throw new UseCaseError("HAS_PREDICTIONS");
   if (outcome === "has_result") throw new UseCaseError("EVENT_HAS_RESULT");
+  if (outcome === "locked") throw new UseCaseError("EVENT_LOCKED");
 }
 
 /**
@@ -111,7 +122,8 @@ export function deleteCompetition(ports: { competitions: CompetitionEditReposito
 /**
  * The admin moves an event (time typed in Paris time, predictions locked `lockMinutes` before)
  * or changes its round, as long as nobody predicted it. An event already locked stays locked
- * unless `reopen` (« Rouvrir les pronos », #1207); one with a result is never reopened.
+ * unless `reopen` (« Rouvrir les pronos », #1207); one with a result is never reopened. After the
+ * lock, any change needs a `reason` (« Corriger une erreur », #1302), kept in the admin log.
  */
 export function editCompetitionEvent(ports: { competitions: CompetitionEditRepository }) {
   return {
@@ -121,8 +133,12 @@ export function editCompetitionEvent(ports: { competitions: CompetitionEditRepos
       localStart: string;
       lockMinutes: number;
       reopen?: boolean;
+      /** Why a locked event is corrected; blank is none. */
+      reason?: string;
     }): Promise<void> {
+      const reason = input.reason?.trim() || null;
       if (
+        (reason && reason.length > MAX_CORRECTION_REASON) ||
         !ROUNDS.includes(input.round as Round) ||
         !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input.localStart) ||
         !Number.isInteger(input.lockMinutes) ||
@@ -137,6 +153,7 @@ export function editCompetitionEvent(ports: { competitions: CompetitionEditRepos
           startsAt,
           lockAt: new Date(Date.parse(startsAt) - input.lockMinutes * 60000).toISOString(),
           reopen: input.reopen === true,
+          reason,
         }),
         "EVENT_NOT_FOUND",
       );

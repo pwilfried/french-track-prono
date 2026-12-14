@@ -29,7 +29,7 @@ test("an admin builds the start list of a final of eight athletes in less than a
 
   const started = Date.now();
   await page.goto(`/admin/${slug}`);
-  await page.getByRole("link", { name: "Liste de départ (0)" }).click();
+  await page.getByRole("link", { name: "Modifier la liste" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Liste de départ");
 
   // Without a search, the athletes of the 100 m are offered first (#301).

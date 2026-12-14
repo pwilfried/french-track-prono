@@ -161,7 +161,8 @@ export async function deleteCompetitionAction(data: FormData) {
 
 export async function editEventAction(data: FormData) {
   const eventSlug = formText(data, "eventSlug");
-  await change(`/admin/${eventSlug}`, "event", async (client) => {
+  // A refusal opens the settings sheet again, with its message (#1302).
+  await change(`/admin/${eventSlug}?reglages=1`, "event", async (client) => {
     await editCompetitionEvent({
       competitions: createSupabaseCompetitionEditRepository(client),
     }).execute({
@@ -171,6 +172,8 @@ export async function editEventAction(data: FormData) {
       // A locked event sends no lock list unless it is reopened (#1207).
       lockMinutes: Number(formText(data, "lockMinutes") || 0),
       reopen: formText(data, "reopen") === "1",
+      // « Corriger une erreur »: required by the database once the event is locked (#1302).
+      reason: formText(data, "reason"),
     });
     revalidatePath(`/admin/${eventSlug}`);
     return `/admin/${eventSlug}?enregistre=1`;

@@ -9,18 +9,20 @@ import {
   type CompetitionEditRepository,
 } from "./edit-competition";
 
-type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_result";
+type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_result" | "locked";
 
 function repository(outcome: Outcome = "saved") {
   const calls: unknown[][] = [];
   const competitions: CompetitionEditRepository = {
     update: async (...args) => {
       calls.push(["update", ...args]);
-      return outcome === "has_predictions" || outcome === "has_result" ? "saved" : outcome;
+      return outcome === "saved" || outcome === "not_admin" || outcome === "unknown"
+        ? outcome
+        : "saved";
     },
     remove: async (slug) => {
       calls.push(["remove", slug]);
-      return outcome;
+      return outcome === "locked" ? "saved" : outcome;
     },
     updateEvent: async (...args) => {
       calls.push(["updateEvent", ...args]);
@@ -28,11 +30,13 @@ function repository(outcome: Outcome = "saved") {
     },
     removeEvent: async (slug) => {
       calls.push(["removeEvent", slug]);
-      return outcome;
+      return outcome === "locked" ? "saved" : outcome;
     },
     shiftEvents: async (...args) => {
       calls.push(["shiftEvents", ...args]);
-      return outcome === "has_predictions" || outcome === "has_result" ? "saved" : outcome;
+      return outcome === "saved" || outcome === "not_admin" || outcome === "unknown"
+        ? outcome
+        : "saved";
     },
   };
   return { competitions, calls };
@@ -172,6 +176,7 @@ describe("editCompetitionEvent", () => {
           startsAt: "2027-06-10T18:35:00.000Z",
           lockAt: "2027-06-10T18:30:00.000Z",
           reopen: false,
+          reason: null,
         },
       ],
     ]);
@@ -186,6 +191,7 @@ describe("editCompetitionEvent", () => {
       localStart: "2027-06-10T20:35",
       lockMinutes: 15,
       reopen: true,
+      reason: "  Lock set too early ",
     });
 
     expect(calls).toEqual([
@@ -197,6 +203,7 @@ describe("editCompetitionEvent", () => {
           startsAt: "2027-06-10T18:35:00.000Z",
           lockAt: "2027-06-10T18:20:00.000Z",
           reopen: true,
+          reason: "Lock set too early",
         },
       ],
     ]);
@@ -216,9 +223,23 @@ describe("editCompetitionEvent", () => {
     ).toBe("EVENT_HAS_RESULT");
   });
 
+  it("refuses to change a locked event without « Corriger une erreur » and a reason with EVENT_LOCKED", async () => {
+    expect(
+      await codeOf(
+        editCompetitionEvent(repository("locked")).execute({
+          eventSlug: "e",
+          round: "final",
+          localStart: "2027-06-10T20:35",
+          lockMinutes: 5,
+        }),
+      ),
+    ).toBe("EVENT_LOCKED");
+  });
+
   it.each([
     ["a round that does not exist", { round: "relay" }, "EVENT_INVALID"],
     ["a time that is not one", { localStart: "demain" }, "EVENT_INVALID"],
+    ["a reason longer than 200 characters", { reason: "x".repeat(201) }, "EVENT_INVALID"],
   ])("refuses %s", async (_, change, code) => {
     const input = {
       eventSlug: "e",
