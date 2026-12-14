@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SECTION_TITLE } from "@/components/game/section-title";
+import { PAGE_TITLE, SECTION_TITLE } from "@/components/game/section-title";
 
 import { UseCaseError } from "@/application/errors";
 import { listMySeasons, type MySeason } from "@/application/manager-home";
@@ -10,7 +10,6 @@ import {
   type PublicManagerLeague,
 } from "@/application/manager-leagues";
 import { ErrorNotice } from "@/components/error-notice";
-import { LeagueHero } from "@/components/leagues/league-hero";
 import { ManagerStart } from "@/components/manager/manager-home";
 import { ManagerLeagueCard } from "@/components/manager/manager-league-card";
 import { ManagerTutorialGate } from "@/components/manager/manager-tutorial";
@@ -64,14 +63,17 @@ export default async function ManagerPage({
     leagues = "error";
   }
   return (
-    <main id="main" className="flex flex-1 flex-col">
+    <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       {/* A new instance each time « Comment ça marche ? » asks for it again. */}
       <ManagerTutorialGate
         key={String(tutoriel !== undefined)}
         open={tutoriel !== undefined}
         hasLeague={leagues !== "error" && leagues.length > 0}
       />
-      <LeagueHero title={text.title} subtitle={text.slogan} />
+      <header className="mx-auto flex w-full max-w-md flex-col gap-1 px-4 pt-5">
+        <h1 className={`${PAGE_TITLE} text-[46px]`}>{text.title}</h1>
+        <p className="text-sm text-game-ink-soft">{text.slogan}</p>
+      </header>
       <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-6">
         {leagues !== "error" && leagues.length === 0 ? (
           // The empty state: the mode in one line, « Créer » and « Rejoindre », the steps (#606).
@@ -81,13 +83,13 @@ export default async function ManagerPage({
             <div className="grid grid-cols-2 gap-2">
               <Link
                 href="/manager/creer"
-                className={`${buttonVariants()} h-auto min-h-11 whitespace-normal px-3 py-2 text-center`}
+                className={`${buttonVariants()} h-auto min-h-11 whitespace-normal rounded-xl bg-game-action px-3 py-2 text-center font-game text-xl font-extrabold text-white uppercase shadow-[0_3px_0_var(--game-action-shadow)] hover:bg-game-action`}
               >
                 {text.create}
               </Link>
               <Link
                 href="/manager/rejoindre"
-                className={`${buttonVariants({ variant: "muted" })} h-auto min-h-11 whitespace-normal px-3 py-2 text-center`}
+                className={`${buttonVariants({ variant: "muted" })} h-auto min-h-11 whitespace-normal rounded-xl bg-game-card px-3 py-2 text-center text-game-ink ring-1 ring-game-line hover:bg-game-card`}
               >
                 {text.joinWithCode}
               </Link>
@@ -131,11 +133,11 @@ export default async function ManagerPage({
 
         {leagues !== "error" && (
           <section aria-labelledby="public-manager" className="flex flex-col gap-2 pt-4">
-            <h2 id="public-manager" className={`border-b border-border pb-1 ${SECTION_TITLE}`}>
+            <h2 id="public-manager" className={SECTION_TITLE}>
               {text.publicTitle}
             </h2>
             {publics.length === 0 ? (
-              <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
+              <p className="rounded-card bg-game-card p-4 text-sm text-game-ink-soft ring-1 ring-game-line">
                 {/* The player's own public leagues are not listed (#496). */}
                 {leagues.some((league) => league.isPublic) ? text.publicNoOther : text.publicEmpty}
               </p>
@@ -144,11 +146,13 @@ export default async function ManagerPage({
                 {publics.map((league) => (
                   <li
                     key={league.id}
-                    className="flex min-h-16 items-center gap-3 rounded-card border border-border bg-card p-3.5"
+                    className="flex min-h-16 items-center gap-3 rounded-card bg-game-card p-3.5 ring-1 ring-game-line"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block break-words font-extrabold">{league.name}</span>
-                      <span className="block text-sm text-muted-foreground">
+                      <span className="block font-game text-xl leading-none font-extrabold break-words uppercase">
+                        {league.name}
+                      </span>
+                      <span className="block text-sm text-game-ink-soft">
                         {text.participantsCount(league.memberCount, league.target)}
                       </span>
                     </span>
