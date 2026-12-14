@@ -1,11 +1,11 @@
 import type { StandingRow } from "@/domain/manager-championship";
 import type { ManagerParticipant } from "@/application/manager-leagues";
-import { Bib } from "@/components/game/bib";
 import { cn } from "@/lib/utils";
 
 import { messages } from "../messages.fr";
 
 const { columns, columnLabels, me } = messages.managerChampionship;
+const { record } = messages.managerHome;
 
 type Row = StandingRow & { participant: ManagerParticipant; mine: boolean; champion?: boolean };
 
@@ -27,89 +27,105 @@ export function StandingsTable({
   caption: string;
   difference?: boolean;
 }) {
-  const figures = difference
-    ? (["wins", "draws", "losses", "difference"] as const)
-    : (["wins", "draws", "losses"] as const);
+  // The bib runs along its lane: the leader's bib reaches the finish line.
+  const best = Math.max(1, ...rows.map((r) => r.points));
   return (
-    <table className="w-full border-collapse bg-game-tartan text-sm text-white">
-      <caption className="sr-only">{caption}</caption>
-      <thead>
-        <tr className="text-xs font-bold text-white/85">
-          <th scope="col" className="w-10 px-2 py-2 text-center">
-            <abbr title={columns.rank} className="no-underline">
-              #
-            </abbr>
-          </th>
-          <th scope="col" className="px-1 py-2 text-left">
-            {columns.player}
-          </th>
-          {figures.map((c) => (
-            <th key={c} scope="col" className="px-1 py-2 text-right">
-              <abbr title={columnLabels[c]} className="no-underline">
-                {columns[c]}
+    <div className="relative bg-game-tartan">
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 right-[22px] w-1.5 bg-[repeating-linear-gradient(#fff_0_6px,#111214_6px_12px)]"
+      />
+      <table className="relative w-full table-fixed border-collapse text-sm text-white">
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr className="text-xs font-bold text-white/85">
+            <th scope="col" className="w-10 px-2 py-2 text-center">
+              <abbr title={columns.rank} className="no-underline">
+                #
               </abbr>
             </th>
-          ))}
-          <th scope="col" className="w-16 px-2 py-2 text-right">
-            <abbr title={columnLabels.points} className="no-underline">
-              {columns.points}
-            </abbr>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, i) => (
-          <tr
-            key={r.userId}
-            aria-current={r.mine ? "true" : undefined}
-            className={cn("border-t border-white/70", r.mine && "bg-game-night/35")}
-          >
-            <td
-              className={cn(
-                "px-2 py-3 text-center font-game text-2xl leading-none font-black tabular-nums",
-                RANK_INK[i] ?? "text-white/85",
-              )}
-            >
-              {r.rank}
-            </td>
-            <th scope="row" className="py-3 pr-1 text-left">
-              <span className="flex min-w-0 items-center gap-2">
-                <Bib
-                  number={String(r.participant.bib.number)}
-                  band={r.participant.bib.color}
-                  size="sm"
-                />
-                <span
-                  className={cn("min-w-0 break-words", r.mine ? "font-extrabold" : "font-semibold")}
-                >
-                  {r.participant.pseudo}
-                  {r.mine && <span className="font-normal"> ({me})</span>}
-                  {r.champion && (
-                    <span className="ml-1 text-xs font-bold text-game-gold">
-                      {messages.managerSeasonEnd.championBadge}
-                    </span>
-                  )}
-                </span>
-              </span>
+            <th scope="col" className="px-1 py-2 text-left">
+              {columns.player}
             </th>
-            {figures.map((c) => (
-              <td key={c} className="px-1 py-3 text-right font-game text-base tabular-nums">
-                {c === "difference" ? messages.managerChampionship.difference(r.difference) : r[c]}
-              </td>
-            ))}
-            <td className="px-2 py-3 text-right">
-              <span
-                className={cn(
-                  "inline-flex h-9 min-w-11 items-center justify-center rounded px-1.5 font-game text-[22px] leading-none font-black text-game-night tabular-nums shadow-[0_2px_0_rgb(0_0_0/0.25)]",
-                  r.mine ? "bg-game-gold" : "bg-white",
-                )}
-              >
-                {r.points}
-              </span>
-            </td>
+            {difference && (
+              <th scope="col" className="w-12 px-1 py-2 text-right">
+                <abbr title={columnLabels.difference} className="no-underline">
+                  {columns.difference}
+                </abbr>
+              </th>
+            )}
+            <th scope="col" className="w-[132px] px-2 py-2 text-right">
+              <abbr title={columnLabels.points} className="no-underline">
+                {columns.points}
+              </abbr>
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => {
+            const share = Math.round((r.points / best) * 100);
+            return (
+              <tr
+                key={r.userId}
+                aria-current={r.mine ? "true" : undefined}
+                className={cn("border-t border-white/70", r.mine && "bg-game-night/35")}
+              >
+                <td
+                  className={cn(
+                    "px-2 py-3 text-center font-game text-2xl leading-none font-black tabular-nums",
+                    RANK_INK[i] ?? "text-white/85",
+                  )}
+                >
+                  {r.rank}
+                </td>
+                <th scope="row" className="py-2 pr-1 text-left">
+                  <span className="flex min-w-0 flex-col">
+                    <span
+                      className={cn(
+                        "min-w-0 leading-tight break-words",
+                        r.mine ? "font-extrabold" : "font-semibold",
+                      )}
+                    >
+                      {r.participant.pseudo}
+                      {r.mine && <span className="font-normal"> ({me})</span>}
+                      {r.champion && (
+                        <span className="ml-1 text-xs font-bold text-game-gold">
+                          {messages.managerSeasonEnd.championBadge}
+                        </span>
+                      )}
+                    </span>
+                    <span className="font-game text-sm font-normal text-white/85 tabular-nums">
+                      {record(r.wins, r.draws, r.losses)}
+                    </span>
+                  </span>
+                </th>
+                {difference && (
+                  <td className="px-1 py-3 text-right font-game text-base tabular-nums">
+                    {messages.managerChampionship.difference(r.difference)}
+                  </td>
+                )}
+                <td className="py-3 pr-[30px] pl-2">
+                  <div className="relative h-9">
+                    <span
+                      style={{ left: `${share}%`, transform: `translateX(-${share}%)` }}
+                      className={cn(
+                        "absolute top-0 inline-flex h-9 min-w-11 items-center justify-center rounded px-1.5 font-game text-[22px] leading-none font-black tabular-nums shadow-[0_2px_0_rgb(0_0_0/0.25)]",
+                        r.mine
+                          ? "bg-game-night text-white ring-2 ring-game-gold"
+                          : i < 3
+                            ? "bg-game-gold text-game-night"
+                            : "bg-white text-game-night",
+                      )}
+                    >
+                      {r.points}
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

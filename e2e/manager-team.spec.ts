@@ -62,8 +62,8 @@ test("a participant sees their team fixed for the season after the mercato, and 
 
   const summary = page.getByRole("region", { name: "Résumé de mon équipe" });
   await expect(summary).toContainText("Effectif2 athlètes");
-  await expect(summary).toContainText("Crédits dépensés40 cr.");
-  await expect(summary).toContainText("Crédits restants60 cr.");
+  await expect(summary).toContainText("Dépensé40 cr.");
+  await expect(summary).toContainText("Restant60 cr.");
   await expect(summary).toContainText("Équipe fixe pour la saison");
 
   // Sprint and hurdles share a group; each card shows the price paid.

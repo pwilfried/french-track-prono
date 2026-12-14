@@ -71,6 +71,17 @@ describe("limitedFetch", () => {
     expect((await limited("http://db.test/rest/v1/events")).status).toBe(200);
   });
 
+  it("names the network cause of a failed read, so the log tells a reset from a refused connection", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const base = (async () => {
+      throw new TypeError("fetch failed", { cause: Object.assign(new Error("socket hang up"), { code: "ECONNRESET" }) });
+    }) as typeof fetch;
+    const limited = limitedFetch(1, base, 0);
+
+    await expect(limited("http://db.test/rest/v1/results")).rejects.toThrow("fetch failed");
+    expect(log).toHaveBeenCalledWith("supabase request retried: fetch failed (ECONNRESET) /rest/v1/results");
+  });
+
   it.each(["POST", "PATCH", "DELETE"])("never retries a %s write", async (method) => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const { base, calls } = failingFetch(1);

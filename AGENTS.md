@@ -66,15 +66,18 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
 4. PR → CI verte → fusion (automatique pour les PR d'agents). Chaque fusion dans `main` part en
    préprod (https://french-track-preprod.vercel.app), quelle que soit la version, correctifs
    `vX.Y.Z` compris : migrations sur la base de préprod, jeu de démo, puis déploiement et test de
-   fumée (`preprod.yml`, `docs/SETUP.md`, « Préproduction »). La suite e2e complète ne tourne pas
+   fumée (`preprod.yml`, `docs/SETUP.md`, « Préproduction »). Les tests e2e ne tournent pas en préprod
    à chaque fusion : une fois par version, avant le tag (décision du propriétaire du 15 nov. 2026,
-   #743 : elle épuisait la base gratuite de préprod). Plus de passage quotidien (décision du
-   propriétaire du 22 nov. 2026).
+   #743 : ils épuisaient la base gratuite de préprod), et seulement les parcours critiques listés
+   dans `ci/preprod/critical-specs.txt` (décision du 14 déc. 2026, #1591) : la suite complète tourne
+   déjà dans la CI de chaque PR. L'entrée `full` de `preprod.yml` relance toute la suite en préprod,
+   pour un diagnostic ; `preprod-weekly.yml` la rejoue en trois lots chaque dimanche à 3 h (#1592),
+   ses échecs sans milestone : ils ne retiennent aucun tag. Plus de passage quotidien (décision du propriétaire du 22 nov. 2026).
 5. Quand toutes les issues d'un milestone sont fermées (`refactor-check`, `break-check` et
-   `docs-check` comprises) et que `main` est vert, `release.sh` lance la suite e2e complète contre la préprod ; si le
+   `docs-check` comprises) et que `main` est vert, `release.sh` lance les parcours e2e critiques contre la préprod ; si le
    déploiement ou cette suite échoue, la version attend un nouveau commit (pas de relance
    automatique). Si ce commit ne touche que `e2e/`, seuls les tests ratés repartent (« e2e partiel »,
-   #1396) ; sinon la suite entière. Un partiel vert sans commit depuis = test instable, pas de tag. Sur le passage vert, le propriétaire donne le go (décision du 22 nov. 2026, remplace celle du 13 nov.) : `release.sh` ouvre l'issue « Go prod vX.Y.Z » (labels `needs-human`, `release-go`) qui liste le critère et les écrans à regarder en préprod ; la fermer comme terminée pose le tag, la fermer comme « not planned » garde la version hors de la prod. Le tag (`vX.Y.0`, ou `vX.Y.Z` pour un
+   #1396) ; sinon tous les parcours critiques. Un partiel vert sans commit depuis = test instable, pas de tag. Sur le passage vert, le propriétaire donne le go (décision du 22 nov. 2026, remplace celle du 13 nov.) : `release.sh` ouvre l'issue « Go prod vX.Y.Z » (labels `needs-human`, `release-go`) qui liste le critère et les écrans à regarder en préprod ; la fermer comme terminée pose le tag, la fermer comme « not planned » garde la version hors de la prod. Le tag (`vX.Y.0`, ou `vX.Y.Z` pour un
    milestone correctif `vX.Y.Z …`) va sur le commit de ce passage vert, même si `main` a avancé
    depuis (#967), et met la version en prod : migrations, puis déploiement Vercel
    (`docs/SETUP.md`). Un correctif sans milestone reste tagué à la main.
@@ -103,6 +106,9 @@ l'interface, à regarder en préprod), reste la vérification humaine.
 - Priorité (REX v0.43) : une refonte d'écran qui suit une maquette validée est `p3` (Sonnet) ;
   `p1`/`p2` seulement pour la base, la sécurité, le calcul des points ou un vrai risque. Pas plus de
   2 refontes d'écran lourdes en cours à la fois.
+- Un milestone compte **10 issues au plus**, issues de pilotage non comprises (décision du
+  propriétaire du 14 déc. 2026) : un seul test rouge retient tout le lot, et un gros lot attend
+  longtemps la prod. Au-delà, on coupe en deux versions.
 - Une issue : un titre court, le « pourquoi », des critères d'acceptation testables.
 - Un `spike` a un délai et se termine par une décision écrite dans `docs/`.
 
@@ -226,10 +232,19 @@ Quand tu tournes là-bas :
 - Travaille sur la branche donnée, dans le périmètre de l'issue. Avant de pousser :
   `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Pas de Supabase local sur
   le runner : pgTAP, adaptateurs et e2e tournent dans la CI de la PR ; écris-les quand même.
+- Tu changes un texte, un nom d'onglet ou de bouton, un rôle ARIA ou la place d'un bouton : cherche
+  l'ancien texte dans **tous** les tests e2e (`grep -rn "<ancien texte>" e2e/`) et mets-les à jour
+  dans la même PR, pas seulement le test de l'écran touché. Le e2e ne tourne pas sur ton runner : du
+  13 au 14 déc. 2026, les 22 échecs e2e des PR de refonte venaient tous d'un test d'un autre parcours
+  qui passait par l'écran changé (#1585), et chaque renvoi coûte un passage de Claude.
 - Si une décision du propriétaire manque, ne change rien et termine ton message final par une
   ligne `NEEDS-ANSWER: <la question, en français>`.
 - Termine par un résumé court en français : ce qui change, quel test est venu d'abord, ce que
   l'étape de refactor a rangé, ce qui est passé, ce qui n'est pas vérifié.
+- Si une partie de l'issue n'est pas faite, écris une ligne `RESTE À FAIRE : …` dans ce résumé.
+  La PR ne fermera alors pas l'issue : `after-agent.sh` change son `Closes #n` en `Part of #n`
+  (#1577), l'issue reste ouverte et la chaîne la reprend après la fusion. Ce qui attend une décision
+  du propriétaire passe par `NEEDS-ANSWER:`, pas par `RESTE À FAIRE`.
 
 ## Planning a milestone
 
@@ -330,8 +345,10 @@ Règles complémentaires :
 
 ## Tests de bout en bout robustes (REX du 6 déc. 2026)
 
-La même suite tourne en CI (base locale, jeu de démo et année d'histoire chargés, #1400) et contre
-la préprod (base partagée, plus lente, données qui s'accumulent). Le 6 déc., 6 passages de release
+La suite tourne en CI (base locale, jeu de démo et année d'histoire chargés, #1400) ; ses parcours
+critiques (`ci/preprod/critical-specs.txt`) tournent aussi contre la préprod (base partagée, plus
+lente, données qui s'accumulent). Un nouveau parcours ne rejoint cette liste qu'avec l'accord du
+propriétaire. Le 6 déc., 6 passages de release
 sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en CI. Un test e2e :
 
 - **crée lui-même tout ce dont il a besoin** (compétition, épreuve, résultat, ligue, joueurs) et

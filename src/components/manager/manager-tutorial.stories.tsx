@@ -17,7 +17,7 @@ const meta = {
   args: { onClose: fn(), onLeave: fn() },
   decorators: [
     (Story) => (
-      <div className="flex min-h-[760px] w-[390px] flex-col bg-background">
+      <div className="flex min-h-[760px] w-[390px] flex-col bg-game-night">
         <Story />
       </div>
     ),

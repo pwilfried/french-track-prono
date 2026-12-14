@@ -93,8 +93,8 @@ test("a participant lines up their team before a competition and can no longer c
   await expect(
     page.getByText("Pas de banc dans cette ligue : seuls les titulaires jouent."),
   ).toBeVisible();
-  await page.getByText("Réserve, 5").click();
-  const reserve = page.getByRole("list", { name: "Réserve, 5" });
+  await page.getByText("Ma réserve, 5").click();
+  const reserve = page.getByRole("list", { name: "Ma réserve, 5" });
   await expect(reserve.getByRole("listitem").filter({ hasText: thrower })).toContainText(
     "Absent·e",
   );
@@ -183,6 +183,7 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
     ["t1", "Lancer du poids"],
     ["t2", "Lancer du disque"],
     ["t3", "Lancer du poids"],
+    ["r1", "800 m"],
   ] as const;
   const nameOf = (key: string) => `Feuille ${key.toUpperCase()} ${tag}`;
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
@@ -249,13 +250,13 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   await expect(page.getByLabel("8 places remplies sur 8")).toBeVisible();
 
   // Four substitutes from the reserve, then the thrower comes in before the jumper.
-  await page.getByText("Réserve, 4").click();
+  await page.getByText("Ma réserve, 5").click();
   for (const key of ["s3", "d3", "j3", "t3"]) {
     await page.getByRole("button", { name: `Mettre ${nameOf(key)} sur le banc` }).click();
   }
   await page.getByRole("button", { name: `Actions pour ${nameOf("t3")}` }).click();
   await page.getByRole("menuitem", { name: "Monter" }).click();
-  const bench = page.getByRole("list", { name: "Remplaçants" }).getByRole("listitem");
+  const bench = page.getByRole("list", { name: "Mon banc" }).getByRole("listitem");
   await expect(bench).toHaveCount(4);
   await expect(bench.nth(2)).toContainText(nameOf("t3"));
   await expect(bench.nth(3)).toContainText(nameOf("j3"));
@@ -273,7 +274,9 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   await expect(sheet.getByText(/pts au barème/)).toBeVisible();
   await sheet.getByRole("button", { name: "Enregistrer" }).click();
   await expect(sheet).toBeHidden();
-  await expect(bench.nth(0)).toContainText(/Remplace .* si plus lent que 11,50/);
+  const planned = page.getByRole("list", { name: "Mes remplaçants prévus" });
+  await expect(planned).toContainText(nameOf("s3"));
+  await expect(planned).toContainText("seuil 11,50");
   await expect(
     page.getByText("8 titulaires, 4 remplaçants, 1 remplacement tactique"),
   ).toBeVisible();
@@ -298,10 +301,26 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   for (const [i, key] of ["s3", "d3", "t3", "j3"].entries()) {
     await expect(bench.nth(i)).toContainText(nameOf(key));
   }
-  await expect(bench.nth(0)).toContainText(/si plus lent que 11,50/);
+  await expect(planned).toContainText("seuil 11,50");
   await page.getByRole("button", { name: `Place Sprint : ${nameOf("s1")}, changer` }).click();
   await expect(sheet.getByRole("radio", { name: new RegExp(nameOf("s3")) })).toBeChecked();
   await expect(
     sheet.getByLabel(`${nameOf("s3")} entre si ${nameOf("s1")} court plus lentement que`),
   ).toHaveValue("11,50");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  // The bench is full: « Échanger » brings the reserve in at the rank of the substitute who leaves,
+  // and the tactical replacement that relied on him is dropped.
+  await page.getByText("Ma réserve, 1").click();
+  await expect(page.getByText(/Banc complet : touche « Échanger »/)).toBeVisible();
+  await page.getByRole("button", { name: `Échanger ${nameOf("r1")} contre un remplaçant` }).click();
+  await expect(sheet.getByRole("heading", { name: `Faire entrer ${nameOf("r1")}` })).toBeVisible();
+  await sheet.getByRole("button", { name: new RegExp(nameOf("s3")) }).click();
+  await sheet.getByRole("button", { name: `Échanger avec ${nameOf("s3")}` }).click();
+  await expect(sheet).toBeHidden();
+  await expect(bench.nth(0)).toContainText(nameOf("r1"));
+  await expect(bench).toHaveCount(4);
+  await expect(planned).toHaveCount(0);
+  await expect(page.getByText("Ma réserve, 1")).toBeVisible();
 });

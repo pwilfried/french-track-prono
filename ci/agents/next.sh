@@ -26,7 +26,7 @@ fi
 if quota_recent; then echo "Claude out of plan in the last 2 hours: nothing started."; exit 0; fi
 
 # Issues an open PR closes: Claude has handed its work over, they do not hold a slot.
-closing=$(jq -r '.[].body // ""' <<< "$open_prs" | closed_by)
+closing=$(jq -r '.[].body // ""' <<< "$open_prs" | handled_by)
 # PR fixes count too (#1515), with those merge-sweep.sh has just sent (CLAUDE_SENT): the PR gets
 # its agent:working-claude label only once Claude starts.
 slots=${AGENTS_CLAUDE_SLOTS:-2} busy=$(($(claude_busy "$issues_state" "$open_prs") + ${CLAUDE_SENT:-0}))

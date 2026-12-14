@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ExpressTransferPanel,
+  ExpressTransferRow,
   type ExpressTransferPanelProps,
 } from "@/components/manager/express-transfer";
 
@@ -13,7 +13,7 @@ export function TransferPanel({
   ...props
 }: Omit<ExpressTransferPanelProps, "sign"> & { leagueId: string }) {
   return (
-    <ExpressTransferPanel
+    <ExpressTransferRow
       {...props}
       sign={(outId, inId) => signExpressTransferAction({ leagueId, outId, inId })}
     />

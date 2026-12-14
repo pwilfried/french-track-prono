@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 const text = messages.catalogue.firstMercato;
 
 const primary =
-  "inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-6 py-2.5 text-center font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary";
+  "inline-flex min-h-12 items-center justify-center rounded-xl bg-game-action px-6 py-2 text-center font-game text-xl font-extrabold text-white uppercase shadow-[0_3px_0_var(--game-action-shadow)] hover:bg-game-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold";
 const outline =
-  "inline-flex min-h-11 items-center justify-center rounded-full border border-white/40 px-6 py-2.5 text-center font-semibold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary disabled:opacity-40";
+  "inline-flex min-h-12 items-center justify-center rounded-xl bg-game-card px-6 py-2 text-center font-semibold text-game-ink ring-1 ring-game-line hover:bg-game-tile focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold disabled:opacity-40";
 
 /** What the four cards quote from the rules of the league. */
 export type FirstMercatoRules = {
@@ -50,17 +50,17 @@ export function FirstMercatoCards({ rules, onClose, initialStep = 0 }: FirstMerc
         if (event.key === "ArrowRight") setIndex(Math.min(index + 1, total - 1));
         if (event.key === "ArrowLeft") setIndex(Math.max(index - 1, 0));
       }}
-      className="flex flex-col gap-5 bg-nuit px-4 pb-6 pt-4 text-white outline-none"
+      className="flex flex-col gap-5 bg-game-night px-4 pb-6 pt-4 text-white outline-none"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="font-game text-xs font-bold text-secondary">
+        <p className="font-game text-xs font-bold text-game-gold">
           {text.progress(index + 1, total)}
         </p>
         <button
           type="button"
           onClick={onClose}
           aria-label={text.skipLabel}
-          className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-game-track underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+          className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-game-ink-soft underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold"
         >
           {text.skip}
         </button>
@@ -69,7 +69,7 @@ export function FirstMercatoCards({ rules, onClose, initialStep = 0 }: FirstMerc
         <h2 className="break-words font-game text-3xl font-black uppercase leading-none">
           {step.title}
         </h2>
-        <p className="break-words text-base leading-snug text-game-track">{body}</p>
+        <p className="break-words text-base leading-snug text-game-ink-soft">{body}</p>
       </div>
       <ol className="flex justify-center gap-2" aria-hidden="true">
         {text.steps.map((s, i) => (
@@ -77,7 +77,7 @@ export function FirstMercatoCards({ rules, onClose, initialStep = 0 }: FirstMerc
             key={s.title}
             className={cn(
               "h-2 rounded-full transition-all motion-reduce:transition-none",
-              i === index ? "w-6 bg-secondary" : "w-2 bg-white/30",
+              i === index ? "w-6 bg-game-gold" : "w-2 bg-game-line",
             )}
           />
         ))}
@@ -171,7 +171,7 @@ export function FirstMercatoGate({ rules, open = false, returnHref }: FirstMerca
         event.preventDefault();
         close();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-card border-0 bg-nuit p-0 text-white backdrop:bg-black/60"
+      className="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-card border-0 bg-game-card ring-1 ring-game-line p-0 text-white backdrop:bg-black/60"
     >
       <FirstMercatoCards rules={rules} onClose={close} />
     </dialog>
