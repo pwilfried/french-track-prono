@@ -10,6 +10,7 @@ import {
   setCompetitionAthlete,
 } from "@/application/create-competition";
 import { listDisciplines } from "@/application/disciplines";
+import { setFeaturedCompetition } from "@/application/list-competitions";
 import {
   deleteCompetition,
   deleteCompetitionEvent,
@@ -230,5 +231,15 @@ export async function applySuggestedOddsAction(data: FormData) {
       odds: createSupabaseOddsRepository(client),
     }).execute({ competitionSlug: competition, disciplines, now: new Date() });
     return `/admin/competitions/${competition}?cotes=${priced}&sans-marque=${withoutMark}`;
+  });
+}
+
+/** « Mettre à la une » (a slug) or « Revenir à l'automatique » (none), #1304. */
+export async function setFeaturedCompetitionAction(data: FormData) {
+  await change("/admin/competitions", "competition", async (client) => {
+    await setFeaturedCompetition({
+      competitions: createSupabaseCompetitionAdminRepository(client),
+    }).execute({ slug: formText(data, "slug") || null });
+    return "/admin/competitions";
   });
 }

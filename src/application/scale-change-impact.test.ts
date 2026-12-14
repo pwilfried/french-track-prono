@@ -19,6 +19,8 @@ const competition = (slug: string, startsOn: string, endsOn: string): Competitio
   finals: 0,
   entered: 0,
   withResults: 0,
+  featured: false,
+  finalEvents: [],
 });
 
 function impact(all: CompetitionSummary[], scored: Record<string, number>) {

@@ -28,6 +28,10 @@ export type CompetitionSummary = {
   entered: number;
   /** The events with an official result (#1225): the season shown moves at the first one. */
   withResults: number;
+  /** An admin forced it « À la une » (#1304); the app ignores it once the competition is over. */
+  featured: boolean;
+  /** The finals, to tell how ready the competition is. */
+  finalEvents: { id: string; slug: string; startsAt: string }[];
 };
 
 export type CompetitionEvent = {
@@ -56,10 +60,15 @@ export type CompetitionFile = CompetitionSummary & {
 /** Port: competitions in the back-office. Real adapter = Supabase (admin session), fake = memory. */
 export interface CompetitionAdminRepository {
   list(): Promise<CompetitionSummary[]>;
+  /** Forces a competition « À la une », or lets go of the forced one (null). Logged. */
+  setFeatured(slug: string | null): Promise<"saved" | "not_admin" | "unknown">;
   find(slug: string): Promise<CompetitionFile | null>;
   /** Returns the slug kept (a number is added when taken). */
   create(
-    c: Omit<CompetitionSummary, "events" | "finals" | "entered" | "withResults" | "level">,
+    c: Omit<
+      CompetitionSummary,
+      "events" | "finals" | "entered" | "withResults" | "level" | "featured" | "finalEvents"
+    >,
   ): Promise<string | "not_admin">;
   /** Returns the slug kept (a number is added when taken). */
   addEvent(

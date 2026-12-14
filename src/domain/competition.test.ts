@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   competitionDay,
+  featuredCompetition,
+  readinessPercent,
   competitionVenue,
   competitionsForPlayer,
   rankingStart,
@@ -206,5 +208,34 @@ describe("competitionsForPlayer", () => {
     const { mine, others } = competitionsForPlayer(all, [], "2026-11-09");
     expect(mine).toEqual([]);
     expect(others.map((x) => x.slug)).toEqual(["live", "europe", "france", "monde"]);
+  });
+});
+
+describe("featuredCompetition", () => {
+  const a = { slug: "a", startsOn: "2027-02-01", endsOn: "2027-02-02" };
+  const b = { slug: "b", startsOn: "2027-03-01", endsOn: "2027-03-02" };
+
+  it("takes the nearest competition when none is forced", () => {
+    expect(featuredCompetition([b, a], "2027-01-20")?.slug).toBe("a");
+  });
+
+  it("takes the forced competition even when another is nearer", () => {
+    expect(featuredCompetition([a, { ...b, featured: true }], "2027-01-20")?.slug).toBe("b");
+  });
+
+  it("drops the forcing once the forced competition is over", () => {
+    expect(featuredCompetition([{ ...a, featured: true }, b], "2027-02-03")?.slug).toBe("b");
+  });
+});
+
+describe("readinessPercent", () => {
+  it("is null without a final", () => {
+    expect(readinessPercent([])).toBeNull();
+  });
+
+  it("counts start list, odds and pick of every final", () => {
+    expect(readinessPercent([{ ready: 3 }, { ready: 0 }])).toBe(50);
+    expect(readinessPercent([{ ready: 3 }, { ready: 3 }])).toBe(100);
+    expect(readinessPercent([{ ready: 1 }, { ready: 0 }, { ready: 0 }])).toBe(11);
   });
 });
