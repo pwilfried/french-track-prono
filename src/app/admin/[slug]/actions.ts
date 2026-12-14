@@ -13,7 +13,6 @@ import { importStartList, type ImportEntry } from "@/application/import-start-li
 import { recomputeResultSheet } from "@/application/save-result-sheet";
 import { setStartList, type StartListEntry } from "@/application/set-start-list";
 import {
-  createPublicSupabaseClient,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
   createSupabaseOddsRepository,
@@ -50,7 +49,7 @@ export async function computePointsAction(
   const slug = formText(data, "slug");
   try {
     const event = await getEvent({
-      events: createSupabaseEventReader(createPublicSupabaseClient()),
+      events: createSupabaseEventReader(client),
     }).execute({ competitionSlug: null, eventSlug: slug });
     await recomputeResultSheet(sheetPorts(client)).execute({
       eventId: event.id,
@@ -229,7 +228,7 @@ export async function saveFrenchTrackPickAction(
       await removeFrenchTrackPick({ frenchTrack }).execute({ eventId });
     } else {
       const event = await getEvent({
-        events: createSupabaseEventReader(createPublicSupabaseClient()),
+        events: createSupabaseEventReader(client),
       }).execute({ competitionSlug: null, eventSlug: slug });
       await setFrenchTrackPick({ frenchTrack }).execute({
         eventId: event.id,

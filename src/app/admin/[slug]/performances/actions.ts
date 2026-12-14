@@ -18,7 +18,7 @@ import {
   type PodiumLine,
   type RecordFlag,
 } from "@/domain/performance";
-import { createPublicSupabaseClient, createSupabaseEventReader } from "@/infra";
+import { createSupabaseEventReader } from "@/infra";
 
 import { formText } from "../../../form-data";
 import { publicDataChanged } from "../../../public-data";
@@ -75,7 +75,7 @@ export async function savePerformancesAction(
   try {
     // The unit of the discipline comes from the event itself, not from the form.
     const event = await getEvent({
-      events: createSupabaseEventReader(createPublicSupabaseClient()),
+      events: createSupabaseEventReader(client),
     }).execute({ competitionSlug: null, eventSlug: slug });
     const sheet = {
       eventId: event.id,

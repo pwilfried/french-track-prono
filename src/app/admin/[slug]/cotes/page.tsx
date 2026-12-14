@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { UseCaseError } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
 import { ErrorNotice } from "@/components/error-notice";
-import { createPublicSupabaseClient, createSupabaseEventReader } from "@/infra";
+import { createSupabaseEventReader } from "@/infra";
 
 import { messages } from "../../../messages.fr";
 import { ActionNotice, AdminShell } from "../../competitions/admin-shell";
@@ -14,7 +14,7 @@ import { OddsForm } from "./odds-form";
 async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>["client"]) {
   try {
     const event = await getEvent({
-      events: createSupabaseEventReader(createPublicSupabaseClient()),
+      events: createSupabaseEventReader(client),
     }).execute({ competitionSlug: null, eventSlug: slug });
     return { event, ...(await loadOddsForm(event, client)) };
   } catch (error) {
