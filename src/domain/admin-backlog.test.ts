@@ -21,20 +21,22 @@ const line = (id: string, paris: string, competitionSlug = "meeting", round: Rou
 describe("nextToEnter", () => {
   const saved = line("saved", "2026-08-11T20:00", "worlds");
 
-  it("takes the events of the same evening in the order of « Saisir la soirée », every competition", () => {
-    // #1303: by start time, whatever the competition, as the evening button counts them.
+  it("takes the event after the one just sent, in the order of « Saisir la soirée », every competition", () => {
+    // #1303: by start time, whatever the competition, as the evening button counts them; an event
+    // started before the one just sent is not « the next one ».
     const next = nextToEnter(
       [
         line("older", "2026-08-09T20:00", "worlds"),
+        line("same-evening-earlier", "2026-08-11T19:00", "meeting"),
         line("same-evening-later", "2026-08-11T21:00", "worlds"),
-        line("same-evening-other", "2026-08-11T19:00", "meeting"),
+        line("same-evening-other", "2026-08-11T20:30", "meeting"),
       ],
       saved,
     );
     expect(next?.id).toBe("same-evening-other");
   });
 
-  it("then an event of the same evening in another competition", () => {
+  it("then an event left earlier the same evening", () => {
     const next = nextToEnter(
       [line("older", "2026-08-09T20:00", "worlds"), line("other", "2026-08-11T19:00", "meeting")],
       saved,

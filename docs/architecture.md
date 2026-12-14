@@ -880,7 +880,7 @@ lien vers Sentry. Une ligne qui n'est pas « OK » mène à GitHub Actions, Supa
 Les résultats à saisir comptent toutes les compétitions, même finies (#1208) : `ResultBacklogReader`
 lit en une requête les épreuves verrouillées sans résultat (`status <> 'finished'`, tenu par le
 trigger `results_sync_event_status`) ; après une feuille envoyée l'épreuve dit combien de joueurs sont
-notés et propose la suivante dans l'ordre de « Saisir la soirée » (même soirée d'abord, par heure de
+notés et propose la suivante dans l'ordre de « Saisir la soirée » (celle qui suit dans la soirée, par heure de
 départ, toutes compétitions, #1303). La page « 🌙 Soirées » (`/admin`, #1301, `listAdminEvenings`) range toutes les
 compétitions par soirée (`competitionDay`) puis par compétition, sur 7 jours en arrière et 7 en avant
 (plus tout résultat restant à saisir) ; chaque épreuve a quatre étapes (`eventSteps`,

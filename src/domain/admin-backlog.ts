@@ -10,13 +10,14 @@ export const byStart = <T extends Timed>(a: T, b: T) =>
 
 /**
  * The event to enter after the one just saved: the next of the same evening in the order of
- * « Saisir la soirée » (by start, every competition, #1303), then the oldest one left. Null when
- * everything is entered.
+ * « Saisir la soirée » (by start, every competition, #1303), then one left earlier that evening,
+ * then the oldest one left. Null when everything is entered.
  */
 export function nextToEnter<T extends Timed>(backlog: readonly T[], saved: Timed): T | null {
   const left = backlog.filter((e) => e.id !== saved.id).sort(byStart);
   const evening = competitionDay(saved.startsAt);
-  return left.find((e) => competitionDay(e.startsAt) === evening) ?? left[0] ?? null;
+  const sameEvening = left.filter((e) => competitionDay(e.startsAt) === evening);
+  return sameEvening.find((e) => byStart(e, saved) > 0) ?? sameEvening[0] ?? left[0] ?? null;
 }
 
 type Final = Timed & { round: Round };

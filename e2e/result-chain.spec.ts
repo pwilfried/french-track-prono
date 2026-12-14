@@ -14,17 +14,17 @@ test("the admin enters two results of an evening in a row, from the results page
          values ('chain-${n}-${tag}', '${name}', 'FRA', 'F')`);
   }
 
-  // A meeting of its own, over since yesterday: two finals last evening (20:00 and 20:01 in
-  // Paris, so that no other event of the base falls between them), locked, with their start lists
-  // and no result.
+  // A meeting of its own, over since yesterday: two finals last evening (20:00:07 and 20:00:08 in
+  // Paris, so that no other event of the base falls between them, whatever the base holds earlier
+  // that evening), locked, with their start lists and no result.
   const competitionName = `Meeting Soirée ${tag}`;
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('chain-${tag}', '${competitionName}', current_date - 3, current_date - 1) returning id`);
   const evening = `(date_trunc('day', now() at time zone 'Europe/Paris') - interval '4 hours')
                    at time zone 'Europe/Paris'`;
   const events = [
-    { slug: `chain-100-${tag}`, discipline: "100 m", at: evening },
-    { slug: `chain-200-${tag}`, discipline: "200 m", at: `${evening} + interval '1 minute'` },
+    { slug: `chain-100-${tag}`, discipline: "100 m", at: `${evening} + interval '7 seconds'` },
+    { slug: `chain-200-${tag}`, discipline: "200 m", at: `${evening} + interval '8 seconds'` },
   ].map((e) => {
     const id =
       sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
