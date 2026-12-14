@@ -28,7 +28,14 @@ export interface ManagerRevealRepository {
   markRevealed(leagueId: string, round: number): Promise<"marked" | "not_member" | "not_closed">;
 }
 
-type Athlete = { athleteId: string; name: string; discipline: string; sex: ManagerSex };
+type Athlete = {
+  athleteId: string;
+  name: string;
+  discipline: string;
+  sex: ManagerSex;
+  /** IOC code, for the singlet. */
+  countryCode?: string | null;
+};
 
 /** One of the player's bids, face down until revealed: won, or who got the athlete and for how much. */
 export type RevealCardData = Athlete & {
@@ -114,6 +121,7 @@ export function getManagerRoundReveal(ports: {
             name: group.name,
             discipline: group.discipline,
             sex: group.sex,
+            countryCode: group.countryCode,
             amount: own.amount,
             won: own.won,
             winner: !own.won && winner ? { pseudo: winner.pseudo, amount: winner.amount } : null,
@@ -200,6 +208,7 @@ function revealAthletes(
       name: a?.name ?? "",
       discipline: a?.discipline ?? "",
       sex: a?.sex ?? "F",
+      countryCode: a?.countryCode ?? null,
       offers: group.bids.map((b) => ({
         userId: b.userId,
         pseudo: players.get(b.userId)?.pseudo ?? "",
