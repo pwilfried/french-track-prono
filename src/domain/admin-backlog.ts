@@ -20,6 +20,20 @@ export function nextToEnter<T extends Timed>(backlog: readonly T[], saved: Timed
   return sameEvening.find((e) => byStart(e, saved) > 0) ?? sameEvening[0] ?? left[0] ?? null;
 }
 
+/**
+ * Where an event stands among the results left to enter its evening (« Épreuve 1 sur 2 à saisir »,
+ * #1303), in the order of « Saisir la soirée ». Null when it no longer waits for its result.
+ */
+export function placeToEnter(
+  backlog: readonly Timed[],
+  event: Timed,
+): { place: number; of: number } | null {
+  const evening = competitionDay(event.startsAt);
+  const left = backlog.filter((e) => competitionDay(e.startsAt) === evening).sort(byStart);
+  const index = left.findIndex((e) => e.id === event.id);
+  return index < 0 ? null : { place: index + 1, of: left.length };
+}
+
 type Final = Timed & { round: Round };
 
 /** The finals FrenchTrack has not picked a podium for (#1208), heats and semi-finals left out. */

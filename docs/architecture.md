@@ -881,7 +881,8 @@ Les résultats à saisir comptent toutes les compétitions, même finies (#1208)
 lit en une requête les épreuves verrouillées sans résultat (`status <> 'finished'`, tenu par le
 trigger `results_sync_event_status`) ; après une feuille envoyée l'épreuve dit combien de joueurs sont
 notés et propose la suivante dans l'ordre de « Saisir la soirée » (celle qui suit dans la soirée, par heure de
-départ, toutes compétitions, #1303). La page « 🌙 Soirées » (`/admin`, #1301, `listAdminEvenings`) range toutes les
+départ, toutes compétitions, #1303) ; avant l'envoi, son en-tête la situe dans ce même ordre
+(« Épreuve 1 sur 2 à saisir », `placeToEnter`). La page « 🌙 Soirées » (`/admin`, #1301, `listAdminEvenings`) range toutes les
 compétitions par soirée (`competitionDay`) puis par compétition, sur 7 jours en arrière et 7 en avant
 (plus tout résultat restant à saisir) ; chaque épreuve a quatre étapes (`eventSteps`,
 `src/domain/admin-evenings.ts`) : départ, cotes et FrenchTrack (finales seules, possibles une fois le

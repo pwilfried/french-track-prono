@@ -57,6 +57,10 @@ test("the admin enters two results of an evening in a row, from the results page
   const line = block.getByRole("link", { name: /100\sm\sfemmes/ });
   await line.click();
   await page.waitForURL(new RegExp(`/admin/${first.slug}$`));
+  // #1303: where the final stands among the results left that evening (other tests may share the
+  // evening, so the figures are not fixed).
+  const place = page.getByText(/^Épreuve \d+ sur \d+ à saisir$/);
+  await expect(place).toBeVisible();
 
   const card = (name: string) => page.getByRole("listitem", { name, exact: true });
   const enterPodium = async () => {
@@ -83,6 +87,7 @@ test("the admin enters two results of an evening in a row, from the results page
   await page.getByRole("link", { name: /^Épreuve suivante · 200\sm\sfemmes →$/ }).click();
   await page.waitForURL(new RegExp(`/admin/${second.slug}$`));
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/200\sm/);
+  await expect(place).toBeVisible();
 
   await enterPodium();
   await page.waitForURL(new RegExp(`/admin/${second.slug}\\?enregistre=1$`));
