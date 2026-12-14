@@ -4,7 +4,11 @@ import { notFound } from "next/navigation";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getChallenge } from "@/application/frenchtrack";
 import { getEvent } from "@/application/get-event";
-import { nextResultToEnter, type BacklogEvent } from "@/application/result-backlog";
+import {
+  nextResultToEnter,
+  placeOfResultToEnter,
+  type BacklogEvent,
+} from "@/application/result-backlog";
 import { StepCard } from "@/components/admin/step-card";
 import { ErrorNotice } from "@/components/error-notice";
 import { PodiumMedals } from "@/components/podium/podium-medals";
@@ -78,6 +82,18 @@ async function nextEvent(event: EventDetail): Promise<BacklogEvent | null | unde
     }).execute({ now: new Date(), saved: event });
   } catch (error) {
     if (error instanceof UseCaseError) return undefined;
+    throw error;
+  }
+}
+
+/** « Épreuve 1 sur 2 à saisir » (#1303); null when not due or when it cannot be read. */
+async function placeToEnter(event: EventDetail) {
+  try {
+    return await placeOfResultToEnter({
+      backlog: createSupabaseResultBacklog(createPublicSupabaseClient()),
+    }).execute({ now: new Date(), event });
+  } catch (error) {
+    if (error instanceof UseCaseError) return null;
     throw error;
   }
 }
@@ -230,6 +246,7 @@ export default async function AdminEventPage({
   // #1208, #1303: once a sheet is sent, how many players it scored, then on to the next event.
   const sent = !!search.enregistre && !savedStep && hasResult;
   const next = sent ? await nextEvent(event) : undefined;
+  const place = locked && !hasResult ? await placeToEnter(event) : null;
   const name = (id: string) => event.entries.find((e) => e.athleteId === id);
   const startListStatus: Record<Step, string> = {
     done: text.startList.done(entries),
@@ -255,6 +272,7 @@ export default async function AdminEventPage({
     <AdminShell
       title={messages.events.name(event.discipline, event.gender)}
       back={{ href: "/admin", label: text.back }}
+      kicker={place && messages.admin.placeToEnter(place.place, place.of)}
       action={
         <EventSettings
           // A new address (saved, refused) starts the sheet again: closed, or open on its error.

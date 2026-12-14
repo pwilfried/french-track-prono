@@ -11,6 +11,7 @@ export function AdminShell({
   title,
   back,
   action,
+  kicker,
   section,
   wide = false,
   children,
@@ -19,6 +20,8 @@ export function AdminShell({
   back?: { href: string; label: string };
   /** A button on the right of the back link (the ⚙️ of an event, #1302). */
   action?: ReactNode;
+  /** A short line above the title (« Épreuve 1 sur 2 à saisir », #1303). */
+  kicker?: ReactNode;
   section?: AdminSection;
   /** A list page (#380): the content takes the whole width beside the menu. */
   wide?: boolean;
@@ -50,6 +53,11 @@ export function AdminShell({
               )}
               {action}
             </div>
+          )}
+          {kicker && (
+            <p className="-mb-3 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+              {kicker}
+            </p>
           )}
           <h1 className="font-display text-3xl font-extrabold leading-tight">{title}</h1>
           {children}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { finalsWithoutChallenge, nextToEnter } from "./admin-backlog";
+import { finalsWithoutChallenge, nextToEnter, placeToEnter } from "./admin-backlog";
 import { parisToUtc } from "./competition";
 import type { Round } from "./rounds";
 
@@ -55,6 +55,27 @@ describe("nextToEnter", () => {
   it("never gives the event just saved, and nothing when all is entered", () => {
     expect(nextToEnter([saved], saved)).toBeNull();
     expect(nextToEnter([], saved)).toBeNull();
+  });
+});
+
+describe("placeToEnter", () => {
+  it("counts the event among the results left that evening, in the order of « Saisir la soirée »", () => {
+    // #1303: « Épreuve 2 sur 3 à saisir », every competition of the evening, by start time.
+    const backlog = [
+      line("older", "2026-08-09T20:00", "worlds"),
+      line("later", "2026-08-11T21:00", "worlds"),
+      line("this", "2026-08-11T20:30", "meeting"),
+      line("earlier", "2026-08-11T19:00", "worlds"),
+    ];
+    expect(placeToEnter(backlog, line("this", "2026-08-11T20:30", "meeting"))).toEqual({
+      place: 2,
+      of: 3,
+    });
+  });
+
+  it("gives nothing for an event no longer waiting for its result", () => {
+    const backlog = [line("other", "2026-08-11T21:00")];
+    expect(placeToEnter(backlog, line("sent", "2026-08-11T20:00"))).toBeNull();
   });
 });
 
