@@ -161,14 +161,14 @@ function Saved() {
 const pageLink =
   "inline-flex min-h-11 items-center self-start text-sm font-bold text-brand underline dark:text-secondary";
 
-/** « Épreuve suivante à saisir › » after a saved sheet, or « Tout est saisi 🎉 » (#1208). */
+/**
+ * « Épreuve suivante · 200 m hommes → » after a sent sheet, in the order of « Saisir la soirée »
+ * (#1208, #1303), or « Tout est saisi 🎉 ».
+ */
 function NextToEnter({ next }: { next: BacklogEvent | null }) {
   return next ? (
     <Link href={`/admin/${next.slug}`} className={`${buttonVariants()} w-full`}>
-      <span className="min-w-0 truncate">
-        {messages.admin.next}
-        <span className="sr-only"> {messages.events.name(next.discipline, next.gender)}</span>
-      </span>
+      {messages.admin.next(messages.events.name(next.discipline, next.gender))}
     </Link>
   ) : (
     <p className="rounded-card bg-muted p-4 text-sm font-semibold">{messages.admin.allDone}</p>
@@ -227,8 +227,9 @@ export default async function AdminEventPage({
     frenchTrack: !!challenge && challenge !== "error" && !!challenge.podium,
     roundsLeft: event.previousRounds.some((r) => r.status !== "finished"),
   });
-  // #1208: once a sheet is saved, on to the next event to enter.
-  const next = search.enregistre && !savedStep && hasResult ? await nextEvent(event) : undefined;
+  // #1208, #1303: once a sheet is sent, how many players it scored, then on to the next event.
+  const sent = !!search.enregistre && !savedStep && hasResult;
+  const next = sent ? await nextEvent(event) : undefined;
   const name = (id: string) => event.entries.find((e) => e.athleteId === id);
   const startListStatus: Record<Step, string> = {
     done: text.startList.done(entries),
@@ -289,10 +290,19 @@ export default async function AdminEventPage({
             ))}
           </nav>
         )}
-        <ActionNotice
-          saved={!!search.enregistre && !savedStep}
-          error={settingsError ? null : notice}
-        />
+        {sent && final && !notice ? (
+          <p
+            role="status"
+            className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+          >
+            {messages.admin.sent(scores.length)}
+          </p>
+        ) : (
+          <ActionNotice
+            saved={!!search.enregistre && !savedStep}
+            error={settingsError ? null : notice}
+          />
+        )}
         {next !== undefined && <NextToEnter next={next} />}
       </header>
 

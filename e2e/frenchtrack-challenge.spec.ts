@@ -91,7 +91,12 @@ test("the admin posts FrenchTrack's podium, a player predicts, the result is in 
         .getByLabel("Place")
         .fill(`${index + 1}`);
     }
-    await adminPage.getByRole("button", { name: "Enregistrer et calculer les points" }).click();
+    // #1303: nothing is sent before the check, then « Envoyer ».
+    await adminPage.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+    await adminPage
+      .getByRole("dialog", { name: "Vérifie avant d'envoyer" })
+      .getByRole("button", { name: "Envoyer" })
+      .click();
     await expect(adminPage).toHaveURL(new RegExp(`/admin/${slug}\\?enregistre=1$`), {
       timeout: 60_000,
     });

@@ -21,16 +21,17 @@ const line = (id: string, paris: string, competitionSlug = "meeting", round: Rou
 describe("nextToEnter", () => {
   const saved = line("saved", "2026-08-11T20:00", "worlds");
 
-  it("takes the next event of the same evening and competition first", () => {
+  it("takes the events of the same evening in the order of « Saisir la soirée », every competition", () => {
+    // #1303: by start time, whatever the competition, as the evening button counts them.
     const next = nextToEnter(
       [
         line("older", "2026-08-09T20:00", "worlds"),
+        line("same-evening-later", "2026-08-11T21:00", "worlds"),
         line("same-evening-other", "2026-08-11T19:00", "meeting"),
-        line("same-evening", "2026-08-11T21:00", "worlds"),
       ],
       saved,
     );
-    expect(next?.id).toBe("same-evening");
+    expect(next?.id).toBe("same-evening-other");
   });
 
   it("then an event of the same evening in another competition", () => {

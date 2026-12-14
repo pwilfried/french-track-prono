@@ -1,4 +1,5 @@
 import { AGENDA_HOURS, locksSoon } from "@/domain/admin-agenda";
+import { byStart as resultOrder } from "@/domain/admin-backlog";
 import {
   EVENINGS_AHEAD_DAYS,
   EVENINGS_PAST_DAYS,
@@ -152,7 +153,7 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
 
       const toEnter = all
         .filter((e) => eventPhase(now, e.lockAt) === "locked" && e.status !== "finished")
-        .sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.slug.localeCompare(b.slug));
+        .sort(resultOrder);
       const first = toEnter[0];
       const day = first ? competitionDay(first.startsAt) : null;
       return {
