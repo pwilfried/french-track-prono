@@ -166,6 +166,18 @@ export const OpponentWithoutLineup: Story = {
   },
 };
 
+/** A draw on the only place: the same points on both sides, nobody in green. */
+export const Draw: Story = {
+  args: {
+    places: ["sprint"],
+    theirs: { ...theirs, score: 100, cards: [card("Dora Modèle", 100)] },
+    mine: { ...mine(card("Tia Exemple", 100)), score: 100, cards: [card("Sue Exemple", 100)] },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getAllByText("100")).toHaveLength(2);
+  },
+};
+
 /** Long names and an empty place still fit 390 px. */
 export const LongText: Story = {
   args: {
