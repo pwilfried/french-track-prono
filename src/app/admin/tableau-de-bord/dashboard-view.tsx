@@ -32,8 +32,8 @@ const actionHref = (action: AgendaAction) =>
 /** The page that settles a line of « À faire ». */
 function todoHref({ kind, target }: TodoLine): string {
   const pages: Record<TodoKind, string> = {
-    results: "/admin?etat=todo",
-    odds: target ? `/admin/${target}/cotes` : "/admin?etat=open&cotes=manquantes",
+    results: "/admin",
+    odds: target ? `/admin/${target}/cotes` : "/admin",
     nextRound: target ? `/admin/${target}` : "/admin",
     challenges: target ? `/admin/${target}/frenchtrack` : "/admin",
     reports: "/admin/ligues",
@@ -474,7 +474,7 @@ export function DashboardView({
     <>
       <div className="flex flex-wrap gap-2">
         <Link
-          href="/admin?etat=todo"
+          href="/admin"
           className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-bold text-primary-foreground"
         >
           {text.enterEvening}
