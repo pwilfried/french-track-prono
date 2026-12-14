@@ -249,6 +249,14 @@ echo "$tag tagged: the deployment runs in migrations.yml."
 # A REX of the version once it is tagged (owner's decision of 13 Dec 2026), so that the next
 # milestone does not repeat its mistakes: an issue started on Claude right away (agent:claude as an
 # owner), no milestone, Sonnet (docs, p3). Its PR adds docs/rex/$tag.md.
+# Its actions that change the chain or a rule go into a patch milestone « vX.Y.Z+1 Actions du REX
+# vX.Y.Z » (owner's decision of 14 Dec 2026, #1635): without a milestone they slept, the chain
+# only works on the current one. The first patch number no milestone holds yet, open or closed.
+IFS=. read -r major minor patch <<< "${tag#v}"
+titles=$(as_bot gh api --paginate "repos/$repo/milestones?state=all&per_page=100" --jq '.[].title' 2>/dev/null || true)
+patch=$((patch + 1))
+while grep -qE "^v$major\.$minor\.$patch( |\$)" <<< "$titles"; do patch=$((patch + 1)); done
+actions="v$major.$minor.$patch Actions du REX $tag"
 rex=""
 as_bot gh api "repos/$repo/contents/docs/rex/$tag.md" >/dev/null 2>&1 ||
   rex=$(as_bot gh issue create -R "$repo" --label docs --label p3 --title "REX $tag" \
@@ -260,7 +268,11 @@ as_bot gh api "repos/$repo/contents/docs/rex/$tag.md" >/dev/null 2>&1 ||
 - les coupures de quota (\`agent:waiting-quota\`) et les modèles utilisés ;
 - le temps entre la fermeture de la dernière issue et le tag.
 
-Pour chaque erreur : ce qui s'est passé, la cause vérifiée, l'action pour ne pas la refaire. Une action qui change la chaîne ou une règle devient une issue sans milestone, citée dans le REX." 2>/dev/null || true)
+Pour chaque erreur : ce qui s'est passé, la cause vérifiée, l'action pour ne pas la refaire.
+
+Une action qui change la chaîne ou une règle devient une issue \`p2\`, citée dans le REX, du milestone correctif \`$actions\` (décision du propriétaire du 14 déc. 2026) : la chaîne le traite avant la version suivante. Crée ce milestone s'il n'existe pas (\`gh api repos/$repo/milestones -f title=…\`), avec pour description son critère « It works when… », et sans issues de pilotage (\`milestone-plan\`, \`refactor-check\`, \`break-check\`, \`docs-check\`) : les actions sont petites. Sans action de ce genre, pas de milestone.
+
+Go d'avance : si aucune de ces actions ne touche \`src/\` ni \`supabase/\` (outillage, tests, docs : rien ne change pour les joueurs), ajoute la ligne « Go prod : donné » à la description du milestone. Si une action touche l'app ou la base, pas de go d'avance : l'issue « Go prod » habituelle." || true)
 if [ -n "$rex" ]; then
   as_owner gh issue edit "${rex##*/}" -R "$repo" --add-label agent:claude >/dev/null || true
 fi
