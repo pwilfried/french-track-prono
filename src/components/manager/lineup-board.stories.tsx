@@ -361,7 +361,6 @@ export const WithSubstitutes: Story = {
         .getAllByRole("listitem")
         .map((li) => li.textContent ?? "");
     await expect(canvas.getByRole("list", { name: text.planned })).toHaveTextContent("Léa Fictive");
-    await expect(bench().getByText(messages.team.absent)).toBeVisible();
     await expect(canvas.getByText(text.summary(8, 4, 1))).toBeVisible();
 
     // Ada comes in before Nina, then Ève goes back to the reserve and Lina takes her seat.

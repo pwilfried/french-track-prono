@@ -198,7 +198,9 @@ test("« Scout » shows the rival's lineup, « Transfert express » swaps an ath
   ).toBe([mine[1], free].sort().join(","));
   await page.reload();
   await expect(
-    page.getByText(`🔄 Transfert express joué : ${freeName} a remplacé ${out}.`, { exact: false }),
+    page.getByRole("status").filter({
+      hasText: `🔄 Transfert express joué : ${freeName} a remplacé ${out}.`,
+    }),
   ).toBeVisible();
 
   cleanUp();

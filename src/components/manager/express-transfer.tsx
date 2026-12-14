@@ -245,6 +245,7 @@ export function ExpressTransferPanel({
  */
 export function ExpressTransferRow(props: ExpressTransferPanelProps) {
   const [open, setOpen] = useState(false);
+  const [signed, setSigned] = useState<string | null>(null);
   return (
     <>
       <button
@@ -264,8 +265,24 @@ export function ExpressTransferRow(props: ExpressTransferPanelProps) {
         </span>
         <ChevronRight className="size-5 shrink-0" />
       </button>
+      {/* The sheet closes once signed: the confirmation stays where the player is, on the page. */}
+      {(props.used || signed) && (
+        <p role="status" className="font-bold break-words">
+          {props.used ? text.used(props.used.inName, props.used.outName) : text.done(signed ?? "")}
+        </p>
+      )}
       <BottomSheet open={open} onClose={() => setOpen(false)} title={text.sheetTitle}>
-        <ExpressTransferPanel {...props} />
+        <ExpressTransferPanel
+          {...props}
+          sign={async (outId, inId) => {
+            const result = await props.sign(outId, inId);
+            if (!result.error) {
+              setSigned(props.free.find((a) => a.athleteId === inId)?.name ?? "");
+              setOpen(false);
+            }
+            return result;
+          }}
+        />
       </BottomSheet>
     </>
   );
