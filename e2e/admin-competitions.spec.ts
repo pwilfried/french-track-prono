@@ -36,7 +36,9 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await page.getByLabel("Catégorie").selectOption("F");
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-25T20:35");
   await page.getByRole("button", { name: "Ajouter l'épreuve" }).click();
-  await expect(page.getByRole("list", { name: "épreuves" })).toContainText("100 m femmes · Finale");
+  await expect(page.getByRole("region", { name: "épreuves" })).toContainText(
+    "100 m femmes · Finale",
+  );
 
   // A heat without its final is flagged: players only predict finals (#296).
   await page.getByText("+ Ajouter une épreuve").click();
@@ -46,12 +48,12 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-27T18:00");
   await page.getByRole("button", { name: "Ajouter l'épreuve" }).click();
   await expect(
-    page.getByRole("list", { name: "épreuves" }).getByRole("link", { name: /200\sm femmes/ }),
+    page.getByRole("region", { name: "épreuves" }).getByRole("link", { name: /200\sm femmes/ }),
   ).toContainText("Pas de prono : ajoute la finale");
 
   // The heat was a mistake: the admin makes it a final at another time, then deletes it (#293).
   await page
-    .getByRole("list", { name: "épreuves" })
+    .getByRole("region", { name: "épreuves" })
     .getByRole("link", { name: /200\sm femmes/ })
     .click();
   await page.getByText("Modifier l'épreuve").click();
@@ -66,7 +68,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await page.getByText("Modifier l'épreuve").click();
   await page.getByRole("button", { name: "Supprimer l'épreuve" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/competitions/${slug}\\?enregistre=1$`));
-  await expect(page.getByRole("list", { name: "épreuves" })).not.toContainText("200 m");
+  await expect(page.getByRole("region", { name: "épreuves" })).not.toContainText("200 m");
 
   // The competition's name is corrected.
   await page.getByRole("link", { name: "Modifier", exact: true }).click();
@@ -75,7 +77,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${name} bis`);
 
   // Two entered athletes.
-  await page.getByRole("link", { name: /Engagés/ }).click();
+  await page.getByRole("tab", { name: /Engagés/ }).click();
   for (const athlete of ["Sha'Carri Richardson", "Julien Alfred"]) {
     await page.getByRole("searchbox", { name: "Rechercher un athlète" }).fill(athlete);
     await page.getByRole("button", { name: "Filtrer" }).click();
@@ -89,10 +91,10 @@ test("an admin creates a French competition, an event and its entered athletes, 
 
   // The start list of the event offers the entered athletes only.
   await page
-    .getByRole("navigation", { name: "Contenu de la compétition" })
-    .getByRole("link", { name: /^Épreuves/ })
+    .getByRole("tablist", { name: "Contenu de la compétition" })
+    .getByRole("tab", { name: "Programme" })
     .click();
-  await page.getByRole("list", { name: "épreuves" }).getByRole("link").first().click();
+  await page.getByRole("region", { name: "épreuves" }).getByRole("link").first().click();
   await page.getByRole("link", { name: /Liste de départ/ }).click();
   const matches = page.getByRole("list", { name: "Athlètes trouvés" }).getByRole("button");
   await page.getByRole("searchbox", { name: "Rechercher un athlète" }).fill("a");

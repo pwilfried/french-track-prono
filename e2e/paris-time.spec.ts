@@ -40,7 +40,7 @@ test("an event typed at 20:35 Paris time in the back-office reads 20:35 for play
   await page.getByLabel("Catégorie").selectOption("F");
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-25T20:35");
   await page.getByRole("button", { name: "Ajouter l'épreuve" }).click();
-  await expect(page.getByRole("list", { name: "épreuves" })).toContainText("20:35");
+  await expect(page.getByRole("region", { name: "épreuves" })).toContainText("20:35");
 
   // Stored as an instant: 20:35 in Paris in June is 18:35 UTC (19:35 in Birmingham).
   expect(
