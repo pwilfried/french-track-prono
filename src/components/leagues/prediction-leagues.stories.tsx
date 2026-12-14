@@ -200,6 +200,7 @@ export const SpyDark: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(jokerText.spySpent)).toBeVisible();
     await expect(canvas.getByText("75 %")).toBeVisible();
+    await expect(canvas.getByText(jokerText.spyFrozen(4))).toBeVisible();
     await expect(canvas.getByText(text.rankLine(24, 1))).toBeVisible();
     const [spy] = canvas.getAllByRole("button", { name: /Espion/ });
     await userEvent.click(spy!);

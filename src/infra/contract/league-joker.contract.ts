@@ -15,7 +15,8 @@ const seen = (plays: LeagueJokerPlay[]) =>
  * A league of its own with Anna and Bob, every joker, counting three open events: Anna's
  * predictions of `first` and `second` are added to the league, the one of `third` is not. Cleo is
  * not in the league; Bob predicted nothing. The events are 100 m. `lock` locks an event, `national` makes the competition
- * a national one (#1248).
+ * a national one (#1248). `crowd` adds members to the league who each predicted the event
+ * (podium: the first three athletes of the start list, as Anna's), for the spy (#1518).
  */
 export type LeagueJokerWorld = {
   leagueId: string;
@@ -29,6 +30,7 @@ export type LeagueJokerWorld = {
   cleo: LeagueJokerRepository;
   lock: (eventId: string) => void;
   national: () => void;
+  crowd: (eventId: string, count: number) => void;
 };
 
 /** Contract of the LeagueJokerRepository port (#1090), run against the in-memory fake AND Supabase. */
@@ -82,6 +84,7 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
 
     it("needs the prediction added to the league, the spy too, which stays once played", async () => {
       const w = await world();
+      w.crowd(w.second, 3);
 
       expect(await w.anna.play(w.leagueId, w.third, "double")).toBe("not_in_league");
       expect(await w.anna.play(w.leagueId, w.third, "spy")).toBe("not_in_league");
@@ -90,8 +93,19 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
       expect((await w.anna.plays(w.leagueId)).map((p) => p.joker)).toEqual(["spy"]);
     });
 
+    it("refuses the spy below 3 other predictions in the league, and keeps it in the hand", async () => {
+      const w = await world();
+      w.crowd(w.second, 2);
+
+      expect(await w.anna.play(w.leagueId, w.second, "spy")).toBe("spy_too_early");
+      expect(await w.anna.plays(w.leagueId)).toEqual([]);
+      w.crowd(w.second, 1);
+      expect(await w.anna.play(w.leagueId, w.second, "spy")).toBe("done");
+    });
+
     it("gives the spy counts per place, never a podium, and nothing to the others", async () => {
       const w = await world();
+      w.crowd(w.second, 3);
 
       await expect(w.bob.spyTrend(w.leagueId, w.second)).rejects.toEqual(
         new UseCaseError("JOKER_NOT_AVAILABLE"),
@@ -102,15 +116,27 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
       expect(await w.anna.play(w.leagueId, w.second, "spy")).toBe("done");
       const trend = await w.anna.spyTrend(w.leagueId, w.second);
 
-      expect(trend.total).toBe(1);
+      expect(trend.total).toBe(4);
       expect(trend.picks.map((p) => [p.place, p.count, p.mine])).toEqual([
-        ["first", 1, true],
-        ["second", 1, true],
-        ["third", 1, true],
+        ["first", 4, true],
+        ["second", 4, true],
+        ["third", 4, true],
       ]);
       await expect(w.bob.spyTrend(w.leagueId, w.second)).rejects.toEqual(
         new UseCaseError("JOKER_NOT_AVAILABLE"),
       );
+    });
+
+    it("keeps the trend the spy took when it was played, whatever is predicted afterwards", async () => {
+      const w = await world();
+      w.crowd(w.second, 3);
+      await w.anna.play(w.leagueId, w.second, "spy");
+      const taken = await w.anna.spyTrend(w.leagueId, w.second);
+
+      w.crowd(w.second, 1);
+      expect(await w.anna.play(w.leagueId, w.second, "spy")).toBe("done");
+
+      expect(await w.anna.spyTrend(w.leagueId, w.second)).toEqual(taken);
     });
 
     it("shows a joker to the other members once the event is locked, and fixes it", async () => {

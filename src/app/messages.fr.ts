@@ -3137,7 +3137,11 @@ export const messages = {
     spyGo: "👀 Espionner",
     spyLater: "Pas maintenant",
     spyTitle: (league: string) => `Tendance dans ${league}`,
-    spyEmpty: "Personne d'autre dans la ligue n'a encore pronostiqué cette épreuve.",
+    /** #1518: the trend is the one taken when the spy was played, never refreshed. */
+    spyFrozen: (total: number) =>
+      `Le choix le plus fréquent à chaque place, sur ${total} pronos, figé quand tu as joué l'Espion.`,
+    spyEmpty:
+      "Moins de 3 autres membres avaient pronostiqué quand tu as joué l'Espion : rien à montrer.",
     /** « Sabotage » (#1247): the panel under the hand, then the card put down. */
     sabotageAsk: "💣 Qui tu sabotes ? Ses points de l'épreuve seront divisés par 2.",
     sabotageDrop: "Laisser tomber",
@@ -5754,6 +5758,8 @@ export const messages = {
     JOKER_NOT_AVAILABLE:
       "Ce joker n'est plus dans ta main : chacun ne se joue qu'une fois par ligue.",
     JOKER_SPY_SPENT: "L'Espion est déjà joué sur cette épreuve : il y reste.",
+    JOKER_SPY_TOO_EARLY:
+      "Pas encore assez de pronos : l'Espion se joue quand 3 autres membres de la ligue ont pronostiqué. Il reste dans ta main.",
     JOKER_NOT_IN_LEAGUE: "Ajoute d'abord ton podium à cette ligue pour y jouer un joker.",
     JOKER_LOCKED: "Trop tard : l'épreuve est verrouillée, le joker ne change plus.",
     JOKER_BAD_TARGET: "Choisis un autre joueur de la ligue à saboter.",

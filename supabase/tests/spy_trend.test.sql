@@ -2,20 +2,26 @@
 -- trend of its members (per place: athlete, how many picked it; and how many predictions), never
 -- a podium of another player, even by calling the database directly. After the lock, the
 -- consensus of the league is unchanged.
+-- #1518: the trend is a snapshot taken when the spy is played, read back without a change; the
+-- spy is refused, and stays in the hand, while fewer than 3 other members have predicted.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(18);
+select plan(24);
 
 insert into auth.users (id, email) values
   ('eeee1493-0000-0000-0000-000000000001', 'anna@example.test'),
   ('eeee1493-0000-0000-0000-000000000002', 'bob@example.test'),
   ('eeee1493-0000-0000-0000-000000000003', 'cleo@example.test'),
-  ('eeee1493-0000-0000-0000-000000000004', 'dave@example.test');
+  ('eeee1493-0000-0000-0000-000000000004', 'dave@example.test'),
+  ('eeee1493-0000-0000-0000-000000000005', 'eve@example.test'),
+  ('eeee1493-0000-0000-0000-000000000006', 'finn@example.test');
 insert into profiles (id, pseudo, age_confirmed_at) values
   ('eeee1493-0000-0000-0000-000000000001', 'Anna', now()),
   ('eeee1493-0000-0000-0000-000000000002', 'Bob', now()),
   ('eeee1493-0000-0000-0000-000000000003', 'Cleo', now()),
-  ('eeee1493-0000-0000-0000-000000000004', 'Dave', now());
+  ('eeee1493-0000-0000-0000-000000000004', 'Dave', now()),
+  ('eeee1493-0000-0000-0000-000000000005', 'Eve', now()),
+  ('eeee1493-0000-0000-0000-000000000006', 'Finn', now());
 
 -- An open event of the seed competition and its first three athletes (a, b, c by id).
 insert into events (id, competition_id, slug, discipline, gender, starts_at, lock_at)
@@ -37,17 +43,16 @@ insert into predictions (user_id, event_id, p1, p2, p3) values
   ('eeee1493-0000-0000-0000-000000000002', 'eeee1493-0000-0000-0000-0000000000e1', athlete(2), athlete(1), athlete(3)),
   ('eeee1493-0000-0000-0000-000000000003', 'eeee1493-0000-0000-0000-0000000000e1', athlete(1), athlete(3), athlete(2));
 
--- A league of the three; Anna plays the spy on the event. Dave is not a member.
+-- A league of Anna, Bob, Cleo, Eve and Finn counting the competition, Anna's prediction added to
+-- it; Eve and Finn have not predicted yet. Dave is not a member.
 insert into leagues (id, name, owner_id) values
   ('eeee1493-0000-0000-0000-0000000000a1', 'Amis', 'eeee1493-0000-0000-0000-000000000001');
 insert into league_members (league_id, user_id)
 select 'eeee1493-0000-0000-0000-0000000000a1', u
 from unnest(array['eeee1493-0000-0000-0000-000000000001', 'eeee1493-0000-0000-0000-000000000002',
-                  'eeee1493-0000-0000-0000-000000000003']::uuid[]) u
+                  'eeee1493-0000-0000-0000-000000000003', 'eeee1493-0000-0000-0000-000000000005',
+                  'eeee1493-0000-0000-0000-000000000006']::uuid[]) u
 on conflict do nothing;
-insert into league_joker_plays (league_id, user_id, event_id, kind) values
-  ('eeee1493-0000-0000-0000-0000000000a1', 'eeee1493-0000-0000-0000-000000000001',
-   'eeee1493-0000-0000-0000-0000000000e1', 'spy');
 
 -- Break check v0.43 (#1503): a second league of Bob and Anna, where Anna played no spy, and a
 -- second open event of the seed competition.
@@ -62,6 +67,17 @@ select 'eeee1493-0000-0000-0000-0000000000e2', c.id, 'test-spy-2', '100 m', 'M',
        now() + interval '1 day', now() + interval '1 hour'
 from competitions c where c.slug = 'ultimate-championship-2026';
 
+-- Both leagues count the competition; Anna's prediction of the first event is added to both.
+insert into league_competitions (league_id, competition_id)
+select l, c.id from competitions c,
+     unnest(array['eeee1493-0000-0000-0000-0000000000a1', 'eeee1493-0000-0000-0000-0000000000a2']::uuid[]) l
+where c.slug = 'ultimate-championship-2026'
+on conflict do nothing;
+insert into league_predictions (league_id, user_id, event_id)
+select l, 'eeee1493-0000-0000-0000-000000000001', 'eeee1493-0000-0000-0000-0000000000e1'
+from unnest(array['eeee1493-0000-0000-0000-0000000000a1', 'eeee1493-0000-0000-0000-0000000000a2']::uuid[]) l
+on conflict do nothing;
+
 create function act_as(p_user text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
@@ -70,7 +86,11 @@ language sql as $$
   select * from league_spy_trend('eeee1493-0000-0000-0000-0000000000a1',
                                  'eeee1493-0000-0000-0000-0000000000e1')
 $$;
-grant execute on function act_as(text), athlete(int), trend() to authenticated;
+create function spy(p_league text) returns void language sql as $$
+  select play_league_joker(('eeee1493-0000-0000-0000-0000000000' || p_league)::uuid,
+                           'eeee1493-0000-0000-0000-0000000000e1', 'spy')
+$$;
+grant execute on function act_as(text), athlete(int), trend(), spy(text) to authenticated;
 
 select ok(not has_function_privilege('anon', 'league_spy_trend(uuid, uuid)', 'execute'),
           'a visitor never reads a trend');
@@ -84,6 +104,23 @@ select is((select array_agg(p.parameter_name::text order by p.ordinal_position)
 set local role authenticated;
 select act_as('eeee1493-0000-0000-0000-000000000001');
 
+-- #1518: below 3 other predictions in the league, the spy is refused and stays in the hand.
+select throws_ok($$select spy('a1')$$, 'FT075', null,
+                 'with 2 other predictions in the league, the spy is refused');
+select throws_ok($$select spy('a2')$$, 'FT075', null,
+                 'in a league of two, the spy never gives the podium of the other member');
+select is((select count(*)::int from league_joker_plays
+           where user_id = 'eeee1493-0000-0000-0000-000000000001' and kind = 'spy'), 0,
+          'a spy refused is not spent');
+
+-- Eve predicts (c b a): 3 other predictions, Anna plays the spy.
+reset role;
+insert into predictions (user_id, event_id, p1, p2, p3) values
+  ('eeee1493-0000-0000-0000-000000000005', 'eeee1493-0000-0000-0000-0000000000e1', athlete(3), athlete(1), athlete(2));
+set local role authenticated;
+select act_as('eeee1493-0000-0000-0000-000000000001');
+select lives_ok($$select spy('a1')$$, 'with 3 other predictions in the league, the spy is played');
+
 select throws_ok(
   $$select * from event_consensus('eeee1493-0000-0000-0000-0000000000e1', 'eeee1493-0000-0000-0000-0000000000a1')$$,
   'FT033', null, 'with the spy, the podiums of the league stay hidden before the lock');
@@ -91,19 +128,34 @@ select throws_ok(
   $$select * from event_consensus('eeee1493-0000-0000-0000-0000000000e1')$$,
   'FT033', null, 'with the spy, the podiums of everybody stay hidden before the lock');
 
-select is((select count(*)::int from trend() t where place = 1), 2,
+select is((select count(*)::int from trend() t where place = 1), 3,
           'the trend gives each athlete picked at a place once');
 select is((select picks from trend() t where place = 1 and athlete = athlete(1)), 2,
           'two members put a first');
 select is((select picks from trend() t where place = 1 and athlete = athlete(2)), 1,
           'one member put b first');
-select is((select distinct total from trend() t), 3, 'the trend gives how many predictions');
+select is((select distinct total from trend() t), 4, 'the trend gives how many predictions');
 select is((select array_agg(athlete order by place) from trend() t where mine),
           array[athlete(1), athlete(2), athlete(3)], 'the spy sees which picks are hers');
-select is((select count(*)::int from trend() t where t.picks = 1 and not t.mine), 4,
+select is((select count(*)::int from trend() t where t.picks = 1 and not t.mine), 3,
           'the other podiums come back as counts per place, never as rows');
-select ok(not exists (select 1 from trend() t where place = 1 and athlete = athlete(3)),
+select ok(not exists (select 1 from trend() t where place = 3 and athlete = athlete(1)),
           'the podium of a player outside the league is not in its trend');
+
+-- #1518: Finn predicts and Bob changes his podium; Anna reads again, plays the spy again: the
+-- trend is the one kept when she played it.
+reset role;
+create temp table first_read as select * from trend();
+grant select on first_read to authenticated;
+insert into predictions (user_id, event_id, p1, p2, p3) values
+  ('eeee1493-0000-0000-0000-000000000006', 'eeee1493-0000-0000-0000-0000000000e1', athlete(3), athlete(2), athlete(1));
+update predictions set p1 = athlete(3), p2 = athlete(2), p3 = athlete(1)
+where user_id = 'eeee1493-0000-0000-0000-000000000002' and event_id = 'eeee1493-0000-0000-0000-0000000000e1';
+set local role authenticated;
+select act_as('eeee1493-0000-0000-0000-000000000001');
+select lives_ok($$select spy('a1')$$, 'playing the spy again changes nothing');
+select results_eq('select * from trend() order by 1, 2', 'select * from first_read order by 1, 2',
+                  'a new or changed prediction does not change the trend the spy reads');
 
 -- Break check v0.43 (#1503): the spy of a league and an event opens nothing else.
 select throws_ok(
@@ -133,7 +185,7 @@ where id = 'eeee1493-0000-0000-0000-0000000000e1';
 set local role authenticated;
 select act_as('eeee1493-0000-0000-0000-000000000002');
 select is((select count(*)::int from event_consensus('eeee1493-0000-0000-0000-0000000000e1',
-                                                     'eeee1493-0000-0000-0000-0000000000a1')), 3,
+                                                     'eeee1493-0000-0000-0000-0000000000a1')), 5,
           'after the lock, the members read the podiums of the league');
 
 -- Break check v0.43 (#1503): a player who left the league keeps no trend, spy played or not.

@@ -22,6 +22,7 @@ export type JokerOutcome =
   | "locked"
   | "not_available"
   | "spy_spent"
+  | "spy_too_early"
   | "not_in_league"
   | "not_member"
   | "bad_target"
@@ -64,8 +65,9 @@ export interface LeagueJokerRepository {
   remove(leagueId: string, eventId: string): Promise<JokerOutcome>;
   /**
    * « Espion » (#1493): how many predictions the league's members made on the event, and how many
-   * put each athlete at each place; never a podium. Only for the signed-in player who played the
-   * spy there: JOKER_NOT_AVAILABLE otherwise, LEAGUE_NOT_FOUND outside the league.
+   * put each athlete at each place; never a podium. Taken once, when the spy was played, and read
+   * back unchanged (#1518). Only for the signed-in player who played the spy there:
+   * JOKER_NOT_AVAILABLE otherwise, LEAGUE_NOT_FOUND outside the league.
    */
   spyTrend(leagueId: string, eventId: string): Promise<{ total: number; picks: PlacePick[] }>;
 }
@@ -74,6 +76,7 @@ const CODES = {
   locked: "JOKER_LOCKED",
   not_available: "JOKER_NOT_AVAILABLE",
   spy_spent: "JOKER_SPY_SPENT",
+  spy_too_early: "JOKER_SPY_TOO_EARLY",
   not_in_league: "JOKER_NOT_IN_LEAGUE",
   not_member: "LEAGUE_NOT_FOUND",
   bad_target: "JOKER_BAD_TARGET",
