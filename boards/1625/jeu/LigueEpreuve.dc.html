@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ligue, résultat d'une finale</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 980px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px">
+    <a href="LigueSaison.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Démo Club du jeudi</a>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; color: var(--soft)">Lisbonne, dimanche 13 déc., finale terminée</span><h1 style="margin: 0; font: 900 44px/0.92 'Barlow Condensed', sans-serif; text-transform: uppercase">100 m hommes</h1></span>
+      <dc-import name="Animal" kind="guepard" size="{{ 64 }}" disc="#FFFFFF" hint-size="64px,64px"></dc-import>
+    </div>
+  </header>
+
+  <div aria-label="Podium officiel" style="padding: 16px 12px 0; background: #C24A33; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; color: #fff">
+    <span style="display: flex; flex-direction: column; align-items: center; gap: 4px"><b style="font-size: 14px">Kofi Asante</b><span style="font-size: 12px">GHA, <b style="font-family: 'Barlow Condensed'; font-size: 15px">9,91</b></span><span style="width: 100%; height: 70px; background: #fff; border-top: 6px solid #C9CDD3; border-radius: 6px 6px 0 0; display: flex; align-items: center; justify-content: center; color: #052B5C; font: 900 40px 'Barlow Condensed', sans-serif">2</span></span>
+    <span style="display: flex; flex-direction: column; align-items: center; gap: 4px"><b style="font-size: 14px">Leon Brandt</b><span style="font-size: 12px">GER, <b style="font-family: 'Barlow Condensed'; font-size: 15px">9,87</b></span><span style="width: 100%; height: 96px; background: #fff; border-top: 6px solid #E9B949; border-radius: 6px 6px 0 0; display: flex; align-items: center; justify-content: center; color: #052B5C; font: 900 50px 'Barlow Condensed', sans-serif">1</span></span>
+    <span style="display: flex; flex-direction: column; align-items: center; gap: 4px"><b style="font-size: 14px">Mateo Ruiz</b><span style="font-size: 12px">ESP, <b style="font-family: 'Barlow Condensed'; font-size: 15px">9,95</b></span><span style="width: 100%; height: 56px; background: #fff; border-top: 6px solid #B9774A; border-radius: 6px 6px 0 0; display: flex; align-items: center; justify-content: center; color: #052B5C; font: 900 36px 'Barlow Condensed', sans-serif">3</span></span>
+  </div>
+
+  <main style="flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 18px 16px 28px">
+    <h2 style="margin: 0; font: 900 26px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Les podiums de la ligue</h2>
+    <div aria-label="Légende" style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 700">
+      <span style="padding: 2px 8px; border-radius: 999px; background: #2BB673; color: #052B5C">Bien placé</span>
+      <span style="padding: 2px 8px; border-radius: 999px; background: #FFC857; color: #052B5C">Sur le podium</span>
+      <span style="padding: 2px 8px; border-radius: 999px; background: var(--inset); color: var(--soft)">Hors podium</span>
+    </div>
+
+    <article style="border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 2px #FFC857; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px">
+        <b style="width: 22px; font: 900 22px 'Barlow Condensed', sans-serif; color: var(--medal1)">1</b>
+        <span style="flex: none; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; width: 40px; text-align: center"><span style="height: 4px; background: #084595"></span><span style="font: 900 16px/1.4 'Barlow Condensed', sans-serif">27</span></span>
+        <b style="flex: 1; font-size: 15px">Agile Puma</b>
+        <span style="background: #2BB673; color: #052B5C; border-radius: 999px; padding: 1px 9px; font: 900 18px 'Barlow Condensed', sans-serif">+14</span>
+      </div>
+      <ol style="list-style: none; margin: 0; padding: 0 14px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 20px; height: 20px; border-radius: 50%; background: #E9B949; color: #052B5C; font: 900 12px/20px 'Barlow Condensed', sans-serif; text-align: center">1</span><span style="flex: 1">Leon Brandt</span><span style="padding: 1px 8px; border-radius: 999px; background: #2BB673; color: #052B5C; font-size: 12px; font-weight: 800">Bien placé</span></li>
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 20px; height: 20px; border-radius: 50%; background: #C9CDD3; color: #052B5C; font: 900 12px/20px 'Barlow Condensed', sans-serif; text-align: center">2</span><span style="flex: 1">Kofi Asante</span><span style="padding: 1px 8px; border-radius: 999px; background: #2BB673; color: #052B5C; font-size: 12px; font-weight: 800">Bien placé</span></li>
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 20px; height: 20px; border-radius: 50%; background: #B9774A; color: #fff; font: 900 12px/20px 'Barlow Condensed', sans-serif; text-align: center">3</span><span style="flex: 1">Mateo Ruiz</span><span style="padding: 1px 8px; border-radius: 999px; background: #2BB673; color: #052B5C; font-size: 12px; font-weight: 800">Bien placé</span></li>
+      </ol>
+      <button type="button" aria-expanded="true" style="width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); font: 700 13px Inter, sans-serif">D'où viennent ses 14 points<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></button>
+      <div style="padding: 0 14px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft)">
+        <span style="display: flex; justify-content: space-between"><span>3 athlètes bien placés</span><b style="font-family: 'Barlow Condensed'; font-size: 15px; color: var(--ink)">+9</b></span>
+        <span style="display: flex; justify-content: space-between"><span>Podium parfait</span><b style="font-family: 'Barlow Condensed'; font-size: 15px; color: var(--ink)">+5</b></span>
+      </div>
+    </article>
+
+    <article style="border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px">
+        <b style="width: 22px; font: 900 22px 'Barlow Condensed', sans-serif">2</b>
+        <span style="flex: none; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; width: 40px; text-align: center"><span style="height: 4px; background: #E03020"></span><span style="font: 900 16px/1.4 'Barlow Condensed', sans-serif">112</span></span>
+        <b style="flex: 1; font-size: 15px">Toi</b>
+        <span style="background: #2BB673; color: #052B5C; border-radius: 999px; padding: 1px 9px; font: 900 18px 'Barlow Condensed', sans-serif">+5</span>
+      </div>
+      <ol style="list-style: none; margin: 0; padding: 0 14px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 20px; height: 20px; border-radius: 50%; background: #E9B949; color: #052B5C; font: 900 12px/20px 'Barlow Condensed', sans-serif; text-align: center">1</span><span style="flex: 1">Kofi Asante</span><span style="padding: 1px 8px; border-radius: 999px; background: #FFC857; color: #052B5C; font-size: 12px; font-weight: 800">Sur le podium</span></li>
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 20px; height: 20px; border-radius: 50%; background: #C9CDD3; color: #052B5C; font: 900 12px/20px 'Barlow Condensed', sans-serif; text-align: center">2</span><span style="flex: 1">Leon Brandt</span><span style="padding: 1px 8px; border-radius: 999px; background: #FFC857; color: #052B5C; font-size: 12px; font-weight: 800">Sur le podium</span></li>
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 20px; height: 20px; border-radius: 50%; background: #B9774A; color: #fff; font: 900 12px/20px 'Barlow Condensed', sans-serif; text-align: center">3</span><span style="flex: 1">Noah Pierce</span><span style="padding: 1px 8px; border-radius: 999px; background: var(--inset); color: var(--soft); font-size: 12px; font-weight: 800">Hors podium</span></li>
+      </ol>
+      <button type="button" aria-expanded="false" style="width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); font: 700 13px Inter, sans-serif">D'où viennent tes 5 points<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    </article>
+
+    <p style="margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--inset); font-size: 13px; color: var(--soft)"><b style="color: var(--ink)">Pas de prono :</b> Rapide Bison, Brave Héron</p>
+
+    <a href="#" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: 2px solid var(--edge); font-weight: 800; font-size: 14px; text-decoration: none">Voir la finale pour tous les joueurs</a>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', inset: '#041F45', line: 'rgba(255,255,255,.1)', edge: 'rgba(255,255,255,.28)', medal1: '#FFC857', ink: '#F8F8F8', soft: '#B7C6E0' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', inset: '#F1EDE1', line: '#E0D9C6', edge: '#052B5C', medal1: '#B07800', ink: '#052B5C', soft: '#4A5A78' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { vars: vars };
+  }
+}
+</script>
+</body>
+</html>

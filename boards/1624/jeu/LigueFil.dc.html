@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ligue, fil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 870px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px; border-bottom: 1px solid var(--line)">
+    <a href="LigueSaison.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Démo Club du jeudi</a>
+    <h1 style="margin: 0; font: 900 38px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">Les moments de la ligue</h1>
+  </header>
+
+  <main style="flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 16px 16px 28px">
+    <h2 style="margin: 4px 0 0; font: 900 22px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; display: flex; align-items: baseline; gap: 8px">Ce soir <span style="font: 600 13px Inter, sans-serif; text-transform: none; color: var(--soft)">Championnats démo de Lisbonne</span></h2>
+
+    <article style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+      <div style="display: flex; gap: 12px">
+        <dc-import name="Animal" kind="guepard" size="{{ 40 }}" disc="#FFFFFF" hint-size="40px,40px"></dc-import>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+          <span style="align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: #FFC857; color: #052B5C; font-size: 12px; font-weight: 800">Podium parfait</span>
+          <p style="margin: 0; font-size: 15px; line-height: 1.4"><b>Agile Puma</b> a trouvé le podium parfait du 100 m hommes.</p>
+          <span style="align-self: flex-start; background: #2BB673; color: #052B5C; border-radius: 999px; padding: 1px 8px; font: 900 16px 'Barlow Condensed', sans-serif">+14 pts</span>
+        </div>
+      </div>
+      <div role="group" aria-label="Réagir à ce moment" style="display: flex; gap: 6px; flex-wrap: wrap">
+        <button type="button" aria-pressed="true" style="min-height: 44px; padding: 0 10px; border-radius: 999px; border: 2px solid var(--pick); background: var(--picked); color: var(--ink); font: 800 14px Inter, sans-serif">🔥 <span style="font-family: 'Barlow Condensed'; font-size: 16px">4</span></button>
+        <button type="button" aria-pressed="false" style="min-height: 44px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 14px Inter, sans-serif">😂 <span style="font-family: 'Barlow Condensed'; font-size: 16px">1</span></button>
+        <button type="button" aria-pressed="false" style="min-height: 44px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 14px Inter, sans-serif">😮</button>
+        <button type="button" aria-pressed="false" style="min-height: 44px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 14px Inter, sans-serif">👏 <span style="font-family: 'Barlow Condensed'; font-size: 16px">2</span></button>
+        <button type="button" aria-haspopup="dialog" style="min-height: 44px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--inset); color: var(--ink); font: 700 13px Inter, sans-serif; display: flex; align-items: center; gap: 4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>Message</button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--inset); font-size: 14px">
+        <span style="flex: 1"><b>Rapide Bison</b> : Chapeau, rien à dire.</span>
+        <button type="button" aria-label="Signaler le message de Rapide Bison" style="flex: none; width: 44px; height: 44px; margin: -8px -6px -8px 0; border: 0; border-radius: 50%; background: transparent; color: var(--soft); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg></button>
+      </div>
+    </article>
+
+    <article style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+      <div style="display: flex; gap: 12px">
+        <span style="flex: none; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; width: 44px; height: 40px; text-align: center"><span style="height: 5px; background: #FFC857"></span><span style="font: 900 22px/1.3 'Barlow Condensed', sans-serif">1</span></span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+          <span style="align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: var(--inset); font-size: 12px; font-weight: 800">Nouveau leader</span>
+          <p style="margin: 0; font-size: 15px; line-height: 1.4"><b>Agile Puma</b> prend la tête de la ligue, devant Rapide Bison.</p>
+        </div>
+      </div>
+      <div role="group" aria-label="Réagir à ce moment" style="display: flex; gap: 6px; flex-wrap: wrap">
+        <button type="button" style="min-height: 44px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 14px Inter, sans-serif">🔥</button>
+        <button type="button" style="min-height: 44px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 14px Inter, sans-serif">😂</button>
+        <button type="button" style="min-height: 44px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 14px Inter, sans-serif">😮 <span style="font-family: 'Barlow Condensed'; font-size: 16px">3</span></button>
+        <button type="button" style="min-height: 44px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 700 14px Inter, sans-serif">👏</button>
+        <button type="button" style="min-height: 44px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--inset); color: var(--ink); font: 700 13px Inter, sans-serif; display: flex; align-items: center; gap: 4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>Message</button>
+      </div>
+    </article>
+
+    <h2 style="margin: 8px 0 0; font: 900 22px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Hier</h2>
+
+    <article style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+      <dc-import name="Animal" kind="lievre" size="{{ 40 }}" disc="#FFFFFF" hint-size="40px,40px"></dc-import>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <span style="align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: #E03020; color: #fff; font-size: 12px; font-weight: 800">Série</span>
+        <p style="margin: 0; font-size: 15px; line-height: 1.4"><b>Brave Héron</b> enchaîne 5 pronos qui rapportent d'affilée.</p>
+      </div>
+    </article>
+
+    <article style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+      <span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--inset); color: var(--soft); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"></path></svg></span>
+      <p style="margin: 0; flex: 1; font-size: 15px; line-height: 1.4; color: var(--soft)"><b style="color: var(--ink)">Lent Escargot</b> a quitté la ligue : ses points restent au classement.</p>
+    </article>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":870}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', inset: '#041F45', line: 'rgba(255,255,255,.1)', edge: 'rgba(255,255,255,.28)', pick: '#FFC857', picked: '#0D4690', ink: '#F8F8F8', soft: '#B7C6E0' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', inset: '#F1EDE1', line: '#E0D9C6', edge: '#9AA3B5', pick: '#052B5C', picked: '#FFF4D6', ink: '#052B5C', soft: '#4A5A78' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { vars: vars };
+  }
+}
+</script>
+</body>
+</html>

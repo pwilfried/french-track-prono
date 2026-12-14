@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ligue, saison et compétitions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 1300px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 14px; border-bottom: 1px solid var(--line)">
+    <a href="Ligues.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Ligues</a>
+    <h1 style="margin: 0; font: 900 38px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">Démo Club du jeudi</h1>
+    <nav aria-label="Onglets de Démo Club du jeudi" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--segTrack)">
+      <a href="#" aria-current="page" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--segOn); color: var(--segOnInk); font-weight: 800; font-size: 14px; text-decoration: none">Classement</a>
+      <a href="#" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 9px; color: var(--segOffInk); font-weight: 700; font-size: 14px; text-decoration: none">Pronos</a>
+      <a href="#" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 9px; color: var(--segOffInk); font-weight: 700; font-size: 14px; text-decoration: none">Jokers</a>
+    </nav>
+  </header>
+
+  <main style="flex: 1; display: flex; flex-direction: column; gap: 22px; padding: 16px 16px 28px">
+    <div role="group" aria-label="Saison" style="display: flex; gap: 6px">
+      <a href="#" style="min-height: 40px; display: flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--edge); font-size: 13px; font-weight: 700; text-decoration: none">Saison 2025-26</a>
+      <a href="#" aria-current="true" style="min-height: 40px; display: flex; align-items: center; padding: 0 14px; border-radius: 999px; background: #FFC857; color: #052B5C; font-size: 13px; font-weight: 800; text-decoration: none">Saison 2026-27</a>
+    </div>
+
+    <section aria-labelledby="alone" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 2px #FFC857">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="flex: none; background: #fff; color: #111214; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; min-width: 56px; text-align: center"><span style="height: 6px; background: #E03020"></span><span style="font: 900 28px/1.1 'Barlow Condensed', sans-serif; padding: 2px 8px">1</span></span>
+        <h2 id="alone" style="margin: 0; font: 900 26px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Tu es seul pour l'instant</h2>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45; color: var(--soft)">Une ligue se joue entre amis : envoie-leur le lien, ils arrivent directement ici.</p>
+      <a href="#" style="min-height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E03020; color: #fff; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 4px 0 #9E1F14">Inviter mes amis</a>
+      <span style="text-align: center; font-size: 13px; color: var(--soft)">Ou donne le code <b style="font: 900 17px 'Barlow Condensed', sans-serif; letter-spacing: 2px; color: var(--ink)">K7P4QX</b></span>
+    </section>
+
+    <section aria-labelledby="last" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 id="last" style="margin: 0; font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Dernier résultat</h2>
+      <a href="LigueEpreuve.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); text-decoration: none">
+        <dc-import name="Animal" kind="guepard" size="{{ 40 }}" disc="#FFFFFF" hint-size="40px,40px"></dc-import>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px">100 m hommes</b><span style="font-size: 13px; color: var(--soft)">Meilleur prono : Agile Puma</span></span>
+        <span style="background: #2BB673; color: #052B5C; border-radius: 999px; padding: 2px 9px; font: 900 17px 'Barlow Condensed', sans-serif">+14 pts</span>
+      </a>
+    </section>
+
+    <section aria-labelledby="comps" style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <h2 id="comps" style="margin: 0; font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Compétitions de la ligue</h2>
+        <span style="font-size: 13px; color: var(--soft)"><b style="font: 800 16px 'Barlow Condensed', sans-serif; color: var(--ink)">2</b></span>
+      </div>
+      <div style="border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden">
+        <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); text-decoration: none">
+          <span style="flex: none; width: 44px; height: 46px; border-radius: 10px; background: var(--inset); display: flex; flex-direction: column; align-items: center; justify-content: center"><b style="font: 900 20px/1 'Barlow Condensed', sans-serif">12</b><span style="font-size: 11px; color: var(--soft)">déc.</span></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px">Championnats démo de Lisbonne</b><span style="font-size: 12px; color: var(--soft)"><span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #E03020; margin-right: 4px"></span>En cours, 5 épreuves jouées sur 38</span></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+        <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-decoration: none">
+          <span style="flex: none; width: 44px; height: 46px; border-radius: 10px; background: var(--inset); display: flex; flex-direction: column; align-items: center; justify-content: center"><b style="font: 900 20px/1 'Barlow Condensed', sans-serif">18</b><span style="font-size: 11px; color: var(--soft)">déc.</span></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px">Meeting démo de Monaco</b><span style="font-size: 12px; color: var(--soft)">À venir, 18 épreuves</span></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+      </div>
+      <a href="CreerLigue.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; border: 2px dashed var(--edge); color: var(--ink); font-weight: 800; font-size: 14px; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Ajouter une compétition</a>
+      <a href="LigueFamilles.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Ajouter une famille d'épreuves</a>
+    </section>
+
+    <section aria-labelledby="newseason" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+      <span style="align-self: flex-start; padding: 2px 9px; border-radius: 999px; background: #2BB673; color: #052B5C; font-size: 12px; font-weight: 800">Nouvelle saison</span>
+      <h2 id="newseason" style="margin: 0; font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">La saison 2027-28 commence</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45; color: var(--soft)">Ajoute une compétition pour lancer la saison suivante. Mêmes membres, même nom, même code.</p>
+    </section>
+
+    <section aria-labelledby="closed" style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: #041F45; color: #F8F8F8">
+      <span aria-hidden="true" style="flex: none; width: 44px; height: 44px; border-radius: 10px; background-image: linear-gradient(45deg,#111214 25%,transparent 25%,transparent 75%,#111214 75%),linear-gradient(45deg,#111214 25%,#F8F8F8 25%,#F8F8F8 75%,#111214 75%); background-size: 14px 14px; background-position: 0 0, 7px 7px"></span>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b id="closed" style="font: 900 20px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Ligue terminée</b><span style="font-size: 13px; color: #B7C6E0">Tu finis 2e sur 10. La ligue reste consultable, mais plus aucun prono n'y compte.</span></span>
+    </section>
+
+    <button type="button" style="min-height: 52px; border-radius: 16px; border: 2px solid var(--edge); background: transparent; color: var(--ink); font: 800 15px Inter, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px"><span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 3px; background-image: linear-gradient(45deg,currentColor 25%,transparent 25%,transparent 75%,currentColor 75%),linear-gradient(45deg,currentColor 25%,transparent 25%,transparent 75%,currentColor 75%); background-size: 9px 9px; background-position: 0 0, 4.5px 4.5px"></span>Clôturer la ligue</button>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', inset: '#041F45', line: 'rgba(255,255,255,.1)', edge: 'rgba(255,255,255,.28)', ink: '#F8F8F8', soft: '#B7C6E0', segTrack: '#0A3A7A', segOn: '#F8F8F8', segOnInk: '#052B5C', segOffInk: '#B7C6E0' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', inset: '#F1EDE1', line: '#E0D9C6', edge: '#9AA3B5', ink: '#052B5C', soft: '#4A5A78', segTrack: '#D9E4F5', segOn: '#052B5C', segOnInk: '#FFFFFF', segOffInk: '#052B5C' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { vars: vars };
+  }
+}
+</script>
+</body>
+</html>

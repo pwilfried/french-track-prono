@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ligue, confier la ligue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 844px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px; border-bottom: 1px solid var(--line)">
+    <a href="LigueMembres.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Démo Club du jeudi</a>
+    <h1 style="margin: 0; font: 900 38px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">Confier la ligue</h1>
+    <p style="margin: 0; font-size: 14px; color: var(--soft)">Choisis le nouveau créateur.</p>
+  </header>
+
+  <form style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 28px" onsubmit="return false">
+    <fieldset style="margin: 0; padding: 0; border: 0">
+      <legend style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Nouveau créateur</legend>
+      <div style="border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden">
+        <label style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--sel); cursor: pointer">
+          <span style="flex: none; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; width: 44px; text-align: center"><span style="height: 5px; background: #084595"></span><span style="font: 900 18px/1.4 'Barlow Condensed', sans-serif">27</span></span>
+          <span style="flex: 1; font-size: 15px; font-weight: 800">Agile Puma</span>
+          <input type="radio" name="owner" checked style="width: 22px; height: 22px; accent-color: #E03020">
+        </label>
+        <label style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 14px; border-bottom: 1px solid var(--line); cursor: pointer">
+          <span style="flex: none; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; width: 44px; text-align: center"><span style="height: 5px; background: #2BB673"></span><span style="font: 900 18px/1.4 'Barlow Condensed', sans-serif">8</span></span>
+          <span style="flex: 1; font-size: 15px; font-weight: 700">Rapide Bison</span>
+          <input type="radio" name="owner" style="width: 22px; height: 22px; accent-color: #E03020">
+        </label>
+        <label style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 14px; cursor: pointer">
+          <span style="flex: none; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; width: 44px; text-align: center"><span style="height: 5px; background: #E03020"></span><span style="font: 900 18px/1.4 'Barlow Condensed', sans-serif">51</span></span>
+          <span style="flex: 1; font-size: 15px; font-weight: 700">Brave Héron</span>
+          <input type="radio" name="owner" style="width: 22px; height: 22px; accent-color: #E03020">
+        </label>
+      </div>
+    </fieldset>
+    <p style="margin: 0; display: flex; gap: 8px; font-size: 13px; line-height: 1.45; color: var(--soft)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path></svg>Ensuite, tu pourras quitter la ligue. Le nouveau créateur gère le code, les compétitions et les membres.</p>
+    <button type="submit" style="min-height: 56px; border: 0; border-radius: 16px; background: #E03020; color: #fff; font: 800 17px Inter, sans-serif; box-shadow: 0 5px 0 #9E1F14">Confier la ligue</button>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', line: 'rgba(255,255,255,.1)', sel: '#0D4690', ink: '#F8F8F8', soft: '#B7C6E0' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', line: '#E0D9C6', sel: '#FFF4D6', ink: '#052B5C', soft: '#4A5A78' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { vars: vars };
+  }
+}
+</script>
+</body>
+</html>

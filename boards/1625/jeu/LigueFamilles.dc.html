@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ligue, ajouter une famille</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 844px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px; border-bottom: 1px solid var(--line)">
+    <a href="LigueSaison.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Démo Sauts et lancers</a>
+    <h1 style="margin: 0; font: 900 38px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">Ajouter une famille</h1>
+    <p style="margin: 0; font-size: 14px; line-height: 1.45; color: var(--soft)">Une famille ajoutée ne se retire plus. Seules ses épreuves à venir comptent.</p>
+  </header>
+
+  <form style="flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 16px 16px 28px" onsubmit="return false">
+    <section aria-labelledby="already" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 id="already" style="margin: 0; font: 900 22px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Déjà dans la ligue</h2>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--inset); font-size: 13px; font-weight: 700"><dc-import name="Animal" kind="kangourou" size="{{ 28 }}" disc="#FFFFFF" hint-size="28px,28px"></dc-import>Sauts<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-label="verrouillée" role="img"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--inset); font-size: 13px; font-weight: 700"><dc-import name="Animal" kind="ours" size="{{ 28 }}" disc="#FFFFFF" hint-size="28px,28px"></dc-import>Lancers<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-label="verrouillée" role="img"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span>
+      </div>
+    </section>
+
+    <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px">
+      <legend style="padding: 0; margin-bottom: 10px; font: 900 22px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Famille à ajouter</legend>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <a href="#" aria-current="true" style="min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 14px; border: 2px solid var(--selEdge); background: var(--sel); font-size: 13px; font-weight: 800; text-decoration: none"><dc-import name="Animal" kind="guepard" size="{{ 34 }}" disc="#FFFFFF" hint-size="34px,34px"></dc-import>Sprint</a>
+        <a href="#" style="min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 14px; border: 2px solid var(--offEdge); background: var(--tile); font-size: 13px; font-weight: 700; text-decoration: none"><dc-import name="Animal" kind="impala" size="{{ 34 }}" disc="#FFFFFF" hint-size="34px,34px"></dc-import>Haies</a>
+        <a href="#" style="min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 14px; border: 2px solid var(--offEdge); background: var(--tile); font-size: 13px; font-weight: 700; text-decoration: none"><dc-import name="Animal" kind="lievre" size="{{ 34 }}" disc="#FFFFFF" hint-size="34px,34px"></dc-import>Demi-fond</a>
+        <a href="#" style="min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 14px; border: 2px solid var(--offEdge); background: var(--tile); font-size: 13px; font-weight: 700; text-decoration: none"><dc-import name="Animal" kind="renard" size="{{ 34 }}" disc="#FFFFFF" hint-size="34px,34px"></dc-import>Combinées</a>
+      </div>
+    </fieldset>
+
+    <section aria-labelledby="preview" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 id="preview" style="margin: 0; font: 900 22px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Ce que le sprint ajoute</h2>
+      <div style="border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line)"><b style="font: 800 17px 'Barlow Condensed', sans-serif; width: 44px">20:15</b><span style="flex: 1; font-size: 14px; font-weight: 700">200 m femmes, Lisbonne</span><span style="padding: 1px 8px; border-radius: 999px; background: #2BB673; color: #052B5C; font-size: 12px; font-weight: 800">Compte</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line)"><b style="font: 800 17px 'Barlow Condensed', sans-serif; width: 44px">18 déc.</b><span style="flex: 1; font-size: 14px; font-weight: 700">100 m hommes, Monaco</span><span style="padding: 1px 8px; border-radius: 999px; background: #2BB673; color: #052B5C; font-size: 12px; font-weight: 800">Compte</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; opacity: .7"><b style="font: 800 17px 'Barlow Condensed', sans-serif; width: 44px">13:10</b><span style="flex: 1; font-size: 14px; font-weight: 700">100 m hommes, Lisbonne</span><span style="padding: 1px 8px; border-radius: 999px; background: var(--inset); color: var(--soft); font-size: 12px; font-weight: 800">Déjà courue</span></div>
+      </div>
+    </section>
+
+    <button type="submit" style="min-height: 56px; border: 0; border-radius: 16px; background: #E03020; color: #fff; font: 800 17px Inter, sans-serif; box-shadow: 0 5px 0 #9E1F14">Ajouter le sprint</button>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', inset: '#041F45', tile: '#0A3A7A', line: 'rgba(255,255,255,.1)', offEdge: 'transparent', sel: '#0D4690', selEdge: '#FFC857', ink: '#F8F8F8', soft: '#B7C6E0' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', inset: '#F1EDE1', tile: '#FFFFFF', line: '#E0D9C6', offEdge: '#E0D9C6', sel: '#FFF4D6', selEdge: '#052B5C', ink: '#052B5C', soft: '#4A5A78' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { vars: vars };
+  }
+}
+</script>
+</body>
+</html>
