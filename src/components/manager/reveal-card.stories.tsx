@@ -11,7 +11,14 @@ const meta = {
   title: "Manager/RevealCard",
   component: RevealCard,
   args: {
-    card: { name: "Léa Fictive", discipline: "100 m haies", amount: 18, won: true, winner: null },
+    card: {
+      name: "Léa Fictive",
+      discipline: "100 m haies",
+      countryCode: "FRA",
+      amount: 18,
+      won: true,
+      winner: null,
+    },
     revealed: true,
   },
   decorators: [
@@ -44,7 +51,7 @@ export const Won: Story = {
       name: text.cardLabel("Léa Fictive", true),
     });
     await expect(card).toHaveTextContent(text.won);
-    await expect(card).toHaveTextContent("LF");
+    await expect(card.querySelector("svg")).not.toBeNull();
     await expect(card).toHaveTextContent(text.wonLine(18));
   },
 };
@@ -82,7 +89,8 @@ export const LongText: Story = {
   },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("article");
-    await expect(card).toHaveTextContent("MP");
+    await expect(card.querySelector("svg")).not.toBeNull();
+    await expect(card).toHaveTextContent("Marie-Charlotte Démonstration-Fictive");
     await expect(card).toHaveTextContent(text.lostLine("Supercalifragilistique-du-sprint", 121));
   },
 };

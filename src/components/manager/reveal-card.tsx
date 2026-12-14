@@ -1,5 +1,5 @@
 import { messages } from "@/app/messages.fr";
-import { athleteInitials } from "@/domain/manager-team";
+import { Singlet } from "@/components/game/singlet";
 import { cn } from "@/lib/utils";
 
 const text = messages.roundReveal;
@@ -8,6 +8,7 @@ export type RevealCardProps = {
   card: {
     name: string;
     discipline: string;
+    countryCode?: string | null;
     amount: number;
     won: boolean;
     winner: { pseudo: string; amount: number } | null;
@@ -39,7 +40,7 @@ export function RevealCard({ card, revealed }: RevealCardProps) {
     <article
       aria-label={text.cardLabel(card.name, card.won)}
       className={cn(
-        "flex aspect-[3/4] flex-col justify-between gap-1 rounded-card p-2.5 text-center shadow-sm motion-safe:animate-card-flip",
+        "flex aspect-[3/4] flex-col justify-between gap-1 rounded-card p-2.5 text-center shadow-sm motion-safe:animate-card-flip [backface-visibility:hidden]",
         card.won ? "bg-game-gold text-game-night" : "bg-muted text-muted-foreground grayscale",
       )}
     >
@@ -51,12 +52,7 @@ export function RevealCard({ card, revealed }: RevealCardProps) {
       >
         {card.won ? text.won : text.lost}
       </span>
-      <span
-        aria-hidden
-        className="mx-auto grid size-12 place-items-center rounded-full border-2 border-current/30 bg-white/40 font-game text-lg font-black"
-      >
-        {athleteInitials(card.name)}
-      </span>
+      <Singlet country={card.countryCode ?? null} size={44} className="mx-auto" />
       <div className="min-w-0">
         <p className="break-words text-sm font-extrabold leading-tight">{card.name}</p>
         <p className="truncate text-xs font-semibold">{card.discipline}</p>
