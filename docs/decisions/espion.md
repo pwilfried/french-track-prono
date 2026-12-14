@@ -28,7 +28,7 @@ En plus, le joueur lisait ces comptes directement dans sa ligne de `league_joker
 
 ## Ce qui change
 
-- Base (`20261214190000_spy_trend_leaders.sql`) : `private.spy_leaders` tire les meneurs des
+- Base (`20261214200000_spy_trend_leaders.sql`) : `private.spy_leaders` tire les meneurs des
   comptes ; `play_league_joker` ne garde que les meneurs dans `spy_trend` (les comptes ne sont plus
   stockés, ceux des Espions déjà joués sont remplacés) ; `league_spy_trend` rend `(place, athlete)`.
 - Domaine : `spyLeaders` (`src/domain/consensus.ts`), même règle que la base, pour le fake.
