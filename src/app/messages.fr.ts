@@ -1421,8 +1421,10 @@ export const messages = {
     tieRule:
       "Victoire 3 points, nul 1, défaite 0. À égalité : nombre de victoires, puis différence de points Manager (marqués moins encaissés), puis points Manager marqués. Les journées bonus ne comptent pas.",
     notStarted: "Le calendrier sera tiré à la clôture du mercato : tout le monde part de zéro.",
-    nextTitle: (round: number) => `Journée ${round}, le choc`,
-    nextAgainst: (home: boolean) => (home ? "À domicile contre" : "À l'extérieur contre"),
+    nextTitle: "Prochaine journée",
+    nextRound: (round: number, competition: string | null) =>
+      competition ? `Journée ${round}, ${competition}` : `Journée ${round}`,
+    versus: "contre",
     noNext: "Plus de confrontation à jouer cette saison.",
     calendarLink: "Voir le calendrier",
     ended: "Saison terminée : le classement est figé.",

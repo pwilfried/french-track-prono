@@ -52,11 +52,11 @@ test("a participant reads the matchday results and the Manager standings, bonus 
   const rows = page.getByRole("table", { name: "Classement du championnat" }).getByRole("row");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(1)).toContainText(player.pseudo);
-  await expect(rows.nth(1).getByRole("cell")).toHaveText(["1", "1", "0", "0", "+200", "3"]);
+  await expect(rows.nth(1).getByRole("cell")).toHaveText(["1", "+200", "3"]);
   await expect(rows.nth(2)).toContainText(rivalPseudo);
-  await expect(rows.nth(2).getByRole("cell")).toHaveText(["2", "0", "0", "1", "-200", "0"]);
-  const next = page.getByRole("region", { name: "Journée 2, le choc" });
-  await expect(next).toContainText(`Meeting Champ 2 ${tag}`);
+  await expect(rows.nth(2).getByRole("cell")).toHaveText(["2", "-200", "0"]);
+  const next = page.getByRole("region", { name: "Prochaine journée" });
+  await expect(next).toContainText(`Journée 2, Meeting Champ 2 ${tag}`);
   await expect(next).toContainText(rivalPseudo);
 
   // The calendar opens on the first matchday not played yet.
