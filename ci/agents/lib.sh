@@ -63,8 +63,11 @@ handled_by() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|part of) #[0-9]+'
 
 # True when an agent's final message (on stdin) says part of the issue is not done (#1577): a
 # « RESTE À FAIRE : » line (AGENTS.md), or « pas (encore) fait » / « reste à faire » in its summary.
-# Not an unticked box: a break-check report lists its attacks as boxes.
-unfinished() { grep -qiE 'reste (à|À|a) faire|pas (encore )?fait'; }
+# Not an unticked box: a break-check report lists its attacks as boxes. Not inline code either: a
+# summary that quotes the rule, `RESTE À FAIRE`, has nothing left to do (#1653).
+# shellcheck disable=SC2016 # literal backticks
+without_code() { sed -E 's/`[^`]*`//g'; }
+unfinished() { without_code | grep -qiE 'reste (à|À|a) faire|pas (encore )?fait'; }
 
 # A PR body (on stdin) that no longer closes its issue: "Closes #n" becomes "Part of #n" (#1577).
 part_of_body() { sed -E 's/(^|[^[:alnum:]])([Cc]loses|[Ff]ixes|[Rr]esolves) #([0-9]+)/\1Part of #\3/g'; }
