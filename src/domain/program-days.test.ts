@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupByDay, openDay } from "./program-days";
+import { groupByDay, openDay, searchEntrants } from "./program-days";
 
 const at = (startsAt: string) => ({ startsAt });
 
@@ -48,5 +48,33 @@ describe("openDay", () => {
 
   it("opens nothing for an empty programme", () => {
     expect(openDay([], "2027-03-21")).toBeNull();
+  });
+});
+
+describe("searchEntrants", () => {
+  const events = [
+    {
+      label: "100 m femmes · Finale",
+      entrants: [{ name: "Anaïs Martin" }, { name: "Zoé Durand" }],
+    },
+    { label: "200 m hommes · Finale", entrants: [{ name: "Luc Petit" }] },
+  ];
+
+  it("keeps every event, with everyone, when the search is empty", () => {
+    expect(searchEntrants(events, "  ")).toEqual(events);
+  });
+
+  it("keeps the athletes whose name matches, ignoring case and accents", () => {
+    expect(searchEntrants(events, "anais")).toEqual([
+      { label: "100 m femmes · Finale", entrants: [{ name: "Anaïs Martin" }] },
+    ]);
+  });
+
+  it("keeps a whole event when its name matches", () => {
+    expect(searchEntrants(events, "200 M")).toEqual([events[1]]);
+  });
+
+  it("finds nothing for an unknown word", () => {
+    expect(searchEntrants(events, "xyz")).toEqual([]);
   });
 });

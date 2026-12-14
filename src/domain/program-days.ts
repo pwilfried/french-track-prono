@@ -21,3 +21,27 @@ export function openDay(days: readonly string[], today: string): string | null {
   const sorted = [...days].sort();
   return sorted.find((d) => d >= today) ?? sorted.at(-1) ?? null;
 }
+
+const plain = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+
+/**
+ * The « Engagés » search (#1306): by athlete name or event name, over every day. An event whose
+ * name matches stays whole; otherwise only the matching athletes stay, and an event with none goes.
+ */
+export function searchEntrants<E extends { label: string; entrants: readonly { name: string }[] }>(
+  events: readonly E[],
+  query: string,
+): E[] {
+  const q = plain(query);
+  if (!q) return [...events];
+  return events.flatMap((e) => {
+    if (plain(e.label).includes(q)) return [e];
+    const entrants = e.entrants.filter((a) => plain(a.name).includes(q));
+    return entrants.length > 0 ? [{ ...e, entrants }] : [];
+  });
+}

@@ -38,6 +38,8 @@ export type CompetitionEvent = {
   /** ISO 8601, UTC. */
   startsAt: string;
   entries: number;
+  /** Who is on the start list (#1306), by name: the « Engagés » tab lists them per event. */
+  entrants: { athleteId: string; name: string; countryCode: string }[];
 };
 
 export type EnteredAthlete = {

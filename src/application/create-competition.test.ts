@@ -84,6 +84,7 @@ function repository(isAdmin = true) {
                 round: "final",
                 startsAt: "2027-06-26T18:00:00.000Z",
                 entries: 0,
+                entrants: [],
               },
               {
                 slug: "a",
@@ -92,6 +93,7 @@ function repository(isAdmin = true) {
                 round: "final",
                 startsAt: "2027-06-25T18:00:00.000Z",
                 entries: 0,
+                entrants: [],
               },
             ],
             athletes: [

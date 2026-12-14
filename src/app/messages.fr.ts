@@ -3806,6 +3806,13 @@ export const messages = {
     settingsTab: "Réglages",
     dayEvents: (n: number) => (n === 1 ? "1 épreuve" : `${n} épreuves`),
     athletesTab: (n: number) => `Engagés (${n})`,
+    /** « Engagés » by event (#1306): day chips, a search, one folded row per event. */
+    byEvent: "Par épreuve",
+    byEventDays: "Jour",
+    byEventSearch: "Chercher un nom ou une épreuve",
+    byEventNone: "Aucun engagé ne correspond.",
+    byEventEmpty: "Personne n'est encore engagé dans cette épreuve.",
+    entrantsCount: (n: number) => (n === 1 ? "1 engagé" : `${n} engagés`),
     noEvent: "Aucune épreuve : ajoute la première ci-dessous.",
     entries: (n: number) => `${n} au départ`,
     addEvent: "+ Ajouter une épreuve",

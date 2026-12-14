@@ -66,6 +66,7 @@ export function competitionAdminRepositoryContract(
           round: "final",
           startsAt: event.startsAt,
           entries: 0,
+          entrants: [],
         },
       ]);
       expect((await w.admin.list()).map((c) => c.slug)).toContain(slug);

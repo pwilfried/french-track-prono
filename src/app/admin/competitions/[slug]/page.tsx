@@ -12,7 +12,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { VenueChip } from "@/components/events/venue-chip";
 import { finalsWithoutChallenge } from "@/domain/admin-backlog";
 import { TIME_ZONE, competitionDay } from "@/domain/competition";
-import { groupByDay, openDay } from "@/domain/program-days";
+import { groupByDay, openDay, searchEntrants } from "@/domain/program-days";
 import { flagOf } from "@/domain/flag";
 import { ROUNDS } from "@/domain/rounds";
 import { seasonOf } from "@/domain/season";
@@ -85,6 +85,8 @@ export default async function AdminCompetitionPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{
     onglet?: string;
+    jour?: string;
+    rech?: string;
     q?: string;
     enregistre?: string;
     erreur?: string;
@@ -147,6 +149,25 @@ export default async function AdminCompetitionPage({
     weekday: "long",
     day: "numeric",
     month: "long",
+    timeZone: "UTC",
+  });
+  const entrantSearch = (search.rech ?? "").slice(0, 60);
+  const entrantDay =
+    programDays.find((d) => d.day === search.jour)?.day ?? opened ?? programDays[0]?.day ?? "";
+  // A search runs over every day; without one, the chosen day only.
+  const entrantEvents = searchEntrants(
+    (entrantSearch
+      ? shownEvents
+      : (programDays.find((d) => d.day === entrantDay)?.events ?? [])
+    ).map((e) => ({
+      ...e,
+      label: `${messages.events.name(e.discipline, e.gender)} · ${messages.rounds.name[e.round]}`,
+    })),
+    entrantSearch,
+  );
+  const dayShort = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "short",
+    day: "numeric",
     timeZone: "UTC",
   });
   const enteredIds = new Set(file.athletes.map((a) => a.athleteId));
@@ -458,6 +479,84 @@ export default async function AdminCompetitionPage({
                 {messages.adminAthletes.create}
               </Link>
             </p>
+            {programDays.length > 0 && (
+              <section
+                aria-label={messages.adminCompetitions.byEvent}
+                className="flex flex-col gap-3"
+              >
+                <h2 className="font-bold">{messages.adminCompetitions.byEvent}</h2>
+                <FilterChips
+                  label={messages.adminCompetitions.byEventDays}
+                  selected={entrantDay}
+                  chips={programDays.map((d) => ({
+                    id: d.day,
+                    label: dayShort.format(new Date(`${d.day}T12:00:00Z`)),
+                  }))}
+                  hrefOf={(id) => `/admin/competitions/${slug}?onglet=engages&jour=${id}`}
+                />
+                <form method="get" role="search" className="flex gap-2">
+                  <input type="hidden" name="onglet" value="engages" />
+                  <label htmlFor="entrant-q" className="sr-only">
+                    {messages.adminCompetitions.byEventSearch}
+                  </label>
+                  <input
+                    id="entrant-q"
+                    type="search"
+                    name="rech"
+                    maxLength={60}
+                    defaultValue={entrantSearch}
+                    placeholder={messages.adminCompetitions.byEventSearch}
+                    className={`${field} flex-1`}
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-12 rounded-full bg-brand px-4 font-bold text-brand-foreground"
+                  >
+                    {messages.adminLog.apply}
+                  </button>
+                </form>
+                {entrantEvents.length === 0 ? (
+                  <p className="rounded-card bg-muted p-4 text-sm">
+                    {messages.adminCompetitions.byEventNone}
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {entrantEvents.map((e) => (
+                      <li key={e.slug}>
+                        <details
+                          open={!!entrantSearch}
+                          className="rounded-2xl border border-border bg-card"
+                        >
+                          <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 px-3.5 py-2">
+                            <span className="min-w-0 break-words font-bold">{e.label}</span>
+                            <span className="shrink-0 text-sm font-semibold text-muted-foreground">
+                              {messages.adminCompetitions.entrantsCount(e.entrants.length)}
+                            </span>
+                          </summary>
+                          {e.entrants.length === 0 ? (
+                            <p className="px-3.5 pb-3 text-sm text-muted-foreground">
+                              {messages.adminCompetitions.byEventEmpty}
+                            </p>
+                          ) : (
+                            <ul className="flex flex-col px-3.5 pb-2">
+                              {e.entrants.map((a) => (
+                                <li
+                                  key={a.athleteId}
+                                  className="flex min-h-11 items-center gap-3 border-t border-border py-1.5"
+                                >
+                                  <span aria-hidden="true">{flagOf(a.countryCode)}</span>
+                                  <span className="min-w-0 flex-1 break-words">{a.name}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </details>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
             {file.athletes.length === 0 ? (
               <p className="rounded-card bg-muted p-4 text-sm">
                 {messages.adminCompetitions.noAthlete}

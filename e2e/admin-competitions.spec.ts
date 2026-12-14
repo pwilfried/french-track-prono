@@ -40,6 +40,20 @@ test("an admin creates a French competition, an event and its entered athletes, 
     "100 m femmes · Finale",
   );
 
+  // The « Engagés » tab lists the events of a day, one folded row each, and searches them all.
+  await page.goto(`/admin/competitions/${slug}?onglet=engages`);
+  await expect(page.getByRole("region", { name: "Par épreuve" })).toContainText(
+    "100 m femmes · Finale",
+  );
+  await expect(page.getByRole("region", { name: "Par épreuve" })).toContainText("0 engagé");
+  await page.getByLabel("Chercher un nom ou une épreuve").fill("zzzz");
+  await page
+    .getByRole("region", { name: "Par épreuve" })
+    .getByRole("button", { name: "Filtrer" })
+    .click();
+  await expect(page.getByText("Aucun engagé ne correspond.")).toBeVisible();
+  await page.goto(`/admin/competitions/${slug}`);
+
   // A heat without its final is flagged: players only predict finals (#296).
   await page.getByText("+ Ajouter une épreuve").click();
   await page.getByLabel("Discipline").selectOption("200 m");
