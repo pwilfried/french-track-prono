@@ -34,7 +34,9 @@ test("an admin filters the competitions by scope, venue, level and status, kept 
   await openAdminSection(page, "Compétitions");
   const main = page.locator("main");
   // The filters live in a sheet that may close on each navigation: open it when it is shut.
-  const filters = main.locator("details");
+  const filters = main
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: "Filtres" }) });
   const openFilters = async () => {
     if ((await filters.getAttribute("open")) === null) {
       await filters.locator("summary").click();
