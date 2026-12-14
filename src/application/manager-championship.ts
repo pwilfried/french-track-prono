@@ -83,6 +83,8 @@ export type ManagerStandingsView = {
     competitionName: string | null;
     opponent: ManagerParticipant;
     home: boolean;
+    /** Every head-to-head of that matchday, the player's first. */
+    duels: { home: ManagerParticipant; away: ManagerParticipant; mine: boolean }[];
   } | null;
 };
 
@@ -191,6 +193,14 @@ export function getManagerStandings(ports: Ports) {
           competitionName: matchdays.find((m) => m.round === next.round)?.competitionName ?? null,
           opponent: participant(next.opponent),
           home: next.home,
+          duels: season.fixtures
+            .filter((f) => f.round === next.round)
+            .map((f) => ({
+              home: participant(f.home),
+              away: participant(f.away),
+              mine: f.home === ports.userId || f.away === ports.userId,
+            }))
+            .sort((a, b) => Number(b.mine) - Number(a.mine)),
         },
       };
     },

@@ -893,7 +893,6 @@ export const messages = {
     reserved: "Réservé",
     left: "Disponible",
     roundEndsIn: "Fin du tour dans",
-    myTeam: "Mes athlètes",
     noTeam: "Aucun athlète remporté pour l'instant.",
     /** « Mon équipe en construction » (#1037): the card under the catalogue until the mercato ends. */
     build: {
@@ -1052,6 +1051,24 @@ export const messages = {
     /** What is left of the budget after this bid, and the secret (#1483). */
     leftAfter: (n: number) => `Reste après enchère : ${n} cr.`,
     othersCantSee: "Les autres ne voient pas ton montant.",
+    /** The bid sheet over the list, and its confirmation in place (#1483). */
+    sheet: {
+      title: (name: string) => `Enchère sur ${name}`,
+      startPrice: (n: number) => `Prix de départ : ${n} cr.`,
+      saved: (n: number) =>
+        `Offre enregistrée : ${n} cr. Elle reste secrète jusqu'à la fin du tour.`,
+      savedDraft: (n: number) => `Choix gardé : ${n} cr.`,
+      withdrawn: "Offre retirée.",
+    },
+    /** A family chip with the number of athletes it holds (#1483). */
+    familyCount: (name: string, count: number) => `${name} ${count}`,
+    /** The three tiles of the budget and the families of « Ton équipe se monte » (#1483). */
+    tiles: { left: "Disponible", reserved: "Réservé", spent: "Dépensé" },
+    teamGrows: "Ton équipe se monte",
+    signed: "Déjà signés",
+    familyMin: (have: number, need: number) => `${have} sur ${need}`,
+    familyOk: "Famille complète",
+    familyTodo: "À compléter",
   },
   roundReveal: {
     title: "L'heure de vérité",
@@ -1437,8 +1454,10 @@ export const messages = {
     tieRule:
       "Victoire 3 points, nul 1, défaite 0. À égalité : nombre de victoires, puis différence de points Manager (marqués moins encaissés), puis points Manager marqués. Les journées bonus ne comptent pas.",
     notStarted: "Le calendrier sera tiré à la clôture du mercato : tout le monde part de zéro.",
-    nextTitle: (round: number) => `Journée ${round}, le choc`,
-    nextAgainst: (home: boolean) => (home ? "À domicile contre" : "À l'extérieur contre"),
+    nextTitle: "Prochaine journée",
+    nextRound: (round: number, competition: string | null) =>
+      competition ? `Journée ${round}, ${competition}` : `Journée ${round}`,
+    versus: "contre",
     noNext: "Plus de confrontation à jouer cette saison.",
     calendarLink: "Voir le calendrier",
     ended: "Saison terminée : le classement est figé.",

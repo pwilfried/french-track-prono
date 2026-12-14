@@ -243,6 +243,21 @@
   color: var(--game-ink);
 }
 
+/* The pages still built from « Officiel » blocks (lineups, catalogue) sit on the game page in
+   both themes (#1482): `game-surface` points the theme tokens at the game ones, themed already. */
+.game-surface {
+  --background: var(--game-page);
+  --foreground: var(--game-ink);
+  --card: var(--game-card);
+  --card-foreground: var(--game-ink);
+  --muted: var(--game-inset);
+  --muted-foreground: var(--game-ink-soft);
+  --border: var(--game-edge);
+  --ring: var(--game-gold-stroke);
+  background: var(--game-page);
+  color: var(--game-ink);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -26,7 +26,7 @@ type DuelJson = {
 type PlayerJson = {
   user_id: string;
   manager_points: number;
-  best_athlete: { name: string; points: number } | null;
+  best_athlete: { athlete_id?: string; name: string; points: number } | null;
 };
 type HonoursRow = {
   league_id: string;
@@ -41,7 +41,7 @@ type HonoursRow = {
 const COLUMNS =
   "league_id, champion_id, ended_at, standings, duels, players, league:manager_leagues(name)";
 
-const toHonours = (row: HonoursRow): ManagerHonours => ({
+const toHonours = (row: HonoursRow, countries: Map<string, string>): ManagerHonours => ({
   leagueId: row.league_id,
   leagueName: row.league?.name ?? "",
   endedAt: new Date(row.ended_at).toISOString(),
@@ -68,7 +68,13 @@ const toHonours = (row: HonoursRow): ManagerHonours => ({
   players: row.players.map((p) => ({
     userId: p.user_id,
     managerPoints: p.manager_points,
-    bestAthlete: p.best_athlete && { name: p.best_athlete.name, points: p.best_athlete.points },
+    bestAthlete: p.best_athlete && {
+      name: p.best_athlete.name,
+      points: p.best_athlete.points,
+      ...(p.best_athlete.athlete_id && countries.has(p.best_athlete.athlete_id)
+        ? { country: countries.get(p.best_athlete.athlete_id)! }
+        : {}),
+    },
   })),
 });
 
@@ -76,6 +82,21 @@ const toHonours = (row: HonoursRow): ManagerHonours => ({
 export function createSupabaseManagerHonoursRepository(
   client: SupabaseClient,
 ): ManagerHonoursRepository {
+  /** The country of each best athlete, for the singlet (one read of the public athletes). */
+  async function countriesOf(rows: HonoursRow[]) {
+    const ids = [
+      ...new Set(
+        rows.flatMap((r) => r.players.map((p) => p.best_athlete?.athlete_id).filter(Boolean)),
+      ),
+    ] as string[];
+    const countries = new Map<string, string>();
+    if (ids.length === 0) return countries;
+    const { data } = await client.from("athletes").select("id, country_code").in("id", ids);
+    for (const a of (data ?? []) as { id: string; country_code: string | null }[]) {
+      if (a.country_code) countries.set(a.id, a.country_code);
+    }
+    return countries;
+  }
   return {
     async find(leagueId) {
       const { data, error } = await client
@@ -84,7 +105,9 @@ export function createSupabaseManagerHonoursRepository(
         .eq("league_id", leagueId)
         .maybeSingle();
       if (error) throw new UseCaseError("MANAGER_HONOURS_UNAVAILABLE");
-      return data ? toHonours(data as unknown as HonoursRow) : null;
+      if (!data) return null;
+      const row = data as unknown as HonoursRow;
+      return toHonours(row, await countriesOf([row]));
     },
     async mine() {
       // A player finishes a few seasons a year: one page is enough.
@@ -94,7 +117,9 @@ export function createSupabaseManagerHonoursRepository(
         .order("ended_at", { ascending: false })
         .order("league_id");
       if (error) throw new UseCaseError("MANAGER_HONOURS_UNAVAILABLE");
-      return ((data ?? []) as unknown as HonoursRow[]).map(toHonours);
+      const rows = (data ?? []) as unknown as HonoursRow[];
+      const countries = await countriesOf(rows);
+      return rows.map((r) => toHonours(r, countries));
     },
   };
 }

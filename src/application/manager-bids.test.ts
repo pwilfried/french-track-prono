@@ -119,7 +119,9 @@ describe("getMyManagerBids", () => {
 
     // Then the 40 is spent, the 30 reserved, and 30 credits are left
     expect(view).toMatchObject({ budget: 100, spent: 40, reserved: 30, available: 30 });
-    expect(view.team).toEqual([{ athleteId: "a2", name: "Anna Fictive", amount: 40, round: 1 }]);
+    expect(view.team).toEqual([
+      { athleteId: "a2", name: "Anna Fictive", amount: 40, round: 1, countryCode: "FRA" },
+    ]);
   });
 
   it("answers LEAGUE_NOT_FOUND to a player who is not in the league", async () => {
