@@ -7,6 +7,7 @@ import {
   addCompetitionEvent,
   addCompetitionEvents,
   createCompetition,
+  publishCompetition,
   setCompetitionAthlete,
 } from "@/application/create-competition";
 import { listDisciplines } from "@/application/disciplines";
@@ -21,7 +22,6 @@ import { computeManagerScores } from "@/application/manager-scores";
 import { recomputeCompetition } from "@/application/recompute-competition";
 import { applySuggestedOdds } from "@/application/suggest-odds";
 import {
-  createPublicSupabaseClient,
   createSupabaseCompetitionAdminRepository,
   createSupabaseCompetitionEditRepository,
   createSupabaseDisciplineRepository,
@@ -75,6 +75,17 @@ export async function createCompetitionAction(data: FormData) {
       endsOn: formText(data, "endsOn"),
     });
     return `/admin/competitions/${slug}?enregistre=1`;
+  });
+}
+
+/** Publishes a draft (#1305): players see it at once (the public cache expires). */
+export async function publishCompetitionAction(data: FormData) {
+  const slug = formText(data, "slug");
+  await change(`/admin/competitions/${slug}`, "competition", async (client) => {
+    await publishCompetition({
+      competitions: createSupabaseCompetitionAdminRepository(client),
+    }).execute({ slug });
+    return `/admin/competitions/${slug}?publiee=1`;
   });
 }
 
@@ -223,13 +234,12 @@ export async function recomputeCompetitionAction(data: FormData) {
 export async function applySuggestedOddsAction(data: FormData) {
   const competition = formText(data, "competition");
   await change(`/admin/competitions/${competition}`, "odds", async (client) => {
-    const publicClient = createPublicSupabaseClient();
     const disciplines = await listDisciplines({
       disciplines: createSupabaseDisciplineRepository(client),
     }).execute();
     const { priced, withoutMark } = await applySuggestedOdds({
-      events: createSupabaseEventReader(publicClient),
-      readiness: createSupabaseReadinessReader(publicClient),
+      events: createSupabaseEventReader(client),
+      readiness: createSupabaseReadinessReader(client),
       odds: createSupabaseOddsRepository(client),
     }).execute({ competitionSlug: competition, disciplines, now: new Date() });
     return `/admin/competitions/${competition}?cotes=${priced}&sans-marque=${withoutMark}`;

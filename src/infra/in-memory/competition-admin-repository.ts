@@ -43,9 +43,11 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
     },
     session(options: { isAdmin: boolean }): CompetitionAdminRepository & CompetitionEditRepository {
       const find = (slug: string) => stored.find((c) => c.slug === slug);
+      /** A player reads only the published competitions (#1305). */
+      const visible = (c: CompetitionFile) => options.isAdmin || !c.draft;
       return {
         async list() {
-          return stored.map((file) => {
+          return stored.filter(visible).map((file) => {
             const { eventList, athletes: entered, ...c } = file;
             return {
               ...c,
@@ -58,7 +60,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
         },
         async find(slug) {
           const found = find(slug);
-          return found
+          return found && visible(found)
             ? {
                 ...structuredClone(found),
                 events: found.eventList.length,
@@ -79,6 +81,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
             finals: 0,
             entered: 0,
             withResults: 0,
+            draft: true,
             eventList: [],
             athletes: [],
           });
@@ -111,6 +114,13 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
           const athlete = athletes.find((a) => a.athleteId === athleteId);
           if (entered && athlete) found.athletes.push({ ...athlete });
           return "saved";
+        },
+        async publish(slug) {
+          if (!options.isAdmin) return "not_admin";
+          const found = find(slug);
+          if (!found) return "unknown";
+          found.draft = false;
+          return "published";
         },
         async update(slug, fields) {
           if (!options.isAdmin) return "not_admin";

@@ -28,6 +28,8 @@ export type CompetitionSummary = {
   entered: number;
   /** The events with an official result (#1225): the season shown moves at the first one. */
   withResults: number;
+  /** A draft (#1305): players and visitors see nothing of it until an admin publishes it. */
+  draft: boolean;
 };
 
 export type CompetitionEvent = {
@@ -57,9 +59,12 @@ export type CompetitionFile = CompetitionSummary & {
 export interface CompetitionAdminRepository {
   list(): Promise<CompetitionSummary[]>;
   find(slug: string): Promise<CompetitionFile | null>;
-  /** Returns the slug kept (a number is added when taken). */
+  /** Creates a draft; returns the slug kept (a number is added when taken). */
   create(
-    c: Omit<CompetitionSummary, "events" | "finals" | "entered" | "withResults" | "level">,
+    c: Omit<
+      CompetitionSummary,
+      "events" | "finals" | "entered" | "withResults" | "level" | "draft"
+    >,
   ): Promise<string | "not_admin">;
   /** Returns the slug kept (a number is added when taken). */
   addEvent(
@@ -79,13 +84,15 @@ export interface CompetitionAdminRepository {
     athleteId: string,
     entered: boolean,
   ): Promise<"saved" | "not_admin" | "in_use">;
+  /** Shows a draft to players; a published competition stays published. */
+  publish(slug: string): Promise<"published" | "not_admin" | "unknown">;
 }
 
 const denied = (outcome: string) => {
   if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
 };
 
-/** The admin creates a competition; returns its slug. */
+/** The admin creates a competition, as a draft (#1305); returns its slug. */
 export function createCompetition(ports: { competitions: CompetitionAdminRepository }) {
   return {
     async execute(input: {
@@ -202,6 +209,17 @@ export function setCompetitionAthlete(ports: { competitions: CompetitionAdminRep
       );
       denied(outcome);
       if (outcome === "in_use") throw new UseCaseError("ATHLETE_ON_START_LIST");
+    },
+  };
+}
+
+/** The admin publishes a draft competition: players see it and predict it (#1305). */
+export function publishCompetition(ports: { competitions: CompetitionAdminRepository }) {
+  return {
+    async execute(input: { slug: string }) {
+      const outcome = await ports.competitions.publish(input.slug);
+      denied(outcome);
+      if (outcome === "unknown") throw new UseCaseError("COMPETITION_NOT_FOUND");
     },
   };
 }

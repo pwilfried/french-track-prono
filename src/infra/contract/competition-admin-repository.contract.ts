@@ -115,6 +115,23 @@ export function competitionAdminRepositoryContract(
       expect(await w.admin.setAthlete(slug, w.athleteId, false)).toBe("in_use");
     });
 
+    it("keeps a new competition as a draft, hidden from players until an admin publishes it", async () => {
+      const w = await world();
+      const slug = `test-c-${tag()}`;
+      await w.admin.create(competition(slug));
+
+      expect(await w.admin.find(slug)).toMatchObject({ draft: true });
+      expect((await w.admin.list()).find((c) => c.slug === slug)).toMatchObject({ draft: true });
+      expect(await w.player.find(slug)).toBeNull();
+      expect((await w.player.list()).map((c) => c.slug)).not.toContain(slug);
+
+      expect(await w.player.publish(slug)).toBe("not_admin");
+      expect(await w.admin.publish(`${slug}-none`)).toBe("unknown");
+      expect(await w.admin.publish(slug)).toBe("published");
+      expect(await w.admin.publish(slug)).toBe("published");
+      expect(await w.player.find(slug)).toMatchObject({ draft: false });
+    });
+
     it("refuses every write from a player", async () => {
       const w = await world();
       const slug = `test-c-${tag()}`;

@@ -21,7 +21,6 @@ import type { EventDetail } from "@/domain/event";
 import { flagOf } from "@/domain/flag";
 import { missingPodiumRanks } from "@/domain/official-result";
 import {
-  createPublicSupabaseClient,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
   createSupabasePointsRepository,
@@ -54,7 +53,7 @@ async function load(
 ): Promise<Loaded | "error"> {
   try {
     const event = await getEvent({
-      events: createSupabaseEventReader(createPublicSupabaseClient()),
+      events: createSupabaseEventReader(client),
     }).execute({ competitionSlug: null, eventSlug: slug });
     const lines = await createSupabasePointsRepository(client).findEventScores(event.id);
     // One read for all the pseudos, whatever the number of players.
@@ -75,10 +74,13 @@ async function load(
 }
 
 /** The next event to enter, null when all is entered; undefined when it cannot be read. */
-async function nextEvent(event: EventDetail): Promise<BacklogEvent | null | undefined> {
+async function nextEvent(
+  event: EventDetail,
+  client: Awaited<ReturnType<typeof adminOnly>>["client"],
+): Promise<BacklogEvent | null | undefined> {
   try {
     return await nextResultToEnter({
-      backlog: createSupabaseResultBacklog(createPublicSupabaseClient()),
+      backlog: createSupabaseResultBacklog(client),
     }).execute({ now: new Date(), saved: event });
   } catch (error) {
     if (error instanceof UseCaseError) return undefined;
@@ -87,10 +89,13 @@ async function nextEvent(event: EventDetail): Promise<BacklogEvent | null | unde
 }
 
 /** « Épreuve 1 sur 2 à saisir » (#1303); null when not due or when it cannot be read. */
-async function placeToEnter(event: EventDetail) {
+async function placeToEnter(
+  event: EventDetail,
+  client: Awaited<ReturnType<typeof adminOnly>>["client"],
+) {
   try {
     return await placeOfResultToEnter({
-      backlog: createSupabaseResultBacklog(createPublicSupabaseClient()),
+      backlog: createSupabaseResultBacklog(client),
     }).execute({ now: new Date(), event });
   } catch (error) {
     if (error instanceof UseCaseError) return null;
@@ -245,8 +250,8 @@ export default async function AdminEventPage({
   });
   // #1208, #1303: once a sheet is sent, how many players it scored, then on to the next event.
   const sent = !!search.enregistre && !savedStep && hasResult;
-  const next = sent ? await nextEvent(event) : undefined;
-  const place = locked && !hasResult ? await placeToEnter(event) : null;
+  const next = sent ? await nextEvent(event, client) : undefined;
+  const place = locked && !hasResult ? await placeToEnter(event, client) : null;
   const name = (id: string) => event.entries.find((e) => e.athleteId === id);
   const startListStatus: Record<Step, string> = {
     done: text.startList.done(entries),

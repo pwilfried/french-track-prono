@@ -70,6 +70,7 @@ const FALLBACK: ShownCompetition = {
   finals: 0,
   entered: 0,
   withResults: 0,
+  draft: false,
   place: "",
 };
 

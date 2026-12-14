@@ -2767,6 +2767,7 @@ export const messages = {
       set_tolerance: "Tolérance modifiée",
       edit_athlete: "Athlète modifié",
       edit_competition: "Compétition modifiée",
+      publish_competition: "Compétition publiée",
       set_odds: "Cotes enregistrées",
       set_rule: "Barème modifié",
       moderate_league: "Ligue modérée",
@@ -2813,6 +2814,7 @@ export const messages = {
         case "edit_athlete":
           return "fiche athlète";
         case "edit_competition":
+        case "publish_competition":
           return "compétition";
         case "set_odds":
           return `${n} cotes`;
@@ -3871,6 +3873,15 @@ export const messages = {
     newTitle: "Nouvelle compétition",
     createSubmit: "Créer la compétition",
     featured: "★ À la une",
+    /** A competition players do not see yet (#1305). */
+    draft: {
+      chip: "✎ Brouillon",
+      banner: "✎ Brouillon · les joueurs ne voient pas encore cette compétition.",
+      hint: "Publie-la quand le programme est complet.",
+      publish: "Publier la compétition",
+      publishing: "Publication en cours…",
+      published: "Compétition publiée : les joueurs la voient.",
+    },
     list: { coming: "À venir", past: "Terminées" },
     none: "Aucune compétition.",
     /** The filters of the list (#647), kept in the address. */

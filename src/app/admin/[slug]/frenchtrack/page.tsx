@@ -6,11 +6,7 @@ import { getEvent } from "@/application/get-event";
 import { ErrorNotice } from "@/components/error-notice";
 import { eventPhase } from "@/domain/countdown";
 import { flagOf } from "@/domain/flag";
-import {
-  createPublicSupabaseClient,
-  createSupabaseEventReader,
-  createSupabaseFrenchTrackRepository,
-} from "@/infra";
+import { createSupabaseEventReader, createSupabaseFrenchTrackRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
 import { ActionNotice, AdminShell } from "../../competitions/admin-shell";
@@ -22,7 +18,7 @@ const text = messages.challenge.admin;
 async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>["client"]) {
   try {
     const event = await getEvent({
-      events: createSupabaseEventReader(createPublicSupabaseClient()),
+      events: createSupabaseEventReader(client),
     }).execute({ competitionSlug: null, eventSlug: slug });
     const challenge = await getChallenge({
       frenchTrack: createSupabaseFrenchTrackRepository(client),
