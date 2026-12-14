@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Manager, mes points</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 844px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px">
+    <a href="#" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Le mercato du jeudi</a>
+    <span style="font-size: 14px; color: var(--soft)">Championnats démo de Lisbonne</span>
+    <h1 style="margin: 0; font: 900 42px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">Mes points</h1>
+  </header>
+
+  <main style="flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 0 16px 28px">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <div style="padding: 10px; border-radius: 14px; background: #FFC857; color: #052B5C"><b style="display: block; font: 900 30px/1 'Barlow Condensed', sans-serif">142</b><span style="font-size: 12px; font-weight: 700">total</span></div>
+      <div style="padding: 10px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><b style="display: block; font: 900 30px/1 'Barlow Condensed', sans-serif">122</b><span style="font-size: 12px; color: var(--soft)">tables ÷ 10</span></div>
+      <div style="padding: 10px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><b style="display: block; font: 900 30px/1 'Barlow Condensed', sans-serif">20</b><span style="font-size: 12px; color: var(--soft)">bonus</span></div>
+    </div>
+    <p style="margin: 0; font-size: 13px; line-height: 1.45; color: var(--soft)">Chaque marque est convertie par les tables World Athletics, puis divisée par 10 (arrondi en dessous). Les bonus s'ajoutent tout seuls.</p>
+
+    <section aria-labelledby="starters" style="display: flex; flex-direction: column; gap: 8px">
+      <h2 id="starters" style="margin: 0; font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Mes titulaires</h2>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+        <dc-import name="Singlet" c1="#078930" c2="#FCDD09" c3="#DA121A" pattern="band" bib="" size="{{ 36 }}" hint-size="36px,38px"></dc-import>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px"><span style="color: var(--soft); font-weight: 700">ETH</span> Aster Wolde</b><span style="font-size: 12px; color: var(--soft)">1500 m, <b style="font-family: 'Barlow Condensed'; font-size: 14px; color: var(--ink)">3:56.10</b></span><span style="font-size: 12px; color: var(--soft)">1 214 ÷ 10 = 121, <span style="padding: 0 6px; border-radius: 999px; background: #E9B949; color: #052B5C; font-weight: 800">1re +10</span></span></span>
+        <span style="background: #FFC857; color: #052B5C; border-radius: 8px; padding: 0 7px; font: 900 20px/1.3 'Barlow Condensed', sans-serif">131</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+        <dc-import name="Singlet" c1="#000000" c2="#BB0000" c3="#006600" pattern="band" bib="" size="{{ 36 }}" hint-size="36px,38px"></dc-import>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px"><span style="color: var(--soft); font-weight: 700">KEN</span> Halima Cheruto</b><span style="font-size: 12px; color: var(--soft)">1500 m, <b style="font-family: 'Barlow Condensed'; font-size: 14px; color: var(--ink)">4:01.80</b></span><span style="font-size: 12px; color: var(--soft)">1 018 ÷ 10 = 101, <span style="padding: 0 6px; border-radius: 999px; background: #B9774A; color: #fff; font-weight: 800">3e +5</span></span></span>
+        <span style="background: #FFC857; color: #052B5C; border-radius: 8px; padding: 0 7px; font: 900 20px/1.3 'Barlow Condensed', sans-serif">106</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+        <dc-import name="Singlet" c1="#0055A4" c2="#FFFFFF" c3="#EF4135" pattern="side" bib="" size="{{ 36 }}" hint-size="36px,38px"></dc-import>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px"><span style="color: var(--soft); font-weight: 700">FRA</span> Inès Morel</b><span style="font-size: 12px; color: var(--soft)">Longueur, <b style="font-family: 'Barlow Condensed'; font-size: 14px; color: var(--ink)">6,78 m</b></span><span style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--goldText); font-weight: 700"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 7h10l-3-3M17 17H7l3 3"></path></svg>entrée à la place de Léa Garnier, forfait</span></span>
+        <span style="background: #FFC857; color: #052B5C; border-radius: 8px; padding: 0 7px; font: 900 20px/1.3 'Barlow Condensed', sans-serif">105</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="bench" style="display: flex; flex-direction: column; gap: 8px">
+      <h2 id="bench" style="margin: 0; font: 900 22px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; color: var(--section)">Sur le banc</h2>
+      <div style="display: flex; flex-direction: column; border-radius: 16px; background: var(--inset); overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line)">
+          <dc-import name="Singlet" c1="#0055A4" c2="#FFFFFF" c3="#EF4135" pattern="side" bib="" size="{{ 30 }}" hint-size="30px,32px"></dc-import>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700"><span style="color: var(--soft)">FRA</span> Léa Garnier</span><span style="font-size: 12px; color: var(--soft)">Remplacée par Inès Morel : forfait.</span></span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px">
+          <dc-import name="Singlet" c1="#FFFFFF" c2="#C8102E" c3="#012169" pattern="diag" bib="" size="{{ 30 }}" hint-size="30px,32px"></dc-import>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700"><span style="color: var(--soft)">GBR</span> Molly Hart</span><span style="font-size: 12px; color: var(--soft)">Remplaçante pas entrée</span></span>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', inset: '#041F45', line: 'rgba(255,255,255,.08)', ink: '#F8F8F8', soft: '#B7C6E0', goldText: '#FFC857', section: '#7E93B8' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', inset: '#F1EDE1', line: '#E0D9C6', ink: '#052B5C', soft: '#4A5A78', goldText: '#6E4A08', section: '#4A5A78' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { vars: vars };
+  }
+}
+</script>
+</body>
+</html>

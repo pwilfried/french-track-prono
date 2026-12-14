@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Manager, révélation d'un tour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 844px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; flex-direction: column; gap: 6px; padding: 12px 16px 14px">
+    <a href="#" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Le mercato du jeudi</a>
+    <h1 style="margin: 0; font: 900 42px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">L'heure de vérité</h1>
+    <p style="margin: 0; font-size: 15px; color: var(--soft)">Fin du tour 2 : tes offres</p>
+  </header>
+
+  <main style="flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 0 16px 28px">
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <article aria-label="Aster Wolde : gagné" style="border-radius: 16px; overflow: hidden; background: var(--card); box-shadow: inset 0 0 0 2px #2BB673">
+        <div style="background: #2BB673; color: #052B5C; font: 900 18px/30px 'Barlow Condensed', sans-serif; text-align: center">GAGNÉ</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 10px">
+          <dc-import name="Singlet" c1="#078930" c2="#FCDD09" c3="#DA121A" pattern="band" bib="" size="{{ 48 }}" hint-size="48px,52px"></dc-import>
+          <b style="font-size: 14px; text-align: center"><span style="color: var(--soft)">ETH</span> Aster Wolde</b>
+          <span style="font-size: 12px; text-align: center; color: var(--soft)">45 crédits, à toi pour la saison</span>
+        </div>
+      </article>
+      <article aria-label="Leon Brandt : perdu" style="border-radius: 16px; overflow: hidden; background: var(--card); box-shadow: inset 0 0 0 2px var(--lostEdge)">
+        <div style="background: var(--lost); color: var(--lostInk); font: 900 18px/30px 'Barlow Condensed', sans-serif; text-align: center">PERDU</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 10px">
+          <dc-import name="Singlet" c1="#000000" c2="#DD0000" c3="#FFCE00" pattern="band" bib="" size="{{ 48 }}" hint-size="48px,52px"></dc-import>
+          <b style="font-size: 14px; text-align: center"><span style="color: var(--soft)">GER</span> Leon Brandt</b>
+          <span style="font-size: 12px; text-align: center; color: var(--soft)">Rapide Bison l'a eu à 52 cr</span>
+        </div>
+      </article>
+      <article aria-label="Offre cachée" style="border-radius: 16px; overflow: hidden; background: #C24A33; color: #fff; position: relative; min-height: 172px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+        <span aria-hidden="true" style="position: absolute; inset: 0; background: repeating-linear-gradient(180deg, transparent 0 26px, rgba(255,255,255,.5) 26px 28px)"></span>
+        <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; right: 6px; width: 8px; background-image: linear-gradient(45deg,#111214 25%,transparent 25%,transparent 75%,#111214 75%),linear-gradient(45deg,#111214 25%,#F8F8F8 25%,#F8F8F8 75%,#111214 75%); background-size: 10px 10px; background-position: 0 0, 5px 5px"></span>
+        <b style="position: relative; font: 900 20px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; padding-right: 12px">Offre cachée</b>
+        <span style="position: relative; padding: 2px 10px; border-radius: 999px; background: #052B5C; font-size: 13px; font-weight: 800">Ton offre : 38 cr</span>
+      </article>
+      <article aria-label="Offre cachée" style="border-radius: 16px; overflow: hidden; background: #C24A33; color: #fff; position: relative; min-height: 172px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+        <span aria-hidden="true" style="position: absolute; inset: 0; background: repeating-linear-gradient(180deg, transparent 0 26px, rgba(255,255,255,.5) 26px 28px)"></span>
+        <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; right: 6px; width: 8px; background-image: linear-gradient(45deg,#111214 25%,transparent 25%,transparent 75%,#111214 75%),linear-gradient(45deg,#111214 25%,#F8F8F8 25%,#F8F8F8 75%,#111214 75%); background-size: 10px 10px; background-position: 0 0, 5px 5px"></span>
+        <b style="position: relative; font: 900 20px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; padding-right: 12px">Offre cachée</b>
+        <span style="position: relative; padding: 2px 10px; border-radius: 999px; background: #052B5C; font-size: 13px; font-weight: 800">Ton offre : 21 cr</span>
+      </article>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+      <button type="button" style="min-height: 52px; border: 0; border-radius: 16px; background: #E03020; color: #fff; font: 800 15px Inter, sans-serif; box-shadow: 0 4px 0 #9E1F14">Révéler la suivante</button>
+      <button type="button" style="min-height: 52px; border-radius: 16px; border: 2px solid var(--edge); background: transparent; color: var(--ink); font: 800 15px Inter, sans-serif">Tout révéler</button>
+    </div>
+
+    <section aria-labelledby="tally" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 id="tally" style="margin: 0; font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Mon bilan du tour</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <div style="padding: 10px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><b style="display: block; font: 900 26px/1 'Barlow Condensed', sans-serif">2/4</b><span style="font-size: 12px; color: var(--soft)">offres gagnées</span></div>
+        <div style="padding: 10px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><b style="display: block; font: 900 26px/1 'Barlow Condensed', sans-serif">7</b><span style="font-size: 12px; color: var(--soft)">athlètes</span></div>
+        <div style="padding: 10px; border-radius: 14px; background: #FFC857; color: #052B5C"><b style="display: block; font: 900 26px/1 'Barlow Condensed', sans-serif">164</b><span style="font-size: 12px; font-weight: 700">crédits restants</span></div>
+      </div>
+    </section>
+
+    <a href="MgrMercato.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Voir toutes les enchères du tour</a>
+    <a href="#" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E03020; color: #fff; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 5px 0 #9E1F14">Retour au mercato, tour suivant</a>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', edge: 'rgba(255,255,255,.28)', lost: '#FF8A7A', lostInk: '#052B5C', lostEdge: '#FF8A7A', ink: '#F8F8F8', soft: '#B7C6E0' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', edge: '#052B5C', lost: '#C42818', lostInk: '#FFFFFF', lostEdge: '#C42818', ink: '#052B5C', soft: '#4A5A78' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { vars: vars };
+  }
+}
+</script>
+</body>
+</html>
