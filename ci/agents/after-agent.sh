@@ -13,6 +13,21 @@ here=$(dirname "$0")
 
 remove_label "$NUMBER" agent:working-claude
 
+# Work left undone (#1577): its PR must not close the issue on merge. "Closes #n" becomes
+# "Part of #n": the issue stays open, holds no new agent while the PR is open, and the chain takes it
+# up again once the PR is merged. One way only: a later run that only fixes the CI says nothing of
+# the issue's remaining work, so it never turns "Part of" back into "Closes".
+pr=${PR:-}
+[ "$KIND" = pr ] && pr=$NUMBER
+if [ -n "$pr" ] && unfinished <<< "${MESSAGE:-}"; then
+  body=$(as_bot gh api "repos/$repo/pulls/$pr" --jq '.body // ""')
+  new_body=$(part_of_body <<< "$body")
+  if [ "$new_body" != "$body" ]; then
+    as_bot gh api -X PATCH "repos/$repo/pulls/$pr" -f "body=$new_body" >/dev/null
+    comment as_bot "$pr" "Le résumé de Claude liste du travail non fait : cette PR ne fermera pas son issue à la fusion (\`Part of\`). L'issue reste ouverte pour la suite."
+  fi
+fi
+
 question=$(grep -m1 -E '^[[:space:]]*NEEDS-ANSWER:' <<< "${MESSAGE:-}" | sed -E 's/^[[:space:]]*NEEDS-ANSWER:[[:space:]]*//' || true)
 if [ -n "$question" ]; then
   ask_owner "$NUMBER" "**Claude** a besoin d'une réponse : $question"
