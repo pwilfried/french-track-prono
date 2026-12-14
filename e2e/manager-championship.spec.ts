@@ -79,7 +79,7 @@ test("a participant reads the matchday results and the Manager standings, bonus 
   await expect(mine).toContainText(/Victoire (à domicile|à l'extérieur), \+3/);
 
   // Matchday 3: a bonus one, without head-to-head.
-  await page.getByRole("link", { name: "Journée 3", exact: true }).click();
+  await page.getByRole("link", { name: "J3", exact: true }).click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
     "Journée bonus : chacun marque ses points Manager, sans confrontation ni points au classement.",
   );
