@@ -98,11 +98,7 @@ export function NextMatchdayCard({
   return (
     <section aria-labelledby={id} className={nightCard}>
       <div className="flex flex-col gap-0.5">
-        <h2 id={id} className="break-words font-game text-xl font-black uppercase leading-tight">
-          {next.bonus
-            ? text.bonusMatchday(next.round, next.competitionName)
-            : text.matchday(next.round, next.competitionName)}
-        </h2>
+        <MatchdayTitle id={id} head={next} />
         <p className={`text-sm first-letter:uppercase ${soft}`}>{text.date(next.startsOn)}</p>
       </div>
       <div>
@@ -167,6 +163,22 @@ export function PreviousResultLink({
         ›
       </span>
     </Link>
+  );
+}
+
+function MatchdayTitle({
+  id,
+  head,
+}: {
+  id: string;
+  head: { round: number; competitionName: string; bonus: boolean };
+}) {
+  return (
+    <h2 id={id} className="break-words font-game text-xl font-black uppercase leading-tight">
+      {head.bonus
+        ? text.bonusMatchday(head.round, head.competitionName)
+        : text.matchday(head.round, head.competitionName)}
+    </h2>
   );
 }
 
@@ -515,11 +527,7 @@ export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: H
           />
           {text.liveBadge}
         </span>
-        <h2 id={id} className="break-words font-game text-xl font-black uppercase leading-tight">
-          {live.bonus
-            ? text.bonusMatchday(live.round, live.competitionName)
-            : text.matchday(live.round, live.competitionName)}
-        </h2>
+        <MatchdayTitle id={id} head={live} />
       </div>
       {live.opponent && live.theirScore !== null ? (
         <p

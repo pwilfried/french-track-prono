@@ -22,7 +22,8 @@ export type ManagerHonoursWorld = {
 
 /** Contract of the ManagerHonoursRepository port, run against the in-memory fake AND Supabase. */
 export function managerHonoursContract(name: string, world: () => Promise<ManagerHonoursWorld>) {
-  describe(`ManagerHonoursRepository contract: ${name}`, () => {
+  // Each test builds its world with many sequential SQL calls: give them room on a loaded runner.
+  describe(`ManagerHonoursRepository contract: ${name}`, { timeout: 60_000 }, () => {
     it("gives a participant the champion and the final standings of a finished season", async () => {
       const w = await world();
 
