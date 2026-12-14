@@ -231,6 +231,11 @@ Quand tu tournes là-bas :
 - Travaille sur la branche donnée, dans le périmètre de l'issue. Avant de pousser :
   `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Pas de Supabase local sur
   le runner : pgTAP, adaptateurs et e2e tournent dans la CI de la PR ; écris-les quand même.
+- Tu changes un texte, un nom d'onglet ou de bouton, un rôle ARIA ou la place d'un bouton : cherche
+  l'ancien texte dans **tous** les tests e2e (`grep -rn "<ancien texte>" e2e/`) et mets-les à jour
+  dans la même PR, pas seulement le test de l'écran touché. Le e2e ne tourne pas sur ton runner : du
+  13 au 14 déc. 2026, les 22 échecs e2e des PR de refonte venaient tous d'un test d'un autre parcours
+  qui passait par l'écran changé (#1585), et chaque renvoi coûte un passage de Claude.
 - Si une décision du propriétaire manque, ne change rien et termine ton message final par une
   ligne `NEEDS-ANSWER: <la question, en français>`.
 - Termine par un résumé court en français : ce qui change, quel test est venu d'abord, ce que
