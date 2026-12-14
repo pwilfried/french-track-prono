@@ -95,7 +95,7 @@ test("the Manager tab lists my leagues; a league tells my season and the action 
   await expect(
     page.getByRole("region", { name: "Ma saison" }).getByRole("link", { name: "Aller au mercato" }),
   ).toHaveAttribute("href", `/manager/${mercato}/catalogue`);
-  await page.getByRole("link", { name: "‹ French Track Manager" }).click();
+  await page.getByRole("link", { name: "French Track Manager", exact: true }).click();
   await page.waitForURL(/\/manager$/);
   await expect(mine.getByRole("listitem")).toHaveCount(2);
 
