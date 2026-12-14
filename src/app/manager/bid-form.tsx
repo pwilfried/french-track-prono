@@ -100,6 +100,12 @@ export function BidForm({
           {text.cancel}
         </button>
       </div>
+      <p className="text-xs text-muted-foreground">
+        <span className="font-game font-bold tabular-nums">
+          {text.leftAfter(Math.max(0, credits - (Number(amount) || 0)))}
+        </span>{" "}
+        {text.othersCantSee}
+      </p>
       {state.error && (
         <p role="alert" className="text-sm font-semibold text-accent-text">
           {messages.errors[state.error]}
