@@ -93,8 +93,8 @@ test("a participant lines up their team before a competition and can no longer c
   await expect(
     page.getByText("Pas de banc dans cette ligue : seuls les titulaires jouent."),
   ).toBeVisible();
-  await page.getByText("Réserve, 5").click();
-  const reserve = page.getByRole("list", { name: "Réserve, 5" });
+  await page.getByText("Ma réserve, 5").click();
+  const reserve = page.getByRole("list", { name: "Ma réserve, 5" });
   await expect(reserve.getByRole("listitem").filter({ hasText: thrower })).toContainText(
     "Absent·e",
   );
@@ -249,13 +249,13 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   await expect(page.getByLabel("8 places remplies sur 8")).toBeVisible();
 
   // Four substitutes from the reserve, then the thrower comes in before the jumper.
-  await page.getByText("Réserve, 4").click();
+  await page.getByText("Ma réserve, 4").click();
   for (const key of ["s3", "d3", "j3", "t3"]) {
     await page.getByRole("button", { name: `Mettre ${nameOf(key)} sur le banc` }).click();
   }
   await page.getByRole("button", { name: `Actions pour ${nameOf("t3")}` }).click();
   await page.getByRole("menuitem", { name: "Monter" }).click();
-  const bench = page.getByRole("list", { name: "Remplaçants" }).getByRole("listitem");
+  const bench = page.getByRole("list", { name: "Mon banc" }).getByRole("listitem");
   await expect(bench).toHaveCount(4);
   await expect(bench.nth(2)).toContainText(nameOf("t3"));
   await expect(bench.nth(3)).toContainText(nameOf("j3"));

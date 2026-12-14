@@ -225,3 +225,8 @@ export const More = (p: Props) => (
     <circle cx="19" cy="12" r="1" />
   </Icon>
 );
+export const Swap = (p: Props) => (
+  <Icon {...p}>
+    <path d="M4 9h14m-4-4 4 4-4 4M20 15H6m4-4-4 4 4 4" />
+  </Icon>
+);
