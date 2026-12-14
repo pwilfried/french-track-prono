@@ -893,7 +893,7 @@ compétitions par soirée (`competitionDay`) puis par compétition, sur 7 jours 
 `src/domain/admin-evenings.ts`) : départ, cotes et FrenchTrack (finales seules, possibles une fois le
 départ posé et avant le verrou), résultat. Onglets (`eveningTab`) : « À traiter » (résultat à saisir,
 étape manquante d'une épreuve des 48 h, qualifiés d'une série à passer au tour suivant), « À venir »,
-« Terminées ». Le bouton « Saisir la soirée » ouvre la plus ancienne épreuve à saisir. Programme collé
+« Terminées ». Le bouton « Saisir la soirée » ouvre la plus ancienne épreuve à saisir. Page d'une épreuve (#1302, `/admin/<slug>`) : une liste de contrôle avant le verrou (départ, cotes, FrenchTrack, résultat), chaque étape ouvrant sa page ; les réglages (`event-settings.tsx`) se bloquent au verrou, et « Corriger une erreur » les rouvre avec un motif de 200 caractères au plus, noté au journal admin (FT074, R16). Compétition en brouillon (#1305, `competitions.is_draft`) : une compétition créée au back-office naît cachée des joueurs et des visiteurs (RLS : compétition, épreuves, engagés, cotes) et de la création de ligue, des alertes et du Manager (R17, R18) ; l'admin la lit avec sa session et la publie par `admin_publish_competition` (ligne `publish_competition` au journal). Programme collé
 (#1209) : sur la page d'une compétition, l'admin colle son programme (une épreuve par ligne : heure, discipline,
 sexe, tour) ; `parseTimetable` et `timetableReport` (`src/domain/timetable-import.ts`) le lisent et signalent chaque ligne
 (discipline inconnue, heure invalide, sexe inconnu, doublon) avant tout ajout ; `addCompetitionEvents`
