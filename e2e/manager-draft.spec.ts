@@ -57,10 +57,14 @@ test("a player prepares a draft before the launch, then validates it as their ro
     await firstCard.getByRole("button", { name: `Préparer une offre sur ${first}` }).click();
     await firstCard.getByLabel(`Mon brouillon sur ${first}, en crédits`).fill("25");
     await firstCard.getByRole("button", { name: "Valider", exact: true }).click();
+    await expect(firstCard.getByRole("status")).toBeVisible();
+    await firstCard.getByRole("button", { name: "Fermer" }).click();
     await expect(firstCard).toContainText("Mon brouillon : 25 cr.");
     const secondCard = playerPage.getByRole("article", { name: second });
     await secondCard.getByRole("button", { name: `Préparer une offre sur ${second}` }).click();
     await secondCard.getByRole("button", { name: "Valider", exact: true }).click();
+    await expect(secondCard.getByRole("status")).toBeVisible();
+    await secondCard.getByRole("button", { name: "Fermer" }).click();
     await expect(secondCard).toContainText("Mon brouillon : 10 cr.");
     await expect(draft).toContainText(first);
     await expect(draft).toContainText(second);

@@ -1,4 +1,4 @@
-import { viewList, type ListView } from "@/domain/list-view";
+import { normalizeSearch, SEARCH_MAX_LENGTH, viewList, type ListView } from "@/domain/list-view";
 import {
   catalogueDisciplines,
   compareCatalogue,
@@ -8,6 +8,8 @@ import {
   type CatalogueFilter,
   type CatalogueSort,
 } from "@/domain/manager-catalogue";
+
+import { MANAGER_FAMILIES, type ManagerFamily } from "@/domain/manager-rules";
 
 import { UseCaseError } from "./errors";
 
@@ -28,7 +30,13 @@ export function browseManagerCatalogue(ports: { catalogue: ManagerCatalogueRepos
       filter: CatalogueFilter;
       sort: CatalogueSort;
       page: number;
-    }): Promise<ListView<CatalogueAthlete> & { disciplines: string[] }> {
+    }): Promise<
+      ListView<CatalogueAthlete> & {
+        disciplines: string[];
+        /** Athletes per Manager family under the other filters, so each chip tells what it holds (#1483). */
+        familyCounts: Record<ManagerFamily, number>;
+      }
+    > {
       const athletes = await ports.catalogue.list(input.leagueId);
       if (athletes === "not_member") throw new UseCaseError("LEAGUE_NOT_FOUND");
       const view = viewList(athletes, {
@@ -43,7 +51,17 @@ export function browseManagerCatalogue(ports: { catalogue: ManagerCatalogueRepos
       const disciplines = input.filter.family
         ? catalogueDisciplines(athletes, input.filter.family)
         : [];
-      return { ...view, disciplines };
+      const familyCounts = Object.fromEntries(
+        MANAGER_FAMILIES.map((family) => [
+          family,
+          athletes.filter(
+            (a) =>
+              matchesCatalogueSearch(a, normalizeSearch(input.query.slice(0, SEARCH_MAX_LENGTH))) &&
+              inCatalogueFilter(a, { ...input.filter, family, discipline: null }),
+          ).length,
+        ]),
+      ) as Record<ManagerFamily, number>;
+      return { ...view, disciplines, familyCounts };
     },
   };
 }

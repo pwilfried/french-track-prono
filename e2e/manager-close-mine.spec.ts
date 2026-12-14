@@ -108,7 +108,7 @@ test("each player closes their own mercato: the last one to close it starts the 
     await ownerPage.goto(catalogue);
     await closeMine(ownerPage);
     await expect(budget.getByText(/^Ton mercato est terminé/)).toBeVisible();
-    await expect(budget.getByRole("list", { name: "Mes athlètes" })).toContainText(names[0]!);
+    await expect(budget.getByRole("list", { name: "Déjà signés" })).toContainText(names[0]!);
     await expect(ownerPage.getByRole("button", { name: "Enchérir" })).toHaveCount(0);
 
     // The rival goes on for one more round, alone: finishing it closes it at once.
@@ -118,7 +118,7 @@ test("each player closes their own mercato: the last one to close it starts the 
     await finishRound(rivalPage);
     await rivalPage.waitForURL(/\/tour\/2$/);
     await rivalPage.goto(catalogue);
-    await expect(theirs.getByRole("list", { name: "Mes athlètes" })).toContainText(names[2]!);
+    await expect(theirs.getByRole("list", { name: "Déjà signés" })).toContainText(names[2]!);
 
     // Then the rival closes theirs, the last one: the mercato ends and the season starts.
     await closeMine(rivalPage);
