@@ -1045,7 +1045,6 @@ export const messages = {
     /** The bid sheet over the list, and its confirmation in place (#1483). */
     sheet: {
       title: (name: string) => `Enchère sur ${name}`,
-      close: "Fermer",
       startPrice: (n: number) => `Prix de départ : ${n} cr.`,
       saved: (n: number) =>
         `Offre enregistrée : ${n} cr. Elle reste secrète jusqu'à la fin du tour.`,

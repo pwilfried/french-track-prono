@@ -5,7 +5,6 @@ import { useActionState, useState } from "react";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Check } from "@/components/game/icons";
-import { buttonVariants } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { ErrorCode } from "@/application/errors";
 import { MAX_BID_DIGITS } from "@/domain/manager-bid";
@@ -117,13 +116,6 @@ export function BidSheet({
             {text.withdraw}
           </SubmitButton>
         )}
-        <button
-          type="button"
-          onClick={close}
-          className={`${buttonVariants({ variant: "outline" })} text-sm`}
-        >
-          {text.sheet.close}
-        </button>
         {saved && !state.error && (
           <p
             role="status"
