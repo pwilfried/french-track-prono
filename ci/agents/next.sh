@@ -10,7 +10,8 @@
 # Order: milestone-plan, then features (p1, p2, p3, then the oldest) once no milestone-plan is
 # open (the plan is validated first), then refactor-check once no feature is left, then break-check
 # (the adversarial check, 12 Dec 2026), then docs-check last. A zone:db issue waits while another one is in progress (one migration at a time), and
-# nothing starts more than one version ahead of the version to tag (#1062).
+# nothing starts more than one version ahead of the version to tag (#1062). An issue left open by
+# a merged "Part of" PR loses its agent:claude label first, so it holds no slot (#1653).
 # It labels each picked issue agent:claude as an owner (AGENTS_PAT), which starts Claude.
 # Env: BOT_TOKEN, PAT_TOKEN, AGENTS_CLAUDE_SLOTS, CLAUDE_SENT (PR fixes merge-sweep.sh has just sent).
 set -euo pipefail
@@ -27,6 +28,29 @@ if quota_recent; then echo "Claude out of plan in the last 2 hours: nothing star
 
 # Issues an open PR closes: Claude has handed its work over, they do not hold a slot.
 closing=$(jq -r '.[].body // ""' <<< "$open_prs" | handled_by)
+
+# A claim left behind by a merged "Part of" PR (#1653): the issue kept agent:claude, so it held a
+# slot and, for zone:db, the migration lock, while its rest waited for another issue (#1305 held
+# #1518 and #1637 in v0.46). Once a PR merged after the last agent:claude label is only "Part of"
+# it and no run nor open PR works on it, the label goes: the issue is back in the queue, picked
+# again when its blockers are closed.
+merged_prs=$(as_bot gh pr list -R "$repo" --state merged --limit 50 --json number,body,mergedAt)
+released=()
+for n in $(jq -r '.[] | select([.labels[].name] | index("agent:claude") and (index("agent:working-claude") | not)) | .number' <<< "$issues_state"); do
+  grep -qx "$n" <<< "$closing" && continue
+  merged_at=$(jq -r --arg re "(?i)part of #$n([^0-9]|$)" '[.[] | select((.body // "") | test($re)) | .mergedAt] | max // empty' <<< "$merged_prs")
+  [ -n "$merged_at" ] || continue
+  claimed_at=$(as_bot gh api --paginate "repos/$repo/issues/$n/events" \
+    --jq '.[] | select(.event == "labeled" and .label.name == "agent:claude") | .created_at' | sort | tail -1)
+  [[ "$merged_at" > "$claimed_at" ]] || continue
+  echo "#$n: its \"Part of\" PR is merged, back in the queue"
+  remove_label "$n" agent:claude
+  released+=("$n")
+done
+# Without the label in the lists below too (a dry run writes nothing).
+unclaim='map(if (.number | tostring) as $n | $released | index($n) then .labels |= map(select(.name != "agent:claude")) else . end)'
+released_json=$(printf '%s\n' "${released[@]}" | jq -Rsc 'split("\n") | map(select(. != ""))')
+issues_state=$(jq --argjson released "$released_json" "$unclaim" <<< "$issues_state")
 # PR fixes count too (#1515), with those merge-sweep.sh has just sent (CLAUDE_SENT): the PR gets
 # its agent:working-claude label only once Claude starts.
 slots=${AGENTS_CLAUDE_SLOTS:-2} busy=$(($(claude_busy "$issues_state" "$open_prs") + ${CLAUDE_SENT:-0}))
@@ -52,20 +76,15 @@ if [ -n "$milestones" ]; then
   fi
 fi
 issues=$(as_bot gh issue list -R "$repo" --milestone "$current" --state open --limit 100 \
-  --json number,title,labels,body,blockedBy,assignees)
+  --json number,title,labels,body,blockedBy,assignees | jq --argjson released "$released_json" "$unclaim")
 kind='([.labels[].name] | if index("milestone-plan") then "plan" elif index("refactor-check") then "refactor" elif index("break-check") then "break" elif index("docs-check") then "docs" else "feature" end)'
 count() { jq --arg k "$1" "[.[] | select($kind == \$k)] | length" <<< "$issues"; }
 features=$(count feature) plans=$(count plan) refactors=$(count refactor) breaks=$(count break)
 
 # One migration at a time (#1095, #1124): two branches that each add one take the same or a
 # misordered number, or rewrite a SQL function from a stale version. A zone:db issue waits while
-# another one is with Claude or in an open PR (one waiting for a later tag aside).
-db_busy=$( { jq '[.[] | select([.labels[].name] | index("zone:db"))
-               | select([.labels[].name] | any(. == "agent:claude" or . == "agent:working-claude"))] | length' <<< "$issues_state"
-             # By its files too (30 Nov 2026): a PR without the label can still add a migration (#1288).
-             jq '[.[] | select(([.labels[].name] | index("zone:db")) or any((.files // [])[]; .path | startswith("supabase/migrations/")))
-               | select([.labels[].name] | index("agent:held") | not)] | length' <<< "$open_prs"
-           } | awk '{ s += $1 } END { print s + 0 }')
+# another one is with Claude or in an open PR (one waiting for a later tag aside, migrations_in_progress in lib.sh).
+db_busy=$(migrations_in_progress "$issues_state" "$open_prs")
 
 picks=()
 while read -r i; do

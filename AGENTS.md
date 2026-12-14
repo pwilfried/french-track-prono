@@ -205,7 +205,10 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   la dernière de `main`, sinon la PR repart à Claude ; une seule issue `zone:db` à la fois, une PR
   comptant comme en cours dès qu'elle ajoute un fichier dans `supabase/migrations/`, label ou non (#1095) ;
   les issues `zone:db` de la version d'avance attendent le tag de la précédente (décision du
-  propriétaire du 30 nov. 2026).
+  propriétaire du 30 nov. 2026). Un `@claude` sur une issue `zone:db` attend aussi la base libre
+  (#1654) : une décision à transmettre sans lancer Claude va dans le corps de l'issue, sans `@claude`.
+  Deux migrations au même numéro sont refusées par la CI (`tools/migrations.test.ts`) et par
+  `merge-sweep.sh`.
 - Rouge : renvoyée à Claude 2 fois, puis au propriétaire ; si l'échec vient
   de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. Si
   `main` est rouge sur les mêmes tests, la PR attend sans Claude que `main` repasse au vert, puis
@@ -246,6 +249,11 @@ Quand tu tournes là-bas :
   La PR ne fermera alors pas l'issue : `after-agent.sh` change son `Closes #n` en `Part of #n`
   (#1577), l'issue reste ouverte et la chaîne la reprend après la fusion. Ce qui attend une décision
   du propriétaire passe par `NEEDS-ANSWER:`, pas par `RESTE À FAIRE`.
+- Si ce reste attend une autre issue ouverte, nomme-la : `RESTE À FAIRE (après #m) : …`.
+  `after-agent.sh` recopie alors le reste dans un commentaire de #m et ajoute `Blocked by #m` à
+  l'issue. Après la fusion de la PR `Part of`, `next.sh` retire `agent:claude` de l'issue : elle ne
+  tient plus de créneau ni le verrou des migrations, et repart quand #m est fermée (#1653 : en
+  v0.46, #1305 a ainsi retenu #1518 et #1637).
 
 ## Planning a milestone
 
