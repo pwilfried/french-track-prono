@@ -68,7 +68,7 @@ test("a participant reads the matchday results and the Manager standings, bonus 
   );
 
   // Matchday 1: the player's head-to-head, won.
-  await page.getByRole("link", { name: "Journée 1", exact: true }).click();
+  await page.getByRole("link", { name: "J1", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Journée 1");
   await expect(
     page.getByText(`Meeting Champ 1 ${tag}, Aller, 1 confrontation, Terminée`),
