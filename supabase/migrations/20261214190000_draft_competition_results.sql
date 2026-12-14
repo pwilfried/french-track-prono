@@ -83,7 +83,8 @@ begin
   end if;
 end $$;
 
--- As in 20261205120000_athletics_season.sql; a FrenchTrack podium on a draft is not a challenge.
+-- As in 20261205120000_athletics_season.sql, with private.is_blocked (20261214130000); a
+-- FrenchTrack podium on a draft is not a challenge.
 create or replace function frenchtrack_challenges(p_year int)
 returns table (event_id uuid, slug text, discipline text, gender char(1), starts_at timestamptz,
                lock_at timestamptz, points int, mine int, scored_at timestamptz, scores int[])
@@ -103,7 +104,7 @@ begin
            case when e.lock_at <= now() and f.points is not null then
              array(select s.points from score_events s
                    where s.event_id = e.id and s.source = 'prediction'
-                     and not is_blocked(s.user_id)
+                     and not private.is_blocked(s.user_id)
                    order by s.points)
            else '{}'::int[] end
     from frenchtrack_picks f
