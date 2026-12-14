@@ -47,6 +47,11 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await page.getByLabel("Tour").selectOption("series");
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-27T18:00");
   await page.getByRole("button", { name: "Ajouter l'épreuve" }).click();
+  // Only the next day of the programme is open: the 27 June folds until it is opened.
+  await page
+    .getByRole("region", { name: "épreuves" })
+    .getByText(/27 juin/)
+    .click();
   await expect(
     page.getByRole("region", { name: "épreuves" }).getByRole("link", { name: /200\sm femmes/ }),
   ).toContainText("Pas de prono : ajoute la finale");

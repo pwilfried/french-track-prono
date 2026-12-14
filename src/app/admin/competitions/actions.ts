@@ -195,7 +195,7 @@ export async function computeManagerScoresAction(data: FormData) {
     const lines = await computeManagerScores({
       scores: createSupabaseManagerScoreRepository(client),
     }).execute({ competitionSlug: competition });
-    return `/admin/competitions/${competition}?manager=${lines.length}`;
+    return `/admin/competitions/${competition}?onglet=reglages&manager=${lines.length}`;
   });
 }
 
@@ -209,7 +209,7 @@ export async function recomputeCompetitionAction(data: FormData) {
     const { finals } = await recomputeCompetition(sheetPorts(client)).execute({
       competitionSlug: competition,
     });
-    return `/admin/competitions/${competition}?recalcul=${finals}`;
+    return `/admin/competitions/${competition}?onglet=reglages&recalcul=${finals}`;
   });
 }
 
