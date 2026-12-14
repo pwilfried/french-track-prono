@@ -273,17 +273,20 @@ export function ExpressTransferRow(props: ExpressTransferPanelProps) {
         </p>
       )}
       <BottomSheet open={open} onClose={() => setOpen(false)} title={text.sheetTitle}>
-        <ExpressTransferPanel
-          {...props}
-          sign={async (outId, inId) => {
-            const result = await props.sign(outId, inId);
-            if (!result.error) {
-              setSigned(props.free.find((a) => a.athleteId === inId)?.name ?? "");
-              setOpen(false);
-            }
-            return result;
-          }}
-        />
+        {/* Once signed, only the page shows the confirmation: one status, not two. */}
+        {!signed && (
+          <ExpressTransferPanel
+            {...props}
+            sign={async (outId, inId) => {
+              const result = await props.sign(outId, inId);
+              if (!result.error) {
+                setSigned(props.free.find((a) => a.athleteId === inId)?.name ?? "");
+                setOpen(false);
+              }
+              return result;
+            }}
+          />
+        )}
       </BottomSheet>
     </>
   );
