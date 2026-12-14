@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
+import type { ManagerScoreRunRepository } from "@/application/manager-score-runs";
 import type { ManagerScoreRepository, StoredManagerScore } from "@/application/manager-scores";
 import type { MarkUnit } from "@/domain/discipline";
 import { isManagerJoker, type ManagerJokerEffect } from "@/domain/manager-jokers";
@@ -200,6 +201,34 @@ export function createSupabaseManagerScoreRepository(
           name: e.name ?? null,
         })),
       };
+    },
+  };
+}
+
+type RunRow = {
+  competition_slug: string;
+  competition_name: string;
+  computed_at: string;
+  teams: number;
+  results_after: number;
+};
+
+/** The last Manager computation of each competition (#1307): the admin's session only. */
+export function createSupabaseManagerScoreRunRepository(
+  client: SupabaseClient,
+): ManagerScoreRunRepository {
+  return {
+    async runs() {
+      const { data, error } = await client.rpc("admin_manager_score_runs");
+      if (error?.code === "42501") return "not_admin";
+      if (error) throw new UseCaseError("MANAGER_SCORES_UNAVAILABLE");
+      return ((data ?? []) as RunRow[]).map((r) => ({
+        competitionSlug: r.competition_slug,
+        competitionName: r.competition_name,
+        computedAt: r.computed_at,
+        teams: Number(r.teams),
+        resultsAfter: Number(r.results_after),
+      }));
     },
   };
 }

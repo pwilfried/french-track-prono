@@ -34,7 +34,10 @@ export {
   createInMemoryManagerScoreStore,
   type ManagerScoreFixture,
 } from "./in-memory/manager-score-repository";
-export { createSupabaseManagerScoreRepository } from "./supabase/manager-score-repository";
+export {
+  createSupabaseManagerScoreRepository,
+  createSupabaseManagerScoreRunRepository,
+} from "./supabase/manager-score-repository";
 export {
   createInMemoryManagerSeasonStore,
   type ManagerSeasonFixture,

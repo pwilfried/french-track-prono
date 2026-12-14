@@ -687,6 +687,9 @@ les scores ; `my_manager_score()` rend celui du joueur avec le nom de ses athlè
 calcul suit chaque feuille de résultats : tant qu'une épreuve de la compétition n'a pas de
 résultat, les scores sont provisoires (`manager_scores.complete` faux, décidé par la base) ; la
 confrontation s'affiche, mais ne compte au classement et ne clôt la saison qu'une fois complète.
+Depuis #1307, `admin_manager_score_runs()` donne à l'admin le dernier calcul de chaque compétition
+(date, nombre d'équipes) et le nombre d'épreuves dont le résultat a été envoyé après (journal
+`set_performances`) : fiche compétition et Manager › Points (« À jour » ou « Recalculer »).
 
 Calendrier Manager (v0.16, issue #432) : à la clôture du mercato, un déclencheur sur
 `manager_leagues.mercato_closed_at` tire une fois le calendrier aller-retour

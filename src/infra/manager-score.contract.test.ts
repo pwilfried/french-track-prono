@@ -5,7 +5,11 @@ import type { ManagerBonus } from "@/domain/manager-rules";
 import { createTestEvent, sql } from "./contract/database";
 import { managerScoreContract } from "./contract/manager-score.contract";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
-import { createInMemoryManagerScoreStore, createSupabaseManagerScoreRepository } from "./index";
+import {
+  createInMemoryManagerScoreStore,
+  createSupabaseManagerScoreRepository,
+  createSupabaseManagerScoreRunRepository,
+} from "./index";
 
 const bonuses = { first: 50 } as Record<ManagerBonus, number>;
 
@@ -76,6 +80,7 @@ managerScoreContract("in-memory fake", async () => {
     admin: store.session({ isAdmin: true }),
     player: store.session({ isAdmin: false, userId: "zoe" }),
     outsider: store.session({ isAdmin: false, userId: "max" }),
+    runs: { admin: store.runs({ isAdmin: true }), player: store.runs({ isAdmin: false }) },
   };
 });
 
@@ -135,6 +140,10 @@ if (url && key) {
       admin: createSupabaseManagerScoreRepository(admin.client),
       player: createSupabaseManagerScoreRepository(player.client),
       outsider: createSupabaseManagerScoreRepository(outsider.client),
+      runs: {
+        admin: createSupabaseManagerScoreRunRepository(admin.client),
+        player: createSupabaseManagerScoreRunRepository(player.client),
+      },
     };
   });
 } else {
