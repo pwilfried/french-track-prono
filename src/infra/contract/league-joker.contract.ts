@@ -103,7 +103,7 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
       expect(await w.anna.play(w.leagueId, w.second, "spy")).toBe("done");
     });
 
-    it("gives the spy counts per place, never a podium, and nothing to the others", async () => {
+    it("gives the spy the most picked athlete per place, no count, and nothing to the others", async () => {
       const w = await world();
       w.crowd(w.second, 3);
 
@@ -116,12 +116,12 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
       expect(await w.anna.play(w.leagueId, w.second, "spy")).toBe("done");
       const trend = await w.anna.spyTrend(w.leagueId, w.second);
 
-      expect(trend.total).toBe(4);
-      expect(trend.picks.map((p) => [p.place, p.count, p.mine])).toEqual([
-        ["first", 4, true],
-        ["second", 4, true],
-        ["third", 4, true],
+      expect(trend.map((p) => Object.keys(p).sort())).toEqual([
+        ["athleteId", "place"],
+        ["athleteId", "place"],
+        ["athleteId", "place"],
       ]);
+      expect(trend.map((p) => p.place)).toEqual(["first", "second", "third"]);
       await expect(w.bob.spyTrend(w.leagueId, w.second)).rejects.toEqual(
         new UseCaseError("JOKER_NOT_AVAILABLE"),
       );

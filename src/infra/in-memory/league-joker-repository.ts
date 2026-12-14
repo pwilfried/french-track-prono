@@ -5,7 +5,7 @@ import type {
   LeagueJokerRepository,
 } from "@/application/league-jokers";
 import { UseCaseError } from "@/application/errors";
-import { placePicks, type PlacePick } from "@/domain/consensus";
+import { placePicks, spyLeaders, type SpyLeader } from "@/domain/consensus";
 import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
 import {
   cocoricoAllowed,
@@ -64,8 +64,8 @@ const HUNDRED_METRES = { name: "100 m", family: "sprint", unit: "time" } as cons
  * is scored; a sabotage aims at another member, a missed one goes back to the hand; the mirror is
  * refused to the top 3 (#1247); a chrono needs a plausible mark, and goes back to the hand once the
  * event is scored without the winner's mark; the cocorico is refused where it is greyed (#1248);
- * the spy reads counts per place, never a podium (#1493), taken when it is played and refused
- * below 3 other predictions of members (#1518).
+ * the spy reads the most picked athlete at each place, no count, nothing on a tie, never a podium
+ * (#1493, #1643), taken when it is played and refused below 3 other predictions of members (#1518).
  * One store shared by every session, one session per player.
  */
 export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
@@ -79,7 +79,7 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
   };
   const plays: (LeagueJokerPlay & { leagueId: string })[] = [];
   /** The trend each spy took when it was played, by `league:user:event` (#1518). */
-  const spied = new Map<string, { total: number; picks: PlacePick[] }>();
+  const spied = new Map<string, SpyLeader[]>();
   let order = 0;
   const open = (eventId: string) => {
     const event = world.events.find((e) => e.id === eventId);
@@ -199,10 +199,7 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
               .filter((p) => league.members.includes(p.userId))
               .map((p) => ({ podium: p.podium, mine: p.userId === userId }));
             if (podiums.filter((p) => !p.mine).length < SPY_MIN_OTHERS) return "spy_too_early";
-            spied.set(`${leagueId}:${userId}:${eventId}`, {
-              total: podiums.length,
-              picks: placePicks(podiums),
-            });
+            spied.set(`${leagueId}:${userId}:${eventId}`, spyLeaders(placePicks(podiums)));
           }
           if (onEvent) plays.splice(plays.indexOf(onEvent), 1);
           // Put down in order: the fake's clock is the order of the calls.
@@ -232,7 +229,7 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
           if (!leagueOf(leagueId)) throw new UseCaseError("LEAGUE_NOT_FOUND");
           const kept = spied.get(`${leagueId}:${userId}:${eventId}`);
           if (!kept) throw new UseCaseError("JOKER_NOT_AVAILABLE");
-          return { total: kept.total, picks: kept.picks.map((p) => ({ ...p })) };
+          return kept.map((p) => ({ ...p }));
         },
       };
     },

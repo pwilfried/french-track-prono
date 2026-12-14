@@ -58,29 +58,25 @@ export function PlayedJokers({ used, className }: { used: PlayedJoker[]; classNa
 }
 
 /**
- * The trend the spy shows: the most picked athlete at each place, with its share, as it was when
- * the spy was played (#1518).
+ * The trend the spy shows: the most picked athlete at each place, without a count, as it was when
+ * the spy was played (#1518); a place with a tie is left out (#1643).
  */
-export type SpyTrend = { total: number; places: { name: string; percent: number }[] };
+export type SpyTrend = { places: { place: "first" | "second" | "third"; name: string }[] };
 
 /** The trend a spy played in a league shows, under the league on the page of the event. */
 export function SpyTrendCard({ league, trend }: { league: string; trend: SpyTrend }) {
   return (
     <div className="flex flex-col gap-1 rounded-xl bg-muted px-3 py-2.5">
       <p className="text-sm font-bold">{text.spyTitle(league)}</p>
-      {trend.total === 0 ? (
+      {trend.places.length === 0 ? (
         <p className="text-sm text-muted-foreground">{text.spyEmpty}</p>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">{text.spyFrozen(trend.total)}</p>
+          <p className="text-xs text-muted-foreground">{text.spyFrozen}</p>
           <ol className="flex flex-col gap-0.5 text-sm">
-            {trend.places.map((place, index) => (
-              <li key={index} className="flex justify-between gap-3">
-                <span className="min-w-0 break-words">
-                  {messages.reveal.places[(["first", "second", "third"] as const)[index]!]} ·{" "}
-                  {place.name}
-                </span>
-                <span className="font-mono font-bold tabular-nums">{place.percent} %</span>
+            {trend.places.map(({ place, name }) => (
+              <li key={place} className="min-w-0 break-words">
+                {messages.reveal.places[place]} · {name}
               </li>
             ))}
           </ol>
