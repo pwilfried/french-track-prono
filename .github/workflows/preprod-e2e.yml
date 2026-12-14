@@ -24,6 +24,11 @@ on:
         # The whole suite (diagnosis, weekly pass) instead of the critical journeys (#1591).
         type: boolean
         default: false
+      weekly:
+        # A batch of the weekly full pass (preprod-weekly.yml, #1592): its failures are filed
+        # without milestone, so they never hold a tag.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -165,6 +170,7 @@ jobs:
           BOT_TOKEN: ${{ github.token }}
           AGENTS_OWNER: ${{ vars.AGENTS_OWNER }}
           REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+          REPORT_WEEKLY: ${{ inputs.weekly && '1' || '' }}
         run: ci/preprod/regression-report.sh results.json
 
       - name: Fail when a test failed
