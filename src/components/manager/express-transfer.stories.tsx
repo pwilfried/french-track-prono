@@ -145,7 +145,7 @@ export const NoneFree: Story = {
   args: { free: [] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "💪 Berthe Exemple" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Berthe Exemple" }));
     await expect(canvas.getByText(text.noneFree)).toBeVisible();
   },
 };
