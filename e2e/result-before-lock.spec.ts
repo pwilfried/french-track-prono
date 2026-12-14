@@ -60,7 +60,7 @@ test("a result saved before the lock locks the event: predictions are refused an
   }
   await page.getByRole("button", { name: "Enregistrer et calculer les points" }).click();
   await page.waitForURL(new RegExp(`/admin/${slug}\\?enregistre=1$`));
-  await expect(page.getByText("✓ Points calculés pour 1 joueur.")).toBeVisible();
+  await expect(page.getByText("Points calculés pour 1 joueur.")).toBeVisible();
 
   // The event is locked now, and the admin log says so.
   expect(sql(`select lock_at <= now() from events where id = '${event}'`)).toBe("t");

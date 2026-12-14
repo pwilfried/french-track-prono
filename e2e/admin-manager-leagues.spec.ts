@@ -37,7 +37,7 @@ test("the admin finds a Manager league, removes a participant, renames it, then 
   await passSecondFactor(page);
 
   await page.goto("/admin/ligues");
-  await page.getByRole("tab", { name: "🏃 Manager" }).click();
+  await page.getByRole("tab", { name: "Manager" }).click();
   await page.waitForURL(/jeu=manager/);
   await page.getByLabel("Chercher une ligue Manager").fill(name);
   const row = page

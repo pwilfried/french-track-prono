@@ -22,7 +22,7 @@ test("an admin adjusts the tolerance of the 100 m", async ({ page }) => {
   const field = page.getByLabel("Tolérance du 100 m", { exact: true });
   await field.fill("0,03");
   await field.locator("xpath=ancestor::form").getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.getByText("✓ Enregistré")).toBeVisible();
+  await expect(page.getByText("Enregistré")).toBeVisible();
 
   await page.reload();
   await expect(page.getByLabel("Tolérance du 100 m", { exact: true })).toHaveValue("0.03");

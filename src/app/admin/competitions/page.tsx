@@ -53,11 +53,11 @@ function CompetitionCard({ c, featured }: { c: CompetitionSummary; featured: boo
       </span>
       <span className="grid grid-cols-2 gap-1.5 text-center">
         <span className="rounded-xl bg-background py-2">
-          <span className="block font-mono text-lg font-bold">{c.events}</span>
+          <span className="block font-game tabular-nums text-lg font-bold">{c.events}</span>
           <span className="text-xs text-muted-foreground">{messages.adminCompetitions.events}</span>
         </span>
         <span className="rounded-xl bg-background py-2">
-          <span className="block font-mono text-lg font-bold">{c.entered}</span>
+          <span className="block font-game tabular-nums text-lg font-bold">{c.entered}</span>
           <span className="text-xs text-muted-foreground">
             {messages.adminCompetitions.entered}
           </span>
@@ -223,7 +223,7 @@ export default async function AdminCompetitionsPage({
                 >
                   <h2
                     id={`list-${key}`}
-                    className="border-b border-border pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground"
+                    className="border-b border-border pb-1 text-sm font-boldr text-muted-foreground"
                   >
                     {messages.adminCompetitions.list[key]}
                   </h2>

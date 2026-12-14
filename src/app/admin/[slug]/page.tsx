@@ -140,7 +140,7 @@ export default async function AdminEventPage({
       <header className="-mt-3">
         <div>
           {event.round !== "final" && (
-            <p className="mt-1 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="mt-1 text-sm font-boldr text-muted-foreground">
               {messages.rounds.name[event.round]}
             </p>
           )}

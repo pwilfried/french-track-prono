@@ -16,7 +16,7 @@ test("a player sends a suggestion, an admin marks it done with a reply, the play
   // The footer opens the form with the page the player is on.
   await page.goto("/ligues");
   await expect(
-    page.getByRole("contentinfo").getByRole("link", { name: "💡 Une idée ?" }),
+    page.getByRole("contentinfo").getByRole("link", { name: "Une idée ?" }),
   ).toHaveAttribute("href", "/profil/idee?depuis=%2Fligues");
 
   // Réglages › Appli › « Une idée pour l'app ? ».
@@ -25,7 +25,7 @@ test("a player sends a suggestion, an admin marks it done with a reply, the play
   await page.waitForURL(/\/profil\/idee$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Une idée pour l'app ?");
   await expect(page.getByRole("link", { name: "Retour aux réglages" })).toBeVisible();
-  await page.getByText("🐞 Bug", { exact: true }).click();
+  await page.getByText("Bug", { exact: true }).click();
   await page.getByLabel("Ton message").fill(message);
   await page.getByLabel("Page concernée").fill("/ligues");
   await page.getByRole("button", { name: "Envoyer" }).click();
@@ -34,15 +34,15 @@ test("a player sends a suggestion, an admin marks it done with a reply, the play
   await page.getByRole("link", { name: "Voir mes suggestions" }).click();
   await page.waitForURL(/\/profil\/suggestions$/);
   const card = page.getByRole("listitem").filter({ hasText: message });
-  await expect(card).toContainText("🐞 Bug");
-  await expect(card).toContainText("🆕 Reçue");
+  await expect(card).toContainText("Bug");
+  await expect(card).toContainText("Reçue");
   await expect(page.getByText("1 envoyée · tu peux encore en envoyer 4 aujourd'hui")).toBeVisible();
 
   // The player becomes an admin: the inbox lists the suggestion, received.
   sql(`update profiles set is_admin = true where pseudo = '${player.pseudo}'`);
   await passSecondFactor(page);
   await page.goto("/admin/idees?statut=received");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("📬 Boîte à idées");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Boîte à idées");
   const item = page.getByRole("listitem").filter({ hasText: message });
   await expect(item).toContainText(player.pseudo);
   await expect(item).toContainText("Page : /ligues");
@@ -50,7 +50,7 @@ test("a player sends a suggestion, an admin marks it done with a reply, the play
   await item.getByLabel("Réponse au joueur (facultatif, 280 car.)").fill("C'est en ligne !");
   await item.getByRole("button", { name: /^Enregistrer/ }).click();
   await page.waitForURL(/enregistre=/);
-  await expect(page.getByRole("status").filter({ hasText: "✓ Statut enregistré." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Statut enregistré." })).toBeVisible();
 
   // The change is kept in the history.
   await page.goto("/admin/historique");
@@ -59,7 +59,7 @@ test("a player sends a suggestion, an admin marks it done with a reply, the play
   // The player reads the status and the reply.
   await page.goto("/profil/suggestions");
   const done = page.getByRole("listitem").filter({ hasText: message });
-  await expect(done).toContainText("✅ Faite");
+  await expect(done).toContainText("Faite");
   await expect(done).toContainText("Réponse de l'équipe FrenchTrack");
   await expect(done).toContainText("C'est en ligne !");
 

@@ -54,7 +54,7 @@ test("an admin proposes athletes with their odds and another athlete's, a wrong 
   // Odds of 1 are fine (#294).
   await odds.nth(2).fill("1");
   await page.getByRole("button", { name: "Enregistrer les cotes" }).click();
-  await expect(page.locator("main").getByRole("status")).toHaveText("✓ Enregistré.");
+  await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
   await expect(page.getByLabel(/^Cote de /)).toHaveCount(5);
   await expect(page.getByLabel("Cote d'un autre athlète")).toHaveValue("8");
 

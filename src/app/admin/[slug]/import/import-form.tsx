@@ -119,7 +119,7 @@ export function ImportForm({
                 >
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="min-w-0 break-words font-mono text-sm">{line.row.name}</span>
-                    <span className="shrink-0 text-xs font-bold uppercase text-muted-foreground">
+                    <span className="shrink-0 text-sm font-bold text-muted-foreground">
                       {messages.import.status[line.status]}
                     </span>
                   </span>

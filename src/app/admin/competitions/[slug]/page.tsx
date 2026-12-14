@@ -7,6 +7,8 @@ import { getCompetitionFile } from "@/application/list-competitions";
 import { searchAthletesPage } from "@/application/list-athletes";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
+import { FilterChips } from "@/components/ui/filter-chips";
+import { ViewTabs } from "@/components/ui/view-tabs";
 import { VenueChip } from "@/components/events/venue-chip";
 import { finalsWithoutChallenge } from "@/domain/admin-backlog";
 import { TIME_ZONE } from "@/domain/competition";
@@ -37,10 +39,6 @@ import { TimetableForm } from "./timetable-form";
 const MATCHES_SHOWN = 8;
 
 const field = "min-h-12 w-full rounded-xl border-2 border-border bg-card px-3 text-base";
-const tab = (on: boolean) =>
-  on
-    ? "flex min-h-10 items-center justify-center rounded-full bg-brand font-bold text-brand-foreground"
-    : "flex min-h-10 items-center justify-center rounded-full font-semibold text-muted-foreground";
 
 async function load(
   slug: string,
@@ -187,332 +185,327 @@ export default async function AdminCompetitionPage({
           )}
         </p>
       )}
-      <nav
-        aria-label={messages.adminCompetitions.tabs}
-        className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1"
-      >
-        <Link
-          href={`/admin/competitions/${slug}`}
-          aria-current={!athletesTab ? "page" : undefined}
-          className={tab(!athletesTab)}
-        >
-          {messages.adminCompetitions.eventsTab(file.eventList.length)}
-        </Link>
-        <Link
-          href={`/admin/competitions/${slug}?onglet=engages`}
-          aria-current={athletesTab ? "page" : undefined}
-          className={tab(athletesTab)}
-        >
-          {messages.adminCompetitions.athletesTab(file.athletes.length)}
-        </Link>
-      </nav>
+      <ViewTabs
+        label={messages.adminCompetitions.tabs}
+        tabs={[
+          {
+            id: "events",
+            label: messages.adminCompetitions.eventsTab,
+            href: `/admin/competitions/${slug}`,
+            badge: undefined,
+          },
+          {
+            id: "athletes",
+            label: messages.adminCompetitions.athletesTab,
+            href: `/admin/competitions/${slug}?onglet=engages`,
+          },
+        ]}
+        selected={athletesTab ? "athletes" : "events"}
+        idPrefix="admin-competition-tab"
+        panelId="admin-competition-panel"
+      />
 
-      {!athletesTab ? (
-        <>
-          {file.eventList.length > 0 && (
-            <nav aria-label={messages.admin.filters} className="flex flex-wrap gap-2">
-              {[
-                {
-                  on: !withoutChallenge,
-                  href: `/admin/competitions/${slug}`,
-                  label: messages.adminCompetitions.allEvents,
-                },
-                {
-                  on: withoutChallenge,
-                  href: `/admin/competitions/${slug}?defi=sans`,
-                  label: messages.adminCompetitions.withoutChallenge,
-                },
-              ].map((f) => (
-                <Link
-                  key={f.href}
-                  href={f.href}
-                  aria-current={f.on ? "page" : undefined}
-                  className={
-                    f.on
-                      ? "inline-flex min-h-11 items-center rounded-full bg-brand px-4 font-semibold text-brand-foreground dark:bg-secondary dark:text-secondary-foreground"
-                      : "inline-flex min-h-11 items-center rounded-full border border-border bg-background px-4 font-semibold text-foreground"
-                  }
-                >
-                  {f.label}
-                </Link>
-              ))}
-            </nav>
-          )}
-          {shownEvents.length === 0 ? (
-            <p className="rounded-card bg-muted p-4 text-sm">
-              {file.eventList.length === 0
-                ? messages.adminCompetitions.noEvent
-                : messages.admin.empty}
-            </p>
-          ) : (
-            <ul aria-label={messages.adminCompetitions.events} className="flex flex-col gap-2">
-              {shownEvents.map((e) => (
-                <li key={e.slug}>
-                  <Link
-                    href={`/admin/${e.slug}`}
-                    className="flex min-h-16 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5"
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="font-bold">
-                        {messages.events.name(e.discipline, e.gender)} ·{" "}
-                        {messages.rounds.name[e.round]}
+      <div
+        id="admin-competition-panel"
+        role="tabpanel"
+        aria-labelledby={`admin-competition-tab-${athletesTab ? "athletes" : "events"}`}
+        className="flex flex-col gap-4"
+      >
+        {!athletesTab ? (
+          <>
+            {file.eventList.length > 0 && (
+              <FilterChips
+                label={messages.admin.filters}
+                selected={withoutChallenge ? "without" : "all"}
+                hrefOf={(id) =>
+                  id === "without"
+                    ? `/admin/competitions/${slug}?defi=sans`
+                    : `/admin/competitions/${slug}`
+                }
+                chips={[
+                  { id: "all", label: messages.adminCompetitions.allEvents },
+                  { id: "without", label: messages.adminCompetitions.withoutChallenge },
+                ]}
+              />
+            )}
+            {shownEvents.length === 0 ? (
+              <p className="rounded-card bg-muted p-4 text-sm">
+                {file.eventList.length === 0
+                  ? messages.adminCompetitions.noEvent
+                  : messages.admin.empty}
+              </p>
+            ) : (
+              <ul aria-label={messages.adminCompetitions.events} className="flex flex-col gap-2">
+                {shownEvents.map((e) => (
+                  <li key={e.slug}>
+                    <Link
+                      href={`/admin/${e.slug}`}
+                      className="flex min-h-16 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5"
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="font-bold">
+                          {messages.events.name(e.discipline, e.gender)} ·{" "}
+                          {messages.rounds.name[e.round]}
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          {time!.format(new Date(e.startsAt))} ·{" "}
+                          {messages.adminCompetitions.entries(e.entries)}
+                        </span>
                       </span>
-                      <span className="text-sm text-muted-foreground">
-                        {time!.format(new Date(e.startsAt))} ·{" "}
-                        {messages.adminCompetitions.entries(e.entries)}
-                      </span>
-                    </span>
-                    {e.round === "final" && challenged.has(e.slug) && (
-                      <span className="shrink-0 rounded-full bg-nuit px-2.5 py-1 text-xs font-bold text-white">
-                        {messages.adminCompetitions.challenge}
-                      </span>
-                    )}
-                    {e.round !== "final" &&
-                      !file.eventList.some(
-                        (f) =>
-                          f.round === "final" &&
-                          f.discipline === e.discipline &&
-                          f.gender === e.gender,
-                      ) && (
-                        <span className="rounded-full bg-gold-soft px-2.5 py-1 text-xs font-bold text-gold-ink">
-                          {messages.adminCompetitions.needsFinal}
+                      {e.round === "final" && challenged.has(e.slug) && (
+                        <span className="shrink-0 rounded-full bg-nuit px-2.5 py-1 text-xs font-bold text-white">
+                          {messages.adminCompetitions.challenge}
                         </span>
                       )}
-                    <span aria-hidden="true">›</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          <details
-            className="rounded-card border-2 border-dashed border-border p-3.5"
-            open={file.eventList.length === 0 || !!error}
-          >
-            <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-              {messages.adminCompetitions.addEvent}
-            </summary>
-            <form action={addEventAction} className="mt-2 flex flex-col gap-3">
-              <input type="hidden" name="competition" value={slug} />
-              <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                {messages.adminCompetitions.discipline}
-                <select name="discipline" required defaultValue="" className={field}>
-                  <option value="" disabled>
-                    {messages.adminAthletes.choose}
-                  </option>
-                  {loaded.disciplines.map((d) => (
-                    <option key={d.name} value={d.name}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                  {messages.adminAthletes.gender}
-                  <select name="gender" defaultValue="F" className={field}>
-                    {(["F", "M", "X"] as const).map((g) => (
-                      <option key={g} value={g}>
-                        {messages.events.gender[g]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                  {messages.adminCompetitions.round}
-                  <select name="round" defaultValue="final" className={field}>
-                    {ROUNDS.map((r) => (
-                      <option key={r} value={r}>
-                        {messages.rounds.name[r]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                  {messages.adminCompetitions.localStart}
-                  <input type="datetime-local" name="localStart" required className={field} />
-                </label>
-                <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                  {messages.adminCompetitions.lock}
-                  <select name="lockMinutes" defaultValue="5" className={field}>
-                    {[0, 5, 15, 30, 60].map((m) => (
-                      <option key={m} value={m}>
-                        {messages.adminCompetitions.lockBefore(m)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <p className="-mt-1.5 text-sm text-muted-foreground">
-                {messages.adminCompetitions.timeHint}
-              </p>
-              <button
-                type="submit"
-                className="min-h-12 rounded-full bg-brand font-bold text-brand-foreground"
-              >
-                {messages.adminCompetitions.addEventSubmit}
-              </button>
-            </form>
-          </details>
-          <details className="rounded-card border-2 border-dashed border-border p-3.5">
-            <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-              {messages.adminCompetitions.timetable.title}
-            </summary>
-            <TimetableForm
-              competition={slug}
-              year={file.startsOn.slice(0, 4)}
-              disciplines={loaded.disciplines.map((d) => d.name)}
-              existingSlugs={file.eventList.map((e) => e.slug)}
-            />
-          </details>
-          <details className="rounded-card border border-border bg-card p-3.5">
-            <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-              {messages.adminCompetitions.oddsApply}
-            </summary>
-            <form action={applySuggestedOddsAction} className="mt-2 flex flex-col gap-3">
-              <input type="hidden" name="competition" value={slug} />
-              <p className="text-sm text-muted-foreground">{messages.adminCompetitions.oddsHint}</p>
-              <SubmitButton
-                pendingLabel={messages.adminCompetitions.oddsApplying}
-                className="min-h-11 rounded-full bg-primary px-4 font-bold text-primary-foreground"
-              >
-                {messages.adminCompetitions.oddsConfirm}
-              </SubmitButton>
-            </form>
-          </details>
-          <section
-            id="recalcul"
-            aria-labelledby="all-points"
-            className="flex scroll-mt-4 flex-col gap-2 rounded-card border border-border bg-card p-3.5"
-          >
-            <h2 id="all-points" className="font-bold">
-              {messages.adminCompetitions.recomputeTitle}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {messages.adminCompetitions.recomputeHint}
-            </p>
-            <details>
-              <summary className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border-2 border-border font-bold">
-                {messages.adminCompetitions.recomputeOpen}
+                      {e.round !== "final" &&
+                        !file.eventList.some(
+                          (f) =>
+                            f.round === "final" &&
+                            f.discipline === e.discipline &&
+                            f.gender === e.gender,
+                        ) && (
+                          <span className="rounded-full bg-gold-soft px-2.5 py-1 text-xs font-bold text-gold-ink">
+                            {messages.adminCompetitions.needsFinal}
+                          </span>
+                        )}
+                      <span aria-hidden="true">›</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <details
+              className="rounded-card border-2 border-dashed border-border p-3.5"
+              open={file.eventList.length === 0 || !!error}
+            >
+              <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+                {messages.adminCompetitions.addEvent}
               </summary>
-              <form action={recomputeCompetitionAction} className="flex flex-col gap-2 pt-2">
+              <form action={addEventAction} className="mt-2 flex flex-col gap-3">
                 <input type="hidden" name="competition" value={slug} />
-                <p className="text-sm font-semibold">
-                  {messages.adminCompetitions.recomputeConfirm}
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                  {messages.adminCompetitions.discipline}
+                  <select name="discipline" required defaultValue="" className={field}>
+                    <option value="" disabled>
+                      {messages.adminAthletes.choose}
+                    </option>
+                    {loaded.disciplines.map((d) => (
+                      <option key={d.name} value={d.name}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                    {messages.adminAthletes.gender}
+                    <select name="gender" defaultValue="F" className={field}>
+                      {(["F", "M", "X"] as const).map((g) => (
+                        <option key={g} value={g}>
+                          {messages.events.gender[g]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                    {messages.adminCompetitions.round}
+                    <select name="round" defaultValue="final" className={field}>
+                      {ROUNDS.map((r) => (
+                        <option key={r} value={r}>
+                          {messages.rounds.name[r]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                    {messages.adminCompetitions.localStart}
+                    <input type="datetime-local" name="localStart" required className={field} />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                    {messages.adminCompetitions.lock}
+                    <select name="lockMinutes" defaultValue="5" className={field}>
+                      {[0, 5, 15, 30, 60].map((m) => (
+                        <option key={m} value={m}>
+                          {messages.adminCompetitions.lockBefore(m)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <p className="-mt-1.5 text-sm text-muted-foreground">
+                  {messages.adminCompetitions.timeHint}
                 </p>
-                <SubmitButton pendingLabel={messages.adminCompetitions.recomputing}>
-                  {messages.adminCompetitions.recomputeSubmit}
+                <button
+                  type="submit"
+                  className="min-h-12 rounded-full bg-brand font-bold text-brand-foreground"
+                >
+                  {messages.adminCompetitions.addEventSubmit}
+                </button>
+              </form>
+            </details>
+            <details className="rounded-card border-2 border-dashed border-border p-3.5">
+              <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+                {messages.adminCompetitions.timetable.title}
+              </summary>
+              <TimetableForm
+                competition={slug}
+                year={file.startsOn.slice(0, 4)}
+                disciplines={loaded.disciplines.map((d) => d.name)}
+                existingSlugs={file.eventList.map((e) => e.slug)}
+              />
+            </details>
+            <details className="rounded-card border border-border bg-card p-3.5">
+              <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+                {messages.adminCompetitions.oddsApply}
+              </summary>
+              <form action={applySuggestedOddsAction} className="mt-2 flex flex-col gap-3">
+                <input type="hidden" name="competition" value={slug} />
+                <p className="text-sm text-muted-foreground">
+                  {messages.adminCompetitions.oddsHint}
+                </p>
+                <SubmitButton
+                  pendingLabel={messages.adminCompetitions.oddsApplying}
+                  className="min-h-11 rounded-full bg-primary px-4 font-bold text-primary-foreground"
+                >
+                  {messages.adminCompetitions.oddsConfirm}
                 </SubmitButton>
               </form>
             </details>
-          </section>
-          <section
-            aria-labelledby="manager-points"
-            className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
-          >
-            <h2 id="manager-points" className="font-bold">
-              {messages.adminCompetitions.managerTitle}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {messages.adminCompetitions.managerHint}
-            </p>
-            <form action={computeManagerScoresAction}>
-              <input type="hidden" name="competition" value={slug} />
+            <section
+              id="recalcul"
+              aria-labelledby="all-points"
+              className="flex scroll-mt-4 flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+            >
+              <h2 id="all-points" className="font-bold">
+                {messages.adminCompetitions.recomputeTitle}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {messages.adminCompetitions.recomputeHint}
+              </p>
+              <details>
+                <summary className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border-2 border-border font-bold">
+                  {messages.adminCompetitions.recomputeOpen}
+                </summary>
+                <form action={recomputeCompetitionAction} className="flex flex-col gap-2 pt-2">
+                  <input type="hidden" name="competition" value={slug} />
+                  <p className="text-sm font-semibold">
+                    {messages.adminCompetitions.recomputeConfirm}
+                  </p>
+                  <SubmitButton pendingLabel={messages.adminCompetitions.recomputing}>
+                    {messages.adminCompetitions.recomputeSubmit}
+                  </SubmitButton>
+                </form>
+              </details>
+            </section>
+            <section
+              aria-labelledby="manager-points"
+              className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+            >
+              <h2 id="manager-points" className="font-bold">
+                {messages.adminCompetitions.managerTitle}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {messages.adminCompetitions.managerHint}
+              </p>
+              <form action={computeManagerScoresAction}>
+                <input type="hidden" name="competition" value={slug} />
+                <button
+                  type="submit"
+                  className="min-h-12 w-full rounded-full bg-brand font-bold text-brand-foreground"
+                >
+                  {messages.adminCompetitions.managerCompute}
+                </button>
+              </form>
+            </section>
+          </>
+        ) : (
+          <>
+            <form method="get" role="search" className="flex gap-2">
+              <input type="hidden" name="onglet" value="engages" />
+              <label htmlFor="enter-q" className="sr-only">
+                {messages.startList.search}
+              </label>
+              <input
+                id="enter-q"
+                type="search"
+                name="q"
+                defaultValue={q}
+                placeholder={messages.startList.search}
+                className={`${field} flex-1`}
+              />
               <button
                 type="submit"
-                className="min-h-12 w-full rounded-full bg-brand font-bold text-brand-foreground"
+                className="min-h-12 rounded-full bg-brand px-4 font-bold text-brand-foreground"
               >
-                {messages.adminCompetitions.managerCompute}
+                {messages.adminLog.apply}
               </button>
             </form>
-          </section>
-        </>
-      ) : (
-        <>
-          <form method="get" role="search" className="flex gap-2">
-            <input type="hidden" name="onglet" value="engages" />
-            <label htmlFor="enter-q" className="sr-only">
-              {messages.startList.search}
-            </label>
-            <input
-              id="enter-q"
-              type="search"
-              name="q"
-              defaultValue={q}
-              placeholder={messages.startList.search}
-              className={`${field} flex-1`}
-            />
-            <button
-              type="submit"
-              className="min-h-12 rounded-full bg-brand px-4 font-bold text-brand-foreground"
-            >
-              {messages.adminLog.apply}
-            </button>
-          </form>
-          {q && (
-            <ul aria-label={messages.startList.matches} className="flex flex-col">
-              {matches.length === 0 && (
-                <li className="text-sm text-muted-foreground">{messages.startList.noMatch}</li>
-              )}
-              {matches.map((a) => (
-                <li
-                  key={a.athleteId}
-                  className="flex min-h-12 items-center gap-3 border-b border-border py-1.5"
-                >
-                  <span aria-hidden="true">{flagOf(a.countryCode)}</span>
-                  <span className="min-w-0 flex-1 break-words font-semibold">{a.name}</span>
-                  <form action={setAthleteAction}>
-                    <input type="hidden" name="competition" value={slug} />
-                    <input type="hidden" name="athleteId" value={a.athleteId} />
-                    <input type="hidden" name="entered" value="1" />
-                    <button className="min-h-11 rounded-full bg-brand-soft px-4 text-sm font-bold text-brand-ink">
-                      {messages.adminCompetitions.enter}
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="text-sm text-muted-foreground">
-            {messages.adminCompetitions.enterHint}{" "}
-            <Link href="/admin/athletes" className="font-semibold underline">
-              {messages.adminAthletes.create}
-            </Link>
-          </p>
-          {file.athletes.length === 0 ? (
-            <p className="rounded-card bg-muted p-4 text-sm">
-              {messages.adminCompetitions.noAthlete}
+            {q && (
+              <ul aria-label={messages.startList.matches} className="flex flex-col">
+                {matches.length === 0 && (
+                  <li className="text-sm text-muted-foreground">{messages.startList.noMatch}</li>
+                )}
+                {matches.map((a) => (
+                  <li
+                    key={a.athleteId}
+                    className="flex min-h-12 items-center gap-3 border-b border-border py-1.5"
+                  >
+                    <span aria-hidden="true">{flagOf(a.countryCode)}</span>
+                    <span className="min-w-0 flex-1 break-words font-semibold">{a.name}</span>
+                    <form action={setAthleteAction}>
+                      <input type="hidden" name="competition" value={slug} />
+                      <input type="hidden" name="athleteId" value={a.athleteId} />
+                      <input type="hidden" name="entered" value="1" />
+                      <button className="min-h-11 rounded-full bg-brand-soft px-4 text-sm font-bold text-brand-ink">
+                        {messages.adminCompetitions.enter}
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="text-sm text-muted-foreground">
+              {messages.adminCompetitions.enterHint}{" "}
+              <Link href="/admin/athletes" className="font-semibold underline">
+                {messages.adminAthletes.create}
+              </Link>
             </p>
-          ) : (
-            <ul aria-label={messages.adminCompetitions.athletesList} className="flex flex-col">
-              {file.athletes.map((a) => (
-                <li
-                  key={a.athleteId}
-                  className="flex min-h-12 items-center gap-3 border-b border-border py-1.5"
-                >
-                  <span aria-hidden="true">{flagOf(a.countryCode)}</span>
-                  <span className="min-w-0 flex-1 break-words font-semibold">{a.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {messages.events.gender[a.gender]}
-                  </span>
-                  <form action={setAthleteAction}>
-                    <input type="hidden" name="competition" value={slug} />
-                    <input type="hidden" name="athleteId" value={a.athleteId} />
-                    <input type="hidden" name="entered" value="0" />
-                    <button
-                      aria-label={messages.adminCompetitions.withdraw(a.name)}
-                      className="grid size-11 place-items-center rounded-full text-muted-foreground"
-                    >
-                      ✕
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+            {file.athletes.length === 0 ? (
+              <p className="rounded-card bg-muted p-4 text-sm">
+                {messages.adminCompetitions.noAthlete}
+              </p>
+            ) : (
+              <ul aria-label={messages.adminCompetitions.athletesList} className="flex flex-col">
+                {file.athletes.map((a) => (
+                  <li
+                    key={a.athleteId}
+                    className="flex min-h-12 items-center gap-3 border-b border-border py-1.5"
+                  >
+                    <span aria-hidden="true">{flagOf(a.countryCode)}</span>
+                    <span className="min-w-0 flex-1 break-words font-semibold">{a.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {messages.events.gender[a.gender]}
+                    </span>
+                    <form action={setAthleteAction}>
+                      <input type="hidden" name="competition" value={slug} />
+                      <input type="hidden" name="athleteId" value={a.athleteId} />
+                      <input type="hidden" name="entered" value="0" />
+                      <button
+                        aria-label={messages.adminCompetitions.withdraw(a.name)}
+                        className="grid size-11 place-items-center rounded-full text-muted-foreground"
+                      >
+                        ✕
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
     </AdminShell>
   );
 }

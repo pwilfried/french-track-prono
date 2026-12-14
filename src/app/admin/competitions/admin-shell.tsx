@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { PAGE_TITLE } from "@/components/game/section-title";
 import { cn } from "@/lib/utils";
 
 import { messages } from "../../messages.fr";
@@ -43,7 +44,7 @@ export function AdminShell({
               ‹ {back.label}
             </Link>
           )}
-          <h1 className="font-display text-3xl font-extrabold leading-tight">{title}</h1>
+          <h1 className={`${PAGE_TITLE} text-4xl [overflow-wrap:anywhere]`}>{title}</h1>
           {children}
         </div>
       </div>
@@ -77,9 +78,7 @@ export function ActionNotice({ saved, error }: { saved: boolean; error: string |
 export function AdminBand() {
   return (
     <div className="flex items-center justify-between gap-3 bg-primary px-4 text-primary-foreground">
-      <p className="py-1 text-[11px] font-extrabold uppercase tracking-[0.14em]">
-        {messages.admin.band}
-      </p>
+      <p className="py-1 text-sm font-bold">{messages.admin.band}</p>
       <div className="flex items-center gap-4">
         <Link href="/" className="inline-flex min-h-11 items-center text-sm font-bold underline">
           {messages.admin.viewSite}

@@ -53,7 +53,7 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
 
   await page.getByLabel("Ajouter une discipline").selectOption("200 m");
   await page.getByRole("button", { name: "Ajouter", exact: true }).click();
-  await expect(page.locator("main").getByRole("status")).toHaveText("✓ Enregistré.");
+  await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
 
   // A mark that is not a time is refused with a clear message.
   await page.getByLabel("PB au 200 m").fill("2m10");
@@ -65,7 +65,7 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
   await page.getByLabel("PB au 200 m").fill("22.10");
   await page.getByLabel("SB au 200 m").fill("22.45");
   await page.getByRole("button", { name: "Enregistrer PB et SB du 200 m" }).click();
-  await expect(page.locator("main").getByRole("status")).toHaveText("✓ Enregistré.");
+  await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
 
   // Back to a player to look at the public pages as they see them.
   sql(
@@ -131,7 +131,7 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
 
     // One is linked to her item…
     await toLink.getByRole("button", { name: new RegExp(`C'est lui.*${linked.name}`) }).click();
-    await expect(page.locator("main").getByRole("status")).toHaveText("✓ Enregistré.");
+    await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
     await expect(toLink.getByRole("article", { name: linked.name })).toHaveCount(0);
     await page.goto(`/admin/athletes/${linked.slug}`);
     await expect(page.getByRole("link", { name: new RegExp(item) })).toHaveAttribute(

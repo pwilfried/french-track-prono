@@ -74,10 +74,10 @@ export function StartListForm({
       <section aria-labelledby="chosen-title" className="flex flex-col gap-2">
         <h2
           id="chosen-title"
-          className="flex items-baseline justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground"
+          className="flex items-baseline justify-between text-sm font-boldr text-muted-foreground"
         >
           <span>{messages.startList.chosen}</span>
-          <span className="font-mono">
+          <span className="font-game tabular-nums">
             {messages.startList.count(chosen.length, MAX_START_LIST)}
           </span>
         </h2>
@@ -90,7 +90,7 @@ export function StartListForm({
                 key={c.athleteId}
                 className="flex items-center gap-2 rounded-card border border-border bg-card p-2.5"
               >
-                <span className="w-5 shrink-0 text-center font-mono text-sm text-muted-foreground">
+                <span className="w-5 shrink-0 text-center font-game tabular-nums text-sm text-muted-foreground">
                   {index + 1}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -129,10 +129,7 @@ export function StartListForm({
       </section>
 
       <section aria-labelledby="search-title" className="flex flex-col gap-2">
-        <h2
-          id="search-title"
-          className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-        >
+        <h2 id="search-title" className="text-sm font-boldr text-muted-foreground">
           {messages.startList.add}
         </h2>
         <label htmlFor="athlete-search" className="sr-only">

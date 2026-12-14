@@ -100,7 +100,7 @@ test("the admin saves one results sheet: prediction points and the Manager head-
 
   // Back on the event: the podium is drawn from the sheet and the prediction points are computed.
   await page.waitForURL(new RegExp(`/admin/${slug}\\?enregistre=1$`));
-  await expect(page.getByText("✓ Points calculés pour 1 joueur.")).toBeVisible();
+  await expect(page.getByText("Points calculés pour 1 joueur.")).toBeVisible();
   expect(
     sql(`select string_agg(a.name || ':' || r.rank, ',' order by r.rank)
          from results r join athletes a on a.id = r.athlete_id where r.event_id = '${event}'`),

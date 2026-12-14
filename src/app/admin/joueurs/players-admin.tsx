@@ -213,15 +213,13 @@ function PlayerSheet({ player, context }: { player: PlayerRow; context: DetailCo
       <dl className="grid grid-cols-3 gap-2">
         {stats.map(([value, label]) => (
           <div key={label} className="flex flex-col items-center rounded-2xl bg-muted p-3">
-            <dd className="font-mono text-2xl font-bold">{value}</dd>
+            <dd className="font-game tabular-nums text-2xl font-bold">{value}</dd>
             <dt className="text-xs text-muted-foreground">{label}</dt>
           </div>
         ))}
       </dl>
       <section className="flex flex-col gap-1.5">
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {text.leaguesTitle}
-        </h3>
+        <h3 className="text-sm font-bold text-muted-foreground">{text.leaguesTitle}</h3>
         {leagues === "loading" ? (
           <p role="status" className="text-sm text-muted-foreground">
             {text.leaguesLoading}
@@ -241,9 +239,7 @@ function PlayerSheet({ player, context }: { player: PlayerRow; context: DetailCo
         )}
       </section>
       <section className="flex flex-col gap-1.5">
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {text.reportsTitle}
-        </h3>
+        <h3 className="text-sm font-bold text-muted-foreground">{text.reportsTitle}</h3>
         <p className="text-sm">{text.reports(player.reports)}</p>
       </section>
       {!player.isAdmin && (
@@ -261,9 +257,7 @@ function PlayerSheet({ player, context }: { player: PlayerRow; context: DetailCo
             );
           }}
         >
-          <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            {text.renameTitle}
-          </h3>
+          <h3 className="text-sm font-bold text-muted-foreground">{text.renameTitle}</h3>
           <label className="flex flex-col gap-1 text-sm font-bold">
             {text.renameLabel}
             <input

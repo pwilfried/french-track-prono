@@ -120,7 +120,7 @@ export function PasteAthletes() {
                       · {line.row.countryCode || "?"} · {line.row.mainDiscipline || "?"}
                     </span>
                   </span>
-                  <span className="shrink-0 text-xs font-bold uppercase text-muted-foreground">
+                  <span className="shrink-0 text-sm font-bold text-muted-foreground">
                     {text.status[line.status]}
                   </span>
                 </span>

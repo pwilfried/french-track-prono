@@ -67,8 +67,8 @@ export function OddsForm({
     wrong === OTHER_ATHLETE ? messages.odds.other : rows.find((r) => r.athleteId === wrong)?.name;
   const marks = (a: Athlete) => (
     <>
-      <span className="text-right font-mono text-[13px]">{a.pr ?? "—"}</span>
-      <span className="text-right font-mono text-[13px]">{a.sb ?? "—"}</span>
+      <span className="text-right font-game tabular-nums text-[13px]">{a.pr ?? "—"}</span>
+      <span className="text-right font-game tabular-nums text-[13px]">{a.sb ?? "—"}</span>
     </>
   );
 
@@ -104,14 +104,14 @@ export function OddsForm({
       <section aria-labelledby="proposed-title" className="flex flex-col gap-2">
         <h2
           id="proposed-title"
-          className="flex justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground"
+          className="flex justify-between text-sm font-boldr text-muted-foreground"
         >
           <span>{messages.odds.proposed}</span>
-          <span className="font-mono">{messages.odds.count(rows.length)}</span>
+          <span className="font-game tabular-nums">{messages.odds.count(rows.length)}</span>
         </h2>
         <div
           aria-hidden="true"
-          className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_4.75rem_2.75rem] gap-1.5 px-2.5 text-[11px] font-bold uppercase text-muted-foreground"
+          className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_4.75rem_2.75rem] gap-1.5 px-2.5 text-sm font-bold text-muted-foreground"
         >
           <span>{messages.odds.athlete}</span>
           <span className="text-right">{messages.athlete.pr}</span>
@@ -183,10 +183,7 @@ export function OddsForm({
       </section>
 
       <section aria-labelledby="rest-title" className="flex flex-col gap-1.5">
-        <h2
-          id="rest-title"
-          className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-        >
+        <h2 id="rest-title" className="text-sm font-boldr text-muted-foreground">
           {messages.odds.rest}
         </h2>
         {rest.length === 0 ? (

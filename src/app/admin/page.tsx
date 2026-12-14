@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { FilterChips } from "@/components/ui/filter-chips";
+
 import { UseCaseError } from "@/application/errors";
 import { listEvents } from "@/application/list-events";
 import { listResultBacklog } from "@/application/result-backlog";
@@ -177,36 +179,26 @@ export default async function AdminPage({
                   href={tile.href}
                   className="block min-h-20 rounded-card border border-border bg-card p-3"
                 >
-                  <span className="block font-mono text-3xl font-bold tabular-nums">
+                  <span className="block font-game tabular-nums text-3xl font-bold tabular-nums">
                     {tile.value}
                   </span>
-                  <span className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  <span className="block text-sm font-bold text-muted-foreground">
                     {tile.label}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
-          <nav
-            aria-label={messages.admin.filters}
-            className="-mx-4 flex gap-2 overflow-x-auto px-4"
-          >
-            {STATES.map((state) => (
-              <Link
-                key={state}
-                href={`/admin?etat=${state}`}
-                aria-current={state === wanted ? "page" : undefined}
-                className={cn(
-                  "inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 font-semibold",
-                  state === wanted
-                    ? "bg-brand text-brand-foreground dark:bg-secondary dark:text-secondary-foreground"
-                    : "border border-border bg-background text-foreground",
-                )}
-              >
-                {messages.admin.filter[state](count(state))}
-              </Link>
-            ))}
-          </nav>
+          <FilterChips
+            label={messages.admin.filters}
+            selected={wanted}
+            hrefOf={(id) => `/admin?etat=${id}`}
+            chips={STATES.map((state) => ({
+              id: state,
+              label: messages.admin.filter[state],
+              count: count(state),
+            }))}
+          />
           {oddsMissing && (
             <p className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-bold">{messages.admin.oddsMissing}</span>
@@ -230,7 +222,7 @@ export default async function AdminPage({
                 >
                   <h2
                     id={`soiree-${evening.day}`}
-                    className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                    className="text-sm font-bold text-muted-foreground"
                   >
                     {messages.admin.evening(day.format(new Date(`${evening.day}T12:00:00Z`)))}
                   </h2>

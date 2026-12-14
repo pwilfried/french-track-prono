@@ -88,7 +88,7 @@ test("the admin posts FrenchTrack's podium, a player predicts, the result is in 
     await expect(adminPage).toHaveURL(new RegExp(`/admin/${slug}\\?enregistre=1$`), {
       timeout: 60_000,
     });
-    await expect(adminPage.getByText(/✓ Points calculés pour \d+ joueurs?\./)).toBeVisible();
+    await expect(adminPage.getByText(/Points calculés pour \d+ joueurs?\./)).toBeVisible();
 
     // The player sees both podiums, the verdict and the share of players who beat FrenchTrack:
     // 12 points against 5 (the 2nd at the right place, two athletes at the wrong one).

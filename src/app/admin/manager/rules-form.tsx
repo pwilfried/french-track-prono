@@ -18,9 +18,7 @@ const small =
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="flex flex-col gap-3 rounded-card border border-border bg-card p-3.5">
-      <legend className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-        {title}
-      </legend>
+      <legend className="px-1 text-sm font-boldr text-muted-foreground">{title}</legend>
       {children}
     </fieldset>
   );

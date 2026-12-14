@@ -2427,13 +2427,13 @@ export const messages = {
     },
     title: "Soirées",
     subtitle: (competition: string, count: number) =>
-      `${competition} · ${count} ${count <= 1 ? "épreuve verrouillée" : "épreuves verrouillées"}`,
+      `${competition}, ${count} ${count <= 1 ? "épreuve verrouillée" : "épreuves verrouillées"}`,
     filters: "Filtrer par état",
     filter: {
-      open: (n: number) => `Ouvertes (${n})`,
-      todo: (n: number) => `À saisir (${n})`,
-      entered: (n: number) => `Saisis (${n})`,
-      scored: (n: number) => `Calculés (${n})`,
+      open: "Ouvertes",
+      todo: "À saisir",
+      entered: "Saisis",
+      scored: "Calculés",
     },
     state: {
       open: "Liste de départ",
@@ -2443,10 +2443,10 @@ export const messages = {
     },
     empty: "Aucune épreuve dans cet état.",
     backlogSubtitle: (count: number) =>
-      `Toutes compétitions · ${count} ${count <= 1 ? "épreuve sans résultat" : "épreuves sans résultat"}`,
+      `Toutes compétitions, ${count} ${count <= 1 ? "épreuve sans résultat" : "épreuves sans résultat"}`,
     evening: (day: string) => `Soirée du ${day}`,
     next: "Épreuve suivante à saisir ›",
-    allDone: "Tout est saisi 🎉",
+    allDone: "Tout est saisi",
     oddsMissing: "Finales ouvertes sans cote",
     allOpen: "Toutes les épreuves ouvertes",
     lockedOnly:
@@ -2456,19 +2456,19 @@ export const messages = {
     noSheet:
       "Aucun résultat pour l'instant : une seule feuille par épreuve donne le podium des pronos et les points du Manager.",
     enterSheet: "Saisir la feuille de résultats",
-    resultSaved: "✓ Feuille de résultats enregistrée.",
+    resultSaved: "Feuille de résultats enregistrée.",
     recompute: "Recalculer",
     computing: "Calcul…",
     correct: "Corriger la feuille de résultats",
     computeNote:
       "Chaque feuille enregistrée calcule les points des pronos puis ceux du Manager. « Recalculer » relance le même calcul en secours : les points sont remplacés, jamais ajoutés deux fois.",
-    computed: (players: number) => `✓ Points calculés pour ${playersCount(players)}.`,
+    computed: (players: number) => `Points calculés pour ${playersCount(players)}.`,
     kpi: {
       predictions: "joueurs",
       total: "points donnés",
       atZero: "à 0 point",
       averageAndBest: (average: string, best: number) =>
-        `Moyenne ${average} pts · meilleur score ${pts(best)}`,
+        `Moyenne ${average} pts, meilleur score ${pts(best)}`,
     },
     missingRanks: (ranks: number[]) =>
       `Podium incomplet : il manque ${ranks.map((r) => (r === 1 ? "la 1re place" : `la ${r}e place`)).join(" et ")}. Corrige la feuille de résultats.`,
@@ -2657,7 +2657,7 @@ export const messages = {
     switchOn: "Afficher la carte",
     switched: "C'est fait : l'accueil suit dès sa prochaine ouverture.",
     addTitle: "Ajouter un fait",
-    bank: (count: number) => `La banque · ${count} fait${count > 1 ? "s" : ""}`,
+    bank: (count: number) => `La banque, ${count} fait${count > 1 ? "s" : ""}`,
     empty: "Aucun fait pour l'instant : ajoute le premier.",
     disabled: "Désactivé",
     title: "Titre (60 caractères au plus)",
@@ -2692,7 +2692,7 @@ export const messages = {
     categories: "Type d'action",
     category: {
       all: "Tout",
-      security: "🔒 Sécurité",
+      security: "Sécurité",
       results: "Résultats",
       settings: "Réglages",
       moderation: "Modération",
@@ -2779,7 +2779,7 @@ export const messages = {
       teamSize: "taille d'équipe",
       competitions: "compétitions",
     } as Record<string, string>,
-    change: (field: string, before: string, after: string) => `${field} ${before} → ${after}`,
+    change: (field: string, before: string, after: string) => `${field} de ${before} à ${after}`,
     changed: (field: string) => `${field} modifié`,
     more: (n: number) => `+${n}`,
     yes: "actif",
@@ -2788,7 +2788,7 @@ export const messages = {
     reason: (reason: string) => `motif : ${reason}`,
     by: (pseudo: string | null) => pseudo ?? "Compte supprimé",
     security: "Action de sécurité",
-    undoes: "↩ Annulation",
+    undoes: "Annulation",
     undone: "Annulée",
     undo: "Annuler",
     undoing: "Annulation en cours…",
@@ -3337,7 +3337,7 @@ export const messages = {
     all: "Tous",
     found: athletesCount,
     title: "Athlètes",
-    saved: "✓ Enregistré.",
+    saved: "Enregistré.",
     identity: "Identité",
     managerPrice: "Prix French Track Manager",
     managerPriceHint:
@@ -3357,8 +3357,7 @@ export const messages = {
       "Applique le prix proposé à tous les athlètes et écrase les prix existants. Ceux sans prix proposé gardent le leur.",
     takeAllPricesConfirm: "Écraser tous les prix",
     takingAllPrices: "Reprise en cours…",
-    allPricesTaken: (count: number) =>
-      `✓ Prix repris pour ${count} athlète${count > 1 ? "s" : ""}.`,
+    allPricesTaken: (count: number) => `Prix repris pour ${count} athlète${count > 1 ? "s" : ""}.`,
     allPricesSkipped: (count: number) => `Sans prix proposé, prix inchangé (${count}) :`,
     takingSuggestedPrice: "Reprise…",
     noSuggestedPrice:
@@ -3424,15 +3423,15 @@ export const messages = {
       analysing: "Analyse en cours…",
       report: "Aperçu de l'import",
       summary: (create: number, known: number, confirm: number, invalid: number) =>
-        `${create} à créer · ${known} déjà ${known > 1 ? "connus" : "connu"} · ${confirm} à confirmer · ${invalid} ${invalid > 1 ? "lignes invalides" : "ligne invalide"}`,
+        `${create} à créer, ${known} déjà ${known > 1 ? "connus" : "connu"}, ${confirm} à confirmer, ${invalid} ${invalid > 1 ? "lignes invalides" : "ligne invalide"}`,
       status: {
         new: "À créer",
         known: "Déjà connu",
         to_confirm: "À confirmer",
         invalid: "Ligne invalide",
       },
-      knownAs: (name: string, country: string) => `Déjà là : ${name} · ${country}`,
-      closeTo: (name: string, country: string) => `Proche de ${name} · ${country}`,
+      knownAs: (name: string, country: string) => `Déjà là : ${name}, ${country}`,
+      closeTo: (name: string, country: string) => `Proche de ${name}, ${country}`,
       repeated: "Proche d'une ligne plus haut dans le collage.",
       create: "Créer cet athlète",
       problems: {
@@ -3446,7 +3445,7 @@ export const messages = {
       },
       apply: (n: number) => `Créer ${n} ${n > 1 ? "athlètes" : "athlète"}`,
       applying: "Création en cours…",
-      created: (n: number) => `✓ ${n} ${n > 1 ? "athlètes créés" : "athlète créé"}.`,
+      created: (n: number) => `${n} ${n > 1 ? "athlètes créés" : "athlète créé"}.`,
     },
     merge: {
       title: "Fusionner avec…",
@@ -3454,7 +3453,7 @@ export const messages = {
       search: "Nom de l'athlète à garder",
       searchSubmit: "Chercher",
       noMatch: "Aucun autre athlète ne correspond.",
-      choose: (name: string, country: string) => `Garder ${name} · ${country}`,
+      choose: (name: string, country: string) => `Garder ${name}, ${country}`,
       confirmTitle: (from: string, into: string) => `Fusionner ${from} dans ${into} ?`,
       confirmBody: "Tout passe sur l'athlète gardé, puis le doublon est supprimé. C'est définitif.",
       confirm: "Fusionner",
@@ -3462,9 +3461,9 @@ export const messages = {
       cancel: "Annuler",
       conflicts: "Fusion impossible : les deux athlètes se retrouvent ici.",
       conflictEvent: (competition: string, discipline: string, gender: string) =>
-        `${competition} · ${discipline} ${gender}`,
+        `${competition}, ${discipline} ${gender}`,
       conflictManager: (league: string) => `Équipes de la ligue Manager « ${league} »`,
-      merged: "✓ Athlètes fusionnés.",
+      merged: "Athlètes fusionnés.",
     },
     deletion: {
       title: "Supprimer l'athlète",
@@ -3479,7 +3478,7 @@ export const messages = {
         predictions: "présent dans un prono ou un défi FrenchTrack",
         manager: "dans une équipe, une enchère ou une compo Manager",
       },
-      deleted: "✓ Athlète supprimé.",
+      deleted: "Athlète supprimé.",
     },
   },
   // Double vérification du back-office (#1296).
@@ -3510,7 +3509,7 @@ export const messages = {
     role: { owner: "Propriétaire", admin: "Admin" },
     lastSignIn: (date: string) => `Dernière connexion : ${date}`,
     neverSignedIn: "Jamais connecté",
-    secondFactorOn: "2FA ✓",
+    secondFactorOn: "2FA activée",
     secondFactorPending: "En attente",
     pendingHint: "N'a pas encore activé sa double vérification : pas d'accès d'ici là.",
     add: "+ Ajouter un admin",
@@ -3532,7 +3531,7 @@ export const messages = {
     removeSubmit: "Retirer",
     removing: "Retrait en cours…",
     removed: (pseudo: string) => `${pseudo} n'est plus admin.`,
-    rulesTitle: "🔒 Règles de sécurité",
+    rulesTitle: "Règles de sécurité",
     rules: [
       "Seul le propriétaire ajoute ou retire un admin ; il ne peut pas être retiré.",
       "Un nouvel admin n'a accès qu'après avoir activé sa double vérification (2FA).",
@@ -3540,7 +3539,7 @@ export const messages = {
     ],
   },
   adminDashboard: {
-    title: (pseudo: string) => `Salut ${pseudo} 👋`,
+    title: (pseudo: string) => `Salut ${pseudo}`,
     subtitle: (competition: string, day: number | null, waiting: number | null) =>
       [
         competition,
@@ -3552,8 +3551,8 @@ export const messages = {
             : `${waiting} ${waiting === 1 ? "chose t'attend" : "choses t'attendent"}`,
       ]
         .filter(Boolean)
-        .join(" · "),
-    enterEvening: "🌙 Saisir la soirée",
+        .join(", "),
+    enterEvening: "Saisir la soirée",
     newCompetition: "+ Compétition",
     next48h: "⏱️ Prochaines 48 h",
     noLock: "Aucun verrou dans les 48 h.",
@@ -3563,12 +3562,12 @@ export const messages = {
     checks: { startList: "Départ", odds: "Cotes", frenchTrack: "FrenchTrack" },
     checkState: (label: string, ok: boolean) => `${label} : ${ok ? "prêt" : "manquant"}`,
     action: {
-      promote: "Qualifier le tour suivant →",
-      prepare: "Préparer l'épreuve →",
-      odds: "Poser les cotes →",
-      challenge: "Poser le défi →",
+      promote: "Qualifier le tour suivant",
+      prepare: "Préparer l'épreuve",
+      odds: "Poser les cotes",
+      challenge: "Poser le défi",
     },
-    todo: "✅ À faire",
+    todo: "À faire",
     todoLevel: { urgent: "Urgent", todo: "À faire", info: "À traiter" },
     todoLine: {
       results: (n: number) => `${n} ${n === 1 ? "résultat" : "résultats"} à saisir`,
@@ -3581,10 +3580,10 @@ export const messages = {
       clubs: (n: number) => `${n} ${n === 1 ? "club" : "clubs"} à valider`,
       ideas: (n: number) => `${n} ${n === 1 ? "idée reçue" : "idées reçues"}`,
     },
-    allDone: "Tout est à jour ✅",
+    allDone: "Tout est à jour",
     partial: "Une partie de la liste n'a pas pu être lue. Recharge la page.",
     unavailable: "—",
-    pulse: "📈 Pouls du jeu",
+    pulse: "Pouls du jeu",
     pulseTiles: {
       turnout: "Ont joué la dernière soirée",
       active: "Actifs sur 7 jours",
@@ -3611,14 +3610,14 @@ export const messages = {
     next: "Prochaine compétition",
     daysLeft: (n: number) => (n <= 0 ? "En cours" : `J-${n}`),
     finals: (place: string, n: number) =>
-      `${place ? `${place} · ` : ""}${n} ${n <= 1 ? "finale" : "finales"}`,
+      `${place ? `${place}, ` : ""}${n} ${n <= 1 ? "finale" : "finales"}`,
     startLists: "Listes de départ",
     odds: "Cotes saisies",
     of: (done: number, total: number) => `${done} / ${total}`,
     recent: "Dernières actions",
     noAction: "Aucune action pour l'instant.",
     allActions: "Tout l'historique ›",
-    health: "🩺 Santé de l'app",
+    health: "Santé de l'app",
     healthState: { ok: "OK", watch: "À voir", failing: "En échec" },
     healthErrors: "Erreurs (24 h)",
     errorsCount: (n: number) =>
@@ -3659,7 +3658,7 @@ export const messages = {
     hour: (h: number, m: number) => (m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`),
     notifications: "Notifications",
     notificationsWeek: (sent: number, failed: number) =>
-      `7 jours · ${sent} ${sent === 1 ? "envoyée" : "envoyées"} · ${failed} ${failed === 1 ? "ratée" : "ratées"}`,
+      `7 jours, ${sent} ${sent === 1 ? "envoyée" : "envoyées"}, ${failed} ${failed === 1 ? "ratée" : "ratées"}`,
     healthHelp: {
       github: "GitHub Actions ›",
       cron: "Supabase ›",
@@ -3707,7 +3706,7 @@ export const messages = {
     deleteEvent: "Supprimer l'épreuve",
     deleteEventHint: "Possible tant que personne n'a pronostiqué cette épreuve.",
     needsFinal: "Pas de prono : ajoute la finale",
-    challenge: "🌙 Défi",
+    challenge: "Défi",
     withoutChallenge: "Finales sans défi",
     allEvents: "Toutes les épreuves",
     title: "Compétitions",
@@ -3722,24 +3721,24 @@ export const messages = {
     },
     todo: (count: number) => `${count} à traiter`,
     section: {
-      dashboard: "🏠 Tableau de bord",
-      results: "🌙 Soirées",
-      competitions: "🏟️ Compétitions",
-      scale: "🎯 Barème",
-      jokers: "🃏 Jokers",
-      manager: "🧩 Manager",
-      trophies: "🏆 Récompenses",
-      athletes: "🏃 Athlètes",
-      disciplines: "📏 Disciplines",
-      clubs: "🏛️ Clubs",
-      players: "👥 Joueurs",
-      leagues: "🏅 Ligues",
-      community: "📣 Annonces et sondages",
-      funFacts: "💡 Le saviez-vous ?",
-      ideas: "📬 Boîte à idées",
-      team: "🔐 Équipe admin",
-      history: "🕓 Historique",
-      demoPlayers: "🧪 Outils de test",
+      dashboard: "Tableau de bord",
+      results: "Soirées",
+      competitions: "Compétitions",
+      scale: "Barème",
+      jokers: "Jokers",
+      manager: "Manager",
+      trophies: "Récompenses",
+      athletes: "Athlètes",
+      disciplines: "Disciplines",
+      clubs: "Clubs",
+      players: "Joueurs",
+      leagues: "Ligues",
+      community: "Annonces et sondages",
+      funFacts: "Le saviez-vous ?",
+      ideas: "Boîte à idées",
+      team: "Équipe admin",
+      history: "Historique",
+      demoPlayers: "Outils de test",
     },
     /** The help line under each entry of the menu (#1291). */
     help: {
@@ -3765,7 +3764,7 @@ export const messages = {
     create: "+ Nouvelle compétition",
     newTitle: "Nouvelle compétition",
     createSubmit: "Créer la compétition",
-    featured: "★ À la une",
+    featured: "À la une",
     list: { coming: "À venir", past: "Terminées" },
     none: "Aucune compétition.",
     /** The filters of the list (#647), kept in the address. */
@@ -3802,8 +3801,8 @@ export const messages = {
     events: "épreuves",
     entered: "engagés",
     tabs: "Contenu de la compétition",
-    eventsTab: (n: number) => `Épreuves (${n})`,
-    athletesTab: (n: number) => `Engagés (${n})`,
+    eventsTab: "Épreuves",
+    athletesTab: "Engagés",
     noEvent: "Aucune épreuve : ajoute la première ci-dessous.",
     entries: (n: number) => `${n} au départ`,
     addEvent: "+ Ajouter une épreuve",
@@ -3859,7 +3858,7 @@ export const messages = {
       "Calculés à chaque feuille de résultats enregistrée : barème World Athletics des titulaires, bonus sportifs et pronos de chaque participant. En secours, relance le même calcul pour toute la compétition.",
     managerCompute: "Recalculer les points Manager",
     managerComputed: (n: number) =>
-      `✓ Points Manager recalculés : ${n} ${n <= 1 ? "participant" : "participants"}.`,
+      `Points Manager recalculés : ${n} ${n <= 1 ? "participant" : "participants"}.`,
     recomputeTitle: "Tous les points",
     recomputeHint:
       "Après un changement de barème : recalcule les pronos de chaque finale qui a un résultat, dans l'ordre des horaires, puis les points Manager. Sans changement de barème, les points restent les mêmes.",
@@ -3869,14 +3868,14 @@ export const messages = {
     recomputeSubmit: "Oui, tout recalculer",
     recomputing: "Recalcul en cours…",
     recomputed: (n: number) =>
-      `✓ ${n} ${n <= 1 ? "finale recalculée" : "finales recalculées"}, points Manager compris.`,
+      `${n} ${n <= 1 ? "finale recalculée" : "finales recalculées"}, points Manager compris.`,
     oddsHint:
       "Cote les finales ouvertes qui ont une liste de départ et pas encore de cotes, d'après les SB (à défaut les PB) des engagés. Les finales déjà cotées ou verrouillées ne changent pas.",
     oddsApply: "Appliquer les cotes suggérées",
     oddsConfirm: "Oui, appliquer les cotes",
     oddsApplying: "Application en cours…",
     oddsApplied: (priced: number, withoutMark: number) =>
-      `✓ ${priced} ${priced <= 1 ? "finale cotée" : "finales cotées"}${
+      `${priced} ${priced <= 1 ? "finale cotée" : "finales cotées"}${
         withoutMark > 0 ? `, ${withoutMark} sans marque à compléter` : ""
       }.`,
   },
@@ -4680,8 +4679,8 @@ export const messages = {
     tourEntry: "💡 Une idée pour l'app ? Dis-le-nous",
   },
   adminSuggestions: {
-    title: "📬 Boîte à idées",
-    todo: (n: number) => `À faire · ${n}`,
+    title: "Boîte à idées",
+    todo: (n: number) => `À faire ${n}`,
     shown: (n: number) => (n <= 1 ? `${n} suggestion` : `${n} suggestions`),
     filters: "Filtrer les suggestions",
     kind: "Type",
@@ -4705,9 +4704,9 @@ export const messages = {
     reply: "Réponse au joueur (facultatif, 280 car.)",
     save: "Enregistrer",
     saving: "Enregistrement…",
-    saved: "✓ Statut enregistré.",
+    saved: "Statut enregistré.",
     footnote:
-      "Chaque changement de statut est tracé dans l'Historique. Passer en ✅ Faite envoie une notification à l'auteur.",
+      "Chaque changement de statut est tracé dans l'Historique. Passer en « Faite » envoie une notification à l'auteur.",
   },
   /** Consent to the terms of use and the privacy policy (#1341). */
   consent: {
@@ -5210,7 +5209,7 @@ export const messages = {
       empty: "Aucun signalement dans les fils.",
       item: (pseudo: string, what: string) => `${what} de ${pseudo}`,
       context: (league: string, moment: string, reports: number) =>
-        `${league} · ${moment} · ${reports} ${reports <= 1 ? "signalement" : "signalements"}`,
+        `${league}, ${moment}, ${reports} ${reports <= 1 ? "signalement" : "signalements"}`,
       hide: "Masquer",
       hideLabel: (what: string, pseudo: string) => `Masquer ${what} de ${pseudo}`,
       dismiss: "Classer",
@@ -5223,7 +5222,7 @@ export const messages = {
     title: "Ligues",
     subtitle: "Toutes les ligues ; chaque action est notée dans l'historique.",
     summary: (total: number, publicCount: number, reported: number) =>
-      `${total} ${total <= 1 ? "ligue" : "ligues"} · ${publicCount} ${publicCount <= 1 ? "publique" : "publiques"} · ${reported} ${reported <= 1 ? "signalée" : "signalées"}`,
+      `${total} ${total <= 1 ? "ligue" : "ligues"}, ${publicCount} ${publicCount <= 1 ? "publique" : "publiques"}, ${reported} ${reported <= 1 ? "signalée" : "signalées"}`,
     listLabel: "Ligues",
     searchLabel: "Chercher une ligue",
     searchPlaceholder: "Nom de la ligue ou créateur",
@@ -5282,12 +5281,12 @@ export const messages = {
     memberRemoved: "Membre retiré.",
     /** The two games, in the URL (#1213). */
     tabsLabel: "Jeu",
-    tabs: { predictions: "🎯 Pronos", manager: "🏃 Manager" },
+    tabs: { predictions: "Pronos", manager: "Manager" },
   },
   /** The Manager tab of the back-office « Ligues » (#1213). */
   adminManagerLeagues: {
     summary: (total: number, mercato: number, season: number) =>
-      `${total} ${total <= 1 ? "ligue" : "ligues"} · ${mercato} en mercato · ${season} en saison`,
+      `${total} ${total <= 1 ? "ligue" : "ligues"}, ${mercato} en mercato, ${season} en saison`,
     listLabel: "Ligues Manager",
     searchLabel: "Chercher une ligue Manager",
     searchPlaceholder: "Nom de la ligue ou créateur",
@@ -5309,7 +5308,7 @@ export const messages = {
     members: (n: number) => `${n} ${n <= 1 ? "participant" : "participants"}`,
     state: {
       waiting: "Mercato pas ouvert",
-      mercato: (round: number, endsAt: string) => `Mercato · tour ${round}, clôture ${endsAt}`,
+      mercato: (round: number, endsAt: string) => `Mercato, tour ${round}, clôture ${endsAt}`,
       season: "Saison en cours",
       over: (date: string) => `Terminée le ${date}`,
     },
@@ -5361,9 +5360,9 @@ export const messages = {
     save: "Enregistrer",
     validate: "Valider",
     pendingAction: "…",
-    done: "✓ C'est fait.",
+    done: "C'est fait.",
     summary: (total: number, pending: number) =>
-      `${total} ${total <= 1 ? "club" : "clubs"} · ${pending} à valider`,
+      `${total} ${total <= 1 ? "club" : "clubs"}, ${pending} à valider`,
     listLabel: "Clubs",
     searchPlaceholder: "Nom ou ville",
     filter: { pending: "À valider", validated: "Validés", withPlayers: "Avec joueurs" },
@@ -5382,8 +5381,8 @@ export const messages = {
       status: "Statut",
     },
     validated: "Validé",
-    likely: (name: string) => `⚠ Ressemble à ${name}`,
-    added: (date: string, source: string) => `Ajouté le ${date} · ${source}`,
+    likely: (name: string) => `Ressemble à ${name}`,
+    added: (date: string, source: string) => `Ajouté le ${date}, ${source}`,
     removeMany: "Supprimer",
     removeTitle: (count: number) =>
       count <= 1 ? "Supprimer ce club ?" : `Supprimer ces ${count} clubs ?`,
@@ -5425,7 +5424,7 @@ export const messages = {
     subtitle:
       "Bloqué, un joueur ne pronostique plus, ne rejoint plus de ligue et sort des classements. Chaque action est notée dans l'historique.",
     summary: (total: number, active: number, blocked: number) =>
-      `${total} inscrits · ${active} actifs cette semaine · ${blocked} ${blocked <= 1 ? "bloqué" : "bloqués"}`,
+      `${total} inscrits, ${active} actifs cette semaine, ${blocked} ${blocked <= 1 ? "bloqué" : "bloqués"}`,
     listLabel: "Joueurs",
     searchLabel: "Chercher un joueur",
     searchPlaceholder: "Pseudo",
@@ -5457,7 +5456,7 @@ export const messages = {
     notRanked: "—",
     leaguesTitle: "Ses ligues",
     leagueRank: (name: string, rank: number, size: number) =>
-      `${name} · ${ordinal(rank)} sur ${size}`,
+      `${name}, ${ordinal(rank)} sur ${size}`,
     noLeague: "Aucune ligue.",
     leaguesLoading: "Chargement des ligues…",
     reportsTitle: "Signalements",
