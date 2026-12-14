@@ -59,13 +59,8 @@ features=$(count feature) plans=$(count plan) refactors=$(count refactor) breaks
 
 # One migration at a time (#1095, #1124): two branches that each add one take the same or a
 # misordered number, or rewrite a SQL function from a stale version. A zone:db issue waits while
-# another one is with Claude or in an open PR (one waiting for a later tag aside).
-db_busy=$( { jq '[.[] | select([.labels[].name] | index("zone:db"))
-               | select([.labels[].name] | any(. == "agent:claude" or . == "agent:working-claude"))] | length' <<< "$issues_state"
-             # By its files too (30 Nov 2026): a PR without the label can still add a migration (#1288).
-             jq '[.[] | select(([.labels[].name] | index("zone:db")) or any((.files // [])[]; .path | startswith("supabase/migrations/")))
-               | select([.labels[].name] | index("agent:held") | not)] | length' <<< "$open_prs"
-           } | awk '{ s += $1 } END { print s + 0 }')
+# another one is with Claude or in an open PR (one waiting for a later tag aside, migrations_in_progress in lib.sh).
+db_busy=$(migrations_in_progress "$issues_state" "$open_prs")
 
 picks=()
 while read -r i; do

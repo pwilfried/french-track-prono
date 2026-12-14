@@ -18,7 +18,10 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    toutes les issues attendent leur fusion ne bloque pas la suivante. Mais la chaîne ne travaille
    pas à plus d'une version d'avance sur la version à taguer (le plus petit milestone ouvert,
    #1062). Une seule issue `zone:db` à la fois : une autre attend tant que la première est chez
-   Claude ou dans une PR ouverte (deux migrations en parallèle se marchaient dessus, #1095).
+   Claude ou dans une PR ouverte (deux migrations en parallèle se marchaient dessus, #1095). Un
+   commentaire `@claude` sur une issue `zone:db` ne contourne pas cette règle (#1654) : Claude ne
+   démarre pas, et la chaîne reprend l'issue, commentaire compris, quand la base est libre. Pour
+   transmettre une décision sans lancer Claude, écris-la dans le corps de l'issue, sans `@claude`.
 3. `agents.yml` lance Claude Code : il travaille sur une branche `claude/…`, la pousse, et le
    workflow ouvre la PR (`Closes #n`, labels et milestone de l'issue). Le modèle suit les labels
    (`model_for`, `lib.sh`, #1012) : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`,
@@ -27,8 +30,10 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
 4. CI verte : la PR est fusionnée (squash), après y avoir fusionné `main` si elle était en retard,
    à deux conditions. Elle est de la version à taguer (ou sans milestone) : une PR d'une version
    suivante prend `agent:held` et attend le tag, pour qu'une version n'embarque que son milestone
-   (#1062). Ses nouvelles migrations viennent après la dernière de `main` : sinon elle repart à
-   Claude pour les renuméroter (2 essais, puis le propriétaire).
+   (#1062). Ses nouvelles migrations ont un numéro à elles et viennent après la dernière de
+   `main` : sinon elle repart à Claude pour les renuméroter, avant même d'y fusionner `main`
+   (2 essais, puis le propriétaire, #1654). Dans la CI de la PR, `tools/migrations.test.ts`
+   refuse aussi deux migrations au même numéro.
    CI rouge : si les logs montrent une panne de l'outil (GitHub en 5xx, réseau npm, runner perdu),
    les jobs en échec sont relancés une fois, sans Claude ; sinon la PR repart à Claude avec les
    logs (2 essais, puis le propriétaire, #1012). Conflit : la PR repart à Claude (3 essais).
