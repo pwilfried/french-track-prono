@@ -774,6 +774,15 @@ export const messages = {
     join: "Rejoindre",
     joining: "…",
     joinWithCode: "Rejoindre avec un code",
+    /** The place bib at the head of a league page (#1482). */
+    placeLabel: (rank: number, total: number, points: number) =>
+      `Ta place : ${rank === 1 ? "1er" : `${rank}e`} sur ${total}, ${points} pts`,
+    placeOf: (total: number, points: number) => `sur ${total}, ${points} pts`,
+    /** The code typed on the Manager home (#1482). */
+    joinCodeTitle: "Rejoindre une ligue",
+    joinCodePlaceholder: "Code d'invitation",
+    joinCodeSubmit: "Rejoindre",
+    joinChecking: "Vérification…",
     joinTitle: "Rejoindre une ligue Manager",
     joinSubtitle: "Avec le code ou le lien reçu du créateur.",
     codeLabel: "Code d'invitation",

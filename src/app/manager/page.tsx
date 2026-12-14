@@ -20,7 +20,7 @@ import { createSupabaseManagerLineups, createSupabaseManagerSeasonRepository } f
 import { messages } from "../messages.fr";
 import { getCurrentUser, getSessionClient } from "../session";
 import { managerPorts } from "./data";
-import { JoinPublicManagerLeagueForm } from "./join-forms";
+import { JoinPublicManagerLeagueForm, JoinWithCodeForm } from "./join-forms";
 
 const text = messages.manager;
 
@@ -80,20 +80,6 @@ export default async function ManagerPage({
           <ManagerStart />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2">
-              <Link
-                href="/manager/creer"
-                className={`${buttonVariants()} h-auto min-h-11 whitespace-normal rounded-xl bg-game-action px-3 py-2 text-center font-game text-xl font-extrabold text-white uppercase shadow-[0_3px_0_var(--game-action-shadow)] hover:bg-game-action`}
-              >
-                {text.create}
-              </Link>
-              <Link
-                href="/manager/rejoindre"
-                className={`${buttonVariants({ variant: "muted" })} h-auto min-h-11 whitespace-normal rounded-xl bg-game-card px-3 py-2 text-center text-game-ink ring-1 ring-game-line hover:bg-game-card`}
-              >
-                {text.joinWithCode}
-              </Link>
-            </div>
             {leagues === "error" ? (
               <ErrorNotice retryHref="/manager" message={messages.errors.LEAGUES_UNAVAILABLE} />
             ) : (
@@ -122,6 +108,18 @@ export default async function ManagerPage({
                 </ul>
               </>
             )}
+            <section aria-labelledby="join-code" className="flex flex-col gap-2 pt-4">
+              <h2 id="join-code" className={`${PAGE_TITLE} text-2xl`}>
+                {text.joinCodeTitle}
+              </h2>
+              <JoinWithCodeForm />
+            </section>
+            <Link
+              href="/manager/creer"
+              className={`${buttonVariants()} h-auto min-h-12 whitespace-normal rounded-xl bg-game-action px-3 py-2 text-center font-game text-xl font-extrabold text-white uppercase shadow-[0_3px_0_var(--game-action-shadow)] hover:bg-game-action`}
+            >
+              {text.create}
+            </Link>
           </>
         )}
         <Link
