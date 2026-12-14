@@ -58,14 +58,14 @@ export default async function ManagerStandingsPage({
             {view.ended && (
               <div
                 role="status"
-                className="flex flex-col gap-1 rounded-card bg-gold-soft p-4 text-sm font-semibold text-gold-ink"
+                className="flex flex-col gap-1 rounded-card bg-game-night p-4 text-sm font-semibold text-white ring-1 ring-white/10"
               >
                 <p>{text.ended}</p>
                 <Link
                   href={`/manager/${id}/fin-de-saison`}
-                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-bold text-game-gold underline underline-offset-4"
                 >
-                  {text.endLink} ›
+                  {text.endLink}
                 </Link>
               </div>
             )}
@@ -108,7 +108,7 @@ export default async function ManagerStandingsPage({
                   href={`/manager/${id}/journee`}
                   className="inline-flex min-h-11 items-center font-semibold text-secondary"
                 >
-                  {text.calendarLink} ›
+                  {text.calendarLink}
                 </Link>
               </section>
             )}

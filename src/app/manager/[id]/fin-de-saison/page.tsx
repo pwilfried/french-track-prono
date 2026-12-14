@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { Cup } from "@/components/game/icons";
+import { Podium } from "@/components/game/podium";
 
 import { UseCaseError } from "@/application/errors";
 import { getManagerSeasonEnd, type ManagerSeasonEndView } from "@/application/manager-honours";
@@ -70,17 +71,23 @@ export default async function ManagerSeasonEndPage({
           <>
             <section
               aria-labelledby="verdict"
-              className="flex flex-col items-center gap-2 rounded-card bg-nuit px-4 py-6 text-center text-white ring-1 ring-white/10"
+              className="flex flex-col items-center gap-2 text-center"
             >
-              <Cup className="text-5xl" />
-              <h2 id="verdict" className="font-game text-2xl font-black uppercase">
+              <Cup
+                role="img"
+                aria-hidden={undefined}
+                aria-label={text.cupLabel}
+                strokeWidth={1.6}
+                className="size-20 text-game-gold-stroke"
+              />
+              <h2 id="verdict" className="font-game text-5xl leading-none font-black uppercase">
                 {view.review
                   ? view.review.champion
                     ? text.champion
                     : text.place(view.review.rank, view.review.players)
                   : text.championOf(view.champion?.pseudo ?? "?")}
               </h2>
-              <p className="text-sm text-white/80">
+              <p className="text-muted-foreground">
                 {text.season(view.leagueName, yearOf(view.endedAt!))}
               </p>
               {view.review && (
@@ -94,6 +101,16 @@ export default async function ManagerSeasonEndPage({
               )}
             </section>
 
+            <Podium
+              steps={view.rows.slice(0, 3).map((r) => ({
+                key: r.userId,
+                rank: r.rank,
+                name: r.participant.pseudo,
+                score: text.podiumScore(r.points),
+                mine: r.mine,
+              }))}
+            />
+
             <section aria-labelledby="final" className="flex flex-col gap-2">
               <h2 id="final" className={SECTION_TITLE}>
                 {text.standingsTitle}
@@ -106,13 +123,28 @@ export default async function ManagerSeasonEndPage({
                 <h2 id="my-season" className={SECTION_TITLE}>
                   {text.mySeason}
                 </h2>
+                <ul className="grid grid-cols-3 gap-2">
+                  {[
+                    [view.review.wins, text.winsLabel(view.review.wins), "text-game-win-text"],
+                    [view.review.draws, text.drawsLabel(view.review.draws), ""],
+                    [view.review.losses, text.lossesLabel(view.review.losses), ""],
+                  ].map(([n, label, ink]) => (
+                    <li
+                      key={label}
+                      className="flex flex-col items-center rounded-xl bg-card px-2 py-2.5 text-center"
+                    >
+                      <span
+                        className={`font-game text-4xl leading-none font-black tabular-nums ${ink}`}
+                      >
+                        {n}
+                      </span>
+                      <span className="text-[13px] text-muted-foreground">{label}</span>
+                    </li>
+                  ))}
+                </ul>
                 <dl className="flex flex-col divide-y divide-border rounded-card border border-border bg-card">
                   {[
                     [text.managerPoints, `${view.review.managerPoints}`],
-                    [
-                      text.record,
-                      text.recordValue(view.review.wins, view.review.draws, view.review.losses),
-                    ],
                     [
                       text.bestAthlete,
                       view.review.bestAthlete
@@ -152,9 +184,9 @@ export default async function ManagerSeasonEndPage({
             <p className="rounded-card bg-muted p-4 text-sm">{text.nextSeason}</p>
             <Link
               href="/profil?vue=vitrine"
-              className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
+              className="inline-flex min-h-11 items-center font-semibold text-game-gold-text underline underline-offset-4"
             >
-              {text.honoursTitle} ›
+              {text.honoursTitle}
             </Link>
           </>
         )}
