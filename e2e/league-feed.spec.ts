@@ -70,7 +70,14 @@ test("a result entered tells « podium parfait » in the feed of the player's le
   sql(`update profiles set is_admin = true where id = '${playerId}'`);
   await passSecondFactor(page);
   await page.goto(`/admin/${slug}`);
-  await page.getByRole("link", { name: "Saisir la feuille de résultats" }).click();
+  // Open the sheet from its own address: on the slower pre-production a click on the link was
+  // lost once (#1583), and the test then waited for a sheet that never opened.
+  await expect(page.getByRole("link", { name: "Saisir la feuille de résultats" })).toHaveAttribute(
+    "href",
+    `/admin/${slug}/performances`,
+  );
+  await page.goto(`/admin/${slug}/performances`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Feuille de résultats");
   const card = (name: string) => page.getByRole("listitem", { name, exact: true });
   for (const [n, name] of names.entries()) {
     await card(name)
