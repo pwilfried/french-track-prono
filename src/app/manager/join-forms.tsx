@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { messages } from "@/app/messages.fr";
 import { Field } from "@/components/account/field";
 import { SubmitButton } from "@/components/account/submit-button";
+import { JoinWithCodeView } from "@/components/manager/join-with-code";
 
 import {
   joinManagerLeagueAction,
@@ -59,5 +60,21 @@ export function JoinPublicManagerLeagueForm({ id, name }: { id: string; name: st
         </p>
       )}
     </form>
+  );
+}
+
+/** « Rejoindre une ligue » on the Manager home (#1482): same action and same limit as the invite link. */
+export function JoinWithCodeForm() {
+  const [state, action, pending] = useActionState<JoinManagerLeagueState, FormData>(
+    joinManagerLeagueAction,
+    { value: "" },
+  );
+  return (
+    <JoinWithCodeView
+      action={action}
+      pending={pending}
+      error={state.error}
+      defaultValue={state.value}
+    />
   );
 }

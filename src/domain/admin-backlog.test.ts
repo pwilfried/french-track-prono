@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { byEvening, finalsWithoutChallenge, nextToEnter } from "./admin-backlog";
+import { finalsWithoutChallenge, nextToEnter, placeToEnter } from "./admin-backlog";
 import { parisToUtc } from "./competition";
 import type { Round } from "./rounds";
 
@@ -18,52 +18,25 @@ const line = (id: string, paris: string, competitionSlug = "meeting", round: Rou
   return { id, slug: id, startsAt: at, lockAt: at, round, competitionSlug } satisfies Line;
 };
 
-describe("byEvening", () => {
-  it("groups events by evening, the oldest first, each in start order", () => {
-    const evenings = byEvening([
-      line("late", "2026-08-11T21:00"),
-      line("old", "2026-08-10T20:00"),
-      line("early", "2026-08-11T19:00"),
-    ]);
-    expect(evenings.map((e) => [e.day, e.events.map((x) => x.id)])).toEqual([
-      ["2026-08-10", ["old"]],
-      ["2026-08-11", ["early", "late"]],
-    ]);
-  });
-
-  it("keeps a final run after midnight on the evening it belongs to", () => {
-    const evenings = byEvening([
-      line("night", "2026-08-11T01:30"),
-      line("evening", "2026-08-10T22:00"),
-      line("morning", "2026-08-11T06:00"),
-    ]);
-    expect(evenings.map((e) => [e.day, e.events.map((x) => x.id)])).toEqual([
-      ["2026-08-10", ["evening", "night"]],
-      ["2026-08-11", ["morning"]],
-    ]);
-  });
-
-  it("gives no evening without events", () => {
-    expect(byEvening([])).toEqual([]);
-  });
-});
-
 describe("nextToEnter", () => {
   const saved = line("saved", "2026-08-11T20:00", "worlds");
 
-  it("takes the next event of the same evening and competition first", () => {
+  it("takes the event after the one just sent, in the order of « Saisir la soirée », every competition", () => {
+    // #1303: by start time, whatever the competition, as the evening button counts them; an event
+    // started before the one just sent is not « the next one ».
     const next = nextToEnter(
       [
         line("older", "2026-08-09T20:00", "worlds"),
-        line("same-evening-other", "2026-08-11T19:00", "meeting"),
-        line("same-evening", "2026-08-11T21:00", "worlds"),
+        line("same-evening-earlier", "2026-08-11T19:00", "meeting"),
+        line("same-evening-later", "2026-08-11T21:00", "worlds"),
+        line("same-evening-other", "2026-08-11T20:30", "meeting"),
       ],
       saved,
     );
-    expect(next?.id).toBe("same-evening");
+    expect(next?.id).toBe("same-evening-other");
   });
 
-  it("then an event of the same evening in another competition", () => {
+  it("then an event left earlier the same evening", () => {
     const next = nextToEnter(
       [line("older", "2026-08-09T20:00", "worlds"), line("other", "2026-08-11T19:00", "meeting")],
       saved,
@@ -82,6 +55,27 @@ describe("nextToEnter", () => {
   it("never gives the event just saved, and nothing when all is entered", () => {
     expect(nextToEnter([saved], saved)).toBeNull();
     expect(nextToEnter([], saved)).toBeNull();
+  });
+});
+
+describe("placeToEnter", () => {
+  it("counts the event among the results left that evening, in the order of « Saisir la soirée »", () => {
+    // #1303: « Épreuve 2 sur 3 à saisir », every competition of the evening, by start time.
+    const backlog = [
+      line("older", "2026-08-09T20:00", "worlds"),
+      line("later", "2026-08-11T21:00", "worlds"),
+      line("this", "2026-08-11T20:30", "meeting"),
+      line("earlier", "2026-08-11T19:00", "worlds"),
+    ];
+    expect(placeToEnter(backlog, line("this", "2026-08-11T20:30", "meeting"))).toEqual({
+      place: 2,
+      of: 3,
+    });
+  });
+
+  it("gives nothing for an event no longer waiting for its result", () => {
+    const backlog = [line("other", "2026-08-11T21:00")];
+    expect(placeToEnter(backlog, line("sent", "2026-08-11T20:00"))).toBeNull();
   });
 });
 

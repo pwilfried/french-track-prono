@@ -33,6 +33,8 @@ function release({
   launch,
   changed,
   regressionClosedAt,
+  patch,
+  milestones,
 }: {
   runs?: string[];
   e2e?: Pass[];
@@ -45,7 +47,14 @@ function release({
   changed?: string[];
   /** When the milestone's pre-production failure issue (#1527) was closed, if it was. */
   regressionClosedAt?: string;
+  /** The version is the patch milestone of v0.17.0's REX actions (#1635), tagged v0.17.1. */
+  patch?: boolean;
+  /** Every milestone title, open or closed (the REX picks a free patch number, #1635). */
+  milestones?: string[];
 } = {}) {
+  const latest = patch ? "v0.17.0" : "v0.16.0";
+  const tag = patch ? "v0.17.1" : "v0.17.0";
+  const title = patch ? "v0.17.1 Actions du REX v0.17.0" : "v0.17 Ligues thématiques";
   // By default the owner has given the go on the commit of the first green pass.
   const passed = (e2e ?? [{}]).filter((pass) => (pass.state ?? "success") === "success").at(-1);
   const goes =
@@ -56,14 +65,14 @@ function release({
             number: 90,
             state: (go?.state ?? "completed") === "open" ? "open" : "closed",
             state_reason: go?.state === "open" ? null : (go?.state ?? "completed"),
-            body: `ready\n<!-- release-go:v0.17.0 -->\n<!-- release-sha:${go?.sha ?? passed?.sha ?? sha} -->`,
+            body: `ready\n<!-- release-go:${tag} -->\n<!-- release-sha:${go?.sha ?? passed?.sha ?? sha} -->`,
           },
         ];
   const dir = mkdtempSync(join(tmpdir(), "agents-release-"));
   const api: Record<string, unknown> = {
-    "repos/owner/repo/tags?per_page=100": [{ name: "v0.16.0" }],
+    "repos/owner/repo/tags?per_page=100": [{ name: latest }],
     "repos/owner/repo/milestones?state=open&per_page=100": [
-      { title: "v0.17 Ligues thématiques", number: 7, open_issues: 0, closed_issues: 5 },
+      { title, number: 7, open_issues: 0, closed_issues: 5 },
     ],
     "repos/owner/repo/commits/main": { sha },
     [`repos/owner/repo/actions/runs?head_sha=${sha}&event=push&per_page=100`]: {
@@ -97,11 +106,14 @@ function release({
           conclusion: pass.state === "running" ? null : (pass.state ?? "success"),
         })),
       },
-    "repos/owner/repo/compare/v0.16.0...0ld5ha0000000000": {
+    "repos/owner/repo/milestones?state=all&per_page=100": (milestones ?? [title]).map((t) => ({
+      title: t,
+    })),
+    [`repos/owner/repo/compare/${latest}...0ld5ha0000000000`]: {
       commits: [{ commit: { message: "feat: add a screen (#41)" } }],
     },
     // No commit when the previous version is tagged on this very commit (#1223).
-    [`repos/owner/repo/compare/v0.16.0...${sha}`]: {
+    [`repos/owner/repo/compare/${latest}...${sha}`]: {
       commits: sameCommit
         ? []
         : [
@@ -127,6 +139,8 @@ function release({
   writeFileSync(
     join(dir, "gh"),
     `#!/usr/bin/env bash
+# A path without a fixture fails, as a missing file does (docs/rex/<tag>.md).
+set -o pipefail
 [ "$1" = api ] || exit 0
 shift
 path="" jq_filter="."
@@ -187,7 +201,7 @@ it("tags the commit of the go once the owner closed the go issue", () => {
   const out = release();
   expect(out).toContain("Tagging v0.17.0 on abcdef1 (go in #90)");
   expect(out).toContain("refs/tags/v0.17.0");
-  expect(out).not.toContain("issue create");
+  expect(out).not.toContain("--label release-go");
   expect(out).toContain("milestones/7 -f state=closed");
   expect(out).toContain("v0.17.0 tagged");
 });
@@ -336,4 +350,35 @@ it("does not tag when the partial pass is green on the failed pass's own commit 
   });
   expect(out).toContain("flaky test, no tag");
   expect(out).not.toContain("Tagging");
+});
+
+it("tags a patch milestone of REX actions that has no steering issues (#1635)", () => {
+  const asked = release({ patch: true, go: null });
+  expect(asked).toContain("Go prod v0.17.1");
+  const out = release({ patch: true });
+  expect(out).toContain("Tagging v0.17.1 on abcdef1 (go in #90)");
+  expect(out).toContain("refs/tags/v0.17.1");
+});
+
+it("asks the REX to put its chain and rule actions in the patch milestone vX.Y.1 (#1635)", () => {
+  const out = release();
+  expect(out).toContain("REX v0.17.0");
+  expect(out).toContain("`v0.17.1 Actions du REX v0.17.0`");
+  expect(out).toContain("`p2`");
+  expect(out).toContain("milestone-plan");
+  expect(out).toContain("Sans action de ce genre, pas de milestone");
+  expect(out).not.toContain("issue sans milestone");
+});
+
+it("gives the go ahead in the REX milestone only when no action touches src/ nor supabase/ (#1635)", () => {
+  const out = release();
+  expect(out).toContain("« Go prod : donné »");
+  expect(out).toMatch(/aucune de ces actions ne touche `src\/` ni `supabase\/`/);
+});
+
+it("takes the next free patch number when vX.Y.1 already exists (#1635)", () => {
+  const out = release({
+    milestones: ["v0.17 Ligues thématiques", "v0.17.1 Découpage", "v0.17.2 Autre"],
+  });
+  expect(out).toContain("`v0.17.3 Actions du REX v0.17.0`");
 });

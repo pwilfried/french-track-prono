@@ -7,6 +7,7 @@ import {
   addCompetitionEvent,
   addCompetitionEvents,
   createCompetition,
+  publishCompetition,
   setCompetitionAthlete,
 } from "@/application/create-competition";
 import { listDisciplines } from "@/application/disciplines";
@@ -22,7 +23,6 @@ import { computeManagerScores } from "@/application/manager-scores";
 import { recomputeCompetition } from "@/application/recompute-competition";
 import { applySuggestedOdds } from "@/application/suggest-odds";
 import {
-  createPublicSupabaseClient,
   createSupabaseCompetitionAdminRepository,
   createSupabaseCompetitionEditRepository,
   createSupabaseDisciplineRepository,
@@ -76,6 +76,17 @@ export async function createCompetitionAction(data: FormData) {
       endsOn: formText(data, "endsOn"),
     });
     return `/admin/competitions/${slug}?enregistre=1`;
+  });
+}
+
+/** Publishes a draft (#1305): players see it at once (the public cache expires). */
+export async function publishCompetitionAction(data: FormData) {
+  const slug = formText(data, "slug");
+  await change(`/admin/competitions/${slug}`, "competition", async (client) => {
+    await publishCompetition({
+      competitions: createSupabaseCompetitionAdminRepository(client),
+    }).execute({ slug });
+    return `/admin/competitions/${slug}?publiee=1`;
   });
 }
 
@@ -162,7 +173,8 @@ export async function deleteCompetitionAction(data: FormData) {
 
 export async function editEventAction(data: FormData) {
   const eventSlug = formText(data, "eventSlug");
-  await change(`/admin/${eventSlug}`, "event", async (client) => {
+  // A refusal opens the settings sheet again, with its message (#1302).
+  await change(`/admin/${eventSlug}?reglages=1`, "event", async (client) => {
     await editCompetitionEvent({
       competitions: createSupabaseCompetitionEditRepository(client),
     }).execute({
@@ -172,6 +184,8 @@ export async function editEventAction(data: FormData) {
       // A locked event sends no lock list unless it is reopened (#1207).
       lockMinutes: Number(formText(data, "lockMinutes") || 0),
       reopen: formText(data, "reopen") === "1",
+      // « Corriger une erreur »: required by the database once the event is locked (#1302).
+      reason: formText(data, "reason"),
     });
     revalidatePath(`/admin/${eventSlug}`);
     return `/admin/${eventSlug}?enregistre=1`;
@@ -221,13 +235,12 @@ export async function recomputeCompetitionAction(data: FormData) {
 export async function applySuggestedOddsAction(data: FormData) {
   const competition = formText(data, "competition");
   await change(`/admin/competitions/${competition}`, "odds", async (client) => {
-    const publicClient = createPublicSupabaseClient();
     const disciplines = await listDisciplines({
       disciplines: createSupabaseDisciplineRepository(client),
     }).execute();
     const { priced, withoutMark } = await applySuggestedOdds({
-      events: createSupabaseEventReader(publicClient),
-      readiness: createSupabaseReadinessReader(publicClient),
+      events: createSupabaseEventReader(client),
+      readiness: createSupabaseReadinessReader(client),
       odds: createSupabaseOddsRepository(client),
     }).execute({ competitionSlug: competition, disciplines, now: new Date() });
     return `/admin/competitions/${competition}?cotes=${priced}&sans-marque=${withoutMark}`;

@@ -11,8 +11,8 @@ const marker = (test: string) =>
 const broken = "home.spec.ts › shows the next competition";
 const other = "leagues.spec.ts › creates a league";
 
-/** A Playwright JSON report where the listed tests fail and one more passes. */
-function results(failing: string[]) {
+/** A Playwright JSON report where the listed tests fail, the `passing` ones pass, and one more passes. */
+function results(failing: string[], passing: string[] = []) {
   const spec = (name: string, ok: boolean) => {
     const [file, title] = name.split(" › ");
     return { file, title, ok, tests: [] };
@@ -24,7 +24,13 @@ function results(failing: string[]) {
         specs: [],
         suites: [{ title: "", specs: [spec("rules.spec.ts › shows the rules", true)] }],
       },
-      { title: "all", specs: failing.map((name) => spec(name, false)) },
+      {
+        title: "all",
+        specs: [
+          ...failing.map((name) => spec(name, false)),
+          ...passing.map((name) => spec(name, true)),
+        ],
+      },
     ],
     errors: [],
   };
@@ -37,6 +43,7 @@ function results(failing: string[]) {
 function report(
   report: unknown,
   issues: { number: number; body: string; comments?: string[] }[] = [],
+  env: Record<string, string> = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "preprod-report-"));
   const api: Record<string, unknown> = {
@@ -85,6 +92,7 @@ jq -c --arg p "$path" '.[$p] // error("no fixture for " + $p)' "${dir}/api.json"
       REPORT_URL: "https://example.test/report",
       DRY_RUN: "1",
       BOT_TOKEN: "bot",
+      ...env,
     },
   });
   if (run.status !== 0) throw new Error(run.stderr);
@@ -123,10 +131,10 @@ it("opens no issue and says nothing when the suite is green and no issue is open
 
 it("tells an open issue once that its tests are green again", () => {
   const issue = { number: 12, body: marker(broken) };
-  const first = report(results([]), [issue]);
+  const first = report(results([], [broken]), [issue]);
   expect(first).toContain("repos/owner/repo/issues/12/comments");
   expect(first).toContain("De nouveau vert");
-  const second = report(results([]), [
+  const second = report(results([], [broken]), [
     {
       ...issue,
       comments: ["<!-- preprod-regression:red -->x", "<!-- preprod-regression:green -->y"],
@@ -146,4 +154,17 @@ it("reports a run that left no report as a failure of the whole suite", () => {
   const out = report(null);
   expect(opened(out)).toHaveLength(1);
   expect(out).toContain("lancement de la suite");
+});
+
+it("leaves an issue open when its tests did not run in this pass (critical journeys only, #1591)", () => {
+  const out = report(results([]), [{ number: 12, body: marker(broken) }]);
+  expect(out).not.toContain("De nouveau vert");
+  expect(out).not.toContain("issues/12 -f state=closed");
+});
+
+it("files a failure of the weekly pass without milestone, so it never holds a tag (#1592)", () => {
+  const out = report(results([broken]), [], { REPORT_WEEKLY: "1" });
+  expect(opened(out)).toHaveLength(1);
+  expect(out).not.toContain("milestone=");
+  expect(out).toContain("passe hebdomadaire");
 });

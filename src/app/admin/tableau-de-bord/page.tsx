@@ -8,7 +8,6 @@ import { listAdminActions, type AdminAction } from "@/application/list-admin-act
 import { getGamePulse } from "@/application/game-pulse";
 import { competitionDay, daysBetween } from "@/domain/competition";
 import {
-  createPublicSupabaseClient,
   createSupabaseAdminLogRepository,
   createSupabaseAthleteAdminRepository,
   createSupabaseClubAdminRepository,
@@ -54,7 +53,6 @@ export default async function AdminDashboardPage() {
   const { client, userId } = await adminOnly();
   const [competition, cutover] = await Promise.all([currentCompetition(), loadSeasonCutover()]);
   const now = new Date();
-  const publicClient = createPublicSupabaseClient();
   // Sentry (#1294): the errors are counted with a read-only token (SENTRY_READ_TOKEN, scope
   // org:read, docs/sentry.md); without it, the line links to Sentry.
   const sentry = {
@@ -69,8 +67,8 @@ export default async function AdminDashboardPage() {
     orNull(() => createSupabaseProfileRepository(client).find(userId)),
     orNull<AdminAgenda>(() =>
       getAdminAgenda({
-        backlog: createSupabaseResultBacklog(publicClient),
-        readiness: createSupabaseReadinessReader(publicClient),
+        backlog: createSupabaseResultBacklog(client),
+        readiness: createSupabaseReadinessReader(client),
         frenchTrack: createSupabaseFrenchTrackRepository(client),
         athletes: createSupabaseAthleteAdminRepository(client),
         clubs: createSupabaseClubAdminRepository(client),
@@ -81,8 +79,8 @@ export default async function AdminDashboardPage() {
     ),
     orNull<CompetitionReadiness>(() =>
       getCompetitionReadiness({
-        events: createSupabaseEventReader(publicClient),
-        readiness: createSupabaseReadinessReader(publicClient),
+        events: createSupabaseEventReader(client),
+        readiness: createSupabaseReadinessReader(client),
       }).execute({ competitionSlug: competition.slug }),
     ),
     orNull(() => getGamePulse({ pulse: createSupabaseGamePulseReader(client) }).execute()),

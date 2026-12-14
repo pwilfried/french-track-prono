@@ -14,16 +14,17 @@ test("the admin enters two results of an evening in a row, from the results page
          values ('chain-${n}-${tag}', '${name}', 'FRA', 'F')`);
   }
 
-  // A meeting of its own, over since yesterday: two finals last evening (20:00 and 20:30 in
-  // Paris), locked, with their start lists and no result.
+  // A meeting of its own, over since yesterday: two finals last evening (20:00:07 and 20:00:08 in
+  // Paris, so that no other event of the base falls between them, whatever the base holds earlier
+  // that evening), locked, with their start lists and no result.
   const competitionName = `Meeting Soirée ${tag}`;
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('chain-${tag}', '${competitionName}', current_date - 3, current_date - 1) returning id`);
   const evening = `(date_trunc('day', now() at time zone 'Europe/Paris') - interval '4 hours')
                    at time zone 'Europe/Paris'`;
   const events = [
-    { slug: `chain-100-${tag}`, discipline: "100 m", at: evening },
-    { slug: `chain-200-${tag}`, discipline: "200 m", at: `${evening} + interval '30 minutes'` },
+    { slug: `chain-100-${tag}`, discipline: "100 m", at: `${evening} + interval '7 seconds'` },
+    { slug: `chain-200-${tag}`, discipline: "200 m", at: `${evening} + interval '8 seconds'` },
   ].map((e) => {
     const id =
       sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
@@ -41,12 +42,25 @@ test("the admin enters two results of an evening in a row, from the results page
   sql(`update profiles set is_admin = true where id = '${adminId}'`);
   await passSecondFactor(page);
 
-  // The results page still lists the meeting once it is over, by evening, with its name.
+  // The evenings page (#1301) still shows the meeting once it is over, in its own block of the
+  // evening, each final with its steps, and leads to the oldest evening left to enter.
   await page.goto("/admin");
-  const line = page.getByRole("link", { name: new RegExp(`100\\sm\\sfemmes.*${competitionName}`) });
-  await expect(line).toBeVisible();
+  await expect(page.getByRole("link", { name: /^À traiter · \d+$/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const block = page.getByRole("region", { name: new RegExp(`· ${competitionName}$`) });
+  await expect(block.getByText("2 à saisir")).toBeVisible();
+  await expect(block.getByLabel("Résultat : manquant")).toHaveCount(2);
+  await expect(block.getByLabel("Départ : fait")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: /^Saisir la soirée/ })).toBeVisible();
+  const line = block.getByRole("link", { name: /100\sm\sfemmes/ });
   await line.click();
   await page.waitForURL(new RegExp(`/admin/${first.slug}$`));
+  // #1303: where the final stands among the results left that evening (other tests may share the
+  // evening, so the figures are not fixed).
+  const place = page.getByText(/^Épreuve \d+ sur \d+ à saisir$/);
+  await expect(place).toBeVisible();
 
   const card = (name: string) => page.getByRole("listitem", { name, exact: true });
   const enterPodium = async () => {
@@ -57,15 +71,23 @@ test("the admin enters two results of an evening in a row, from the results page
         .getByLabel("Place")
         .fill(`${n + 1}`);
     }
-    await page.getByRole("button", { name: "Enregistrer et calculer les points" }).click();
+    // #1303: nothing is sent before the check, then « Envoyer ».
+    await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+    await page
+      .getByRole("dialog", { name: "Vérifie avant d'envoyer" })
+      .getByRole("button", { name: "Envoyer" })
+      .click();
   };
 
-  // Once the first sheet is saved, the next final of the evening is one click away.
+  // Once the first sheet is sent, the next final of the evening is one click away, in the order of
+  // « Saisir la soirée » (#1303).
   await enterPodium();
   await page.waitForURL(new RegExp(`/admin/${first.slug}\\?enregistre=1$`));
-  await page.getByRole("link", { name: /^Épreuve suivante à saisir/ }).click();
+  await expect(page.getByText(/^Résultats envoyés, \d+ joueurs? notés?\.$/)).toBeVisible();
+  await page.getByRole("link", { name: /^Épreuve suivante · 200\sm\sfemmes →$/ }).click();
   await page.waitForURL(new RegExp(`/admin/${second.slug}$`));
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/200\sm/);
+  await expect(place).toBeVisible();
 
   await enterPodium();
   await page.waitForURL(new RegExp(`/admin/${second.slug}\\?enregistre=1$`));

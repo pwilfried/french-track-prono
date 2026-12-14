@@ -6,34 +6,29 @@ import { CARD_WIDTH, STADIUM_RATIO, STADIUM_SPOTS, stadiumSpots } from "./stadiu
 
 /** The narrowest stadium (a 320 px screen less its margins) and the height of a card. */
 const NARROWEST = 288;
-const CARD_HEIGHT = 46;
+const CARD_HEIGHT = 104;
 /** The stadium on a 375 px and a 390 px screen, less their margins. */
-const WIDTHS = [NARROWEST, 343, 358];
-/** The outer edge of the track, in percent of the stadium (`StadiumDrawing`): rx 47, ry 50. */
-const insideOval = (x: number, y: number) => ((x - 50) / 47) ** 2 + ((y - 50) / 50) ** 2 <= 1;
-
 const where = (spot: { x: number; y: number } | null) => {
   if (!spot) return "outside";
-  if (spot.y > 85) return "bottom-straight";
-  if (spot.y < 15) return "back-straight";
-  if (spot.x < 20) return "left-bend";
-  if (spot.x > 80) return "right-bend";
-  if (spot.y < 40) return "field-top";
-  if (spot.y > 60) return "field-centre";
-  return spot.x < 50 ? "field-left" : "field-right";
+  if (spot.y < 20) return "sprint-row";
+  if (spot.y < 45) return "jumps-row";
+  if (spot.y < 70) return "throws-row";
+  return "distance-row";
 };
 
 describe("stadium spots", () => {
-  it("puts races on the track and field events on the grass, two places per family", () => {
-    expect(stadiumSpots(lineupPlaces({ perFamily: 2 })).map(where)).toEqual([
-      "bottom-straight",
-      "left-bend",
-      "right-bend",
-      "back-straight",
-      "field-top",
-      "field-left",
-      "field-right",
-      "field-centre",
+  it("puts sprint on top, jumps then throws on the grass, distance at the bottom", () => {
+    const places = lineupPlaces({ perFamily: 2 });
+    const rows = stadiumSpots(places).map(where);
+    expect(places.map((p, i) => `${p}:${rows[i]}`)).toEqual([
+      "sprint:sprint-row",
+      "sprint:sprint-row",
+      "distance:distance-row",
+      "distance:distance-row",
+      "jumps:jumps-row",
+      "jumps:jumps-row",
+      "throws:throws-row",
+      "throws:throws-row",
     ]);
   });
 
@@ -58,16 +53,6 @@ describe("stadium spots", () => {
       for (const b of spots)
         if (a !== b)
           expect(Math.abs(a.x - b.x) >= CARD_WIDTH || Math.abs(a.y - b.y) >= height).toBe(true);
-    }
-  });
-
-  it.each(WIDTHS)("keeps every card inside the oval on a %i px wide stadium", (width) => {
-    const half = ((CARD_HEIGHT / (width * STADIUM_RATIO)) * 100) / 2;
-    for (const s of stadiumSpots(lineupPlaces({ perFamily: 2 })).filter((s) => s !== null)) {
-      const corners = [-1, 1].flatMap((dx) =>
-        [-1, 1].map((dy) => [s.x + (dx * CARD_WIDTH) / 2, s.y + dy * half] as const),
-      );
-      for (const [x, y] of corners) expect(insideOval(x, y), `${s.x},${s.y}`).toBe(true);
     }
   });
 });

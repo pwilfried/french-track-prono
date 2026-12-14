@@ -13,7 +13,6 @@ import { importStartList, type ImportEntry } from "@/application/import-start-li
 import { recomputeResultSheet } from "@/application/save-result-sheet";
 import { setStartList, type StartListEntry } from "@/application/set-start-list";
 import {
-  createPublicSupabaseClient,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
   createSupabaseOddsRepository,
@@ -29,6 +28,16 @@ import { sheetPorts } from "./sheet-ports";
 export type AdminActionState = { error?: ErrorCode };
 
 /**
+ * Where a step saved goes back to: the event checklist when its form sits there (`from=event`,
+ * #1302), the card of the step saying so; else the step's own page.
+ */
+function savedStep(data: FormData, slug: string, step: "cotes" | "frenchtrack"): string {
+  return formText(data, "from") === "event"
+    ? `/admin/${slug}?enregistre=${step}`
+    : `/admin/${slug}/${step}?enregistre=1`;
+}
+
+/**
  * « Recalculer », the fallback of the results sheet (#665): the same computation, prediction points
  * of the event then Manager scores of its competition.
  */
@@ -40,7 +49,7 @@ export async function computePointsAction(
   const slug = formText(data, "slug");
   try {
     const event = await getEvent({
-      events: createSupabaseEventReader(createPublicSupabaseClient()),
+      events: createSupabaseEventReader(client),
     }).execute({ competitionSlug: null, eventSlug: slug });
     await recomputeResultSheet(sheetPorts(client)).execute({
       eventId: event.id,
@@ -202,7 +211,7 @@ export async function saveOddsAction(
   }
   publicDataChanged("odds");
   revalidatePath(`/epreuves/${slug}`);
-  redirect(`/admin/${slug}/cotes?enregistre=1`);
+  redirect(savedStep(data, slug, "cotes"));
 }
 
 /** « Battez FrenchTrack » (#674): the admin posts FrenchTrack's podium, or removes the challenge. */
@@ -219,7 +228,7 @@ export async function saveFrenchTrackPickAction(
       await removeFrenchTrackPick({ frenchTrack }).execute({ eventId });
     } else {
       const event = await getEvent({
-        events: createSupabaseEventReader(createPublicSupabaseClient()),
+        events: createSupabaseEventReader(client),
       }).execute({ competitionSlug: null, eventSlug: slug });
       await setFrenchTrackPick({ frenchTrack }).execute({
         eventId: event.id,
@@ -236,5 +245,5 @@ export async function saveFrenchTrackPickAction(
     throw error;
   }
   revalidatePath(`/epreuves/${slug}`);
-  redirect(`/admin/${slug}/frenchtrack?enregistre=1`);
+  redirect(savedStep(data, slug, "frenchtrack"));
 }

@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { duelOutcome } from "@/domain/manager-championship";
+import { parseMark } from "@/domain/discipline";
 import type { ManagerBonus } from "@/domain/manager-rules";
 import type { ScoringLineup } from "@/domain/manager-score";
 import { podiumFromPerformances, type Performance } from "@/domain/performance";
@@ -13,9 +14,12 @@ import {
 } from "@/domain/scoring";
 import { worldAthleticsPoints } from "@/domain/world-athletics-points";
 
+import type { Podium } from "@/domain/podium-draft";
+
 import type { PointsRepository, ScoreLine } from "./compute-event-points";
 import { getPerformanceSheet, type PerformanceRepository } from "./enter-performances";
 import { UseCaseError } from "./errors";
+import type { FrenchTrackRepository } from "./frenchtrack";
 import type { LeagueMomentRepository } from "./league-moments";
 import type {
   ManagerScoreLine,
@@ -23,7 +27,12 @@ import type {
   ScoringParticipant,
 } from "./manager-scores";
 import type { RankingRepository } from "./rankings";
-import { recomputeResultSheet, saveResultSheet } from "./save-result-sheet";
+import {
+  previewResultSheet,
+  recomputeResultSheet,
+  saveResultSheet,
+  sheetSummary,
+} from "./save-result-sheet";
 
 const NOW = () => new Date("2026-07-10T20:00:00Z");
 const LOCK = "2026-07-10T18:00:00Z";
@@ -62,8 +71,16 @@ const pick = (userId: string, first: string, second: string, third: string) =>
  * their state as the database does: the podium is drawn from the sheet, the Manager reads the
  * performances stored.
  */
-function world(options: { predictions?: Pick[]; participants?: ScoringParticipant[] } = {}) {
+function world(
+  options: {
+    predictions?: Pick[];
+    participants?: ScoringParticipant[];
+    /** « Battez FrenchTrack » (#674): FrenchTrack's podium on the event. */
+    frenchTrack?: Podium;
+  } = {},
+) {
   const predictions = options.predictions ?? [];
+  let frenchTrackPoints: number | null = null;
   const participants = options.participants ?? [];
   const sheets = new Map<string, Performance[]>();
   const eventScores = new Map<string, ScoreLine[]>();
@@ -91,8 +108,11 @@ function world(options: { predictions?: Pick[]; participants?: ScoringParticipan
     const points: PointsRepository = {
       loadEvent: async (eventId) => ({
         lockAt: LOCK,
-        // As the database: the official podium is drawn from the sheet.
-        results: podiumFromPerformances(sheets.get(eventId) ?? []),
+        // As the database: the official podium is drawn from the sheet, its marks read as numbers.
+        results: podiumFromPerformances(sheets.get(eventId) ?? []).map(({ mark, ...line }) => {
+          const markValue = mark ? parseMark(mark, "time") : null;
+          return markValue !== null ? { ...line, markValue } : line;
+        }),
         predictions,
         rules: DEFAULT_RULES,
       }),
@@ -144,7 +164,20 @@ function world(options: { predictions?: Pick[]; participants?: ScoringParticipan
       feed: async () => [],
     };
     const ranking: RankingRepository = { competitionLines: async () => [] };
-    return { performances, points, scores, moments, ranking, now: NOW };
+    // Only what the sheet reads and writes of a challenge.
+    const frenchTrack = {
+      challenge: async () =>
+        options.frenchTrack
+          ? { locked: true, podium: options.frenchTrack, points: null, mine: null, scores: [] }
+          : null,
+      saveScore: async (_: string, points: number) => {
+        if (!isAdmin) return "not_admin" as const;
+        calls.push("frenchtrack");
+        frenchTrackPoints = points;
+        return "saved" as const;
+      },
+    } as unknown as FrenchTrackRepository;
+    return { performances, points, scores, moments, ranking, frenchTrack, now: NOW };
   };
 
   return {
@@ -152,6 +185,7 @@ function world(options: { predictions?: Pick[]; participants?: ScoringParticipan
     player: session(false),
     calls,
     sheet: () => sheets.get(EVENT) ?? [],
+    frenchTrackPoints: () => frenchTrackPoints,
     eventPoints: (userId: string) =>
       eventScores.get(EVENT)?.find((l) => l.userId === userId)?.points,
     manager: (userId: string) => managerScores.find((l) => l.userId === userId),
@@ -353,6 +387,100 @@ describe("saveResultSheet", () => {
 
     expect(again.predictions).toEqual(first.predictions);
     expect(again.manager).toEqual(first.manager);
+  });
+});
+
+describe("previewResultSheet", () => {
+  const sheet = { eventId: EVENT, competitionSlug: "meeting", final: true, unit: "time" as const };
+
+  it("gives the summary the sending then stores, without writing anything", async () => {
+    // Given a final predicted by three players, one with the perfect podium, on a FrenchTrack challenge
+    const w = world({
+      predictions: [
+        pick("zoe", "a1", "a2", "a3"),
+        pick("max", "a4", "a5", "a6"),
+        pick("lea", "a2", "a1", "a3"),
+      ],
+      frenchTrack: { first: "a1", second: "a4", third: "a5" },
+    });
+    const lines = [ok("a1", 1, "10.80"), ok("a2", 2, "10.90"), ok("a3", 3, "11.00")];
+
+    // When the admin checks the sheet before sending it
+    const preview = await previewResultSheet(w.admin).execute({ ...sheet, lines });
+
+    // Then nothing is written, and the podium shows with its marks
+    expect(w.calls).toEqual([]);
+    expect(w.sheet()).toEqual([]);
+    expect(preview.podium).toEqual([
+      { athleteId: "a1", rank: 1, mark: "10.80" },
+      { athleteId: "a2", rank: 2, mark: "10.90" },
+      { athleteId: "a3", rank: 3, mark: "11.00" },
+    ]);
+    // And once sent, the real computation gives the same figures
+    const sent = await save(w.admin, lines);
+    expect(preview.summary).toEqual(sheetSummary(sent.predictions!, w.frenchTrackPoints()));
+    expect(preview.summary).toEqual({ scored: 3, perfect: 1, beatFrenchTrack: 2 });
+    expect(preview.predictions).toEqual(sent.predictions);
+  });
+
+  it("has no FrenchTrack tile without a challenge, and no figures on a heat", async () => {
+    const w = world({ predictions: [pick("zoe", "a1", "a2", "a3")] });
+
+    const final = await previewResultSheet(w.admin).execute({ ...sheet, lines: podium });
+    const heat = await previewResultSheet(w.admin).execute({
+      ...sheet,
+      final: false,
+      lines: podium,
+    });
+
+    expect(final.summary).toEqual({ scored: 1, perfect: 1, beatFrenchTrack: null });
+    expect(heat.summary).toBeNull();
+    expect(w.calls).toEqual([]);
+  });
+
+  it("refuses the sheets the sending refuses, with the same codes", async () => {
+    const w = world();
+    const check = (lines: Performance[], confirmOutOfRange = false) =>
+      codeOf(
+        previewResultSheet(w.admin).execute({
+          ...sheet,
+          family: "sprint",
+          lines,
+          confirmOutOfRange,
+        }),
+      );
+
+    expect(await check([ok("a1", 1), ok("a2", 2)])).toBe("RESULT_INVALID");
+    expect(await check([...podium, ok("a4", null)])).toBe("PERFORMANCE_MARK_MISSING");
+    const typo = [ok("a1", 1, "2.10"), ok("a2", 2, "11.00"), ok("a3", 3, "11.10")];
+    expect(await check(typo)).toBe("MARK_OUT_OF_RANGE_CONFIRM");
+    expect(await check(typo, true)).toBe("no error");
+    expect(w.calls).toEqual([]);
+  });
+
+  it("previews any sheet with the points the sending stores", async () => {
+    const prediction = fc
+      .shuffledSubarray(START_LIST, { minLength: 3, maxLength: 3 })
+      .map(([first, second, third]) => ({ first: first!, second: second!, third: third! }));
+    const lines = fc
+      .shuffledSubarray(START_LIST, { minLength: 3, maxLength: 6 })
+      .map((order) => order.map((id, i) => ok(id, i + 1)));
+
+    await fc.assert(
+      fc.asyncProperty(
+        lines,
+        fc.array(prediction, { maxLength: 12 }),
+        async (sheetLines, picks) => {
+          const w = world({ predictions: picks.map((p, n) => ({ ...p, userId: `u${n}` })) });
+          const preview = await previewResultSheet(w.admin).execute({
+            ...sheet,
+            lines: sheetLines,
+          });
+          const sent = await save(w.admin, sheetLines);
+          expect(preview.predictions).toEqual(sent.predictions);
+        },
+      ),
+    );
   });
 });
 

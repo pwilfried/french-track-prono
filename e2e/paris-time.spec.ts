@@ -49,6 +49,11 @@ test("an event typed at 20:35 Paris time in the back-office reads 20:35 for play
     ),
   ).toBe("2099-06-25 18:35");
 
+  // A new competition is a draft: players see it once the admin publishes it (#1305).
+  await expect(page.getByText("✎ Brouillon · les joueurs ne voient pas encore")).toBeVisible();
+  await page.getByRole("button", { name: "Publier la compétition" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Compétition publiée" })).toBeVisible();
+
   // Players read the same time: the list of events and the event page.
   await page.goto(`/competitions?competition=${slug}`);
   await expect(page.getByRole("link", { name: /^100\sm femmes,/ })).toContainText("20:35");

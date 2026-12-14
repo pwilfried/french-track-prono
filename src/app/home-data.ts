@@ -41,7 +41,8 @@ import { loadMyToDo, myPredictionsReader } from "./my-predictions-data";
 import { gameFunFacts } from "./fun-facts";
 import { loadScale } from "./scale";
 import { getSessionClient, getSessionProfiles } from "./session";
-import { publicEventReader, publicRanking } from "./public-data";
+import { publicEventReader } from "./public-data";
+import { playerRanking } from "./player-ranking";
 
 /** Everything the signed-in player's home shows (#526); each part empty when it cannot be read. */
 export type PlayerHome = Omit<
@@ -79,7 +80,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     loadCompetitions(),
   ]);
   const competition = await currentCompetition(choices.preferred);
-  const ranking = publicRanking();
+  const ranking = playerRanking(client);
   const predictions = createSupabasePredictionRepository(client);
   const leagueRepository = createSupabaseLeagueRepository(client);
   // The competitions still to come or under way other than the one shown: their finals can be

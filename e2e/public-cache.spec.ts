@@ -50,7 +50,7 @@ test("the event list comes from the cache, and the admin's new event time shows 
 
   // The admin moves the event: the cache expires at once.
   await page.goto(`/admin/${event}`);
-  await page.getByText("Modifier l'épreuve").click();
+  await page.getByRole("button", { name: "Réglages de l'épreuve" }).click();
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-25T21:10");
   await page.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/${event}\\?enregistre=1$`));

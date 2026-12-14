@@ -4,6 +4,7 @@ import {
   addCompetitionEvent,
   addCompetitionEvents,
   createCompetition,
+  publishCompetition,
   setCompetitionAthlete,
   type CompetitionAdminRepository,
 } from "./create-competition";
@@ -31,6 +32,7 @@ function repository(isAdmin = true) {
         withResults: 0,
         featured: false,
         finalEvents: [],
+        draft: false,
       },
       {
         slug: "past",
@@ -48,6 +50,7 @@ function repository(isAdmin = true) {
         withResults: 0,
         featured: false,
         finalEvents: [],
+        draft: false,
       },
       {
         slug: "soon",
@@ -65,6 +68,7 @@ function repository(isAdmin = true) {
         withResults: 0,
         featured: false,
         finalEvents: [],
+        draft: false,
       },
     ],
     find: async (slug) =>
@@ -85,6 +89,7 @@ function repository(isAdmin = true) {
             withResults: 0,
             featured: false,
             finalEvents: [],
+            draft: true,
             eventList: [
               {
                 slug: "b",
@@ -121,6 +126,11 @@ function repository(isAdmin = true) {
       calls.push(["setAthlete", competition, athleteId, entered]);
       if (!isAdmin) return "not_admin";
       return athleteId === "busy" ? "in_use" : "saved";
+    },
+    publish: async (slug) => {
+      calls.push(["publish", slug]);
+      if (!isAdmin) return "not_admin";
+      return slug === "soon" ? "published" : "unknown";
     },
   };
   return { competitions, calls };
@@ -311,5 +321,18 @@ describe("competitions in the back-office", () => {
       }),
     ).rejects.toEqual(new UseCaseError("ATHLETE_ON_START_LIST"));
     expect(calls[0]).toEqual(["setAthlete", "soon", "1", true]);
+  });
+
+  it("publishes a draft competition, for an admin only", async () => {
+    const { competitions, calls } = repository();
+
+    await publishCompetition({ competitions }).execute({ slug: "soon" });
+    expect(calls).toEqual([["publish", "soon"]]);
+    await expect(publishCompetition({ competitions }).execute({ slug: "nope" })).rejects.toEqual(
+      new UseCaseError("COMPETITION_NOT_FOUND"),
+    );
+    await expect(publishCompetition(repository(false)).execute({ slug: "soon" })).rejects.toEqual(
+      new UseCaseError("NOT_ADMIN"),
+    );
   });
 });

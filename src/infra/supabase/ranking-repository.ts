@@ -25,7 +25,7 @@ type Row = {
   };
 };
 
-/** Score lines are readable by every player and by visitors (#573): the general ranking is public. */
+/** Score lines as a signed-in player reads them, with the players' ids; a visitor reads them through public-ranking-repository.ts (#1357). */
 export function createSupabaseRankingRepository(client: SupabaseClient): RankingRepository {
   return {
     async competitionLines(competitionSlug) {

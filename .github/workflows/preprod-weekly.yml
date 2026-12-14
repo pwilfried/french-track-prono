@@ -1,0 +1,73 @@
+name: Pre-production e2e weekly
+
+# The whole e2e suite against pre-production once a week, at night (#1592, owner's decision of
+# 14 Dec 2026). Before a tag, only the critical journeys run there (ci/preprod/critical-specs.txt,
+# #1591); this pass keeps an eye on the rest of the hosted pre-production. It never holds a tag:
+# release.sh only reads preprod.yml's runs, and a failure is filed without milestone
+# (REPORT_WEEKLY, ci/preprod/regression-report.sh).
+# Three batches, ten minutes apart, so that the free Nano database keeps its disk IO budget (REX
+# v0.44.0: a 1 h 20 pass emptied it). The `preprod` concurrency group of preprod.yml: no batch
+# starts while a release pass or a deploy runs, and those wait for this pass.
+
+on:
+  schedule:
+    # Sunday 3:17, Paris time in winter (02:17 UTC).
+    - cron: "17 2 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preprod
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Split the suite into three batches
+    runs-on: ubuntu-latest
+    outputs:
+      b1: ${{ steps.split.outputs.b1 }}
+      b2: ${{ steps.split.outputs.b2 }}
+      b3: ${{ steps.split.outputs.b3 }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: split
+        run: ci/preprod/weekly-batches.sh >> "$GITHUB_OUTPUT"
+
+  batch1:
+    needs: plan
+    permissions: { contents: read, issues: write, actions: read }
+    uses: ./.github/workflows/preprod-e2e.yml
+    with: { tests: "${{ needs.plan.outputs.b1 }}", weekly: true }
+    secrets: inherit
+
+  pause1:
+    needs: [plan, batch1]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 600
+
+  batch2:
+    needs: [plan, pause1]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    permissions: { contents: read, issues: write, actions: read }
+    uses: ./.github/workflows/preprod-e2e.yml
+    with: { tests: "${{ needs.plan.outputs.b2 }}", weekly: true }
+    secrets: inherit
+
+  pause2:
+    needs: [plan, batch2]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 600
+
+  batch3:
+    needs: [plan, pause2]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    permissions: { contents: read, issues: write, actions: read }
+    uses: ./.github/workflows/preprod-e2e.yml
+    with: { tests: "${{ needs.plan.outputs.b3 }}", weekly: true }
+    secrets: inherit

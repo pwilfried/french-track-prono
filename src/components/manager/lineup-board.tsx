@@ -2,7 +2,7 @@
 
 import { Fragment, useRef, useState } from "react";
 import { SECTION_TITLE } from "@/components/game/section-title";
-import { Check, Grip, Lock, More } from "@/components/game/icons";
+import { Check, Grip, Lock, More, Swap } from "@/components/game/icons";
 
 import { messages } from "@/app/messages.fr";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -10,7 +10,6 @@ import { buttonVariants } from "@/components/ui/button";
 import type { DisciplineFamily } from "@/domain/discipline";
 import { formatMark } from "@/domain/discipline";
 import {
-  benchRole,
   designateSubstitute,
   addToBench,
   matchSheetOf,
@@ -41,6 +40,8 @@ import {
   type PlaceDraft,
   type SubstituteChoice,
 } from "./place-settings";
+import { Singlet } from "@/components/game/singlet";
+
 import { EmptySpot, PlacedSpot, SpotSwatch, StadiumMap } from "./stadium";
 
 const text = messages.lineup;
@@ -57,6 +58,7 @@ export type BoardAthlete = {
   disciplines?: LineupDiscipline[];
   pb?: string | null;
   sb?: string | null;
+  countryCode?: string | null;
 };
 
 const EMPTY_PLAN: BenchPlan = { bench: [], settings: {} };
@@ -335,23 +337,13 @@ export function LineupBoard({
     setOpen(null);
   };
 
-  const benchLine = (a: BoardAthlete) => {
-    const role = benchRole(sentPlan, starters, a.athleteId);
-    if (role.kind === "bench") return text.role(role);
-    const name = byId.get(role.starterId)?.name ?? "";
-    if (role.kind === "absent") return text.role({ kind: "absent", starter: name });
-    const threshold = thresholdOf(role.starterId);
-    return threshold
-      ? text.role({
-          kind: "threshold",
-          starter: name,
-          threshold: threshold.label,
-          sense: threshold.sense,
-        })
-      : text.role({ kind: "absent", starter: name });
-  };
-
   const tactical = tacticalCount(starters, sentPlan);
+  const planned = starters.flatMap((id) => {
+    const starter = byId.get(id);
+    const subId = plan.settings[id]?.substituteId;
+    const substitute = subId && sentPlan.bench.includes(subId) ? byId.get(subId) : undefined;
+    return starter && substitute ? [{ starter, substitute }] : [];
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -420,118 +412,121 @@ export function LineupBoard({
             ) : (
               <>
                 <p className="text-sm text-muted-foreground">{text.benchOrder}</p>
-                <ol aria-labelledby="bench" className="flex flex-col gap-2">
+                <ol aria-labelledby="bench" className="grid grid-cols-4 gap-2">
                   {bench.map((a, k) => (
                     <li
                       key={a.athleteId}
                       data-bench-index={k}
                       className={cn(
-                        "flex items-center gap-2 rounded-2xl border border-border p-2",
+                        "relative flex min-w-0 flex-col items-center gap-1 rounded-2xl border border-border bg-card px-1 pb-2",
                         !a.entered && "opacity-60",
                       )}
+                      onKeyDown={(event) => event.key === "Escape" && setMenu(null)}
                     >
-                      {editable && (
+                      <span className="flex h-6 w-full items-center justify-between">
                         <span
-                          aria-hidden
-                          onPointerDown={(event) => {
-                            dragging.current = k;
-                            event.currentTarget.setPointerCapture?.(event.pointerId);
-                          }}
-                          onPointerMove={(event) => {
-                            const from = dragging.current;
-                            if (from === null) return;
-                            const row = document
-                              .elementFromPoint(event.clientX, event.clientY)
-                              ?.closest<HTMLElement>("[data-bench-index]");
-                            const to = row ? Number(row.dataset.benchIndex) : NaN;
-                            if (!Number.isInteger(to) || to === from) return;
-                            dragging.current = to;
-                            setPlan((p) => moveOnBench(p, from, to));
-                            setChanged(true);
-                          }}
-                          onPointerUp={() => (dragging.current = null)}
-                          onPointerCancel={() => (dragging.current = null)}
-                          className="flex h-11 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-lg text-muted-foreground"
+                          aria-label={text.rank(k + 1)}
+                          className="grid size-5 place-items-center rounded-full bg-brand font-game text-xs font-black text-[var(--medal-gold-from)]"
                         >
-                          <Grip />
+                          {k + 1}
                         </span>
-                      )}
-                      <span
-                        aria-label={text.rank(k + 1)}
-                        className="grid size-8 shrink-0 place-items-center rounded-full bg-brand font-game font-black text-[var(--medal-gold-from)]"
-                      >
-                        {k + 1}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words text-sm font-bold">{a.name}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {countsIn(a, undefined)?.name ?? a.discipline}{" "}
-                          {messages.catalogue.sexShort[a.sex]}
-                        </span>
-                        {a.entered &&
-                          benchRole(sentPlan, starters, a.athleteId).kind !== "bench" && (
-                            <span className="block text-xs font-semibold">{benchLine(a)}</span>
-                          )}
-                        {!a.entered && (
-                          <span className="block text-xs font-semibold">
-                            {messages.team.absent}
+                        {editable && (
+                          <span
+                            aria-hidden
+                            onPointerDown={(event) => {
+                              dragging.current = k;
+                              event.currentTarget.setPointerCapture?.(event.pointerId);
+                            }}
+                            onPointerMove={(event) => {
+                              const from = dragging.current;
+                              if (from === null) return;
+                              const row = document
+                                .elementFromPoint(event.clientX, event.clientY)
+                                ?.closest<HTMLElement>("[data-bench-index]");
+                              const to = row ? Number(row.dataset.benchIndex) : NaN;
+                              if (!Number.isInteger(to) || to === from) return;
+                              dragging.current = to;
+                              setPlan((p) => moveOnBench(p, from, to));
+                              setChanged(true);
+                            }}
+                            onPointerUp={() => (dragging.current = null)}
+                            onPointerCancel={() => (dragging.current = null)}
+                            className="flex h-6 w-8 cursor-grab touch-none items-center justify-center text-muted-foreground"
+                          >
+                            <Grip />
                           </span>
                         )}
                       </span>
-                      {editable && (
-                        <span
-                          className="relative shrink-0"
-                          onKeyDown={(event) => event.key === "Escape" && setMenu(null)}
-                        >
-                          <button
-                            type="button"
-                            aria-label={text.moreActions(a.name)}
-                            aria-haspopup="menu"
-                            aria-expanded={menu === k}
-                            onClick={() => setMenu(menu === k ? null : k)}
-                            className={SMALL_BUTTON}
-                          >
-                            <More />
-                          </button>
-                          {menu === k && (
-                            <div
-                              role="menu"
-                              className="absolute right-0 top-12 z-10 flex min-w-48 flex-col rounded-2xl border border-border bg-background p-1 shadow-lg"
-                            >
-                              {[
-                                {
-                                  label: text.menuUp,
-                                  disabled: k === 0,
-                                  run: () => changePlan(moveOnBench(plan, k, k - 1)),
-                                },
-                                {
-                                  label: text.menuDown,
-                                  disabled: k === bench.length - 1,
-                                  run: () => changePlan(moveOnBench(plan, k, k + 1)),
-                                },
-                                {
-                                  label: text.menuRemove,
-                                  disabled: false,
-                                  run: () => changePlan(removeFromBench(plan, a.athleteId)),
-                                },
-                              ].map((item) => (
-                                <button
-                                  key={item.label}
-                                  type="button"
-                                  role="menuitem"
-                                  disabled={item.disabled}
-                                  onClick={() => {
-                                    item.run();
-                                    setMenu(null);
-                                  }}
-                                  className="min-h-11 rounded-xl px-3 text-left text-sm font-semibold hover:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
-                                >
-                                  {item.label}
-                                </button>
-                              ))}
-                            </div>
-                          )}
+                      <Singlet country={a.countryCode ?? null} size={30} />
+                      <span className="block w-full break-words text-center font-game text-[13px] leading-tight font-black uppercase">
+                        {a.countryCode && (
+                          <span aria-hidden className="mr-0.5 text-muted-foreground">
+                            {a.countryCode}
+                          </span>
+                        )}
+                        {a.name}
+                      </span>
+                      <span className="block w-full break-words text-center text-[10px] leading-tight text-muted-foreground">
+                        {countsIn(a, undefined)?.name ?? a.discipline}{" "}
+                        {messages.catalogue.sexShort[a.sex]}
+                      </span>
+                      {!a.entered && (
+                        <span className="block text-center text-[10px] font-semibold">
+                          {messages.team.absent}
                         </span>
+                      )}
+                      {editable && (
+                        <button
+                          type="button"
+                          aria-label={text.moreActions(a.name)}
+                          aria-haspopup="menu"
+                          aria-expanded={menu === k}
+                          onClick={() => setMenu(menu === k ? null : k)}
+                          className={cn(SMALL_BUTTON, "h-11 w-full rounded-xl")}
+                        >
+                          <More />
+                        </button>
+                      )}
+                      {editable && menu === k && (
+                        <div
+                          role="menu"
+                          className={cn(
+                            "absolute top-full z-10 mt-1 flex min-w-48 flex-col rounded-2xl border border-border bg-background p-1 shadow-lg",
+                            k % 4 >= 2 ? "right-0" : "left-0",
+                          )}
+                        >
+                          {[
+                            {
+                              label: text.menuUp,
+                              disabled: k === 0,
+                              run: () => changePlan(moveOnBench(plan, k, k - 1)),
+                            },
+                            {
+                              label: text.menuDown,
+                              disabled: k === bench.length - 1,
+                              run: () => changePlan(moveOnBench(plan, k, k + 1)),
+                            },
+                            {
+                              label: text.menuRemove,
+                              disabled: false,
+                              run: () => changePlan(removeFromBench(plan, a.athleteId)),
+                            },
+                          ].map((item) => (
+                            <button
+                              key={item.label}
+                              type="button"
+                              role="menuitem"
+                              disabled={item.disabled}
+                              onClick={() => {
+                                item.run();
+                                setMenu(null);
+                              }}
+                              className="min-h-11 rounded-xl px-3 text-left text-sm font-semibold hover:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+                            >
+                              {item.label}
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </li>
                   ))}
@@ -539,6 +534,29 @@ export function LineupBoard({
               </>
             )}
           </section>
+
+          {planned.length > 0 && (
+            <section aria-labelledby="planned" className="flex flex-col gap-2">
+              <h2 id="planned" className={SECTION_TITLE}>
+                {text.planned}
+              </h2>
+              <ul aria-labelledby="planned" className="flex flex-col gap-2">
+                {planned.map(({ starter: s, substitute: b }) => (
+                  <li
+                    key={s.athleteId}
+                    className="flex items-center gap-2 rounded-2xl border border-game-gold p-2"
+                  >
+                    <Singlet country={s.countryCode ?? null} size={26} />
+                    <Swap className="size-4 shrink-0 text-game-gold" />
+                    <Singlet country={b.countryCode ?? null} size={26} />
+                    <span className="min-w-0 flex-1 break-words text-sm font-semibold">
+                      {text.plannedLine(s.name, b.name, thresholdOf(s.athleteId)?.label ?? null)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <details className="group rounded-2xl border border-border">
             <summary className="flex min-h-11 cursor-pointer list-none flex-col justify-center px-3 py-2">
@@ -566,9 +584,16 @@ export function LineupBoard({
                       key={a.athleteId}
                       className={cn("flex min-h-11 items-center gap-3", !a.entered && "opacity-60")}
                     >
-                      <SpotSwatch family={a.family} />
+                      <Singlet country={a.countryCode ?? null} size={30} />
                       <span className="min-w-0 flex-1">
-                        <span className="block break-words text-sm font-bold">{a.name}</span>
+                        <span className="block break-words font-game text-base leading-tight font-black uppercase">
+                          {a.countryCode && (
+                            <span aria-hidden className="mr-1 text-muted-foreground">
+                              {a.countryCode}
+                            </span>
+                          )}
+                          {a.name}
+                        </span>
                         <span className="block text-xs text-muted-foreground">
                           {countsIn(a, undefined)?.name ?? a.discipline}{" "}
                           {messages.catalogue.sexShort[a.sex]}

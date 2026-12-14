@@ -5,7 +5,12 @@ import { RoundStatusList } from "@/components/manager/round-status";
 import { CountdownBadge } from "@/components/countdown/countdown-badge";
 import { ChipStatus } from "@/components/ui/chip-status";
 import { SECTION_TITLE } from "@/components/game/section-title";
-import { Lock } from "@/components/game/icons";
+import { Check, Circle, Lock } from "@/components/game/icons";
+import { Singlet } from "@/components/game/singlet";
+import { Animal } from "@/components/band/animal";
+import { managerFamilyAnimal } from "@/domain/manager-band";
+import type { TeamBuild } from "@/domain/manager-build";
+import { cn } from "@/lib/utils";
 
 import { CloseMineForm } from "./close-mine-form";
 import { FinishRoundForm } from "./finish-round-form";
@@ -58,13 +63,81 @@ function Group({
   );
 }
 
-/** A label and its amount; the label and the figure stay side by side in the text (« Réservé40 cr. »). */
-function Figure({ label, value, dot }: { label: string; value: number; dot?: string }) {
+/** One of the three tiles of the budget: label over a big figure. */
+function Tile({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5">
-      {dot && <span aria-hidden className={`size-2.5 rounded-full ${dot}`} />}
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-game font-bold tabular-nums">{text.price(value)}</dd>
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-0.5 rounded-xl px-2.5 py-2",
+        strong ? "bg-primary/10" : "bg-muted",
+      )}
+    >
+      <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+      <dd className="font-game text-xl font-black leading-tight tabular-nums">
+        {text.price(value)}
+      </dd>
+    </div>
+  );
+}
+
+/** « Ton équipe se monte » (#1483): the four families with their animal, count and minimum. */
+function TeamGrows({ build }: { build: TeamBuild }) {
+  return (
+    <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <h3 className="text-sm font-bold">{text.teamGrows}</h3>
+      <ul className="grid grid-cols-2 gap-2">
+        {build.families.map((f) => (
+          <li
+            key={f.family}
+            className={cn(
+              "flex min-h-11 items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold",
+              f.done ? "bg-success-soft text-success-ink" : "bg-muted",
+            )}
+          >
+            <Animal kind={managerFamilyAnimal(f.family)} className="size-8" />
+            <span className="flex min-w-0 flex-col">
+              <span className="break-words">{text.families[f.family]}</span>
+              <span className="flex items-center gap-1 font-game tabular-nums">
+                {f.done ? <Check className="size-4" /> : <Circle className="size-4" />}
+                {text.familyMin(f.have, f.need)}
+                <span className="sr-only">, {f.done ? text.familyOk : text.familyTodo}</span>
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** « Déjà signés » (#1483): the athletes won, a singlet each in the colours of their country. */
+function Signed({ team }: { team: MyBidsView["team"] }) {
+  return (
+    <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <div className="flex items-center gap-2">
+        <h3 id="my-team" className="text-sm font-bold">
+          {text.signed}
+        </h3>
+        <ChipStatus>{team.length}</ChipStatus>
+      </div>
+      {team.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{text.noTeam}</p>
+      ) : (
+        <ul aria-labelledby="my-team" className="grid grid-cols-3 gap-2 text-center">
+          {team.map((a) => (
+            <li key={a.athleteId} className="flex min-w-0 flex-col items-center gap-1">
+              <Singlet country={a.countryCode} size={44} />
+              <span className="line-clamp-2 break-words text-xs font-semibold leading-tight">
+                {a.name}
+              </span>
+              <span className="font-game text-sm font-bold tabular-nums">
+                {text.price(a.amount)}
+              </span>
+              <span className="sr-only">{text.wonIn(a.round)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -83,6 +156,8 @@ export function MyBidsPanel({
   bids,
   blocked = null,
   status,
+  build = null,
+  need = null,
 }: {
   leagueId: string;
   bids: MyBidsView;
@@ -90,6 +165,10 @@ export function MyBidsPanel({
   blocked?: string | null;
   /** Who finished the open round and who the league waits for (#1168). */
   status?: ReturnType<typeof managerRoundStatus>;
+  /** The team under construction, for « Ton équipe se monte » (#1483). */
+  build?: TeamBuild | null;
+  /** What the team still needs, in one sentence (#1483). */
+  need?: string | null;
 }) {
   const active = bids.mercatoOpen && !bids.mercatoDone;
   return (
@@ -119,11 +198,12 @@ export function MyBidsPanel({
           <span className="bg-secondary" style={{ width: share(bids.spent, bids.budget) }} />
           <span className="bg-primary" style={{ width: share(bids.reserved, bids.budget) }} />
         </div>
-        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <Figure label={text.spent} value={bids.spent} dot="bg-secondary" />
-          <Figure label={text.reserved} value={bids.reserved} dot="bg-primary" />
-          <Figure label={text.budget} value={bids.budget} />
+        <dl className="grid grid-cols-3 gap-2">
+          <Tile label={text.tiles.left} value={bids.available} strong />
+          <Tile label={text.tiles.reserved} value={bids.reserved} />
+          <Tile label={text.tiles.spent} value={bids.spent} />
         </dl>
+        {need && active && <p className="text-sm font-semibold">{need}</p>}
       </div>
       {bids.mercatoClosed && (
         <p role="status" className="rounded-xl bg-muted p-3 text-sm font-semibold">
@@ -144,12 +224,8 @@ export function MyBidsPanel({
           {text.secret}
         </p>
       )}
-      <Group
-        id="my-team"
-        title={text.myTeam}
-        empty={text.noTeam}
-        lines={bids.team.map((a) => ({ ...a, note: text.wonIn(a.round) }))}
-      />
+      {build && <TeamGrows build={build} />}
+      <Signed team={bids.team} />
       <Group id="my-bids" title={text.myBids} empty={text.noBids} lines={bids.bids} />
       {active &&
         bids.round &&

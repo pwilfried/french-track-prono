@@ -12,6 +12,7 @@ import { signedInPlayer } from "./contract/test-player";
 import {
   createInMemoryRankingRepository,
   createPublicSupabaseClient,
+  createSupabasePublicRankingRepository,
   createSupabaseRankingRepository,
 } from "./index";
 
@@ -116,10 +117,14 @@ if (url && key) {
   rankingRepositoryContract("Supabase (local)", () =>
     supabaseWorld((bob) => createSupabaseRankingRepository(bob)),
   );
-  // The shared cache of the rankings reads without a session (#824): the same lines for all.
-  rankingRepositoryContract("Supabase (local, anonymous reader of the cache)", () =>
-    supabaseWorld(() => createSupabaseRankingRepository(createPublicSupabaseClient())),
-  );
+  // The shared cache of the rankings reads without a session (#824), through
+  // public_ranking_lines: the same lines, the player known by their pseudo, never their id (#1357).
+  rankingRepositoryContract("Supabase (local, visitor through public_ranking_lines)", async () => {
+    const w = await supabaseWorld(() =>
+      createSupabasePublicRankingRepository(createPublicSupabaseClient()),
+    );
+    return { ...w, expected: w.expected.map((l) => ({ ...l, userId: l.pseudo })) };
+  });
 } else {
   describe("Supabase ranking repository", () => {
     const message = "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set";

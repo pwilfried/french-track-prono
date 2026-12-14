@@ -7,7 +7,8 @@ type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_resu
 
 /**
  * 42501 not admin, FT004 unknown, FT008 already predicted (see the edit_competitions migration),
- * FT061 a lock after now on an event with a result (event_edit_keeps_lock, #1207).
+ * FT061 a lock after now on an event with a result (event_edit_keeps_lock, #1207), FT074 a locked
+ * event changed without a reason (event_settings_locked, #1302).
  */
 function outcomeOf(error: { code?: string } | null): Outcome {
   if (!error) return "saved";
@@ -48,8 +49,9 @@ export function createSupabaseCompetitionEditRepository(
         p_starts_at: change.startsAt,
         p_lock_at: change.lockAt,
         p_reopen: change.reopen,
+        p_reason: change.reason,
       });
-      return outcomeOf(error);
+      return error?.code === "FT074" ? "locked" : outcomeOf(error);
     },
     async shiftEvents(slug, days) {
       const { error } = await client.rpc("admin_shift_competition_events", {

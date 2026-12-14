@@ -53,10 +53,15 @@ function CompetitionCard({
   readiness: number | null;
   today: string;
 }) {
-  const draft = c.events === 0;
   return (
     <article
-      className={`flex flex-col gap-2.5 rounded-card bg-card p-3.5 ${featured ? "border-2 border-brand" : draft ? "border border-dashed border-border" : "border border-border"}`}
+      className={`flex flex-col gap-2.5 rounded-card bg-card p-3.5 ${
+        c.draft
+          ? "border-2 border-dashed border-gold-ink/60"
+          : featured
+            ? "border-2 border-brand"
+            : "border border-border"
+      }`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="flex flex-wrap items-center gap-1.5">
@@ -64,6 +69,11 @@ function CompetitionCard({
             {t.scope[c.scope]}
           </span>
           <VenueChip venue={c.venue} />
+          {c.draft && (
+            <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-bold text-gold-ink">
+              {messages.adminCompetitions.draft.chip}
+            </span>
+          )}
         </span>
         {featured ? (
           <form action={setFeaturedCompetitionAction} className="flex items-center gap-2">
@@ -185,7 +195,14 @@ export default async function AdminCompetitionsPage({
     lists = "error" as const;
   }
   const all = lists === "error" ? [] : [...lists.coming, ...lists.past];
-  const featured = lists === "error" ? null : featuredCompetition(all, today)?.slug;
+  // The one players see on the home page: a draft is not shown to them (#1305).
+  const featured =
+    lists === "error"
+      ? null
+      : featuredCompetition(
+          all.filter((c) => !c.draft),
+          today,
+        )?.slug;
   const levels = competitionLevels(all);
   const filter = parseCompetitionFilter(search, levels);
   const active = Object.values(filter).filter((value) => value !== null).length;

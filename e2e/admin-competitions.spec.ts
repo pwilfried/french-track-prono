@@ -63,7 +63,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
     .getByRole("list", { name: "épreuves" })
     .getByRole("link", { name: /200\sm femmes/ })
     .click();
-  await page.getByText("Modifier l'épreuve").click();
+  await page.getByRole("button", { name: "Réglages de l'épreuve" }).click();
   await page.getByLabel("Tour").selectOption("final");
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-27T19:10");
   await page.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
@@ -72,7 +72,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
   );
   await expect(page.getByLabel("Tour")).toHaveValue("final");
   await expect(page.getByLabel("Horaire (heure de Paris)")).toHaveValue("2099-06-27T19:10");
-  await page.getByText("Modifier l'épreuve").click();
+  await page.getByRole("button", { name: "Réglages de l'épreuve" }).click();
   await page.getByRole("button", { name: "Supprimer l'épreuve" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/competitions/${slug}\\?enregistre=1$`));
   await expect(page.getByRole("list", { name: "épreuves" })).not.toContainText("200 m");
@@ -102,7 +102,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
     .getByRole("link", { name: /^Épreuves/ })
     .click();
   await page.getByRole("list", { name: "épreuves" }).getByRole("link").first().click();
-  await page.getByRole("link", { name: /Liste de départ/ }).click();
+  await page.getByRole("link", { name: "Modifier la liste" }).click();
   const matches = page.getByRole("list", { name: "Athlètes trouvés" }).getByRole("button");
   await page.getByRole("searchbox", { name: "Rechercher un athlète" }).fill("a");
   await expect(matches).toHaveCount(2);
@@ -137,19 +137,25 @@ test("correcting the time of a locked event keeps it locked unless the admin reo
 
   // The time moves, the lock stays where it was (#1207).
   await page.goto(`/admin/${event}`);
-  await page.getByText("Modifier l'épreuve").click();
+  await page.getByRole("button", { name: "Réglages de l'épreuve" }).click();
   await expect(page.getByText(/^Verrouillée depuis le /)).toBeVisible();
   await expect(page.getByLabel("Verrouillage")).toBeHidden();
+  // From the lock, the settings are blocked: « Corriger une erreur » and a reason open them (#1302).
+  await expect(page.getByLabel("Horaire (heure de Paris)")).toBeDisabled();
+  await page.getByLabel("Corriger une erreur").check();
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-25T20:45");
+  await page.getByLabel("Motif").fill("Horaire décalé par l'organisateur");
   await page.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
   await expect(saved).toContainText("Enregistré");
   expect(isLocked()).toBe("t");
 
   // Reopening is a choice. Back to the page without « Enregistré », so the next one is the new save.
   await page.goto(`/admin/${event}`);
-  await page.getByText("Modifier l'épreuve").click();
+  await page.getByRole("button", { name: "Réglages de l'épreuve" }).click();
+  await page.getByLabel("Corriger une erreur").check();
   await page.getByLabel("Rouvrir les pronos").check();
   await page.getByLabel("Verrouillage").selectOption("15");
+  await page.getByLabel("Motif").fill("Verrou posé trop tôt");
   await page.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
   await expect(saved).toContainText("Enregistré");
   expect(isLocked()).toBe("f");
@@ -163,7 +169,7 @@ test("correcting the time of a locked event keeps it locked unless the admin reo
     select event_id, athlete_id, 1 from entries
     where event_id = (select id from events where slug = '${event}')`);
   await page.goto(`/admin/${event}`);
-  await page.getByText("Modifier l'épreuve").click();
+  await page.getByRole("button", { name: "Réglages de l'épreuve" }).click();
   await expect(page.getByText("Résultat saisi : les pronos ne rouvrent plus.")).toBeVisible();
   await expect(page.getByLabel("Rouvrir les pronos")).toHaveCount(0);
 

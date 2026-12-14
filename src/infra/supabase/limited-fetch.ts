@@ -73,8 +73,11 @@ function isRetried(input: Parameters<typeof fetch>[0], init: Parameters<typeof f
   return RETRIED_METHODS.has(method.toUpperCase());
 }
 
+/** The message, with the network code undici hides in `cause` (ECONNRESET, ECONNREFUSED…), #1585. */
 function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : "error";
+  if (!(error instanceof Error)) return "error";
+  const code = (error.cause as { code?: unknown } | undefined)?.code;
+  return typeof code === "string" ? `${error.message} (${code})` : error.message;
 }
 
 function pathOf(input: Parameters<typeof fetch>[0]): string {

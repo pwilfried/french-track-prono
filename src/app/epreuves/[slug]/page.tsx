@@ -57,7 +57,8 @@ import { PredictionForm } from "./prediction-form";
 import { PreviousRounds } from "./previous-rounds";
 import { FinalResultSection } from "./final-result-section";
 import { RevealHidden, RevealSection } from "./reveal-section";
-import { publicEventReader, publicRanking } from "../../public-data";
+import { publicEventReader } from "../../public-data";
+import { playerRanking } from "../../player-ranking";
 
 async function loadEvent(slug: string): Promise<EventDetail | "error"> {
   try {
@@ -135,7 +136,7 @@ async function loadPredictionLeagues(
     return await listPredictionLeagues({
       leagues: createSupabaseLeagueRepository(client),
       predictionLeagues: createSupabasePredictionLeagueRepository(client),
-      ranking: publicRanking(),
+      ranking: playerRanking(client),
       jokers: createSupabaseLeagueJokerRepository(client),
     }).execute({ userId, competitionSlug, eventId, hasPrediction });
   } catch (error) {
