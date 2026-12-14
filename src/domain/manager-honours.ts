@@ -23,7 +23,7 @@ export type PlayerSeasonStats = {
   /** The Manager points of every matchday, bonus ones included. */
   managerPoints: number;
   /** The athlete who brought the most Manager points; null without a lineup all season. */
-  bestAthlete: { name: string; points: number } | null;
+  bestAthlete: { name: string; points: number; country?: string | null } | null;
 };
 
 /** The frozen honours of a finished season. */
