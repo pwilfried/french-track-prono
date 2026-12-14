@@ -2490,6 +2490,7 @@ export const messages = {
       done: "Aucune soirée terminée ces 7 derniers jours.",
     },
     next: (event: string) => `Épreuve suivante · ${event} →`,
+    placeToEnter: (place: number, of: number) => `Épreuve ${place} sur ${of} à saisir`,
     sent: (players: number) =>
       `Résultats envoyés, ${players} ${players <= 1 ? "joueur noté" : "joueurs notés"}.`,
     allDone: "Tout est saisi 🎉",
