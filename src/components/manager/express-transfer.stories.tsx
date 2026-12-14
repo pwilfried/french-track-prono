@@ -81,7 +81,7 @@ export const Sign: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.pickOutFirst)).toBeVisible();
     await expect(canvas.getByRole("button", { name: text.sign })).toBeDisabled();
-    await userEvent.click(canvas.getByRole("button", { name: "💨 Alice Fictive" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Alice Fictive" }));
     const offered = within(canvas.getByRole("group", { name: text.pickIn })).getAllByRole("button");
     await expect(offered.map((b) => b.textContent)).toEqual([
       text.free("Zoé Trop Chère", 90),
@@ -104,7 +104,7 @@ export const Sign: Story = {
 export const NotNow: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "💨 Alice Fictive" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Alice Fictive" }));
     await userEvent.click(canvas.getByRole("button", { name: text.later }));
     await expect(canvas.getByText(text.pickOutFirst)).toBeVisible();
     await expect(args.sign).not.toHaveBeenCalled();
@@ -123,7 +123,7 @@ export const RefusedDark: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "💨 Alice Fictive" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Alice Fictive" }));
     await userEvent.click(canvas.getByRole("button", { name: text.free("Chloé Libre", 40) }));
     await userEvent.click(canvas.getByRole("button", { name: text.sign }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(messages.errors.ATHLETE_TAKEN);
@@ -145,7 +145,7 @@ export const NoneFree: Story = {
   args: { free: [] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "💪 Berthe Exemple" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Berthe Exemple" }));
     await expect(canvas.getByText(text.noneFree)).toBeVisible();
   },
 };

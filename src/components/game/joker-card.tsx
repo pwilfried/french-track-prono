@@ -21,6 +21,7 @@ export function JokerCard({
   art = null,
   selected = false,
   played = false,
+  off = null,
   pending = false,
   loading = false,
   error = null,
@@ -35,6 +36,8 @@ export function JokerCard({
   art?: JokerArtKind | null;
   selected?: boolean;
   played?: boolean;
+  /** Not playable here (away from home, played from another page): hatched, with this label. */
+  off?: string | null;
   /** A choice is being sent: the card cannot be touched. */
   pending?: boolean;
   /** The hand is on its way: a blank cream card that pulses. */
@@ -57,6 +60,7 @@ export function JokerCard({
       />
     );
   }
+  const hatched = played || off !== null;
   const face = (
     <>
       <span className="flex h-[22px] shrink-0 items-center justify-center gap-1 rounded-t-[10px] bg-game-action px-1 font-game text-[12px] font-extrabold whitespace-nowrap text-white tabular-nums @min-[60px]:justify-between @min-[60px]:px-1.5 @min-[60px]:text-[13px]">
@@ -73,14 +77,16 @@ export function JokerCard({
       <span className="px-1 pb-2 text-center font-game text-[11px] leading-tight font-extrabold break-words uppercase @min-[60px]:px-1.5 @min-[60px]:text-[13px]">
         {name}
       </span>
-      {played && (
-        <span className="pb-2 text-center text-[11px] font-semibold">{text.jokerPlayed}</span>
+      {hatched && (
+        <span className="pb-2 text-center text-[11px] font-semibold">
+          {off ?? text.jokerPlayed}
+        </span>
       )}
     </>
   );
   const card = cn(
     "@container flex w-full flex-1 flex-col rounded-[10px] text-game-night shadow-[0_2px_6px_rgb(0_0_0/0.3)] ring-1 ring-game-edge dark:ring-0",
-    played
+    hatched
       ? "bg-[repeating-linear-gradient(135deg,var(--game-cream)_0_5px,var(--game-ink-soft)_5px_10px)] opacity-70"
       : "bg-game-cream",
     selected &&
@@ -94,7 +100,7 @@ export function JokerCard({
           type="button"
           aria-pressed={selected}
           aria-label={text.jokerLabel(name, number, total)}
-          disabled={played || pending}
+          disabled={hatched || pending}
           onClick={onSelect}
           className={cn(
             card,

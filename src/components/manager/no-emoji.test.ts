@@ -23,9 +23,8 @@ function sources(dir: string): string[] {
 
 const files = [...sources(join(ROOT, "app", "manager")), ...sources(__dirname)];
 
-// The jokers have their own issue of the milestone: their texts keep their pictographs until then.
 const texts = Object.entries(messages)
-  .filter(([key]) => /^manager/.test(key) && key !== "managerJokers")
+  .filter(([key]) => /^manager/.test(key))
   .map(([, value]) =>
     JSON.stringify(value, (_, v) => (typeof v === "function" ? v(1, 5, 3, 2) : v)),
   )
@@ -39,9 +38,7 @@ describe("the Manager screens on the game direction", () => {
       expect(source).not.toMatch(SEPARATORS);
       expect(source).not.toMatch(HARD_COLOUR);
       expect(source).not.toMatch(OLD_LOOK);
-      if (!file.endsWith("manager-jokers.tsx") && !file.endsWith("express-transfer.tsx")) {
-        expect(source).not.toMatch(EMOJI);
-      }
+      expect(source).not.toMatch(EMOJI);
     },
   );
 
