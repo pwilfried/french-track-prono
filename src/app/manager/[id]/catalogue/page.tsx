@@ -308,6 +308,8 @@ export default async function CataloguePage({
             leagueId={id}
             bids={mine}
             blocked={blocked}
+            build={build}
+            need={build ? buildSentence(build, mine.available) : null}
             status={
               mine.round && league !== "error"
                 ? managerRoundStatus({
@@ -394,7 +396,10 @@ export default async function CataloguePage({
               const built = build?.families.find((b) => b.family === f);
               return {
                 key: f,
-                name: built ? familyWords(built).chip : text.families[f],
+                name: text.familyCount(
+                  built ? familyWords(built).chip : text.families[f],
+                  view === "error" ? 0 : view.familyCounts[f],
+                ),
                 active: family === f,
                 href: href({ family: family === f ? null : f }),
               };

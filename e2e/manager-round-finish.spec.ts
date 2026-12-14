@@ -54,6 +54,8 @@ test("two participants finish a mercato round: it closes at once and the next on
     await card.getByRole("button", { name: "Enchérir" }).click();
     await card.getByLabel(`Mon offre sur ${athlete}, en crédits`).fill("15");
     await card.getByRole("button", { name: "Valider" }).click();
+    await expect(card.getByRole("status")).toBeVisible();
+    await card.getByRole("button", { name: "Fermer" }).click();
     await expect(card).toContainText("Mon offre : 15 cr.");
     const budget = ownerPage.getByRole("region", { name: "Mon budget" });
     await budget.getByRole("button", { name: "J'ai fini ce tour" }).click();
@@ -88,7 +90,7 @@ test("two participants finish a mercato round: it closes at once and the next on
     await expect(calendar.getByRole("listitem").first()).toContainText("terminé");
     await expect(calendar.getByRole("listitem").nth(1)).toContainText("en cours");
     await ownerPage.goto(catalogue);
-    await expect(budget.getByRole("list", { name: "Mes athlètes" })).toContainText(athlete);
+    await expect(budget.getByRole("list", { name: "Déjà signés" })).toContainText(athlete);
     await expect(budget.getByRole("button", { name: "J'ai fini ce tour" })).toBeVisible();
   } finally {
     sql(`delete from manager_leagues where name = '${league}'`);
