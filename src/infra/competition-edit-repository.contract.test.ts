@@ -35,8 +35,9 @@ if (url && key) {
       player: both(player.client),
       // Three athletes on the start list and the player's podium, written as the database owner.
       predict: async (eventSlug) => {
-        // Created in the back-office, the competition plays with odds: without them for this test.
-        sql(`update competitions set odds_enabled = false
+        // Created in the back-office, the competition is a draft and plays with odds (#1305):
+        // published and without odds for this test.
+        sql(`update competitions set odds_enabled = false, is_draft = false
           where id = (select competition_id from events where slug = '${eventSlug}')`);
         sql(`with e as (select id from events where slug = '${eventSlug}'),
             a as (select id, row_number() over (order by id) n from (${seedAthletes} limit 3) s),

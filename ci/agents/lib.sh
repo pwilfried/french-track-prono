@@ -57,6 +57,18 @@ open_milestones() {
 # The issues that PR bodies (on stdin) close with "Closes/Fixes/Resolves #n", one number per line.
 closed_by() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' | grep -oE '[0-9]+' | sort -u || true; }
 
+# The issues an open PR works on (on stdin): those it closes, and those it is only "Part of" because
+# the agent left work undone (#1577). Either way the issue holds no new agent while the PR is open.
+handled_by() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|part of) #[0-9]+' | grep -oE '[0-9]+' | sort -u || true; }
+
+# True when an agent's final message (on stdin) says part of the issue is not done (#1577): a
+# « RESTE À FAIRE : » line (AGENTS.md), or « pas (encore) fait » / « reste à faire » in its summary.
+# Not an unticked box: a break-check report lists its attacks as boxes.
+unfinished() { grep -qiE 'reste (à|À|a) faire|pas (encore )?fait'; }
+
+# A PR body (on stdin) that no longer closes its issue: "Closes #n" becomes "Part of #n" (#1577).
+part_of_body() { sed -E 's/(^|[^[:alnum:]])([Cc]loses|[Ff]ixes|[Rr]esolves) #([0-9]+)/\1Part of #\3/g'; }
+
 # True when Claude ran out of its plan in the last 2 hours (marker left by after-agent.sh),
 # so it is not given new work in the meantime.
 quota_recent() {

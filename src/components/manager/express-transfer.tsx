@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
 import { FamilyMark } from "@/components/manager/manager-jokers";
+import { ChevronRight, Swap } from "@/components/game/icons";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { buttonVariants } from "@/components/ui/button";
 import type { DisciplineFamily } from "@/domain/discipline";
 import { expressTransferCheck } from "@/domain/manager-jokers";
@@ -234,5 +236,58 @@ export function ExpressTransferPanel({
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * « Transfert express » on the team page, folded (#1440): one outlined row, then the whole path
+ * (who goes, who signs, « Signer » or « Pas maintenant ») in a sheet over the page.
+ */
+export function ExpressTransferRow(props: ExpressTransferPanelProps) {
+  const [open, setOpen] = useState(false);
+  const [signed, setSigned] = useState<string | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="flex min-h-16 w-full items-center gap-3 rounded-card border-2 border-game-gold px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+      >
+        <Swap className="size-6 shrink-0 text-game-gold" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-game text-base font-black uppercase break-words">
+            {text.rowTitle}
+          </span>
+          <span className="block text-sm text-muted-foreground break-words">
+            {props.used ? text.rowUsed : text.rowHint}
+          </span>
+        </span>
+        <ChevronRight className="size-5 shrink-0" />
+      </button>
+      {/* The sheet closes once signed: the confirmation stays where the player is, on the page. */}
+      {/* « signed » first: the page is revalidated after signing and then also passes `used`. */}
+      {(signed || props.used) && (
+        <p role="status" className="font-bold break-words">
+          {signed ? text.done(signed) : text.used(props.used!.inName, props.used!.outName)}
+        </p>
+      )}
+      <BottomSheet open={open} onClose={() => setOpen(false)} title={text.sheetTitle}>
+        {/* Once signed, only the page shows the confirmation: one status, not two. */}
+        {!signed && (
+          <ExpressTransferPanel
+            {...props}
+            sign={async (outId, inId) => {
+              const result = await props.sign(outId, inId);
+              if (!result.error) {
+                setSigned(props.free.find((a) => a.athleteId === inId)?.name ?? "");
+                setOpen(false);
+              }
+              return result;
+            }}
+          />
+        )}
+      </BottomSheet>
+    </>
   );
 }

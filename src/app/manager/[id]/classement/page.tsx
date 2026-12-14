@@ -5,7 +5,8 @@ import { UseCaseError } from "@/application/errors";
 import { getManagerStandings, type ManagerStandingsView } from "@/application/manager-championship";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
-import { Bib } from "@/components/game/bib";
+import { SECTION_TITLE } from "@/components/game/section-title";
+import { cn } from "@/lib/utils";
 import { createSupabaseManagerSeasonRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
@@ -78,35 +79,39 @@ export default async function ManagerStandingsPage({
             <p className="text-xs text-muted-foreground">{text.tieRule}</p>
 
             {view.started && (
-              <section
-                aria-labelledby="next"
-                className="flex flex-col gap-2 rounded-card bg-nuit p-4 text-white ring-1 ring-white/10"
-              >
-                {view.next ? (
+              <section aria-labelledby="next" className="flex flex-col gap-2">
+                <h2 id="next" className={SECTION_TITLE}>
+                  {view.next ? text.nextTitle : text.noNext}
+                </h2>
+                {view.next && (
                   <>
-                    <h2 id="next" className="text-xs font-bold text-white/70">
-                      {text.nextTitle(view.next.round)}
-                    </h2>
-                    <p className="text-sm">
-                      {view.next.competitionName}, {text.nextAgainst(view.next.home)}
+                    <p className="text-sm text-muted-foreground">
+                      {text.nextRound(view.next.round, view.next.competitionName)}
                     </p>
-                    <p className="flex items-center gap-2 font-game text-xl font-black">
-                      <Bib
-                        number={String(view.next.opponent.bib.number)}
-                        band={view.next.opponent.bib.color}
-                        size="sm"
-                      />
-                      <span className="min-w-0 break-words">{view.next.opponent.pseudo}</span>
-                    </p>
+                    <ul className="flex flex-col rounded-card bg-card text-sm">
+                      {view.next.duels.map((d, i) => (
+                        <li
+                          key={d.home.userId}
+                          aria-current={d.mine ? "true" : undefined}
+                          className={cn(
+                            "grid min-h-[52px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-1.5",
+                            i > 0 && "border-t border-border",
+                            d.mine ? "font-extrabold" : "font-medium",
+                          )}
+                        >
+                          <span className="break-words">{d.home.pseudo}</span>
+                          <span className="text-center font-game text-[15px] text-muted-foreground">
+                            {text.versus}
+                          </span>
+                          <span className="text-right break-words">{d.away.pseudo}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </>
-                ) : (
-                  <h2 id="next" className="text-sm font-semibold">
-                    {text.noNext}
-                  </h2>
                 )}
                 <Link
                   href={`/manager/${id}/journee`}
-                  className="inline-flex min-h-11 items-center font-semibold text-secondary"
+                  className="inline-flex min-h-11 items-center font-semibold text-game-gold-text underline underline-offset-4"
                 >
                   {text.calendarLink}
                 </Link>

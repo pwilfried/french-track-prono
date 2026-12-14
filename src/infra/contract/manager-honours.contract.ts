@@ -77,7 +77,7 @@ export function managerHonoursContract(name: string, world: () => Promise<Manage
         {
           userId: w.firstId,
           managerPoints: 1800,
-          bestAthlete: { name: w.athleteName, points: 1700 },
+          bestAthlete: expect.objectContaining({ name: w.athleteName, points: 1700 }),
         },
       ]);
     });

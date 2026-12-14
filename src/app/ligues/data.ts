@@ -12,7 +12,8 @@ import {
 import { messages } from "../messages.fr";
 
 import { getCurrentUser, getSessionClient } from "../session";
-import { publicEventReader, publicDisciplines, publicRanking } from "../public-data";
+import { publicEventReader, publicDisciplines } from "../public-data";
+import { playerRanking } from "../player-ranking";
 
 /** The signed-in player and the league ports acting as them; a visitor goes to the sign-in first. */
 export async function leaguePorts(back: string) {
@@ -22,7 +23,7 @@ export async function leaguePorts(back: string) {
   return {
     userId: user.userId,
     leagues: createSupabaseLeagueRepository(client),
-    ranking: publicRanking(),
+    ranking: playerRanking(client),
     // The jokers played count in the league rankings (#1090).
     jokers: createSupabaseLeagueJokerRepository(client),
     moments: createSupabaseLeagueMomentRepository(client),

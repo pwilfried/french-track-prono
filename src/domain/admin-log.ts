@@ -29,6 +29,7 @@ const CATEGORY = {
   create_discipline: "settings",
   edit_athlete: "settings",
   edit_competition: "settings",
+  publish_competition: "settings",
   moderate_league: "moderation",
   moderate_player: "moderation",
   moderate_club: "moderation",

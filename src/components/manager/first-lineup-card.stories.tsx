@@ -18,7 +18,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-[390px] bg-background p-4">
+      <div className="w-[390px] bg-game-page p-4 text-game-ink">
         <Story />
       </div>
     ),
@@ -63,5 +63,28 @@ export const RulesSheet: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: text.rules }));
     await expect(await within(document.body).findByText(/divisés par 10/)).toBeVisible();
+  },
+};
+
+/** Every step done and no competition to go to: the card has no button. */
+export const AllDone: Story = {
+  args: {
+    href: null,
+    done: { starters: true, bench: true, tactical: true, validate: true },
+    current: null,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("link", { name: text.go })).toBeNull();
+    await expect(canvas.getByLabelText(text.done(text.steps.validate))).toBeVisible();
+  },
+};
+
+/** Long rule lines wrap in the sheet and the card keeps to 390 px. */
+export const LongRules: Story = {
+  args: { rulesLines: [text.rulesLines(10, 5)[0]!.repeat(4)] },
+  play: async ({ canvasElement }) => {
+    const card = within(canvasElement).getByRole("region", { name: text.title });
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
   },
 };

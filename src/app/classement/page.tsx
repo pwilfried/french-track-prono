@@ -64,6 +64,7 @@ import { paramText } from "../search-params";
 import { readOr } from "../read-or";
 import { getCurrentUser, getSessionClient } from "../session";
 import { publicEventReader, publicRanking } from "../public-data";
+import { playerRanking } from "../player-ranking";
 
 /**
  * The rankings tab (#551, #661): the views as tabs, « Ma ligue » first (the player's first league,
@@ -130,7 +131,7 @@ export default async function RankingPage({
   const today = currentCompetitionDay();
   const day = currentDay();
   const client = await getSessionClient();
-  const ranking = publicRanking();
+  const ranking = user ? playerRanking(client) : publicRanking();
   const leagueRanking = getLeagueRanking({
     ranking,
     leagues: createSupabaseLeagueRepository(client),

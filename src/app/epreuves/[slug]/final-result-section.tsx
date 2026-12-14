@@ -27,7 +27,7 @@ import {
 
 import { messages } from "../../messages.fr";
 import { breakdownRules } from "../../points-labels";
-import { publicRanking } from "../../public-data";
+import { playerRanking } from "../../player-ranking";
 import { loadScale } from "../../scale";
 import { getSessionClient } from "../../session";
 import { nameOfAthlete } from "./final-result-names";
@@ -203,7 +203,7 @@ export async function FinalResultSection({
   const standings = await attempt(async () => {
     const client = await getSessionClient();
     return getMyEventStandings({
-      ranking: publicRanking(),
+      ranking: playerRanking(client),
       leagues: createSupabaseLeagueRepository(client),
       jokers: createSupabaseLeagueJokerRepository(client),
     }).execute({ userId: user.userId, eventId: event.id, competitionSlug, leagues: myLeagues });

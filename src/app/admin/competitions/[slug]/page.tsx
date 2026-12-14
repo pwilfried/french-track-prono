@@ -29,6 +29,7 @@ import {
   addEventAction,
   applySuggestedOddsAction,
   computeManagerScoresAction,
+  publishCompetitionAction,
   recomputeCompetitionAction,
   setAthleteAction,
 } from "../actions";
@@ -108,6 +109,7 @@ export default async function AdminCompetitionPage({
     cotes?: string;
     "sans-marque"?: string;
     defi?: string;
+    publiee?: string;
   }>;
 }) {
   const { client } = await adminOnly();
@@ -174,6 +176,29 @@ export default async function AdminCompetitionPage({
         </Link>
       </p>
       <ActionNotice saved={!!search.enregistre} error={error} />
+      {file.draft && (
+        <form
+          action={publishCompetitionAction}
+          className="flex flex-col gap-3 rounded-2xl bg-gold-soft p-3.5 text-gold-ink"
+        >
+          <input type="hidden" name="slug" value={slug} />
+          <p className="text-sm">
+            <span className="font-bold">{messages.adminCompetitions.draft.banner}</span>{" "}
+            {messages.adminCompetitions.draft.hint}
+          </p>
+          <SubmitButton pendingLabel={messages.adminCompetitions.draft.publishing}>
+            {messages.adminCompetitions.draft.publish}
+          </SubmitButton>
+        </form>
+      )}
+      {search.publiee !== undefined && !error && !file.draft && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminCompetitions.draft.published}
+        </p>
+      )}
       {search.manager !== undefined && !error && (
         <p
           role="status"

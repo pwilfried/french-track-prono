@@ -1,7 +1,14 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { consensus, placePicks, roundedShares, trend, type ConsensusPodium } from "./consensus";
+import {
+  consensus,
+  placePicks,
+  roundedShares,
+  spyLeaders,
+  trend,
+  type ConsensusPodium,
+} from "./consensus";
 
 const podium = (first: string, second: string, third: string, mine = false): ConsensusPodium => ({
   podium: { first, second, third },
@@ -205,6 +212,48 @@ describe("trend", () => {
           const counts = { total: podiums.length, picks: placePicks(podiums) };
 
           expect(trend(counts).places).toEqual(consensus(podiums).places);
+        },
+      ),
+    );
+  });
+});
+
+describe("spyLeaders", () => {
+  it("keeps, at each place, the most picked athlete only, without a count", () => {
+    const leaders = spyLeaders([
+      { place: "first", athleteId: "a", count: 2, mine: true },
+      { place: "first", athleteId: "b", count: 1, mine: false },
+      { place: "second", athleteId: "b", count: 3, mine: true },
+    ]);
+
+    expect(leaders).toEqual([
+      { place: "first", athleteId: "a" },
+      { place: "second", athleteId: "b" },
+    ]);
+  });
+
+  it("shows nothing at a place where two athletes are the most picked", () => {
+    expect(
+      spyLeaders([
+        { place: "third", athleteId: "a", count: 2, mine: true },
+        { place: "third", athleteId: "b", count: 2, mine: false },
+        { place: "third", athleteId: "c", count: 1, mine: false },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("does not depend on the order the counts arrive in", () => {
+    const pick = fc.record({
+      place: fc.constantFrom("first" as const, "second" as const, "third" as const),
+      athleteId: fc.constantFrom("a", "b", "c", "d"),
+      count: fc.integer({ min: 1, max: 5 }),
+      mine: fc.boolean(),
+    });
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(pick, { selector: (p) => `${p.place}:${p.athleteId}` }),
+        (picks) => {
+          expect(spyLeaders([...picks].reverse())).toEqual(spyLeaders(picks));
         },
       ),
     );

@@ -11,9 +11,9 @@ const text = messages.manager.tutorial;
 const steps = text.steps;
 
 const primary =
-  "inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-6 py-2.5 text-center font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary";
+  "inline-flex min-h-12 items-center justify-center rounded-xl bg-game-action px-6 py-2 text-center font-game text-xl font-extrabold text-white uppercase shadow-[0_3px_0_var(--game-action-shadow)] hover:bg-game-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold";
 const outline =
-  "inline-flex min-h-11 items-center justify-center rounded-full border border-white/40 px-6 py-2.5 text-center font-semibold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary disabled:opacity-40";
+  "inline-flex min-h-12 items-center justify-center rounded-xl bg-game-card px-6 py-2 text-center font-semibold text-game-ink ring-1 ring-game-line hover:bg-game-tile focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold disabled:opacity-40";
 
 export type ManagerTutorialProps = {
   /** « Passer »: the presentation is over, the player stays on the page. */
@@ -45,18 +45,18 @@ export function ManagerTutorial({ onClose, onLeave, initialStep = 0 }: ManagerTu
         if (event.key === "ArrowRight") go(index + 1);
         if (event.key === "ArrowLeft") go(index - 1);
       }}
-      className="flex flex-1 flex-col bg-nuit px-4 pb-8 pt-4 text-white outline-none"
+      className="flex flex-1 flex-col bg-game-night px-4 pb-8 pt-4 text-white outline-none"
     >
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-game text-xs font-bold text-secondary">
+          <p className="font-game text-xs font-bold text-game-gold">
             {text.progress(index + 1, steps.length)}
           </p>
           <button
             type="button"
             onClick={onClose}
             aria-label={text.skipLabel}
-            className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-game-track underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+            className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-game-ink-soft underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold"
           >
             {text.skip}
           </button>
@@ -66,7 +66,7 @@ export function ManagerTutorial({ onClose, onLeave, initialStep = 0 }: ManagerTu
           <h2 className="break-words font-game text-3xl font-black uppercase leading-none">
             {step.title}
           </h2>
-          <p className="break-words text-base leading-snug text-game-track">{step.text}</p>
+          <p className="break-words text-base leading-snug text-game-ink-soft">{step.text}</p>
         </div>
         <ol className="flex justify-center gap-2">
           {steps.map((s, i) => (
@@ -75,7 +75,7 @@ export function ManagerTutorial({ onClose, onLeave, initialStep = 0 }: ManagerTu
               aria-current={i === index ? "step" : undefined}
               className={cn(
                 "h-2 rounded-full transition-all motion-reduce:transition-none",
-                i === index ? "w-6 bg-secondary" : "w-2 bg-white/30",
+                i === index ? "w-6 bg-game-gold" : "w-2 bg-game-line",
               )}
             >
               <span className="sr-only">{text.stepLabel(i + 1, steps.length)}</span>
@@ -123,29 +123,29 @@ function Drawing({ step }: { step: number }) {
     // The principle: the stadium, a track around a field, with the starters.
     <div
       key="principle"
-      className="flex h-28 w-48 items-center justify-center rounded-full border-[10px] border-game-tartan bg-field"
+      className="flex h-28 w-48 items-center justify-center rounded-full border-[10px] border-game-tartan bg-game-lane"
     >
       <div className="grid grid-cols-4 gap-2">
         {Array.from({ length: 8 }, (_, i) => (
-          <span key={i} className="size-3 rounded-full bg-secondary" />
+          <span key={i} className="size-3 rounded-full bg-game-gold" />
         ))}
       </div>
     </div>,
     // The season: the mercato cards, one turned over, then a head-to-head.
     <div key="season" className="flex items-center gap-5">
       <div className="flex items-end gap-2">
-        <span className={cn(card, "border-2 border-white/40 bg-white/10")} />
-        <span className={cn(card, "-rotate-6 bg-secondary")} />
+        <span className={cn(card, "border-2 border-game-line bg-game-tile")} />
+        <span className={cn(card, "-rotate-6 bg-game-gold")} />
       </div>
-      <span className="h-16 w-0.5 bg-white/70" />
+      <span className="h-16 w-0.5 bg-game-ink-soft" />
       <div className="flex flex-col gap-2">
-        <span className="h-7 w-12 rounded-md border-2 border-white/70 bg-brand" />
-        <span className="h-7 w-12 rounded-md border-2 border-white/70 bg-primary" />
+        <span className="h-7 w-12 rounded-md border-2 border-white/70 bg-game-bib-blue" />
+        <span className="h-7 w-12 rounded-md border-2 border-white/70 bg-game-action" />
       </div>
     </div>,
     // The way in: a league between friends, four bibs.
     <div key="league" className="grid grid-cols-2 gap-3">
-      {["bg-brand", "bg-primary", "bg-secondary", "bg-success"].map((color) => (
+      {["bg-game-bib-blue", "bg-game-action", "bg-game-gold", "bg-game-win"].map((color) => (
         <span key={color} className={cn("h-9 w-12 rounded-md border-2 border-white/70", color)} />
       ))}
     </div>,
@@ -153,7 +153,7 @@ function Drawing({ step }: { step: number }) {
   return (
     <div
       aria-hidden="true"
-      className="flex h-44 items-center justify-center rounded-card border border-white/15 bg-white/5"
+      className="flex h-44 items-center justify-center rounded-card bg-game-card ring-1 ring-game-line"
     >
       {drawings[step]}
     </div>
@@ -230,7 +230,7 @@ export function ManagerTutorialGate({ open = false, hasLeague = false }: Manager
         event.preventDefault();
         close();
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-nuit p-0 text-white backdrop:bg-nuit"
+      className="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-game-night p-0 text-white backdrop:bg-game-night"
     >
       <div className="flex min-h-full flex-col">
         <ManagerTutorial onClose={close} onLeave={markSeen} />

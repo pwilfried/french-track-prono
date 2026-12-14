@@ -5,7 +5,7 @@ import { UseCaseError } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
 import { ErrorNotice } from "@/components/error-notice";
 import { eventPhase } from "@/domain/countdown";
-import { createPublicSupabaseClient, createSupabaseEventReader } from "@/infra";
+import { createSupabaseEventReader } from "@/infra";
 
 import { messages } from "../../../messages.fr";
 import { AdminShell } from "../../competitions/admin-shell";
@@ -17,7 +17,7 @@ import { PerformanceForm, type PerformanceRow } from "./performance-form";
 async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>["client"]) {
   try {
     const event = await getEvent({
-      events: createSupabaseEventReader(createPublicSupabaseClient()),
+      events: createSupabaseEventReader(client),
     }).execute({ competitionSlug: null, eventSlug: slug });
     const sheet = await getPerformanceSheet(sheetPorts(client)).execute({
       eventId: event.id,

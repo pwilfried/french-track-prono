@@ -74,8 +74,9 @@ export function placePicks(podiums: ConsensusPodium[]): PlacePick[] {
 }
 
 /**
- * The trend from the counts alone, what the spy reads before the lock (#1493): for each place, the
- * athletes most picked first (ties by athlete id), with whole percentages that total 100.
+ * The trend from the counts alone, for the consensus of a locked event: for each place, the
+ * athletes most picked first (ties by athlete id), with whole percentages that total 100. The spy
+ * never sees it, only `spyLeaders` (#1643).
  */
 export function trend(counts: { total: number; picks: PlacePick[] }): Trend {
   const places = Object.fromEntries(
@@ -96,6 +97,23 @@ export function trend(counts: { total: number; picks: PlacePick[] }): Trend {
     }),
   ) as Record<Place, PlaceShare[]>;
   return { total: counts.total, places };
+}
+
+/** What the spy shows at a place (#1643): an athlete, never a count. */
+export type SpyLeader = { place: Place; athleteId: string };
+
+/**
+ * What the spy shows (#1643): at each place, the athlete picked strictly more often than any
+ * other, without a count; nothing at a place where two athletes are the most picked (breaking the
+ * tie would let two leagues that differ by one member give that member's pick away).
+ */
+export function spyLeaders(picks: PlacePick[]): SpyLeader[] {
+  return PLACES.flatMap((place) => {
+    const rows = picks.filter((p) => p.place === place);
+    const top = Math.max(0, ...rows.map((r) => r.count));
+    const leaders = rows.filter((r) => r.count === top);
+    return leaders.length === 1 ? [{ place, athleteId: leaders[0]!.athleteId }] : [];
+  });
 }
 
 const samePodium = (a: Podium, b: Podium) =>

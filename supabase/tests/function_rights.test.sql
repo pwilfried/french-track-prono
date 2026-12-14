@@ -75,8 +75,8 @@ select set_eq(
     'club_search_key(text)',
     -- The word rule of search_clubs (#479), run with the visitor's rights too.
     'club_key_matches(text,text)',
-    -- The general ranking shown to visitors (#573) leaves the blocked players out.
-    'is_blocked(uuid)'
+    -- The general ranking a visitor sees (#573), without any player id (#1357).
+    'public_ranking_lines(text)'
   ],
   'anon executes only the functions of the list');
 

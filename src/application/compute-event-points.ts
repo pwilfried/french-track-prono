@@ -2,6 +2,7 @@ import { eventPhase } from "@/domain/countdown";
 import { frenchTrackScore } from "@/domain/frenchtrack";
 import { jokerPoints, type JokerPoints } from "@/domain/league-jokers";
 import { missingPodiumRanks } from "@/domain/official-result";
+import type { Podium } from "@/domain/podium-draft";
 import {
   flairContext,
   scorePrediction,
@@ -69,6 +70,29 @@ export interface PointsRepository {
 }
 
 /**
+ * The score lines of an event and FrenchTrack's points on its challenge (null: none), computed in
+ * memory from its results: the sending stores them, the check before it only shows them (#1303).
+ */
+export function scoreEvent(
+  event: EventToScore,
+  frenchTrackPodium: Podium | null,
+): { lines: ScoreLine[]; frenchTrack: number | null } {
+  const context = flairContext(event.predictions);
+  const french = new Set(event.frenchAthletes ?? []);
+  const winnerMark = event.results.find((r) => r.rank === 1 && r.markValue != null)?.markValue;
+  const lines = event.predictions.map((prediction) => ({
+    userId: prediction.userId,
+    ...scorePrediction(prediction, event.results, event.rules, context, event.bets),
+    jokers: jokerPoints(prediction, event.results, event.rules, context, event.bets, french),
+    ...(winnerMark != null ? { winnerMark } : {}),
+  }));
+  const frenchTrack = frenchTrackPodium
+    ? frenchTrackScore(frenchTrackPodium, event.results, event.rules, context, event.bets).points
+    : null;
+  return { lines, frenchTrack };
+}
+
+/**
  * Computes the points of every player who predicted an event, from its official result. Can be run
  * again (after a corrected result): the lines of the event are replaced, never duplicated. On a
  * « Battez FrenchTrack » challenge (#674), FrenchTrack's podium is scored at the same time, with
@@ -88,28 +112,13 @@ export function computeEventPoints(ports: {
       if (event.results.length === 0) throw new UseCaseError("RESULT_MISSING");
       if (missingPodiumRanks(event.results).length > 0) throw new UseCaseError("RESULT_INCOMPLETE");
 
-      const context = flairContext(event.predictions);
-      const french = new Set(event.frenchAthletes ?? []);
-      const winnerMark = event.results.find((r) => r.rank === 1 && r.markValue != null)?.markValue;
-      const lines = event.predictions.map((prediction) => ({
-        userId: prediction.userId,
-        ...scorePrediction(prediction, event.results, event.rules, context, event.bets),
-        jokers: jokerPoints(prediction, event.results, event.rules, context, event.bets, french),
-        ...(winnerMark != null ? { winnerMark } : {}),
-      }));
+      const challenge = await ports.frenchTrack?.challenge(input.eventId);
+      const { lines, frenchTrack } = scoreEvent(event, challenge?.podium ?? null);
       const outcome = await ports.points.replaceEventScores(input.eventId, lines);
       if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
 
-      const challenge = await ports.frenchTrack?.challenge(input.eventId);
-      if (challenge?.podium) {
-        const { points } = frenchTrackScore(
-          challenge.podium,
-          event.results,
-          event.rules,
-          context,
-          event.bets,
-        );
-        const saved = await ports.frenchTrack!.saveScore(input.eventId, points);
+      if (frenchTrack !== null) {
+        const saved = await ports.frenchTrack!.saveScore(input.eventId, frenchTrack);
         if (saved === "not_admin") throw new UseCaseError("NOT_ADMIN");
       }
       return lines;

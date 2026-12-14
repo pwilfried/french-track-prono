@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { Cup } from "@/components/game/icons";
+import { Singlet } from "@/components/game/singlet";
 import { Podium } from "@/components/game/podium";
 
 import { UseCaseError } from "@/application/errors";
@@ -142,18 +143,25 @@ export default async function ManagerSeasonEndPage({
                     </li>
                   ))}
                 </ul>
-                <dl className="flex flex-col divide-y divide-border rounded-card border border-border bg-card">
-                  {[
-                    [text.managerPoints, `${view.review.managerPoints}`],
-                    [
-                      text.bestAthlete,
-                      view.review.bestAthlete
+                <div className="flex min-h-16 items-center gap-3 rounded-card bg-card px-4 py-2">
+                  {view.review.bestAthlete && (
+                    <Singlet country={view.review.bestAthlete.country ?? null} size={44} />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-muted-foreground">{text.bestAthlete}</p>
+                    <p className="font-game text-lg leading-tight font-black break-words">
+                      {view.review.bestAthlete
                         ? text.bestAthleteValue(
                             view.review.bestAthlete.name,
                             view.review.bestAthlete.points,
                           )
-                        : text.noBestAthlete,
-                    ],
+                        : text.noBestAthlete}
+                    </p>
+                  </div>
+                </div>
+                <dl className="flex flex-col divide-y divide-border rounded-card border border-border bg-card">
+                  {[
+                    [text.managerPoints, `${view.review.managerPoints}`],
                     ...(view.review.rival
                       ? [
                           [

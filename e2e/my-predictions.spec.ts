@@ -19,17 +19,14 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
          values ('my-predictions-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
   );
   // A competition of its own: two finals of one evening. « À jouer » puts first the evening of
-  // the open final that locks first, and the demo set has finals at fixed evening times (Paris):
-  // ours lock a minute before the first other final that locks in more than four minutes, and
-  // within half an hour at most (never less than three minutes away, time to place both).
+  // the open final that locks first, and the reader keeps only the 200 open finals that lock
+  // first: the demo set has finals at fixed evening times (Paris), and the adapter tests leave
+  // open finals locking within the hour, so ours lock before every other open final (see below).
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('${competitionSlug}', '${competitionName}', current_date, current_date + 1)
     returning id`);
-  const lockAt = sql(`select least(now() + interval '30 minutes',
-      (select min(lock_at) from events where lock_at > now() + interval '4 minutes')
-        - interval '1 minute')`);
   const final = (discipline: string, slug: string, minutes: number) => {
-    const lock = `'${lockAt}'::timestamptz + interval '${minutes} minutes'`;
+    const lock = `now() + interval '${minutes} minutes'`;
     const event =
       sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
       values ('${competition}', '${slug}', '${discipline}', 'F',
@@ -41,8 +38,8 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   };
   const slug100 = `my-predictions-100-${tag}`;
   const slug200 = `my-predictions-200-${tag}`;
-  // The demo set locks at fixed Paris hours, so the time left before the earliest other open lock
-  // changes with the hour of the run: lock before it (never under 3 minutes, never over 30).
+  // The time left before the earliest other open lock changes with the hour of the run: lock
+  // before it, counted from now (never under 3 minutes, time to place both; never over 30).
   const otherLock = Number(
     sql(`select coalesce(floor(extract(epoch from min(lock_at) - now()) / 60), 60)
          from events where lock_at > now() and competition_id <> '${competition}'`),

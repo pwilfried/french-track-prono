@@ -105,7 +105,8 @@ type Named = {
   family: DisciplineFamily | null;
 };
 export type MyBidLine = ManagerBid & Named;
-export type MyAthleteLine = WonAthlete & { name: string };
+/** An athlete won, with the country of their singlet (#1483). */
+export type MyAthleteLine = WonAthlete & { name: string; countryCode: string | null };
 
 export type MyBidsView = {
   budget: number;
@@ -178,7 +179,13 @@ export function getMyManagerBids(ports: {
         mercatoDone: mine.mercatoDone,
         roundEndsAt: mine.roundEndsAt,
         round: mine.round,
-        team: mine.team.map((a) => ({ ...a, name: named(a.athleteId).name })).sort(byName),
+        team: mine.team
+          .map((a) => ({
+            ...a,
+            name: named(a.athleteId).name,
+            countryCode: byId.get(a.athleteId)?.countryCode ?? null,
+          }))
+          .sort(byName),
         bids: mine.bids.map((b) => ({ ...b, ...named(b.athleteId) })).sort(byName),
       };
     },
