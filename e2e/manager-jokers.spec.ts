@@ -189,9 +189,12 @@ test("« Scout » shows the rival's lineup, « Transfert express » swaps an ath
   await expect(transfer).toContainText(`Tu libères ${out}`);
   await expect(transfer).toContainText(`Tu recrutes ${freeName} (libre)`);
   await transfer.getByRole("button", { name: "✍️ Signer" }).click();
-  await expect(transfer.getByRole("status")).toHaveText(
-    `🔄 ${freeName} signe chez toi ! Plus de Transfert express cette saison.`,
-  );
+  // The sheet closes once signed; the confirmation stays on the page.
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: `${freeName} signe chez toi ! Plus de Transfert express cette saison.` }),
+  ).toBeVisible();
   expect(
     sql(`select string_agg(athlete_id::text, ',' order by athlete_id) from manager_awards
          where league_id = '${league}' and user_id = '${playerId}'`),
