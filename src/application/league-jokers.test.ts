@@ -33,7 +33,7 @@ function jokersOf(plays: LeagueJokerPlay[] = [], outcome: JokerOutcome = "done")
       calls.push(`remove ${leagueId} ${eventId}`);
       return outcome;
     },
-    spyTrend: async () => ({ total: 0, picks: [] }),
+    spyTrend: async () => [],
   };
   return { repository, calls };
 }
@@ -178,19 +178,12 @@ describe("league jokers", () => {
     ).toBe("NOT_ADMIN");
   });
 
-  it("shows the spy the trend of the league's members on the event, from counts only", async () => {
-    // Given the counts the database gives the spy in « amis »: two predictions
+  it("shows the spy the most picked athlete at each place of the league, without a count", async () => {
+    // Given what the database keeps of the spy in « amis »: a leader first, a tie second
     const { repository } = jokersOf();
     repository.spyTrend = async (leagueId) => {
       if (leagueId !== "amis") throw new UseCaseError("JOKER_NOT_AVAILABLE");
-      return {
-        total: 2,
-        picks: [
-          { place: "first", athleteId: "a", count: 2, mine: true },
-          { place: "second", athleteId: "b", count: 1, mine: false },
-          { place: "second", athleteId: "c", count: 1, mine: true },
-        ],
-      };
+      return [{ place: "first", athleteId: "a" }];
     };
 
     // When I read the trend of the event
@@ -199,10 +192,8 @@ describe("league jokers", () => {
       eventId: "e1",
     });
 
-    // Then each place shows its most picked athlete and its share
-    expect(trend.total).toBe(2);
-    expect(trend.places.first[0]).toMatchObject({ athleteId: "a", percent: 100 });
-    expect(trend.places.second.map((r) => r.percent)).toEqual([50, 50]);
+    // Then each place shows its most picked athlete only, and the tied place nothing
+    expect(trend).toEqual([{ place: "first", athleteId: "a" }]);
     expect(
       await codeOf(
         getSpyTrend({ jokers: repository }).execute({ leagueId: "club", eventId: "e1" }),

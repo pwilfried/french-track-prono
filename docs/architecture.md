@@ -216,9 +216,10 @@ création (`league_jokers`, instantané figé), une ligue existante garde les si
 de joker demande du code. Ligues de pronos : Double (×2), Tout ou rien (×3 sur un podium parfait,
 0 sinon), Filet (un athlète du podium mal placé compte bien placé, points et cote ; le bonus podium
 parfait reste pour un vrai), Espion (avant le verrou, la tendance des pronos des membres de la
-ligue sur l'épreuve, des agrégats seulement : `league_spy_trend(ligue, épreuve)` rend, par place,
-chaque athlète choisi et son nombre de pronos, plus le total, jamais un podium (#1493) ; cette tendance est
-figée quand l'Espion est joué (`league_joker_plays.spy_trend`), relue sans recalcul, et l'Espion est
+ligue sur l'épreuve : `league_spy_trend(ligue, épreuve)` rend, par place, seulement l'athlète le
+plus choisi, sans aucun compte, et rien pour une place à égalité, jamais un podium (#1493, #1643,
+`docs/decisions/espion.md`) ; cette tendance est
+figée quand l'Espion est joué (`league_joker_plays.spy_trend`, les meneurs seuls), relue sans recalcul, et l'Espion est
 refusé sans être dépensé tant que moins de 3 autres membres ont pronostiqué (FT075, #1518) ; sans effet
 sur les points, joué dès qu'il est activé) et Outsider (points de cote de « Autre athlète » ×2). Un joker se pose par (prono,
 ligue) dans `league_joker_plays` : une seule fois dans la ligue, un par épreuve (l'Espion compte),

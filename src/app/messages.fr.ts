@@ -3137,11 +3137,14 @@ export const messages = {
     spyGo: "👀 Espionner",
     spyLater: "Pas maintenant",
     spyTitle: (league: string) => `Tendance dans ${league}`,
-    /** #1518: the trend is the one taken when the spy was played, never refreshed. */
-    spyFrozen: (total: number) =>
-      `Le choix le plus fréquent à chaque place, sur ${total} pronos, figé quand tu as joué l'Espion.`,
+    /**
+     * #1518: the trend is the one taken when the spy was played, never refreshed. #1643: the most
+     * picked athlete only, no count; a place with a tie stays empty.
+     */
+    spyFrozen:
+      "L'athlète le plus choisi par la ligue à chaque place, sans les chiffres, au moment où tu as joué l'Espion. Une place à égalité n'apparaît pas.",
     spyEmpty:
-      "Moins de 3 autres membres avaient pronostiqué quand tu as joué l'Espion : rien à montrer.",
+      "Aucun athlète ne se détachait à une place quand tu as joué l'Espion : rien à montrer.",
     /** « Sabotage » (#1247): the panel under the hand, then the card put down. */
     sabotageAsk: "💣 Qui tu sabotes ? Ses points de l'épreuve seront divisés par 2.",
     sabotageDrop: "Laisser tomber",

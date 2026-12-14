@@ -6,14 +6,8 @@ import type { JokerOutcome, LeagueJokerRepository } from "@/application/league-j
 import { leaguePlaysOf, type LeaguePlayRow } from "./league-plays";
 import { slotFromRow } from "./podium-slot";
 
-/** A row of `league_spy_trend` (#1493): a place (1 to 3), an athlete picked there, counts. */
-type SpyTrendRow = {
-  place: number;
-  athlete: string | null;
-  picks: number;
-  mine: boolean;
-  total: number;
-};
+/** A row of `league_spy_trend` (#1493, #1643): a place (1 to 3), its most picked athlete. */
+type SpyTrendRow = { place: number; athlete: string | null };
 const PLACES = ["first", "second", "third"] as const;
 
 /** What `play_league_joker` and `remove_league_joker` raise, as outcomes. */
@@ -114,16 +108,10 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
         throw new UseCaseError("LEAGUE_NOT_FOUND");
       }
       if (error) fail();
-      const rows = (data ?? []) as SpyTrendRow[];
-      return {
-        total: rows[0]?.total ?? 0,
-        picks: rows.map((row) => ({
-          place: PLACES[row.place - 1]!,
-          athleteId: slotFromRow(row.athlete),
-          count: row.picks,
-          mine: row.mine,
-        })),
-      };
+      return ((data ?? []) as SpyTrendRow[]).map((row) => ({
+        place: PLACES[row.place - 1]!,
+        athleteId: slotFromRow(row.athlete),
+      }));
     },
   };
 }

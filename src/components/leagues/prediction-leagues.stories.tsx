@@ -178,11 +178,9 @@ export const SpyDark: Story = {
           canChange: false,
         }),
         spy: {
-          total: 4,
           places: [
-            { name: "Démo Gazelle", percent: 75 },
-            { name: "Démo Foulée", percent: 50 },
-            { name: jokerText.other, percent: 25 },
+            { place: "first", name: "Démo Gazelle" },
+            { place: "third", name: jokerText.other },
           ],
         },
       },
@@ -199,8 +197,8 @@ export const SpyDark: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(jokerText.spySpent)).toBeVisible();
-    await expect(canvas.getByText("75 %")).toBeVisible();
-    await expect(canvas.getByText(jokerText.spyFrozen(4))).toBeVisible();
+    await expect(canvas.getByText(/Démo Gazelle/)).toBeVisible();
+    await expect(canvas.getByText(jokerText.spyFrozen)).toBeVisible();
     await expect(canvas.getByText(text.rankLine(24, 1))).toBeVisible();
     const [spy] = canvas.getAllByRole("button", { name: /Espion/ });
     await userEvent.click(spy!);
