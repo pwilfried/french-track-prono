@@ -10,10 +10,18 @@ const milestone = { title: "v0.13.1 Test" };
 
 /** Runs ci/agents/next.sh against a fake gh that knows these issues; nothing is written. */
 function next(
-  issues: { number: number; labels: { name: string }[]; assignees?: { login: string }[] }[],
+  issues: {
+    number: number;
+    labels: { name: string }[];
+    assignees?: { login: string }[];
+    body?: string;
+  }[],
   {
     prs = [],
     milestones = [],
+    merged = [],
+    claimedAt = {},
+    openIssues = [],
   }: {
     prs?: {
       number: number;
@@ -22,6 +30,12 @@ function next(
       files?: { path: string }[];
     }[];
     milestones?: { title: string; open_issues: number; closed_issues: number }[];
+    /** Merged PRs, newest first. */
+    merged?: { number: number; body: string; mergedAt: string }[];
+    /** When each issue last got agent:claude. */
+    claimedAt?: Record<number, string>;
+    /** Open issues outside the milestone (blockers). */
+    openIssues?: number[];
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "agents-next-"));
@@ -29,10 +43,12 @@ function next(
   writeFileSync(
     join(dir, "issues.json"),
     JSON.stringify(
-      issues.map((i) => ({ ...i, title: `Issue ${i.number}`, body: "", blockedBy: [] })),
+      issues.map((i) => ({ ...i, title: `Issue ${i.number}`, body: i.body ?? "", blockedBy: [] })),
     ),
   );
   writeFileSync(join(dir, "prs.json"), JSON.stringify(prs));
+  writeFileSync(join(dir, "merged.json"), JSON.stringify(merged));
+  const open = [...issues.map((i) => i.number), ...openIssues];
   writeFileSync(
     join(dir, "milestones.txt"),
     milestones.map((m) => `${m.title}\t${m.open_issues}`).join("\n") +
@@ -44,8 +60,15 @@ function next(
 case "$*" in
   *"issue list"*--milestone*) cat "${dir}/issues.json" ;;
   *"issue list"*) cat "${dir}/state.json" ;;
+  *"pr list"*"--state merged"*) cat "${dir}/merged.json" ;;
   *"pr list"*) cat "${dir}/prs.json" ;;
   *milestones*) cat "${dir}/milestones.txt" ;;
+${Object.entries(claimedAt)
+  .map(([n, at]) => `  *"issues/${n}/events"*) echo "${at}" ;;`)
+  .join("\n")}
+  *"issues/"*/events*) ;;
+${open.map((n) => `  *"issues/${n} "*) echo open ;;`).join("\n")}
+  *"issues/"*) echo closed ;;
 esac
 `,
   );
@@ -237,4 +260,66 @@ it("starts the database work of the next version only after the tag of the one b
   );
   expect(out).toContain("#78: waits for the tag of v0.13 Done");
   expect(out).toContain("Next: #79");
+});
+
+it("gives back to the queue an issue whose Part of PR is merged and whose rest waits for an open issue (#1653)", () => {
+  // v0.46: #1305's PR was only "Part of #1305" (its rest needs #1306); merged, #1305 kept
+  // agent:claude and held the migration lock, so #1518 and #1637 (zone:db) waited.
+  const out = next(
+    [
+      {
+        number: 1305,
+        labels: label("feature", "p2", "zone:db", "agent:claude"),
+        body: "Blocked by #1306",
+      },
+      { number: 1518, labels: label("bug", "p1", "zone:db") },
+      { number: 1637, labels: label("bug", "p2", "zone:db") },
+    ],
+    {
+      merged: [{ number: 1638, body: "Part of #1305", mergedAt: "2026-12-14T10:00:00Z" }],
+      claimedAt: { 1305: "2026-12-14T08:00:00Z" },
+      openIssues: [1306],
+    },
+  );
+  expect(out).toContain('#1305: its "Part of" PR is merged, back in the queue');
+  expect(out).toContain("Claude: 0 of 2 slot(s) busy");
+  expect(out).toContain("#1305: blocked by #1306");
+  expect(out).toContain("Next: #1518");
+  expect(out).toContain("#1637: waits for the migration in progress");
+});
+
+it("keeps the claim of an issue given to Claude again after its Part of PR was merged (#1653)", () => {
+  const out = next([{ number: 1305, labels: label("feature", "p2", "zone:db", "agent:claude") }], {
+    merged: [{ number: 1638, body: "Part of #1305", mergedAt: "2026-12-14T10:00:00Z" }],
+    claimedAt: { 1305: "2026-12-14T11:00:00Z" },
+  });
+  expect(out).not.toContain("back in the queue");
+  expect(out).toContain("Claude: 1 of 2 slot(s) busy");
+});
+
+it("keeps the claim while a run or an open PR works on the issue (#1653)", () => {
+  const merged = [{ number: 1638, body: "Part of #1305", mergedAt: "2026-12-14T10:00:00Z" }];
+  const claimedAt = { 1305: "2026-12-14T08:00:00Z" };
+  const running = next(
+    [{ number: 1305, labels: label("feature", "agent:claude", "agent:working-claude") }],
+    { merged, claimedAt },
+  );
+  expect(running).not.toContain("back in the queue");
+  const inPr = next([{ number: 1305, labels: label("feature", "agent:claude") }], {
+    merged,
+    claimedAt,
+    prs: [{ number: 1700, labels: label("feature"), body: "Part of #1305" }],
+  });
+  expect(inPr).not.toContain("back in the queue");
+});
+
+it("gives back an issue whose rest is free to go, which is picked again (#1577, #1653)", () => {
+  const out = next([{ number: 1305, labels: label("feature", "p2", "agent:claude") }], {
+    merged: [
+      { number: 1638, body: "Part of #13050\nPart of #1305.", mergedAt: "2026-12-14T10:00:00Z" },
+    ],
+    claimedAt: { 1305: "2026-12-14T08:00:00Z" },
+  });
+  expect(out).toContain("back in the queue");
+  expect(out).toContain("Next: #1305");
 });
