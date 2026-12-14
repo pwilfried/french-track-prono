@@ -93,6 +93,7 @@ describe("league jokers", () => {
   it.each([
     ["not_available", "JOKER_NOT_AVAILABLE"],
     ["spy_spent", "JOKER_SPY_SPENT"],
+    ["spy_too_early", "JOKER_SPY_TOO_EARLY"],
     ["not_in_league", "JOKER_NOT_IN_LEAGUE"],
     ["locked", "JOKER_LOCKED"],
     ["not_member", "LEAGUE_NOT_FOUND"],

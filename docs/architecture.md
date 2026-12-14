@@ -217,8 +217,10 @@ de joker demande du code. Ligues de pronos : Double (×2), Tout ou rien (×3 sur
 0 sinon), Filet (un athlète du podium mal placé compte bien placé, points et cote ; le bonus podium
 parfait reste pour un vrai), Espion (avant le verrou, la tendance des pronos des membres de la
 ligue sur l'épreuve, des agrégats seulement : `league_spy_trend(ligue, épreuve)` rend, par place,
-chaque athlète choisi et son nombre de pronos, plus le total, jamais un podium (#1493) ; sans effet sur les points, joué dès qu'il
-est activé) et Outsider (points de cote de « Autre athlète » ×2). Un joker se pose par (prono,
+chaque athlète choisi et son nombre de pronos, plus le total, jamais un podium (#1493) ; cette tendance est
+figée quand l'Espion est joué (`league_joker_plays.spy_trend`), relue sans recalcul, et l'Espion est
+refusé sans être dépensé tant que moins de 3 autres membres ont pronostiqué (FT075, #1518) ; sans effet
+sur les points, joué dès qu'il est activé) et Outsider (points de cote de « Autre athlète » ×2). Un joker se pose par (prono,
 ligue) dans `league_joker_plays` : une seule fois dans la ligue, un par épreuve (l'Espion compte),
 sur un prono ajouté à la ligue (#1068 ; l'Espion aussi depuis #1121), changé ou retiré jusqu'au verrou
 (`play_league_joker()`, `remove_league_joker()`), vu des autres membres après le verrou. Le calcul
@@ -1396,7 +1398,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R4 | Lire le prono d'un autre joueur après verrouillage | visible |
 | R5 | Pronostiquer un athlète non engagé dans l'épreuve | refusé |
 | R6 | Même athlète à deux places du podium | refusé |
-| R7 | Le même joker de ligue joué deux fois dans la ligue | refusé (FT045) ; un autre joker sur la même épreuve remplace le premier, l'Espion ne se retire pas (FT046) |
+| R7 | Le même joker de ligue joué deux fois dans la ligue | refusé (FT045) ; un autre joker sur la même épreuve remplace le premier, l'Espion ne se retire pas (FT046) ; l'Espion est refusé, et reste en main, tant que moins de 3 autres membres ont pronostiqué (FT075), et sa tendance ne change plus ensuite (#1518) |
 | R8 | Rejoindre une ligue avec un code inconnu | erreur |
 | R9 | Départage : égalité de points | podiums parfaits, puis vainqueurs trouvés |
 | R10 | Résultat enregistré (`set_results` ou feuille de résultats) avant `lock_at` | l'épreuve se verrouille tout de suite (`lock_at = now()`, ligne `lock_event` au journal admin) : plus aucun prono, ceux des autres visibles ; un résultat effacé ne verrouille rien (#1063) |

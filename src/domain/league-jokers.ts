@@ -104,6 +104,12 @@ export const MIRROR_BONUS = 5;
 /** « Miroir » is for the members outside the top 3 of the league when they play it. */
 export const MIRROR_TOP = 3;
 
+/**
+ * « Espion » (#1518): played once this many other members of the league predicted the event,
+ * never before (the trend of fewer would give their podiums away).
+ */
+export const SPY_MIN_OTHERS = 3;
+
 export function isPredictionJoker(value: unknown): value is PredictionJoker {
   return PREDICTION_JOKERS.includes(value as PredictionJoker);
 }

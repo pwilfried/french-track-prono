@@ -21,6 +21,7 @@ const OUTCOMES: Record<string, JokerOutcome> = {
   FT043: "locked",
   FT045: "not_available",
   FT046: "spy_spent",
+  FT075: "spy_too_early",
   FT047: "not_in_league",
   FT048: "bad_target",
   FT049: "mirror_top",
