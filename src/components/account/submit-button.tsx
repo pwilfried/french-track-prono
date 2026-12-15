@@ -24,7 +24,7 @@ export function SubmitButton({
   children: React.ReactNode;
   pendingLabel: string;
   intent?: string;
-  variant?: "default" | "muted" | "outline";
+  variant?: "default" | "muted" | "outline" | "game";
   noValidate?: boolean;
   /** Not sendable yet (a required choice is missing). */
   disabled?: boolean;
@@ -86,7 +86,12 @@ export function SubmitButton({
       }}
       disabled={busy || disabled}
       aria-label={mine ? undefined : ariaLabel}
-      className={cn(buttonVariants({ variant }), className)}
+      className={cn(
+        variant === "game"
+          ? "inline-flex min-h-12 items-center justify-center rounded-xl bg-game-action px-4 text-lg font-extrabold text-white shadow-[0_4px_0_var(--game-action-shadow)] focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none active:translate-y-0.5 active:shadow-[0_2px_0_var(--game-action-shadow)] disabled:opacity-60 motion-reduce:active:translate-y-0"
+          : buttonVariants({ variant }),
+        className,
+      )}
     >
       {mine ? pendingLabel : children}
     </button>

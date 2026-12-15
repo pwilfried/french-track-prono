@@ -25,13 +25,22 @@ export function ClubPicker({
   search,
   error,
   onClubName,
+  game = false,
 }: {
   initial: ClubPickerValue;
   search: (query: string) => Promise<Club[]>;
   error?: string;
   /** Told the club's name as it is picked or typed, empty when none (the bib prints it, #889). */
   onClubName?: (name: string) => void;
+  /** The game direction (#1608): the field, the list and the links in the game tokens. */
+  game?: boolean;
 }) {
+  const fieldClass = game
+    ? "border-game-edge-strong! bg-game-inset! text-game-ink! focus-visible:border-game-gold!"
+    : "";
+  const link = game
+    ? "min-h-11 self-start font-semibold text-game-ink underline underline-offset-4"
+    : "min-h-11 self-start font-semibold text-primary underline underline-offset-4";
   const id = useId();
   const [club, pickClub] = useState(initial.club);
   const [typing, setTyping] = useState(initial.newClubName !== "");
@@ -64,7 +73,13 @@ export function ClubPicker({
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
+      <legend
+        className={
+          game
+            ? "text-sm font-bold uppercase tracking-wide text-game-ink-soft"
+            : "text-sm font-bold uppercase tracking-wide text-muted-foreground"
+        }
+      >
         {text.legend}
       </legend>
       <input type="hidden" name="clubId" value={typing ? "" : (club?.id ?? "")} />
@@ -85,6 +100,7 @@ export function ClubPicker({
             }}
             error={error}
             maxLength={120}
+            className={fieldClass}
           />
           <Field
             id={`${id}-city`}
@@ -92,21 +108,30 @@ export function ClubPicker({
             label={text.newCityLabel}
             defaultValue={initial.newClubCity}
             maxLength={80}
+            className={fieldClass}
           />
-          <button
-            type="button"
-            onClick={() => type(false)}
-            className="min-h-11 self-start font-semibold text-primary underline underline-offset-4"
-          >
+          <button type="button" onClick={() => type(false)} className={link}>
             {text.backToSearch}
           </button>
         </div>
       ) : club ? (
-        <div className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border-2 border-primary bg-muted px-3.5 py-2">
+        <div
+          className={
+            game
+              ? "flex min-h-12 items-center justify-between gap-3 rounded-2xl border-2 border-game-gold bg-game-inset px-3.5 py-2"
+              : "flex min-h-12 items-center justify-between gap-3 rounded-2xl border-2 border-primary bg-muted px-3.5 py-2"
+          }
+        >
           <span>
             <span className="block font-bold">{club.name}</span>
             {club.city ? (
-              <span className="block text-sm text-muted-foreground">{club.city}</span>
+              <span
+                className={
+                  game ? "block text-sm text-game-ink-soft" : "block text-sm text-muted-foreground"
+                }
+              >
+                {club.city}
+              </span>
             ) : null}
           </span>
           <button
@@ -116,7 +141,11 @@ export function ClubPicker({
               setQuery("");
               setFound(null);
             }}
-            className="min-h-11 shrink-0 font-semibold text-primary underline underline-offset-4"
+            className={
+              game
+                ? "min-h-11 shrink-0 font-semibold text-game-ink underline underline-offset-4"
+                : "min-h-11 shrink-0 font-semibold text-primary underline underline-offset-4"
+            }
           >
             {text.change}
           </button>
@@ -142,27 +171,36 @@ export function ClubPicker({
                     <button
                       type="button"
                       onClick={() => setClub(option)}
-                      className="flex min-h-12 w-full flex-col items-start rounded-2xl border-2 border-border bg-card px-3.5 py-2 text-left hover:border-primary focus-visible:border-primary focus-visible:outline-none"
+                      className={
+                        game
+                          ? "flex min-h-12 w-full flex-col items-start rounded-2xl border-2 border-game-edge bg-game-inset px-3.5 py-2 text-left hover:border-game-gold focus-visible:border-game-gold focus-visible:outline-none"
+                          : "flex min-h-12 w-full flex-col items-start rounded-2xl border-2 border-border bg-card px-3.5 py-2 text-left hover:border-primary focus-visible:border-primary focus-visible:outline-none"
+                      }
                     >
                       <span className="font-bold">{option.name}</span>
                       {option.city ? (
-                        <span className="text-sm text-muted-foreground">{option.city}</span>
+                        <span
+                          className={
+                            game ? "text-sm text-game-ink-soft" : "text-sm text-muted-foreground"
+                          }
+                        >
+                          {option.city}
+                        </span>
                       ) : null}
                     </button>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground" role="status">
+              <p
+                className={game ? "text-sm text-game-ink-soft" : "text-sm text-muted-foreground"}
+                role="status"
+              >
                 {text.none}
               </p>
             )
           ) : null}
-          <button
-            type="button"
-            onClick={() => type(true)}
-            className="min-h-11 self-start font-semibold text-primary underline underline-offset-4"
-          >
+          <button type="button" onClick={() => type(true)} className={link}>
             {text.missing}
           </button>
         </div>
