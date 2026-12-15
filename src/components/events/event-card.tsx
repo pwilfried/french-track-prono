@@ -4,6 +4,7 @@ import { useId } from "react";
 import type { AthleteName } from "@/application/get-athlete";
 import type { PodiumHits } from "@/application/list-my-predictions";
 import { Animal } from "@/components/band/animal";
+import { Check, Lock, Star } from "@/components/game/icons";
 import { LockLine } from "@/components/countdown/lock-line";
 import { animalOrHare } from "@/domain/band";
 import { TIME_ZONE } from "@/domain/competition";
@@ -13,8 +14,6 @@ import type { EventSummary } from "@/domain/event";
 import { shortAthleteName } from "@/domain/manager-team";
 import { messages } from "@/app/messages.fr";
 import { cn } from "@/lib/utils";
-
-import { ChipStatus } from "../ui/chip-status";
 
 /**
  * What the signed-in player did on this event: the points won with what the podium got right
@@ -28,12 +27,13 @@ export type MyEventState = {
 };
 
 /**
- * One event of the list (#546): the hour in mono over the animal of its family (#800), the name
- * and a line under it, one status on the right. An event to predict counts down to its lock with
- * « + Prono »; once posed, my podium in short names, « modifiable », and « ✓ Posé »; a finished
- * one sits on a muted background with its winner, my result and my points, or « Pas joué » and
- * nothing on the right when I had no podium (#707).
- * A green edge marks a podium already in, a red edge an imminent lock.
+ * One event of the list (#546, #1614), in the game direction: the hour in Barlow Condensed over
+ * the animal of its family (#800), the name and a line under it, one status on the right.
+ * An event to play counts down to its lock (« Ferme dans 48 min ») with a red « Jouer »; once
+ * posed, my podium on 1-2-3 pills (gold, silver, bronze), « Modifiable jusqu'à … » and a green
+ * « Posé »; a finished one is muted, with its winner, my result and my points on a green pill, or
+ * « Pas joué » and nothing on the right when I had no podium (#707). A locked one shows a line
+ * padlock. « Phare » is a gold pill with a star. A red ring marks an imminent lock.
  * `now` fixes the state for a first render or a story; the lock line itself ticks on the client.
  */
 export function EventCard({
@@ -51,11 +51,13 @@ export function EventCard({
   /** False in stories and screenshots, so the countdown stays on `now`. */
   tick?: boolean;
 }) {
-  const hour = new Intl.DateTimeFormat("fr-FR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: TIME_ZONE,
-  }).format(new Date(event.startsAt));
+  const clock = (iso: string) =>
+    new Intl.DateTimeFormat("fr-FR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: TIME_ZONE,
+    }).format(new Date(iso));
+  const hour = clock(event.startsAt);
   const open = eventPhase(now, event.lockAt) === "open";
   const left = countdown(now, event.lockAt);
   const imminent = left.phase === "open" && left.level === "very-soon";
@@ -71,17 +73,42 @@ export function EventCard({
   else if (finished)
     status =
       points === null ? (
-        <ChipStatus tone="neutral">{messages.events.status.finished}</ChipStatus>
+        <Pill className="bg-game-inset text-game-ink-soft">{messages.events.status.finished}</Pill>
       ) : (
-        <ChipStatus tone={points > 0 ? "ok" : "neutral"}>{messages.points.line(points)}</ChipStatus>
+        <Pill
+          className={
+            points > 0
+              ? "bg-game-win font-game text-lg font-black text-game-night"
+              : "bg-game-inset text-game-ink-soft"
+          }
+        >
+          {messages.points.line(points)}
+        </Pill>
       );
-  else if (predicted) status = <ChipStatus tone="ok">{messages.events.posed}</ChipStatus>;
+  else if (predicted)
+    status = (
+      <Pill className="bg-game-win text-game-night">
+        <Check className="size-3.5" strokeWidth={3} />
+        {messages.events.posed}
+      </Pill>
+    );
   else if (event.status === "live")
-    status = <ChipStatus tone="hot">{messages.events.status.live}</ChipStatus>;
-  else if (open) status = <ChipStatus tone="brand">{messages.events.addPrediction}</ChipStatus>;
-  else status = <ChipStatus tone="neutral">{`🔒 ${messages.countdown.locked}`}</ChipStatus>;
+    status = <Pill className="bg-game-action text-white">{messages.events.status.live}</Pill>;
+  else if (open)
+    status = (
+      <span className="inline-flex min-h-11 items-center rounded-xl bg-game-action px-3.5 text-sm font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)]">
+        {messages.events.play}
+      </span>
+    );
+  else
+    status = (
+      <Pill className="bg-game-inset text-game-ink-soft">
+        <Lock className="size-3.5" />
+        {messages.countdown.locked}
+      </Pill>
+    );
 
-  // The line under the name: my result once finished, else my podium or the time left to lock.
+  // Under the name: the winner and my result once finished, else my podium or the time left.
   const hits = mine?.hits;
   const podium = mine?.podium;
   let line: React.ReactNode = null;
@@ -91,13 +118,30 @@ export function EventCard({
       line = hits.perfect
         ? messages.events.perfect
         : messages.playerHome.lastResult.detail(hits.exact, hits.onPodium, event.gender);
-  } else if (open && predicted)
-    line = podium?.length
-      ? `${messages.events.myPodium(
-          podium.map((a) => (a ? shortAthleteName(a.name) : messages.events.otherAthlete)),
-        )} · ${messages.events.editable}`
-      : messages.events.editable;
-  else if (open) line = <LockLine lockAt={event.lockAt} now={tick ? undefined : now} timeLeft />;
+  } else if (predicted && podium?.length)
+    line = (
+      <span className="flex flex-col gap-1.5">
+        <span className="flex flex-wrap gap-x-1.5 gap-y-1 text-[13px] text-game-ink">
+          {podium.map((a, i) => (
+            <span key={i} className="inline-flex items-center gap-1">
+              <span
+                className={cn(
+                  "inline-flex size-[18px] items-center justify-center rounded-full font-game text-xs font-black leading-none",
+                  MEDALS[i] ?? MEDALS[2],
+                )}
+              >
+                {i + 1}
+              </span>
+              {a ? shortAthleteName(a.name) : messages.events.otherAthlete}
+            </span>
+          ))}
+        </span>
+        {open && <span>{messages.events.editableUntil(clock(event.lockAt))}</span>}
+      </span>
+    );
+  else if (predicted && open) line = messages.events.editable;
+  else if (open)
+    line = <LockLine lockAt={event.lockAt} now={tick ? undefined : now} timeLeft game />;
   const winner = finished ? event.winner : null;
 
   return (
@@ -105,10 +149,11 @@ export function EventCard({
       <Link
         href={`/epreuves/${event.slug}`}
         className={cn(
-          "grid min-h-16 grid-cols-[56px_1fr_auto] items-center gap-3 rounded-card border border-border bg-card p-3.5 text-card-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
-          finished && "bg-muted",
-          predicted && !finished && "border-l-4 border-l-success",
-          !predicted && imminent && "border-l-4 border-l-primary",
+          "flex min-h-16 items-center gap-3 rounded-[18px] bg-game-card p-3 text-game-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-game-gold",
+          !predicted && !finished && imminent
+            ? "shadow-[inset_0_0_0_2px_var(--game-action)]"
+            : "shadow-[inset_0_0_0_1px_var(--game-edge)]",
+          finished && "opacity-80",
         )}
         // Named by the event, then by the status shown on the right (#517), or « Pas joué ».
         aria-labelledby={`${id}-name ${status ? `${id}-status` : `${id}-line`}`}
@@ -116,32 +161,35 @@ export function EventCard({
         <span id={`${id}-name`} hidden>
           {messages.events.cardLabel(messages.events.name(event.discipline, event.gender), hour)}
         </span>
-        <span className="flex flex-col items-center gap-1.5">
-          <span className="font-mono text-base font-bold leading-none tabular-nums">{hour}</span>
-          <Animal kind={animalOrHare(family)} className="size-7" />
+        <span className="flex w-[52px] shrink-0 flex-col items-center gap-1">
+          <span className="font-game text-lg font-extrabold leading-none tabular-nums">{hour}</span>
+          <Animal kind={animalOrHare(family)} className="size-9" />
         </span>
-        <div className="min-w-0">
-          <p className="break-words font-display text-base font-bold leading-tight">
-            {messages.events.name(event.discipline, event.gender)}
-          </p>
-          {winner && (
-            <p className="mt-1 break-words text-xs font-bold">
-              {messages.events.winner(winner.name)}
-            </p>
-          )}
-          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
-            {line && (
-              <span id={`${id}-line`} className="min-w-0 break-words">
-                {line}
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <span className="break-words text-[17px] font-extrabold leading-tight">
+              {messages.events.name(event.discipline, event.gender)}
+            </span>
+            {event.isFeatured && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-game-gold px-2 py-0.5 text-xs font-extrabold text-game-night">
+                <Star className="size-3" />
+                {messages.events.featured}
               </span>
             )}
-            {event.isFeatured && (
-              <span className="font-bold text-accent-text">★ {messages.events.featured}</span>
-            )}
           </p>
+          {winner && (
+            <p className="break-words text-[13px] text-game-ink-soft">
+              {messages.events.winnerLine(winner.name)}
+            </p>
+          )}
+          {line && (
+            <div id={`${id}-line`} className="min-w-0 break-words text-[13px] text-game-ink-soft">
+              {line}
+            </div>
+          )}
         </div>
         {status ? (
-          <div id={`${id}-status`} className="flex justify-end">
+          <div id={`${id}-status`} className="flex shrink-0 justify-end">
             {status}
           </div>
         ) : (
@@ -149,5 +197,26 @@ export function EventCard({
         )}
       </Link>
     </li>
+  );
+}
+
+/** The medals of the places 1, 2 and 3 on a podium posed. */
+const MEDALS = [
+  "bg-game-medal-gold text-game-night",
+  "bg-game-medal-silver text-game-night",
+  "bg-game-medal-bronze text-white",
+];
+
+/** A status pill on the right of a card (#1614). */
+function Pill({ className, children }: { className: string; children: React.ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-extrabold",
+        className,
+      )}
+    >
+      {children}
+    </span>
   );
 }
