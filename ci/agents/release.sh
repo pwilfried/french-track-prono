@@ -7,6 +7,8 @@
 #   - the full e2e suite has passed against pre-production on a commit that holds the whole version
 #     (a pass started after its last issue closed, #743): that commit is tagged, even if main has
 #     moved on since (#967). To start that pass, main's last commit must be green (CI, deploy).
+#   - that commit holds the milestone's last merged PR, and its closed issues are listed: an empty
+#     list (GitHub lags a merge by a few seconds) waits for the next sweep (#1719).
 # Every merge into main is deployed to pre-production with a smoke test only (preprod.yml); the
 # full e2e suite runs once per version, started here when the rest is green (preprod.yml with
 # e2e=true), and nowhere else: running it at every merge wore the free pre-production database
@@ -84,8 +86,21 @@ passed=false
 # The issue a failed pass files in the milestone (ci/preprod/regression-report.sh) does not count:
 # its fix closes it after that pass, which would drop the pass and run the full suite again instead
 # of only the failed tests (#1527).
-last_close=$(as_bot gh api --paginate "repos/$repo/issues?milestone=$number&state=closed&per_page=100" \
-  --jq '.[] | select(.body // "" | contains("<!-- preprod-regression:") | not) | .closed_at' | sort | tail -1)
+# Each line "<closed_at>|<number>|<merged_at>", merged_at for a merged PR (agents' PRs take their
+# issue's milestone, lib.sh).
+closed_list=$(as_bot gh api --paginate "repos/$repo/issues?milestone=$number&state=closed&per_page=100" \
+  --jq '.[] | select(.body // "" | contains("<!-- preprod-regression:") | not)
+    | "\(.closed_at)|\(.number)|\(.pull_request.merged_at // "")"')
+last_close=$(cut -d'|' -f1 <<< "$closed_list" | sort | tail -1)
+# Right after the sweep merged the version's last PR, the milestone's counters already said
+# « finished » while its list of closed issues was still empty: an empty last_close let every pass
+# count, and v0.47.1 was tagged on a 13 Dec partial pass, 78 commits behind main (#1719).
+if [ -z "$last_close" ]; then
+  echo "$version: the milestone counts $closed closed issue(s), but none is listed yet: no pass, no go, no tag before the next sweep."
+  exit 0
+fi
+# The version's last merged PR: the commit tagged must hold it (#1719).
+last_pr=$(awk -F'|' '$3 != "" { print $3 "|" $2 }' <<< "$closed_list" | sort | tail -1 | cut -d'|' -f2)
 passes=$(as_bot gh api "repos/$repo/actions/workflows/preprod.yml/runs?event=workflow_dispatch&branch=main&per_page=20" \
   --jq '.workflow_runs[] | select(.display_title | startswith("Pre-production e2e"))
     | "\(.created_at)|\(.status)|\(.conclusion)|\(.head_sha)|\(.display_title)|\(.id)"' |
@@ -177,6 +192,20 @@ if [ -n "$regressions" ]; then
   exit 0
 fi
 
+# Whether commit $1 holds the version's last merged PR (#1719); says why not on stdout.
+holds_version() {
+  [ -n "$last_pr" ] || return 0
+  local merge status
+  merge=$(as_bot gh api "repos/$repo/pulls/$last_pr" --jq '.merge_commit_sha // ""') || merge=""
+  [ -n "$merge" ] && status=$(as_bot gh api "repos/$repo/compare/$merge...$1" --jq .status) || status=""
+  case $status in
+    identical | ahead) return 0 ;;
+  esac
+  echo "::warning::$version: ${1:0:7} does not hold #$last_pr, the version's last merged PR (${status:-unreadable}): no go, no tag."
+  return 1
+}
+holds_version "$sha" || exit 0
+
 # One check list for the owners (decision of 12 Nov 2026): the version's criterion, then one box
 # per PR of the version that touches the interface.
 criterion=$(as_bot gh api "repos/$repo/milestones/$number" --jq '.description // ""')
@@ -250,6 +279,7 @@ if [ "$go_reason" != completed ]; then
 fi
 sha=$go_sha
 [ -n "$sha" ] || { echo "::warning::#$go_number has no commit marker: no tag."; exit 0; }
+holds_version "$sha" || exit 0
 
 echo "Tagging $tag on ${sha:0:7} (go in #$go_number)"
 message="$tag

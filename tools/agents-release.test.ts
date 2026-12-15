@@ -37,6 +37,8 @@ function release({
   milestones,
   openIssues,
   comments,
+  closedListed,
+  behind,
 }: {
   runs?: string[];
   e2e?: Pass[];
@@ -57,6 +59,10 @@ function release({
   openIssues?: { number: number; regression?: boolean }[];
   /** Repository comments since the previous tag (agents' markers: PR sent back, quota, #1697); null: unreadable. */
   comments?: string[] | null;
+  /** false: the milestone counts its closed issues, but the list does not show them yet (#1719). */
+  closedListed?: boolean;
+  /** Commits the version's last merged PR is not in (#1719). */
+  behind?: string[];
 } = {}) {
   const latest = patch ? "v0.17.0" : "v0.16.0";
   const tag = patch ? "v0.17.1" : "v0.17.0";
@@ -95,8 +101,18 @@ function release({
       })),
     },
     "repos/owner/repo/issues?milestone=7&state=closed&per_page=100": [
-      { closed_at: "2026-11-15T17:00:00Z" },
-      { closed_at: "2026-11-15T18:00:00Z" },
+      ...(closedListed === false
+        ? []
+        : [
+            { closed_at: "2026-11-15T17:00:00Z" },
+            // The version's last merged PR (agents' PRs take their issue's milestone).
+            {
+              number: 42,
+              closed_at: "2026-11-15T17:59:00Z",
+              pull_request: { merged_at: "2026-11-15T17:59:00Z" },
+            },
+            { closed_at: "2026-11-15T18:00:00Z" },
+          ]),
       ...(regressionClosedAt
         ? [
             {
@@ -139,6 +155,16 @@ function release({
     "repos/owner/repo/pulls/41/files?per_page=100": [{ filename: "src/app/page.tsx" }],
     "repos/owner/repo/pulls/42/files?per_page=100": [{ filename: "ci/agents/lib.sh" }],
     "repos/owner/repo/pulls/41": { title: "feat: add a screen" },
+    "repos/owner/repo/pulls/42": {
+      title: "chore: tidy the scripts",
+      merge_commit_sha: "m3rge00000000000",
+    },
+    ...Object.fromEntries(
+      [sha, "0ld5ha0000000000"].map((s) => [
+        `repos/owner/repo/compare/m3rge00000000000...${s}`,
+        { status: (behind ?? []).includes(s) ? "behind" : "ahead" },
+      ]),
+    ),
     "repos/owner/repo/milestones/7": {
       description: description ?? "It works when the league is themed.",
     },
@@ -482,4 +508,48 @@ it("keeps the REX of an actions milestone with a PR sent back to Claude or a quo
 it("keeps the REX of an actions milestone when its incidents cannot be read (#1697)", () => {
   const out = release({ patch: true, comments: null });
   expect(out).toContain("REX v0.17.1 (jalon d'actions)");
+});
+
+it("neither asks for the go nor tags while the milestone's closed issues are not listed yet (#1719)", () => {
+  const out = release({
+    go: null,
+    closedListed: false,
+    e2e: [
+      { at: "2026-11-13T19:33:00Z", title: "Pre-production e2e partiel" },
+      { ...oldFailure, at: "2026-11-13T18:00:00Z" },
+    ],
+  });
+  expect(out).toContain("none is listed yet");
+  expect(out).not.toContain("issue create");
+  expect(out).not.toContain("dispatches");
+  expect(out).not.toContain("Tagging");
+});
+
+it("does not count a pass started before the milestone's last close, even a partial one (#1719)", () => {
+  const out = release({
+    go: null,
+    e2e: [
+      { at: "2026-11-13T19:33:00Z", title: "Pre-production e2e partiel" },
+      { ...oldFailure, at: "2026-11-13T18:00:00Z" },
+    ],
+  });
+  expect(out).not.toContain("issue create");
+  expect(out).not.toContain("Tagging");
+  expect(out).toContain("starting the full e2e suite");
+});
+
+it("neither asks for the go nor tags a commit that misses the version's last merged PR (#1719)", () => {
+  const asked = release({
+    go: null,
+    e2e: [{ sha: "0ld5ha0000000000" }],
+    behind: ["0ld5ha0000000000"],
+  });
+  expect(asked).toContain("does not hold #42");
+  expect(asked).not.toContain("issue create");
+  const out = release({
+    go: { state: "completed", sha: "0ld5ha0000000000" },
+    behind: ["0ld5ha0000000000"],
+  });
+  expect(out).toContain("does not hold #42");
+  expect(out).not.toContain("Tagging");
 });
