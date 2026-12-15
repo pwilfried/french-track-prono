@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Animal } from "@/components/band/animal";
+import { managerFamilyAnimal } from "@/domain/manager-band";
+import { cn } from "@/lib/utils";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { Lock } from "@/components/game/icons";
 
@@ -188,7 +191,11 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
                     aria-labelledby={`group-${group}`}
                     className="flex flex-col gap-2"
                   >
-                    <h2 id={`group-${group}`} className={SECTION_TITLE}>
+                    <h2
+                      id={`group-${group}`}
+                      className={cn(SECTION_TITLE, "flex items-center gap-2")}
+                    >
+                      <Animal kind={managerFamilyAnimal(group)} className="size-8 shrink-0" />
                       {text.groups[group]}
                     </h2>
                     <ul
