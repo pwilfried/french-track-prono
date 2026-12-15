@@ -116,6 +116,9 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await expect(budget).toContainText("Disponible65 cr.");
     await expect(budget.getByRole("list", { name: "Mes offres" })).toContainText(first);
 
+    // While the round is open, no state of the bids against the others (#1606).
+    await expect(budget).not.toContainText(/en tête|battue|Relancer|gagnée|perdue/);
+
     // The rival sees none of it: no bid, all of their budget.
     await rivalPage.goto(catalogue + search);
     const theirs = rivalPage.getByRole("region", { name: "Mon budget" });
@@ -177,6 +180,8 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await expect(budget).toContainText("Dépensé35 cr.");
     await expect(budget).toContainText("Disponible65 cr.");
     await expect(budget).toContainText("Aucune offre pour l'instant.");
+    // Once the round is closed, each bid says « gagnée » or « perdue » (#1606).
+    await expect(budget.getByRole("list", { name: "Résultat du tour 1" })).toContainText("gagnée");
     // The taken athletes only show once the "Disponibles" filter is off (#1087).
     await expect(firstCard).toContainText("Recruté");
     await expect(firstCard.getByRole("button", { name: "Enchérir" })).toHaveCount(0);

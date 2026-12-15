@@ -1,4 +1,5 @@
 import type { MyBidsView } from "@/application/manager-bids";
+import type { ManagerRoundReveal } from "@/application/manager-reveal";
 import type { managerRoundStatus } from "@/application/manager-round-status";
 import { messages } from "@/app/messages.fr";
 import { RoundStatusList } from "@/components/manager/round-status";
@@ -59,6 +60,43 @@ function Group({
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/**
+ * « Résultat du tour » (#1606): the player's bids of the last closed round, each « gagnée » or
+ * « perdue ». Shown only from the close of a round: while one is open, no state of the bids of
+ * the others is read anywhere.
+ */
+function ClosedRound({ reveal }: { reveal: ManagerRoundReveal }) {
+  const closed = text.closedRound;
+  return (
+    <div className="flex flex-col gap-1 border-t border-border pt-3">
+      <h3 id="closed-round" className="text-sm font-bold">
+        {closed.title(reveal.round)}
+      </h3>
+      <ul aria-labelledby="closed-round" className="flex flex-col divide-y divide-border text-sm">
+        {reveal.cards.map((c) => (
+          <li
+            key={c.athleteId}
+            aria-label={closed.line(c.name, c.won)}
+            className="flex justify-between gap-3 py-1.5"
+          >
+            <span className="min-w-0 break-words font-semibold">{c.name}</span>
+            <span className="shrink-0 text-right">
+              <span
+                className={cn("font-bold", c.won ? "text-success-text" : "text-muted-foreground")}
+              >
+                {c.won ? closed.won : closed.lost}
+              </span>
+              <span className="ml-2 font-game tabular-nums">
+                {text.price(c.won ? c.amount : (c.winner?.amount ?? c.amount))}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -158,6 +196,7 @@ export function MyBidsPanel({
   status,
   build = null,
   need = null,
+  lastRound = null,
 }: {
   leagueId: string;
   bids: MyBidsView;
@@ -169,6 +208,8 @@ export function MyBidsPanel({
   build?: TeamBuild | null;
   /** What the team still needs, in one sentence (#1483). */
   need?: string | null;
+  /** The player's bids of the last closed round, with whether each won (#1606). */
+  lastRound?: ManagerRoundReveal | null;
 }) {
   const active = bids.mercatoOpen && !bids.mercatoDone;
   return (
@@ -227,6 +268,7 @@ export function MyBidsPanel({
       {build && <TeamGrows build={build} />}
       <Signed team={bids.team} />
       <Group id="my-bids" title={text.myBids} empty={text.noBids} lines={bids.bids} />
+      {lastRound && lastRound.cards.length > 0 && <ClosedRound reveal={lastRound} />}
       {active &&
         bids.round &&
         (bids.round.done ? (
