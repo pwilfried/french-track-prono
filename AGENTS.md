@@ -249,6 +249,9 @@ Quand tu tournes là-bas :
   La PR ne fermera alors pas l'issue : `after-agent.sh` change son `Closes #n` en `Part of #n`
   (#1577), l'issue reste ouverte et la chaîne la reprend après la fusion. Ce qui attend une décision
   du propriétaire passe par `NEEDS-ANSWER:`, pas par `RESTE À FAIRE`.
+  Les captures (390 px, clair et sombre) ne sont jamais un `RESTE À FAIRE` : `ui-shots` les
+  fournit sur chaque PR (« Screenshots in PRs »), et `unfinished` (`ci/agents/lib.sh`) ignore une
+  ligne qui ne parle que d'elles (#1672).
 - Si ce reste attend une autre issue ouverte, nomme-la : `RESTE À FAIRE (après #m) : …`.
   `after-agent.sh` recopie alors le reste dans un commentaire de #m et ajoute `Blocked by #m` à
   l'issue. Après la fusion de la PR `Part of`, `next.sh` retire `agent:claude` de l'issue : elle ne
