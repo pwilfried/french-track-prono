@@ -171,3 +171,49 @@ describe("a player with an incomplete profile is asked to complete it from the h
     );
   });
 });
+
+// Break-check v0.47 (#1610): a player calls the card's action directly, without the sheet.
+describe("the complete-profile card holds against a player who bypasses the sheet", () => {
+  it("ignores families that do not exist and refuses a card left with nothing", async () => {
+    const w = world();
+    await expect(
+      completeProfile(w.ports).execute({
+        ...card,
+        userId: "u1",
+        families: ["admin", "<script>", "sprint ".repeat(1000)],
+      }),
+    ).rejects.toThrowError(new UseCaseError("PROFILE_DETAILS_EMPTY"));
+    expect(w.mine().disciplines).toEqual([]);
+  });
+
+  it("saves each discipline once when the card is sent twice", async () => {
+    const w = world();
+    const send = () =>
+      completeProfile(w.ports).execute({ ...card, userId: "u1", families: ["sprint", "sprint"] });
+    await Promise.all([send(), send()]);
+    await send();
+    expect(w.mine().disciplines).toEqual(["100 m", "200 m"]);
+  });
+
+  it("refuses a typed club name or city longer than allowed, and saves nothing", async () => {
+    const w = world();
+    for (const [newClubName, newClubCity] of [
+      ["C".repeat(121), "Paris"],
+      ["Les Foulées", "V".repeat(81)],
+      [" ", ""],
+    ]) {
+      await expect(
+        completeProfile(w.ports).execute({ ...card, userId: "u1", newClubName, newClubCity }),
+      ).rejects.toThrowError(UseCaseError);
+    }
+    expect(w.mine().club).toBeNull();
+  });
+
+  it("refuses a club id the player cannot see", async () => {
+    const w = world();
+    await expect(
+      completeProfile(w.ports).execute({ ...card, userId: "u1", clubId: "not-a-club" }),
+    ).rejects.toThrowError(new UseCaseError("CLUB_UNKNOWN"));
+    expect(w.mine().club).toBeNull();
+  });
+});

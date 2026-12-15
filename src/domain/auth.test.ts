@@ -1,25 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { codeFromClipboard, validateCode, validateEmail } from "./auth";
-
-describe("codeFromClipboard", () => {
-  it("keeps a plain six-digit code", () => {
-    expect(codeFromClipboard("123456")).toBe("123456");
-  });
-
-  it("finds the digits in a copied sentence, across spaces and hyphens", () => {
-    expect(codeFromClipboard("Ton code : 123 456. Il expire dans une heure.")).toBe("123456");
-    expect(codeFromClipboard("123-456")).toBe("123456");
-  });
-
-  it("keeps only the first six digits found", () => {
-    expect(codeFromClipboard("12345678")).toBe("123456");
-  });
-
-  it.each(["", "pas de code", "12345", "anna@example.test"])("finds no code in %j", (text) => {
-    expect(codeFromClipboard(text)).toBeNull();
-  });
-});
+import { validateCode, validateEmail } from "./auth";
 
 describe("validateEmail", () => {
   it("accepts an address and lowercases it", () => {
@@ -38,6 +19,9 @@ describe("validateEmail", () => {
     "anna@example",
     "an na@example.test",
     "a@b@c.test",
+    // A header slipped into the address (break-check v0.47, #1610).
+    "anna@example.test\r\nBcc: eve@example.test",
+    "anna@example.test\nanna2@example.test",
   ])("rejects %j", (input) => {
     expect(validateEmail(input)).toEqual({ ok: false, code: "EMAIL_INVALID" });
   });
@@ -65,7 +49,17 @@ describe("validateCode", () => {
     expect(validateCode("1234 5678 90")).toEqual({ ok: true, code: "1234567890" });
   });
 
-  it.each(["", "12345", "12345678901", "12345a", "abcdef"])("rejects %j", (input) => {
+  it.each([
+    "",
+    "12345",
+    "12345678901",
+    "12345a",
+    "abcdef",
+    // Digits of other scripts are not the code the e-mail gives (break-check v0.47, #1610).
+    "１２３４５６",
+    "١٢٣٤٥٦",
+    "+123456",
+  ])("rejects %j", (input) => {
     expect(validateCode(input)).toEqual({ ok: false, code: "CODE_INVALID" });
   });
 });
