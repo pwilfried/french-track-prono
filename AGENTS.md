@@ -381,6 +381,13 @@ sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en 
 - **attend un état, pas une durée** (`expect(...).toBeVisible()`), avec les délais de
   `playwright.config.ts` ; pas de `waitForTimeout`. Un délai allongé dans un test se justifie dans
   la PR ;
+- **cherche un bouton dans sa région** quand la page a plusieurs formulaires, régions ou boutons
+  du même nom (`getByRole('region', …)`, `filter({ has: … })`), jamais sur toute la page. Après
+  une erreur « strict mode violation », cherche tous les clics du même nom dans le fichier
+  (`grep -n`) et corrige-les tous avant de pousser : en v0.46.2, la page Engagés avait deux
+  boutons « Filtrer » et chaque correction déplaçait l'échec au clic suivant (PR #1574, #1673).
+  Le renvoi d'une PR rouge (`ci/agents/merge-sweep.sh`) le rappelle quand le log contient cette
+  erreur ;
 - ne fait pas tourner de tâche lourde (recalcul de tout le classement, attribution de trophées pour
   tous) : il appelle la fonction ciblée sur ses propres données.
 
