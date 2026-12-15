@@ -176,10 +176,15 @@ Français seul en v1. Tous les textes visibles sont dans un seul fichier de mess
 
 Sur chaque PR (runners GitHub, pas de machine dédiée) : formatage, lint, types, règle d'import
 des couches, tests Vitest, tests pgTAP (Supabase local), build, puis Storybook (tests des
-play functions dans Chromium et build). Le job base de données lance aussi les tests Playwright
-de bout en bout (`e2e/`) sur le build, contre Supabase local, sans relance automatique, seulement
-quand la PR (ou le push sur `main`) touche l'app, la base ou les tests (`src/`, `supabase/`, `e2e/`,
-`public/`, dépendances, config : `ci/e2e-scope.sh`, décision du propriétaire du 22 nov. 2026). Une PR
+play functions dans Chromium et build). Les tests Playwright de bout en bout (`e2e/`) tournent sur
+le build, contre Supabase local, sans relance automatique, en 3 jobs parallèles (`--shard`, #1678)
+réunis dans un seul check « End-to-end tests », et seulement quand la PR (ou le push sur `main`)
+touche l'app, la base ou les tests (`src/`, `supabase/`, `e2e/`, `public/`, dépendances, config :
+`ci/e2e-scope.sh`, décision du propriétaire du 22 nov. 2026). Sur une PR, quand la dernière poussée
+ne change que des fichiers `e2e/**/*.spec.ts` (un test réparé), seuls ces fichiers tournent : le
+check s'appelle alors « End-to-end tests (partial) », et `agents-merge` relance la CI avant de
+fusionner (un deuxième essai repasse toujours toute la suite). Un helper de `e2e/`, `src/`,
+`supabase/` ou tout autre fichier relance tout ; `main` passe toujours toute la suite. Une PR
 n'est mergeable que si tout est vert, tests de bout en bout compris. Un test instable est corrigé
 ou supprimé dans la semaine, jamais relancé automatiquement.
 
