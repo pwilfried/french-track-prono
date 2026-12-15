@@ -114,6 +114,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
             round: event.round,
             startsAt: event.startsAt,
             entries: 0,
+            entrants: [],
           });
           locks.set(slug, event.lockAt);
           return slug;

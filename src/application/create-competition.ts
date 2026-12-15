@@ -44,6 +44,8 @@ export type CompetitionEvent = {
   /** ISO 8601, UTC. */
   startsAt: string;
   entries: number;
+  /** Who is on the start list (#1306), by name: the « Engagés » tab lists them per event. */
+  entrants: { athleteId: string; name: string; countryCode: string }[];
 };
 
 export type EnteredAthlete = {
@@ -233,6 +235,44 @@ export function publishCompetition(ports: { competitions: CompetitionAdminReposi
       const outcome = await ports.competitions.publish(input.slug);
       denied(outcome);
       if (outcome === "unknown") throw new UseCaseError("COMPETITION_NOT_FOUND");
+    },
+  };
+}
+
+/**
+ * « Dupliquer » (#1306): a new draft with the same place, dates, events (same times, lock five
+ * minutes before) and entered athletes. Start lists and results are not copied. Returns its slug.
+ */
+export function duplicateCompetition(ports: { competitions: CompetitionAdminRepository }) {
+  const create = createCompetition(ports);
+  return {
+    async execute(input: { slug: string; name: string }): Promise<string> {
+      const source = await ports.competitions.find(input.slug);
+      if (!source) throw new UseCaseError("COMPETITION_NOT_FOUND");
+      const slug = await create.execute({
+        name: input.name,
+        scope: source.scope,
+        venue: source.venue,
+        city: source.city ?? "",
+        countryCode: source.countryCode ?? "",
+        startsOn: source.startsOn,
+        endsOn: source.endsOn,
+      });
+      for (const e of source.eventList) {
+        const added = await ports.competitions.addEvent(slug, {
+          slug: eventSlug(slug, e.gender, e.discipline, e.round),
+          discipline: e.discipline,
+          gender: e.gender,
+          round: e.round,
+          startsAt: e.startsAt,
+          lockAt: new Date(Date.parse(e.startsAt) - 5 * 60000).toISOString(),
+        });
+        denied(added);
+      }
+      for (const a of source.athletes) {
+        denied(await ports.competitions.setAthlete(slug, a.athleteId, true));
+      }
+      return slug;
     },
   };
 }

@@ -90,7 +90,7 @@ test("the admin recomputes the Manager points and the participant reads them, su
 
   // The admin runs the fallback computation of the competition (#665: every results sheet runs it
   // too; the performances here were written without a sheet).
-  await page.goto(`/admin/competitions/${slug}`);
+  await page.goto(`/admin/competitions/${slug}?onglet=reglages`);
   await page.getByRole("button", { name: "Recalculer les points Manager" }).click();
   await expect(page.getByText("✓ Points Manager recalculés : 1 participant.")).toBeVisible();
   expect(

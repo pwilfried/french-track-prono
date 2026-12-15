@@ -60,7 +60,7 @@ test("an admin creates a discipline, then uses it for an event", async ({ page }
   await page.getByLabel("Catégorie").selectOption("M");
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-07-01T20:00");
   await page.getByRole("button", { name: "Ajouter l'épreuve" }).click();
-  await expect(page.getByRole("list", { name: "épreuves" })).toContainText(`${name} hommes`);
+  await expect(page.getByRole("region", { name: "épreuves" })).toContainText(`${name} hommes`);
 
   sql(`delete from competitions where slug = '${competition}'`);
   sql(`delete from disciplines where name = '${name}'`);

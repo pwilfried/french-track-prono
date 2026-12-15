@@ -3940,6 +3940,13 @@ export const messages = {
     ready: (percent: number) => `Prête ${percent} %`,
     readyHint: "Finales avec liste de départ, cotes et prono FrenchTrack",
     /** A competition players do not see yet (#1305). */
+    duplicate: {
+      title: "Dupliquer la compétition",
+      hint: "Crée un brouillon avec les mêmes dates, épreuves, horaires et athlètes engagés. Les listes de départ et les résultats ne sont pas copiés.",
+      submit: "Dupliquer",
+      pending: "Duplication en cours…",
+      copyName: (name: string) => `${name} (copie)`,
+    },
     draft: {
       chip: "✎ Brouillon",
       banner: "✎ Brouillon · les joueurs ne voient pas encore cette compétition.",
@@ -3984,8 +3991,17 @@ export const messages = {
     events: "épreuves",
     entered: "engagés",
     tabs: "Contenu de la compétition",
-    eventsTab: (n: number) => `Épreuves (${n})`,
+    programmeTab: "Programme",
+    settingsTab: "Réglages",
+    dayEvents: (n: number) => (n === 1 ? "1 épreuve" : `${n} épreuves`),
     athletesTab: (n: number) => `Engagés (${n})`,
+    /** « Engagés » by event (#1306): day chips, a search, one folded row per event. */
+    byEvent: "Par épreuve",
+    byEventDays: "Jour",
+    byEventSearch: "Chercher un nom ou une épreuve",
+    byEventNone: "Aucun engagé ne correspond.",
+    byEventEmpty: "Personne n'est encore engagé dans cette épreuve.",
+    entrantsCount: (n: number) => (n === 1 ? "1 engagé" : `${n} engagés`),
     noEvent: "Aucune épreuve : ajoute la première ci-dessous.",
     entries: (n: number) => `${n} au départ`,
     addEvent: "+ Ajouter une épreuve",

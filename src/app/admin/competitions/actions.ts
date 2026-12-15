@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { messages } from "@/app/messages.fr";
 import {
   addCompetitionEvent,
   addCompetitionEvents,
   createCompetition,
+  duplicateCompetition,
   publishCompetition,
   setCompetitionAthlete,
 } from "@/application/create-competition";
@@ -87,6 +89,20 @@ export async function publishCompetitionAction(data: FormData) {
       competitions: createSupabaseCompetitionAdminRepository(client),
     }).execute({ slug });
     return `/admin/competitions/${slug}?publiee=1`;
+  });
+}
+
+/** « Dupliquer » (#1306): the copy is a draft; the admin lands on it. */
+export async function duplicateCompetitionAction(data: FormData) {
+  const slug = formText(data, "slug");
+  await change(`/admin/competitions/${slug}`, "competition", async (client) => {
+    const copy = await duplicateCompetition({
+      competitions: createSupabaseCompetitionAdminRepository(client),
+    }).execute({
+      slug,
+      name: messages.adminCompetitions.duplicate.copyName(formText(data, "name")),
+    });
+    return `/admin/competitions/${copy}?enregistre=1`;
   });
 }
 
@@ -217,7 +233,7 @@ export async function computeManagerScoresAction(data: FormData) {
     const lines = await computeManagerScores({
       scores: createSupabaseManagerScoreRepository(client),
     }).execute({ competitionSlug: competition });
-    return `${back}?manager=${lines.length}`;
+    return `${back}${back === "/admin/manager/points" ? "?" : "?onglet=reglages&"}manager=${lines.length}`;
   });
 }
 
@@ -231,7 +247,7 @@ export async function recomputeCompetitionAction(data: FormData) {
     const { finals } = await recomputeCompetition(sheetPorts(client)).execute({
       competitionSlug: competition,
     });
-    return `/admin/competitions/${competition}?recalcul=${finals}`;
+    return `/admin/competitions/${competition}?onglet=reglages&recalcul=${finals}`;
   });
 }
 

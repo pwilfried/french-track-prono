@@ -4,6 +4,7 @@ import {
   addCompetitionEvent,
   addCompetitionEvents,
   createCompetition,
+  duplicateCompetition,
   publishCompetition,
   setCompetitionAthlete,
   type CompetitionAdminRepository,
@@ -98,6 +99,7 @@ function repository(isAdmin = true) {
                 round: "final",
                 startsAt: "2027-06-26T18:00:00.000Z",
                 entries: 0,
+                entrants: [],
               },
               {
                 slug: "a",
@@ -106,6 +108,7 @@ function repository(isAdmin = true) {
                 round: "final",
                 startsAt: "2027-06-25T18:00:00.000Z",
                 entries: 0,
+                entrants: [],
               },
             ],
             athletes: [
@@ -334,5 +337,44 @@ describe("competitions in the back-office", () => {
     await expect(publishCompetition(repository(false)).execute({ slug: "soon" })).rejects.toEqual(
       new UseCaseError("NOT_ADMIN"),
     );
+  });
+
+  it("duplicates a competition as a new draft with its events and entered athletes", async () => {
+    const { competitions, calls } = repository();
+
+    const slug = await duplicateCompetition({ competitions }).execute({
+      slug: "soon",
+      name: "Soon (copie)",
+    });
+
+    expect(slug).toBe("soon-copie-2027");
+    expect(calls.filter((c) => c[0] === "create")).toHaveLength(1);
+    expect(calls[0]).toEqual([
+      "create",
+      expect.objectContaining({
+        name: "Soon (copie)",
+        startsOn: "2027-06-25",
+        endsOn: "2027-06-27",
+      }),
+    ]);
+    const events = calls.filter((c) => c[0] === "addEvent");
+    expect(events.map((c) => (c[2] as { discipline: string }).discipline)).toEqual([
+      "200 m",
+      "100 m",
+    ]);
+    expect(events[0]?.[1]).toBe(slug);
+    expect(calls.filter((c) => c[0] === "setAthlete").map((c) => c.slice(1))).toEqual([
+      [slug, "2", true],
+      [slug, "1", true],
+    ]);
+  });
+
+  it("refuses to duplicate an unknown competition, or as a non-admin", async () => {
+    await expect(
+      duplicateCompetition(repository()).execute({ slug: "nope", name: "X" }),
+    ).rejects.toEqual(new UseCaseError("COMPETITION_NOT_FOUND"));
+    await expect(
+      duplicateCompetition(repository(false)).execute({ slug: "soon", name: "X" }),
+    ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
   });
 });
