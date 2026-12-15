@@ -3,7 +3,7 @@ import type { DuelCard } from "@/application/manager-duel";
 import type { LineupPlace } from "@/domain/manager-lineup";
 import { cn } from "@/lib/utils";
 
-import { EmptySpot, PlacedSpot, StadiumMap } from "./stadium";
+import { EmptySpot, FlipCard, PlacedSpot, StadiumMap } from "./stadium";
 
 const text = messages.managerDuel;
 const score = messages.managerChampionship.score;
@@ -51,19 +51,21 @@ function Stadium({
     const card = side.cards[i];
     const label = messages.lineup.place[place];
     return card ? (
-      <PlacedSpot
-        athlete={card}
-        points={card.points}
-        won={other.linedUp && wins(card, other.cards[i])}
-        note={card.replaced ? text.replacedMark[card.replaced.reason] : undefined}
-        label={[
-          messages.team.scoredCardLabel(card.name, card.discipline, card.points, card.bonus),
-          other.linedUp && wins(card, other.cards[i]) && text.wonLabel,
-          card.replaced && text.replacedLabel(card.replaced.starterName),
-        ]
-          .filter(Boolean)
-          .join(", ")}
-      />
+      <FlipCard>
+        <PlacedSpot
+          athlete={card}
+          points={card.points}
+          won={other.linedUp && wins(card, other.cards[i])}
+          note={card.replaced ? text.replacedMark[card.replaced.reason] : undefined}
+          label={[
+            messages.team.scoredCardLabel(card.name, card.discipline, card.points, card.bonus),
+            other.linedUp && wins(card, other.cards[i]) && text.wonLabel,
+            card.replaced && text.replacedLabel(card.replaced.starterName),
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        />
+      </FlipCard>
     ) : (
       <EmptySpot label={label} fillable={false}>
         <span className="sr-only">{messages.lineup.emptyPlace(label)}</span>

@@ -4,6 +4,8 @@ import { messages } from "@/app/messages.fr";
 import type { DisciplineFamily } from "@/domain/discipline";
 import type { LineupPlace } from "@/domain/manager-lineup";
 import { managerFamilyOf } from "@/domain/manager-rules";
+import { Animal } from "@/components/band/animal";
+import { managerFamilyAnimal } from "@/domain/manager-band";
 import { Swap } from "@/components/game/icons";
 import { Singlet } from "@/components/game/singlet";
 import { cn } from "@/lib/utils";
@@ -147,7 +149,11 @@ export function PlacedSpot({
         )}
         {athlete.name}
       </span>
-      <span className="w-full break-words text-[9px] font-bold leading-tight text-muted-foreground">
+      <span className="flex w-full items-center justify-center gap-0.5 break-words text-[9px] font-bold leading-tight text-muted-foreground">
+        <Animal
+          kind={managerFamilyAnimal(managerFamilyOf(athlete.family) ?? "sprint")}
+          className="size-4 shrink-0"
+        />
         {athlete.discipline}
       </span>
       {note && (
@@ -165,18 +171,13 @@ export function PlacedSpot({
   );
 }
 
-/** A small square of an athlete's colour and family code, next to their name in a list. */
+/** The animal of an athlete's family, next to their name in a list (#1440). */
 export function SpotSwatch({ family }: { family: DisciplineFamily }) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid size-11 shrink-0 place-items-center rounded-lg text-[10px] font-extrabold text-game-night shadow-sm ring-1 ring-border",
-        "bg-game-gold",
-      )}
-    >
-      {messages.team.codes[managerFamilyOf(family) ?? "sprint"]}
-    </span>
+    <Animal
+      kind={managerFamilyAnimal(managerFamilyOf(family) ?? "sprint")}
+      className="size-11 shrink-0"
+    />
   );
 }
 
@@ -209,6 +210,25 @@ export function EmptySpot({
       </span>
       <span className="w-full truncate text-[9px] leading-tight">{label}</span>
       {children}
+    </span>
+  );
+}
+
+/**
+ * A revealed card with two faces (#1588): its face, and a back (the night blue of the game) it
+ * turns over from when it appears. Without motion (`prefers-reduced-motion`), only the face shows,
+ * still.
+ */
+export function FlipCard({ children }: { children: ReactNode }) {
+  return (
+    <span className="block [perspective:600px]">
+      <span className="grid [transform-style:preserve-3d] motion-safe:animate-card-flip">
+        <span className="col-start-1 row-start-1 [backface-visibility:hidden]">{children}</span>
+        <span
+          aria-hidden
+          className="col-start-1 row-start-1 hidden rounded-lg bg-game-night ring-1 ring-game-gold [backface-visibility:hidden] [transform:rotateY(180deg)] motion-safe:block"
+        />
+      </span>
     </span>
   );
 }
