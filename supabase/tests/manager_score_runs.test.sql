@@ -5,7 +5,7 @@
 --   it. Player 3 is admin. A second competition has no computation.
 -- Rolled back at the end.
 begin;
-select plan(7);
+select plan(8);
 
 insert into auth.users (id, email) values
   ('9e510000-0000-0000-0000-000000000001', 'one@example.test'),
@@ -87,6 +87,12 @@ select is(
 select pg_temp.as_player(1);
 select throws_ok('select * from admin_manager_score_runs()', '42501', null,
   'a player does not read the computations');
+
+-- Break check v0.46.2 (#1590): the admin without their second factor (aal1) reads nothing.
+select set_config('request.jwt.claims', json_build_object('sub',
+  '9e510000-0000-0000-0000-000000000003', 'role', 'authenticated', 'aal', 'aal1')::text, true);
+select throws_ok('select * from admin_manager_score_runs()', '42501', null,
+  'an admin without the second factor does not read the computations');
 
 reset role;
 set local role anon;
