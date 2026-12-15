@@ -202,14 +202,21 @@ export async function deleteEventAction(data: FormData) {
   });
 }
 
-/** Computes the Manager score of every participant playing the competition, again if need be (#431). */
+/**
+ * Computes the Manager score of every participant playing the competition, again if need be
+ * (#431), from its file or from Manager › Points (`from=points`, #1307), where it goes back.
+ */
 export async function computeManagerScoresAction(data: FormData) {
   const competition = formText(data, "competition");
-  await change(`/admin/competitions/${competition}`, null, async (client) => {
+  const back =
+    formText(data, "from") === "points"
+      ? "/admin/manager/points"
+      : `/admin/competitions/${competition}`;
+  await change(back, null, async (client) => {
     const lines = await computeManagerScores({
       scores: createSupabaseManagerScoreRepository(client),
     }).execute({ competitionSlug: competition });
-    return `/admin/competitions/${competition}?manager=${lines.length}`;
+    return `${back}?manager=${lines.length}`;
   });
 }
 
