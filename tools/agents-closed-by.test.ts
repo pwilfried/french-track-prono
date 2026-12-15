@@ -58,6 +58,26 @@ describe("unfinished work keeps the issue open (#1577)", () => {
     }
   });
 
+  // #1672: the ui-shots workflow takes the screenshots on every PR, so they are never work left.
+  it("does not count screenshots alone as work left undone", () => {
+    for (const summary of [
+      "RESTE À FAIRE : captures 390 px clair et sombre",
+      "Ce qui change : la fiche.\nRESTE À FAIRE : les captures d'écran mobile (390 px) en mode sombre.",
+      "- Screenshots 390 px (light and dark): pas encore fait.",
+    ]) {
+      expect(lib("unfinished", summary), summary).toContain("exit=1");
+    }
+  });
+
+  it("still sees work left when screenshots come with real work", () => {
+    for (const summary of [
+      "RESTE À FAIRE : captures 390 px clair et sombre, et la vue duel",
+      "RESTE À FAIRE : captures 390 px clair et sombre\nRESTE À FAIRE (après #1305) : dupliquer",
+    ]) {
+      expect(lib("unfinished", summary), summary).toContain("exit=0");
+    }
+  });
+
   it("turns a closing keyword into « Part of » and leaves the rest of the body alone", () => {
     expect(lib("part_of_body", "Closes #1306\n\nFixes #2, see #3.\n")).toBe(
       "Part of #1306\n\nPart of #2, see #3.\nexit=0\n",
