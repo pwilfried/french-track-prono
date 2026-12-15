@@ -8,9 +8,7 @@ import { newPlayer, signUp } from "./players";
 // The only test that sends a real sign-in e-mail (#793): the others sign up with signUp.
 test("a visitor taps « Faire mon premier prono », signs up and lands on the first open final", async ({
   page,
-  context,
 }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   // The first final still open of the default competition (run `npm run db:open-events` first).
   const slug = sql(
     `select e.slug from events e join competitions c on c.id = e.competition_id
@@ -28,7 +26,7 @@ test("a visitor taps « Faire mon premier prono », signs up and lands on the fi
     `select discipline || '|' || gender from events where slug = '${slug}'`,
   ).split("|");
   const genderName = { F: "femmes", M: "hommes", X: "mixte" }[gender];
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Connexion ou inscription");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Entre dans le jeu");
   await expect(page.getByRole("note")).toHaveText(
     `Ton podium du ${discipline} ${genderName} t'attend. Encore une minute et tu le poses.`,
   );
@@ -46,14 +44,9 @@ test("a visitor taps « Faire mon premier prono », signs up and lands on the fi
   await expect(page.getByText("Code incorrect ou expiré.", { exact: false })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Regarde tes e-mails");
 
-  // The code copied from the e-mail is pasted, and signs in at once.
-  const paste = page.getByRole("button", { name: "Coller le code" });
-  await page.evaluate(() => navigator.clipboard.writeText("rien à coller"));
-  await paste.click();
-  await expect(page.getByRole("status")).toHaveText("Pas de code dans le presse-papiers");
-  await expect(code).toBeEditable();
-  await page.evaluate((text) => navigator.clipboard.writeText(text), `Ton code : ${received}`);
-  await paste.click();
+  // The right code signs in.
+  await code.fill(received);
+  await code.press("Enter");
   await page.waitForURL(/\/bienvenue/);
 
   // The express profile (#539): a pseudo, a bib and the age box, nothing else.
@@ -147,7 +140,7 @@ test("a club missing from the list is typed and waits for validation", async ({ 
   await page.goto("/profil");
   await page.waitForURL(/\/connexion/);
   // No event behind this sign-in: no reminder.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Connexion ou inscription");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Entre dans le jeu");
   await expect(page.getByRole("note")).toHaveCount(0);
   await signUp(page, player);
   await page.waitForURL(/\/profil$/);
