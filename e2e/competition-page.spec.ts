@@ -25,10 +25,10 @@ test("an event of a French competition opens from its competition page", async (
   await card.click();
 
   await expect(page).toHaveURL(new RegExp(`/epreuves/${tag}-f-100m$`));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("100 m — Finale");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("100 m femmes");
   await expect(page.locator('main header [data-animal="guepard"]')).toBeVisible();
   await expect(
-    page.locator("main").getByRole("link", { name: /^‹ Compétitions$/ }),
+    page.locator("main").getByRole("link", { name: "Retour aux compétitions" }),
   ).toHaveAttribute(
     "href",
     new RegExp(`^/competitions\\?competition=${tag}&jour=\\d{4}-\\d{2}-\\d{2}$`),

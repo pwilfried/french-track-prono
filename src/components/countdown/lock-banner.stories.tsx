@@ -12,7 +12,7 @@ const meta = {
   args: { now: NOW, lockAt: inSeconds(22 * 3600 + 18 * 60 + 33) },
   decorators: [
     (Story) => (
-      <div className="bg-background p-4">
+      <div className="bg-game-page p-4 text-game-ink">
         <Story />
       </div>
     ),

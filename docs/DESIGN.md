@@ -418,6 +418,15 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
 - **ManagerLeagueCard** (Manager, #774) : une ligue de « Mes ligues Manager », toute la carte est un
   lien ; phase (`managerPhase`), place, prochaine échéance, pastille de ce qui attend le joueur.
   Sans saison lisible, la carte garde le nom et les participants.
+- **Épreuve ouverte, direction Jeu** (`/epreuves/[slug]`, #1613, maquette `boards/1613`) : en-tête
+  (retour rond + compétition, « Lundi 14 déc., finale à 20:40 », titre en Barlow Condensed 900
+  capitales, animal de la famille à droite), `LockBanner` en carte (chrono au trait, chiffres Barlow
+  Condensed, rouge dans la dernière heure), `PodiumPicker` en trois marches blanches (filet or, argent,
+  bronze) sur le tartan avec le nom et le code pays au-dessus, liste de départ avec le code pays dans
+  une pastille (jamais le drapeau emoji) et la marque en Barlow Condensed ; l'athlète choisie est
+  cerclée par `--game-pick` (or en sombre, nuit en clair) sur `--game-picked`. « Tes perfs » : un champ
+  par athlète, une seule ligne de format. « Sors tes jokers » : une carte par ligue, interrupteur vert,
+  ligue allumée cerclée d'or, main en cartes crème (`JokerCard`) avec les dessins `JokerArt`.
 
 ## Ton éditorial
 

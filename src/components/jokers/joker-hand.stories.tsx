@@ -51,7 +51,7 @@ export const Empty: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.count(cards.length))).toBeVisible();
-    await expect(canvas.getByText(text.hint)).toBeVisible();
+    await expect(canvas.getByText(text.hintGame)).toBeVisible();
     const double = canvas.getByRole("button", { name: /Double/ });
     await userEvent.click(double);
     await expect(double).toHaveAttribute("aria-pressed", "true");
@@ -59,7 +59,7 @@ export const Empty: Story = {
     await expect(canvas.getByText(text.count(cards.length - 1))).toBeVisible();
     await userEvent.click(double);
     await expect(double).toHaveAttribute("aria-pressed", "false");
-    await expect(canvas.getByText(text.hint)).toBeVisible();
+    await expect(canvas.getByText(text.hintGame)).toBeVisible();
   },
 };
 

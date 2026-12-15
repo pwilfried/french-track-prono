@@ -239,8 +239,10 @@ export const SelectedStates: Story = {
   play: async ({ canvasElement }) => {
     const activeStep = step(canvasElement, "2e");
     await expect(activeStep).toHaveAttribute("aria-pressed", "true");
-    await expect(getComputedStyle(activeStep).boxShadow).not.toBe("none");
-    await expect(getComputedStyle(step(canvasElement, "1re")).boxShadow).toBe("none");
+    // The ring is drawn on the step block inside the button (the last child).
+    const block = (button: HTMLElement) => button.lastElementChild as HTMLElement;
+    await expect(getComputedStyle(block(activeStep)).boxShadow).not.toBe("none");
+    await expect(getComputedStyle(block(step(canvasElement, "1re"))).boxShadow).toBe("none");
 
     const placed = athlete(canvasElement, "Lena Okoro");
     const free = athlete(canvasElement, "Kofi Mensah");

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
-import { CountryFlag } from "@/components/athletes/country-flag";
+import { Help, Info } from "@/components/game/icons";
 import type { Entry } from "@/domain/event";
 import {
   emptyDraft,
@@ -20,21 +20,30 @@ import { cn } from "@/lib/utils";
 
 import { BottomSheet } from "../ui/bottom-sheet";
 
-const MEDAL_STYLE = {
-  1: "bg-gradient-to-b from-(--medal-gold-from) to-(--medal-gold-to) text-(--medal-gold-ink) border-transparent",
-  2: "bg-gradient-to-b from-(--medal-silver-from) to-(--medal-silver-to) text-(--medal-silver-ink) border-transparent",
-  3: "bg-gradient-to-b from-(--medal-bronze-from) to-(--medal-bronze-to) text-(--medal-bronze-ink) border-transparent",
-} as const;
 const KEY = { 1: "first", 2: "second", 3: "third" } as const;
 // Display order: second on the left, winner in the middle, third on the right.
 const DISPLAY: Step[] = [2, 1, 3];
-const STEP_HEIGHT = { 1: "min-h-32", 2: "min-h-28", 3: "min-h-24" } as const;
-// The step being filled: a solid 3 px ring in the readable red (accent-text: ≥ 3:1 against the
-// page and the card in both themes, WCAG 1.4.11), set off from the step so it shows on medals too.
-const ACTIVE_STEP = "border-solid ring-3 ring-accent-text ring-offset-2 ring-offset-background";
-// Keyboard focus: an outline in the ring colour (blue in light, gold in dark), never red, so it
-// does not look like the selection.
-const FOCUS = "focus-visible:outline-3 focus-visible:outline-ring";
+// The white steps on the tartan (game direction): a gold, silver or bronze edge and a height each.
+const STEP_BLOCK = {
+  1: "h-[124px] border-game-medal-gold text-[56px]",
+  2: "h-[92px] border-game-medal-silver text-[46px]",
+  3: "h-[74px] border-game-medal-bronze text-[42px]",
+} as const;
+// The pastille of the rank on a picked athlete.
+const RANK_PASTILLE = {
+  1: "bg-game-medal-gold text-game-night",
+  2: "bg-game-medal-silver text-game-night",
+  3: "bg-game-medal-bronze text-white",
+} as const;
+// The step being filled: a solid 3 px gold ring set off from the step by the tartan, so it shows
+// on every step (WCAG 1.4.11: gold on the tartan is above 3:1).
+const ACTIVE_STEP = "ring-3 ring-game-gold ring-offset-2 ring-offset-game-tartan";
+// Keyboard focus: a white outline around the whole button, never the gold of the selection.
+const FOCUS =
+  "focus-visible:outline-3 focus-visible:outline-game-lane focus-visible:outline-offset-4";
+// The focus on the page (cream or night): the ink of the page.
+const FOCUS_PAGE =
+  "focus-visible:outline-3 focus-visible:outline-game-ink focus-visible:outline-offset-2";
 
 /** An athlete to choose; with odds, also his odds and PR (« autre athlète » is one of them). */
 export type PickerAthlete = Entry & { odds?: number | null; personalBest?: string | null };
@@ -105,9 +114,7 @@ export function PodiumPicker({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2 px-4">
-        <h2 className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-          {title}
-        </h2>
+        <h2 className="font-game text-[28px] leading-none font-black uppercase">{title}</h2>
         {helpHref && (
           <a
             ref={helpButton}
@@ -123,9 +130,12 @@ export function PodiumPicker({
                   }
                 : undefined
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-soft px-4 text-sm font-extrabold text-brand-ink"
+            className={cn(
+              "inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-game-edge-strong px-3.5 text-sm font-extrabold",
+              FOCUS_PAGE,
+            )}
           >
-            <span aria-hidden="true">?</span>
+            <Help className="size-4" />
             {messages.rules.help}
           </a>
         )}
@@ -143,7 +153,7 @@ export function PodiumPicker({
           </div>
         </BottomSheet>
       )}
-      <div className="grid grid-cols-3 items-end gap-2.5 px-4">
+      <div className="grid grid-cols-3 items-end gap-2 bg-game-tartan px-3 pt-[18px]">
         {DISPLAY.map((step) => {
           const athlete = nameOf(draft[KEY[step]]);
           return (
@@ -155,49 +165,51 @@ export function PodiumPicker({
               aria-label={messages.picker.stepLabel(step, athlete?.name ?? null)}
               onClick={() => setSelected(selected === step ? null : step)}
               className={cn(
-                "flex min-w-0 flex-col items-center justify-start gap-1 rounded-t-2xl rounded-b-lg border-2 px-1 py-2 text-center text-[13px] font-bold transition-shadow motion-reduce:transition-none",
+                "flex min-w-0 flex-col items-center justify-end gap-1.5 text-center text-white",
                 FOCUS,
-                "focus-visible:outline-offset-[7px]",
-                STEP_HEIGHT[step],
-                athlete
-                  ? MEDAL_STYLE[step]
-                  : "border-dashed border-border bg-card text-muted-foreground",
-                active === step && !disabled && ACTIVE_STEP,
               )}
             >
-              <span aria-hidden className="font-display text-2xl font-extrabold">
-                {step}
-              </span>
               {athlete ? (
                 <>
-                  <span aria-hidden className="text-lg leading-none">
-                    {athlete.athleteId === OTHER_ATHLETE ? (
-                      "?"
-                    ) : (
-                      <CountryFlag code={athlete.countryCode} />
-                    )}
+                  <span className="line-clamp-2 text-sm leading-tight font-extrabold break-words hyphens-auto">
+                    {athlete.name}
                   </span>
-                  <span className="line-clamp-2 break-words hyphens-auto">{athlete.name}</span>
+                  <span aria-hidden className="text-xs">
+                    {athlete.athleteId === OTHER_ATHLETE ? "?" : athlete.countryCode}
+                  </span>
                 </>
               ) : (
                 <span className="text-xs font-semibold">{messages.picker.emptyStep}</span>
               )}
+              <span
+                aria-hidden
+                className={cn(
+                  "flex w-full items-center justify-center rounded-t-md border-t-[6px] font-game font-black transition-shadow motion-reduce:transition-none",
+                  STEP_BLOCK[step],
+                  athlete
+                    ? "bg-game-lane text-game-night"
+                    : "border-dashed border-white/60 bg-white/25 text-white",
+                  active === step && !disabled && ACTIVE_STEP,
+                )}
+              >
+                {step}
+              </span>
             </button>
           );
         })}
       </div>
 
       {error && (
-        <p role="alert" className="px-4 text-sm font-semibold text-accent-text">
+        <p role="alert" className="px-4 text-sm font-semibold text-game-alert-text">
           {error}
         </p>
       )}
 
-      <h2 className="px-4 pt-2 text-xs font-bold tracking-wider text-muted-foreground uppercase">
+      <h2 className="px-4 pt-2 font-game text-2xl leading-none font-black uppercase">
         {withOdds ? messages.picker.proposed : messages.picker.athletes}
       </h2>
       {withOdds && !disabled && (
-        <p className="px-4 text-sm text-muted-foreground">{messages.picker.oddsHint}</p>
+        <p className="px-4 text-sm text-game-ink-soft">{messages.picker.oddsHint}</p>
       )}
       <ul className="flex flex-col gap-2 px-4">
         {athletes.map((athlete) => {
@@ -217,32 +229,38 @@ export function PodiumPicker({
                 aria-pressed={rank !== null}
                 onClick={() => tapAthlete(athlete.athleteId)}
                 className={cn(
-                  "flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl border-2 px-3.5 py-2 text-left",
-                  FOCUS,
-                  "focus-visible:outline-offset-2",
+                  "flex min-h-[60px] min-w-0 flex-1 items-center gap-2.5 rounded-[14px] border-2 px-3 py-2 text-left",
+                  FOCUS_PAGE,
                   rank !== null
-                    ? "border-accent-text bg-primary-soft"
-                    : ["border-border", other ? "bg-brand-soft" : "bg-card"],
-                  other && "text-brand-ink",
+                    ? "border-game-pick bg-game-picked"
+                    : "border-transparent bg-game-card ring-1 ring-game-edge ring-inset",
                 )}
               >
-                <span aria-hidden className="w-7 shrink-0 text-center text-xl leading-none">
-                  {other ? "?" : <CountryFlag code={athlete.countryCode} />}
+                <span
+                  aria-hidden
+                  className="w-10 shrink-0 rounded-md bg-game-inset py-0.5 text-center text-xs font-extrabold"
+                >
+                  {other ? "?" : athlete.countryCode}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold break-words">{athlete.name}</span>
                   {other ? (
-                    <span className="block text-xs">{messages.picker.otherHint}</span>
+                    <span className="block text-xs text-game-ink-soft">
+                      {messages.picker.otherHint}
+                    </span>
                   ) : (
                     (athlete.personalBest || athlete.seasonBest) && (
-                      <span className="block font-mono text-xs text-muted-foreground">
-                        {[
-                          athlete.personalBest &&
-                            messages.picker.personalBest(athlete.personalBest),
-                          athlete.seasonBest && messages.picker.seasonBest(athlete.seasonBest),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+                      <span className="block text-xs text-game-ink-soft">
+                        {athlete.personalBest && (
+                          <MarkTag
+                            tag={messages.picker.personalBestTag}
+                            mark={athlete.personalBest}
+                          />
+                        )}
+                        {athlete.personalBest && athlete.seasonBest && " · "}
+                        {athlete.seasonBest && (
+                          <MarkTag tag={messages.picker.seasonBestTag} mark={athlete.seasonBest} />
+                        )}
                       </span>
                     )
                   )}
@@ -250,7 +268,7 @@ export function PodiumPicker({
                 {athlete.odds != null && (
                   <span
                     aria-hidden
-                    className="shrink-0 font-mono text-[15px] font-bold tabular-nums"
+                    className="shrink-0 font-game text-lg font-extrabold tabular-nums"
                   >
                     {messages.picker.odds(athlete.odds)}
                   </span>
@@ -258,7 +276,10 @@ export function PodiumPicker({
                 {rank !== null ? (
                   <span
                     aria-hidden
-                    className="grid size-9 shrink-0 place-items-center rounded-full bg-primary font-extrabold text-primary-foreground"
+                    className={cn(
+                      "grid size-[34px] shrink-0 place-items-center rounded-full font-game text-xl font-black",
+                      RANK_PASTILLE[rank],
+                    )}
                   >
                     {rank}
                   </span>
@@ -266,7 +287,7 @@ export function PodiumPicker({
                   !disabled && (
                     <span
                       aria-hidden
-                      className="shrink-0 rounded-full bg-brand-soft px-3 py-1.5 text-xs font-bold text-brand-ink"
+                      className="shrink-0 rounded-full px-3 py-1.5 text-[13px] font-extrabold ring-[1.5px] ring-game-edge-strong ring-inset"
                     >
                       {messages.picker.choose}
                     </span>
@@ -278,22 +299,12 @@ export function PodiumPicker({
                   href={athleteHref(athlete)}
                   onClick={onOpenAthlete}
                   aria-label={messages.picker.profileLabel(athlete.name)}
-                  className="grid w-12 shrink-0 place-items-center rounded-2xl border border-border bg-card text-brand dark:text-secondary"
+                  className={cn(
+                    "grid w-12 shrink-0 place-items-center rounded-[14px] bg-game-card ring-1 ring-game-edge ring-inset",
+                    FOCUS_PAGE,
+                  )}
                 >
-                  <svg
-                    aria-hidden
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  >
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 11v6" />
-                    <path d="M12 7.5v.01" />
-                  </svg>
+                  <Info className="size-5" />
                 </Link>
               ) : null}
             </li>
@@ -302,7 +313,7 @@ export function PodiumPicker({
       </ul>
 
       {!disabled && (
-        <p className="mx-4 rounded-2xl bg-muted px-3.5 py-3 text-sm text-muted-foreground">
+        <p className="mx-4 rounded-2xl bg-game-inset px-3.5 py-3 text-sm text-game-ink-soft">
           {complete ? messages.picker.hintComplete : messages.picker.hint}
         </p>
       )}
@@ -311,5 +322,14 @@ export function PodiumPicker({
       <input type="hidden" name="second" value={draft.second ?? ""} />
       <input type="hidden" name="third" value={draft.third ?? ""} />
     </div>
+  );
+}
+
+/** « SB 3:56.60 »: the tag small, the mark in Barlow Condensed. */
+function MarkTag({ tag, mark }: { tag: string; mark: string }) {
+  return (
+    <span>
+      {tag} <b className="font-game text-sm font-extrabold text-game-ink">{mark}</b>
+    </span>
   );
 }

@@ -3001,7 +3001,8 @@ export const messages = {
     title: "Ta main",
     count: (n: number) =>
       n === 0 ? "Plus de cartes 🫠" : n === 1 ? "1 carte en main" : `${n} cartes en main`,
-    hint: "👆 Touche une carte pour la poser, touche-la encore pour la reprendre.",
+    /** The hand of the game direction: no emoji. */
+    hintGame: "Touche une carte pour la poser, touche-la encore pour la reprendre.",
     placed: (name: string) => `${name} posé !`,
     played: "Joué",
     sending: "Envoi en cours…",
@@ -4207,7 +4208,11 @@ export const messages = {
   },
   event: {
     back: "Compétitions",
-    title: (discipline: string) => `${discipline} — Finale`,
+    /** The round button of the header of an open event (game direction): the name says where it leads. */
+    backLabel: "Retour aux compétitions",
+    /** « Lundi 14 déc., finale à 20:40 », under the competition of an open event. */
+    openWhen: (day: string, time: string) =>
+      `${day.charAt(0).toUpperCase()}${day.slice(1)}, finale à ${time}`,
     combined: (n: number) => `Épreuve combinée · ${n} disciplines`,
     combinedNote: "Tu pronostiques le podium final, au total des points.",
     startList: "Liste de départ",
@@ -5144,22 +5149,25 @@ export const messages = {
     choose: "Choisir",
     seasonBest: (mark: string) => `SB ${mark}`,
     personalBest: (mark: string) => `PB ${mark}`,
+    /** The tags before a mark in the start list, the mark set apart: « SB 3:56.60 ». */
+    seasonBestTag: "SB",
+    personalBestTag: "PB",
     odds: (odds: number) => `×${odds.toFixed(2).replace(".", ",")}`,
     oddsLabel: (odds: number) => `cote ${odds.toFixed(2).replace(".", ",")}`,
     proposed: "Athlètes proposés",
     other: "Autre athlète",
     otherHint: "N'importe quel athlète hors de cette liste",
-    marksTitle: "Tes perfs (facultatif)",
+    marksTitle: "Tes perfs",
     marksHint: (tolerance: string) =>
       `Une perf est juste à ${tolerance} près de la marque officielle. Laisse vide pour ne pas parier.`,
     markLabel: (name: string) => `Perf de ${name}`,
     /** Shown under a mark field: how to write it (#935). */
     markFormat: {
-      seconds: "Format ss.cc",
-      minutes: "Format m:ss.cc",
-      hours: "Format h:mm:ss",
-      metres: "Format m.cc",
-      points: "En points",
+      seconds: "Format ss.cc, facultatif",
+      minutes: "Format m:ss.cc, facultatif",
+      hours: "Format h:mm:ss, facultatif",
+      metres: "Format m.cc, facultatif",
+      points: "En points, facultatif",
     },
     /** « Entre 11,00 m et 19,00 m pour le triple saut. » */
     markOutOfRange: (min: string, max: string, discipline: string) => {
@@ -5394,7 +5402,7 @@ export const messages = {
   prediction: {
     save: "Enregistrer mon podium",
     saving: "Enregistrement…",
-    saved: "✓ Podium enregistré. Tu peux le modifier jusqu'au verrouillage.",
+    saved: "Podium enregistré. Tu peux le modifier jusqu'au verrouillage.",
     /** The save, on the button and in the notice at the top of the screen. */
     savedShort: "✓ Podium enregistré",
     none: "Tu n'avais pas pronostiqué cette épreuve : 0 point.",
@@ -5430,9 +5438,9 @@ export const messages = {
     later: "Plus tard",
     blockTitle: "Ce prono compte dans",
     /** The open event: one block for the leagues and their jokers (#1121). */
-    jokersTitle: "🃏 Sors tes jokers",
+    jokersTitle: "Sors tes jokers",
     jokersText: "Allume une ligue, puis pose une carte. Une carte par épreuve et par ligue.",
-    noJoker: "Toujours · sans joker",
+    noJoker: "Toujours, sans joker",
     /** « tu es 3e · 8 joueurs », with a medal for the first. */
     rankLine: (members: number, rank: number | null) =>
       `${rank === 1 ? "🥇 " : ""}${rank === null ? "pas encore de points" : `tu es ${ordinal(rank)}`} · ${playersCount(members)}`,

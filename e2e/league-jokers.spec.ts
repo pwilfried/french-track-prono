@@ -52,7 +52,7 @@ test("a joker played on a podium of a league counts in that league only, and sho
     await expect(sheet).toBeHidden();
 
     // Under the podium, one block: the league is on, its hand of cards. The Double is put down.
-    const jokers = page.getByRole("region", { name: "🃏 Sors tes jokers" });
+    const jokers = page.getByRole("region", { name: "Sors tes jokers" });
     await expect(jokers).toBeVisible();
     const double = jokers.getByRole("button", { name: /Double/ });
     await double.click();

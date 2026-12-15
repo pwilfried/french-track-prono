@@ -230,6 +230,18 @@ export const Swap = (p: Props) => (
     <path d="M4 9h14m-4-4 4 4-4 4M20 15H6m4-4-4 4 4 4" />
   </Icon>
 );
+export const Info = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v6M12 7.5v.5" />
+  </Icon>
+);
+export const Help = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17v.5" />
+  </Icon>
+);
 
 /** A five-point star in outline (#1614): « Phare ». */
 export const Star = (p: Props) => (
