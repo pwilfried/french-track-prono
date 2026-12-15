@@ -86,7 +86,10 @@ quotidien depuis le 22 nov. 2026 (décision du propriétaire).
 - **Rouge** : `ci/preprod/regression-report.sh` ouvre une issue `bug` dans le milestone en cours,
   avec les tests en échec, le lien du run et du rapport Playwright (captures et traces), et une
   mention du propriétaire (notification GitHub sur le téléphone). Si une issue ouverte suit déjà
-  ce test, elle reçoit un commentaire au lieu d'une nouvelle issue.
+  ce test, elle reçoit un commentaire au lieu d'une nouvelle issue. Cette issue ne retient pas le
+  passage suivant : quand elle est seule ouverte dans le milestone, `release.sh` relance le passage
+  (partiel ou complet) dès que `main` est vert ; elle retient seulement l'issue « Go prod » et le tag
+  jusqu'à ce que le passage vert la ferme (#1684).
 - **Vert** : aucune issue ; une issue ouverte dont les tests repassent reçoit une seule fois
   « De nouveau vert » et se ferme seule, pour ne plus retenir le tag de son milestone (v0.39, v0.42).
 - Les comptes `e2e-…@example.test`, ligues « E2E … » et compétitions de test du passage sont
