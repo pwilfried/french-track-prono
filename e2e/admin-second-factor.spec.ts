@@ -49,11 +49,15 @@ test("an admin without a second factor sets up their app, then reaches the dashb
   sql(`delete from auth.users where email = '${admin.email}'`);
 });
 
-test("a player who is not an admin finds no second-factor page", async ({ page }) => {
+test("a player who is not an admin finds no back-office page", async ({ page }) => {
   const player = newPlayer("2fp");
   await page.goto("/connexion");
   await signUp(page, player);
   expect((await page.goto("/admin/securite"))?.status()).toBe(404);
+  // Break check v0.46.2 (#1590): the competitions list and the Manager computations too.
+  for (const path of ["/admin/competitions", "/admin/manager/points"]) {
+    expect((await page.goto(path))?.status(), path).toBe(404);
+  }
   sql(`delete from auth.users where email = '${player.email}'`);
 });
 

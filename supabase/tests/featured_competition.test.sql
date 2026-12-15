@@ -1,6 +1,6 @@
 -- pgTAP: an admin forces a competition « À la une » (#1304); a player cannot. Rolled back.
 begin;
-select plan(9);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('fefefefe-0000-0000-0000-000000000001', 'admin@example.test'),
@@ -15,6 +15,18 @@ insert into competitions (slug, name, starts_on, ends_on) values
 insert into competitions (slug, name, starts_on, ends_on, is_draft) values
   ('feat-draft', 'Feat draft', current_date + 5, current_date + 6, true);
 
+-- Break check v0.46.2 (#1590): a player who skips the function and updates the table.
+create function pg_temp.try_feature() returns int language plpgsql as $$
+declare n int;
+begin
+  update competitions set featured = true where slug = 'feat-a';
+  get diagnostics n = row_count;
+  return n;
+exception when insufficient_privilege then
+  return 0;
+end $$;
+grant execute on function pg_temp.try_feature() to authenticated;
+
 select ok(not has_function_privilege('anon', 'admin_set_featured_competition(text)', 'execute'),
   'anon cannot execute admin_set_featured_competition');
 
@@ -23,6 +35,13 @@ select set_config('request.jwt.claims',
   '{"sub":"fefefefe-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$ select admin_set_featured_competition('feat-a') $$, '42501',
   'only an admin can feature a competition', 'a player cannot force a competition');
+select is(pg_temp.try_feature(), 0, 'a player cannot force a competition by updating the table');
+
+-- An admin without their second factor (aal1) is not an admin for the database (#1296).
+select set_config('request.jwt.claims',
+  '{"sub":"fefefefe-0000-0000-0000-000000000001","role":"authenticated","aal":"aal1"}', true);
+select throws_ok($$ select admin_set_featured_competition('feat-a') $$, '42501',
+  'only an admin can feature a competition', 'an admin without the second factor cannot force it');
 
 select set_config('request.jwt.claims',
   '{"sub":"fefefefe-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
