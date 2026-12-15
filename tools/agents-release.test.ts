@@ -35,6 +35,7 @@ function release({
   regressionClosedAt,
   patch,
   milestones,
+  openIssues,
 }: {
   runs?: string[];
   e2e?: Pass[];
@@ -51,6 +52,8 @@ function release({
   patch?: boolean;
   /** Every milestone title, open or closed (the REX picks a free patch number, #1635). */
   milestones?: string[];
+  /** Issues still open in the milestone: none by default; `regression` ones a failed pass filed. */
+  openIssues?: { number: number; regression?: boolean }[];
 } = {}) {
   const latest = patch ? "v0.17.0" : "v0.16.0";
   const tag = patch ? "v0.17.1" : "v0.17.0";
@@ -72,8 +75,14 @@ function release({
   const api: Record<string, unknown> = {
     "repos/owner/repo/tags?per_page=100": [{ name: latest }],
     "repos/owner/repo/milestones?state=open&per_page=100": [
-      { title, number: 7, open_issues: 0, closed_issues: 5 },
+      { title, number: 7, open_issues: (openIssues ?? []).length, closed_issues: 5 },
     ],
+    "repos/owner/repo/issues?milestone=7&state=open&per_page=100": (openIssues ?? []).map(
+      ({ number, regression }) => ({
+        number,
+        body: regression ? "Échec en préprod\n<!-- preprod-regression:0123456789ab -->" : "To do",
+      }),
+    ),
     "repos/owner/repo/commits/main": { sha },
     [`repos/owner/repo/actions/runs?head_sha=${sha}&event=push&per_page=100`]: {
       workflow_runs: (runs ?? ["CI", "Pre-production"]).map((run) => ({
@@ -381,4 +390,38 @@ it("takes the next free patch number when vX.Y.1 already exists (#1635)", () => 
     milestones: ["v0.17 Ligues thématiques", "v0.17.1 Découpage", "v0.17.2 Autre"],
   });
   expect(out).toContain("`v0.17.3 Actions du REX v0.17.0`");
+});
+
+it("starts the e2e pass when only a pre-production regression issue is still open (#1684)", () => {
+  const out = release({
+    e2e: [{ ...oldFailure, at: "2026-11-15T19:00:00Z" }],
+    changed: ["e2e/manager.spec.ts"],
+    openIssues: [{ number: 1680, regression: true }],
+  });
+  expect(out).not.toContain("not finished");
+  expect(out).toContain("starting a partial e2e pass (the failed tests of run 777)");
+});
+
+it("starts the full e2e suite when only a regression issue is open and the app changed (#1684)", () => {
+  const out = release({
+    e2e: [{ ...oldFailure, at: "2026-11-15T19:00:00Z" }],
+    openIssues: [{ number: 1680, regression: true }],
+  });
+  expect(out).toContain("starting the full e2e suite");
+});
+
+it("keeps holding the version while an open issue has no regression marker (#1684)", () => {
+  const out = release({
+    openIssues: [{ number: 1680, regression: true }, { number: 1700 }],
+  });
+  expect(out).toContain("v0.17.0: 1 open issue(s), 5 closed: not finished.");
+  expect(out).not.toContain("dispatches");
+  expect(out).not.toContain("Tagging");
+});
+
+it("neither asks for the go nor tags until the green pass closed the regression issue (#1684)", () => {
+  const out = release({ go: null, openIssues: [{ number: 1680, regression: true }] });
+  expect(out).toContain("regression issue(s) are still open: #1680");
+  expect(out).not.toContain("issue create");
+  expect(out).not.toContain("Tagging");
 });

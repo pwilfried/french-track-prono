@@ -2,7 +2,8 @@
 # Tags a finished version, which puts it in production (migrations.yml runs on vX.Y.Z tags).
 # The version is the open milestone right after the latest tag: `vX.Y …` is tagged vX.Y.0, a patch
 # milestone `vX.Y.Z …` is tagged vX.Y.Z (owner's decision, 12 Nov 2026). It is tagged when:
-#   - the milestone has closed issues and no open one;
+#   - the milestone has closed issues and no open one, besides the pre-production regression issues
+#     of a failed pass (#1684): those only keep the go waiting until a green pass closes them;
 #   - the full e2e suite has passed against pre-production on a commit that holds the whole version
 #     (a pass started after its last issue closed, #743): that commit is tagged, even if main has
 #     moved on since (#967). To start that pass, main's last commit must be green (CI, deploy).
@@ -56,6 +57,16 @@ if [ -z "$next" ]; then
 fi
 read -r tag number open closed <<< "$next"
 version=$tag
+# The issues a failed pass files in the milestone (ci/preprod/regression-report.sh) do not hold the
+# pass back: only the next green pass closes them, and that pass waits for an empty milestone, so
+# each waited for the other until the owner closed one by hand (#1684). They still hold the go.
+regressions=""
+if [ "$open" != 0 ]; then
+  regressions=$(as_bot gh api --paginate "repos/$repo/issues?milestone=$number&state=open&per_page=100" \
+    --jq '.[] | select(.body // "" | contains("<!-- preprod-regression:")) | .number' | tr '\n' ' ')
+  regressions=${regressions% }
+  open=$((open - $(wc -w <<< "$regressions")))
+fi
 if [ "$open" != 0 ] || [ "$closed" = 0 ]; then
   echo "$version: $open open issue(s), $closed closed: not finished."
   exit 0
@@ -157,6 +168,12 @@ if [ "$passed" = false ]; then
       -f ref=main -f "inputs[e2e]=true" >/dev/null
     exit 0
   fi
+fi
+
+# A green pass closes its regression issues (regression-report.sh): until then, no go nor tag.
+if [ -n "$regressions" ]; then
+  echo "$version is finished, but its pre-production regression issue(s) are still open: #${regressions// / #}."
+  exit 0
 fi
 
 # One check list for the owners (decision of 12 Nov 2026): the version's criterion, then one box
