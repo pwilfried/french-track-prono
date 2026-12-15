@@ -174,8 +174,22 @@ function ChallengeLine({
     <Link
       href={`/epreuves/${slug}`}
       data-home-challenge
-      className="-mx-1 flex min-h-11 items-center gap-2 rounded-xl border-t border-border px-1 pt-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="-mx-1 flex min-h-11 items-center gap-3 rounded-xl border-t border-game-line px-1 pt-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
+      <span
+        aria-hidden="true"
+        className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-game-night"
+      >
+        {/* Outlined logo: white letters on the night square, in light and dark. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/frenchtrack-dark.png"
+          alt=""
+          width={274}
+          height={318}
+          className="h-9 w-auto"
+        />
+      </span>
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         <strong>{line.name}</strong> {line.rest(messages.events.name(discipline, gender), detail)}
       </span>
