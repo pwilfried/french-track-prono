@@ -44,6 +44,7 @@ function sweep(
     behind = 0,
     pr: overrides = {},
     slots,
+    attempt = "1",
   }: {
     milestone?: { title: string } | null;
     milestones?: string;
@@ -64,6 +65,8 @@ function sweep(
     /** Fields of #70 to change. */
     pr?: Record<string, unknown>;
     slots?: string;
+    /** run_attempt of the workflow runs. */
+    attempt?: string;
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "agents-sweep-"));
@@ -110,6 +113,7 @@ case "$*" in
   *contents/supabase/migrations*) cat "${dir}/main.txt" ;;
   *"run view"*) cat "${dir}/job.log" ;;
   *"issues/70/comments"*) cat "${dir}/comments.txt" ;;
+  *"actions/runs/"*) echo ${attempt} ;;
   *"labels=agent:waiting-quota"*) echo 694 ;;
   *"issues/694 "*) echo false ;;
 esac
@@ -465,4 +469,31 @@ it("sends back a PR whose new migration takes a number main already has (#1654)"
   expect(out).toContain("- 20261122160000_spy.sql");
   expect(out).not.toContain("merging main in");
   expect(out).not.toContain("Merging #70");
+});
+
+const partialE2e: Check = {
+  __typename: "CheckRun",
+  name: "End-to-end tests (partial)",
+  status: "COMPLETED",
+  conclusion: "SUCCESS",
+  detailsUrl: "https://github.com/owner/repo/actions/runs/5150/job/9001",
+};
+
+it("runs the CI of a green PR again, in full, when its e2e pass was partial (#1678)", () => {
+  const out = sweep("MERGEABLE", [green, partialE2e]);
+  expect(out).toContain("gh run rerun 5150 -R owner/repo");
+  expect(out).not.toContain("--failed");
+  expect(out).not.toContain("Merging #70");
+});
+
+it("merges a green PR whose e2e pass was full (#1678)", () => {
+  const out = sweep("MERGEABLE", [green, { ...partialE2e, name: "End-to-end tests" }]);
+  expect(out).not.toContain("gh run rerun");
+  expect(out).toContain("Merging #70");
+});
+
+it("merges a green PR whose partial e2e check is left from the attempt before its full rerun (#1678)", () => {
+  const out = sweep("MERGEABLE", [green, partialE2e], "workflow_run", "", { attempt: "2" });
+  expect(out).not.toContain("gh run rerun");
+  expect(out).toContain("Merging #70");
 });

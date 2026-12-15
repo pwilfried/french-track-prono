@@ -312,11 +312,12 @@ npm run build
 npm run test:e2e
 ```
 
-- Durée : moins d'une minute pour le test lui-même ; en CI, l'installation de Chromium et le
-  build ajoutent environ 3 minutes au job « Database ».
+- En CI, la suite tourne en 3 jobs parallèles « End-to-end shard N » (#1678), réunis dans le check
+  « End-to-end tests » ; une poussée qui ne change que des fichiers `e2e/**/*.spec.ts` ne relance
+  que ceux-là (voir `ci/e2e-scope.sh`).
 - Pas de relance automatique : un test qui échoue est corrigé ou supprimé.
 - En cas d'échec en CI, le rapport (traces, captures) est joint au run sous le nom
-  `playwright-report`.
+  `playwright-report-N` (N : le numéro du job).
 - Le test crée un joueur `e2e-…@example.test` à chaque passage ; `supabase db reset` remet tout à
   zéro.
 
