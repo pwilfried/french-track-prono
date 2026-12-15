@@ -33,7 +33,7 @@ test("the admin sees a suggested Manager price on the athlete page and takes it"
     // Injured: the suggestion changes, the typed price does not.
     await page.getByLabel("État").selectOption("doubtful");
     await page.getByRole("button", { name: "Enregistrer l'état et la présence" }).click();
-    await expect(page.locator("main").getByRole("status")).toHaveText("✓ Enregistré.");
+    await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
     await expect(page.getByLabel("État")).toHaveValue("doubtful");
     const suggested = page.getByText(/^Prix proposé : \d+$/);
     await expect(suggested).not.toHaveText(fitPrice ?? "");

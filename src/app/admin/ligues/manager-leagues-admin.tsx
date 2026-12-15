@@ -155,9 +155,7 @@ function ManagerLeagueSheet({
       </div>
 
       <section className="flex flex-col gap-1.5">
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {text.competitions}
-        </h3>
+        <h3 className="text-sm font-bold text-muted-foreground">{text.competitions}</h3>
         <p className="text-sm">
           {league.competitions.length ? league.competitions.join(" · ") : text.noCompetition}
         </p>
@@ -198,9 +196,7 @@ function ManagerLeagueSheet({
       </form>
 
       <section className="flex flex-col gap-1.5">
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {text.membersTitle}
-        </h3>
+        <h3 className="text-sm font-bold text-muted-foreground">{text.membersTitle}</h3>
         {members === "loading" ? (
           <p role="status" className="text-sm text-muted-foreground">
             {text.membersLoading}
