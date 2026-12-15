@@ -1,8 +1,15 @@
-import { describe, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { DUPLANTIS, SWEDEN, wikidataSourceContract } from "./contract/wikidata-source.contract";
+import {
+  DUPLANTIS,
+  SWEDEN,
+  skipWhenWikidataLags,
+  wikidataLagCause,
+  wikidataSourceContract,
+} from "./contract/wikidata-source.contract";
 import { createInMemoryWikidataSource, createWikidataSource } from "./index";
 import { WIKIDATA_API, WIKIDATA_MAXLAG, WIKIDATA_USER_AGENT } from "./wikidata/wikidata-source";
+import { UseCaseError } from "@/application/errors";
 import type { WikidataStatement } from "@/domain/wikidata-match";
 
 const item = (id: string): WikidataStatement => ({
@@ -50,8 +57,51 @@ wikidataSourceContract("in-memory fake", () =>
   ]),
 );
 
+describe("wikidataLagCause", () => {
+  it("gives the cause of a Wikidata that stayed busy through every try", () => {
+    const lagged = new UseCaseError("WIKIDATA_UNAVAILABLE", {
+      cause: "HTTP 200, API error maxlag, Retry-After 5, after 6 tries",
+    });
+    expect(wikidataLagCause(lagged)).toBe(
+      "HTTP 200, API error maxlag, Retry-After 5, after 6 tries",
+    );
+  });
+
+  it("leaves out a refused request, a network failure and a failed check", () => {
+    const refused = new UseCaseError("WIKIDATA_UNAVAILABLE", {
+      cause: "HTTP 200, API error badvalue",
+    });
+    const network = new UseCaseError("WIKIDATA_UNAVAILABLE", { cause: "network: fetch failed" });
+    expect(wikidataLagCause(refused)).toBeNull();
+    expect(wikidataLagCause(network)).toBeNull();
+    expect(wikidataLagCause(new Error("expected [] to contain 'Q20740797'"))).toBeNull();
+  });
+});
+
+describe("skipWhenWikidataLags", () => {
+  const lag = "HTTP 503, after 6 tries";
+
+  it("skips a test that meets a lagging Wikidata, with the cause", async () => {
+    const skip = vi.fn();
+    await skipWhenWikidataLags(async () => {
+      throw new UseCaseError("WIKIDATA_UNAVAILABLE", { cause: lag });
+    })({ skip });
+    expect(skip).toHaveBeenCalledWith(`Wikidata lags: ${lag}`);
+  });
+
+  it("still fails a test on a wrong result", async () => {
+    const skip = vi.fn();
+    const check = skipWhenWikidataLags(async () => {
+      expect([]).toContain(DUPLANTIS);
+    });
+    await expect(check({ skip })).rejects.toThrow(DUPLANTIS);
+    expect(skip).not.toHaveBeenCalled();
+  });
+});
+
 // The real adapter runs only when Wikidata answers without lag: skipped without network, and
-// when its servers lag (the adapter would wait, and the test would time out).
+// when its servers lag (the adapter would wait, and the test would time out). A lag that starts
+// mid-run skips the test it meets, with the cause (#1659).
 async function wikidataState(): Promise<"ready" | "offline" | "lagged"> {
   try {
     const response = await fetch(
@@ -68,7 +118,7 @@ async function wikidataState(): Promise<"ready" | "offline" | "lagged"> {
 
 const state = await wikidataState();
 if (state === "ready") {
-  wikidataSourceContract("Wikidata", () => createWikidataSource());
+  wikidataSourceContract("Wikidata", () => createWikidataSource(), { skipWhenLagged: true });
 } else {
   describe("Wikidata source", () => {
     const why = state === "lagged" ? "Wikidata's servers lag" : "Wikidata does not answer";
