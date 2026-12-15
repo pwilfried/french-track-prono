@@ -2970,7 +2970,6 @@ export const messages = {
     title: "Ta main",
     count: (n: number) =>
       n === 0 ? "Plus de cartes 🫠" : n === 1 ? "1 carte en main" : `${n} cartes en main`,
-    hint: "👆 Touche une carte pour la poser, touche-la encore pour la reprendre.",
     /** The hand of the game direction: no emoji. */
     hintGame: "Touche une carte pour la poser, touche-la encore pour la reprendre.",
     placed: (name: string) => `${name} posé !`,
