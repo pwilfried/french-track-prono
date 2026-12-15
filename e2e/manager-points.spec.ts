@@ -8,6 +8,8 @@ import { newPlayer, signUp } from "./players";
 test("the admin recomputes the Manager points and the participant reads them, substitute included", async ({
   page,
 }) => {
+  // Pre-production is slow: sign-up, seeding and two recomputations used the whole 120 s (#1699).
+  test.slow();
   const tag = `${Date.now() % 1000000}`;
   const meeting = `Meeting Points ${tag}`;
   const [winner, dropout, substitute] = [
@@ -92,7 +94,9 @@ test("the admin recomputes the Manager points and the participant reads them, su
   // too; the performances here were written without a sheet).
   await page.goto(`/admin/competitions/${slug}?onglet=reglages`);
   await page.getByRole("button", { name: "Recalculer les points Manager" }).click();
-  await expect(page.getByText("Points Manager recalculés : 1 participant.")).toBeVisible();
+  await expect(page.getByText("Points Manager recalculés : 1 participant.")).toBeVisible({
+    timeout: 60_000,
+  });
   expect(
     sql(`select count(*) from admin_actions
          where action = 'run_manager_scoring' and admin_id = '${adminId}'`),
@@ -102,7 +106,9 @@ test("the admin recomputes the Manager points and the participant reads them, su
   // Manager is computed again and its scores stay the same.
   await page.getByText("Recalculer tous les points").click();
   await page.getByRole("button", { name: "Oui, tout recalculer" }).click();
-  await expect(page.getByText("0 finale recalculée, points Manager compris.")).toBeVisible();
+  await expect(page.getByText("0 finale recalculée, points Manager compris.")).toBeVisible({
+    timeout: 60_000,
+  });
   expect(
     sql(`select count(*) from admin_actions
          where action = 'run_manager_scoring' and admin_id = '${adminId}'`),
