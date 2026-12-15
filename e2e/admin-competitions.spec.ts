@@ -31,6 +31,10 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await expect(page).toHaveURL(new RegExp(`/admin/competitions/${slug}\\?enregistre=1$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 
+  // A new competition is a draft: the admin publishes it before forcing it (#1305, #1304).
+  await page.getByRole("button", { name: "Publier la compétition" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Compétition publiée" })).toBeVisible();
+
   // The admin forces it « À la une » (#1304); the list then says so and offers to let it go.
   await page.goto("/admin/competitions");
   const card = page.getByRole("article").filter({ hasText: name });

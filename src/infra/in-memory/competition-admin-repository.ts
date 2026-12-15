@@ -65,7 +65,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
         },
         async setFeatured(slug) {
           if (!options.isAdmin) return "not_admin";
-          if (slug !== null && !find(slug)) return "unknown";
+          if (slug !== null && (!find(slug) || find(slug)?.draft)) return "unknown";
           forced = slug;
           return "saved";
         },

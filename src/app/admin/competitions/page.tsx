@@ -87,7 +87,7 @@ function CompetitionCard({
               </button>
             )}
           </form>
-        ) : (
+        ) : c.draft ? null : (
           <form action={setFeaturedCompetitionAction}>
             <input type="hidden" name="slug" value={c.slug} />
             <button

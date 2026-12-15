@@ -3,7 +3,8 @@
 alter table competitions add column featured boolean not null default false;
 create unique index competitions_one_featured on competitions (featured) where featured;
 
--- Forces a competition to the front, or lets go of the forced one (null). Logged with the slug
+-- Forces a competition to the front, or lets go of the forced one (null). A draft cannot be
+-- forced (players do not see it, #1305): it is refused as unknown until published. Logged with the slug
 -- before and after in the history.
 create function admin_set_featured_competition(p_slug text) returns void
 language plpgsql security definer set search_path = public as $$
@@ -13,7 +14,7 @@ begin
   if not is_admin() then
     raise exception 'only an admin can feature a competition' using errcode = '42501';
   end if;
-  if p_slug is not null and not exists (select 1 from competitions where slug = p_slug) then
+  if p_slug is not null and not exists (select 1 from competitions where slug = p_slug and not is_draft) then
     raise exception 'unknown competition' using errcode = 'FT004';
   end if;
   select slug into v_before from competitions where featured;
