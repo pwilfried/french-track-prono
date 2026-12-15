@@ -22,7 +22,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
 
   await page.goto("/admin");
   await openAdminSection(page, "Compétitions");
-  await page.getByRole("link", { name: "+ Nouvelle compétition" }).click();
+  await page.getByRole("link", { name: "+ Nouvelle", exact: true }).click();
   await page.getByLabel("Française").check();
   await page.getByLabel("Nom", { exact: true }).fill(name);
   await page.getByLabel("Début").fill("2099-06-25");
@@ -30,6 +30,19 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await page.getByRole("button", { name: "Créer la compétition" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/competitions/${slug}\\?enregistre=1$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+
+  // A new competition is a draft: the admin publishes it before forcing it (#1305, #1304).
+  await page.getByRole("button", { name: "Publier la compétition" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Compétition publiée" })).toBeVisible();
+
+  // The admin forces it « À la une » (#1304); the list then says so and offers to let it go.
+  await page.goto("/admin/competitions");
+  const card = page.getByRole("article").filter({ hasText: name });
+  await card.getByRole("button", { name: "Mettre à la une" }).click();
+  await expect(card.getByText("★ À la une")).toBeVisible();
+  await card.getByRole("button", { name: "Revenir à l'automatique" }).click();
+  await expect(card.getByRole("button", { name: "Mettre à la une" })).toBeVisible();
+  await page.goto(`/admin/competitions/${slug}`);
 
   // An event at 20:35 Paris time.
   await page.getByLabel("Discipline").selectOption("100 m");

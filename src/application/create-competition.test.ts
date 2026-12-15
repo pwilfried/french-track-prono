@@ -14,6 +14,7 @@ import { getCompetitionFile, listCompetitions } from "./list-competitions";
 function repository(isAdmin = true) {
   const calls: unknown[][] = [];
   const competitions: CompetitionAdminRepository = {
+    setFeatured: async () => "saved",
     list: async () => [
       {
         slug: "later",
@@ -29,6 +30,8 @@ function repository(isAdmin = true) {
         finals: 0,
         entered: 0,
         withResults: 0,
+        featured: false,
+        finalEvents: [],
         draft: false,
       },
       {
@@ -45,6 +48,8 @@ function repository(isAdmin = true) {
         finals: 28,
         entered: 90,
         withResults: 0,
+        featured: false,
+        finalEvents: [],
         draft: false,
       },
       {
@@ -61,6 +66,8 @@ function repository(isAdmin = true) {
         finals: 2,
         entered: 8,
         withResults: 0,
+        featured: false,
+        finalEvents: [],
         draft: false,
       },
     ],
@@ -80,6 +87,8 @@ function repository(isAdmin = true) {
             finals: 2,
             entered: 2,
             withResults: 0,
+            featured: false,
+            finalEvents: [],
             draft: true,
             eventList: [
               {

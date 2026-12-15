@@ -18,6 +18,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
   const stored: CompetitionFile[] = [];
   const onStartList = new Set<string>();
   const predicted = new Set<string>();
+  let forced: string | null = null;
   const resulted = new Set<string>();
   /** The lock time of each event, by slug. */
   const locks = new Map<string, string>();
@@ -55,8 +56,18 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
               finals: eventList.filter((e) => e.round === "final").length,
               entered: entered.length,
               withResults: withResults(file),
+              featured: forced === file.slug,
+              finalEvents: eventList
+                .filter((e) => e.round === "final")
+                .map((e) => ({ id: e.slug, slug: e.slug, startsAt: e.startsAt })),
             };
           });
+        },
+        async setFeatured(slug) {
+          if (!options.isAdmin) return "not_admin";
+          if (slug !== null && (!find(slug) || find(slug)?.draft)) return "unknown";
+          forced = slug;
+          return "saved";
         },
         async find(slug) {
           const found = find(slug);
@@ -81,6 +92,8 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
             finals: 0,
             entered: 0,
             withResults: 0,
+            featured: false,
+            finalEvents: [],
             draft: true,
             eventList: [],
             athletes: [],

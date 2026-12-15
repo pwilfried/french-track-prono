@@ -20,7 +20,7 @@ test("an admin creates an indoor competition and sees it marked « Salle »", as
 
   await page.goto("/admin");
   await openAdminSection(page, "Compétitions");
-  await page.getByRole("link", { name: "+ Nouvelle compétition" }).click();
+  await page.getByRole("link", { name: "+ Nouvelle", exact: true }).click();
   // Outdoor unless the admin says otherwise.
   await expect(page.getByLabel("En plein air")).toBeChecked();
   await page.getByLabel("Internationale").check();

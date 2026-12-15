@@ -3918,6 +3918,27 @@ export const messages = {
     newTitle: "Nouvelle compétition",
     createSubmit: "Créer la compétition",
     featured: "★ À la une",
+    makeFeatured: "Mettre à la une",
+    /** Lets go of the forced competition: the nearest one is shown again (#1304). */
+    releaseFeatured: "Revenir à l'automatique",
+    createShort: "+ Nouvelle",
+    search: "Chercher une compétition",
+    searchSubmit: "Chercher",
+    filtersButton: (n: number) => (n > 0 ? `Filtres · ${n}` : "Filtres"),
+    filtersTitle: "Filtres",
+    removeFilter: (name: string) => `Retirer le filtre ${name}`,
+    /** The state of a competition on its card (#1304). */
+    state: {
+      draft: "✎ Brouillon",
+      live: (day: number) => `🟢 En cours · jour ${day}`,
+      tonight: "🟢 Ce soir",
+      soon: (days: number) => `J-${days}`,
+      past: "Terminée",
+    },
+    counts: (events: number, entered: number) =>
+      `${events} ${events <= 1 ? "épreuve" : "épreuves"} · ${entered} ${entered <= 1 ? "prono" : "pronos"}`,
+    ready: (percent: number) => `Prête ${percent} %`,
+    readyHint: "Finales avec liste de départ, cotes et prono FrenchTrack",
     /** A competition players do not see yet (#1305). */
     draft: {
       chip: "✎ Brouillon",

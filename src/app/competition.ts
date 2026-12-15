@@ -5,7 +5,7 @@ import { UseCaseError } from "@/application/errors";
 import { listMyLeagues, type League } from "@/application/leagues";
 import { listCompetitions } from "@/application/list-competitions";
 import { getSeasonCutover } from "@/application/season";
-import { competitionDay, competitionsForPlayer, nextCompetition } from "@/domain/competition";
+import { competitionDay, competitionsForPlayer, featuredCompetition } from "@/domain/competition";
 import { competitionSeason, displayedSeason, seasonOf } from "@/domain/season";
 import {
   createPublicSupabaseClient,
@@ -70,6 +70,8 @@ const FALLBACK: ShownCompetition = {
   finals: 0,
   entered: 0,
   withResults: 0,
+  featured: false,
+  finalEvents: [],
   draft: false,
   place: "",
 };
@@ -84,7 +86,7 @@ export const currentCompetition = cache(async (slug?: string): Promise<ShownComp
   const asked = slug ?? process.env.COMPETITION_SLUG;
   return (
     (asked ? all.find((c) => c.slug === asked) : undefined) ??
-    nextCompetition(all, currentDay()) ??
+    featuredCompetition(all, currentDay()) ??
     FALLBACK
   );
 });

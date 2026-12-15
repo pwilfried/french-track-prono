@@ -24,7 +24,7 @@ test("an event typed at 20:35 Paris time in the back-office reads 20:35 for play
 
   await page.goto("/admin");
   await openAdminSection(page, "Compétitions");
-  await page.getByRole("link", { name: "+ Nouvelle compétition" }).click();
+  await page.getByRole("link", { name: "+ Nouvelle", exact: true }).click();
   await expect(page.getByLabel("Fuseau horaire")).toHaveCount(0);
   await page.getByLabel("Internationale").check();
   await page.getByLabel("Nom", { exact: true }).fill(name);
