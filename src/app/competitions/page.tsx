@@ -204,7 +204,7 @@ export default async function CompetitionsPage({
         {loaded === "error" ? (
           <ErrorNotice retryHref="/competitions" />
         ) : sessions.length === 0 ? (
-          <p className="rounded-card bg-muted p-4">
+          <p className="rounded-[18px] bg-game-card p-4 text-game-ink shadow-[inset_0_0_0_1px_var(--game-edge)]">
             {dayEvents.length === 0
               ? text.emptyDay
               : filter === "todo"
@@ -215,16 +215,18 @@ export default async function CompetitionsPage({
           sessions.map(({ session, events: sessionEvents }) => {
             const id = `session-${session}`;
             return (
-              <section key={id} aria-labelledby={id} className="flex flex-col gap-2">
-                <h2
-                  id={id}
-                  className="flex justify-between gap-3 border-b border-border pb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground"
-                >
-                  <span>{text.sessions[session]}</span>
-                  <span className="font-mono tabular-nums">
+              <section key={id} aria-labelledby={id} className="flex flex-col gap-2.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2
+                    id={id}
+                    className="font-game text-2xl font-black uppercase leading-none text-game-ink"
+                  >
+                    {text.sessions[session]}
+                  </h2>
+                  <span className="text-[13px] text-game-ink-soft">
                     {messages.start.events(sessionEvents.length)}
                   </span>
-                </h2>
+                </div>
                 <ul className="grid gap-2 md:grid-cols-2">
                   {sessionEvents.map((event) => (
                     <EventCard
