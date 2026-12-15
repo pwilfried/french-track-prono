@@ -179,7 +179,7 @@ function ClubDetail({
 
       {club.duplicate && (
         <section className="flex flex-col gap-2 rounded-2xl bg-gold-soft p-3.5 text-gold-ink">
-          <h3 className="text-xs font-bold uppercase tracking-wide">{text.duplicate}</h3>
+          <h3 className="text-sm font-bold">{text.duplicate}</h3>
           <p className="font-semibold">
             {club.duplicate.name}
             {club.duplicate.city ? ` · ${club.duplicate.city}` : ""}

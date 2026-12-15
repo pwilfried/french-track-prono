@@ -292,7 +292,7 @@ export default async function AdminEventPage({
     >
       <header className="-mt-3 flex flex-col gap-2">
         {!final && (
-          <p className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+          <p className="text-sm font-boldr text-muted-foreground">
             {messages.rounds.name[event.round]}
           </p>
         )}

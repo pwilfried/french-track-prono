@@ -22,40 +22,40 @@ test("an admin adjusts the points of a mark within the tolerance", async ({ page
   await page.getByRole("banner").getByRole("link", { name: "Back-office" }).click();
   await expect(page).toHaveURL(/\/admin\/tableau-de-bord$/);
   // The dashboard greets the admin and leads to the evening to enter (#1292).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Salut ${player.pseudo} 👋`);
-  await expect(page.getByRole("link", { name: "🌙 Saisir la soirée" })).toHaveAttribute(
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Salut ${player.pseudo}`);
+  await expect(page.getByRole("link", { name: "Saisir la soirée" })).toHaveAttribute(
     "href",
     "/admin",
   );
   await expect(page.getByRole("heading", { name: "Prochaine compétition" })).toBeVisible();
   // The game pulse is counted in the database (#1293), with no chart of the sign-ups.
-  await expect(page.getByRole("heading", { name: "📈 Pouls du jeu" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pouls du jeu" })).toBeVisible();
   await expect(page.getByText("Nouveaux cette semaine")).toBeVisible();
   // Every section of the back-office is one tap away, as on the board.
   // On a phone, the menu is a drop-down that names the current section.
-  await expect(adminMenu(page).locator("summary")).toHaveText("🏠 Tableau de bord");
+  await expect(adminMenu(page).locator("summary")).toHaveText("Tableau de bord");
   await adminMenu(page).locator("summary").click();
   // 18 with « Joueurs démo »: the e2e app plays pre-production (#637, playwright.config.ts).
   // Each link is named after its page (#950).
   const sections = [
-    "🏠 Tableau de bord",
-    "🌙 Soirées",
-    "🏟️ Compétitions",
-    "🎯 Barème",
-    "🃏 Jokers",
-    "🧩 Manager",
-    "🏆 Récompenses",
-    "🏃 Athlètes",
-    "📏 Disciplines",
-    "🏛️ Clubs",
-    "👥 Joueurs",
-    "🏅 Ligues",
-    "📣 Annonces et sondages",
-    "💡 Le saviez-vous ?",
-    "📬 Boîte à idées",
-    "🔐 Équipe admin",
-    "🕓 Historique",
-    "🧪 Outils de test",
+    "Tableau de bord",
+    "Soirées",
+    "Compétitions",
+    "Barème",
+    "Jokers",
+    "Manager",
+    "Récompenses",
+    "Athlètes",
+    "Disciplines",
+    "Clubs",
+    "Joueurs",
+    "Ligues",
+    "Annonces et sondages",
+    "Le saviez-vous ?",
+    "Boîte à idées",
+    "Équipe admin",
+    "Historique",
+    "Outils de test",
   ];
   await expect(adminMenu(page).getByRole("link")).toHaveCount(sections.length);
   for (const name of sections) {

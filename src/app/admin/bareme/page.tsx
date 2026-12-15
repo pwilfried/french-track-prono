@@ -87,10 +87,7 @@ export default async function ScalePage() {
           if (inGroup.length === 0) return null;
           return (
             <section key={group} aria-labelledby={`group-${group}`} className="flex flex-col gap-2">
-              <h2
-                id={`group-${group}`}
-                className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-              >
+              <h2 id={`group-${group}`} className="text-sm font-boldr text-muted-foreground">
                 {messages.scale.groups[group]}
               </h2>
               <ul className="flex flex-col gap-2">

@@ -92,7 +92,7 @@ function Links({
   return GROUPS.filter((group) => group.key !== "test" || demoLoginEnabled()).map((group) => (
     <div key={group.key ?? group.items[0]![1]} className="flex flex-col gap-1">
       {group.key && (
-        <p className="px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+        <p className="px-3 pb-1 pt-3 text-sm font-bold text-muted-foreground">
           {text.groups[group.key]}
         </p>
       )}
@@ -103,7 +103,6 @@ function Links({
         const todoId = `${menu}-${key}-todo`;
         const nameId = `${menu}-${key}-name`;
         const helpId = `${menu}-${key}-help`;
-        const primary = key === "dashboard";
         const dashed = group.key === "test";
         return (
           <Link
@@ -115,8 +114,8 @@ function Links({
             className={cn(
               "flex min-h-11 items-center gap-2 rounded-xl px-3 py-1.5",
               dashed && "border-2 border-dashed border-border",
-              primary || current
-                ? "bg-brand text-brand-foreground"
+              current
+                ? "bg-game-night text-game-lane dark:bg-game-lane dark:text-game-night"
                 : "text-foreground hover:bg-brand-soft",
             )}
           >
@@ -128,7 +127,7 @@ function Links({
                 id={helpId}
                 className={cn(
                   "text-xs",
-                  primary || current ? "text-brand-foreground/80" : "text-muted-foreground",
+                  current ? "text-game-lane/80 dark:text-game-night/80" : "text-muted-foreground",
                 )}
               >
                 {text.help[key]}
@@ -142,7 +141,7 @@ function Links({
             {count ? (
               <span
                 aria-hidden="true"
-                className="rounded-full bg-primary px-2 py-0.5 font-mono text-xs font-bold text-primary-foreground"
+                className="rounded-full bg-game-gold px-2 py-0.5 font-game text-base font-bold tabular-nums leading-5 text-game-night"
               >
                 {count}
               </span>

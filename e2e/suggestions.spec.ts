@@ -42,7 +42,7 @@ test("a player sends a suggestion, an admin marks it done with a reply, the play
   sql(`update profiles set is_admin = true where pseudo = '${player.pseudo}'`);
   await passSecondFactor(page);
   await page.goto("/admin/idees?statut=received");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("📬 Boîte à idées");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Boîte à idées");
   const item = page.getByRole("listitem").filter({ hasText: message });
   await expect(item).toContainText(player.pseudo);
   await expect(item).toContainText("Page : /ligues");
@@ -50,7 +50,7 @@ test("a player sends a suggestion, an admin marks it done with a reply, the play
   await item.getByLabel("Réponse au joueur (facultatif, 280 car.)").fill("C'est en ligne !");
   await item.getByRole("button", { name: /^Enregistrer/ }).click();
   await page.waitForURL(/enregistre=/);
-  await expect(page.getByRole("status").filter({ hasText: "✓ Statut enregistré." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Statut enregistré." })).toBeVisible();
 
   // The change is kept in the history.
   await page.goto("/admin/historique");

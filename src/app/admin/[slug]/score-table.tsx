@@ -20,7 +20,7 @@ export function ScoreTable({ lines, title }: { lines: Scored[]; title: string })
             className="flex flex-col-reverse rounded-2xl border border-border bg-card p-2.5"
           >
             <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
-            <dd className="font-mono text-2xl font-extrabold">{value}</dd>
+            <dd className="font-game tabular-nums text-2xl font-extrabold">{value}</dd>
           </div>
         ))}
       </dl>
@@ -30,9 +30,7 @@ export function ScoreTable({ lines, title }: { lines: Scored[]; title: string })
           summary.best,
         )}
       </p>
-      <h2 className="pt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-        {title}
-      </h2>
+      <h2 className="pt-2 text-sm font-boldr text-muted-foreground">{title}</h2>
       <ul className="flex flex-col">
         {lines.map((s) => (
           <li
@@ -40,7 +38,9 @@ export function ScoreTable({ lines, title }: { lines: Scored[]; title: string })
             className="flex min-h-12 items-center gap-3 border-b border-border py-2"
           >
             <span className="min-w-0 flex-1 break-words font-semibold">{s.pseudo}</span>
-            <span className="font-mono text-lg font-extrabold text-success-text">{s.points}</span>
+            <span className="font-game tabular-nums text-lg font-extrabold text-success-text">
+              {s.points}
+            </span>
           </li>
         ))}
       </ul>
