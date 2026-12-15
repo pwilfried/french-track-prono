@@ -28,10 +28,13 @@ export function LockLine({
   lockAt,
   now,
   timeLeft = false,
+  game = false,
 }: {
   lockAt: string;
   now?: Date;
   timeLeft?: boolean;
+  /** The game direction (#1614): « Ferme dans 48 min », red from one hour before. */
+  game?: boolean;
 }) {
   const label = lockLabel(useNow(now), lockAt, { timeLeft });
   const at = new Date(lockAt);
@@ -40,11 +43,17 @@ export function LockLine({
       ? messages.countdown.locked
       : label.kind === "on"
         ? messages.events.locksOn(day.format(at), hour.format(at))
-        : messages.events.locksIn(messages.countdown.duration(splitDuration(label.seconds)));
+        : (game ? messages.events.closesIn : messages.events.locksIn)(
+            messages.countdown.duration(splitDuration(label.seconds)),
+          );
   return (
     <span
       suppressHydrationWarning
-      className={cn(label.kind === "in" && label.urgent && "font-bold text-accent-text")}
+      className={cn(
+        label.kind === "in" &&
+          label.urgent &&
+          (game ? "font-bold text-game-alert-text" : "font-bold text-accent-text"),
+      )}
     >
       {text}
     </span>
