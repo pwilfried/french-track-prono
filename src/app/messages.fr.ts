@@ -4192,7 +4192,11 @@ export const messages = {
     retry: "Réessayer",
   },
   signIn: {
-    title: "Connexion ou inscription",
+    title: "Entre dans le jeu",
+    bibMark: "???",
+    bibWaiting: "Ton dossard t'attend",
+    emailPlaceholder: "prenom@exemple.fr",
+    step: "Étape 2 sur 2",
     subtitle:
       "Pas de mot de passe : on t'envoie un code par e-mail. Première fois ? Ton compte se crée tout seul.",
     /** Reminder of the event the visitor came from (« 100 m femmes »). */
@@ -4208,10 +4212,9 @@ export const messages = {
       "Un jeu du podcast FrenchTrack",
     ],
     codeTitle: "Regarde tes e-mails",
-    sentTo: "Code envoyé à",
+    codeIntroBefore: "Si l'adresse est bonne, un code à 6 chiffres arrive à",
+    codeIntroAfter: ".",
     codeLabel: "Code reçu par e-mail",
-    pasteCode: "Coller le code",
-    noCodeToPaste: "Pas de code dans le presse-papiers",
     verify: "Me connecter",
     verifying: "Vérification…",
     linkTip: "Ou plus simple : ouvre le lien du message sur ce téléphone.",
