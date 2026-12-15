@@ -40,6 +40,9 @@ reste la même.
   starting-blocks) ; au Manager, les athlètes en débardeur aux couleurs de leur pays, code pays
   devant le nom.
 - **Pas d'emoji dans l'interface** (décision du 12 déc. 2026) : icônes au trait, dessins de Ma bande.
+  **Seule exception** (décision du propriétaire du 14 déc. 2026) : les réactions du fil des ligues,
+  🔥 😂 😮 👏 🤡 🎯 (`REACTIONS`, `src/domain/reveal.ts`) ; ce sont des données, pas de la décoration.
+  Tout autre emoji reste exclu (pas de drapeau emoji, pas de 🃏, 👆, ✓ ni 🫠 dans un texte).
 - **Briques communes** (#1456) : police Barlow Condensed hébergée dans le projet (graisses 700 à 900,
   paquet `@fontsource/barlow-condensed`, classe `font-game`) ; jetons `--game-*` dans
   `src/app/globals.css`, contrastes vérifiés par `src/app/game-tokens.test.ts` (le gris bleu des
