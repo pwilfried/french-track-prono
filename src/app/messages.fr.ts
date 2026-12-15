@@ -992,7 +992,6 @@ export const messages = {
       title: (round: number) => `Résultat du tour ${round}`,
       won: "gagnée",
       lost: "perdue",
-      winningAmount: (n: number) => `gagnée à ${n} cr`,
       line: (name: string, won: boolean) => `${name} : offre ${won ? "gagnée" : "perdue"}`,
     },
     beforeMercato: "Avant le mercato",
@@ -3932,7 +3931,6 @@ export const messages = {
     search: "Chercher une compétition",
     searchSubmit: "Chercher",
     filtersButton: (n: number) => (n > 0 ? `Filtres · ${n}` : "Filtres"),
-    filtersTitle: "Filtres",
     removeFilter: (name: string) => `Retirer le filtre ${name}`,
     /** The state of a competition on its card (#1304). */
     state: {
