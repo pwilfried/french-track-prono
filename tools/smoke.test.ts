@@ -9,7 +9,7 @@ const script = resolve("scripts/smoke.sh");
 
 // Every page the smoke test checks, in one body: each check finds its text, and the list of events
 // links one event.
-const body = `French Track Prono Comment jouer Connexion Mentions légales href="/epreuves/demo-100m"`;
+const body = `French Track Prono Comment jouer Entre dans le jeu Mentions légales href="/epreuves/demo-100m"`;
 
 // Runs the smoke test with a fake curl that records the -H headers of each call (one line per
 // call), writes the body to -o (or stdout) and prints 200 for -w.

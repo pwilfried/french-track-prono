@@ -32,7 +32,8 @@ check() {
 check "/" "French Track Prono"
 check "/epreuves" "French Track Prono"
 check "/regles" "Comment jouer"
-check "/connexion" "Connexion"
+# The title changed with the « Jeu » restyle (#1607): both texts pass until v0.47 is in production.
+check "/connexion" "Connexion\|Entre dans le jeu"
 check "/mentions-legales" "Mentions légales"
 
 # One event page, taken from the list of events (the data is read from Supabase). The list shows
