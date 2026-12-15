@@ -23,6 +23,7 @@ export function JokerCard({
   played = false,
   off = null,
   pending = false,
+  frozen = false,
   loading = false,
   error = null,
   onSelect,
@@ -40,6 +41,8 @@ export function JokerCard({
   off?: string | null;
   /** A choice is being sent: the card cannot be touched. */
   pending?: boolean;
+  /** Nothing changes any more (locked): the card stays as it is, not touchable, not hatched. */
+  frozen?: boolean;
   /** The hand is on its way: a blank cream card that pulses. */
   loading?: boolean;
   error?: ErrorCode | null;
@@ -100,12 +103,13 @@ export function JokerCard({
           type="button"
           aria-pressed={selected}
           aria-label={text.jokerLabel(name, number, total)}
-          disabled={hatched || pending}
+          disabled={hatched || pending || frozen}
           onClick={onSelect}
           className={cn(
             card,
             "min-h-11 text-left focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none",
             pending && "cursor-default opacity-70",
+            frozen && "cursor-default",
           )}
         >
           {face}

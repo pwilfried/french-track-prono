@@ -29,14 +29,14 @@ test("a player predicts a podium with a mark for each of his three athletes", as
 
   const athletes = page.locator("li > button[aria-pressed]");
   for (const index of [0, 1, 2]) await athletes.nth(index).click();
-  const marks = page.getByRole("group", { name: "Tes perfs (facultatif)" }).getByRole("textbox");
+  const marks = page.getByRole("group", { name: "Tes perfs" }).getByRole("textbox");
   await expect(marks).toHaveCount(3);
-  // The expected format is written under each field (#935).
-  await expect(page.getByText("Format ss.cc")).toHaveCount(3);
+  // The expected format is written once under the fields (#935).
+  await expect(page.getByText("Format ss.cc, facultatif")).toHaveCount(1);
   // Each field is named after its athlete (#931).
   for (const index of [0, 1, 2]) {
     const name = await athletes.nth(index).locator("span.block.font-bold").textContent();
-    await expect(marks.nth(index)).toHaveAccessibleName(`Perf de ${name?.trim()}`);
+    await expect(marks.nth(index)).toHaveAccessibleName(name?.trim() ?? "");
   }
 
   // A mark that is not a time is refused.
@@ -75,10 +75,10 @@ test("a 300-digit triple jump mark is refused next to its field, a plausible one
 
   const athletes = page.locator("li > button[aria-pressed]");
   for (const index of [0, 1, 2]) await athletes.nth(index).click();
-  const marks = page.getByRole("group", { name: "Tes perfs (facultatif)" }).getByRole("textbox");
+  const marks = page.getByRole("group", { name: "Tes perfs" }).getByRole("textbox");
   const first = marks.nth(0);
   await expect(first).toHaveAttribute("inputmode", "decimal");
-  await expect(first).toHaveAccessibleDescription("Format m.cc");
+  await expect(first).toHaveAccessibleDescription("Format m.cc, facultatif");
 
   // The field takes only a bounded number of characters, and an absurd mark is refused.
   await first.fill(`8${"0".repeat(297)}989`);
@@ -121,8 +121,8 @@ test("a 1500 m mark typed the French way saves in minutes, the format under the 
 
   const athletes = page.locator("li > button[aria-pressed]");
   for (const index of [0, 1, 2]) await athletes.nth(index).click();
-  const marks = page.getByRole("group", { name: "Tes perfs (facultatif)" }).getByRole("textbox");
-  await expect(marks.nth(0)).toHaveAccessibleDescription("Format m:ss.cc");
+  const marks = page.getByRole("group", { name: "Tes perfs" }).getByRole("textbox");
+  await expect(marks.nth(0)).toHaveAccessibleDescription("Format m:ss.cc, facultatif");
 
   // #935: « 2:00 » is no 1500 m; « 4,02 » and « 3'58"50 » are.
   await marks.nth(0).fill("2:00");

@@ -61,7 +61,7 @@ test("a podium composed from the home counts only in the league the player ticks
     await expect(sheet).toBeHidden();
 
     // Under the podium, the same choice, still open to change until the lock.
-    const block = page.getByRole("region", { name: "🃏 Sors tes jokers" });
+    const block = page.getByRole("region", { name: "Sors tes jokers" });
     await expect(
       block.getByRole("switch", { name: `Compter ce prono dans ${amis}` }),
     ).toBeChecked();
@@ -144,7 +144,7 @@ test("a podium composed from a league counts there by default, then goes to the 
     await sheet.getByRole("button", { name: `Ajouter à « ${club} »` }).click();
     await expect(sheet).toBeHidden();
 
-    const block = page.getByRole("region", { name: "🃏 Sors tes jokers" });
+    const block = page.getByRole("region", { name: "Sors tes jokers" });
     await expect(block).toBeInViewport();
     await expect(
       block.getByRole("switch", { name: `Compter ce prono dans ${amis}` }),

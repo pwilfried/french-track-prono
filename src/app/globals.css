@@ -119,6 +119,9 @@
   --game-track-ink: #082e66;
   --game-tab: #052b5c;
   --game-tab-ink: #ffffff;
+  /* The athlete picked on the open event (#1613): night on cream, gold on the night. */
+  --game-pick: #052b5c;
+  --game-picked: #fff4d6;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -174,6 +177,8 @@
     --game-track-ink: #b7c6e0;
     --game-tab: #ffffff;
     --game-tab-ink: #052b5c;
+    --game-pick: #ffc857;
+    --game-picked: #0d4690;
   }
 }
 
@@ -208,6 +213,8 @@
   --game-track-ink: #b7c6e0;
   --game-tab: #ffffff;
   --game-tab-ink: #052b5c;
+  --game-pick: #ffc857;
+  --game-picked: #0d4690;
 }
 
 /* `game-night` also gives the theme tokens their dark values, so the blocks a night screen keeps
@@ -336,6 +343,8 @@
   --color-game-track-ink: var(--game-track-ink);
   --color-game-tab: var(--game-tab);
   --color-game-tab-ink: var(--game-tab-ink);
+  --color-game-pick: var(--game-pick);
+  --color-game-picked: var(--game-picked);
   --radius-card: var(--radius);
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-bricolage), system-ui, sans-serif;

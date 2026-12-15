@@ -10,7 +10,7 @@ import { listMyLeagues, type League } from "@/application/leagues";
 import { listPredictionLeagues, type PredictionLeague } from "@/application/prediction-leagues";
 import { getMyPrediction, type Prediction } from "@/application/save-prediction";
 import { Animal } from "@/components/band/animal";
-import { CountryFlag } from "@/components/athletes/country-flag";
+import { ChevronLeft } from "@/components/game/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { LockBanner } from "@/components/countdown/lock-banner";
 import { ErrorNotice } from "@/components/error-notice";
@@ -230,6 +230,13 @@ const parisDay = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
   day: "numeric",
   month: "short",
+  timeZone: TIME_ZONE,
+});
+
+/** « 20:40 », Paris time: the hour of an open event under its competition. */
+const parisTime = new Intl.DateTimeFormat("fr-FR", {
+  hour: "2-digit",
+  minute: "2-digit",
   timeZone: TIME_ZONE,
 });
 
@@ -489,7 +496,6 @@ export default async function EventPage({
       ? await loadPredictionLeagues(user.userId, competition.slug, event.id, !!mine)
       : null;
   const showStartList = !(user && open);
-  const when = parisDateTime.format(new Date(event.startsAt));
   const markOf = new Map(event.results.map((result) => [result.athleteId, result.mark]));
   const startList = sortStartList(event.entries, event.markUnit);
   const bySeasonBest = !!event.markUnit && startList.some((entry) => entry.seasonBest);
@@ -587,32 +593,42 @@ export default async function EventPage({
   }
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <header className="px-4 pt-4">
-        <div className="mx-auto flex max-w-md flex-col gap-3 lg:max-w-5xl">
+    <main id="main" className="game-surface flex flex-1 flex-col">
+      <div className="border-b border-game-line px-3 py-2.5">
+        <div className="mx-auto flex max-w-md items-center gap-2 lg:max-w-5xl">
           <Link
             href={`/competitions?competition=${competition.slug}&jour=${competitionDay(event.startsAt)}`}
-            className="inline-flex min-h-11 items-center self-start font-semibold text-brand dark:text-secondary"
+            aria-label={messages.event.backLabel}
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-game-card ring-1 ring-game-edge focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-game-ink"
           >
-            ‹ {messages.event.back}
+            <ChevronLeft className="size-[18px]" strokeWidth={2.4} />
           </Link>
-          <div className="flex items-start gap-3">
-            {/* The animal of its family (#800), the hare for a relay; decorative. */}
-            <Animal kind={animalOrHare(event.markFamily)} className="mt-1" />
-            <div className="min-w-0">
-              <h1 className="break-words font-display text-3xl font-extrabold leading-tight">
-                {messages.event.title(event.discipline)}
-              </h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {messages.events.gender[event.gender]} ·{" "}
-                <span className="first-letter:uppercase">{when.replace(" à ", " · ")}</span>
+          <span className="min-w-0 text-sm font-bold break-words text-game-ink-soft">
+            {competition.name}
+          </span>
+        </div>
+      </div>
+      <header className="px-4 pt-4">
+        <div className="mx-auto flex max-w-md flex-col gap-4 lg:max-w-5xl">
+          <div className="flex items-center gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <p className="text-sm text-game-ink-soft">
+                {messages.event.openWhen(
+                  parisDay.format(new Date(event.startsAt)),
+                  parisTime.format(new Date(event.startsAt)),
+                )}
               </p>
+              <h1 className="font-game text-[46px] leading-[0.92] font-black break-words uppercase">
+                {messages.events.name(event.discipline, event.gender)}
+              </h1>
             </div>
+            {/* The animal of its family (#800), the hare for a relay; decorative. */}
+            <Animal kind={animalOrHare(event.markFamily)} className="size-[72px] shrink-0" />
           </div>
           {event.status === "upcoming" ? (
             <LockBanner lockAt={event.lockAt} />
           ) : (
-            <span className="self-start rounded-full bg-muted px-3 py-1 text-xs font-bold">
+            <span className="self-start rounded-full bg-game-inset px-3 py-1 text-xs font-bold">
               {messages.events.status[event.status]}
             </span>
           )}
@@ -689,11 +705,11 @@ export default async function EventPage({
         {showStartList && (
           <div className="mx-auto flex w-full min-w-0 max-w-md flex-col gap-3 px-4 py-6">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <h2 className="font-game text-2xl leading-none font-black uppercase">
                 {messages.event.startList}
               </h2>
               {bySeasonBest && (
-                <p className="text-xs text-muted-foreground">{messages.event.startListOrder}</p>
+                <p className="text-xs text-game-ink-soft">{messages.event.startListOrder}</p>
               )}
             </div>
             {startList.length === 0 ? (
@@ -703,13 +719,13 @@ export default async function EventPage({
                 {startList.map((entry) => (
                   <li
                     key={entry.athleteId}
-                    className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2"
+                    className="flex min-h-14 items-center gap-2.5 rounded-[14px] bg-game-card px-3 py-2 ring-1 ring-game-edge"
                   >
                     <span
                       aria-hidden="true"
-                      className="w-7 shrink-0 text-center text-xl leading-none"
+                      className="w-10 shrink-0 rounded-md bg-game-inset py-0.5 text-center text-xs font-extrabold"
                     >
-                      <CountryFlag code={entry.countryCode} />
+                      {entry.countryCode}
                     </span>
                     <Link
                       href={athleteHref(entry.slug, `/epreuves/${slug}`)}
@@ -717,7 +733,7 @@ export default async function EventPage({
                     >
                       {entry.name}
                     </Link>
-                    <span className="font-mono text-sm font-semibold tabular-nums">
+                    <span className="font-game text-base font-extrabold tabular-nums">
                       {markOf.get(entry.athleteId) ?? entry.seasonBest ?? ""}
                     </span>
                   </li>

@@ -14,7 +14,7 @@ import {
   type PlayLeagueJoker,
   type SavePredictionLeagues,
 } from "@/components/leagues/prediction-leagues";
-import { buttonVariants } from "@/components/ui/button";
+import { Check } from "@/components/game/icons";
 import type { ChainNext } from "@/components/my-predictions/href";
 import { PodiumPicker, type PickerAthlete } from "@/components/podium/podium-picker";
 import { ScaleRules } from "@/components/rules/scale-rules";
@@ -194,7 +194,8 @@ export function PredictionForm({
         {/* Stays for a player who comes back; the notice is what announces a save. */}
         {/* A refused save hides it: the podium shown is not the one saved (#981). */}
         {!state.error && (state.saved || isComplete(initial.draft)) && (
-          <p className="mx-4 rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text">
+          <p className="mx-4 flex items-center gap-2 rounded-[14px] bg-game-win px-3.5 py-3 text-sm font-extrabold text-game-night">
+            <Check className="size-[18px] shrink-0" strokeWidth={3} />
             {messages.prediction.saved}
           </p>
         )}
@@ -296,11 +297,8 @@ function SaveButton({
       type="submit"
       disabled={!complete || pending}
       className={cn(
-        buttonVariants(),
-        "w-full",
-        saved &&
-          !pending &&
-          "bg-success-soft text-success-ink ring-2 ring-success ring-inset hover:bg-success-soft",
+        "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-game-action px-4 text-[17px] font-extrabold text-white shadow-[0_5px_0_var(--game-action-shadow)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-game-ink disabled:opacity-50 disabled:shadow-none",
+        saved && !pending && "bg-game-win text-game-night shadow-[0_5px_0_var(--game-win-text)]",
       )}
     >
       {pending ? (
@@ -347,8 +345,8 @@ function SaveNotice({
     >
       <p
         className={cn(
-          "max-w-md rounded-2xl px-4 py-3 font-semibold shadow-lg",
-          error ? "bg-primary text-primary-foreground" : "bg-success-soft text-success-ink",
+          "max-w-md rounded-2xl px-4 py-3 font-extrabold shadow-lg",
+          error ? "bg-game-action text-white" : "bg-game-win text-game-night",
         )}
       >
         {notice.text}
@@ -357,6 +355,9 @@ function SaveNotice({
     document.body,
   );
 }
+
+/** The one line under the fields saying how a mark is written: every field points to it. */
+const FORMAT_ID = "mark-format";
 
 const SLOTS = [
   ["first", "m1"],
@@ -424,12 +425,15 @@ function MarkFields({
   const unexplained = serverError && placed.every(({ athlete }) => !problemOf(athlete.athleteId));
 
   return (
-    <fieldset className="mx-4 flex flex-col gap-3 rounded-2xl border border-border p-3.5">
-      <legend className="px-1 text-xs font-bold tracking-wider text-muted-foreground uppercase">
+    <fieldset
+      aria-labelledby="marks-title"
+      className="mx-4 flex flex-col gap-2.5 rounded-[18px] bg-game-card p-3.5 ring-1 ring-game-edge"
+    >
+      <h2 id="marks-title" className="font-game text-[22px] leading-none font-black uppercase">
         {messages.picker.marksTitle}
-      </legend>
+      </h2>
       {tolerance !== undefined && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-game-ink-soft">
           {messages.picker.marksHint(messages.picker.tolerance(tolerance, unit))}
         </p>
       )}
@@ -437,13 +441,12 @@ function MarkFields({
         const id = athlete.athleteId;
         const problem = shown(id);
         const errorId = `mark-error-${slot}`;
-        const formatId = `mark-format-${slot}`;
         const labelId = `mark-label-${slot}`;
         return (
           <div key={slot} className="flex flex-col gap-1">
             <label className="flex items-center gap-3">
-              <span id={labelId} className="min-w-0 flex-1 text-sm font-semibold">
-                {messages.picker.markLabel(athlete.name)}
+              <span id={labelId} className="min-w-0 flex-1 text-[15px] font-bold break-words">
+                {athlete.name}
               </span>
               <input
                 name={name}
@@ -458,19 +461,16 @@ function MarkFields({
                 onBlur={() => setChecked((c) => ({ ...c, [id]: true }))}
                 aria-labelledby={labelId}
                 aria-invalid={problem ? true : undefined}
-                aria-describedby={problem ? `${formatId} ${errorId}` : formatId}
+                aria-describedby={problem ? `${FORMAT_ID} ${errorId}` : FORMAT_ID}
                 placeholder={markExample(unit, family, discipline)}
-                className="min-h-11 w-28 rounded-xl border-2 border-border bg-background px-3 text-right font-mono font-bold aria-invalid:border-accent-text"
+                className="h-12 w-28 rounded-xl border-2 border-game-edge-strong bg-game-page px-3 text-right font-game text-[22px] font-extrabold aria-invalid:border-game-alert-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-game-ink"
               />
             </label>
-            <p id={formatId} className="text-right text-xs text-muted-foreground">
-              {messages.picker.markFormat[format]}
-            </p>
             {problem && (
               <p
                 id={errorId}
                 role="alert"
-                className="text-right text-sm font-semibold text-accent-text"
+                className="text-right text-sm font-semibold text-game-alert-text"
               >
                 {problem}
               </p>
@@ -478,8 +478,11 @@ function MarkFields({
           </div>
         );
       })}
+      <p id={FORMAT_ID} className="text-xs text-game-ink-soft">
+        {messages.picker.markFormat[format]}
+      </p>
       {unexplained && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[serverError]}
         </p>
       )}

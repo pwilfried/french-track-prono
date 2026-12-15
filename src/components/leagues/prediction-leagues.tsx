@@ -5,6 +5,7 @@ import { useId, useState, useTransition } from "react";
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
 import type { LeagueKind, PredictionLeague } from "@/application/prediction-leagues";
+import { jokerArt } from "@/components/leagues/league-joker-grid";
 import { JokerHand, type HandCard } from "@/components/jokers/joker-hand";
 import { buttonVariants } from "@/components/ui/button";
 import { ChipStatus } from "@/components/ui/chip-status";
@@ -287,13 +288,16 @@ export function PredictionLeaguesBlock({
       id={PREDICTION_LEAGUES_ID}
       aria-labelledby="prediction-leagues-title"
       aria-busy={pending || undefined}
-      className="mx-4 flex scroll-mt-4 flex-col gap-3 rounded-card border border-border bg-card p-4"
+      className="mx-4 flex scroll-mt-4 flex-col gap-3"
     >
-      <div>
-        <h2 id="prediction-leagues-title" className="font-display text-xl font-extrabold">
+      <div className="flex flex-col gap-2">
+        <h2
+          id="prediction-leagues-title"
+          className="font-game text-[28px] leading-none font-black uppercase"
+        >
           {locked ? text.blockTitle : text.jokersTitle}
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm leading-snug text-game-ink-soft">
           {locked ? text.lockedText(counted.length) : text.jokersText}
         </p>
       </div>
@@ -301,19 +305,18 @@ export function PredictionLeaguesBlock({
         {locked ? (
           <GeneralLine />
         ) : (
-          <li className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3.5 py-2">
-            <span className="min-w-0 font-bold break-words">
-              <span aria-hidden>🌍 </span>
-              {text.general}
+          <li className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-game-card px-3.5 py-2 ring-1 ring-game-edge">
+            <span className="min-w-0 font-extrabold break-words">{text.general}</span>
+            <span className="shrink-0 rounded-full bg-game-inset px-2.5 py-0.5 text-xs font-bold text-game-ink-soft">
+              {text.noJoker}
             </span>
-            <ChipStatus tone="gold">{text.noJoker}</ChipStatus>
           </li>
         )}
         {leagues.map((league) => {
           const on = counted.includes(league.id);
           return locked ? (
             <li key={league.id}>
-              <div className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2">
+              <div className="flex min-h-14 items-center gap-3 rounded-2xl bg-game-card px-3.5 py-2 ring-1 ring-game-edge">
                 <LeagueText league={league} />
                 <ChipStatus tone={on ? "ok" : "ghost"}>
                   {on ? text.counts : text.notCounted}
@@ -335,16 +338,16 @@ export function PredictionLeaguesBlock({
         })}
       </ul>
       {pending && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="text-sm text-game-ink-soft">
           {text.saving}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[error]}
         </p>
       )}
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-game-ink-soft">
         {locked ? (
           <>
             <span aria-hidden>🔒 </span>
@@ -473,27 +476,34 @@ function LeagueCard({
         (j) => hand.remaining.includes(j) || spent.has(j) || j === hand.onEvent,
       ).map((j) => ({
         id: j,
-        emoji: jokerText.emoji[j],
         name: jokerText.name[j],
+        art: jokerArt(j),
         off: spent.has(j)
-          ? { emoji: "✓", label: messages.jokerHand.played }
+          ? { label: messages.jokerHand.played }
           : j === "mirror" && mirrorOff
-            ? { emoji: jokerText.emoji.mirror, label: jokerText.mirrorTop }
+            ? { label: jokerText.mirrorTop }
             : j === "chrono" && chronoOff
-              ? { emoji: jokerText.emoji.chrono, label: jokerText.chronoOff }
+              ? { label: jokerText.chronoOff }
               : j === "cocorico" && cocoricoOff
-                ? { emoji: jokerText.emoji.cocorico, label: jokerText.cocoricoOff[cocoricoOff] }
+                ? { label: jokerText.cocoricoOff[cocoricoOff] }
                 : undefined,
         isNew: isNewJoker(j) && !spent.has(j),
       }))
     : [];
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border-2 border-border bg-card p-3.5">
+    <li
+      className={cn(
+        "flex flex-col gap-3 rounded-[18px] bg-game-card p-3.5",
+        on ? "ring-2 ring-game-gold-stroke" : "ring-1 ring-game-edge",
+      )}
+    >
       <label className="flex min-h-11 cursor-pointer items-center gap-3">
         <span className="min-w-0 flex-1">
-          <span className="block font-bold break-words">{league.name}</span>
-          <span className="block text-sm text-muted-foreground">
+          <span className="block font-game text-xl leading-none font-black break-words uppercase">
+            {league.name}
+          </span>
+          <span className="mt-1 block text-xs text-game-ink-soft">
             {text.rankLine(league.memberCount, league.rank)}
           </span>
         </span>
@@ -509,18 +519,16 @@ function LeagueCard({
         <span
           aria-hidden
           className={cn(
-            "relative h-8 w-14 shrink-0 rounded-full transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-ring peer-disabled:opacity-50 motion-reduce:transition-none",
-            on ? "bg-primary" : "bg-border",
+            "relative h-8 w-[52px] shrink-0 rounded-full transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-game-gold peer-disabled:opacity-50 motion-reduce:transition-none",
+            on ? "bg-game-win" : "bg-game-edge-strong",
           )}
         >
           <span
             className={cn(
-              "absolute top-1 left-1 flex size-6 items-center justify-center rounded-full bg-white text-sm leading-none transition-transform motion-reduce:transition-none",
-              on && "translate-x-6",
+              "absolute top-[3px] left-[3px] size-[26px] rounded-full bg-white transition-transform motion-reduce:transition-none",
+              on && "translate-x-5",
             )}
-          >
-            {on ? "👟" : "💤"}
-          </span>
+          />
         </span>
       </label>
       {ask === "off" && placed ? (
@@ -560,7 +568,7 @@ function LeagueCard({
           />
         )
       ) : (
-        hand && <p className="text-sm font-semibold">{text.off}</p>
+        hand && <p className="text-sm font-semibold text-game-ink-soft">{text.off}</p>
       )}
       {ask === "spy" && on && (
         <div className="flex flex-col gap-2 rounded-2xl bg-foreground p-3 text-background">
@@ -616,10 +624,10 @@ function LeagueCard({
         />
       )}
       {on && hand && mirrorOff && hand.remaining.includes("mirror") && (
-        <p className="text-sm text-muted-foreground">{jokerText.mirrorTopHelp}</p>
+        <p className="text-sm text-game-ink-soft">{jokerText.mirrorTopHelp}</p>
       )}
       {on && hand && cocoricoOff && hand.remaining.includes("cocorico") && (
-        <p className="text-sm text-muted-foreground">{jokerText.cocoricoOffHelp[cocoricoOff]}</p>
+        <p className="text-sm text-game-ink-soft">{jokerText.cocoricoOffHelp[cocoricoOff]}</p>
       )}
       {view?.spy && <SpyTrendCard league={league.name} trend={view.spy} />}
     </li>
