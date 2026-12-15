@@ -7,6 +7,8 @@ import { newPlayer, signUp } from "./players";
 test("a new player predicts a perfect podium, the admin enters the results sheet and the player gets 12 points", async ({
   page,
 }) => {
+  // The longest journey: on pre-production it used the whole 120 s before its last step (#1695).
+  test.slow();
   // An event still open (run `npm run db:open-events` first).
   const slug = sql(
     `select e.slug from events e join competitions c on c.id = e.competition_id
