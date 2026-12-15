@@ -67,7 +67,22 @@ handled_by() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|part of) #[0-9]+'
 # summary that quotes the rule, `RESTE À FAIRE`, has nothing left to do (#1653).
 # shellcheck disable=SC2016 # literal backticks
 without_code() { sed -E 's/`[^`]*`//g'; }
-unfinished() { without_code | grep -qiE 'reste (à|À|a) faire|pas (encore )?fait'; }
+# Screenshots are never work left (#1672): the ui-shots workflow takes them on every PR, so a
+# « RESTE À FAIRE » line that only speaks of them (captures 390 px clair et sombre) does not count.
+screenshot_words='captures?|screenshots?|d|l|écrans?|ecrans?|[0-9]+(px)?|px|mobile|desktop|clair|sombre|mode|thèmes?|themes?|light|dark|ui|shots|en|et|ou|de|des|du|les|la|le|à|À|a|au|aux|and|in|of|reste|faire|pas|encore|fait|après|after'
+only_screenshots() {
+  local line; line=$(cat)
+  grep -qiE 'captur|screenshot' <<< "$line" || return 1
+  ! sed -E "s/[’«»—–…]/ /g; s/[[:space:][:punct:]]+/\n/g" <<< "$line" | grep -viE "^($screenshot_words)?\$" | grep -q .
+}
+unfinished() {
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    grep -qiE 'reste (à|À|a) faire|pas (encore )?fait' <<< "$line" || continue
+    only_screenshots <<< "$line" || return 0
+  done < <(without_code)
+  return 1
+}
 
 # A PR body (on stdin) that no longer closes its issue: "Closes #n" becomes "Part of #n" (#1577).
 part_of_body() { sed -E 's/(^|[^[:alnum:]])([Cc]loses|[Ff]ixes|[Rr]esolves) #([0-9]+)/\1Part of #\3/g'; }
