@@ -2,7 +2,8 @@
 # Tags a finished version, which puts it in production (migrations.yml runs on vX.Y.Z tags).
 # The version is the open milestone right after the latest tag: `vX.Y …` is tagged vX.Y.0, a patch
 # milestone `vX.Y.Z …` is tagged vX.Y.Z (owner's decision, 12 Nov 2026). It is tagged when:
-#   - the milestone has closed issues and no open one;
+#   - the milestone has closed issues and no open one, besides the pre-production regression issues
+#     of a failed pass (#1684): those only keep the go waiting until a green pass closes them;
 #   - the full e2e suite has passed against pre-production on a commit that holds the whole version
 #     (a pass started after its last issue closed, #743): that commit is tagged, even if main has
 #     moved on since (#967). To start that pass, main's last commit must be green (CI, deploy).
@@ -40,22 +41,33 @@ if [ -z "$latest" ]; then
   exit 0
 fi
 
-# Open milestones newer than the latest tag, oldest first: "<vX.Y.Z> <number> <open> <closed>".
+# Open milestones newer than the latest tag, oldest first: "<vX.Y.Z> <number> <open> <closed> <kind>",
+# kind "actions" for a milestone of REX actions (« vX.Y.Z Actions du REX … », #1688), "-" otherwise.
 next=$(as_bot gh api --paginate "repos/$repo/milestones?state=open&per_page=100" \
   --jq '.[] | select(.title | test("^v[0-9]+\\.[0-9]+(\\.[0-9]+)?( |$)")) |
-        "\(.title | split(" ")[0]) \(.number) \(.open_issues) \(.closed_issues)"' |
-  while read -r v number open closed; do
+        "\(.title | split(" ")[0]) \(.number) \(.open_issues) \(.closed_issues) \(if (.title | test(" Actions du REX ")) then "actions" else "-" end)"' |
+  while read -r v number open closed kind; do
     [[ $v =~ ^v[0-9]+\.[0-9]+$ ]] && v="$v.0"
     if [ "$(printf '%s\n%s\n' "$latest" "$v" | sort -V | tail -1)" != "$latest" ]; then
-      echo "$v $number $open $closed"
+      echo "$v $number $open $closed $kind"
     fi
   done | sort -V | head -1)
 if [ -z "$next" ]; then
   echo "No milestone after $latest."
   exit 0
 fi
-read -r tag number open closed <<< "$next"
+read -r tag number open closed kind <<< "$next"
 version=$tag
+# The issues a failed pass files in the milestone (ci/preprod/regression-report.sh) do not hold the
+# pass back: only the next green pass closes them, and that pass waits for an empty milestone, so
+# each waited for the other until the owner closed one by hand (#1684). They still hold the go.
+regressions=""
+if [ "$open" != 0 ]; then
+  regressions=$(as_bot gh api --paginate "repos/$repo/issues?milestone=$number&state=open&per_page=100" \
+    --jq '.[] | select(.body // "" | contains("<!-- preprod-regression:")) | .number' | tr '\n' ' ')
+  regressions=${regressions% }
+  open=$((open - $(wc -w <<< "$regressions")))
+fi
 if [ "$open" != 0 ] || [ "$closed" = 0 ]; then
   echo "$version: $open open issue(s), $closed closed: not finished."
   exit 0
@@ -159,6 +171,12 @@ if [ "$passed" = false ]; then
   fi
 fi
 
+# A green pass closes its regression issues (regression-report.sh): until then, no go nor tag.
+if [ -n "$regressions" ]; then
+  echo "$version is finished, but its pre-production regression issue(s) are still open: #${regressions// / #}."
+  exit 0
+fi
+
 # One check list for the owners (decision of 12 Nov 2026): the version's criterion, then one box
 # per PR of the version that touches the interface.
 criterion=$(as_bot gh api "repos/$repo/milestones/$number" --jq '.description // ""')
@@ -246,6 +264,29 @@ as_owner gh api -X POST "repos/$repo/releases" -f "tag_name=$tag" -f "name=$tag"
 as_bot gh api -X PATCH "repos/$repo/milestones/$number" -f state=closed >/dev/null
 echo "$tag tagged: the deployment runs in migrations.yml."
 
+# The incidents of an actions milestone (#1697), one French phrase each, comma separated; empty
+# when none. Fails when a trace cannot be read. A red e2e pass is seen by its regression issue
+# (ci/preprod/regression-report.sh) or by a failed pass; a PR sent back to Claude and a quota cut by
+# the markers merge-sweep.sh and after-agent.sh comment. Comments are those since the previous
+# tag's commit: they may hold the next version's, which only keeps a REX, never drops one.
+# Each read ends with "|| return 1": set -e does not apply in a function called before "||".
+rex_incidents() {
+  local regressions since markers found=()
+  regressions=$(as_bot gh api --paginate "repos/$repo/issues?milestone=$number&state=closed&per_page=100" \
+    --jq '.[] | select(.body // "" | contains("<!-- preprod-regression:")) | .number') || return 1
+  { [ -n "$regressions" ] || grep -q '|completed|failure|' <<< "$passes"; } &&
+    found+=("passage e2e rouge en préprod")
+  since=$(as_bot gh api "repos/$repo/commits/$latest" --jq '.commit.committer.date') || return 1
+  [ -n "$since" ] || return 1
+  markers=$(as_bot gh api --paginate "repos/$repo/issues/comments?since=$since&per_page=100" \
+    --jq '.[].body // "" | scan("<!-- agents:(?:fix|conflict|migration|quota) ")') || return 1
+  grep -qE 'agents:(fix|conflict|migration)' <<< "$markers" && found+=("PR renvoyée à Claude")
+  grep -q 'agents:quota' <<< "$markers" && found+=("coupure de quota")
+  local IFS=, list
+  list="${found[*]}"
+  echo "${list//,/, }"
+}
+
 # A REX of the version once it is tagged (owner's decision of 13 Dec 2026), so that the next
 # milestone does not repeat its mistakes: an issue started on Claude right away (agent:claude as an
 # owner), no milestone, Sonnet (docs, p3). Its PR adds docs/rex/$tag.md.
@@ -257,9 +298,29 @@ titles=$(as_bot gh api --paginate "repos/$repo/milestones?state=all&per_page=100
 patch=$((patch + 1))
 while grep -qE "^v$major\.$minor\.$patch( |\$)" <<< "$titles"; do patch=$((patch + 1)); done
 actions="v$major.$minor.$patch Actions du REX $tag"
+# The REX of an actions milestone is short, and opens a new actions milestone only for an incident
+# of its own changes or one that blocks the chain (owner's decision of 15 Dec 2026, #1688): an old
+# flaw of the chain met on the way (#1680, #1684) would otherwise chain milestones without end.
+rex_title="REX $tag"
+rex_short=""
+if [ "$kind" = actions ]; then
+  # No REX when it would serve nothing (owner's decision of 15 Dec 2026, #1697): an actions
+  # milestone with no incident is tagged without one. Unreadable traces keep the REX.
+  incidents=$(rex_incidents) || incidents="traces illisibles"
+  if [ -z "$incidents" ]; then
+    echo "No REX for $tag: an actions milestone without incident (no red e2e pass, no PR sent back to Claude, no quota cut)."
+    exit 0
+  fi
+  rex_title="REX $tag (jalon d'actions)"
+  rex_short="
+
+REX d'un jalon d'actions (décision du propriétaire du 15 déc. 2026, #1688) : il est court : pour chaque erreur, ce qui s'est passé et la cause vérifiée, sans récit. Le milestone correctif \`$actions\` ne s'ouvre que si l'incident vient des changements de ce jalon, ou s'il bloque la chaîne. Un défaut ancien de la chaîne, rencontré en chemin, devient une issue \`p2\`, sans milestone : l'agent de \`milestone-plan\` la place dans une version suivante. Les issues déjà ouvertes ne changent pas.
+
+Incidents relevés : $incidents."
+fi
 rex=""
 as_bot gh api "repos/$repo/contents/docs/rex/$tag.md" >/dev/null 2>&1 ||
-  rex=$(as_bot gh issue create -R "$repo" --label docs --label p3 --title "REX $tag" \
+  rex=$(as_bot gh issue create -R "$repo" --label docs --label p3 --title "$rex_title" \
   --body "<!-- rex:$tag -->Retour d'expérience de $tag (milestone « $version »), décision du propriétaire du 13 déc. 2026 (AGENTS.md, « REX after the tag »).
 
 Écris \`docs/rex/$tag.md\` (modèle : \`docs/rex/README.md\`) à partir des faits du milestone, sans les supposer :
@@ -268,7 +329,7 @@ as_bot gh api "repos/$repo/contents/docs/rex/$tag.md" >/dev/null 2>&1 ||
 - les coupures de quota (\`agent:waiting-quota\`) et les modèles utilisés ;
 - le temps entre la fermeture de la dernière issue et le tag.
 
-Pour chaque erreur : ce qui s'est passé, la cause vérifiée, l'action pour ne pas la refaire.
+Pour chaque erreur : ce qui s'est passé, la cause vérifiée, l'action pour ne pas la refaire.$rex_short
 
 Une action qui change la chaîne ou une règle devient une issue \`p2\`, citée dans le REX, du milestone correctif \`$actions\` (décision du propriétaire du 14 déc. 2026) : la chaîne le traite avant la version suivante. Crée ce milestone s'il n'existe pas (\`gh api repos/$repo/milestones -f title=…\`), avec pour description son critère « It works when… », et sans issues de pilotage (\`milestone-plan\`, \`refactor-check\`, \`break-check\`, \`docs-check\`) : les actions sont petites. Sans action de ce genre, pas de milestone.
 

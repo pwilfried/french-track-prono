@@ -176,10 +176,15 @@ Français seul en v1. Tous les textes visibles sont dans un seul fichier de mess
 
 Sur chaque PR (runners GitHub, pas de machine dédiée) : formatage, lint, types, règle d'import
 des couches, tests Vitest, tests pgTAP (Supabase local), build, puis Storybook (tests des
-play functions dans Chromium et build). Le job base de données lance aussi les tests Playwright
-de bout en bout (`e2e/`) sur le build, contre Supabase local, sans relance automatique, seulement
-quand la PR (ou le push sur `main`) touche l'app, la base ou les tests (`src/`, `supabase/`, `e2e/`,
-`public/`, dépendances, config : `ci/e2e-scope.sh`, décision du propriétaire du 22 nov. 2026). Une PR
+play functions dans Chromium et build). Les tests Playwright de bout en bout (`e2e/`) tournent sur
+le build, contre Supabase local, sans relance automatique, en 3 jobs parallèles (`--shard`, #1678)
+réunis dans un seul check « End-to-end tests », et seulement quand la PR (ou le push sur `main`)
+touche l'app, la base ou les tests (`src/`, `supabase/`, `e2e/`, `public/`, dépendances, config :
+`ci/e2e-scope.sh`, décision du propriétaire du 22 nov. 2026). Sur une PR, quand la dernière poussée
+ne change que des fichiers `e2e/**/*.spec.ts` (un test réparé), seuls ces fichiers tournent : le
+check s'appelle alors « End-to-end tests (partial) », et `agents-merge` relance la CI avant de
+fusionner (un deuxième essai repasse toujours toute la suite). Un helper de `e2e/`, `src/`,
+`supabase/` ou tout autre fichier relance tout ; `main` passe toujours toute la suite. Une PR
 n'est mergeable que si tout est vert, tests de bout en bout compris. Un test instable est corrigé
 ou supprimé dans la semaine, jamais relancé automatiquement.
 
@@ -249,6 +254,9 @@ Quand tu tournes là-bas :
   La PR ne fermera alors pas l'issue : `after-agent.sh` change son `Closes #n` en `Part of #n`
   (#1577), l'issue reste ouverte et la chaîne la reprend après la fusion. Ce qui attend une décision
   du propriétaire passe par `NEEDS-ANSWER:`, pas par `RESTE À FAIRE`.
+  Les captures (390 px, clair et sombre) ne sont jamais un `RESTE À FAIRE` : `ui-shots` les
+  fournit sur chaque PR (« Screenshots in PRs »), et `unfinished` (`ci/agents/lib.sh`) ignore une
+  ligne qui ne parle que d'elles (#1672).
 - Si ce reste attend une autre issue ouverte, nomme-la : `RESTE À FAIRE (après #m) : …`.
   `after-agent.sh` recopie alors le reste dans un commentaire de #m et ajoute `Blocked by #m` à
   l'issue. Après la fusion de la PR `Part of`, `next.sh` retire `agent:claude` de l'issue : elle ne
@@ -301,6 +309,17 @@ l'issue REX. L'agent du REX crée ce milestone, sans issues de pilotage (les act
 sans action de ce genre, pas de milestone. La chaîne le traite et le tague (`vX.Y.1`) avant la
 version suivante. Il porte la ligne « Go prod : donné » seulement si aucune action ne touche `src/`
 ni `supabase/` (outillage, tests, docs) ; sinon, l'issue « Go prod » habituelle.
+
+Le REX d'un jalon « Actions du REX » (issue « REX vX.Y.Z (jalon d'actions) ») est court : pour
+chaque erreur, ce qui s'est passé et la cause vérifiée, sans récit (décision du propriétaire du
+15 déc. 2026, #1688). Il n'ouvre un nouveau jalon d'actions que si l'incident vient des
+changements de ce jalon, ou s'il bloque la chaîne ; un défaut ancien de la chaîne rencontré en
+chemin devient une issue `p2` sans milestone, que `milestone-plan` place dans une version suivante.
+Sinon chaque jalon d'actions en ouvrirait un autre, sans fin (#1680, #1684).
+Un jalon d'actions sans incident n'a pas de REX (décision du propriétaire du 15 déc. 2026,
+#1697) : aucune issue « Préprod : les tests e2e échouent », aucune PR renvoyée à Claude, aucune
+coupure de quota. `release.sh` le tague sans ouvrir l'issue REX ; un seul incident, ou une trace
+illisible, la garde.
 
 ## Commands
 
@@ -381,6 +400,13 @@ sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en 
 - **attend un état, pas une durée** (`expect(...).toBeVisible()`), avec les délais de
   `playwright.config.ts` ; pas de `waitForTimeout`. Un délai allongé dans un test se justifie dans
   la PR ;
+- **cherche un bouton dans sa région** quand la page a plusieurs formulaires, régions ou boutons
+  du même nom (`getByRole('region', …)`, `filter({ has: … })`), jamais sur toute la page. Après
+  une erreur « strict mode violation », cherche tous les clics du même nom dans le fichier
+  (`grep -n`) et corrige-les tous avant de pousser : en v0.46.2, la page Engagés avait deux
+  boutons « Filtrer » et chaque correction déplaçait l'échec au clic suivant (PR #1574, #1673).
+  Le renvoi d'une PR rouge (`ci/agents/merge-sweep.sh`) le rappelle quand le log contient cette
+  erreur ;
 - ne fait pas tourner de tâche lourde (recalcul de tout le classement, attribution de trophées pour
   tous) : il appelle la fonction ciblée sur ses propres données.
 

@@ -145,8 +145,20 @@ jobs:
           psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/dev/demo_players.sql
           psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/dev/lock_demo_events.sql
 
-      # The e2e journey only when the app, the database or the tests change (owner's decision,
-      # 22 Nov 2026): a PR of docs, agents or scripts skips it (ci/e2e-scope.sh).
+  # Which e2e tests this change needs (ci/e2e-scope.sh): none (owner's decision, 22 Nov 2026: docs,
+  # agents or scripts), only the spec files of the latest push when it only repairs tests (#1678),
+  # or the whole suite.
+  e2e-scope:
+    name: End-to-end scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      e2e: ${{ steps.scope.outputs.e2e }}
+      mode: ${{ steps.scope.outputs.mode }}
+      specs: ${{ steps.scope.outputs.specs }}
+    steps:
+      - uses: actions/checkout@v4
+
       - name: Does this change need the e2e suite?
         id: scope
         env:
@@ -154,21 +166,77 @@ jobs:
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
+          # On a pull_request, the previous and new heads of the latest push (none when opened).
           BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
+          AFTER: ${{ github.event.after || github.sha }}
         run: ci/e2e-scope.sh
 
-      # End-to-end journey (Playwright) on the production build. The events are open after the
-      # reopen script above. No retry: see playwright.config.ts.
+  # End-to-end journeys (Playwright) on the production build, in 3 parallel shards (#1678): each
+  # shard has its own local Supabase and runs a third of the tests. A partial pass runs its spec
+  # files in the first shard only. No retry: see playwright.config.ts.
+  e2e:
+    name: End-to-end shard ${{ matrix.shard }}
+    needs: e2e-scope
+    if: needs.e2e-scope.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      RUN: ${{ needs.e2e-scope.outputs.mode == 'full' || matrix.shard == 1 }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.RUN == 'true'
+
+      # See the database job (#580).
+      - name: Reserve the local Supabase ports
+        if: env.RUN == 'true'
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
+      - uses: supabase/setup-cli@v1
+        if: env.RUN == 'true'
+        with:
+          version: 3.0.0
+
+      - uses: actions/setup-node@v4
+        if: env.RUN == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Start local Supabase
+        if: env.RUN == 'true'
+        run: supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Install dependencies
+        if: env.RUN == 'true'
+        run: npm ci
+
+      - name: Local Supabase environment
+        if: env.RUN == 'true'
+        run: ci/supabase-env.sh
+
+      # The state the suite ran on in the database job: events reopened, demo players, the two
+      # demo events locked.
+      - name: Open the events
+        if: env.RUN == 'true'
+        run: |
+          DB="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/dev/open_events.sql
+          psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/dev/demo_players.sql
+          psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/dev/lock_demo_events.sql
+
       # No --with-deps: ubuntu-latest already has every system lib headless Chromium needs,
       # and apt-get on the runner is flaky when the Ubuntu mirrors are down (see #461).
       - name: Install Chromium for Playwright
-        if: steps.scope.outputs.e2e == 'true'
+        if: env.RUN == 'true'
         run: npx playwright install chromium
 
       # A test push key (its private half was thrown away): the notifications button shows up.
       - name: Build the app
-        if: steps.scope.outputs.e2e == 'true'
+        if: env.RUN == 'true'
         env:
           NEXT_PUBLIC_VAPID_PUBLIC_KEY: BLPG-ATns5ecNrsztBZUK5mdAxlPfYsSMPkz24H7SBxl4RTTpZHGYMLX60hboJ2uWQhiXiZCv68QAg-x8V4TjqA
         run: npm run build
@@ -176,23 +244,50 @@ jobs:
       # The same demo set and year of history as the pre-production (#1400): a test that needs an
       # empty database breaks here, in its PR, not an hour into the release (REX of 6 Dec. 2026).
       - name: Load the pre-production demo set and history
-        if: steps.scope.outputs.e2e == 'true'
+        if: env.RUN == 'true'
         run: ci/e2e-load-history.sh
 
       # The pages follow the next competition by date; the tests create competitions of their own,
       # so the journeys are pinned on the seeded Ultimate Championship.
       - name: End-to-end test
-        if: steps.scope.outputs.e2e == 'true'
+        if: env.RUN == 'true'
         env:
           COMPETITION_SLUG: ultimate-championship-2026
-        run: npm run test:e2e
+          SPECS: ${{ needs.e2e-scope.outputs.specs }}
+        run: |
+          if [ -n "$SPECS" ]; then
+            # shellcheck disable=SC2086 # one argument per spec file
+            npm run test:e2e -- $SPECS
+          else
+            npm run test:e2e -- --shard=${{ matrix.shard }}/3
+          fi
 
       - name: Keep the Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+
+  # The one check of the e2e suite: green when every shard passed, or when the change needs no
+  # e2e test. Named « (partial) » when only the spec files of the latest push ran: agents-merge
+  # runs such a CI again, in full, before the merge (ci/agents/merge-sweep.sh).
+  e2e-result:
+    name: End-to-end tests${{ needs.e2e-scope.outputs.mode == 'partial' && ' (partial)' || '' }}
+    needs: [e2e-scope, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        env:
+          SCOPE: ${{ needs.e2e-scope.result }}
+          SHARDS: ${{ needs.e2e.result }}
+          MODE: ${{ needs.e2e-scope.outputs.mode }}
+        run: |
+          echo "scope: $SCOPE ($MODE), shards: $SHARDS"
+          test "$SCOPE" = success
+          test "$SHARDS" = success || { test "$MODE" = none && test "$SHARDS" = skipped; }

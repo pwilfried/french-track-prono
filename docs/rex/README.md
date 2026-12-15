@@ -16,6 +16,13 @@ numéro correctif libre : l'issue « REX vX.Y.Z » donne le nom. L'agent du REX 
 
 Sans action de ce genre, pas de milestone. La chaîne le traite et le tague avant la version suivante.
 
+Le REX d'un milestone « Actions du REX » (issue « REX vX.Y.Z (jalon d'actions) », #1688) est court :
+pour chaque erreur, ce qui s'est passé et la cause vérifiée, sans récit. Il n'ouvre un nouveau
+milestone d'actions que si l'incident vient des changements de ce jalon, ou s'il bloque la chaîne ;
+un défaut ancien de la chaîne devient une issue `p2` sans milestone.
+Sans incident (ni passage e2e rouge, ni PR renvoyée à Claude, ni coupure de quota), pas de REX
+du tout (#1697).
+
 ## Modèle
 
 ```markdown
