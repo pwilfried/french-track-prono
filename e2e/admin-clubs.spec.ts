@@ -36,7 +36,7 @@ test("the admin validates a club typed by a player, then renames it", async ({ p
   await expect(page.getByRole("status").filter({ hasText: "Club validé." })).toBeVisible();
   // Validated, it leaves the clubs to validate; the « Validés » chip shows it.
   await expect(row).toHaveCount(0);
-  await page.getByRole("button", { name: /^Validés · / }).click();
+  await page.getByRole("button", { name: /^Validés\s*\d+/ }).click();
   await list.getByRole("button", { name: `Ouvrir ${typed}` }).click();
 
   // The detail panel: Entrée saves the new name.

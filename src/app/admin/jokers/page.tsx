@@ -39,10 +39,7 @@ export default async function JokersPage() {
       ) : (
         GAMES.map((game) => (
           <section key={game} aria-labelledby={`game-${game}`} className="flex flex-col gap-2">
-            <h2
-              id={`game-${game}`}
-              className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-            >
+            <h2 id={`game-${game}`} className="text-sm font-boldr text-muted-foreground">
               {text.adminGame[game]}
             </h2>
             {catalogue[game].length === 0 ? (

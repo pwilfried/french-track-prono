@@ -23,7 +23,7 @@ const kinds = messages.suggestions.kind;
 const statuses = messages.suggestions.status;
 const FIELD =
   "min-h-11 w-full rounded-xl border-2 border-border bg-background px-3 text-base focus-visible:border-ring focus-visible:outline-none";
-const LABEL = "text-xs font-bold uppercase tracking-wide text-muted-foreground";
+const LABEL = "text-sm font-bold text-muted-foreground";
 
 /** One suggestion: who, what, when, the text as plain text, and the status form. */
 function Card({
@@ -50,7 +50,9 @@ function Card({
       {/* Plain text, never HTML: React escapes it, and no link is made clickable. */}
       <p className="whitespace-pre-line break-words">{s.text}</p>
       {s.page && (
-        <p className="break-all font-mono text-xs text-muted-foreground">{text.page(s.page)}</p>
+        <p className="break-all font-game tabular-nums text-xs text-muted-foreground">
+          {text.page(s.page)}
+        </p>
       )}
       <form action={reviewSuggestionAction} className="flex flex-col gap-2">
         <input type="hidden" name="id" value={s.id} />
@@ -121,7 +123,7 @@ export default async function SuggestionInboxPage({
         <>
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-nuit px-4 py-3 text-white">
             <span className="font-bold">{text.shown(inbox.suggestions.length)}</span>
-            <span className="rounded-full bg-secondary px-3 py-1 font-mono text-sm font-bold text-nuit">
+            <span className="rounded-full bg-secondary px-3 py-1 font-game tabular-nums text-sm font-bold text-nuit">
               {text.todo(inbox.todo)}
             </span>
           </div>

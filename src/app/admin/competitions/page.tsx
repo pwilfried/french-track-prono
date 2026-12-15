@@ -367,7 +367,7 @@ export default async function AdminCompetitionsPage({
                 >
                   <h2
                     id={`list-${key}`}
-                    className="border-b border-border pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground"
+                    className="border-b border-border pb-1 text-sm font-boldr text-muted-foreground"
                   >
                     {t.list[key]}
                   </h2>

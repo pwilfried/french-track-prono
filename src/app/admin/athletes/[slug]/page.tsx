@@ -166,7 +166,7 @@ export default async function AdminAthletePage({
                       href={wikidataUrl(loaded.file.wikidataId)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center font-mono font-semibold text-brand underline dark:text-secondary"
+                      className="inline-flex min-h-11 items-center font-game tabular-nums font-semibold text-brand underline dark:text-secondary"
                     >
                       {loaded.file.wikidataId} ↗
                     </a>
@@ -290,10 +290,7 @@ export default async function AdminAthletePage({
             </section>
 
             <section aria-labelledby="disciplines-title" className="flex flex-col gap-3">
-              <h2
-                id="disciplines-title"
-                className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-              >
+              <h2 id="disciplines-title" className="text-sm font-boldr text-muted-foreground">
                 {messages.adminAthletes.disciplines}
               </h2>
               {loaded.file.disciplines.length === 0 && (

@@ -220,18 +220,14 @@ function LeagueSheet({ league, context }: { league: LeagueRow; context: DetailCo
       )}
 
       <section className="flex flex-col gap-1.5">
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {text.competitions}
-        </h3>
+        <h3 className="text-sm font-bold text-muted-foreground">{text.competitions}</h3>
         <p className="text-sm">
           {league.competitions.length ? league.competitions.join(" · ") : text.noCompetition}
         </p>
       </section>
 
       <section className="flex flex-col gap-1.5">
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {text.membersTitle}
-        </h3>
+        <h3 className="text-sm font-bold text-muted-foreground">{text.membersTitle}</h3>
         {members === "loading" ? (
           <p role="status" className="text-sm text-muted-foreground">
             {text.membersLoading}
@@ -244,7 +240,9 @@ function LeagueSheet({ league, context }: { league: LeagueRow; context: DetailCo
           <ol aria-label={text.membersTitle} className="flex flex-col gap-1">
             {members.map((member) => (
               <li key={member.userId} className="flex min-h-11 items-center gap-2 text-sm">
-                <span className="w-9 font-mono font-bold">{text.rank(member.rank)}</span>
+                <span className="w-9 font-game tabular-nums font-bold">
+                  {text.rank(member.rank)}
+                </span>
                 <Bib number={String(member.bib.number)} band={member.bib.color} size="sm" />
                 <span className="min-w-0 flex-1 break-words font-semibold">
                   {member.pseudo}
@@ -254,7 +252,9 @@ function LeagueSheet({ league, context }: { league: LeagueRow; context: DetailCo
                     </span>
                   )}
                 </span>
-                <span className="whitespace-nowrap font-mono">{text.points(member.points)}</span>
+                <span className="whitespace-nowrap font-game tabular-nums">
+                  {text.points(member.points)}
+                </span>
                 {!member.isOwner && (
                   <button
                     type="button"
