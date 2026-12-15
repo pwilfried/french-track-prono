@@ -386,6 +386,14 @@ passées) par portée, lieu (salle, plein air), niveau et statut (à venir, en c
 quatre rangées de puces, une valeur chacune, gardées dans l'adresse (`portee`, `lieu`, `niveau`,
 `statut`, valeur inconnue ignorée). Règles pures : `src/domain/competition-filter.ts`.
 
+**Liste et fiche d'une compétition (v0.46.2, #1304, #1306, #1307, #1663).** `/admin/competitions` est une
+liste avec recherche et un état de préparation par compétition (`src/application/competition-readiness.ts`) ;
+l'admin peut forcer la compétition à la une (migration `featured_competition`) et revenir à l'automatique.
+La fiche `/admin/competitions/[slug]` a trois onglets : Programme (épreuves groupées par jour, résumé du jour
+replié, `src/domain/program-days.ts`), Engagés (recherche, collage) et Réglages ; on peut décaler les dates et
+dupliquer la compétition en brouillon (`create-competition.ts`). Les points Manager se calculent seuls après
+chaque feuille de résultats ; la fiche affiche le dernier calcul (voir `admin_manager_score_runs()`).
+
 **Cache des données publiques (#693).** Les données qui changent rarement et sont les mêmes pour
 tout le monde sont gardées d'une requête à l'autre par le cache de données de Next.js ; tout le
 reste est relu à chaque page, comme avant.
