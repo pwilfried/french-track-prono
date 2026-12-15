@@ -3,7 +3,7 @@
 -- won; an outsider reads nothing. The reveal is marked as seen once per round and per player.
 -- Rolled back at the end.
 begin;
-select plan(18);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('a6040000-0000-0000-0000-000000000001', 'one@example.test'),
@@ -82,6 +82,13 @@ select is((select count(*)::int from manager_bids), 0,
   'two does not read the bid of one in the open round');
 select is((select count(*)::int from manager_round_bids where round = 2), 0,
   'nothing of round 2 is revealed while it is open');
+-- #1606: no won / lost state of an open bid reaches another player, by athlete or otherwise.
+select is_empty(
+  $$select * from manager_bids where athlete_id = 'a6040000-0000-0000-0000-0000000000a3'
+    union all
+    select league_id, user_id, athlete_id, amount, bid_at from manager_round_bids
+    where athlete_id = 'a6040000-0000-0000-0000-0000000000a3' and round = 2$$,
+  'two reads neither the open bid of one on the third athlete, nor any won / lost state of it');
 select results_eq(
   $$select round, seen from manager_bid_rounds('a6040000-0000-0000-0000-0000000000f1')$$,
   $$values (1, false)$$, 'round 1 has bids to reveal, not seen yet');

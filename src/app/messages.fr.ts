@@ -987,6 +987,14 @@ export const messages = {
       "Tes offres restent secrètes jusqu'à la fin du tour : les autres participants ne voient ni tes offres, ni leur nombre. Puis toutes les offres du tour sont révélées. La dernière offre compte.",
     myBids: "Mes offres",
     noBids: "Aucune offre pour l'instant.",
+    /** « Mes offres » once a round is closed (#1606): never a state of the bids while it is open. */
+    closedRound: {
+      title: (round: number) => `Résultat du tour ${round}`,
+      won: "gagnée",
+      lost: "perdue",
+      winningAmount: (n: number) => `gagnée à ${n} cr`,
+      line: (name: string, won: boolean) => `${name} : offre ${won ? "gagnée" : "perdue"}`,
+    },
     beforeMercato: "Avant le mercato",
     opensIn: "Ouverture dans",
     opensLater: "Date d'ouverture à venir",
