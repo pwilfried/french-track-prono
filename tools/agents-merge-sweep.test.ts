@@ -189,6 +189,22 @@ it("sends a check that failed on the code back to Claude (#1012)", () => {
   expect(out).not.toContain("gh run rerun");
 });
 
+it("tells Claude to scope every click of the same name after a strict mode violation (#1673)", () => {
+  const out = sweep(
+    "MERGEABLE",
+    [red],
+    "workflow_run",
+    "Error: strict mode violation: getByRole('button', { name: 'Filtrer' }) resolved to 2 elements",
+  );
+  expect(out).toContain("agents:fix sha=abcdef1");
+  expect(out).toContain("cherche tous les clics du même nom");
+});
+
+it("gives no strict mode hint for another failure (#1673)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", "AssertionError: expected 2 to be 3");
+  expect(out).not.toContain("cherche tous les clics du même nom");
+});
+
 const v20 = "v0.20 Done\t0\nv0.21 Next\t3\n";
 
 it("holds a green PR of a later version until the tag of the current one (#1062)", () => {

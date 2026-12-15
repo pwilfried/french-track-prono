@@ -148,8 +148,13 @@ $rerun"
   if [ "$(count "$n" '<!-- agents:fix ')" -ge 2 ]; then
     ask_owner "$n" "Les checks sont encore rouges après 2 corrections automatiques."
   elif to_claude "$n"; then
+    # Strict mode (#1673): the fix must scope every click of the same name, not only the one in
+    # the log, or the failure moves to the next click (PR #1574, four red passes).
+    local strict=""
+    grep -qi 'strict mode violation' <<< "$logs" &&
+      strict=$'\n'"Strict mode violation : cherche tous les clics du même nom dans le fichier (\`grep -n\`) et limite chacun à sa région (\`getByRole('region', …)\` ou \`filter({ has: … })\`), pas seulement celui du log (AGENTS.md, « Tests de bout en bout robustes »)."
     comment as_owner "$n" "@claude Les checks ont échoué sur $sha. Corrige-les sur cette branche (pas de rebase, pas de force-push), puis pousse.
-
+$strict
 $logs
 $mark"
   fi
