@@ -66,6 +66,7 @@ export function competitionAdminRepositoryContract(
           round: "final",
           startsAt: event.startsAt,
           entries: 0,
+          finished: false,
           entrants: [],
         },
       ]);

@@ -4001,6 +4001,10 @@ export const messages = {
     programmeTab: "Programme",
     settingsTab: "Réglages",
     dayEvents: (n: number) => (n === 1 ? "1 épreuve" : `${n} épreuves`),
+    /** A folded day with results still to enter (#1663): the red badge. */
+    dayToEnter: (n: number) => (n === 1 ? "1 résultat à saisir" : `${n} résultats à saisir`),
+    /** A folded day whose events all have their result (#1663). */
+    dayDone: (n: number) => (n === 1 ? "1 épreuve, corrigée" : `${n} épreuves, toutes corrigées`),
     athletesTab: (n: number) => `Engagés (${n})`,
     /** « Engagés » by event (#1306): day chips, a search, one folded row per event. */
     byEvent: "Par épreuve",

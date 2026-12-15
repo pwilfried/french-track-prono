@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupByDay, openDay, searchEntrants } from "./program-days";
+import { daySummary, groupByDay, openDay, searchEntrants } from "./program-days";
 
 const at = (startsAt: string) => ({ startsAt });
 
@@ -76,5 +76,54 @@ describe("searchEntrants", () => {
 
   it("finds nothing for an unknown word", () => {
     expect(searchEntrants(events, "xyz")).toEqual([]);
+  });
+});
+
+describe("daySummary", () => {
+  const now = "2027-03-20T12:00:00Z";
+  it("counts the started events without a result", () => {
+    expect(
+      daySummary(
+        [
+          { startsAt: "2027-03-20T09:00:00Z", finished: false },
+          { startsAt: "2027-03-20T10:00:00Z", finished: true },
+          { startsAt: "2027-03-20T18:00:00Z", finished: false },
+        ],
+        now,
+      ),
+    ).toEqual({ toEnter: 1, allDone: false });
+  });
+  it("tells a day is done when every event has its result", () => {
+    expect(daySummary([{ startsAt: "2027-03-20T09:00:00Z", finished: true }], now)).toEqual({
+      toEnter: 0,
+      allDone: true,
+    });
+  });
+  it("is not done for a day without events", () => {
+    expect(daySummary([], now).allDone).toBe(false);
+  });
+});
+
+describe("entrants volume", () => {
+  const events = Array.from({ length: 38 }, (_, i) => ({
+    label: `Epreuve ${i + 1}`,
+    startsAt: `2027-03-${String(20 + (i % 3)).padStart(2, "0")}T${String(8 + (i % 10)).padStart(2, "0")}:00:00Z`,
+    finished: false,
+    entrants: Array.from({ length: 16 }, (_, j) => ({ name: `Athlete ${i}-${j} Nom` })),
+  }));
+
+  it("groups and searches 38 events and about 600 entrants quickly", () => {
+    const started = performance.now();
+    const days = groupByDay(events);
+    const found = searchEntrants(events, "athlete 7-3");
+    const elapsed = performance.now() - started;
+    expect(days.reduce((n, d) => n + d.events.length, 0)).toBe(38);
+    expect(events.reduce((n, e) => n + e.entrants.length, 0)).toBe(608);
+    expect(found).toHaveLength(1);
+    expect(elapsed).toBeLessThan(500);
+  });
+
+  it("does not match anything on a very long query", () => {
+    expect(searchEntrants(events, "x".repeat(60))).toEqual([]);
   });
 });

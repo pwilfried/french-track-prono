@@ -99,6 +99,7 @@ function repository(isAdmin = true) {
                 round: "final",
                 startsAt: "2027-06-26T18:00:00.000Z",
                 entries: 0,
+                finished: false,
                 entrants: [],
               },
               {
@@ -108,6 +109,7 @@ function repository(isAdmin = true) {
                 round: "final",
                 startsAt: "2027-06-25T18:00:00.000Z",
                 entries: 0,
+                finished: false,
                 entrants: [],
               },
             ],

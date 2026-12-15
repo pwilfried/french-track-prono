@@ -13,7 +13,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { VenueChip } from "@/components/events/venue-chip";
 import { finalsWithoutChallenge } from "@/domain/admin-backlog";
 import { TIME_ZONE, competitionDay } from "@/domain/competition";
-import { groupByDay, openDay, searchEntrants } from "@/domain/program-days";
+import { daySummary, groupByDay, openDay, searchEntrants } from "@/domain/program-days";
 import { flagOf } from "@/domain/flag";
 import { ROUNDS } from "@/domain/rounds";
 import { seasonOf } from "@/domain/season";
@@ -157,6 +157,7 @@ export default async function AdminCompetitionPage({
         challenged,
       )
     : file.eventList;
+  const nowIso = new Date().toISOString();
   const programDays = groupByDay(shownEvents);
   const opened = openDay(
     programDays.map((d) => d.day),
@@ -311,60 +312,73 @@ export default async function AdminCompetitionPage({
                 aria-label={messages.adminCompetitions.events}
                 className="flex flex-col gap-3"
               >
-                {programDays.map((d) => (
-                  <details
-                    key={d.day}
-                    open={d.day === opened}
-                    className="rounded-2xl border border-border bg-card"
-                  >
-                    <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 px-3.5 py-2 font-bold">
-                      <span className="first-letter:uppercase">
-                        {dayName.format(new Date(`${d.day}T12:00:00Z`))}
-                      </span>
-                      <span className="text-sm font-semibold text-muted-foreground">
-                        {messages.adminCompetitions.dayEvents(d.events.length)}
-                      </span>
-                    </summary>
-                    <ul className="flex flex-col gap-2 p-2 pt-0">
-                      {d.events.map((e) => (
-                        <li key={e.slug}>
-                          <Link
-                            href={`/admin/${e.slug}`}
-                            className="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5"
+                {programDays.map((d) => {
+                  const summary = daySummary(d.events, nowIso);
+                  return (
+                    <details
+                      key={d.day}
+                      open={d.day === opened}
+                      className="rounded-2xl border border-border bg-card"
+                    >
+                      <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 px-3.5 py-2 font-bold">
+                        <span className="first-letter:uppercase">
+                          {dayName.format(new Date(`${d.day}T12:00:00Z`))}
+                        </span>
+                        <span className="text-sm font-semibold text-muted-foreground">
+                          {d.day === opened || !summary.allDone
+                            ? messages.adminCompetitions.dayEvents(d.events.length)
+                            : messages.adminCompetitions.dayDone(d.events.length)}
+                        </span>
+                        {d.day !== opened && summary.toEnter > 0 && (
+                          <span
+                            data-testid="day-to-enter"
+                            className="shrink-0 rounded-full bg-red-600 px-2.5 py-1 text-xs font-bold text-white"
                           >
-                            <span className="flex min-w-0 flex-1 flex-col">
-                              <span className="font-bold">
-                                {messages.events.name(e.discipline, e.gender)} ·{" "}
-                                {messages.rounds.name[e.round]}
+                            {messages.adminCompetitions.dayToEnter(summary.toEnter)}
+                          </span>
+                        )}
+                      </summary>
+                      <ul className="flex flex-col gap-2 p-2 pt-0">
+                        {d.events.map((e) => (
+                          <li key={e.slug}>
+                            <Link
+                              href={`/admin/${e.slug}`}
+                              className="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5"
+                            >
+                              <span className="flex min-w-0 flex-1 flex-col">
+                                <span className="font-bold">
+                                  {messages.events.name(e.discipline, e.gender)} ·{" "}
+                                  {messages.rounds.name[e.round]}
+                                </span>
+                                <span className="text-sm text-muted-foreground">
+                                  {time!.format(new Date(e.startsAt))} ·{" "}
+                                  {messages.adminCompetitions.entries(e.entries)}
+                                </span>
                               </span>
-                              <span className="text-sm text-muted-foreground">
-                                {time!.format(new Date(e.startsAt))} ·{" "}
-                                {messages.adminCompetitions.entries(e.entries)}
-                              </span>
-                            </span>
-                            {e.round === "final" && challenged.has(e.slug) && (
-                              <span className="shrink-0 rounded-full bg-nuit px-2.5 py-1 text-xs font-bold text-white">
-                                {messages.adminCompetitions.challenge}
-                              </span>
-                            )}
-                            {e.round !== "final" &&
-                              !file.eventList.some(
-                                (f) =>
-                                  f.round === "final" &&
-                                  f.discipline === e.discipline &&
-                                  f.gender === e.gender,
-                              ) && (
-                                <span className="rounded-full bg-gold-soft px-2.5 py-1 text-xs font-bold text-gold-ink">
-                                  {messages.adminCompetitions.needsFinal}
+                              {e.round === "final" && challenged.has(e.slug) && (
+                                <span className="shrink-0 rounded-full bg-nuit px-2.5 py-1 text-xs font-bold text-white">
+                                  {messages.adminCompetitions.challenge}
                                 </span>
                               )}
-                            <span aria-hidden="true">›</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ))}
+                              {e.round !== "final" &&
+                                !file.eventList.some(
+                                  (f) =>
+                                    f.round === "final" &&
+                                    f.discipline === e.discipline &&
+                                    f.gender === e.gender,
+                                ) && (
+                                  <span className="rounded-full bg-gold-soft px-2.5 py-1 text-xs font-bold text-gold-ink">
+                                    {messages.adminCompetitions.needsFinal}
+                                  </span>
+                                )}
+                              <span aria-hidden="true">›</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  );
+                })}
               </section>
             )}
             <details
