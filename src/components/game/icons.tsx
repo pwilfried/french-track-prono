@@ -242,3 +242,10 @@ export const Help = (p: Props) => (
     <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17v.5" />
   </Icon>
 );
+
+/** A five-point star in outline (#1614): « Phare ». */
+export const Star = (p: Props) => (
+  <Icon {...p}>
+    <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+  </Icon>
+);

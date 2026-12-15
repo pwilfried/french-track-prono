@@ -513,8 +513,15 @@ export const messages = {
       eventLabel(discipline, GENDER[gender]),
     status: { upcoming: "À venir", live: "En cours", finished: "Terminé" },
     featured: "Phare",
-    posed: "✓ Posé",
-    addPrediction: "+ Prono",
+    posed: "Posé",
+    /** The button of an event still to predict (#1614). */
+    play: "Jouer",
+    /** « Ferme dans 48 min »: the time left before the lock, on a card to play (#1614). */
+    closesIn: (duration: string) => `Ferme dans ${duration}`,
+    /** The line of a finished event: « Vainqueur : Kofi A. » (#1614). */
+    winnerLine: (name: string) => `Vainqueur : ${name}`,
+    /** « Modifiable jusqu'à 20:40 » under a podium posed (#1614). */
+    editableUntil: (hour: string) => `Modifiable jusqu'à ${hour}`,
     locksIn: (duration: string) => `Verrouille dans ${duration}`,
     locksOn: (day: string, hour: string) => `Verrouille le ${day} à ${hour}`,
     editable: "modifiable",
@@ -556,13 +563,37 @@ export const messages = {
       }),
     days: {
       label: "Jours de la compétition",
-      today: "AUJ.",
+      today: "auj.",
       todayLabel: "aujourd'hui",
       doneLabel: "terminé",
+      /** The word under a finished day (#1614). */
+      done: "fini",
     },
     sessions: { morning: "Matin", afternoon: "Après-midi", evening: "Soir" },
+    /** The first line under the name of the competition: « Lisbonne, du 12 au 14 déc., 38 épreuves » (#1614). */
+    detailsLine: (city: string | null, from: string, to: string, finals: number) => {
+      const day = (d: string) => String(Number(d.slice(8, 10)));
+      const month = (d: string) =>
+        new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", {
+          month: "short",
+          timeZone: "UTC",
+        });
+      const range =
+        from === to
+          ? `le ${day(from)} ${month(from)}`
+          : from.slice(5, 7) === to.slice(5, 7)
+            ? `du ${day(from)} au ${day(to)} ${month(to)}`
+            : `du ${day(from)} ${month(from)} au ${day(to)} ${month(to)}`;
+      return [city, range, finals > 0 ? eventsCount(finals) : "programme à venir"]
+        .filter(Boolean)
+        .join(", ");
+    },
     progress: {
       label: "Ma progression",
+      /** The caption of each tile (#1614). */
+      todoCaption: "à pronostiquer",
+      posedCaption: "podiums posés",
+      pointsCaption: "gagnés",
       todo: (n: number) => `${n} à pronostiquer`,
       todoLabel: (n: number) => `${eventsCount(n)} à pronostiquer ce jour`,
       posed: (posed: number, total: number) => `${posed}/${total} posés`,

@@ -28,11 +28,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** « AUJ. » for today, the day chosen highlighted, a dot on a finished day and on today. */
+/** « auj. » for today, the day chosen highlighted, a dot on a finished day and on today. */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("AUJ.")).toBeVisible();
+    await expect(canvas.getByText("auj.")).toBeVisible();
     const current = canvas.getByRole("link", { current: "date" });
     await expect(current).toHaveAccessibleName("vendredi 25 juin, aujourd'hui");
     await expect(current).toHaveAttribute("href", "/competitions?jour=2027-06-25");
@@ -64,7 +64,7 @@ export const WithoutEvents: Story = {
     selected: "2027-06-24",
   },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByText("AUJ.")).not.toBeInTheDocument();
+    await expect(within(canvasElement).queryByText("auj.")).not.toBeInTheDocument();
   },
 };
 

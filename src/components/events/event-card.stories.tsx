@@ -37,27 +37,25 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Visitor: when it locks and « + Prono », which leads to the sign-in. */
+/** Visitor: when it closes and « Jouer », which leads to the sign-in. */
 export const Visitor: Story = {
   args: { event: baseEvent },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Verrouille dans 3 h")).toBeInTheDocument();
-    await expect(canvas.getByText("+ Prono")).toBeInTheDocument();
+    await expect(canvas.getByText("Ferme dans 3 h")).toBeInTheDocument();
+    await expect(canvas.getByText("Jouer")).toBeInTheDocument();
   },
 };
 
-/** To do: the name with its gender, when it locks, « + Prono »; no « Finale » nor initial (#546). */
+/** To do: the name with its gender, when it closes, « Jouer »; no « Finale » nor initial (#546). */
 export const ToDo: Story = {
   args: { event: baseEvent, mine: { predicted: false } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("100 m femmes")).toBeInTheDocument();
-    await expect(canvas.getByText("Verrouille dans 3 h")).toBeInTheDocument();
+    await expect(canvas.getByText("Ferme dans 3 h")).toBeInTheDocument();
     await expect(canvas.queryByText("Finale")).toBeNull();
-    await expect(canvas.getByRole("link")).toHaveAccessibleName(
-      /^100\sm femmes, \d\d:\d\d \+ Prono$/,
-    );
+    await expect(canvas.getByRole("link")).toHaveAccessibleName(/^100\sm femmes, \d\d:\d\d Jouer$/);
   },
 };
 
@@ -68,8 +66,8 @@ export const ToDoUrgent: Story = {
     mine: { predicted: false },
   },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Verrouille dans 42 min")).toHaveClass(
-      "text-accent-text",
+    await expect(within(canvasElement).getByText("Ferme dans 42 min")).toHaveClass(
+      "text-game-alert-text",
     );
   },
 };
@@ -85,7 +83,7 @@ export const ToDoLater: Story = {
     mine: { predicted: false },
   },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Verrouille dans 3 j 4 h")).toBeInTheDocument();
+    await expect(within(canvasElement).getByText("Ferme dans 3 j 4 h")).toBeInTheDocument();
   },
 };
 
@@ -95,17 +93,17 @@ const myPodium = [
   null,
 ];
 
-/** Posed: my podium in short names instead of the lock line, still « modifiable » (#800). */
+/** Posed: my podium on 1-2-3 pills instead of the lock line, « Modifiable jusqu'à … » (#800). */
 export const AlreadyPredicted: Story = {
   args: { event: baseEvent, mine: { predicted: true, podium: myPodium } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Léa F. · Ana E. · autre · modifiable")).toBeInTheDocument();
-    await expect(canvas.queryByText(/Verrouille/)).toBeNull();
+    await expect(canvas.getByText("Léa F.")).toBeInTheDocument();
+    await expect(canvas.getByText("autre")).toBeInTheDocument();
+    await expect(canvas.getByText(/^Modifiable jusqu'à \d\d:\d\d$/)).toBeInTheDocument();
+    await expect(canvas.queryByText(/Ferme dans/)).toBeNull();
     // A screen reader hears the status too, not only « 100 m, femmes, hour » (#517).
-    await expect(canvas.getByRole("link")).toHaveAccessibleName(
-      /^100\sm femmes, \d\d:\d\d ✓ Posé$/,
-    );
+    await expect(canvas.getByRole("link")).toHaveAccessibleName(/^100\sm femmes, \d\d:\d\d Posé$/);
   },
 };
 
@@ -116,7 +114,7 @@ export const Locked: Story = {
     mine: { predicted: false },
   },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("🔒 Verrouillé")).toBeInTheDocument();
+    await expect(within(canvasElement).getByText("Verrouillé")).toBeInTheDocument();
   },
 };
 
@@ -135,7 +133,7 @@ export const Finished: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Terminé")).toBeInTheDocument();
-    await expect(canvas.getByText("🥇 Léa Fictive")).toBeInTheDocument();
+    await expect(canvas.getByText("Vainqueur : Léa Fictive")).toBeInTheDocument();
   },
 };
 
@@ -143,7 +141,7 @@ export const Finished: Story = {
 export const FinishedWithoutResult: Story = {
   args: { event: { ...finishedEvent, winner: null } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByText(/🥇/)).toBeNull();
+    await expect(within(canvasElement).queryByText(/Vainqueur/)).toBeNull();
   },
 };
 
@@ -159,7 +157,7 @@ export const FinishedWithPoints: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("🥇 Léa Fictive")).toBeInTheDocument();
+    await expect(canvas.getByText("Vainqueur : Léa Fictive")).toBeInTheDocument();
     await expect(canvas.getByText("2 athlètes bien placées")).toBeInTheDocument();
     await expect(canvas.queryByText(/Posé/)).toBeNull();
     await expect(canvas.getByRole("link")).toHaveAccessibleName(
@@ -192,14 +190,14 @@ export const FinishedWithoutPrediction: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Pas joué")).toBeVisible();
     await expect(canvas.queryByText("—")).toBeNull();
-    await expect(canvas.queryByText("+ Prono")).toBeNull();
+    await expect(canvas.queryByText("Jouer")).toBeNull();
     await expect(canvas.getByRole("link")).toHaveAccessibleName(
       /^100\sm femmes, \d\d:\d\d Pas joué$/,
     );
   },
 };
 
-/** Finished, predicted, points not computed yet: « Terminé », not « ✓ Posé » (#488). */
+/** Finished, predicted, points not computed yet: « Terminé », not « Posé » (#488). */
 export const FinishedPointsPending: Story = {
   args: { event: finishedEvent, mine: { predicted: true, points: null } },
   play: async ({ canvasElement }) => {
