@@ -305,6 +305,13 @@ sans action de ce genre, pas de milestone. La chaîne le traite et le tague (`vX
 version suivante. Il porte la ligne « Go prod : donné » seulement si aucune action ne touche `src/`
 ni `supabase/` (outillage, tests, docs) ; sinon, l'issue « Go prod » habituelle.
 
+Le REX d'un jalon « Actions du REX » (issue « REX vX.Y.Z (jalon d'actions) ») est court : pour
+chaque erreur, ce qui s'est passé et la cause vérifiée, sans récit (décision du propriétaire du
+15 déc. 2026, #1688). Il n'ouvre un nouveau jalon d'actions que si l'incident vient des
+changements de ce jalon, ou s'il bloque la chaîne ; un défaut ancien de la chaîne rencontré en
+chemin devient une issue `p2` sans milestone, que `milestone-plan` place dans une version suivante.
+Sinon chaque jalon d'actions en ouvrirait un autre, sans fin (#1680, #1684).
+
 ## Commands
 
 Disponibles : `npm run dev`, `npm run build`, `npm run start`, `npm run lint`,
