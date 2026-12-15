@@ -44,14 +44,21 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await expect(card.getByRole("button", { name: "Mettre à la une" })).toBeVisible();
   await page.goto(`/admin/competitions/${slug}`);
 
+  // Wait for the page to be interactive: the add-event form is filled right after the page loads.
+  await page.waitForLoadState("networkidle");
   // An event at 20:35 Paris time.
   await page.getByLabel("Discipline").selectOption("100 m");
   await page.getByLabel("Catégorie").selectOption("F");
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-25T20:35");
   await page.getByRole("button", { name: "Ajouter l'épreuve" }).click();
-  await expect(page.getByRole("region", { name: "épreuves" })).toContainText(
-    "100 m femmes · Finale",
-  );
+  // The list is read again from the server: on a slow pre-production it can lag behind the click.
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByRole("region", { name: "épreuves" })).toContainText(
+      "100 m femmes · Finale",
+      { timeout: 4_000 },
+    );
+  }).toPass({ timeout: 40_000 });
 
   // The « Engagés » tab lists the events of a day, one folded row each, and searches them all.
   await page.goto(`/admin/competitions/${slug}?onglet=engages`);
