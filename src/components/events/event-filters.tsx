@@ -41,7 +41,9 @@ export function EventFilters({
                 )}
               >
                 {messages.events.filters[filter]}
-                <span className="font-mono text-xs tabular-nums">{counts[filter]}</span>
+                <span className="font-game text-base font-extrabold tabular-nums">
+                  {counts[filter]}
+                </span>
               </Link>
             </li>
           );
