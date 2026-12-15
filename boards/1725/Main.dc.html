@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Révélation des pronos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.85}
+.bc{font-family:'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 2050px; box-sizing: border-box; background: {{c.page}}; color: {{c.ink}}; font-family: Inter, sans-serif; font-size: 15px; display: flex; flex-direction: column">
+
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid {{c.edge}}">
+<div class="bc" style="font-weight: 900; font-size: 20px; line-height: 0.9; letter-spacing: 0.5px"><div style="color: {{c.ink}}">FRENCH</div><div style="color: #E03020">TRACK</div></div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: {{c.card}}; box-shadow: inset 0 0 0 1px {{c.edge}}">
+<span style="font-weight: 600">admin</span>
+<span class="bc" style="display: inline-flex; flex-direction: column; width: 40px; height: 30px; border-radius: 5px; overflow: hidden; background: #FFFFFF; color: #111214; box-shadow: 0 0 0 2px #FFC857"><span style="height: 5px; background: #FFC857"></span><span style="flex: 1; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 19px">49</span></span>
+</div>
+</header>
+
+<section style="padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 6px">
+<a href="#" style="display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: {{c.soft}}; text-decoration: none; font-weight: 500">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Ultimate Championship</a>
+<p style="margin: 0; color: {{c.soft}}; font-size: 14px">Lundi 14 déc., finale à 20:40</p>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h1 class="bc" style="margin: 0; font-weight: 900; font-size: 38px; line-height: 1; text-transform: uppercase">10 000 m femmes</h1>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: {{c.inset}}; color: {{c.soft}}; font-size: 13px; font-weight: 600; white-space: nowrap">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Verrouillé</span>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px; padding: 0 16px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<h2 class="bc" style="margin: 0; font-weight: 900; font-size: 26px; text-transform: uppercase">Les pronos</h2>
+<span style="color: {{c.soft}}; font-size: 14px">12 pronos</span>
+</div>
+
+<nav aria-label="Voir les pronos de" style="display: flex; gap: 8px; overflow-x: auto">
+<a href="#" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: {{c.chip}}; color: {{c.ink}}; text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; box-shadow: inset 0 0 0 1px {{c.edge}}">Tous les joueurs <span class="bc" style="font-weight: 800; font-size: 16px; color: {{c.soft}}">12</span></a>
+<a href="#" aria-current="page" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: {{c.selBg}}; color: {{c.selInk}}; text-decoration: none; font-weight: 700; font-size: 14px; white-space: nowrap">Les Lièvres du dimanche <span class="bc" style="font-weight: 800; font-size: 16px">5</span></a>
+<a href="#" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: {{c.chip}}; color: {{c.ink}}; text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; box-shadow: inset 0 0 0 1px {{c.edge}}">Bureau <span class="bc" style="font-weight: 800; font-size: 16px; color: {{c.soft}}">3</span></a>
+</nav>
+
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 20px; background: {{c.card}}; box-shadow: inset 0 0 0 1px {{c.edge}}">
+<h3 class="bc" style="margin: 0; font-weight: 900; font-size: 20px; text-transform: uppercase">La tendance de la ligue</h3>
+<sc-for list="{{places}}" as="pl" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px">
+<span class="bc" style="display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: {{pl.medal}}; color: #052B5C; font-weight: 900; font-size: 17px">{{pl.n}}</span>
+<span style="font-weight: 700; font-size: 14px">{{pl.label}}</span>
+</div>
+<sc-for list="{{pl.rows}}" as="r" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 8px; border-radius: 10px; background: {{r.bg}}; font-size: 14px">
+<span style="width: 118px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: {{r.weight}}">{{r.name}}</span>
+<span style="flex: 1; height: 8px; border-radius: 999px; background: {{c.inset}}; overflow: hidden"><span style="display: block; height: 100%; width: {{r.w}}; border-radius: 999px; background: {{r.bar}}"></span></span>
+<span style="font-size: 12px; font-weight: 700; color: {{c.goldText}}; width: 22px">{{r.me}}</span>
+<span class="bc" style="width: 40px; text-align: right; font-weight: 800; font-size: 17px">{{r.pct}}</span>
+</div>
+</sc-for>
+</div>
+</sc-for>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<p style="margin: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; background: {{c.inset}}"><span class="bc" style="font-weight: 900; font-size: 28px; color: {{c.goldText}}">40 %</span><span style="font-size: 13px; color: {{c.soft}}">ont exactement ton podium</span></p>
+<p style="margin: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; background: {{c.inset}}"><span class="bc" style="font-weight: 900; font-size: 28px; color: {{c.goldText}}">20 %</span><span style="font-size: 13px; color: {{c.soft}}">ton choix le plus original : Halima Cheruto en 3e</span></p>
+</div>
+</div>
+
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{cards}}" as="p" hint-placeholder-count="4">
+<li style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: {{p.bg}}; box-shadow: {{p.ring}}">
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0">
+<span class="bc" style="display: inline-flex; flex-direction: column; width: 44px; height: 34px; flex-shrink: 0; border-radius: 6px; overflow: hidden; background: #FFFFFF; color: #111214; box-shadow: {{p.bibRing}}"><span style="height: 6px; background: {{p.band}}"></span><span style="flex: 1; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 21px">{{p.bib}}</span></span>
+<span style="flex: 1; min-width: 0; font-weight: 700; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.pseudo}}</span>
+<sc-if value="{{p.flair}}" hint-placeholder-val="{{ false }}">
+<span style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 4px 9px; border-radius: 999px; background: #2BB673; color: #052B5C; font-size: 12px; font-weight: 800">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg>Coup de flair</span>
+</sc-if>
+<sc-if value="{{p.joker}}" hint-placeholder-val="{{ false }}">
+<span style="display: inline-flex; align-items: stretch; flex-shrink: 0; border-radius: 6px; overflow: hidden; background: #FDF3DC; color: #052B5C; font-size: 12px; font-weight: 800; box-shadow: 0 0 0 1px #E0D9C6"><span class="bc" style="background: #E03020; color: #FFFFFF; padding: 3px 5px; font-size: 13px">J</span><span style="padding: 3px 8px">Double</span></span>
+</sc-if>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{p.podium}}" as="a" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 12px">
+<span class="bc" aria-label="{{a.sr}}" style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: 999px; background: {{a.medal}}; color: #052B5C; font-weight: 900; font-size: 18px">{{a.n}}</span>
+<span style="font-size: 16px; overflow-wrap: anywhere">{{a.name}}</span>
+<span style="margin-left: auto; font-size: 12px; font-weight: 700; color: {{c.soft}}">{{a.cc}}</span>
+</li>
+</sc-for>
+</ol>
+<sc-if value="{{p.flair}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: {{c.soft}}">Vu venir quand personne ne regardait.</p></sc-if>
+<sc-if value="{{p.mine}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; display: flex; gap: 12px; padding-top: 10px; border-top: 1px solid {{c.edge}}; font-size: 14px; color: {{c.soft}}"><span>Tes réactions reçues :</span><span>🔥 <b class="bc" style="font-size: 16px; color: {{c.ink}}">3</b></span><span>👏 <b class="bc" style="font-size: 16px; color: {{c.ink}}">1</b></span></p>
+</sc-if>
+<sc-if value="{{p.other}}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="Réagir au podium de {{p.pseudo}}" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{p.reacts}}" as="r" hint-placeholder-count="6">
+<button type="button" aria-pressed="{{r.pressed}}" aria-label="{{r.label}}" style="display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 46px; padding: 0 2px; border: 0; border-radius: 14px; background: {{r.bg}}; box-shadow: {{r.ring}}; color: {{c.ink}}; font-size: 20px; cursor: pointer">{{r.e}}<sc-if value="{{r.count}}" hint-placeholder-val="{{ false }}"><span class="bc" style="font-size: 15px; font-weight: 800">{{r.count}}</span></sc-if></button>
+</sc-for>
+</div>
+</sc-if>
+</li>
+</sc-for>
+</ul>
+<p style="margin: 0 0 24px; text-align: center; font-size: 13px; color: {{c.soft}}">Les points tombent au résultat officiel.</p>
+</section>
+
+<nav aria-label="Navigation principale" style="margin-top: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 4px 22px; background: {{c.nav}}; border-top: 1px solid {{c.edge}}">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 52px; justify-content: center; text-decoration: none; font-size: 12px; font-weight: 600; color: {{t.color}}">
+<span style="width: 22px; height: 3px; border-radius: 2px; background: {{t.bar}}"></span>{{t.label}}</a>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"$preview":{"width":390,"height":2050}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const light = (this.props.theme ?? 'sombre') === 'clair';
+    const c = light
+      ? { page: '#FDFBF5', card: '#FFFFFF', inset: '#F1EDE1', nav: '#FDFBF5', ink: '#052B5C', soft: '#4A5A78', edge: '#E0D9C6', chip: '#FFFFFF', selBg: '#052B5C', selInk: '#FFFFFF', goldText: '#6E4A08', mineBg: '#FFF4D6', mineRing: 'inset 0 0 0 2px #B07800', meRow: '#FFF4D6', meBar: '#B07800', bar: '#9DB0D0', reactBg: '#F1EDE1', pressBg: '#FFF4D6', pressRing: 'inset 0 0 0 2px #B07800', tab: '#4A5A78', active: '#C42818' }
+      : { page: '#052B5C', card: '#0A3A7A', inset: '#041F45', nav: '#041F45', ink: '#F8F8F8', soft: '#B7C6E0', edge: 'rgba(255,255,255,0.10)', chip: '#0A3A7A', selBg: '#FFC857', selInk: '#052B5C', goldText: '#FFC857', mineBg: '#0A3A7A', mineRing: 'inset 0 0 0 2px #FFC857', meRow: 'rgba(255,200,87,0.14)', meBar: '#FFC857', bar: '#7E93B8', reactBg: '#041F45', pressBg: 'rgba(255,200,87,0.16)', pressRing: 'inset 0 0 0 2px #FFC857', tab: '#B7C6E0', active: '#FF6B5B' };
+    const medals = ['#E9B949', '#C9CDD3', '#B9774A'];
+    const row = (name, pct, me) => ({ name, pct: pct + ' %', w: pct + '%', me: me ? 'Toi' : '', weight: me ? 700 : 400, bg: me ? c.meRow : 'transparent', bar: me ? c.meBar : c.bar });
+    const places = [
+      { n: 1, label: '1re place', medal: medals[0], rows: [row('Aster Wolde', 60, true), row('Freya Lindqvist', 40)] },
+      { n: 2, label: '2e place', medal: medals[1], rows: [row('Siobhan Keane', 80, true), row('Aster Wolde', 20)] },
+      { n: 3, label: '3e place', medal: medals[2], rows: [row('Aster Wolde', 40), row('Halima Cheruto', 20, true), row('Autres', 40)] }
+    ];
+    const pod = (a, b, d) => [a, b, d].map((x, i) => ({ n: i + 1, sr: (i + 1) + (i ? 'e' : 'er'), medal: medals[i], name: x[0], cc: x[1] }));
+    const reactions = [['🔥', 'Feu'], ['😂', 'Mort de rire'], ['😮', 'Étonné'], ['👏', 'Bravo'], ['🤡', 'Clown'], ['🎯', 'Dans le mille']];
+    const reacts = (counts, mine) => reactions.map(([e, n], i) => ({ e, count: counts[i] || 0, pressed: mine === i ? 'true' : 'false', label: n + ', ' + (counts[i] || 0), bg: mine === i ? c.pressBg : c.reactBg, ring: mine === i ? c.pressRing : 'none' }));
+    const card = (o) => ({ bg: c.card, ring: 'inset 0 0 0 1px ' + c.edge, band: '#E03020', bibRing: 'none', mine: false, other: true, flair: false, joker: false, ...o });
+    const cards = [
+      card({ pseudo: 'Toi', bib: 49, mine: true, other: false, bg: c.mineBg, ring: c.mineRing, band: '#FFC857', bibRing: '0 0 0 2px #FFC857', podium: pod(['Aster Wolde', 'ETH'], ['Siobhan Keane', 'IRL'], ['Halima Cheruto', 'KEN']) }),
+      card({ pseudo: 'Démo Chrono', bib: 60, joker: true, podium: pod(['Freya Lindqvist', 'SWE'], ['Siobhan Keane', 'IRL'], ['Aster Wolde', 'ETH']), reacts: reacts([2, 0, 1, 0, 0, 0], 0) }),
+      card({ pseudo: 'Démo Direct', bib: 23, flair: true, podium: pod(['Margaux Lenoir', 'FRA'], ['Aster Wolde', 'ETH'], ['Siobhan Keane', 'IRL']), reacts: reacts([0, 0, 3, 1, 0, 2], null) }),
+      card({ pseudo: 'Fan_de_cross_country_depuis_toujours', bib: 7, podium: pod(['Anastasia Wilhelmina-Kowalczyk', 'POL'], ['Siobhan Keane', 'IRL'], ['Aster Wolde', 'ETH']), reacts: reacts([0, 1, 0, 0, 0, 0], null) })
+    ];
+    const tabs = ['Accueil', 'Compétitions', 'Classement', 'Ligues', 'Manager'].map((label, i) => ({ label, color: i === 1 ? c.active : c.tab, bar: i === 1 ? c.active : 'transparent' }));
+    return { c, places, cards, tabs };
+  }
+}
+</script>
+</body>
+</html>

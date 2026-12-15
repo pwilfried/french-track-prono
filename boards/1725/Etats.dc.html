@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Révélation : états</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.bc{font-family:'Barlow Condensed',sans-serif}@media (prefers-reduced-motion: no-preference){.sk{animation:p 1.4s ease-in-out infinite}}@keyframes p{50%{opacity:.5}}</style>
+</helmet>
+<div style="width: 390px; min-height: 1240px; box-sizing: border-box; padding: 24px 16px; background: #052B5C; color: #F8F8F8; font-family: Inter, sans-serif; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #B7C6E0">Avant le verrou</p>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 18px; border-radius: 20px; border: 2px dashed rgba(255,255,255,0.22); text-align: center">
+<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FFC857" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.6 9.6 0 0 1 12 5c5 0 9 5 10 7a14 14 0 0 1-3.2 4.2M6.2 6.2C3.9 7.7 2.5 10 2 12c1 2 5 7 10 7a9 9 0 0 0 4.3-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+<p style="margin: 0; font-weight: 700; font-size: 16px">Les pronos des autres se dévoilent au verrouillage.</p>
+<p style="margin: 0; font-size: 14px; color: #B7C6E0">D'ici là, chacun garde son podium pour soi.</p>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #B7C6E0">Personne dans la ligue</p>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 18px; border-radius: 20px; background: #0A3A7A; text-align: center">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#B7C6E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>
+<p style="margin: 0; font-weight: 700; font-size: 16px">Personne dans cette ligue n'a pronostiqué cette épreuve.</p>
+<p style="margin: 0; font-size: 14px; color: #B7C6E0">Même Duplantis commence à 5 m. Rendez-vous à la prochaine.</p>
+<a href="#" style="display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; margin-top: 4px; border-radius: 14px; background: #E03020; box-shadow: 0 4px 0 #9E1F14; color: #FFFFFF; text-decoration: none; font-weight: 700">Voir les autres épreuves</a>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #B7C6E0">« Tous les joueurs » (sans liste)</p>
+<p style="margin: 0; padding: 16px; border-radius: 16px; background: #041F45; font-size: 14px; color: #B7C6E0">Choisis une de tes ligues pour voir le podium de chacun. Ici, seulement la tendance de tous les joueurs.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #B7C6E0">Erreur</p>
+<div role="alert" style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 20px; background: #0A3A7A; box-shadow: inset 0 0 0 1px rgba(255,107,91,0.6)">
+<p style="margin: 0; font-size: 15px">Impossible d'afficher les pronos pour le moment.</p>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 12px; box-shadow: inset 0 0 0 2px #F8F8F8; color: #F8F8F8; text-decoration: none; font-weight: 700">Réessayer</a>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #B7C6E0">Chargement</p>
+<div role="status" aria-label="Chargement des pronos…" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 20px; background: #0A3A7A">
+<div class="sk" style="height: 22px; width: 60%; border-radius: 8px; background: #041F45"></div>
+<div class="sk" style="height: 56px; border-radius: 12px; background: #041F45"></div>
+<div class="sk" style="height: 56px; border-radius: 12px; background: #041F45"></div>
+<div class="sk" style="height: 56px; border-radius: 12px; background: #041F45"></div>
+</div>
+</div>
+
+<p style="margin: 0; font-size: 12px; color: #9DB0D0">Clair : mêmes blocs sur fond crème, cartes blanches à filet #E0D9C6, texte nuit.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
