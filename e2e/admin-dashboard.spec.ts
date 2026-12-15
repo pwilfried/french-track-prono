@@ -40,7 +40,7 @@ test("the dashboard lists the locks of the next 48 hours with what each event st
   await passSecondFactor(page);
 
   await page.goto("/admin/tableau-de-bord");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Salut ${player.pseudo} 👋`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Salut ${player.pseudo}`);
   await expect(page.getByRole("link", { name: "+ Compétition" })).toHaveAttribute(
     "href",
     "/admin/competitions/nouvelle",
@@ -53,13 +53,13 @@ test("the dashboard lists the locks of the next 48 hours with what each event st
   // The final locking in 2 hours is urgent and needs its start list first.
   await expect(soon).toContainText(/verrou dans (1 h|\d+ min)/);
   await expect(soon.getByLabel("Départ : manquant")).toBeVisible();
-  await expect(soon.getByRole("link", { name: "Préparer l'épreuve →" })).toHaveAttribute(
+  await expect(soon.getByRole("link", { name: "Préparer l'épreuve" })).toHaveAttribute(
     "href",
     `/admin/${slug}-soon/depart`,
   );
   // Tomorrow's final has its start list and waits for its odds.
   await expect(later.getByLabel("Départ : prêt")).toBeVisible();
-  await expect(later.getByRole("link", { name: "Poser les cotes →" })).toHaveAttribute(
+  await expect(later.getByRole("link", { name: "Poser les cotes" })).toHaveAttribute(
     "href",
     `/admin/${slug}-later/cotes`,
   );
@@ -70,7 +70,7 @@ test("the dashboard lists the locks of the next 48 hours with what each event st
 
   // The app health (#1294): the production errors, one line per scheduled job, the notifications,
   // each with its state. Only read: the states depend on the runs of the database.
-  const health = page.getByRole("region", { name: "🩺 Santé de l'app" });
+  const health = page.getByRole("region", { name: "Santé de l'app" });
   for (const label of ["Erreurs (24 h)", "Trophées", "Tours du Manager", "Notifications"]) {
     const line = health
       .getByRole("listitem")

@@ -77,7 +77,7 @@ function Entry({ entry, now }: { entry: AgendaEntry; now: Date }) {
   return (
     <li className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
       <div className="flex items-start gap-3">
-        <time dateTime={event.startsAt} className="font-mono text-sm font-bold">
+        <time dateTime={event.startsAt} className="font-game tabular-nums text-sm font-bold">
           {hour.format(new Date(event.startsAt))}
         </time>
         <span className="min-w-0 flex-1">
@@ -138,10 +138,7 @@ function Next48h({ days, now }: { days: NonNullable<AdminAgenda["next48h"]>; now
             aria-labelledby={`dash-48h-${day.day}`}
             className="flex flex-col gap-2"
           >
-            <h3
-              id={`dash-48h-${day.day}`}
-              className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-            >
+            <h3 id={`dash-48h-${day.day}`} className="text-sm font-bold text-muted-foreground">
               {day.when === "later"
                 ? weekday.format(new Date(`${day.day}T12:00:00Z`))
                 : text.when[day.when]}
@@ -167,7 +164,9 @@ function Todo({ agenda }: { agenda: AdminAgenda }) {
     >
       <h2 id="dash-todo" className="flex items-baseline gap-2 font-display text-xl font-extrabold">
         {text.todo}
-        {total > 0 && <span className="font-mono text-base text-muted-foreground">{total}</span>}
+        {total > 0 && (
+          <span className="font-game tabular-nums text-base text-muted-foreground">{total}</span>
+        )}
       </h2>
       {agenda.todo.length === 0 ? (
         <p className="text-sm text-muted-foreground">
@@ -206,7 +205,7 @@ function Gauge({ label, done, total }: { label: string; done: number; total: num
     <div className="flex flex-col gap-1.5">
       <p className="flex justify-between text-sm">
         <span>{label}</span>
-        <strong className="font-mono">{text.of(done, total)}</strong>
+        <strong className="font-game tabular-nums">{text.of(done, total)}</strong>
       </p>
       <span aria-hidden="true" className="h-2 rounded-full bg-muted">
         <span
@@ -236,7 +235,7 @@ function PulseTile({
 }) {
   return (
     <li className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-muted/50 p-3">
-      <span className="font-mono text-2xl font-bold">{value}</span>
+      <span className="font-game tabular-nums text-2xl font-bold">{value}</span>
       <span className="text-sm font-semibold">{label}</span>
       <span
         className={cn(
@@ -504,7 +503,7 @@ export function DashboardView({
             {text.next}
           </h2>
           <p className="flex flex-wrap items-baseline gap-x-3">
-            <span className="rounded-full bg-secondary px-2.5 py-0.5 font-mono text-sm font-bold text-secondary-foreground">
+            <span className="rounded-full bg-secondary px-2.5 py-0.5 font-game tabular-nums text-sm font-bold text-secondary-foreground">
               {text.daysLeft(daysLeft)}
             </span>
             <Link
@@ -556,7 +555,10 @@ export function DashboardView({
                 key={action.id}
                 className="flex flex-wrap items-baseline gap-x-3 border-b border-border py-2 text-sm last:border-0"
               >
-                <time dateTime={action.at} className="w-28 font-mono text-xs text-muted-foreground">
+                <time
+                  dateTime={action.at}
+                  className="w-28 font-game tabular-nums text-xs text-muted-foreground"
+                >
                   {time.format(new Date(action.at))}
                 </time>
                 <span className="flex-1 font-semibold">

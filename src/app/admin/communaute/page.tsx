@@ -14,7 +14,7 @@ import { AnnouncementForm, PollForm } from "./community-forms";
 
 const text = messages.adminCommunity;
 const box = "flex flex-col gap-3 rounded-card border border-border bg-card p-3";
-const heading = "text-xs font-bold uppercase tracking-wider text-muted-foreground";
+const heading = "text-sm font-boldr text-muted-foreground";
 
 function RemoveButton({
   id,
@@ -72,7 +72,7 @@ function PollList({ title, polls }: { title: string; polls: Poll[] }) {
                     />
                     <span className="relative flex items-center justify-between gap-3">
                       <span className="min-w-0 break-words">{option}</span>
-                      <span className="shrink-0 font-mono tabular-nums">
+                      <span className="shrink-0 font-game tabular-nums tabular-nums">
                         {messages.community.poll.percent(answers[i].percent)} · {answers[i].votes}
                       </span>
                     </span>

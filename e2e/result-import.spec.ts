@@ -86,7 +86,7 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
 
     .click();
   await page.waitForURL(new RegExp(`/admin/${slug}\\?enregistre=1$`));
-  await expect(page.getByText("✓ Points calculés pour 1 joueur.")).toBeVisible();
+  await expect(page.getByText("Points calculés pour 1 joueur.")).toBeVisible();
   expect(
     sql(`select string_agg(r.rank::text, ',' order by r.rank) from results r
          where r.event_id = '${event}'`),

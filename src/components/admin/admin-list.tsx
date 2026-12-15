@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { messages } from "@/app/messages.fr";
 import { matchesWords, viewList } from "@/domain/list-view";
+import { FilterChips } from "@/components/ui/filter-chips";
 import { cn } from "@/lib/utils";
 import { reportError } from "@/lib/report-error";
 
@@ -221,29 +222,20 @@ export function AdminList<T>(props: AdminListProps<T>) {
           />
         </label>
         {filters.length + selects.length > 0 && (
-          <div role="group" aria-label={text.filters} className="flex flex-wrap gap-2">
-            {filters.map((f) => {
-              const active = f.key === filterKey;
-              return (
-                <button
-                  key={f.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setFilterKey(active && filters.length > 1 ? null : f.key);
-                    setPage(1);
-                  }}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-full border-2 px-3.5 text-sm font-semibold",
-                    active
-                      ? "border-brand bg-brand text-brand-foreground dark:border-secondary"
-                      : "border-border bg-card text-foreground",
-                  )}
-                >
-                  {f.label} · {items.filter(f.test).length}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterChips
+              label={text.filters}
+              selected={filterKey ?? ""}
+              chips={filters.map((f) => ({
+                id: f.key,
+                label: f.label,
+                count: items.filter(f.test).length,
+              }))}
+              onSelect={(id) => {
+                setFilterKey(id === filterKey && filters.length > 1 ? null : id);
+                setPage(1);
+              }}
+            />
             {selects.map((s) => (
               <label key={s.key} className="inline-flex">
                 <span className="sr-only">{s.label}</span>
@@ -331,7 +323,7 @@ export function AdminList<T>(props: AdminListProps<T>) {
                   className="w-full min-w-[40rem] border-separate border-spacing-0 overflow-hidden rounded-2xl border border-border bg-card"
                 >
                   <thead>
-                    <tr className="text-left text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    <tr className="text-left text-sm font-bold text-muted-foreground">
                       {bulkActions.length > 0 && (
                         <th scope="col" className="w-12 border-b border-border px-3 py-2">
                           <input
@@ -363,7 +355,7 @@ export function AdminList<T>(props: AdminListProps<T>) {
                             <button
                               type="button"
                               onClick={() => sortBy(c.key)}
-                              className="inline-flex min-h-11 items-center gap-1 uppercase"
+                              className="inline-flex min-h-11 items-center gap-1"
                             >
                               {c.label}
                               <span aria-hidden="true">
@@ -404,7 +396,7 @@ export function AdminList<T>(props: AdminListProps<T>) {
                               key={c.key}
                               className={cn(
                                 "border-b border-border px-3 py-2",
-                                c.numeric && "whitespace-nowrap text-right font-mono",
+                                c.numeric && "whitespace-nowrap text-right font-game tabular-nums",
                               )}
                             >
                               {index === 0 && props.renderDetail ? (

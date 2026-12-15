@@ -39,10 +39,7 @@ export default async function AdminTrophiesPage() {
         aria-labelledby="cutover-title"
         className="flex flex-col gap-2 rounded-card border border-border bg-card p-3"
       >
-        <h2
-          id="cutover-title"
-          className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-        >
+        <h2 id="cutover-title" className="text-sm font-boldr text-muted-foreground">
           {text.cutoverTitle}
         </h2>
         <p className="text-sm">{text.cutoverHelp}</p>
@@ -55,7 +52,7 @@ export default async function AdminTrophiesPage() {
         aria-labelledby="award"
         className="flex flex-col gap-2 rounded-card border border-border bg-card p-3"
       >
-        <h2 id="award" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+        <h2 id="award" className="text-sm font-boldr text-muted-foreground">
           {text.awardTitle}
         </h2>
         <p className="text-sm">{text.awardHelp}</p>
@@ -65,10 +62,7 @@ export default async function AdminTrophiesPage() {
         aria-labelledby="witness-title"
         className="flex flex-col gap-2 rounded-card border border-border bg-card p-3"
       >
-        <h2
-          id="witness-title"
-          className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-        >
+        <h2 id="witness-title" className="text-sm font-boldr text-muted-foreground">
           {text.witnessTitle}
         </h2>
         <p className="text-sm">{text.witnessHelp}</p>

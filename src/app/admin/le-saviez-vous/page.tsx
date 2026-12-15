@@ -12,7 +12,7 @@ import { DeleteFunFactForm, EnabledForm, FunFactForm } from "./fun-fact-forms";
 
 const text = messages.adminFunFacts;
 const box = "flex flex-col gap-2 rounded-card border border-border bg-card p-3";
-const heading = "text-xs font-bold uppercase tracking-wider text-muted-foreground";
+const heading = "text-sm font-boldr text-muted-foreground";
 
 /** « Le saviez-vous ? » (#766): the switch of the card and the bank of facts, with their sources. */
 export default async function AdminFunFactsPage() {

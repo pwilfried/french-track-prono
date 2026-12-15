@@ -35,7 +35,7 @@ test("an admin undoes a change of the scale from the log, and the undo is a line
   // Only their own lines: the sign-in is the one security event.
   await page
     .getByRole("navigation", { name: "Type d'action" })
-    .getByRole("link", { name: "🔒 Sécurité" })
+    .getByRole("link", { name: "Sécurité" })
     .click();
   await expect(lines).toHaveCount(1);
   await expect(lines.first()).toContainText("Connexion admin");
@@ -51,7 +51,7 @@ test("an admin undoes a change of the scale from the log, and the undo is a line
     .click();
   await expect(page.locator("main").getByRole("status")).toContainText("Action annulée.");
   await expect(lines).toHaveCount(2);
-  await expect(lines.first()).toContainText("↩ Annulation · Barème modifié");
+  await expect(lines.first()).toContainText("Annulation · Barème modifié");
   await expect(lines.nth(1)).toContainText("Annulée");
   // The undone line cannot be undone again; the undo itself can.
   await expect(lines.nth(1).getByRole("button", { name: /^Annuler/ })).toHaveCount(0);

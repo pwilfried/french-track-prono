@@ -39,10 +39,7 @@ export default async function DisciplinesPage() {
             aria-labelledby={`family-${family}`}
             className="flex flex-col gap-2"
           >
-            <h2
-              id={`family-${family}`}
-              className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-            >
+            <h2 id={`family-${family}`} className="text-sm font-boldr text-muted-foreground">
               {messages.disciplines.family[family]}
             </h2>
             <ul className="flex flex-col gap-2">

@@ -8,6 +8,7 @@ import {
 } from "@/application/admin-evenings";
 import { UseCaseError } from "@/application/errors";
 import { ErrorNotice } from "@/components/error-notice";
+import { FilterChips } from "@/components/ui/filter-chips";
 import type { EveningTab, EveningWhen, Step } from "@/domain/admin-evenings";
 import { TIME_ZONE } from "@/domain/competition";
 import { cn } from "@/lib/utils";
@@ -195,25 +196,19 @@ export default async function AdminPage({
         <ErrorNotice retryHref="/admin" message={messages.errors.EVENTS_UNAVAILABLE} />
       ) : (
         <>
-          <nav aria-label={text.filters} className="-mx-4 flex gap-2 overflow-x-auto px-4">
-            {TABS.map(({ tab, param }) => (
-              <Link
-                key={tab}
-                href={tabHref(param)}
-                aria-current={tab === wanted ? "page" : undefined}
-                className={cn(
-                  "inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 font-semibold",
-                  tab === wanted
-                    ? "bg-brand text-brand-foreground dark:bg-secondary dark:text-secondary-foreground"
-                    : "border border-border bg-background text-foreground",
-                )}
-              >
-                {tab === "todo"
-                  ? text.tab.todo(loaded.tabs.todo.reduce((n, b) => n + b.toEnter + b.toPrepare, 0))
-                  : text.tab[tab]}
-              </Link>
-            ))}
-          </nav>
+          <FilterChips
+            label={text.filters}
+            selected={wanted}
+            hrefOf={(id) => tabHref(TABS.find((t) => t.tab === id)?.param ?? null)}
+            chips={TABS.map(({ tab }) => ({
+              id: tab,
+              label: text.tab[tab],
+              count:
+                tab === "todo"
+                  ? loaded.tabs.todo.reduce((n, b) => n + b.toEnter + b.toPrepare, 0)
+                  : undefined,
+            }))}
+          />
           {loaded.tabs[wanted].length === 0 ? (
             <p className="rounded-card bg-muted p-4">{text.emptyTab[wanted]}</p>
           ) : (

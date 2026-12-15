@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { FilterChips } from "@/components/ui/filter-chips";
+
 import type { ErrorCode } from "@/application/errors";
 import { UseCaseError } from "@/application/errors";
 import {
@@ -97,7 +99,6 @@ function detailOf(action: AdminAction): string[] {
 }
 
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-card px-3 text-base";
-const chip = "inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 font-semibold";
 
 export default async function AdminLogPage({ searchParams }: { searchParams: Promise<Search> }) {
   // The admin check first: it reads the session, so the page is never built ahead.
@@ -143,26 +144,17 @@ export default async function AdminLogPage({ searchParams }: { searchParams: Pro
         />
       ) : (
         <>
-          <nav aria-label={text.categories} className="-mx-4 flex gap-2 overflow-x-auto px-4">
-            {[undefined, ...ADMIN_LOG_CATEGORIES].map((category) => {
-              const on = filter.category === category;
-              return (
-                <Link
-                  key={category ?? "all"}
-                  href={`/admin/historique${queryOf({ ...filter, category })}`}
-                  aria-current={on ? "page" : undefined}
-                  className={cn(
-                    chip,
-                    on
-                      ? "bg-brand text-brand-foreground dark:bg-secondary dark:text-secondary-foreground"
-                      : "border border-border bg-background text-foreground",
-                  )}
-                >
-                  {text.category[category ?? "all"]}
-                </Link>
-              );
-            })}
-          </nav>
+          <FilterChips
+            label={text.categories}
+            selected={filter.category ?? "all"}
+            hrefOf={(id) =>
+              `/admin/historique${queryOf({ ...filter, category: ADMIN_LOG_CATEGORIES.find((c) => c === id) })}`
+            }
+            chips={[undefined, ...ADMIN_LOG_CATEGORIES].map((category) => ({
+              id: category ?? "all",
+              label: text.category[category ?? "all"],
+            }))}
+          />
           <form
             method="get"
             aria-label={text.filters}
@@ -235,7 +227,7 @@ export default async function AdminLogPage({ searchParams }: { searchParams: Pro
                 return (
                   <li key={a.id} className="flex flex-col">
                     {firstOfDay && (
-                      <h2 className="pb-1 pt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground first-letter:uppercase">
+                      <h2 className="pb-1 pt-4 text-sm font-bold text-muted-foreground first-letter:uppercase">
                         {date}
                       </h2>
                     )}
@@ -247,7 +239,7 @@ export default async function AdminLogPage({ searchParams }: { searchParams: Pro
                     >
                       <time
                         dateTime={a.at}
-                        className="w-11 shrink-0 pt-0.5 font-mono text-sm tabular-nums text-muted-foreground"
+                        className="w-11 shrink-0 pt-0.5 font-game tabular-nums text-sm tabular-nums text-muted-foreground"
                       >
                         {time.format(new Date(a.at))}
                       </time>
