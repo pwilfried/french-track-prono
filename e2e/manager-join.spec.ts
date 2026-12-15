@@ -8,6 +8,8 @@ test("a player joins a public Manager league in one tap and a private one by its
   browser,
   season,
 }) => {
+  // Pre-production is slow: the journey has three players' worth of sign-ups and joins (#1695).
+  test.slow();
   const tag = `${Date.now() % 1000000}`;
   const open = `Sprinteurs ${tag}`;
   const closed = `Marcheurs ${tag}`;
@@ -46,7 +48,9 @@ test("a player joins a public Manager league in one tap and a private one by its
   );
   await expect(publics).not.toContainText(closed);
   await publics.getByRole("button", { name: `Rejoindre la ligue ${open}` }).click();
-  await expect(joinerPage.getByRole("heading", { level: 1 })).toHaveText(open);
+  await expect(joinerPage.getByRole("heading", { level: 1 })).toHaveText(open, {
+    timeout: 60_000,
+  });
   await expect(joinerPage.getByText("2 / 4 participants, Publique")).toBeVisible();
   await expect(joinerPage.getByRole("list", { name: "Participants" })).toContainText(
     creator.pseudo,

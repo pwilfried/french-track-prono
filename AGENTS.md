@@ -316,6 +316,10 @@ chaque erreur, ce qui s'est passé et la cause vérifiée, sans récit (décisio
 changements de ce jalon, ou s'il bloque la chaîne ; un défaut ancien de la chaîne rencontré en
 chemin devient une issue `p2` sans milestone, que `milestone-plan` place dans une version suivante.
 Sinon chaque jalon d'actions en ouvrirait un autre, sans fin (#1680, #1684).
+Un jalon d'actions sans incident n'a pas de REX (décision du propriétaire du 15 déc. 2026,
+#1697) : aucune issue « Préprod : les tests e2e échouent », aucune PR renvoyée à Claude, aucune
+coupure de quota. `release.sh` le tague sans ouvrir l'issue REX ; un seul incident, ou une trace
+illisible, la garde.
 
 ## Commands
 
