@@ -8,7 +8,7 @@ import { getMyManagerDraft } from "@/application/manager-drafts";
 import { browseManagerCatalogue } from "@/application/manager-catalogue";
 import { getManagerLeague } from "@/application/manager-leagues";
 import { managerRoundStatus } from "@/application/manager-round-status";
-import { getManagerRevealRounds } from "@/application/manager-reveal";
+import { getManagerRevealRounds, getManagerRoundReveal } from "@/application/manager-reveal";
 import { getMyManagerTeam } from "@/application/manager-team";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHead } from "@/components/manager/league-head";
@@ -162,6 +162,19 @@ export default async function CataloguePage({
     // The names of the lines set aside at the validation of the draft.
     setAside.length > 0 ? catalogue.list(id).catch(() => []) : [],
   ]);
+  // The player's bids of the last closed round, « gagnée » or « perdue » (#1606).
+  const lastClosed = reveals !== "error" ? reveals.rounds.at(-1) : undefined;
+  const lastRound =
+    lastClosed === undefined
+      ? null
+      : await getManagerRoundReveal({
+          reveals: createSupabaseManagerReveals(client),
+          bids: createSupabaseManagerBids(client),
+          catalogue,
+          managerLeagues: ports.managerLeagues,
+        })
+          .execute({ leagueId: id, round: lastClosed, userId: ports.userId })
+          .catch(() => null);
   // The first visit after the close of a round opens its reveal, once (#604).
   if (reveals !== "error" && reveals.toReveal !== null) {
     redirect(`/manager/${id}/tour/${reveals.toReveal}`);
@@ -307,6 +320,7 @@ export default async function CataloguePage({
           <MyBidsPanel
             leagueId={id}
             bids={mine}
+            lastRound={lastRound}
             blocked={blocked}
             build={build}
             need={build ? buildSentence(build, mine.available) : null}
