@@ -36,6 +36,7 @@ function release({
   patch,
   milestones,
   openIssues,
+  comments,
 }: {
   runs?: string[];
   e2e?: Pass[];
@@ -54,6 +55,8 @@ function release({
   milestones?: string[];
   /** Issues still open in the milestone: none by default; `regression` ones a failed pass filed. */
   openIssues?: { number: number; regression?: boolean }[];
+  /** Repository comments since the previous tag (agents' markers: PR sent back, quota, #1697); null: unreadable. */
+  comments?: string[] | null;
 } = {}) {
   const latest = patch ? "v0.17.0" : "v0.16.0";
   const tag = patch ? "v0.17.1" : "v0.17.0";
@@ -140,6 +143,16 @@ function release({
       description: description ?? "It works when the league is themed.",
     },
     "repos/owner/repo/issues?state=all&labels=release-go&per_page=100": goes,
+    [`repos/owner/repo/commits/${latest}`]: {
+      commit: { committer: { date: "2026-11-10T08:00:00Z" } },
+    },
+    ...(comments === null
+      ? {}
+      : {
+          "repos/owner/repo/issues/comments?since=2026-11-10T08:00:00Z&per_page=100": (
+            comments ?? []
+          ).map((body) => ({ body })),
+        }),
     "repos/owner/repo/issues?state=open&labels=launch-checklist&per_page=100": (launch ?? []).map(
       (number) => ({ number }),
     ),
@@ -386,7 +399,7 @@ it("gives the go ahead in the REX milestone only when no action touches src/ nor
 });
 
 it("asks a short REX of an actions milestone, with a new one only for its own changes or a blocker (#1688)", () => {
-  const out = release({ patch: true });
+  const out = release({ patch: true, regressionClosedAt: "2026-11-15T18:30:00Z" });
   expect(out).toContain("REX v0.17.1 (jalon d'actions)");
   expect(out).toContain("REX d'un jalon d'actions");
   expect(out).toMatch(/court : .*sans récit/);
@@ -439,4 +452,34 @@ it("neither asks for the go nor tags until the green pass closed the regression 
   expect(out).toContain("regression issue(s) are still open: #1680");
   expect(out).not.toContain("issue create");
   expect(out).not.toContain("Tagging");
+});
+
+it("tags an actions milestone without incident and opens no REX (#1697)", () => {
+  const out = release({ patch: true, comments: ["Suivante : je la donne à Claude."] });
+  expect(out).toContain("Tagging v0.17.1");
+  expect(out).toContain("No REX for v0.17.1: an actions milestone without incident");
+  expect(out).not.toContain("--title REX");
+});
+
+it("keeps the REX of an actions milestone that had a red e2e pass in pre-production (#1697)", () => {
+  const out = release({ patch: true, regressionClosedAt: "2026-11-15T18:30:00Z" });
+  expect(out).toContain("REX v0.17.1 (jalon d'actions)");
+  expect(out).toContain("Incidents relevés : passage e2e rouge en préprod");
+});
+
+it("keeps the REX of an actions milestone with a PR sent back to Claude or a quota cut (#1697)", () => {
+  const sentBack = release({
+    patch: true,
+    comments: ["CI rouge\n<!-- agents:fix sha=abc1234 -->"],
+  });
+  expect(sentBack).toContain("REX v0.17.1 (jalon d'actions)");
+  expect(sentBack).toContain("PR renvoyée à Claude");
+  const quota = release({ patch: true, comments: ["Plus de quota\n<!-- agents:quota claude -->"] });
+  expect(quota).toContain("REX v0.17.1 (jalon d'actions)");
+  expect(quota).toContain("coupure de quota");
+});
+
+it("keeps the REX of an actions milestone when its incidents cannot be read (#1697)", () => {
+  const out = release({ patch: true, comments: null });
+  expect(out).toContain("REX v0.17.1 (jalon d'actions)");
 });
