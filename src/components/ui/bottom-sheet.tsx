@@ -17,6 +17,7 @@ export function BottomSheet({
   header,
   children,
   className,
+  game = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -25,6 +26,8 @@ export function BottomSheet({
   children: ReactNode;
   /** Its colours, for a screen of the game direction (#1453). */
   className?: string;
+  /** The game direction (#1608): a round × to close, the title in Barlow Condensed, game tokens. */
+  game?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -56,23 +59,49 @@ export function BottomSheet({
         if (event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        "m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-background p-0 text-foreground backdrop:bg-black/50 md:mx-auto md:mb-auto md:max-w-lg md:rounded-3xl",
+        "m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-3xl p-0 md:mx-auto md:mb-auto md:max-w-lg md:rounded-3xl",
+        game
+          ? "bg-game-card text-game-ink backdrop:bg-game-night/45"
+          : "bg-background text-foreground backdrop:bg-black/50",
         className,
       )}
     >
       <div className="flex max-h-[85dvh] flex-col">
-        <div className="flex flex-col gap-3 border-b border-border px-4 pb-3 pt-4">
+        <div
+          className={cn(
+            "flex flex-col gap-3 px-4 pb-3 pt-4",
+            game ? "border-b border-game-edge" : "border-b border-border",
+          )}
+        >
           <div className="flex items-center justify-between gap-3">
-            <h2 id={titleId} className="font-display text-xl font-extrabold">
+            <h2
+              id={titleId}
+              className={cn(
+                game
+                  ? "min-w-0 font-game text-xl font-black uppercase leading-tight"
+                  : "font-display text-xl font-extrabold",
+              )}
+            >
               {title}
             </h2>
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold"
-            >
-              {messages.competitions.sheet.close}
-            </button>
+            {game ? (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={messages.competitions.sheet.close}
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-game-edge-strong text-2xl leading-none text-game-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-game-gold"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold"
+              >
+                {messages.competitions.sheet.close}
+              </button>
+            )}
           </div>
           {header}
         </div>
