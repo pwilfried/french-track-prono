@@ -35,6 +35,7 @@ import { LeagueJokerGrid } from "@/components/leagues/league-joker-grid";
 import { PlayedJokers, type PlayedJoker } from "@/components/leagues/league-jokers";
 import { LeaguePronos, type PronoFinal } from "@/components/leagues/league-pronos";
 import { LeagueRanking } from "@/components/leagues/league-ranking";
+import { LeagueCreated } from "@/components/leagues/league-created";
 import { ShareInvite } from "@/components/leagues/share-invite";
 import { Bib } from "@/components/game/bib";
 import { buttonVariants } from "@/components/ui/button";
@@ -335,6 +336,17 @@ export default async function LeaguePage({
   ]);
 
   const isOwner = league.ownerId === ports.userId;
+  // Right after the creation (#1617): the code on a bib, its own screen.
+  if (query.nouvelle === "1" && isOwner) {
+    return (
+      <LeagueCreated
+        leagueId={id}
+        name={league.name}
+        code={league.inviteCode}
+        isPublic={league.isPublic}
+      />
+    );
+  }
   const families = league.families ?? [];
   const canAddFamily = isOwner && addableFamilies(families).length > 0;
   // Only competitions not finished can be added (#614; the database checks it too).
@@ -821,14 +833,6 @@ export default async function LeaguePage({
 
           {view === "inviter" && (
             <>
-              {query.nouvelle === "1" && (
-                <p
-                  role="status"
-                  className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-                >
-                  {messages.leagues.created}
-                </p>
-              )}
               {query.code === "nouveau" && (
                 <p
                   role="status"

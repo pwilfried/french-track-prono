@@ -33,7 +33,7 @@ test("a player joins a public Manager league in one tap and a private one by its
   await createLeague(creatorPage);
   await expect(creatorPage.getByRole("heading", { level: 1 })).toHaveText(closed);
   // Its creator shares the code, or the link that brings it.
-  await expect(creatorPage.getByRole("button", { name: "Partager le lien" })).toBeVisible();
+  await expect(creatorPage.getByRole("button", { name: "Partager", exact: true })).toBeVisible();
   const code = sql(`select invite_code from manager_leagues where name = '${closed}'`);
 
   // Another player sees the public league with its free places and joins it in one tap.
