@@ -38,3 +38,14 @@ export function getCompetitionFile(ports: { competitions: CompetitionAdminReposi
     },
   };
 }
+
+/** An admin forces a competition « À la une » (#1304), or lets go of the forced one (null). */
+export function setFeaturedCompetition(ports: { competitions: CompetitionAdminRepository }) {
+  return {
+    async execute(input: { slug: string | null }): Promise<void> {
+      const result = await ports.competitions.setFeatured(input.slug);
+      if (result === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (result === "unknown") throw new UseCaseError("COMPETITION_NOT_FOUND");
+    },
+  };
+}

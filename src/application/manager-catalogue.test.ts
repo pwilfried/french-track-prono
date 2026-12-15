@@ -47,6 +47,25 @@ describe("browseManagerCatalogue", () => {
     expect(view.rows.map((a) => a.name)).toEqual([`Athlète ${CATALOGUE_PAGE_SIZE}`]);
   });
 
+  it("counts the athletes of each family under the other filters, whatever family is chosen", async () => {
+    const throwsMan = {
+      ...athlete("Lanceur", "M"),
+      family: "throws" as const,
+      discipline: "Poids",
+    };
+    const catalogue = { list: async () => [athlete("Alice"), athlete("Bob", "M"), throwsMan] };
+
+    const view = await browseManagerCatalogue({ catalogue }).execute({
+      leagueId: "l1",
+      query: "",
+      filter: { ...noFilter, sex: "M", family: "sprint" },
+      sort: "name" as const,
+      page: 1,
+    });
+
+    expect(view.familyCounts).toEqual({ sprint: 1, distance: 0, jumps: 0, throws: 1 });
+  });
+
   it("answers LEAGUE_NOT_FOUND to a player who is not in the league", async () => {
     const catalogue = { list: async () => "not_member" as const };
 

@@ -33,14 +33,25 @@ test("an admin filters the competitions by scope, venue, level and status, kept 
   await page.goto("/admin");
   await openAdminSection(page, "Compétitions");
   const main = page.locator("main");
+  // The filters live in a sheet that may close on each navigation: open it when it is shut.
+  const filters = main
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: "Filtres" }) });
+  const openFilters = async () => {
+    if ((await filters.getAttribute("open")) === null) {
+      await filters.locator("summary").click();
+    }
+  };
   await expect(main.getByRole("link", { name: /Réinitialiser/ })).toHaveCount(0);
 
   // « France » then « Salle »: only the French indoor championships are left.
+  await openFilters();
   await page
     .getByRole("navigation", { name: "Portée" })
     .getByRole("link", { name: "France", exact: true })
     .click();
   await expect(page).toHaveURL(/portee=france/);
+  await openFilters();
   await page
     .getByRole("navigation", { name: "Lieu" })
     .getByRole("link", { name: "Salle", exact: true })
@@ -51,6 +62,7 @@ test("an admin filters the competitions by scope, venue, level and status, kept 
   await expect(main.getByRole("link", { name: new RegExp(names.worldIndoor) })).toHaveCount(0);
 
   // The level of the test narrows it to one, and a reload keeps the filters.
+  await openFilters();
   await page
     .getByRole("navigation", { name: "Niveau" })
     .getByRole("link", { name: `Test Level ${tag}`, exact: true })
@@ -62,6 +74,7 @@ test("an admin filters the competitions by scope, venue, level and status, kept 
   await expect(main.getByRole("link", { name: new RegExp(names.franceIndoor) })).toBeVisible();
 
   // None of them is over: the empty state offers to reset.
+  await openFilters();
   await page
     .getByRole("navigation", { name: "Statut" })
     .getByRole("link", { name: "Terminées", exact: true })

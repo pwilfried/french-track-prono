@@ -4,18 +4,16 @@ import { messages } from "@/app/messages.fr";
 import type { DisciplineFamily } from "@/domain/discipline";
 import type { LineupPlace } from "@/domain/manager-lineup";
 import { managerFamilyOf } from "@/domain/manager-rules";
-import { shortAthleteName } from "@/domain/manager-team";
+import { Swap } from "@/components/game/icons";
+import { Singlet } from "@/components/game/singlet";
 import { cn } from "@/lib/utils";
 
 import { CARD_WIDTH, STADIUM_RATIO, stadiumSpots } from "./stadium-spots";
 
 const W = 100;
 const H = W * STADIUM_RATIO;
-/** Where a place beyond the stadium sits: in rows of four under it. */
-const EXTRA_ROW = 54;
-
-const RACES: DisciplineFamily[] = ["sprint", "hurdles", "middle", "long", "relay"];
-const isRace = (family: DisciplineFamily) => RACES.includes(family);
+/** Where a place beyond the stadium sits: in rows of two under it. */
+const EXTRA_ROW = 116;
 
 /** The oval seen from above: the tartan track with a thin white line, the green field inside. */
 function StadiumDrawing() {
@@ -59,14 +57,14 @@ export function StadiumMap({
     const k = extras++;
     return {
       width,
-      left: `${12.5 + 25 * (k % 4)}%`,
-      top: `calc(100% + ${EXTRA_ROW / 2 + 8 + Math.floor(k / 4) * EXTRA_ROW}px)`,
+      left: `${29 + 42 * (k % 2)}%`,
+      top: `calc(100% + ${EXTRA_ROW / 2 + 8 + Math.floor(k / 2) * EXTRA_ROW}px)`,
     };
   });
   return (
     <div
       className="relative mx-auto w-full max-w-sm"
-      style={{ marginBottom: extras > 0 ? Math.ceil(extras / 4) * EXTRA_ROW + 16 : undefined }}
+      style={{ marginBottom: extras > 0 ? Math.ceil(extras / 2) * EXTRA_ROW + 16 : undefined }}
     >
       <div className="relative" style={{ aspectRatio: `${W} / ${H}` }}>
         <StadiumDrawing />
@@ -83,13 +81,29 @@ export function StadiumMap({
 }
 
 const SPOT =
-  "flex h-[46px] w-full flex-col items-center justify-center gap-px rounded-lg px-1 text-center";
+  "flex min-h-[78px] w-full flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-center";
+
+/** The family tag (SPR, DEM, SAU, LAN) of an athlete, the same on every screen. */
+export function FamilyTag({ family, className }: { family: DisciplineFamily; className?: string }) {
+  const managerFamily = managerFamilyOf(family);
+  return (
+    <span
+      className={cn(
+        "rounded bg-game-night px-1 font-game text-[9px] font-black leading-4 tracking-wide text-game-gold",
+        className,
+      )}
+    >
+      {messages.team.codes[managerFamily ?? "sprint"]}
+    </span>
+  );
+}
 
 /**
- * An athlete on their spot (#775): the discipline in capitals (navy for a race, red for a field
- * event), the first name and the initial of the last name, then in a head-to-head the points
- * (« à venir » until scored) and a thick navy frame when they win the duel of their place.
- * Races on gold, field events on white, in both themes. With `label`, it reads as an article.
+ * An athlete on their spot (#775, #1440), game direction: their singlet in the colours of their
+ * country, the family tag with the discipline in capitals, then the country code and the full
+ * name in condensed capitals (never cut, it wraps), and in a head-to-head the points (« à venir »
+ * until scored) with a gold frame when they win the duel of their place. With `label`, it reads
+ * as an article.
  */
 export function PlacedSpot({
   athlete,
@@ -98,7 +112,12 @@ export function PlacedSpot({
   label,
   note,
 }: {
-  athlete: { name: string; discipline: string; family: DisciplineFamily };
+  athlete: {
+    name: string;
+    discipline: string;
+    family: DisciplineFamily;
+    countryCode?: string | null;
+  };
   /** In a lineup (#1035): « R » the designated substitute, « T » the tactical threshold. */
   note?: string;
   /** In a head-to-head: the athlete's points, null until scored. */
@@ -106,30 +125,37 @@ export function PlacedSpot({
   won?: boolean;
   label?: string;
 }) {
-  const race = isRace(athlete.family);
   return (
     <span
       role={label ? "article" : undefined}
       aria-label={label}
       className={cn(
         SPOT,
-        "text-game-night shadow-md",
-        race ? "bg-game-gold" : "bg-game-lane",
-        won && "outline-3 outline-game-night",
+        "bg-card text-card-foreground shadow-md ring-1 ring-border",
+        won && "outline-3 outline-game-gold",
       )}
     >
-      <span
-        className={cn(
-          "w-full truncate text-[9px] font-extrabold uppercase leading-none",
-          !race && "text-game-action-shadow",
+      <span className="flex w-full items-center justify-center gap-1">
+        <FamilyTag family={athlete.family} />
+        <Singlet country={athlete.countryCode ?? null} size={26} />
+      </span>
+      <span className="w-full break-words font-game text-[10px] font-black uppercase leading-tight">
+        {athlete.countryCode && (
+          <span aria-hidden className="mr-0.5 text-muted-foreground">
+            {athlete.countryCode}
+          </span>
         )}
-      >
+        {athlete.name}
+      </span>
+      <span className="w-full break-words text-[9px] font-bold leading-tight text-muted-foreground">
         {athlete.discipline}
       </span>
-      <span className="w-full truncate text-[11px] font-bold leading-tight">
-        {shortAthleteName(athlete.name)}
-      </span>
-      {note && <span className="w-full truncate text-[9px] font-bold leading-none">{note}</span>}
+      {note && (
+        <span className="flex w-full items-center justify-center gap-0.5 break-words text-[9px] font-bold leading-tight">
+          <Swap className="size-3 shrink-0" />
+          {note}
+        </span>
+      )}
       {points !== undefined && (
         <span className="w-full truncate font-game text-[11px] font-bold leading-tight tabular-nums">
           {points === null ? messages.managerDuel.toCome : points}
@@ -146,7 +172,7 @@ export function SpotSwatch({ family }: { family: DisciplineFamily }) {
       aria-hidden
       className={cn(
         "grid size-11 shrink-0 place-items-center rounded-lg text-[10px] font-extrabold text-game-night shadow-sm ring-1 ring-border",
-        isRace(family) ? "bg-game-gold" : "bg-game-lane",
+        "bg-game-gold",
       )}
     >
       {messages.team.codes[managerFamilyOf(family) ?? "sprint"]}

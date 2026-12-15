@@ -108,6 +108,15 @@ test("the admin recomputes the Manager points and the participant reads them, su
          where action = 'run_manager_scoring' and admin_id = '${adminId}'`),
   ).toBe("2");
 
+  // The last computation (#1307): on the file, then in Manager › Points, up to date.
+  await expect(page.getByText(/^Dernier calcul : .+ · 1 équipe\.$/)).toBeVisible();
+  await page.goto("/admin/manager/points");
+  const lastRun = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: meeting }) });
+  await expect(lastRun).toContainText("À jour");
+  await expect(lastRun).toContainText("1 équipe");
+
   // « Mes points »: its three figures (the tables divided by 10, the bonuses, the total), then the
   // athletes who counted from the strongest: Charlie came in for Bravo, who sits on the bench.
   const alphaTable = worldAthleticsPoints("100 m", "F", 10.9)!;

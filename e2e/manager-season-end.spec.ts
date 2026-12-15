@@ -117,9 +117,11 @@ test("the season ends after the bonus matchday: the champion, the final standing
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(1)).toContainText(player.pseudo);
   await expect(rows.nth(1)).toContainText("Champion");
-  await expect(rows.nth(1).getByRole("cell")).toHaveText(["1", "1", "1", "0", "4"]);
+  await expect(rows.nth(1).getByRole("cell")).toHaveText(["1", "4"]);
+  await expect(rows.nth(1)).toContainText("1 V, 1 N, 0 D");
   await expect(rows.nth(2)).toContainText(rivalPseudo);
-  await expect(rows.nth(2).getByRole("cell")).toHaveText(["2", "0", "1", "1", "1"]);
+  await expect(rows.nth(2).getByRole("cell")).toHaveText(["2", "1"]);
+  await expect(rows.nth(2)).toContainText("0 V, 1 N, 1 D");
 
   const mySeason = page.getByRole("region", { name: "Ma saison" });
   await expect(mySeason).toContainText("Points Manager marqués1650");

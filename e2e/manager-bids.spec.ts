@@ -83,8 +83,10 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await expect(firstAmount).toHaveValue("30");
     await firstAmount.fill("40");
     await firstCard.getByRole("button", { name: "Valider" }).click();
+    await expect(firstCard.getByRole("status")).toBeVisible();
+    await firstCard.getByRole("button", { name: "Fermer" }).click();
     await expect(firstCard).toContainText("Mon offre : 40 cr.");
-    await expect(firstAmount).toHaveCount(0);
+    await expect(firstAmount).toBeHidden();
     await expect(budget).toContainText("Réservé40 cr.");
 
     await secondCard.getByRole("button", { name: "Enchérir" }).click();
@@ -93,6 +95,8 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await expect(secondCard.getByRole("alert")).toContainText("dépasseraient ton budget");
     await secondCard.getByLabel(`Mon offre sur ${second}, en crédits`).fill("60");
     await secondCard.getByRole("button", { name: "Valider" }).click();
+    await expect(secondCard.getByRole("status")).toBeVisible();
+    await secondCard.getByRole("button", { name: "Fermer" }).click();
     await expect(secondCard).toContainText("Mon offre : 60 cr.");
     await expect(budget).toContainText("Disponible0 cr.");
 
@@ -100,10 +104,14 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await firstCard.getByRole("button", { name: "Modifier" }).click();
     await firstCard.getByLabel(`Mon offre sur ${first}, en crédits`).fill("35");
     await firstCard.getByRole("button", { name: "Valider" }).click();
+    await expect(firstCard.getByRole("status")).toBeVisible();
+    await firstCard.getByRole("button", { name: "Fermer" }).click();
     await expect(firstCard).toContainText("Mon offre : 35 cr.");
     await expect(budget).toContainText("Disponible5 cr.");
     await secondCard.getByRole("button", { name: "Modifier" }).click();
     await secondCard.getByRole("button", { name: "Retirer" }).click();
+    await expect(secondCard.getByRole("status")).toBeVisible();
+    await secondCard.getByRole("button", { name: "Fermer" }).click();
     await expect(secondCard).not.toContainText("Mon offre");
     await expect(budget).toContainText("Disponible65 cr.");
     await expect(budget.getByRole("list", { name: "Mes offres" })).toContainText(first);
@@ -120,6 +128,8 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await rivalSecond.getByRole("button", { name: "Enchérir" }).click();
     await rivalSecond.getByLabel(`Mon offre sur ${second}, en crédits`).fill("30");
     await rivalSecond.getByRole("button", { name: "Valider" }).click();
+    await expect(rivalSecond.getByRole("status")).toBeVisible();
+    await rivalSecond.getByRole("button", { name: "Fermer" }).click();
     await expect(rivalSecond).toContainText("Mon offre : 30 cr.");
     sql(`update manager_leagues set mercato_opened_at = now() - interval '49 hours'
          where name = '${league}'`);
@@ -163,7 +173,7 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await ownerPage.goto(catalogue + search + "&libres=0");
     await expect(ownerPage).toHaveURL(/\/catalogue\?/);
     await expect(ownerPage.getByRole("link", { name: "Tour 1" })).toBeVisible();
-    await expect(budget.getByRole("list", { name: "Mes athlètes" })).toContainText(first);
+    await expect(budget.getByRole("list", { name: "Déjà signés" })).toContainText(first);
     await expect(budget).toContainText("Dépensé35 cr.");
     await expect(budget).toContainText("Disponible65 cr.");
     await expect(budget).toContainText("Aucune offre pour l'instant.");
@@ -175,7 +185,7 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await rivalPage.getByRole("button", { name: "Révéler la suivante" }).click();
     await expect(rivalPage.getByRole("article", { name: `${second} : gagné` })).toBeVisible();
     await rivalPage.goto(catalogue + search);
-    await expect(theirs.getByRole("list", { name: "Mes athlètes" })).toContainText(second);
+    await expect(theirs.getByRole("list", { name: "Déjà signés" })).toContainText(second);
     await expect(theirs).toContainText("Disponible70 cr.");
 
     // The mercato closes (#1166): the owner, whose team is compliant, closes their own mercato
@@ -190,6 +200,8 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await thirdCard.getByRole("button", { name: "Enchérir" }).click();
     await thirdCard.getByLabel(`Mon offre sur ${third}, en crédits`).fill("10");
     await thirdCard.getByRole("button", { name: "Valider" }).click();
+    await expect(thirdCard.getByRole("status")).toBeVisible();
+    await thirdCard.getByRole("button", { name: "Fermer" }).click();
     await expect(thirdCard).toContainText("Mon offre : 10 cr.");
     await budget.getByRole("button", { name: "J'ai fini mon mercato" }).click();
     await budget.getByRole("button", { name: "Oui, j'ai fini mon mercato" }).click();
@@ -214,7 +226,7 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await ownerPage.waitForURL(/\/equipe$/);
     await ownerPage.goto(catalogue + search);
     await expect(budget.getByRole("status")).toContainText("Le mercato de cette ligue est clos");
-    await expect(budget.getByRole("list", { name: "Mes athlètes" })).toContainText(third);
+    await expect(budget.getByRole("list", { name: "Déjà signés" })).toContainText(third);
     await expect(ownerPage.getByRole("button", { name: "Enchérir" })).toHaveCount(0);
     await rivalPage.goto(catalogue + search);
     await expect(theirs.getByRole("status")).toContainText("Le mercato de cette ligue est clos");

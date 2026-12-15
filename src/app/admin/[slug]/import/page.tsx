@@ -4,11 +4,7 @@ import { UseCaseError } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
 import { listStartListCandidates } from "@/application/list-start-list-candidates";
 import { ErrorNotice } from "@/components/error-notice";
-import {
-  createPublicSupabaseClient,
-  createSupabaseEventReader,
-  createSupabaseStartListRepository,
-} from "@/infra";
+import { createSupabaseEventReader, createSupabaseStartListRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
 import { AdminShell } from "../../competitions/admin-shell";
@@ -18,7 +14,7 @@ import { ImportForm } from "./import-form";
 async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>["client"]) {
   try {
     const event = await getEvent({
-      events: createSupabaseEventReader(createPublicSupabaseClient()),
+      events: createSupabaseEventReader(client),
     }).execute({ competitionSlug: null, eventSlug: slug });
     const candidates = await listStartListCandidates({
       startLists: createSupabaseStartListRepository(client),

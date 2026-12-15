@@ -1,6 +1,7 @@
 -- pgTAP: R14, editing an event's time does not reopen its predictions (#1207). An event with a result
 -- never gets a lock after now() (FT061); a locked event keeps its lock unless the admin reopens
--- it, which the admin log keeps; an open event takes the new lock. Rolled back at the end.
+-- it, which the admin log keeps; an open event takes the new lock. A locked event is only changed
+-- with a reason (« Corriger une erreur », #1302). Rolled back at the end.
 begin;
 select plan(11);
 
@@ -33,20 +34,20 @@ select set_config('request.jwt.claims',
 
 -- An event with a result.
 select lives_ok($$select admin_update_event('keep-lock-r', 'final', now() + interval '5 hours',
-  now() + interval '5 hours')$$, 'the time of an event with a result can be corrected');
+  now() + interval '5 hours', false, 'Wrong time')$$, 'the time of an event with a result can be corrected');
 select is((select lock_at from events where slug = 'keep-lock-r'), now() - interval '1 hour',
   'an event with a result keeps its lock');
 select throws_ok($$select admin_update_event('keep-lock-r', 'final', now() + interval '5 hours',
-  now() + interval '5 hours', true)$$, 'FT061', null, 'an event with a result cannot be reopened');
+  now() + interval '5 hours', true, 'Reopen')$$, 'FT061', null, 'an event with a result cannot be reopened');
 
 -- A locked event without a result.
 select lives_ok($$select admin_update_event('keep-lock-l', 'final', now() + interval '3 hours',
-  now() + interval '3 hours')$$, 'the time of a locked event can be corrected');
+  now() + interval '3 hours', false, 'Wrong time')$$, 'the time of a locked event can be corrected');
 select is((select (starts_at, lock_at)::text from events where slug = 'keep-lock-l'),
   (now() + interval '3 hours', now() - interval '2 hours')::text,
   'a locked event keeps its lock when its time moves');
 select lives_ok($$select admin_update_event('keep-lock-l', 'final', now() + interval '3 hours',
-  now() + interval '2 hours', true)$$, 'the admin reopens a locked event on purpose');
+  now() + interval '2 hours', true, 'Lock set too early')$$, 'the admin reopens a locked event on purpose');
 select is((select lock_at from events where slug = 'keep-lock-l'), now() + interval '2 hours',
   'the reopened event takes the new lock');
 reset role;

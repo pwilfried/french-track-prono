@@ -11,7 +11,7 @@ import { managerRoundStatus } from "@/application/manager-round-status";
 import { getManagerRevealRounds } from "@/application/manager-reveal";
 import { getMyManagerTeam } from "@/application/manager-team";
 import { ErrorNotice } from "@/components/error-notice";
-import { LeagueHero } from "@/components/leagues/league-hero";
+import { LeagueHead } from "@/components/manager/league-head";
 import { BidsRecapBar } from "@/components/manager/bids-recap";
 import { CatalogueCard } from "@/components/manager/catalogue-card";
 import { CatalogueFilters } from "@/components/manager/catalogue-filters";
@@ -259,9 +259,9 @@ export default async function CataloguePage({
   );
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <LeagueHero
-        title={text.title}
+    <main id="main" className="game-surface flex flex-1 flex-col">
+      <LeagueHead
+        name={text.title}
         subtitle={text.subtitle}
         back={{
           href: `/manager/${id}`,
@@ -308,6 +308,8 @@ export default async function CataloguePage({
             leagueId={id}
             bids={mine}
             blocked={blocked}
+            build={build}
+            need={build ? buildSentence(build, mine.available) : null}
             status={
               mine.round && league !== "error"
                 ? managerRoundStatus({
@@ -394,7 +396,10 @@ export default async function CataloguePage({
               const built = build?.families.find((b) => b.family === f);
               return {
                 key: f,
-                name: built ? familyWords(built).chip : text.families[f],
+                name: text.familyCount(
+                  built ? familyWords(built).chip : text.families[f],
+                  view === "error" ? 0 : view.familyCounts[f],
+                ),
                 active: family === f,
                 href: href({ family: family === f ? null : f }),
               };

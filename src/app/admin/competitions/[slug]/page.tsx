@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getCompetitionFile } from "@/application/list-competitions";
+import { listManagerScoreRuns } from "@/application/manager-score-runs";
 import { searchAthletesPage } from "@/application/list-athletes";
 import { SubmitButton } from "@/components/account/submit-button";
 import { FilterChips } from "@/components/ui/filter-chips";
@@ -21,6 +22,7 @@ import {
   createSupabaseCompetitionAdminRepository,
   createSupabaseDisciplineRepository,
   createSupabaseFrenchTrackRepository,
+  createSupabaseManagerScoreRunRepository,
 } from "@/infra";
 
 import { loadSeasonCutover } from "../../../competition";
@@ -30,6 +32,8 @@ import {
   addEventAction,
   applySuggestedOddsAction,
   computeManagerScoresAction,
+  duplicateCompetitionAction,
+  publishCompetitionAction,
   recomputeCompetitionAction,
   setAthleteAction,
 } from "../actions";
@@ -68,7 +72,19 @@ async function load(
         .flat()
         .map((c) => c.slug),
     );
-    return { file, disciplines, athletes, challenged };
+    // The last Manager computation (#1307): the file still opens when it cannot be read.
+    const managerRun = await listManagerScoreRuns({
+      runs: createSupabaseManagerScoreRunRepository(client),
+    })
+      .execute()
+      .then(
+        (runs) => runs.find((r) => r.competitionSlug === slug) ?? null,
+        (error: unknown) => {
+          if (error instanceof UseCaseError) return "unknown" as const;
+          throw error;
+        },
+      );
+    return { file, disciplines, athletes, challenged, managerRun };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "COMPETITION_NOT_FOUND") notFound();
@@ -95,6 +111,7 @@ export default async function AdminCompetitionPage({
     cotes?: string;
     "sans-marque"?: string;
     defi?: string;
+    publiee?: string;
   }>;
 }) {
   const { client } = await adminOnly();
@@ -192,6 +209,29 @@ export default async function AdminCompetitionPage({
         </Link>
       </p>
       <ActionNotice saved={!!search.enregistre} error={error} />
+      {file.draft && (
+        <form
+          action={publishCompetitionAction}
+          className="flex flex-col gap-3 rounded-2xl bg-gold-soft p-3.5 text-gold-ink"
+        >
+          <input type="hidden" name="slug" value={slug} />
+          <p className="text-sm">
+            <span className="font-bold">{messages.adminCompetitions.draft.banner}</span>{" "}
+            {messages.adminCompetitions.draft.hint}
+          </p>
+          <SubmitButton pendingLabel={messages.adminCompetitions.draft.publishing}>
+            {messages.adminCompetitions.draft.publish}
+          </SubmitButton>
+        </form>
+      )}
+      {search.publiee !== undefined && !error && !file.draft && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminCompetitions.draft.published}
+        </p>
+      )}
       {search.manager !== undefined && !error && (
         <p
           role="status"
@@ -627,12 +667,27 @@ export default async function AdminCompetitionPage({
               aria-labelledby="manager-points"
               className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
             >
-              <h2 id="manager-points" className="font-bold">
-                {messages.adminCompetitions.managerTitle}
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="manager-points" className="font-bold">
+                  {messages.adminCompetitions.managerTitle}
+                </h2>
+                <span className="shrink-0 rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-bold text-success-text">
+                  {messages.adminCompetitions.managerAuto}
+                </span>
+              </div>
               <p className="text-sm text-muted-foreground">
                 {messages.adminCompetitions.managerHint}
               </p>
+              {loaded.managerRun !== "unknown" && (
+                <p className="text-sm font-semibold">
+                  {loaded.managerRun
+                    ? messages.adminCompetitions.managerLastRun(
+                        loaded.managerRun.computedAt,
+                        loaded.managerRun.teams,
+                      )
+                    : messages.adminCompetitions.managerNeverRun}
+                </p>
+              )}
               <form action={computeManagerScoresAction}>
                 <input type="hidden" name="competition" value={slug} />
                 <button
@@ -641,6 +696,27 @@ export default async function AdminCompetitionPage({
                 >
                   {messages.adminCompetitions.managerCompute}
                 </button>
+              </form>
+            </section>
+            <section
+              aria-labelledby="duplicate-competition"
+              className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+            >
+              <h2 id="duplicate-competition" className="font-bold">
+                {messages.adminCompetitions.duplicate.title}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {messages.adminCompetitions.duplicate.hint}
+              </p>
+              <form action={duplicateCompetitionAction}>
+                <input type="hidden" name="slug" value={slug} />
+                <input type="hidden" name="name" value={file.name} />
+                <SubmitButton
+                  pendingLabel={messages.adminCompetitions.duplicate.pending}
+                  className="min-h-12 w-full rounded-full border border-border font-bold"
+                >
+                  {messages.adminCompetitions.duplicate.submit}
+                </SubmitButton>
               </form>
             </section>
           </>

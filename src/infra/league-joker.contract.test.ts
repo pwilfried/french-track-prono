@@ -11,22 +11,20 @@ leagueJokerContract("in-memory fake", async () => {
   const events: { id: string; lockAt: string; national?: boolean }[] = ["e1", "e2", "e3"].map(
     (id) => ({ id, lockAt: new Date(Date.now() + 3_600_000).toISOString() }),
   );
+  const podium = { first: "a", second: "b", third: "c" };
+  const league = {
+    id: "amis",
+    members: ["anna", "bob"],
+    jokers: [...PREDICTION_JOKERS],
+    events: ["e1", "e2", "e3"],
+  };
+  const podiums = Object.fromEntries(
+    ["e1", "e2", "e3"].map((id) => [id, [{ userId: "anna", podium }]]),
+  );
   const store = createInMemoryLeagueJokerStore({
-    leagues: [
-      {
-        id: "amis",
-        members: ["anna", "bob"],
-        jokers: [...PREDICTION_JOKERS],
-        events: ["e1", "e2", "e3"],
-      },
-    ],
+    leagues: [league],
     events,
-    podiums: Object.fromEntries(
-      ["e1", "e2", "e3"].map((id) => [
-        id,
-        [{ userId: "anna", podium: { first: "a", second: "b", third: "c" } }],
-      ]),
-    ),
+    podiums,
     counted: ["amis:anna:e1", "amis:anna:e2"],
   });
   return {
@@ -44,6 +42,13 @@ leagueJokerContract("in-memory fake", async () => {
     },
     national: () => {
       for (const e of events) e.national = true;
+    },
+    crowd: (eventId, count) => {
+      for (let i = 0; i < count; i++) {
+        const userId = `crowd-${league.members.length}`;
+        league.members.push(userId);
+        podiums[eventId]!.push({ userId, podium });
+      }
     },
   };
 });
@@ -93,6 +98,26 @@ if (url && key) {
         sql(`update events set lock_at = now() - interval '1 minute' where id = '${eventId}'`),
       national: () =>
         sql(`update competitions set scope = 'france' where slug = '${competitionSlug}'`),
+      crowd: (eventId, count) =>
+        sql(`with u as (
+            insert into auth.users (id, email)
+            select id, 'crowd-' || id || '@example.test'
+            from (select gen_random_uuid() as id from generate_series(1, ${count})) g
+            returning id
+          ), p as (
+            insert into profiles (id, pseudo, age_confirmed_at)
+            select id, 'Crowd ' || left(id::text, 8), now() from u returning id
+          ), m as (
+            insert into league_members (league_id, user_id, role)
+            select '${leagueId}', id, 'member'::league_role from p returning user_id
+          )
+          insert into predictions (user_id, event_id, p1, p2, p3)
+          select m.user_id, e.id, a[1], a[2], a[3]
+          from m, events e, lateral (
+            select array[p.p1, p.p2, p.p3] a from predictions p
+            where p.event_id = e.id and p.user_id = '${anna.userId}'
+          ) x
+          where e.id = '${eventId}'`),
     };
   });
 } else {

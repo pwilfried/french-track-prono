@@ -24,3 +24,44 @@ describe("closed_by (ci/agents/lib.sh)", () => {
     expect(closedBy("Refs #554, see #560\n")).toEqual([]);
   });
 });
+
+const lib = (fn: string, input: string) =>
+  execFileSync("bash", ["-c", `. ci/agents/lib.sh && ${fn}; echo "exit=$?"`], {
+    encoding: "utf8",
+    input,
+    env: { ...process.env, GITHUB_REPOSITORY: "owner/repo" },
+  });
+
+describe("unfinished work keeps the issue open (#1577)", () => {
+  it("counts a PR that is only « Part of » an issue as working on it", () => {
+    expect(lib("handled_by", "Part of #1306\n\nCloses #12\nRefs #7\n")).toBe("12\n1306\nexit=0\n");
+  });
+
+  it("sees work left undone in an agent's summary", () => {
+    for (const summary of [
+      "- [ ] **Pas encore fait dans #1306** : la pastille rouge",
+      "RESTE À FAIRE : la vue duel",
+      "Dupliquer : pas fait, attend #1305.",
+    ]) {
+      expect(lib("unfinished", summary), summary).toContain("exit=0");
+    }
+  });
+
+  it("does not see undone work in a finished summary or in a list of attacks", () => {
+    for (const summary of [
+      "Ce qui change : l'onglet Engagés. Test écrit d'abord. Pas vérifié : le rendu sur iPhone.",
+      "- [ ] attaque sans connexion : repoussée (pgTAP)",
+      // #1653: a summary that quotes the rule, in backticks, has nothing left to do.
+      "- **AGENTS.md** : la règle `RESTE À FAIRE (après #m)` est ajoutée sous la règle `RESTE À FAIRE`.",
+    ]) {
+      expect(lib("unfinished", summary), summary).toContain("exit=1");
+    }
+  });
+
+  it("turns a closing keyword into « Part of » and leaves the rest of the body alone", () => {
+    expect(lib("part_of_body", "Closes #1306\n\nFixes #2, see #3.\n")).toBe(
+      "Part of #1306\n\nPart of #2, see #3.\nexit=0\n",
+    );
+    expect(lib("handled_by", lib("part_of_body", "Closes #1306\n"))).toContain("1306");
+  });
+});

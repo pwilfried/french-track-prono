@@ -14,8 +14,9 @@ import { openEvents } from "@/domain/event-list";
 import { loadCompetitions, type ShownCompetition } from "../../competition";
 import { loadFamilies, loadMyEventStates } from "../../event-cards";
 import { messages } from "../../messages.fr";
-import { getCurrentUser } from "../../session";
-import { publicEventReader, publicRanking } from "../../public-data";
+import { getCurrentUser, getSessionClient } from "../../session";
+import { publicEventReader } from "../../public-data";
+import { playerRanking } from "../../player-ranking";
 
 async function loadEvents(competitionSlug: string): Promise<EventSummary[]> {
   try {
@@ -31,7 +32,7 @@ async function loadEvents(competitionSlug: string): Promise<EventSummary[]> {
 async function loadPlayer(userId: string, competitionSlug: string) {
   try {
     const [ranking, mine] = await Promise.all([
-      getGeneralRanking({ ranking: publicRanking() }).execute({
+      getGeneralRanking({ ranking: playerRanking(await getSessionClient()) }).execute({
         competitionSlugs: [competitionSlug],
       }),
       loadMyEventStates(userId, competitionSlug),

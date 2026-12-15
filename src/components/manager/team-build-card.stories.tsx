@@ -18,7 +18,7 @@ const meta = {
   component: TeamBuildCard,
   decorators: [
     (Story) => (
-      <div className="w-[390px] bg-background p-4">
+      <div className="w-[390px] bg-game-page p-4 text-game-ink">
         <Story />
       </div>
     ),

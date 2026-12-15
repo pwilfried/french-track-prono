@@ -28,14 +28,26 @@ failing=$(jq -r '
     | unique | .[]' "$results" 2>/dev/null) || failing="lancement de la suite"
 [ -s "$results" ] || failing="lancement de la suite"
 
+# The tests this pass ran (#1591): only the critical journeys before a tag, one batch of the weekly
+# pass (#1592). An issue is green again only when ALL its tests ran here and passed; one about a
+# test that did not run stays as it is. « lancement de la suite » runs with every pass.
+declare -A ran=()
+ran[$(marker "lancement de la suite")]=1
+while IFS= read -r test; do
+  [ -n "$test" ] && ran[$(marker "$test")]=1
+done < <(jq -r '[.. | objects | select(has("specs")) | .specs[] | "\(.file) › \(.title)"] | unique | .[]' "$results" 2>/dev/null || true)
+
 # Open issues of earlier runs: number, then whether their last run marker is green.
 open_issues=$(as_bot gh api --paginate "repos/$repo/issues?state=open&labels=bug&per_page=100" \
   --jq '.[] | select(.pull_request | not) | select(.body // "" | contains("<!-- preprod-regression:")) | .number')
 
-declare -A issue_of=()
+declare -A issue_of=() markers_of=()
 for n in $open_issues; do
   body=$(as_bot gh api "repos/$repo/issues/$n" --jq '.body')
-  while read -r m; do issue_of[$m]=$n; done < <(grep -oE '<!-- preprod-regression:[0-9a-f]{12} -->' <<< "$body" || true)
+  while read -r m; do
+    issue_of[$m]=$n
+    markers_of[$n]+="$m"$'\n'
+  done < <(grep -oE '<!-- preprod-regression:[0-9a-f]{12} -->' <<< "$body" || true)
 done
 
 new_list="" new_markers=""
@@ -61,11 +73,14 @@ done <<< "$failing"
 
 if [ -n "$new_list" ]; then
   # The current milestone: the lowest open « vX.Y … » one, as for the agents (next.sh).
-  milestone=$(as_bot gh api "repos/$repo/milestones?state=open&per_page=100" --jq '
+  # The weekly full pass (REPORT_WEEKLY=1, #1592) never holds a milestone: its issue has none.
+  milestone=""
+  [ -n "${REPORT_WEEKLY:-}" ] || milestone=$(as_bot gh api "repos/$repo/milestones?state=open&per_page=100" --jq '
     [.[] | select(.title | test("^v[0-9]"))
       | {number, v: (.title | capture("^v(?<v>[0-9.]+)").v | split(".") | map(select(. != "") | tonumber))}]
     | sort_by(.v) | first | .number // empty')
   title="Préprod : les tests e2e échouent ($(date -u +%F))"
+  [ -n "${REPORT_WEEKLY:-}" ] && title="Préprod (passe hebdomadaire) : les tests e2e échouent ($(date -u +%F))"
   body="$mention_owners la suite e2e de la préprod (https://french-track-preprod.vercel.app) échoue :
 
 ${new_list}
@@ -83,6 +98,11 @@ fi
 # Open issues whose tests all pass now: green again, said once.
 for n in $open_issues; do
   [ -n "${still_red[$n]:-}" ] && continue
+  all_ran=true
+  while IFS= read -r m; do
+    [ -n "$m" ] && [ -z "${ran[$m]:-}" ] && all_ran=false
+  done <<< "${markers_of[$n]:-}"
+  [ "$all_ran" = true ] || continue
   last=$(comments_of "$n" | grep -oE '<!-- preprod-regression:(red|green) -->' | tail -n 1 || true)
   [ "$last" = "<!-- preprod-regression:green -->" ] && continue
   echo "Green again: #$n"
