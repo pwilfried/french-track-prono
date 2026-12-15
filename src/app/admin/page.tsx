@@ -13,7 +13,6 @@ import type { EveningTab, EveningWhen, Step } from "@/domain/admin-evenings";
 import { TIME_ZONE } from "@/domain/competition";
 import { cn } from "@/lib/utils";
 import {
-  createPublicSupabaseClient,
   createSupabaseFrenchTrackRepository,
   createSupabaseReadinessReader,
   createSupabaseResultBacklog,
@@ -163,11 +162,10 @@ async function load(
   client: Awaited<ReturnType<typeof adminOnly>>["client"],
   now: Date,
 ): Promise<AdminEvenings | "error"> {
-  const publicClient = createPublicSupabaseClient();
   try {
     return await listAdminEvenings({
-      backlog: createSupabaseResultBacklog(publicClient),
-      readiness: createSupabaseReadinessReader(publicClient),
+      backlog: createSupabaseResultBacklog(client),
+      readiness: createSupabaseReadinessReader(client),
       frenchTrack: createSupabaseFrenchTrackRepository(client),
     }).execute({ now, cutover: await loadSeasonCutover() });
   } catch (error) {

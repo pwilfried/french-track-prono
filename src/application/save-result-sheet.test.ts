@@ -388,6 +388,41 @@ describe("saveResultSheet", () => {
     expect(again.predictions).toEqual(first.predictions);
     expect(again.manager).toEqual(first.manager);
   });
+
+  it("stores the same Manager scores for any sheet and lineups, however often it is sent again", async () => {
+    // Any finishers in order, with or without a mark, and any lineups among the start list.
+    const sheet = fc
+      .tuple(
+        fc.shuffledSubarray(START_LIST, { minLength: 3, maxLength: 6 }),
+        fc.array(fc.integer({ min: 0, max: 150 }), { minLength: 6, maxLength: 6 }),
+      )
+      .map(([order, tenths]) =>
+        order.map((id, i) => ok(id, i + 1, (10.5 + (i + tenths[i]! / 100) / 10).toFixed(2))),
+      );
+    const lineups = fc.array(fc.option(fc.subarray(START_LIST, { minLength: 1, maxLength: 3 })), {
+      minLength: 1,
+      maxLength: 4,
+    });
+
+    await fc.assert(
+      fc.asyncProperty(sheet, lineups, fc.integer({ min: 1, max: 3 }), async (lines, picks, n) => {
+        const participants = picks.map((ids, i) => ({
+          leagueId: "L",
+          userId: `u${i}`,
+          bonuses,
+          tablesDivisor: 10,
+          lineup: ids && starters(...ids),
+        }));
+        const w = world({ participants });
+
+        const first = await save(w.admin, lines);
+        for (let i = 0; i < n; i++) await save(w.admin, lines);
+
+        expect(first.manager).toHaveLength(participants.length);
+        expect(participants.map((p) => w.manager(p.userId))).toEqual(first.manager);
+      }),
+    );
+  });
 });
 
 describe("previewResultSheet", () => {

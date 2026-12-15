@@ -172,3 +172,22 @@ export function daysBetween(from: string, to: string): number {
 export function daysUntil(startsOn: string, today: string): number {
   return Math.max(0, daysBetween(today, startsOn));
 }
+
+/**
+ * The competition « À la une » (#1304): the one an admin forced while it is not over, else the
+ * nearest one (`nextCompetition`). The forcing falls at the end of the competition.
+ */
+export function featuredCompetition<
+  T extends { slug: string; startsOn: string; endsOn: string; featured?: boolean },
+>(competitions: T[], today: string): T | null {
+  const forced = competitions.find((c) => c.featured && c.endsOn >= today);
+  return forced ?? nextCompetition(competitions, today);
+}
+
+/** How ready a competition is, in percent: the finals with start list, odds and FrenchTrack pick. */
+export function readinessPercent(finals: { ready: number }[]): number | null {
+  if (finals.length === 0) return null;
+  // Each final has three things to enter; `ready` counts the ones done (0 to 3).
+  const done = finals.reduce((sum, f) => sum + f.ready, 0);
+  return Math.round((done / (finals.length * 3)) * 100);
+}

@@ -34,7 +34,10 @@ export {
   createInMemoryManagerScoreStore,
   type ManagerScoreFixture,
 } from "./in-memory/manager-score-repository";
-export { createSupabaseManagerScoreRepository } from "./supabase/manager-score-repository";
+export {
+  createSupabaseManagerScoreRepository,
+  createSupabaseManagerScoreRunRepository,
+} from "./supabase/manager-score-repository";
 export {
   createInMemoryManagerSeasonStore,
   type ManagerSeasonFixture,
@@ -61,6 +64,7 @@ export { createInMemoryManagerModerationStore } from "./in-memory/manager-league
 export { createSupabaseManagerLeagueModerationRepository } from "./supabase/manager-league-moderation-repository";
 export { createInMemoryRankingRepository } from "./in-memory/ranking-repository";
 export { createSupabaseRankingRepository } from "./supabase/ranking-repository";
+export { createSupabasePublicRankingRepository } from "./supabase/public-ranking-repository";
 export { createInMemoryPointsStore } from "./in-memory/points-repository";
 export { createSupabasePointsRepository } from "./supabase/points-repository";
 export { createInMemoryRevealRepository } from "./in-memory/reveal-repository";

@@ -1,4 +1,4 @@
-import { trend, type PlacePick, type Trend } from "@/domain/consensus";
+import type { SpyLeader } from "@/domain/consensus";
 import {
   isPredictionJoker,
   jokerHand,
@@ -22,6 +22,7 @@ export type JokerOutcome =
   | "locked"
   | "not_available"
   | "spy_spent"
+  | "spy_too_early"
   | "not_in_league"
   | "not_member"
   | "bad_target"
@@ -63,17 +64,19 @@ export interface LeagueJokerRepository {
   /** Takes back the joker of the event, before the lock (never the spy). */
   remove(leagueId: string, eventId: string): Promise<JokerOutcome>;
   /**
-   * « Espion » (#1493): how many predictions the league's members made on the event, and how many
-   * put each athlete at each place; never a podium. Only for the signed-in player who played the
-   * spy there: JOKER_NOT_AVAILABLE otherwise, LEAGUE_NOT_FOUND outside the league.
+   * « Espion » (#1493): at each place, the athlete the league's members picked most on the event,
+   * without any count, and nothing at a place with a tie (#1643); never a podium. Taken once, when
+   * the spy was played, and read back unchanged (#1518). Only for the signed-in player who played
+   * the spy there: JOKER_NOT_AVAILABLE otherwise, LEAGUE_NOT_FOUND outside the league.
    */
-  spyTrend(leagueId: string, eventId: string): Promise<{ total: number; picks: PlacePick[] }>;
+  spyTrend(leagueId: string, eventId: string): Promise<SpyLeader[]>;
 }
 
 const CODES = {
   locked: "JOKER_LOCKED",
   not_available: "JOKER_NOT_AVAILABLE",
   spy_spent: "JOKER_SPY_SPENT",
+  spy_too_early: "JOKER_SPY_TOO_EARLY",
   not_in_league: "JOKER_NOT_IN_LEAGUE",
   not_member: "LEAGUE_NOT_FOUND",
   bad_target: "JOKER_BAD_TARGET",
@@ -201,13 +204,13 @@ export function playLeagueJoker(ports: { jokers: Pick<LeagueJokerRepository, "pl
 
 /**
  * « Espion »: before the lock, the trend of the predictions of the league's members on the event,
- * for a player who played the spy there: counts per place, never a podium (#1493). The database
- * refuses it otherwise.
+ * for a player who played the spy there: the most picked athlete at each place, no count, never a
+ * podium (#1493, #1643). The database refuses it otherwise.
  */
 export function getSpyTrend(ports: { jokers: Pick<LeagueJokerRepository, "spyTrend"> }) {
   return {
-    async execute(input: { leagueId: string; eventId: string }): Promise<Trend> {
-      return trend(await ports.jokers.spyTrend(input.leagueId, input.eventId));
+    async execute(input: { leagueId: string; eventId: string }): Promise<SpyLeader[]> {
+      return ports.jokers.spyTrend(input.leagueId, input.eventId);
     },
   };
 }

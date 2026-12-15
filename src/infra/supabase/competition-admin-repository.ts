@@ -21,12 +21,14 @@ type CompetitionRow = {
   country_code: string | null;
   starts_on: string;
   ends_on: string;
-  events: { round: string; status: string }[];
+  featured: boolean;
+  is_draft: boolean;
+  events: { id: string; slug: string; starts_at: string; round: string; status: string }[];
   competition_athletes: { count: number }[];
 };
 
 const COLUMNS =
-  "slug, name, scope, venue, level, city, country_code, starts_on, ends_on, events(round, status), competition_athletes(count)";
+  "slug, name, scope, venue, level, city, country_code, starts_on, ends_on, featured, is_draft, events(id, slug, starts_at, round, status), competition_athletes(count)";
 
 const summary = (row: CompetitionRow): CompetitionSummary => ({
   slug: row.slug,
@@ -43,9 +45,17 @@ const summary = (row: CompetitionRow): CompetitionSummary => ({
   entered: row.competition_athletes[0]?.count ?? 0,
   // An event with an official result is finished (trigger results_sync_event_status, #488).
   withResults: row.events.filter((e) => e.status === "finished").length,
+  featured: row.featured,
+  finalEvents: row.events
+    .filter((e) => e.round === "final")
+    .map((e) => ({ id: e.id, slug: e.slug, startsAt: e.starts_at })),
+  draft: row.is_draft,
 });
 
-/** The client must carry the admin's session for writes; reads are public. */
+/**
+ * The client must carry the admin's session for writes. Reads are public, drafts aside: only an
+ * admin's session reads them (#1305).
+ */
 export function createSupabaseCompetitionAdminRepository(
   client: SupabaseClient,
 ): CompetitionAdminRepository {
@@ -63,11 +73,19 @@ export function createSupabaseCompetitionAdminRepository(
       return data.map(summary);
     },
 
+    async setFeatured(slug) {
+      const { error } = await client.rpc("admin_set_featured_competition", { p_slug: slug });
+      if (!error) return "saved";
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "FT004") return "unknown";
+      throw new UseCaseError("COMPETITIONS_UNAVAILABLE");
+    },
+
     async find(slug) {
       const { data, error } = await client
         .from("competitions")
         .select(
-          `${COLUMNS}, eventList:events(slug, discipline, gender, round, starts_at, entries(count)), athletes:competition_athletes(athletes(id, slug, name, country_code, gender))`,
+          `${COLUMNS}, eventList:events(slug, discipline, gender, round, starts_at, entries(athletes(id, name, country_code))), athletes:competition_athletes(athletes(id, slug, name, country_code, gender))`,
         )
         .eq("slug", slug)
         .maybeSingle<
@@ -78,7 +96,7 @@ export function createSupabaseCompetitionAdminRepository(
               gender: EventGender;
               round: Round;
               starts_at: string;
-              entries: { count: number }[];
+              entries: { athletes: { id: string; name: string; country_code: string } }[];
             }[];
             athletes: {
               athletes: { id: string; slug: string; name: string; country_code: string; gender: EventGender };
@@ -95,7 +113,10 @@ export function createSupabaseCompetitionAdminRepository(
           gender: e.gender,
           round: e.round,
           startsAt: new Date(e.starts_at).toISOString(),
-          entries: e.entries[0]?.count ?? 0,
+          entries: e.entries.length,
+          entrants: e.entries
+            .map(({ athletes: a }) => ({ athleteId: a.id, name: a.name, countryCode: a.country_code }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
         })),
         athletes: data.athletes.map(({ athletes: a }) => ({
           athleteId: a.id,
@@ -150,6 +171,15 @@ export function createSupabaseCompetitionAdminRepository(
       if (error.code === "42501") return "not_admin";
       // 23503: the athlete is on a start list of the competition.
       if (error.code === "23503") return "in_use";
+      throw new UseCaseError("COMPETITIONS_UNAVAILABLE");
+    },
+
+    async publish(slug) {
+      const { error } = await client.rpc("admin_publish_competition", { p_slug: slug });
+      if (!error) return "published";
+      if (error.code === "42501") return "not_admin";
+      // FT004: no competition with this slug.
+      if (error.code === "FT004") return "unknown";
       throw new UseCaseError("COMPETITIONS_UNAVAILABLE");
     },
   };

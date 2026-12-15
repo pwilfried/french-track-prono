@@ -22,7 +22,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
 
   await page.goto("/admin");
   await openAdminSection(page, "Compétitions");
-  await page.getByRole("link", { name: "+ Nouvelle compétition" }).click();
+  await page.getByRole("link", { name: "+ Nouvelle", exact: true }).click();
   await page.getByLabel("Française").check();
   await page.getByLabel("Nom", { exact: true }).fill(name);
   await page.getByLabel("Début").fill("2099-06-25");
@@ -31,12 +31,41 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await expect(page).toHaveURL(new RegExp(`/admin/competitions/${slug}\\?enregistre=1$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 
+  // A new competition is a draft: the admin publishes it before forcing it (#1305, #1304).
+  await page.getByRole("button", { name: "Publier la compétition" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Compétition publiée" })).toBeVisible();
+
+  // The admin forces it « À la une » (#1304); the list then says so and offers to let it go.
+  await page.goto("/admin/competitions");
+  const card = page.getByRole("article").filter({ hasText: name });
+  await card.getByRole("button", { name: "Mettre à la une" }).click();
+  await expect(card.getByText("★ À la une")).toBeVisible();
+  await card.getByRole("button", { name: "Revenir à l'automatique" }).click();
+  await expect(card.getByRole("button", { name: "Mettre à la une" })).toBeVisible();
+  await page.goto(`/admin/competitions/${slug}`);
+
   // An event at 20:35 Paris time.
   await page.getByLabel("Discipline").selectOption("100 m");
   await page.getByLabel("Catégorie").selectOption("F");
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-25T20:35");
   await page.getByRole("button", { name: "Ajouter l'épreuve" }).click();
-  await expect(page.getByRole("list", { name: "épreuves" })).toContainText("100 m femmes · Finale");
+  await expect(page.getByRole("region", { name: "épreuves" })).toContainText(
+    "100 m femmes · Finale",
+  );
+
+  // The « Engagés » tab lists the events of a day, one folded row each, and searches them all.
+  await page.goto(`/admin/competitions/${slug}?onglet=engages`);
+  await expect(page.getByRole("region", { name: "Par épreuve" })).toContainText(
+    "100 m femmes · Finale",
+  );
+  await expect(page.getByRole("region", { name: "Par épreuve" })).toContainText("0 engagé");
+  await page.getByLabel("Chercher un nom ou une épreuve").fill("zzzz");
+  await page
+    .getByRole("region", { name: "Par épreuve" })
+    .getByRole("button", { name: "Filtrer" })
+    .click();
+  await expect(page.getByText("Aucun engagé ne correspond.")).toBeVisible();
+  await page.goto(`/admin/competitions/${slug}`);
 
   // A heat without its final is flagged: players only predict finals (#296).
   await page.getByText("+ Ajouter une épreuve").click();
@@ -45,13 +74,18 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await page.getByLabel("Tour").selectOption("series");
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-27T18:00");
   await page.getByRole("button", { name: "Ajouter l'épreuve" }).click();
+  // Only the next day of the programme is open: the 27 June folds until it is opened.
+  await page
+    .getByRole("region", { name: "épreuves" })
+    .getByText(/27 juin/)
+    .click();
   await expect(
-    page.getByRole("list", { name: "épreuves" }).getByRole("link", { name: /200\sm femmes/ }),
+    page.getByRole("region", { name: "épreuves" }).getByRole("link", { name: /200\sm femmes/ }),
   ).toContainText("Pas de prono : ajoute la finale");
 
   // The heat was a mistake: the admin makes it a final at another time, then deletes it (#293).
   await page
-    .getByRole("list", { name: "épreuves" })
+    .getByRole("region", { name: "épreuves" })
     .getByRole("link", { name: /200\sm femmes/ })
     .click();
   await page.getByRole("button", { name: "Réglages de l'épreuve" }).click();
@@ -66,7 +100,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await page.getByRole("button", { name: "Réglages de l'épreuve" }).click();
   await page.getByRole("button", { name: "Supprimer l'épreuve" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/competitions/${slug}\\?enregistre=1$`));
-  await expect(page.getByRole("list", { name: "épreuves" })).not.toContainText("200 m");
+  await expect(page.getByRole("region", { name: "épreuves" })).not.toContainText("200 m");
 
   // The competition's name is corrected.
   await page.getByRole("link", { name: "Modifier", exact: true }).click();
@@ -78,7 +112,11 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await page.getByRole("tab", { name: /Engagés/ }).click();
   for (const athlete of ["Sha'Carri Richardson", "Julien Alfred"]) {
     await page.getByRole("searchbox", { name: "Rechercher un athlète" }).fill(athlete);
-    await page.getByRole("button", { name: "Filtrer" }).click();
+    await page
+      .getByRole("search")
+      .filter({ has: page.getByRole("searchbox", { name: "Rechercher un athlète" }) })
+      .getByRole("button", { name: "Filtrer" })
+      .click();
     await page
       .getByRole("list", { name: "Athlètes trouvés" })
       .getByRole("button", { name: "Engager" })
@@ -90,13 +128,22 @@ test("an admin creates a French competition, an event and its entered athletes, 
   // The start list of the event offers the entered athletes only.
   await page
     .getByRole("tablist", { name: "Contenu de la compétition" })
-    .getByRole("tab", { name: /^Épreuves/ })
+    .getByRole("tab", { name: "Programme" })
     .click();
-  await page.getByRole("list", { name: "épreuves" }).getByRole("link").first().click();
+  await page.getByRole("region", { name: "épreuves" }).getByRole("link").first().click();
   await page.getByRole("link", { name: "Modifier la liste" }).click();
   const matches = page.getByRole("list", { name: "Athlètes trouvés" }).getByRole("button");
   await page.getByRole("searchbox", { name: "Rechercher un athlète" }).fill("a");
   await expect(matches).toHaveCount(2);
+
+  // « Dupliquer » (#1306): the copy is a draft with the entered athletes, and lives on its own.
+  await page.goto(`/admin/competitions/${slug}?onglet=reglages`);
+  // The competition was renamed « … bis » above: the copy is named « … bis (copie) ».
+  const copySlug = `${slug.replace(/-2099$/, "")}-bis-copie-2099`;
+  await page.getByRole("button", { name: "Dupliquer", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/competitions/${copySlug}\\?enregistre=1$`));
+  await expect(page.getByText("✎ Brouillon", { exact: false }).first()).toBeVisible();
+  sql(`delete from competitions where slug = '${copySlug}'`);
 
   sql(`delete from competitions where slug = '${slug}'`);
 });
@@ -148,7 +195,9 @@ test("correcting the time of a locked event keeps it locked unless the admin reo
   await page.getByLabel("Verrouillage").selectOption("15");
   await page.getByLabel("Motif").fill("Verrou posé trop tôt");
   await page.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
-  await expect(saved).toContainText("Enregistré");
+  // Reopening is the longest save (lock, history, revalidation): on the shared pre-production
+  // database the button was still « Enregistrement… » after 20 s (#1649).
+  await expect(saved).toContainText("Enregistré", { timeout: 60_000 });
   expect(isLocked()).toBe("f");
 
   // Once its result is in, the event cannot reopen.

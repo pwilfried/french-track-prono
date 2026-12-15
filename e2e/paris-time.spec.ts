@@ -24,7 +24,7 @@ test("an event typed at 20:35 Paris time in the back-office reads 20:35 for play
 
   await page.goto("/admin");
   await openAdminSection(page, "Compétitions");
-  await page.getByRole("link", { name: "+ Nouvelle compétition" }).click();
+  await page.getByRole("link", { name: "+ Nouvelle", exact: true }).click();
   await expect(page.getByLabel("Fuseau horaire")).toHaveCount(0);
   await page.getByLabel("Internationale").check();
   await page.getByLabel("Nom", { exact: true }).fill(name);
@@ -40,7 +40,7 @@ test("an event typed at 20:35 Paris time in the back-office reads 20:35 for play
   await page.getByLabel("Catégorie").selectOption("F");
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-25T20:35");
   await page.getByRole("button", { name: "Ajouter l'épreuve" }).click();
-  await expect(page.getByRole("list", { name: "épreuves" })).toContainText("20:35");
+  await expect(page.getByRole("region", { name: "épreuves" })).toContainText("20:35");
 
   // Stored as an instant: 20:35 in Paris in June is 18:35 UTC (19:35 in Birmingham).
   expect(
@@ -48,6 +48,11 @@ test("an event typed at 20:35 Paris time in the back-office reads 20:35 for play
       `select to_char(starts_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') from events where slug = '${slug}-f-100-m'`,
     ),
   ).toBe("2099-06-25 18:35");
+
+  // A new competition is a draft: players see it once the admin publishes it (#1305).
+  await expect(page.getByText("✎ Brouillon · les joueurs ne voient pas encore")).toBeVisible();
+  await page.getByRole("button", { name: "Publier la compétition" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Compétition publiée" })).toBeVisible();
 
   // Players read the same time: the list of events and the event page.
   await page.goto(`/competitions?competition=${slug}`);

@@ -20,7 +20,7 @@ test("an admin creates an indoor competition and sees it marked « Salle »", as
 
   await page.goto("/admin");
   await openAdminSection(page, "Compétitions");
-  await page.getByRole("link", { name: "+ Nouvelle compétition" }).click();
+  await page.getByRole("link", { name: "+ Nouvelle", exact: true }).click();
   // Outdoor unless the admin says otherwise.
   await expect(page.getByLabel("En plein air")).toBeChecked();
   await page.getByLabel("Internationale").check();
@@ -31,6 +31,10 @@ test("an admin creates an indoor competition and sees it marked « Salle »", as
   await page.getByRole("button", { name: "Créer la compétition" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/competitions/${slug}\\?enregistre=1$`));
   await expect(page.locator("main")).toContainText("Salle");
+  // A new competition is a draft: players see it once the admin publishes it (#1305).
+  await expect(page.getByText("✎ Brouillon · les joueurs ne voient pas encore")).toBeVisible();
+  await page.getByRole("button", { name: "Publier la compétition" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Compétition publiée" })).toBeVisible();
 
   // The edit form keeps the choice.
   await page.getByRole("link", { name: "Modifier", exact: true }).click();

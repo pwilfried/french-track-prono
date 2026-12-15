@@ -11,7 +11,8 @@ import {
 
 import { seasonCompetitionSlugs } from "../../competition";
 import { getSessionClient, getVerifiedUser } from "../../session";
-import { publicEventReader, publicDisciplines, publicRanking } from "../../public-data";
+import { publicEventReader, publicDisciplines } from "../../public-data";
+import { playerRanking } from "../../player-ranking";
 import { seasonCardImage } from "./season-card-image";
 
 /** « Ma carte de saison » (#388): the signed-in player's season as a story image (1080 × 1920). */
@@ -29,7 +30,7 @@ export async function GET() {
   try {
     const [season, details] = await Promise.all([
       getMySeason({
-        ranking: publicRanking(),
+        ranking: playerRanking(client),
         predictions: createSupabasePredictionRepository(client),
         events: publicEventReader(),
         disciplines: publicDisciplines(),

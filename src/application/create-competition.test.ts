@@ -4,6 +4,8 @@ import {
   addCompetitionEvent,
   addCompetitionEvents,
   createCompetition,
+  duplicateCompetition,
+  publishCompetition,
   setCompetitionAthlete,
   type CompetitionAdminRepository,
 } from "./create-competition";
@@ -13,6 +15,7 @@ import { getCompetitionFile, listCompetitions } from "./list-competitions";
 function repository(isAdmin = true) {
   const calls: unknown[][] = [];
   const competitions: CompetitionAdminRepository = {
+    setFeatured: async () => "saved",
     list: async () => [
       {
         slug: "later",
@@ -28,6 +31,9 @@ function repository(isAdmin = true) {
         finals: 0,
         entered: 0,
         withResults: 0,
+        featured: false,
+        finalEvents: [],
+        draft: false,
       },
       {
         slug: "past",
@@ -43,6 +49,9 @@ function repository(isAdmin = true) {
         finals: 28,
         entered: 90,
         withResults: 0,
+        featured: false,
+        finalEvents: [],
+        draft: false,
       },
       {
         slug: "soon",
@@ -58,6 +67,9 @@ function repository(isAdmin = true) {
         finals: 2,
         entered: 8,
         withResults: 0,
+        featured: false,
+        finalEvents: [],
+        draft: false,
       },
     ],
     find: async (slug) =>
@@ -76,6 +88,9 @@ function repository(isAdmin = true) {
             finals: 2,
             entered: 2,
             withResults: 0,
+            featured: false,
+            finalEvents: [],
+            draft: true,
             eventList: [
               {
                 slug: "b",
@@ -84,6 +99,7 @@ function repository(isAdmin = true) {
                 round: "final",
                 startsAt: "2027-06-26T18:00:00.000Z",
                 entries: 0,
+                entrants: [],
               },
               {
                 slug: "a",
@@ -92,6 +108,7 @@ function repository(isAdmin = true) {
                 round: "final",
                 startsAt: "2027-06-25T18:00:00.000Z",
                 entries: 0,
+                entrants: [],
               },
             ],
             athletes: [
@@ -112,6 +129,11 @@ function repository(isAdmin = true) {
       calls.push(["setAthlete", competition, athleteId, entered]);
       if (!isAdmin) return "not_admin";
       return athleteId === "busy" ? "in_use" : "saved";
+    },
+    publish: async (slug) => {
+      calls.push(["publish", slug]);
+      if (!isAdmin) return "not_admin";
+      return slug === "soon" ? "published" : "unknown";
     },
   };
   return { competitions, calls };
@@ -302,5 +324,57 @@ describe("competitions in the back-office", () => {
       }),
     ).rejects.toEqual(new UseCaseError("ATHLETE_ON_START_LIST"));
     expect(calls[0]).toEqual(["setAthlete", "soon", "1", true]);
+  });
+
+  it("publishes a draft competition, for an admin only", async () => {
+    const { competitions, calls } = repository();
+
+    await publishCompetition({ competitions }).execute({ slug: "soon" });
+    expect(calls).toEqual([["publish", "soon"]]);
+    await expect(publishCompetition({ competitions }).execute({ slug: "nope" })).rejects.toEqual(
+      new UseCaseError("COMPETITION_NOT_FOUND"),
+    );
+    await expect(publishCompetition(repository(false)).execute({ slug: "soon" })).rejects.toEqual(
+      new UseCaseError("NOT_ADMIN"),
+    );
+  });
+
+  it("duplicates a competition as a new draft with its events and entered athletes", async () => {
+    const { competitions, calls } = repository();
+
+    const slug = await duplicateCompetition({ competitions }).execute({
+      slug: "soon",
+      name: "Soon (copie)",
+    });
+
+    expect(slug).toBe("soon-copie-2027");
+    expect(calls.filter((c) => c[0] === "create")).toHaveLength(1);
+    expect(calls[0]).toEqual([
+      "create",
+      expect.objectContaining({
+        name: "Soon (copie)",
+        startsOn: "2027-06-25",
+        endsOn: "2027-06-27",
+      }),
+    ]);
+    const events = calls.filter((c) => c[0] === "addEvent");
+    expect(events.map((c) => (c[2] as { discipline: string }).discipline)).toEqual([
+      "200 m",
+      "100 m",
+    ]);
+    expect(events[0]?.[1]).toBe(slug);
+    expect(calls.filter((c) => c[0] === "setAthlete").map((c) => c.slice(1))).toEqual([
+      [slug, "2", true],
+      [slug, "1", true],
+    ]);
+  });
+
+  it("refuses to duplicate an unknown competition, or as a non-admin", async () => {
+    await expect(
+      duplicateCompetition(repository()).execute({ slug: "nope", name: "X" }),
+    ).rejects.toEqual(new UseCaseError("COMPETITION_NOT_FOUND"));
+    await expect(
+      duplicateCompetition(repository(false)).execute({ slug: "soon", name: "X" }),
+    ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
   });
 });

@@ -28,6 +28,12 @@ export type CompetitionSummary = {
   entered: number;
   /** The events with an official result (#1225): the season shown moves at the first one. */
   withResults: number;
+  /** An admin forced it « À la une » (#1304); the app ignores it once the competition is over. */
+  featured: boolean;
+  /** The finals, to tell how ready the competition is. */
+  finalEvents: { id: string; slug: string; startsAt: string }[];
+  /** A draft (#1305): players and visitors see nothing of it until an admin publishes it. */
+  draft: boolean;
 };
 
 export type CompetitionEvent = {
@@ -38,6 +44,8 @@ export type CompetitionEvent = {
   /** ISO 8601, UTC. */
   startsAt: string;
   entries: number;
+  /** Who is on the start list (#1306), by name: the « Engagés » tab lists them per event. */
+  entrants: { athleteId: string; name: string; countryCode: string }[];
 };
 
 export type EnteredAthlete = {
@@ -56,10 +64,22 @@ export type CompetitionFile = CompetitionSummary & {
 /** Port: competitions in the back-office. Real adapter = Supabase (admin session), fake = memory. */
 export interface CompetitionAdminRepository {
   list(): Promise<CompetitionSummary[]>;
+  /** Forces a competition « À la une », or lets go of the forced one (null). Logged. */
+  setFeatured(slug: string | null): Promise<"saved" | "not_admin" | "unknown">;
   find(slug: string): Promise<CompetitionFile | null>;
-  /** Returns the slug kept (a number is added when taken). */
+  /** Creates a draft; returns the slug kept (a number is added when taken). */
   create(
-    c: Omit<CompetitionSummary, "events" | "finals" | "entered" | "withResults" | "level">,
+    c: Omit<
+      CompetitionSummary,
+      | "events"
+      | "finals"
+      | "entered"
+      | "withResults"
+      | "level"
+      | "featured"
+      | "finalEvents"
+      | "draft"
+    >,
   ): Promise<string | "not_admin">;
   /** Returns the slug kept (a number is added when taken). */
   addEvent(
@@ -79,13 +99,15 @@ export interface CompetitionAdminRepository {
     athleteId: string,
     entered: boolean,
   ): Promise<"saved" | "not_admin" | "in_use">;
+  /** Shows a draft to players; a published competition stays published. */
+  publish(slug: string): Promise<"published" | "not_admin" | "unknown">;
 }
 
 const denied = (outcome: string) => {
   if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
 };
 
-/** The admin creates a competition; returns its slug. */
+/** The admin creates a competition, as a draft (#1305); returns its slug. */
 export function createCompetition(ports: { competitions: CompetitionAdminRepository }) {
   return {
     async execute(input: {
@@ -202,6 +224,55 @@ export function setCompetitionAthlete(ports: { competitions: CompetitionAdminRep
       );
       denied(outcome);
       if (outcome === "in_use") throw new UseCaseError("ATHLETE_ON_START_LIST");
+    },
+  };
+}
+
+/** The admin publishes a draft competition: players see it and predict it (#1305). */
+export function publishCompetition(ports: { competitions: CompetitionAdminRepository }) {
+  return {
+    async execute(input: { slug: string }) {
+      const outcome = await ports.competitions.publish(input.slug);
+      denied(outcome);
+      if (outcome === "unknown") throw new UseCaseError("COMPETITION_NOT_FOUND");
+    },
+  };
+}
+
+/**
+ * « Dupliquer » (#1306): a new draft with the same place, dates, events (same times, lock five
+ * minutes before) and entered athletes. Start lists and results are not copied. Returns its slug.
+ */
+export function duplicateCompetition(ports: { competitions: CompetitionAdminRepository }) {
+  const create = createCompetition(ports);
+  return {
+    async execute(input: { slug: string; name: string }): Promise<string> {
+      const source = await ports.competitions.find(input.slug);
+      if (!source) throw new UseCaseError("COMPETITION_NOT_FOUND");
+      const slug = await create.execute({
+        name: input.name,
+        scope: source.scope,
+        venue: source.venue,
+        city: source.city ?? "",
+        countryCode: source.countryCode ?? "",
+        startsOn: source.startsOn,
+        endsOn: source.endsOn,
+      });
+      for (const e of source.eventList) {
+        const added = await ports.competitions.addEvent(slug, {
+          slug: eventSlug(slug, e.gender, e.discipline, e.round),
+          discipline: e.discipline,
+          gender: e.gender,
+          round: e.round,
+          startsAt: e.startsAt,
+          lockAt: new Date(Date.parse(e.startsAt) - 5 * 60000).toISOString(),
+        });
+        denied(added);
+      }
+      for (const a of source.athletes) {
+        denied(await ports.competitions.setAthlete(slug, a.athleteId, true));
+      }
+      return slug;
     },
   };
 }

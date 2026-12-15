@@ -34,8 +34,10 @@ select set_config('request.jwt.claims', '', true);
 select throws_ok($$select private.is_blocked('b1b10000-0000-0000-0000-000000000002')$$,
   '42501', null, 'a visitor cannot ask whether a player is blocked');
 select is(
-  (select count(*) from score_events where user_id = 'b1b10000-0000-0000-0000-000000000002'),
-  0::bigint, 'a blocked player stays out of the ranking a visitor reads');
+  (select count(*) from public_ranking_lines(
+     (select c.slug from competitions c join events e on e.competition_id = c.id
+      order by e.starts_at limit 1)) where pseudo = 'Bloqué'),
+  0::bigint, 'a blocked player stays out of the ranking a visitor reads (#1357)');
 
 -- A player -------------------------------------------------------------------
 reset role;

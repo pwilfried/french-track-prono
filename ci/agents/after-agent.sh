@@ -26,6 +26,27 @@ if [ -n "$pr" ] && unfinished <<< "${MESSAGE:-}"; then
     as_bot gh api -X PATCH "repos/$repo/pulls/$pr" -f "body=$new_body" >/dev/null
     comment as_bot "$pr" "Le résumé de Claude liste du travail non fait : cette PR ne fermera pas son issue à la fusion (\`Part of\`). L'issue reste ouverte pour la suite."
   fi
+  # A rest that waits for another open issue (#1653), « RESTE À FAIRE (après #m) : … »: it is
+  # written in that issue, and the issue left open gets "Blocked by #m", so once this PR is merged
+  # next.sh gives it back to the queue and picks it again only when #m is closed.
+  rest=$(without_code <<< "$MESSAGE" | grep -iE 'reste (à|À|a) faire' || true)
+  left=$(grep -oiE 'part of #[0-9]+' <<< "$new_body" | grep -oE '[0-9]+' | sort -u || true)
+  deps=$(grep -oiE '(après|apres|attend|dépend de|depend de|bloqué par|blocked by|depends on) #[0-9]+' <<< "$rest" |
+    grep -oE '[0-9]+' | sort -u || true)
+  for m in $deps; do
+    grep -qx "$m" <<< "$left" && continue
+    [ "$(as_bot gh api "repos/$repo/issues/$m" --jq 'if .pull_request then "pr" else .state end')" = open ] || continue
+    for n in $left; do
+      issue_body=$(as_bot gh api "repos/$repo/issues/$n" --jq '.body // ""')
+      grep -qiE "blocked by #$m([^0-9]|$)" <<< "$issue_body" && continue
+      as_bot gh api -X PATCH "repos/$repo/issues/$n" -f "body=$issue_body
+
+Blocked by #$m" >/dev/null
+      comment as_bot "$m" "Reste de #$n (PR #$pr), à faire une fois cette issue fermée : la chaîne reprendra alors #$n.
+
+$rest"
+    done
+  done
 fi
 
 question=$(grep -m1 -E '^[[:space:]]*NEEDS-ANSWER:' <<< "${MESSAGE:-}" | sed -E 's/^[[:space:]]*NEEDS-ANSWER:[[:space:]]*//' || true)

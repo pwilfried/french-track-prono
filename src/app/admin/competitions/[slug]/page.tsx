@@ -4,14 +4,16 @@ import { notFound } from "next/navigation";
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getCompetitionFile } from "@/application/list-competitions";
+import { listManagerScoreRuns } from "@/application/manager-score-runs";
 import { searchAthletesPage } from "@/application/list-athletes";
 import { SubmitButton } from "@/components/account/submit-button";
-import { ErrorNotice } from "@/components/error-notice";
 import { FilterChips } from "@/components/ui/filter-chips";
-import { ViewTabs } from "@/components/ui/view-tabs";
+import { ViewTabs, tabPanelProps } from "@/components/ui/view-tabs";
+import { ErrorNotice } from "@/components/error-notice";
 import { VenueChip } from "@/components/events/venue-chip";
 import { finalsWithoutChallenge } from "@/domain/admin-backlog";
-import { TIME_ZONE } from "@/domain/competition";
+import { TIME_ZONE, competitionDay } from "@/domain/competition";
+import { groupByDay, openDay, searchEntrants } from "@/domain/program-days";
 import { flagOf } from "@/domain/flag";
 import { ROUNDS } from "@/domain/rounds";
 import { seasonOf } from "@/domain/season";
@@ -20,6 +22,7 @@ import {
   createSupabaseCompetitionAdminRepository,
   createSupabaseDisciplineRepository,
   createSupabaseFrenchTrackRepository,
+  createSupabaseManagerScoreRunRepository,
 } from "@/infra";
 
 import { loadSeasonCutover } from "../../../competition";
@@ -29,6 +32,8 @@ import {
   addEventAction,
   applySuggestedOddsAction,
   computeManagerScoresAction,
+  duplicateCompetitionAction,
+  publishCompetitionAction,
   recomputeCompetitionAction,
   setAthleteAction,
 } from "../actions";
@@ -67,7 +72,19 @@ async function load(
         .flat()
         .map((c) => c.slug),
     );
-    return { file, disciplines, athletes, challenged };
+    // The last Manager computation (#1307): the file still opens when it cannot be read.
+    const managerRun = await listManagerScoreRuns({
+      runs: createSupabaseManagerScoreRunRepository(client),
+    })
+      .execute()
+      .then(
+        (runs) => runs.find((r) => r.competitionSlug === slug) ?? null,
+        (error: unknown) => {
+          if (error instanceof UseCaseError) return "unknown" as const;
+          throw error;
+        },
+      );
+    return { file, disciplines, athletes, challenged, managerRun };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "COMPETITION_NOT_FOUND") notFound();
@@ -84,6 +101,8 @@ export default async function AdminCompetitionPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{
     onglet?: string;
+    jour?: string;
+    rech?: string;
     q?: string;
     enregistre?: string;
     erreur?: string;
@@ -92,12 +111,14 @@ export default async function AdminCompetitionPage({
     cotes?: string;
     "sans-marque"?: string;
     defi?: string;
+    publiee?: string;
   }>;
 }) {
   const { client } = await adminOnly();
   const { slug } = await params;
   const search = await searchParams;
-  const athletesTab = search.onglet === "engages";
+  const view =
+    search.onglet === "engages" || search.onglet === "reglages" ? search.onglet : "programme";
   const withoutChallenge = search.defi === "sans";
   const q = (search.q ?? "").slice(0, 60);
   const error =
@@ -136,6 +157,36 @@ export default async function AdminCompetitionPage({
         challenged,
       )
     : file.eventList;
+  const programDays = groupByDay(shownEvents);
+  const opened = openDay(
+    programDays.map((d) => d.day),
+    competitionDay(new Date().toISOString()),
+  );
+  const dayName = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+  const entrantSearch = (search.rech ?? "").slice(0, 60);
+  const entrantDay =
+    programDays.find((d) => d.day === search.jour)?.day ?? opened ?? programDays[0]?.day ?? "";
+  // A search runs over every day; without one, the chosen day only.
+  const entrantEvents = searchEntrants(
+    (entrantSearch
+      ? shownEvents
+      : (programDays.find((d) => d.day === entrantDay)?.events ?? [])
+    ).map((e) => ({
+      ...e,
+      label: `${messages.events.name(e.discipline, e.gender)} · ${messages.rounds.name[e.round]}`,
+    })),
+    entrantSearch,
+  );
+  const dayShort = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
   const enteredIds = new Set(file.athletes.map((a) => a.athleteId));
   const matches = loaded.athletes
     .filter((a) => !enteredIds.has(a.athleteId))
@@ -158,6 +209,29 @@ export default async function AdminCompetitionPage({
         </Link>
       </p>
       <ActionNotice saved={!!search.enregistre} error={error} />
+      {file.draft && (
+        <form
+          action={publishCompetitionAction}
+          className="flex flex-col gap-3 rounded-2xl bg-gold-soft p-3.5 text-gold-ink"
+        >
+          <input type="hidden" name="slug" value={slug} />
+          <p className="text-sm">
+            <span className="font-bold">{messages.adminCompetitions.draft.banner}</span>{" "}
+            {messages.adminCompetitions.draft.hint}
+          </p>
+          <SubmitButton pendingLabel={messages.adminCompetitions.draft.publishing}>
+            {messages.adminCompetitions.draft.publish}
+          </SubmitButton>
+        </form>
+      )}
+      {search.publiee !== undefined && !error && !file.draft && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminCompetitions.draft.published}
+        </p>
+      )}
       {search.manager !== undefined && !error && (
         <p
           role="status"
@@ -187,45 +261,43 @@ export default async function AdminCompetitionPage({
       )}
       <ViewTabs
         label={messages.adminCompetitions.tabs}
+        idPrefix="file"
+        panelId="file-panel"
+        selected={view}
         tabs={[
           {
-            id: "events",
-            label: messages.adminCompetitions.eventsTab,
+            id: "programme",
+            label: messages.adminCompetitions.programmeTab,
             href: `/admin/competitions/${slug}`,
-            badge: undefined,
           },
           {
-            id: "athletes",
-            label: messages.adminCompetitions.athletesTab,
+            id: "engages",
+            label: messages.adminCompetitions.athletesTab(file.athletes.length),
             href: `/admin/competitions/${slug}?onglet=engages`,
           },
+          {
+            id: "reglages",
+            label: messages.adminCompetitions.settingsTab,
+            href: `/admin/competitions/${slug}?onglet=reglages`,
+          },
         ]}
-        selected={athletesTab ? "athletes" : "events"}
-        idPrefix="admin-competition-tab"
-        panelId="admin-competition-panel"
       />
-
-      <div
-        id="admin-competition-panel"
-        role="tabpanel"
-        aria-labelledby={`admin-competition-tab-${athletesTab ? "athletes" : "events"}`}
-        className="flex flex-col gap-4"
-      >
-        {!athletesTab ? (
+      <div id="file-panel" className="flex flex-col gap-4" {...tabPanelProps(3, "file", view)}>
+        {view === "programme" ? (
           <>
             {file.eventList.length > 0 && (
               <FilterChips
                 label={messages.admin.filters}
-                selected={withoutChallenge ? "without" : "all"}
+                selected={withoutChallenge ? "sans" : "all"}
+                chips={[
+                  { id: "all", label: messages.adminCompetitions.allEvents },
+                  { id: "sans", label: messages.adminCompetitions.withoutChallenge },
+                ]}
                 hrefOf={(id) =>
-                  id === "without"
+                  id === "sans"
                     ? `/admin/competitions/${slug}?defi=sans`
                     : `/admin/competitions/${slug}`
                 }
-                chips={[
-                  { id: "all", label: messages.adminCompetitions.allEvents },
-                  { id: "without", label: messages.adminCompetitions.withoutChallenge },
-                ]}
               />
             )}
             {shownEvents.length === 0 ? (
@@ -235,44 +307,65 @@ export default async function AdminCompetitionPage({
                   : messages.admin.empty}
               </p>
             ) : (
-              <ul aria-label={messages.adminCompetitions.events} className="flex flex-col gap-2">
-                {shownEvents.map((e) => (
-                  <li key={e.slug}>
-                    <Link
-                      href={`/admin/${e.slug}`}
-                      className="flex min-h-16 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5"
-                    >
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="font-bold">
-                          {messages.events.name(e.discipline, e.gender)} ·{" "}
-                          {messages.rounds.name[e.round]}
-                        </span>
-                        <span className="text-sm text-muted-foreground">
-                          {time!.format(new Date(e.startsAt))} ·{" "}
-                          {messages.adminCompetitions.entries(e.entries)}
-                        </span>
+              <section
+                aria-label={messages.adminCompetitions.events}
+                className="flex flex-col gap-3"
+              >
+                {programDays.map((d) => (
+                  <details
+                    key={d.day}
+                    open={d.day === opened}
+                    className="rounded-2xl border border-border bg-card"
+                  >
+                    <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 px-3.5 py-2 font-bold">
+                      <span className="first-letter:uppercase">
+                        {dayName.format(new Date(`${d.day}T12:00:00Z`))}
                       </span>
-                      {e.round === "final" && challenged.has(e.slug) && (
-                        <span className="shrink-0 rounded-full bg-nuit px-2.5 py-1 text-xs font-bold text-white">
-                          {messages.adminCompetitions.challenge}
-                        </span>
-                      )}
-                      {e.round !== "final" &&
-                        !file.eventList.some(
-                          (f) =>
-                            f.round === "final" &&
-                            f.discipline === e.discipline &&
-                            f.gender === e.gender,
-                        ) && (
-                          <span className="rounded-full bg-gold-soft px-2.5 py-1 text-xs font-bold text-gold-ink">
-                            {messages.adminCompetitions.needsFinal}
-                          </span>
-                        )}
-                      <span aria-hidden="true">›</span>
-                    </Link>
-                  </li>
+                      <span className="text-sm font-semibold text-muted-foreground">
+                        {messages.adminCompetitions.dayEvents(d.events.length)}
+                      </span>
+                    </summary>
+                    <ul className="flex flex-col gap-2 p-2 pt-0">
+                      {d.events.map((e) => (
+                        <li key={e.slug}>
+                          <Link
+                            href={`/admin/${e.slug}`}
+                            className="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5"
+                          >
+                            <span className="flex min-w-0 flex-1 flex-col">
+                              <span className="font-bold">
+                                {messages.events.name(e.discipline, e.gender)} ·{" "}
+                                {messages.rounds.name[e.round]}
+                              </span>
+                              <span className="text-sm text-muted-foreground">
+                                {time!.format(new Date(e.startsAt))} ·{" "}
+                                {messages.adminCompetitions.entries(e.entries)}
+                              </span>
+                            </span>
+                            {e.round === "final" && challenged.has(e.slug) && (
+                              <span className="shrink-0 rounded-full bg-nuit px-2.5 py-1 text-xs font-bold text-white">
+                                {messages.adminCompetitions.challenge}
+                              </span>
+                            )}
+                            {e.round !== "final" &&
+                              !file.eventList.some(
+                                (f) =>
+                                  f.round === "final" &&
+                                  f.discipline === e.discipline &&
+                                  f.gender === e.gender,
+                              ) && (
+                                <span className="rounded-full bg-gold-soft px-2.5 py-1 text-xs font-bold text-gold-ink">
+                                  {messages.adminCompetitions.needsFinal}
+                                </span>
+                              )}
+                            <span aria-hidden="true">›</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 ))}
-              </ul>
+              </section>
             )}
             <details
               className="rounded-card border-2 border-dashed border-border p-3.5"
@@ -373,54 +466,8 @@ export default async function AdminCompetitionPage({
                 </SubmitButton>
               </form>
             </details>
-            <section
-              id="recalcul"
-              aria-labelledby="all-points"
-              className="flex scroll-mt-4 flex-col gap-2 rounded-card border border-border bg-card p-3.5"
-            >
-              <h2 id="all-points" className="font-bold">
-                {messages.adminCompetitions.recomputeTitle}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {messages.adminCompetitions.recomputeHint}
-              </p>
-              <details>
-                <summary className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border-2 border-border font-bold">
-                  {messages.adminCompetitions.recomputeOpen}
-                </summary>
-                <form action={recomputeCompetitionAction} className="flex flex-col gap-2 pt-2">
-                  <input type="hidden" name="competition" value={slug} />
-                  <p className="text-sm font-semibold">
-                    {messages.adminCompetitions.recomputeConfirm}
-                  </p>
-                  <SubmitButton pendingLabel={messages.adminCompetitions.recomputing}>
-                    {messages.adminCompetitions.recomputeSubmit}
-                  </SubmitButton>
-                </form>
-              </details>
-            </section>
-            <section
-              aria-labelledby="manager-points"
-              className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
-            >
-              <h2 id="manager-points" className="font-bold">
-                {messages.adminCompetitions.managerTitle}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {messages.adminCompetitions.managerHint}
-              </p>
-              <form action={computeManagerScoresAction}>
-                <input type="hidden" name="competition" value={slug} />
-                <button
-                  type="submit"
-                  className="min-h-12 w-full rounded-full bg-brand font-bold text-brand-foreground"
-                >
-                  {messages.adminCompetitions.managerCompute}
-                </button>
-              </form>
-            </section>
           </>
-        ) : (
+        ) : view === "engages" ? (
           <>
             <form method="get" role="search" className="flex gap-2">
               <input type="hidden" name="onglet" value="engages" />
@@ -472,6 +519,84 @@ export default async function AdminCompetitionPage({
                 {messages.adminAthletes.create}
               </Link>
             </p>
+            {programDays.length > 0 && (
+              <section
+                aria-label={messages.adminCompetitions.byEvent}
+                className="flex flex-col gap-3"
+              >
+                <h2 className="font-bold">{messages.adminCompetitions.byEvent}</h2>
+                <FilterChips
+                  label={messages.adminCompetitions.byEventDays}
+                  selected={entrantDay}
+                  chips={programDays.map((d) => ({
+                    id: d.day,
+                    label: dayShort.format(new Date(`${d.day}T12:00:00Z`)),
+                  }))}
+                  hrefOf={(id) => `/admin/competitions/${slug}?onglet=engages&jour=${id}`}
+                />
+                <form method="get" role="search" className="flex gap-2">
+                  <input type="hidden" name="onglet" value="engages" />
+                  <label htmlFor="entrant-q" className="sr-only">
+                    {messages.adminCompetitions.byEventSearch}
+                  </label>
+                  <input
+                    id="entrant-q"
+                    type="search"
+                    name="rech"
+                    maxLength={60}
+                    defaultValue={entrantSearch}
+                    placeholder={messages.adminCompetitions.byEventSearch}
+                    className={`${field} flex-1`}
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-12 rounded-full bg-brand px-4 font-bold text-brand-foreground"
+                  >
+                    {messages.adminLog.apply}
+                  </button>
+                </form>
+                {entrantEvents.length === 0 ? (
+                  <p className="rounded-card bg-muted p-4 text-sm">
+                    {messages.adminCompetitions.byEventNone}
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {entrantEvents.map((e) => (
+                      <li key={e.slug}>
+                        <details
+                          open={!!entrantSearch}
+                          className="rounded-2xl border border-border bg-card"
+                        >
+                          <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 px-3.5 py-2">
+                            <span className="min-w-0 break-words font-bold">{e.label}</span>
+                            <span className="shrink-0 text-sm font-semibold text-muted-foreground">
+                              {messages.adminCompetitions.entrantsCount(e.entrants.length)}
+                            </span>
+                          </summary>
+                          {e.entrants.length === 0 ? (
+                            <p className="px-3.5 pb-3 text-sm text-muted-foreground">
+                              {messages.adminCompetitions.byEventEmpty}
+                            </p>
+                          ) : (
+                            <ul className="flex flex-col px-3.5 pb-2">
+                              {e.entrants.map((a) => (
+                                <li
+                                  key={a.athleteId}
+                                  className="flex min-h-11 items-center gap-3 border-t border-border py-1.5"
+                                >
+                                  <span aria-hidden="true">{flagOf(a.countryCode)}</span>
+                                  <span className="min-w-0 flex-1 break-words">{a.name}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </details>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
             {file.athletes.length === 0 ? (
               <p className="rounded-card bg-muted p-4 text-sm">
                 {messages.adminCompetitions.noAthlete}
@@ -503,6 +628,97 @@ export default async function AdminCompetitionPage({
                 ))}
               </ul>
             )}
+          </>
+        ) : (
+          <>
+            <Link
+              href={`/admin/competitions/${slug}/modifier`}
+              className="flex min-h-12 items-center justify-center rounded-full border-2 border-border font-bold"
+            >
+              {messages.adminCompetitions.edit}
+            </Link>
+            <section
+              id="recalcul"
+              aria-labelledby="all-points"
+              className="flex scroll-mt-4 flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+            >
+              <h2 id="all-points" className="font-bold">
+                {messages.adminCompetitions.recomputeTitle}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {messages.adminCompetitions.recomputeHint}
+              </p>
+              <details>
+                <summary className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border-2 border-border font-bold">
+                  {messages.adminCompetitions.recomputeOpen}
+                </summary>
+                <form action={recomputeCompetitionAction} className="flex flex-col gap-2 pt-2">
+                  <input type="hidden" name="competition" value={slug} />
+                  <p className="text-sm font-semibold">
+                    {messages.adminCompetitions.recomputeConfirm}
+                  </p>
+                  <SubmitButton pendingLabel={messages.adminCompetitions.recomputing}>
+                    {messages.adminCompetitions.recomputeSubmit}
+                  </SubmitButton>
+                </form>
+              </details>
+            </section>
+            <section
+              aria-labelledby="manager-points"
+              className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="manager-points" className="font-bold">
+                  {messages.adminCompetitions.managerTitle}
+                </h2>
+                <span className="shrink-0 rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-bold text-success-text">
+                  {messages.adminCompetitions.managerAuto}
+                </span>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {messages.adminCompetitions.managerHint}
+              </p>
+              {loaded.managerRun !== "unknown" && (
+                <p className="text-sm font-semibold">
+                  {loaded.managerRun
+                    ? messages.adminCompetitions.managerLastRun(
+                        loaded.managerRun.computedAt,
+                        loaded.managerRun.teams,
+                      )
+                    : messages.adminCompetitions.managerNeverRun}
+                </p>
+              )}
+              <form action={computeManagerScoresAction}>
+                <input type="hidden" name="competition" value={slug} />
+                <button
+                  type="submit"
+                  className="min-h-12 w-full rounded-full bg-brand font-bold text-brand-foreground"
+                >
+                  {messages.adminCompetitions.managerCompute}
+                </button>
+              </form>
+            </section>
+            <section
+              aria-labelledby="duplicate-competition"
+              className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+            >
+              <h2 id="duplicate-competition" className="font-bold">
+                {messages.adminCompetitions.duplicate.title}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {messages.adminCompetitions.duplicate.hint}
+              </p>
+              <form action={duplicateCompetitionAction}>
+                <input type="hidden" name="slug" value={slug} />
+                <input type="hidden" name="name" value={file.name} />
+                <SubmitButton
+                  pendingLabel={messages.adminCompetitions.duplicate.pending}
+                  className="min-h-12 w-full rounded-full border border-border font-bold"
+                >
+                  {messages.adminCompetitions.duplicate.submit}
+                </SubmitButton>
+              </form>
+            </section>
           </>
         )}
       </div>

@@ -3,13 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { messages } from "@/app/messages.fr";
 import {
   addCompetitionEvent,
   addCompetitionEvents,
   createCompetition,
+  duplicateCompetition,
+  publishCompetition,
   setCompetitionAthlete,
 } from "@/application/create-competition";
 import { listDisciplines } from "@/application/disciplines";
+import { setFeaturedCompetition } from "@/application/list-competitions";
 import {
   deleteCompetition,
   deleteCompetitionEvent,
@@ -21,7 +25,6 @@ import { computeManagerScores } from "@/application/manager-scores";
 import { recomputeCompetition } from "@/application/recompute-competition";
 import { applySuggestedOdds } from "@/application/suggest-odds";
 import {
-  createPublicSupabaseClient,
   createSupabaseCompetitionAdminRepository,
   createSupabaseCompetitionEditRepository,
   createSupabaseDisciplineRepository,
@@ -75,6 +78,31 @@ export async function createCompetitionAction(data: FormData) {
       endsOn: formText(data, "endsOn"),
     });
     return `/admin/competitions/${slug}?enregistre=1`;
+  });
+}
+
+/** Publishes a draft (#1305): players see it at once (the public cache expires). */
+export async function publishCompetitionAction(data: FormData) {
+  const slug = formText(data, "slug");
+  await change(`/admin/competitions/${slug}`, "competition", async (client) => {
+    await publishCompetition({
+      competitions: createSupabaseCompetitionAdminRepository(client),
+    }).execute({ slug });
+    return `/admin/competitions/${slug}?publiee=1`;
+  });
+}
+
+/** « Dupliquer » (#1306): the copy is a draft; the admin lands on it. */
+export async function duplicateCompetitionAction(data: FormData) {
+  const slug = formText(data, "slug");
+  await change(`/admin/competitions/${slug}`, "competition", async (client) => {
+    const copy = await duplicateCompetition({
+      competitions: createSupabaseCompetitionAdminRepository(client),
+    }).execute({
+      slug,
+      name: messages.adminCompetitions.duplicate.copyName(formText(data, "name")),
+    });
+    return `/admin/competitions/${copy}?enregistre=1`;
   });
 }
 
@@ -191,14 +219,21 @@ export async function deleteEventAction(data: FormData) {
   });
 }
 
-/** Computes the Manager score of every participant playing the competition, again if need be (#431). */
+/**
+ * Computes the Manager score of every participant playing the competition, again if need be
+ * (#431), from its file or from Manager › Points (`from=points`, #1307), where it goes back.
+ */
 export async function computeManagerScoresAction(data: FormData) {
   const competition = formText(data, "competition");
-  await change(`/admin/competitions/${competition}`, null, async (client) => {
+  const back =
+    formText(data, "from") === "points"
+      ? "/admin/manager/points"
+      : `/admin/competitions/${competition}`;
+  await change(back, null, async (client) => {
     const lines = await computeManagerScores({
       scores: createSupabaseManagerScoreRepository(client),
     }).execute({ competitionSlug: competition });
-    return `/admin/competitions/${competition}?manager=${lines.length}`;
+    return `${back}${back === "/admin/manager/points" ? "?" : "?onglet=reglages&"}manager=${lines.length}`;
   });
 }
 
@@ -212,7 +247,7 @@ export async function recomputeCompetitionAction(data: FormData) {
     const { finals } = await recomputeCompetition(sheetPorts(client)).execute({
       competitionSlug: competition,
     });
-    return `/admin/competitions/${competition}?recalcul=${finals}`;
+    return `/admin/competitions/${competition}?onglet=reglages&recalcul=${finals}`;
   });
 }
 
@@ -223,15 +258,24 @@ export async function recomputeCompetitionAction(data: FormData) {
 export async function applySuggestedOddsAction(data: FormData) {
   const competition = formText(data, "competition");
   await change(`/admin/competitions/${competition}`, "odds", async (client) => {
-    const publicClient = createPublicSupabaseClient();
     const disciplines = await listDisciplines({
       disciplines: createSupabaseDisciplineRepository(client),
     }).execute();
     const { priced, withoutMark } = await applySuggestedOdds({
-      events: createSupabaseEventReader(publicClient),
-      readiness: createSupabaseReadinessReader(publicClient),
+      events: createSupabaseEventReader(client),
+      readiness: createSupabaseReadinessReader(client),
       odds: createSupabaseOddsRepository(client),
     }).execute({ competitionSlug: competition, disciplines, now: new Date() });
     return `/admin/competitions/${competition}?cotes=${priced}&sans-marque=${withoutMark}`;
+  });
+}
+
+/** « Mettre à la une » (a slug) or « Revenir à l'automatique » (none), #1304. */
+export async function setFeaturedCompetitionAction(data: FormData) {
+  await change("/admin/competitions", "competition", async (client) => {
+    await setFeaturedCompetition({
+      competitions: createSupabaseCompetitionAdminRepository(client),
+    }).execute({ slug: formText(data, "slug") || null });
+    return "/admin/competitions";
   });
 }

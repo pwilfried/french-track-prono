@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { getAdminTodo, type AdminTodo } from "@/application/admin-todo";
 import {
-  createPublicSupabaseClient,
   createSupabaseAthleteAdminRepository,
   createSupabaseClubAdminRepository,
   createSupabaseLeagueModerationRepository,
@@ -214,7 +213,7 @@ export async function AdminMenuWithTodo({ section }: { section: AdminSection }) 
   try {
     const client = await getSessionClient();
     todo = await getAdminTodo({
-      backlog: createSupabaseResultBacklog(createPublicSupabaseClient()),
+      backlog: createSupabaseResultBacklog(client),
       clubs: createSupabaseClubAdminRepository(client),
       moderation: createSupabaseLeagueModerationRepository(client),
       feedReports: createSupabaseMomentReactionRepository(client),
