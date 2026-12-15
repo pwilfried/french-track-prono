@@ -45,3 +45,17 @@ export function searchEntrants<E extends { label: string; entrants: readonly { n
     return entrants.length > 0 ? [{ ...e, entrants }] : [];
   });
 }
+
+/**
+ * What a folded day tells at a glance (#1663): how many results are still to enter (events that
+ * have started without an official result), and whether every event of the day has its result.
+ */
+export function daySummary(
+  events: readonly { startsAt: string; finished: boolean }[],
+  now: string,
+): { toEnter: number; allDone: boolean } {
+  return {
+    toEnter: events.filter((e) => !e.finished && e.startsAt <= now).length,
+    allDone: events.length > 0 && events.every((e) => e.finished),
+  };
+}
