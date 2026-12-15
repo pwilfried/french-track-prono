@@ -457,6 +457,15 @@ reste est relu à chaque page, comme avant.
   `keepCache: true`), puis attend, par `GET /api/public-cache` (une sonde par tag), que chaque tag
   ait expiré : sur Vercel, chacun expire à son tour (#814, #840). Sans ce secret (production), la
   route répond 404.
+- Tests de bout en bout en CI (#1678) : 3 jobs parallèles (`playwright test --shard=i/3`), chacun
+  avec sa base Supabase locale, et un seul check « End-to-end tests » qui attend les trois. Le
+  périmètre vient de `ci/e2e-scope.sh` (testé par `tools/e2e-scope.test.ts`) : `none` si la PR ne
+  touche ni l'app, ni la base, ni les tests ; `partial` si la dernière poussée d'une PR ne change que
+  des fichiers `e2e/**/*.spec.ts` (seuls ceux-là tournent, check « End-to-end tests (partial) ») ;
+  `full` sinon, toujours sur `main` et au deuxième essai d'une CI. Avant de fusionner une PR dont
+  la passe était partielle, `ci/agents/merge-sweep.sh` relance sa CI : elle repasse toute la suite.
+  On ne relance jamais seulement les tests tombés (décision de Prince du 15 déc. 2026) : le test
+  réparé ne serait plus vérifié avec les autres.
 
 **Nouvelle tentative sur une lecture (#1020).** `limitedFetch` (`src/infra/supabase/limited-fetch.ts`)
 renvoie une fois, après 200 ms, une requête GET ou HEAD dont `fetch` a levé une erreur réseau

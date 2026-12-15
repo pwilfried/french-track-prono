@@ -148,8 +148,13 @@ $rerun"
   if [ "$(count "$n" '<!-- agents:fix ')" -ge 2 ]; then
     ask_owner "$n" "Les checks sont encore rouges après 2 corrections automatiques."
   elif to_claude "$n"; then
+    # Strict mode (#1673): the fix must scope every click of the same name, not only the one in
+    # the log, or the failure moves to the next click (PR #1574, four red passes).
+    local strict=""
+    grep -qi 'strict mode violation' <<< "$logs" &&
+      strict=$'\n'"Strict mode violation : cherche tous les clics du même nom dans le fichier (\`grep -n\`) et limite chacun à sa région (\`getByRole('region', …)\` ou \`filter({ has: … })\`), pas seulement celui du log (AGENTS.md, « Tests de bout en bout robustes »)."
     comment as_owner "$n" "@claude Les checks ont échoué sur $sha. Corrige-les sur cette branche (pas de rebase, pas de force-push), puis pousse.
-
+$strict
 $logs
 $mark"
   fi
@@ -272,6 +277,19 @@ while read -r -u 3 pr; do
     else
       grep -qi conflict <<< "$out" && send_back_conflict "$n" "$sha"
     fi
+    continue
+  fi
+  # A partial e2e pass (#1678: only the spec files of a repaired test ran) never merges a PR: its
+  # CI runs again, and a second attempt always runs the whole suite (ci/e2e-scope.sh).
+  partial=$(jq -r '[.statusCheckRollup[] | select((.name // "") | startswith("End-to-end tests (partial)"))
+      | .detailsUrl // empty] | .[0] // empty' <<< "$pr" | { grep -oE '/runs/[0-9]+' || true; } | cut -d/ -f3)
+  # Attempt 2 is the full one: a partial check still listed then is the earlier attempt's.
+  attempt=""
+  [ -z "$partial" ] || attempt=$(as_bot gh api "repos/$repo/actions/runs/$partial" --jq .run_attempt 2>/dev/null || true)
+  if [ -n "$partial" ] && [[ ! ${attempt:-1} =~ ^[2-9]|^[1-9][0-9] ]]; then
+    echo "#$n: partial e2e pass, its CI runs again in full before the merge"
+    as_owner gh run rerun "$partial" -R "$repo" || true
+    next_up=$n
     continue
   fi
   remove_label "$n" agent:held

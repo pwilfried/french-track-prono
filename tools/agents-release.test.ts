@@ -385,6 +385,21 @@ it("gives the go ahead in the REX milestone only when no action touches src/ nor
   expect(out).toMatch(/aucune de ces actions ne touche `src\/` ni `supabase\/`/);
 });
 
+it("asks a short REX of an actions milestone, with a new one only for its own changes or a blocker (#1688)", () => {
+  const out = release({ patch: true });
+  expect(out).toContain("REX v0.17.1 (jalon d'actions)");
+  expect(out).toContain("REX d'un jalon d'actions");
+  expect(out).toMatch(/court : .*sans récit/);
+  expect(out).toMatch(/vient des changements de ce jalon, ou s'il bloque la chaîne/);
+  expect(out).toMatch(/défaut ancien de la chaîne.*`p2`, sans milestone/);
+});
+
+it("keeps the usual REX for a feature milestone (#1688)", () => {
+  const out = release();
+  expect(out).toContain("--title REX v0.17.0 --body");
+  expect(out).not.toContain("jalon d'actions");
+});
+
 it("takes the next free patch number when vX.Y.1 already exists (#1635)", () => {
   const out = release({
     milestones: ["v0.17 Ligues thématiques", "v0.17.1 Découpage", "v0.17.2 Autre"],

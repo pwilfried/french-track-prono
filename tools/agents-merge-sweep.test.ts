@@ -44,6 +44,7 @@ function sweep(
     behind = 0,
     pr: overrides = {},
     slots,
+    attempt = "1",
   }: {
     milestone?: { title: string } | null;
     milestones?: string;
@@ -64,6 +65,8 @@ function sweep(
     /** Fields of #70 to change. */
     pr?: Record<string, unknown>;
     slots?: string;
+    /** run_attempt of the workflow runs. */
+    attempt?: string;
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "agents-sweep-"));
@@ -110,6 +113,7 @@ case "$*" in
   *contents/supabase/migrations*) cat "${dir}/main.txt" ;;
   *"run view"*) cat "${dir}/job.log" ;;
   *"issues/70/comments"*) cat "${dir}/comments.txt" ;;
+  *"actions/runs/"*) echo ${attempt} ;;
   *"labels=agent:waiting-quota"*) echo 694 ;;
   *"issues/694 "*) echo false ;;
 esac
@@ -183,6 +187,22 @@ it("sends a check that failed on the code back to Claude (#1012)", () => {
   const out = sweep("MERGEABLE", [red], "workflow_run", "AssertionError: expected 2 to be 3");
   expect(out).toContain("agents:fix sha=abcdef1");
   expect(out).not.toContain("gh run rerun");
+});
+
+it("tells Claude to scope every click of the same name after a strict mode violation (#1673)", () => {
+  const out = sweep(
+    "MERGEABLE",
+    [red],
+    "workflow_run",
+    "Error: strict mode violation: getByRole('button', { name: 'Filtrer' }) resolved to 2 elements",
+  );
+  expect(out).toContain("agents:fix sha=abcdef1");
+  expect(out).toContain("cherche tous les clics du même nom");
+});
+
+it("gives no strict mode hint for another failure (#1673)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", "AssertionError: expected 2 to be 3");
+  expect(out).not.toContain("cherche tous les clics du même nom");
 });
 
 const v20 = "v0.20 Done\t0\nv0.21 Next\t3\n";
@@ -449,4 +469,31 @@ it("sends back a PR whose new migration takes a number main already has (#1654)"
   expect(out).toContain("- 20261122160000_spy.sql");
   expect(out).not.toContain("merging main in");
   expect(out).not.toContain("Merging #70");
+});
+
+const partialE2e: Check = {
+  __typename: "CheckRun",
+  name: "End-to-end tests (partial)",
+  status: "COMPLETED",
+  conclusion: "SUCCESS",
+  detailsUrl: "https://github.com/owner/repo/actions/runs/5150/job/9001",
+};
+
+it("runs the CI of a green PR again, in full, when its e2e pass was partial (#1678)", () => {
+  const out = sweep("MERGEABLE", [green, partialE2e]);
+  expect(out).toContain("gh run rerun 5150 -R owner/repo");
+  expect(out).not.toContain("--failed");
+  expect(out).not.toContain("Merging #70");
+});
+
+it("merges a green PR whose e2e pass was full (#1678)", () => {
+  const out = sweep("MERGEABLE", [green, { ...partialE2e, name: "End-to-end tests" }]);
+  expect(out).not.toContain("gh run rerun");
+  expect(out).toContain("Merging #70");
+});
+
+it("merges a green PR whose partial e2e check is left from the attempt before its full rerun (#1678)", () => {
+  const out = sweep("MERGEABLE", [green, partialE2e], "workflow_run", "", { attempt: "2" });
+  expect(out).not.toContain("gh run rerun");
+  expect(out).toContain("Merging #70");
 });
