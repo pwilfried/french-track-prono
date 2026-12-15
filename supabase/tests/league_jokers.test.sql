@@ -9,11 +9,15 @@ select plan(24);
 insert into auth.users (id, email) values
   ('eeee1090-0000-0000-0000-000000000001', 'anna@example.test'),
   ('eeee1090-0000-0000-0000-000000000002', 'bob@example.test'),
-  ('eeee1090-0000-0000-0000-000000000003', 'cleo@example.test');
+  ('eeee1090-0000-0000-0000-000000000003', 'cleo@example.test'),
+  ('eeee1090-0000-0000-0000-000000000004', 'dave@example.test'),
+  ('eeee1090-0000-0000-0000-000000000005', 'eve@example.test');
 insert into profiles (id, pseudo, age_confirmed_at) values
   ('eeee1090-0000-0000-0000-000000000001', 'Anna', now()),
   ('eeee1090-0000-0000-0000-000000000002', 'Bob', now()),
-  ('eeee1090-0000-0000-0000-000000000003', 'Cleo', now());
+  ('eeee1090-0000-0000-0000-000000000003', 'Cleo', now()),
+  ('eeee1090-0000-0000-0000-000000000004', 'Dave', now()),
+  ('eeee1090-0000-0000-0000-000000000005', 'Eve', now());
 
 -- Three open events of the seed competition, Anna's and Bob's predictions on each.
 insert into events (id, competition_id, slug, discipline, gender, starts_at, lock_at)
@@ -49,6 +53,19 @@ insert into league_predictions (league_id, user_id, event_id)
 select 'eeee1090-0000-0000-0000-0000000000a1', p.user_id, p.event_id
 from predictions p join events e on e.id = p.event_id
 where e.slug in ('test-jokers-1', 'test-jokers-2');
+
+-- Dave and Eve join the league and predict e3: the spy needs 3 other predictions there (#1518).
+insert into league_members (league_id, user_id)
+select 'eeee1090-0000-0000-0000-0000000000a1', u
+from unnest(array['eeee1090-0000-0000-0000-000000000004',
+                  'eeee1090-0000-0000-0000-000000000005']::uuid[]) u;
+insert into predictions (user_id, event_id, p1, p2, p3)
+select u, e.id, a[1], a[2], a[3]
+from events e,
+     lateral (select array_agg(athlete_id order by athlete_id) a from entries where event_id = e.id) x,
+     unnest(array['eeee1090-0000-0000-0000-000000000004',
+                  'eeee1090-0000-0000-0000-000000000005']::uuid[]) u
+where e.slug = 'test-jokers-3';
 
 create function act_as(p_user text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true)

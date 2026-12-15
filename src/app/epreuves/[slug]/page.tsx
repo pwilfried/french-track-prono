@@ -200,11 +200,7 @@ async function loadEventJokers(
         const view: LeagueJokersView = {
           hand,
           spy: trend && {
-            total: trend.total,
-            places: (["first", "second", "third"] as const).flatMap((place) => {
-              const top = trend.places[place][0];
-              return top ? [{ name: nameOf(top.athleteId), percent: top.percent }] : [];
-            }),
+            places: trend.map(({ place, athleteId }) => ({ place, name: nameOf(athleteId) })),
           },
         };
         return [leagueId, view] as const;

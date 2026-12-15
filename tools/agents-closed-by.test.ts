@@ -51,6 +51,8 @@ describe("unfinished work keeps the issue open (#1577)", () => {
     for (const summary of [
       "Ce qui change : l'onglet Engagés. Test écrit d'abord. Pas vérifié : le rendu sur iPhone.",
       "- [ ] attaque sans connexion : repoussée (pgTAP)",
+      // #1653: a summary that quotes the rule, in backticks, has nothing left to do.
+      "- **AGENTS.md** : la règle `RESTE À FAIRE (après #m)` est ajoutée sous la règle `RESTE À FAIRE`.",
     ]) {
       expect(lib("unfinished", summary), summary).toContain("exit=1");
     }

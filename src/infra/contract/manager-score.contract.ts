@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { ManagerScoreRun, ManagerScoreRunRepository } from "@/application/manager-score-runs";
 import type { ManagerScoreLine, ManagerScoreRepository } from "@/application/manager-scores";
 import { managerCompetitionScore, type ManagerCompetitionScore } from "@/domain/manager-score";
 
@@ -21,6 +22,8 @@ export type ManagerScoreWorld = {
   player: ManagerScoreRepository;
   /** A player who is in no Manager league. */
   outsider: ManagerScoreRepository;
+  /** The last computations (#1307), as the admin and as the player read them. */
+  runs: { admin: ManagerScoreRunRepository; player: ManagerScoreRunRepository };
 };
 
 /** A stored score of the player, worth `total`. */
@@ -203,6 +206,24 @@ export function managerScoreContract(name: string, world: () => Promise<ManagerS
       expect((await w.player.mine(w.leagueId, w.competitionId)) as { total: number }).toMatchObject(
         { total: 700 },
       );
+    });
+
+    it("tells the admin when the scores were last computed and for how many teams (#1307)", async () => {
+      const w = await world();
+      await w.admin.replace(w.competitionId, [line(w, 900)]);
+
+      const runs = await w.runs.admin.runs();
+
+      const run = (runs as ManagerScoreRun[]).find((r) => r.competitionSlug === w.competitionSlug);
+      expect(run).toMatchObject({ teams: 1, resultsAfter: 0 });
+      expect(Number.isNaN(Date.parse(run!.computedAt))).toBe(false);
+    });
+
+    it("keeps the last computations from a player who is not admin", async () => {
+      const w = await world();
+      await w.admin.replace(w.competitionId, [line(w, 900)]);
+
+      expect(await w.runs.player.runs()).toBe("not_admin");
     });
 
     it("does not show the scores of a league to a player outside it", async () => {

@@ -22,6 +22,23 @@ const points = (n: number) => `${n} ${pointsWord(n)}`;
 const eventsCount = (n: number) => `${n} ${n <= 1 ? "épreuve" : "épreuves"}`;
 const credits = (n: number) => `${n} ${n <= 1 ? "crédit" : "crédits"}`;
 const athletesCount = (n: number) => `${n} ${n <= 1 ? "athlète" : "athlètes"}`;
+const teamsCount = (n: number) => `${n} ${n <= 1 ? "équipe" : "équipes"}`;
+/** « sam. 11 juil. à 21:05 », Paris time: when the Manager scores were last computed (#1307). */
+const managerRunAt = (iso: string) => {
+  const date = new Date(iso);
+  const day = date.toLocaleDateString("fr-FR", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "Europe/Paris",
+  });
+  const time = date.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Paris",
+  });
+  return `${day} à ${time}`;
+};
 const playersCount = (n: number) => `${n} ${n <= 1 ? "joueur" : "joueurs"}`;
 /** The months a season can start in (#1225), from July (7). */
 const SEASON_MONTHS = ["juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -3137,7 +3154,14 @@ export const messages = {
     spyGo: "👀 Espionner",
     spyLater: "Pas maintenant",
     spyTitle: (league: string) => `Tendance dans ${league}`,
-    spyEmpty: "Personne d'autre dans la ligue n'a encore pronostiqué cette épreuve.",
+    /**
+     * #1518: the trend is the one taken when the spy was played, never refreshed. #1643: the most
+     * picked athlete only, no count; a place with a tie stays empty.
+     */
+    spyFrozen:
+      "L'athlète le plus choisi par la ligue à chaque place, sans les chiffres, au moment où tu as joué l'Espion. Une place à égalité n'apparaît pas.",
+    spyEmpty:
+      "Aucun athlète ne se détachait à une place quand tu as joué l'Espion : rien à montrer.",
     /** « Sabotage » (#1247): the panel under the hand, then the card put down. */
     sabotageAsk: "💣 Qui tu sabotes ? Ses points de l'épreuve seront divisés par 2.",
     sabotageDrop: "Laisser tomber",
@@ -3358,6 +3382,27 @@ export const messages = {
     save: "Enregistrer les règles",
     saving: "…",
     saved: "Règles enregistrées. Les prochaines ligues les utiliseront.",
+    /** The tabs of Manager in the back-office (#1307). */
+    tabs: "Sections Manager",
+    rulesTab: "Règles",
+    pointsTab: "Points",
+  },
+  /** Manager › Points in the back-office (#1307): the last computation of each competition. */
+  adminManagerPoints: {
+    title: "Points Manager",
+    subtitle:
+      "Calculés tout seuls après chaque résultat envoyé. Une compétition dont un résultat est arrivé après le dernier calcul se recalcule ici.",
+    empty:
+      "Aucun calcul pour l'instant : il se fera au premier résultat envoyé d'une compétition jouée en Manager.",
+    lastRun: (at: string, teams: number) =>
+      `Calcul auto · ${managerRunAt(at)} · ${teamsCount(teams)}`,
+    upToDate: "À jour",
+    resultsAfter: (n: number) =>
+      `${n} ${n <= 1 ? "résultat envoyé" : "résultats envoyés"} après le dernier calcul`,
+    recompute: "Recalculer",
+    recomputeLabel: (name: string) => `Recalculer les points Manager de ${name}`,
+    recomputing: "Calcul en cours…",
+    computed: (n: number) => `✓ Points Manager recalculés : ${teamsCount(n)}.`,
   },
   disciplines: {
     title: "Disciplines",
@@ -3991,9 +4036,13 @@ export const messages = {
     noAthlete: "Personne n'est engagé : cherche un athlète ci-dessus.",
     athletesList: "Athlètes engagés",
     withdraw: (name: string) => `Retirer ${name} de la compétition`,
-    managerTitle: "Points Manager",
+    managerTitle: "🧩 Points Manager",
+    managerAuto: "Auto",
     managerHint:
-      "Calculés à chaque feuille de résultats enregistrée : barème World Athletics des titulaires, bonus sportifs et pronos de chaque participant. En secours, relance le même calcul pour toute la compétition.",
+      "Calculés tout seuls après chaque résultat envoyé : barème World Athletics des titulaires et bonus sportifs de chaque équipe. En secours, relance le même calcul pour toute la compétition.",
+    managerLastRun: (at: string, teams: number) =>
+      `Dernier calcul : ${managerRunAt(at)} · ${teamsCount(teams)}.`,
+    managerNeverRun: "Dernier calcul : aucun pour l'instant.",
     managerCompute: "Recalculer les points Manager",
     managerComputed: (n: number) =>
       `✓ Points Manager recalculés : ${n} ${n <= 1 ? "participant" : "participants"}.`,
@@ -5775,6 +5824,8 @@ export const messages = {
     JOKER_NOT_AVAILABLE:
       "Ce joker n'est plus dans ta main : chacun ne se joue qu'une fois par ligue.",
     JOKER_SPY_SPENT: "L'Espion est déjà joué sur cette épreuve : il y reste.",
+    JOKER_SPY_TOO_EARLY:
+      "Pas encore assez de pronos : l'Espion se joue quand 3 autres membres de la ligue ont pronostiqué. Il reste dans ta main.",
     JOKER_NOT_IN_LEAGUE: "Ajoute d'abord ton podium à cette ligue pour y jouer un joker.",
     JOKER_LOCKED: "Trop tard : l'épreuve est verrouillée, le joker ne change plus.",
     JOKER_BAD_TARGET: "Choisis un autre joueur de la ligue à saboter.",

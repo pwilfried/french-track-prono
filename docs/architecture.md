@@ -216,9 +216,12 @@ création (`league_jokers`, instantané figé), une ligue existante garde les si
 de joker demande du code. Ligues de pronos : Double (×2), Tout ou rien (×3 sur un podium parfait,
 0 sinon), Filet (un athlète du podium mal placé compte bien placé, points et cote ; le bonus podium
 parfait reste pour un vrai), Espion (avant le verrou, la tendance des pronos des membres de la
-ligue sur l'épreuve, des agrégats seulement : `league_spy_trend(ligue, épreuve)` rend, par place,
-chaque athlète choisi et son nombre de pronos, plus le total, jamais un podium (#1493) ; sans effet sur les points, joué dès qu'il
-est activé) et Outsider (points de cote de « Autre athlète » ×2). Un joker se pose par (prono,
+ligue sur l'épreuve : `league_spy_trend(ligue, épreuve)` rend, par place, seulement l'athlète le
+plus choisi, sans aucun compte, et rien pour une place à égalité, jamais un podium (#1493, #1643,
+`docs/decisions/espion.md`) ; cette tendance est
+figée quand l'Espion est joué (`league_joker_plays.spy_trend`, les meneurs seuls), relue sans recalcul, et l'Espion est
+refusé sans être dépensé tant que moins de 3 autres membres ont pronostiqué (FT075, #1518) ; sans effet
+sur les points, joué dès qu'il est activé) et Outsider (points de cote de « Autre athlète » ×2). Un joker se pose par (prono,
 ligue) dans `league_joker_plays` : une seule fois dans la ligue, un par épreuve (l'Espion compte),
 sur un prono ajouté à la ligue (#1068 ; l'Espion aussi depuis #1121), changé ou retiré jusqu'au verrou
 (`play_league_joker()`, `remove_league_joker()`), vu des autres membres après le verrou. Le calcul
@@ -694,6 +697,9 @@ les scores ; `my_manager_score()` rend celui du joueur avec le nom de ses athlè
 calcul suit chaque feuille de résultats : tant qu'une épreuve de la compétition n'a pas de
 résultat, les scores sont provisoires (`manager_scores.complete` faux, décidé par la base) ; la
 confrontation s'affiche, mais ne compte au classement et ne clôt la saison qu'une fois complète.
+Depuis #1307, `admin_manager_score_runs()` donne à l'admin le dernier calcul de chaque compétition
+(date, nombre d'équipes) et le nombre d'épreuves dont le résultat a été envoyé après (journal
+`set_performances`) : fiche compétition et Manager › Points (« À jour » ou « Recalculer »).
 
 Calendrier Manager (v0.16, issue #432) : à la clôture du mercato, un déclencheur sur
 `manager_leagues.mercato_closed_at` tire une fois le calendrier aller-retour
@@ -891,7 +897,7 @@ compétitions par soirée (`competitionDay`) puis par compétition, sur 7 jours 
 `src/domain/admin-evenings.ts`) : départ, cotes et FrenchTrack (finales seules, possibles une fois le
 départ posé et avant le verrou), résultat. Onglets (`eveningTab`) : « À traiter » (résultat à saisir,
 étape manquante d'une épreuve des 48 h, qualifiés d'une série à passer au tour suivant), « À venir »,
-« Terminées ». Le bouton « Saisir la soirée » ouvre la plus ancienne épreuve à saisir. Programme collé
+« Terminées ». Le bouton « Saisir la soirée » ouvre la plus ancienne épreuve à saisir. Page d'une épreuve (#1302, `/admin/<slug>`) : une liste de contrôle avant le verrou (départ, cotes, FrenchTrack, résultat), chaque étape ouvrant sa page ; les réglages (`event-settings.tsx`) se bloquent au verrou, et « Corriger une erreur » les rouvre avec un motif de 200 caractères au plus, noté au journal admin (FT074, R16). Compétition en brouillon (#1305, `competitions.is_draft`) : une compétition créée au back-office naît cachée des joueurs et des visiteurs (RLS : compétition, épreuves, engagés, cotes, résultats, performances, éligibilité au Manager ; défis FrenchTrack ; un record ne vient d'un résultat qu'à la publication, #1644) et de la création de ligue, des alertes et du Manager (R17, R18) ; l'admin la lit avec sa session et la publie par `admin_publish_competition` (ligne `publish_competition` au journal). Programme collé
 (#1209) : sur la page d'une compétition, l'admin colle son programme (une épreuve par ligne : heure, discipline,
 sexe, tour) ; `parseTimetable` et `timetableReport` (`src/domain/timetable-import.ts`) le lisent et signalent chaque ligne
 (discipline inconnue, heure invalide, sexe inconnu, doublon) avant tout ajout ; `addCompetitionEvents`
@@ -1396,7 +1402,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R4 | Lire le prono d'un autre joueur après verrouillage | visible |
 | R5 | Pronostiquer un athlète non engagé dans l'épreuve | refusé |
 | R6 | Même athlète à deux places du podium | refusé |
-| R7 | Le même joker de ligue joué deux fois dans la ligue | refusé (FT045) ; un autre joker sur la même épreuve remplace le premier, l'Espion ne se retire pas (FT046) |
+| R7 | Le même joker de ligue joué deux fois dans la ligue | refusé (FT045) ; un autre joker sur la même épreuve remplace le premier, l'Espion ne se retire pas (FT046) ; l'Espion est refusé, et reste en main, tant que moins de 3 autres membres ont pronostiqué (FT075), et sa tendance ne change plus ensuite (#1518) |
 | R8 | Rejoindre une ligue avec un code inconnu | erreur |
 | R9 | Départage : égalité de points | podiums parfaits, puis vainqueurs trouvés |
 | R10 | Résultat enregistré (`set_results` ou feuille de résultats) avant `lock_at` | l'épreuve se verrouille tout de suite (`lock_at = now()`, ligne `lock_event` au journal admin) : plus aucun prono, ceux des autres visibles ; un résultat effacé ne verrouille rien (#1063) |
@@ -1406,7 +1412,8 @@ résultats (`src/domain/result-import.ts`, #666).
 | R14 | L'admin corrige l'horaire d'une épreuve déjà verrouillée (`admin_update_event`) ; avec un résultat (podium ou feuille), il demande un verrou après `now()` (#1207) | le verrou reste où il était, sauf « Rouvrir les pronos » (`p_reopen`, ligne `reopen_event` au journal admin) ; avec un résultat, refusé (FT061) |
 | R15 | Modifier, effacer ou vider `admin_actions`, en admin ou en propriétaire de la base ; annuler deux fois, annuler une ligne non réversible ou changée depuis (#1299) | refusés (42501, FT067, FT069, FT068, FT070) ; un compte ou une épreuve supprimé laisse ses lignes |
 | R16 | Après le verrou, l'admin change l'horaire, le tour ou rouvre une épreuve sans motif, ou avec un motif vide ou de plus de 200 caractères, même par un appel direct (#1302) | refusé (FT074) ; avec « Corriger une erreur » et un motif, accepté, le motif noté au journal admin ; une épreuve ouverte change sans motif |
-| R17 | Un joueur ou un visiteur lit une compétition en brouillon, ses épreuves, engagés, listes de départ ou cotes, ou la pronostique, même par un appel direct ; un joueur la publie (#1305) | rien n'est lu ; prono refusé (FT001) ; publication refusée (42501). L'admin la voit et la publie (`admin_publish_competition`, ligne `publish_competition` au journal admin) ; une compétition créée au back-office naît en brouillon |
+| R17 | Un joueur ou un visiteur lit une compétition en brouillon, ses épreuves, engagés, listes de départ ou cotes, ou la pronostique, même par un appel direct ; un joueur la publie (#1305) | rien n'est lu ; prono refusé (FT001) ; publication refusée (42501). L'admin la voit et la publie (`admin_publish_competition`, ligne `publish_competition` au journal admin) ; une compétition créée au back-office naît en brouillon. Ni résultat, ni performance, ni record tiré d'un résultat, ni défi FrenchTrack, ni éligibilité au Manager d'un brouillon ne se lit avant sa publication (#1644) |
+| R18 | Un joueur crée une ligue, ajoute une compétition à sa ligue ou pose une alerte de programme sur le slug d'un brouillon ; un brouillon rendu éligible au Manager (#1637) | « compétition inconnue » (P0002), comme un slug inconnu ; le brouillon n'est pas proposé au Manager. Une compétition publiée se comporte comme avant |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

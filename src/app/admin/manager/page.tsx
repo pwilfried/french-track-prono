@@ -11,6 +11,7 @@ import { currentDay } from "../../competition";
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
+import { ManagerTabs } from "./manager-tabs";
 import { ManagerRulesForm } from "./rules-form";
 
 /** The general rules of French Track Manager (#418), set by the admin only. */
@@ -43,6 +44,7 @@ export default async function ManagerRulesPage() {
 
   return (
     <AdminShell title={messages.managerRules.title} section="manager">
+      <ManagerTabs current="rules" />
       <p className="text-sm text-muted-foreground">{messages.managerRules.subtitle}</p>
       {loaded ? (
         <ManagerRulesForm initial={loaded.set} competitions={loaded.competitions} />

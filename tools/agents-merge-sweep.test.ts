@@ -437,3 +437,16 @@ it("reruns a cancelled job along with a job that failed on an outage (#1536)", (
   expect(out).toContain("gh run rerun 4321 --failed");
   expect(out).toContain("gh run rerun 5555 --failed");
 });
+
+it("sends back a PR whose new migration takes a number main already has (#1654)", () => {
+  const out = sweep("MERGEABLE", [green], "workflow_run", "", {
+    files: [{ path: "supabase/migrations/20261122160000_spy.sql" }],
+    onMain: "20261122140000_a.sql\n20261122160000_b.sql\n",
+    behind: 1,
+  });
+  expect(out).toContain("agents:migration sha=abcdef1");
+  expect(out).toContain("même numéro");
+  expect(out).toContain("- 20261122160000_spy.sql");
+  expect(out).not.toContain("merging main in");
+  expect(out).not.toContain("Merging #70");
+});
