@@ -264,6 +264,29 @@ as_owner gh api -X POST "repos/$repo/releases" -f "tag_name=$tag" -f "name=$tag"
 as_bot gh api -X PATCH "repos/$repo/milestones/$number" -f state=closed >/dev/null
 echo "$tag tagged: the deployment runs in migrations.yml."
 
+# The incidents of an actions milestone (#1697), one French phrase each, comma separated; empty
+# when none. Fails when a trace cannot be read. A red e2e pass is seen by its regression issue
+# (ci/preprod/regression-report.sh) or by a failed pass; a PR sent back to Claude and a quota cut by
+# the markers merge-sweep.sh and after-agent.sh comment. Comments are those since the previous
+# tag's commit: they may hold the next version's, which only keeps a REX, never drops one.
+# Each read ends with "|| return 1": set -e does not apply in a function called before "||".
+rex_incidents() {
+  local regressions since markers found=()
+  regressions=$(as_bot gh api --paginate "repos/$repo/issues?milestone=$number&state=closed&per_page=100" \
+    --jq '.[] | select(.body // "" | contains("<!-- preprod-regression:")) | .number') || return 1
+  { [ -n "$regressions" ] || grep -q '|completed|failure|' <<< "$passes"; } &&
+    found+=("passage e2e rouge en préprod")
+  since=$(as_bot gh api "repos/$repo/commits/$latest" --jq '.commit.committer.date') || return 1
+  [ -n "$since" ] || return 1
+  markers=$(as_bot gh api --paginate "repos/$repo/issues/comments?since=$since&per_page=100" \
+    --jq '.[].body // "" | scan("<!-- agents:(?:fix|conflict|migration|quota) ")') || return 1
+  grep -qE 'agents:(fix|conflict|migration)' <<< "$markers" && found+=("PR renvoyée à Claude")
+  grep -q 'agents:quota' <<< "$markers" && found+=("coupure de quota")
+  local IFS=, list
+  list="${found[*]}"
+  echo "${list//,/, }"
+}
+
 # A REX of the version once it is tagged (owner's decision of 13 Dec 2026), so that the next
 # milestone does not repeat its mistakes: an issue started on Claude right away (agent:claude as an
 # owner), no milestone, Sonnet (docs, p3). Its PR adds docs/rex/$tag.md.
@@ -281,10 +304,19 @@ actions="v$major.$minor.$patch Actions du REX $tag"
 rex_title="REX $tag"
 rex_short=""
 if [ "$kind" = actions ]; then
+  # No REX when it would serve nothing (owner's decision of 15 Dec 2026, #1697): an actions
+  # milestone with no incident is tagged without one. Unreadable traces keep the REX.
+  incidents=$(rex_incidents) || incidents="traces illisibles"
+  if [ -z "$incidents" ]; then
+    echo "No REX for $tag: an actions milestone without incident (no red e2e pass, no PR sent back to Claude, no quota cut)."
+    exit 0
+  fi
   rex_title="REX $tag (jalon d'actions)"
   rex_short="
 
-REX d'un jalon d'actions (décision du propriétaire du 15 déc. 2026, #1688) : il est court : pour chaque erreur, ce qui s'est passé et la cause vérifiée, sans récit. Le milestone correctif \`$actions\` ne s'ouvre que si l'incident vient des changements de ce jalon, ou s'il bloque la chaîne. Un défaut ancien de la chaîne, rencontré en chemin, devient une issue \`p2\`, sans milestone : l'agent de \`milestone-plan\` la place dans une version suivante. Les issues déjà ouvertes ne changent pas."
+REX d'un jalon d'actions (décision du propriétaire du 15 déc. 2026, #1688) : il est court : pour chaque erreur, ce qui s'est passé et la cause vérifiée, sans récit. Le milestone correctif \`$actions\` ne s'ouvre que si l'incident vient des changements de ce jalon, ou s'il bloque la chaîne. Un défaut ancien de la chaîne, rencontré en chemin, devient une issue \`p2\`, sans milestone : l'agent de \`milestone-plan\` la place dans une version suivante. Les issues déjà ouvertes ne changent pas.
+
+Incidents relevés : $incidents."
 fi
 rex=""
 as_bot gh api "repos/$repo/contents/docs/rex/$tag.md" >/dev/null 2>&1 ||
