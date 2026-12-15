@@ -138,7 +138,8 @@ test("an admin creates a French competition, an event and its entered athletes, 
 
   // « Dupliquer » (#1306): the copy is a draft with the entered athletes, and lives on its own.
   await page.goto(`/admin/competitions/${slug}?onglet=reglages`);
-  const copySlug = `${slug.replace(/-2099$/, "")}-copie-2099`;
+  // The competition was renamed « … bis » above: the copy is named « … bis (copie) ».
+  const copySlug = `${slug.replace(/-2099$/, "")}-bis-copie-2099`;
   await page.getByRole("button", { name: "Dupliquer", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/competitions/${copySlug}\\?enregistre=1$`));
   await expect(page.getByText("✎ Brouillon", { exact: false }).first()).toBeVisible();
