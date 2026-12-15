@@ -6,6 +6,7 @@ import { messages } from "@/app/messages.fr";
 import { Field } from "@/components/account/field";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Bib } from "@/components/game/bib";
+import { Flag } from "@/components/game/icons";
 import { buttonVariants } from "@/components/ui/button";
 import type { Bib as BibValue } from "@/domain/bib";
 import { LEAGUE_NAME_MAX } from "@/domain/league";
@@ -465,8 +466,10 @@ export function AddToMyLeagueForm({
   );
 }
 
-/** One tap to join a public league, from the list. */
-/** « Rejoindre » beside a public league; `label`: a full-width button with that text (#553). */
+/**
+ * « Rejoindre » (red game button, #1616) beside a public league; with `label`, the one of the
+ * official league (#553): full width, named by `label` for screen readers.
+ */
 export function JoinPublicLeagueForm({
   leagueId,
   name,
@@ -474,6 +477,7 @@ export function JoinPublicLeagueForm({
 }: {
   leagueId: string;
   name: string;
+  /** Full width, for the official league: what a screen reader hears. */
   label?: string;
 }) {
   const [state, action, pending] = useActionState<LeagueFormState, FormData>(
@@ -483,21 +487,21 @@ export function JoinPublicLeagueForm({
   return (
     <form
       action={action}
-      className={label ? "flex flex-col gap-1" : "flex shrink-0 flex-col items-end gap-1"}
+      className={label ? "flex flex-col gap-1" : "flex shrink-0 flex-col gap-1"}
     >
       <input type="hidden" name="leagueId" value={leagueId} />
       <button
         type="submit"
         disabled={pending}
-        aria-label={label ? undefined : messages.leagues.publicJoinLabel(name)}
-        className={`inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60 ${label ? "w-full" : ""}`}
+        aria-label={label ?? messages.leagues.publicJoinLabel(name)}
+        className={`inline-flex items-center justify-center rounded-xl bg-game-action px-4 font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold disabled:opacity-60 ${label ? "min-h-12 w-full text-[15px] shadow-[0_4px_0_var(--game-action-shadow)]" : "min-h-11 text-sm"}`}
       >
-        {pending ? messages.leagues.publicJoining : (label ?? messages.leagues.publicJoin)}
+        {pending ? messages.leagues.publicJoining : messages.leagues.publicJoin}
       </button>
       {state.error && (
         <p
           role="alert"
-          className={`text-xs font-semibold text-accent-text ${label ? "rounded bg-background px-2 py-1" : ""}`}
+          className="rounded bg-game-night px-2 py-1 text-xs font-semibold text-game-alert-text"
         >
           {messages.errors[state.error]}
         </p>
@@ -506,14 +510,25 @@ export function JoinPublicLeagueForm({
   );
 }
 
-/** Reports a public league to the admin (#321): once done, says thanks. */
-export function ReportLeagueForm({ leagueId, name }: { leagueId: string; name: string }) {
+/**
+ * Reports a public league to the admin (#321): once done, says thanks. `flag`: a 44 px flag
+ * button (#1616) instead of the text link, its name unchanged for screen readers.
+ */
+export function ReportLeagueForm({
+  leagueId,
+  name,
+  flag = false,
+}: {
+  leagueId: string;
+  name: string;
+  flag?: boolean;
+}) {
   const [state, action, pending] = useActionState<LeagueFormState, FormData>(reportLeagueAction, {
     value: leagueId,
   });
   if (state.reported) {
     return (
-      <p role="status" className="text-xs font-semibold text-success-text">
+      <p role="status" className="text-xs font-semibold text-game-win-text">
         {messages.leagues.reported}
       </p>
     );
@@ -525,9 +540,19 @@ export function ReportLeagueForm({ leagueId, name }: { leagueId: string; name: s
         type="submit"
         disabled={pending}
         aria-label={messages.leagues.reportLabel(name)}
-        className="inline-flex min-h-11 items-center text-xs font-semibold text-muted-foreground underline underline-offset-4 disabled:opacity-60"
+        className={
+          flag
+            ? "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-game-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold disabled:opacity-60"
+            : "inline-flex min-h-11 items-center text-xs font-semibold text-muted-foreground underline underline-offset-4 disabled:opacity-60"
+        }
       >
-        {pending ? messages.leagues.reporting : messages.leagues.report}
+        {flag ? (
+          <Flag className="size-[18px]" />
+        ) : pending ? (
+          messages.leagues.reporting
+        ) : (
+          messages.leagues.report
+        )}
       </button>
       {state.error && (
         <p role="alert" className="text-xs font-semibold text-accent-text">

@@ -29,6 +29,8 @@ export type ViewTab = {
   href: string;
   /** The count in a red dot, and what a screen reader says instead (« 2 à faire »). */
   badge?: { count: number; srLabel: string };
+  /** A plain figure after the label, in Barlow Condensed (« Mes ligues 6 »). */
+  count?: number;
 };
 
 /**
@@ -86,6 +88,11 @@ export function ViewTabs({
             )}
           >
             <span className="truncate">{t.label}</span>{" "}
+            {t.count !== undefined && (
+              <span className="font-game text-[17px] leading-none font-extrabold tabular-nums">
+                {t.count}
+              </span>
+            )}
             {t.badge && t.badge.count > 0 && <CountDot {...t.badge} />}
           </Link>
         );

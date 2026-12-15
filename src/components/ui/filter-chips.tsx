@@ -1,9 +1,17 @@
 import Link from "next/link";
 
+import { Animal } from "@/components/band/animal";
+import type { Animal as AnimalName } from "@/domain/band";
 import { cn } from "@/lib/utils";
 
 /** One chip: its label and, when given, the count that follows it (« Posés 3 »). */
-export type FilterChip = { id: string; label: string; count?: number };
+export type FilterChip = {
+  id: string;
+  label: string;
+  count?: number;
+  /** The animal of the family, before the label (#1616). */
+  animal?: AnimalName;
+};
 
 type Common = {
   /** The name of the group, for screen readers (« Voir les pronos »). */
@@ -16,9 +24,10 @@ type Common = {
  * The surface of one chip (#1473, game boards of 12 Dec 2026): the active one in gold with
  * night ink, bold; the others outlined (white at 22 % at night). 44 px high, never wrapped.
  */
-export const chipSurface = (active: boolean) =>
+export const chipSurface = (active: boolean, withAnimal = false) =>
   cn(
     "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    withAnimal && "py-0 pr-3 pl-1.5",
     active
       ? "border-game-gold bg-game-gold font-bold text-game-night"
       : "border-foreground/25 font-semibold text-foreground dark:border-white/22 dark:text-game-ink",
@@ -56,6 +65,7 @@ export function FilterChips({
           const active = chip.id === selected;
           const content = (
             <>
+              {chip.animal && <Animal kind={chip.animal} className="size-[26px]" />}
               {chip.label}
               {chip.count !== undefined && (
                 <>
@@ -71,7 +81,7 @@ export function FilterChips({
                 <Link
                   href={hrefOf(chip.id)}
                   aria-current={active ? "page" : undefined}
-                  className={chipSurface(active)}
+                  className={chipSurface(active, !!chip.animal)}
                 >
                   {content}
                 </Link>
@@ -80,7 +90,7 @@ export function FilterChips({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onSelect?.(chip.id)}
-                  className={chipSurface(active)}
+                  className={chipSurface(active, !!chip.animal)}
                 >
                   {content}
                 </button>

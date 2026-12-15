@@ -46,7 +46,7 @@ test("a player creates a public league, another finds it in Découvrir and joins
   await walkerPage.goto("/connexion?next=/ligues");
   await signUp(walkerPage, walker);
   await walkerPage.waitForURL(/\/ligues$/);
-  await expect(walkerPage.getByRole("tab", { name: "Mes ligues · 0" })).toHaveAttribute(
+  await expect(walkerPage.getByRole("tab", { name: "Mes ligues 0" })).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -66,14 +66,15 @@ test("a player creates a public league, another finds it in Découvrir and joins
     .getByRole("button", { name: "Toutes" })
     .click();
   const row = publics.getByRole("listitem").filter({ hasText: name });
-  await expect(row).toContainText("1/200 joueurs · 1 compétition");
+  await expect(row).toContainText("1/200 joueurs");
+  await expect(row).toContainText("1 compétition");
   await row.getByRole("button", { name: `Rejoindre la ligue publique ${name}` }).click();
   await walkerPage.waitForURL((url) => url.href.startsWith(leagueUrl));
   await expect(walkerPage.getByRole("heading", { level: 1 })).toHaveText(name);
 
   // Now a member, they find it among their leagues, no longer in Découvrir.
   await walkerPage.goto("/ligues");
-  await expect(walkerPage.getByRole("tab", { name: "Mes ligues · 1" })).toBeVisible();
+  await expect(walkerPage.getByRole("tab", { name: "Mes ligues 1" })).toBeVisible();
   await expect(
     walkerPage
       .getByRole("list", { name: "Mes ligues" })

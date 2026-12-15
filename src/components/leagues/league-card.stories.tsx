@@ -17,6 +17,9 @@ const meta = {
     summary: { count: 3, start: "2027-03", end: "2027-09" },
     next: { name: "Meeting de Testville", startsOn: "2027-06-12" },
     standing: { rank: 3, change: null },
+    points: 24,
+    capacity: 50,
+    progress: { played: 5, total: 38 },
   },
   decorators: [
     (Story) => (
@@ -35,11 +38,12 @@ export const Rank: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("3e")).toBeVisible();
-    await expect(canvas.getByText(text.rankLabel(3))).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: messages.game.bib("3e") })).toBeInTheDocument();
     await expect(canvas.getByText("sur 6")).toBeVisible();
-    await expect(canvas.getByText("3 compétitions · mars → sept. 2027")).toBeVisible();
     await expect(canvas.getByText("Prochaine : Meeting de Testville, 12 juin")).toBeVisible();
     await expect(canvas.getByText(text.privateBadge)).toBeVisible();
+    await expect(canvas.getByText("24 pts")).toBeVisible();
+    await expect(canvas.getByText(text.eventsPlayedTile)).toBeVisible();
   },
 };
 
@@ -48,7 +52,8 @@ export const Live: Story = {
   args: { next: { name: "Meeting de Testville", startsOn: "2027-06-12", live: true } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("En cours : Meeting de Testville")).toBeVisible();
+    await expect(canvas.getByText("Meeting de Testville")).toBeVisible();
+    await expect(canvas.getByText(text.liveLabel)).toBeVisible();
     await expect(canvas.queryByText(/Prochaine/)).toBeNull();
   },
 };
@@ -73,18 +78,18 @@ export const Empty: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(text.noPointsYet)).toBeVisible();
+    await expect(canvas.getByText(text.notRanked)).toBeVisible();
     await expect(canvas.getByText(text.noCompetitionTag)).toBeVisible();
     await expect(canvas.queryByText(/Prochaine/)).toBeNull();
   },
 };
 
-/** A public league limited to families shows them in a badge: « Sprint · Haies » (#613). */
+/** A public league limited to families shows their animals and names: « Sprint, Haies » (#613). */
 export const Families: Story = {
   args: { families: ["hurdles", "sprint"], isPublic: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(text.familiesBadge(["Sprint", "Haies"]))).toBeVisible();
+    await expect(canvas.getByText("Sprint, Haies")).toBeVisible();
     await expect(canvas.getByText(text.publicBadge)).toBeVisible();
   },
 };
@@ -127,7 +132,6 @@ export const LongText: Story = {
     const card = canvas.getByRole("link");
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth + 1);
     await expect(canvas.getByText("12e")).toBeVisible();
-    await expect(canvas.getByText("12 compétitions · déc. 2026 → sept. 2027")).toBeVisible();
     await expect(canvas.queryByText(/Meeting/)).toBeNull();
   },
 };
@@ -150,8 +154,7 @@ export const NarrowEmpty: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const players = canvas.getByText(text.players(1));
-    await expect(players).toBeVisible();
+    await expect(canvas.getByText(text.playersTile)).toBeVisible();
     await expect(canvas.getByText("Sans compétition")).toBeVisible();
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth);
   },

@@ -46,9 +46,9 @@ describe("league period text", () => {
   const { period, competitionCount, nextCompetition, liveCompetition } = messages.leagues;
 
   it.each([
-    ["2027-06", "2027-06", "juin 2027"],
-    ["2027-03", "2027-09", "mars → sept. 2027"],
-    ["2026-12", "2027-04", "déc. 2026 → avr. 2027"],
+    ["2027-06", "2027-06", "en juin 2027"],
+    ["2027-03", "2027-09", "de mars à sept. 2027"],
+    ["2026-12", "2027-04", "de déc. 2026 à avr. 2027"],
   ])("writes the months from %s to %s as %s", (start, end, text) => {
     expect(period(start, end)).toBe(text);
   });

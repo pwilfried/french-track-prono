@@ -1,3 +1,4 @@
+import { animalOf, type Animal } from "./band";
 import type { DisciplineFamily } from "./discipline";
 
 /**
@@ -73,4 +74,9 @@ export function validateLeagueFamilies(input: string[]): LeagueFamiliesResult {
     return { ok: false, code: "LEAGUE_FAMILY_INVALID" };
   }
   return { ok: true, families: LEAGUE_FAMILIES.filter((f) => input.includes(f)) };
+}
+
+/** The animal of a league family (#1616): both kinds of jumps wear the kangaroo; relays have none. */
+export function leagueFamilyAnimal(family: LeagueFamily): Animal | null {
+  return family === "jumps" ? "kangourou" : animalOf(family);
 }

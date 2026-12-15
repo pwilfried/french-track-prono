@@ -1,15 +1,21 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { Bib } from "@/components/game/bib";
+import { Globe, Lock } from "@/components/game/icons";
 import { Change } from "@/components/leaderboard/ranking-row";
-import type { LeagueFamily } from "@/domain/league-families";
+import { LEAGUE_FAMILIES, type LeagueFamily } from "@/domain/league-families";
 import { cn } from "@/lib/utils";
 
-import { FamilyBadge } from "./family-badge";
+import { FamilyAnimals, familyNames } from "./family-badge";
 
 const text = messages.leagues;
 
-/** « 12 compétitions · déc. 2026 → avr. 2027 », or « Sans compétition » (#662, #708). */
+const familyNameList = (families: LeagueFamily[]) =>
+  LEAGUE_FAMILIES.filter((f) => families.includes(f)).map((f) => text.family[f]);
+
+/** « 12 compétitions, de déc. 2026 à avr. 2027 », or « Sans compétition » (#662, #708, #1616). */
 export function leagueSummaryText(summary: {
   count: number;
   start: string | null;
@@ -19,10 +25,10 @@ export function leagueSummaryText(summary: {
   return [
     text.competitionCount(summary.count),
     ...(summary.start && summary.end ? [text.period(summary.start, summary.end)] : []),
-  ].join(" · ");
+  ].join(", ");
 }
 
-/** « Privée », « Publique » or « Officielle », next to a league name. */
+/** « Privée » (padlock), « Publique » (globe) or « Officielle », outlined, next to a league name. */
 function LeagueKindBadge({
   isPublic,
   isOfficial = false,
@@ -31,22 +37,39 @@ function LeagueKindBadge({
   isOfficial?: boolean;
 }) {
   return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full px-2 py-0.5 text-xs font-bold",
-        isPublic ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground",
-      )}
-    >
+    <span className="inline-flex items-center gap-1 self-start rounded-full px-2.5 py-0.5 text-xs font-bold text-game-ink-soft ring-1 ring-game-edge-strong ring-inset">
+      {!isOfficial && (isPublic ? <Globe /> : <Lock />)}
       {isOfficial ? text.officialBadge : isPublic ? text.publicBadge : text.privateBadge}
     </span>
   );
 }
 
+/** One figure of a league card: « 10/50 », its small label under it. */
+function Tile({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <span className="min-w-0 flex-1 rounded-xl bg-game-tile p-2">
+      <span className="block font-game text-xl leading-[1.15] font-black">{children}</span>
+      <span className="mt-0.5 block text-[11px] text-game-ink-soft">{label}</span>
+    </span>
+  );
+}
+
+/** « 10 » then « /50 » softer. */
+function Ratio({ value, of }: { value: number; of?: number }) {
+  return (
+    <>
+      {value}
+      {of !== undefined && <span className="text-[15px] text-game-ink-soft">/{of}</span>}
+    </>
+  );
+}
+
 /**
- * One of the player's leagues in « Mes ligues », summed up (#662): name on two lines at most, its
- * kind and families, how many competitions over which months (their names stay on the league
- * page), the next one; on the right the player's place out of the players, with its movement since
- * yesterday (#551), or a short note while without points.
+ * One of the player's leagues in « Mes ligues » (#662, #1616, Jeu direction): name in Barlow
+ * Condensed capitals, its kind and the animals of its families; on the right the player's place on a
+ * bib (gold band for the first) out of the players, with its movement since yesterday (#551), or
+ * « Pas encore classé »; three tiles (my points, players, events played); then the competition
+ * under way (red dot) or the next one.
  */
 export function LeagueCard({
   href,
@@ -58,6 +81,7 @@ export function LeagueCard({
   isOfficial = false,
   families = [],
   standing,
+  points = 0,
   progress,
   capacity,
   closed = false,
@@ -70,68 +94,94 @@ export function LeagueCard({
   next?: { name: string; startsOn: string; live?: boolean } | null;
   isPublic?: boolean;
   isOfficial?: boolean;
-  /** The families it is limited to (#613); none: all events, no badge. */
+  /** The families it is limited to (#613); none: all events, no animal. */
   families?: LeagueFamily[];
   standing: { rank: number; change: number | null } | null;
-  /** « 2 épreuves jouées sur 14 » (#1256). */
+  /** My points in the league. */
+  points?: number;
+  /** « 5/38 » events played (#1256). */
   progress?: { played: number; total: number };
-  /** With `progress`: « 7 / 50 membres présents ». */
+  /** Its player limit: « 10/50 » (none for the official league). */
   capacity?: number;
   /** A league closed by its admin (#1201): greyed, dashed. */
   closed?: boolean;
 }) {
+  const hasFamilies = families.length > 0;
   return (
     <Link
       href={href}
       className={cn(
-        "flex min-h-16 items-center gap-3 rounded-card border border-border bg-card p-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        closed && "border-dashed bg-muted text-muted-foreground",
+        "flex flex-col gap-3 rounded-[20px] bg-game-card p-3.5 ring-1 ring-game-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold",
+        closed && "border-2 border-dashed border-game-edge-strong bg-game-inset opacity-80 ring-0",
       )}
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex items-start gap-2">
-          <span className="line-clamp-2 min-w-0 break-words font-extrabold">{name}</span>
-          <LeagueKindBadge isPublic={isPublic} isOfficial={isOfficial} />
+      <span className="flex items-start gap-3">
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="line-clamp-2 font-game text-2xl leading-none font-black break-words uppercase">
+            {name}
+          </span>
+          <span className="flex flex-wrap items-center gap-1.5">
+            <LeagueKindBadge isPublic={isPublic} isOfficial={isOfficial} />
+            {hasFamilies && (
+              <span
+                aria-label={messages.leagues.familiesBadgeLabel(familyNameList(families))}
+                className="inline-flex items-center gap-1.5 text-xs text-game-ink-soft"
+              >
+                <FamilyAnimals families={families} />
+                {familyNames(families)}
+              </span>
+            )}
+          </span>
         </span>
-        {families.length > 0 && (
-          <span className="block">
-            <FamilyBadge families={families} />
+        {standing ? (
+          <span className="flex shrink-0 flex-col items-center gap-1">
+            <Bib
+              number={text.rank(standing.rank)}
+              size="lg"
+              band={standing.rank === 1 ? "gold" : undefined}
+              tone="plain"
+            />
+            <span className="text-xs text-game-ink-soft">{text.outOf(memberCount)}</span>
+            {standing.change !== null && (
+              <Change change={standing.change} className="block w-auto text-center" />
+            )}
           </span>
-        )}
-        <span className="block text-sm text-muted-foreground">{leagueSummaryText(summary)}</span>
-        {progress && capacity !== undefined && progress.total > 0 && (
-          <span className="block break-words text-sm text-muted-foreground">
-            {[
-              text.presentOf(memberCount, capacity),
-              text.eventsPlayedOf(progress.played, progress.total),
-            ].join(" · ")}
-          </span>
-        )}
-        {next && (
-          <span className="block break-words text-xs font-semibold text-foreground">
-            {next.live
-              ? text.liveCompetition(next.name)
-              : text.nextCompetition(next.name, next.startsOn)}
+        ) : (
+          <span className="w-[68px] shrink-0 text-center text-xs leading-snug text-balance text-game-ink-soft">
+            {text.notRanked}
           </span>
         )}
       </span>
-      {standing ? (
-        <span className="shrink-0 text-right">
-          <span className="block font-display text-3xl font-extrabold leading-none">
-            <span aria-hidden>{text.rank(standing.rank)}</span>
-            <span className="sr-only">{text.rankLabel(standing.rank)}</span>
+      <span className="flex gap-1.5">
+        <Tile label={text.myPointsTile}>
+          <span className={points > 0 ? "rounded-md bg-game-gold px-1.5 text-game-night" : ""}>
+            {text.pointsText(points)}
           </span>
-          <span className="block text-xs text-muted-foreground">{text.outOf(memberCount)}</span>
-          {standing.change !== null && (
-            <Change change={standing.change} className="block w-auto text-right" />
-          )}
-        </span>
+        </Tile>
+        <Tile label={text.playersTile}>
+          <Ratio value={memberCount} of={capacity} />
+        </Tile>
+        {progress && progress.total > 0 && (
+          <Tile label={text.eventsPlayedTile}>
+            <Ratio value={progress.played} of={progress.total} />
+          </Tile>
+        )}
+      </span>
+      {next ? (
+        next.live ? (
+          <span className="flex items-center gap-2 text-[13px]">
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-game-action" />
+            <span className="min-w-0 break-words">
+              <b>{text.liveLabel}</b> <span className="text-game-ink-soft">{next.name}</span>
+            </span>
+          </span>
+        ) : (
+          <span className="block text-[13px] break-words text-game-ink-soft">
+            {text.nextCompetition(next.name, next.startsOn)}
+          </span>
+        )
       ) : (
-        // Two even lines then the players (#708): balanced, never one word per line at 320 px.
-        <span className="flex w-24 shrink-0 flex-col gap-1 text-right text-xs leading-snug text-muted-foreground">
-          <span className="text-balance">{text.noPointsYet}</span>
-          <span className="whitespace-nowrap">{text.players(memberCount)}</span>
-        </span>
+        <span className="block text-[13px] text-game-ink-soft">{leagueSummaryText(summary)}</span>
       )}
     </Link>
   );
@@ -142,14 +192,14 @@ export function LeagueCardSkeleton() {
   return (
     <div
       aria-hidden
-      className="flex min-h-24 items-center gap-3 rounded-card border border-border bg-card p-3.5 motion-safe:animate-pulse"
+      className="flex min-h-24 items-center gap-3 rounded-[20px] bg-game-card p-3.5 ring-1 ring-game-edge motion-safe:animate-pulse"
     >
       <span className="flex flex-1 flex-col gap-2">
-        <span className="h-4 w-2/3 rounded bg-muted" />
-        <span className="h-3 w-1/2 rounded bg-muted" />
-        <span className="h-3 w-1/3 rounded bg-muted" />
+        <span className="h-4 w-2/3 rounded bg-game-tile" />
+        <span className="h-3 w-1/2 rounded bg-game-tile" />
+        <span className="h-3 w-1/3 rounded bg-game-tile" />
       </span>
-      <span className="h-8 w-10 rounded bg-muted" />
+      <span className="h-8 w-10 rounded bg-game-tile" />
     </div>
   );
 }

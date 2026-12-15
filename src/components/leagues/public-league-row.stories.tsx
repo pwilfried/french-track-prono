@@ -15,7 +15,7 @@ const meta = {
     memberCount: 12,
     maxMembers: 200,
     summary: { count: 3, start: "2027-03", end: "2027-09" },
-    children: <button type="button">{text.publicJoin}</button>,
+    join: <button type="button">{text.publicJoin}</button>,
   },
   decorators: [
     (Story) => (
@@ -33,9 +33,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText("12/200 joueurs · 3 compétitions · mars → sept. 2027"),
-    ).toBeVisible();
+    await expect(canvas.getByText("12/200")).toBeVisible();
+    await expect(canvas.getByText("3 compétitions")).toBeVisible();
     await expect(canvas.getByRole("img", { name: text.fillLabel(12, 200) })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: text.publicJoin })).toBeVisible();
   },
@@ -86,9 +85,7 @@ export const StartedNoNext: Story = {
 export const Families: Story = {
   args: { families: ["throws", "jumps"] },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText(text.familiesBadge(["Sauts", "Lancers"])),
-    ).toBeVisible();
+    await expect(within(canvasElement).getByText("Sauts, Lancers, 3 compétitions")).toBeVisible();
   },
 };
 
@@ -96,9 +93,8 @@ export const Families: Story = {
 export const Empty: Story = {
   args: { memberCount: 1, summary: { count: 0, start: null, end: null } },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText(`1/200 joueurs · ${text.noCompetitionTag}`),
-    ).toBeVisible();
+    await expect(within(canvasElement).getByText("1/200")).toBeVisible();
+    await expect(within(canvasElement).getByText(text.noCompetitionTag)).toBeVisible();
   },
 };
 
@@ -113,13 +109,13 @@ export const Loading: Story = {
 /** The join failed: the form shows its error under the button. */
 export const JoinError: Story = {
   args: {
-    children: (
-      <>
+    join: (
+      <div>
         <button type="button">{text.publicJoin}</button>
         <p role="alert" className="text-xs font-semibold text-accent-text">
           {messages.errors.LEAGUE_FULL}
         </p>
-      </>
+      </div>
     ),
   },
   play: async ({ canvasElement }) => {

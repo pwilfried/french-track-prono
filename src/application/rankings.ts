@@ -541,7 +541,7 @@ export function addedToLeague(countedEvents: Set<string> | undefined, eventId: s
 export function standingIn(
   rows: RankingRow[],
   userId: string,
-): { rank: number; change: number | null } | null {
+): { rank: number; change: number | null; points: number } | null {
   const row = rows.find((r) => r.userId === userId);
-  return row && row.points > 0 ? { rank: row.rank, change: row.change } : null;
+  return row && row.points > 0 ? { rank: row.rank, change: row.change, points: row.points } : null;
 }

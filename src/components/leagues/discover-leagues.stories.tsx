@@ -20,7 +20,7 @@ const row = (
   createdAt,
   families,
   summary: { count: 2, start: "2027-03", end: "2027-06" },
-  actions: (
+  join: (
     <button type="button" aria-label={text.publicJoinLabel(name)}>
       {text.publicJoin}
     </button>
