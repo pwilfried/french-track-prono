@@ -112,7 +112,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await page.getByRole("tab", { name: /Engagés/ }).click();
   for (const athlete of ["Sha'Carri Richardson", "Julien Alfred"]) {
     await page.getByRole("searchbox", { name: "Rechercher un athlète" }).fill(athlete);
-    await page.getByRole("button", { name: "Filtrer" }).click();
+    await page.getByRole("search").getByRole("button", { name: "Filtrer" }).click();
     await page
       .getByRole("list", { name: "Athlètes trouvés" })
       .getByRole("button", { name: "Engager" })
