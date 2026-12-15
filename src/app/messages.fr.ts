@@ -334,6 +334,9 @@ export const messages = {
       clubTitle: "Mon club",
       clubText: "Ton club s'imprime sur ton dossard, à côté de ton pseudo.",
       next: "Suivant",
+      /** Under the club search: what the other players see (#1608). */
+      visible:
+        "Visible par les autres joueurs : pseudo, dossard et club. Un nouveau club est vérifié avant d'apparaître.",
       familiesTitle: "Mes épreuves",
       familiesText:
         "Choisis ta bande : touche un animal pour l'allumer, plusieurs si tu veux. Tes épreuves restent visibles par toi seul.",

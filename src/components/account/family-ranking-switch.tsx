@@ -16,15 +16,23 @@ const text = messages.familyRanking;
 export function FamilyRankingSwitch({
   defaultOn = false,
   animals = [],
+  game = false,
 }: {
   defaultOn?: boolean;
   animals?: readonly Animal[];
+  /** The game direction (#1608): in a tile, the track in the game tokens. */
+  game?: boolean;
 }) {
   const [on, setOn] = useState(defaultOn);
   const labelId = useId();
   const helpId = useId();
   return (
-    <div className="flex flex-col gap-2">
+    <div
+      className={cn(
+        "flex flex-col gap-2",
+        game && "rounded-2xl border-2 border-game-edge bg-game-inset p-3.5",
+      )}
+    >
       <div className="flex items-center justify-between gap-3">
         <span id={labelId} className="min-w-0 font-bold">
           {text.switchLabel}
@@ -36,13 +44,22 @@ export function FamilyRankingSwitch({
           aria-labelledby={labelId}
           aria-describedby={helpId}
           onClick={() => setOn(!on)}
-          className="inline-flex min-h-11 min-w-14 shrink-0 items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring rounded-full"
+          className={cn(
+            "inline-flex min-h-11 min-w-14 shrink-0 items-center justify-center focus-visible:outline-none focus-visible:ring-4 rounded-full",
+            game ? "focus-visible:ring-game-gold" : "focus-visible:ring-ring",
+          )}
         >
           <span
             aria-hidden
             className={cn(
               "flex h-7 w-12 items-center rounded-full p-0.5 transition-colors motion-reduce:transition-none",
-              on ? "bg-primary" : "bg-muted-foreground/40",
+              on
+                ? game
+                  ? "bg-game-action"
+                  : "bg-primary"
+                : game
+                  ? "bg-game-edge-strong"
+                  : "bg-muted-foreground/40",
             )}
           >
             <span
@@ -55,10 +72,16 @@ export function FamilyRankingSwitch({
         </button>
       </div>
       {on && <input type="hidden" name="familyRanking" value="on" />}
-      <p id={helpId} aria-live="polite" className="text-sm text-muted-foreground">
+      <p
+        id={helpId}
+        aria-live="polite"
+        className={cn("text-sm", game ? "text-game-ink-soft" : "text-muted-foreground")}
+      >
         {on ? text.switchOn(animals.map((a) => text.plural[a])) : text.switchOff}
       </p>
-      <p className="text-sm text-muted-foreground">{text.privacy}</p>
+      <p className={cn("text-sm", game ? "text-game-ink-soft" : "text-muted-foreground")}>
+        {text.privacy}
+      </p>
     </div>
   );
 }

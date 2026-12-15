@@ -12,12 +12,17 @@ import { SubmitButton } from "@/components/account/submit-button";
 import { Animal } from "@/components/band/animal";
 import { BibPreview } from "@/components/profile/bib-preview";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { buttonVariants } from "@/components/ui/button";
 import type { Bib as BibValue } from "@/domain/bib";
 import { PROFILE_FAMILIES, profileFamilyAnimal } from "@/domain/profile-reminder";
 import { cn } from "@/lib/utils";
 
 const text = messages.playerHome.completeProfile;
+
+/** The red game button (#1608): the same in both themes. */
+const ACTION =
+  "inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-game-action px-4 text-lg font-extrabold text-white shadow-[0_4px_0_var(--game-action-shadow)] focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none active:translate-y-0.5 active:shadow-[0_2px_0_var(--game-action-shadow)] disabled:opacity-60 motion-reduce:active:translate-y-0";
+const QUIET =
+  "inline-flex min-h-11 w-full items-center justify-center rounded-xl border-2 border-game-edge-strong px-4 text-base font-bold text-game-ink focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none";
 
 /** What the card holds, kept when the save fails. */
 export type CompleteProfileState = ClubPickerValue & {
@@ -98,12 +103,7 @@ export function CompleteProfileCard({
   if (hidden || (state.done && !open) || (!ask && !state.done)) return null;
 
   const laterButton = (
-    <button
-      type="button"
-      onClick={putOff}
-      aria-label={text.laterLabel}
-      className={cn(buttonVariants({ variant: "muted" }), "w-full")}
-    >
+    <button type="button" onClick={putOff} aria-label={text.laterLabel} className={QUIET}>
       {text.later}
     </button>
   );
@@ -113,7 +113,7 @@ export function CompleteProfileCard({
       {firstPodium ? (
         <p
           role="status"
-          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-bold text-success-text"
+          className="rounded-2xl border-2 border-game-win bg-game-card px-3.5 py-3 text-sm font-bold text-game-win-text"
         >
           {text.firstPodium}
         </p>
@@ -121,11 +121,11 @@ export function CompleteProfileCard({
       {state.done ? null : (
         <section
           aria-labelledby="complete-profile"
-          className="flex items-center gap-2 rounded-card border border-border bg-card/90 py-2 pr-2 pl-4 backdrop-blur-sm"
+          className="flex items-center gap-2 rounded-2xl border-2 border-game-edge bg-game-card py-2 pr-2 pl-4 text-game-ink"
         >
           <h2
             id="complete-profile"
-            className="min-w-0 flex-1 font-display text-lg font-extrabold leading-tight break-words"
+            className="min-w-0 flex-1 font-game text-lg font-black uppercase leading-tight break-words"
           >
             {text.title}
           </h2>
@@ -134,7 +134,7 @@ export function CompleteProfileCard({
             onClick={() => setOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={open}
-            className={cn(buttonVariants(), "shrink-0 px-4 text-sm")}
+            className={cn(ACTION, "w-auto shrink-0 text-base")}
           >
             {text.open}
           </button>
@@ -143,19 +143,19 @@ export function CompleteProfileCard({
             aria-label={text.laterLabel}
             title={text.later}
             onClick={putOff}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-2xl leading-none text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-2xl leading-none text-game-ink-soft hover:bg-game-inset focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-game-gold"
           >
             <span aria-hidden="true">×</span>
           </button>
         </section>
       )}
-      <BottomSheet open={open} onClose={close} title={text.title}>
+      <BottomSheet open={open} onClose={close} title={text.title} game>
         {state.done ? (
           <div className="flex flex-col items-center gap-4 pb-2">
             <BibPreview bib={bib} pseudo={pseudo} club={clubName || undefined} />
             <p
               role="status"
-              className="w-full rounded-2xl bg-success/15 px-3.5 py-3 text-center text-sm font-bold text-success-text"
+              className="w-full rounded-2xl border-2 border-game-win bg-game-inset px-3.5 py-3 text-center text-sm font-bold text-game-win-text"
             >
               {text.done}
             </p>
@@ -168,7 +168,7 @@ export function CompleteProfileCard({
               className="flex flex-col gap-4"
             >
               <StepTitle id="complete-profile-club" n={1} title={text.clubTitle} />
-              <p className="text-sm text-muted-foreground">{text.clubText}</p>
+              <p className="text-sm text-game-ink-soft">{text.clubText}</p>
               <div className="flex justify-center">
                 <BibPreview bib={bib} pseudo={pseudo} club={clubName || undefined} />
               </div>
@@ -181,12 +181,10 @@ export function CompleteProfileCard({
                 search={search}
                 error={clubError}
                 onClubName={setClubName}
+                game
               />
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className={cn(buttonVariants(), "w-full")}
-              >
+              <p className="text-sm text-game-ink-soft">{text.visible}</p>
+              <button type="button" onClick={() => setStep(2)} className={ACTION}>
                 {text.next}
               </button>
               {laterButton}
@@ -198,7 +196,7 @@ export function CompleteProfileCard({
             >
               <StepTitle id="complete-profile-families" n={2} title={text.familiesTitle} />
               <fieldset className="flex flex-col gap-3">
-                <legend className="mb-3 text-sm text-muted-foreground">{text.familiesText}</legend>
+                <legend className="mb-3 text-sm text-game-ink-soft">{text.familiesText}</legend>
                 <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3">
                   {PROFILE_FAMILIES.map(({ family }) => {
                     const animal = profileFamilyAnimal(family);
@@ -214,24 +212,24 @@ export function CompleteProfileCard({
                         <span
                           data-family-tile
                           className={cn(
-                            "relative flex min-h-11 flex-col items-center gap-1 rounded-2xl border-2 border-border bg-card px-1.5 py-2 text-center",
+                            "relative flex min-h-11 flex-col items-center gap-1 rounded-2xl border-2 border-game-edge bg-game-inset px-1.5 py-2 text-center text-game-ink",
                             "motion-safe:transition-colors motion-safe:duration-150",
-                            "peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-4 peer-focus-visible:ring-ring",
+                            "peer-checked:border-game-night peer-checked:bg-game-highlight dark:peer-checked:border-game-gold dark:peer-checked:bg-game-card peer-focus-visible:ring-4 peer-focus-visible:ring-game-gold",
                             "[&>svg]:opacity-45 [&>svg]:grayscale peer-checked:[&>svg]:opacity-100 peer-checked:[&>svg]:grayscale-0",
                             "motion-safe:[&>svg]:transition motion-safe:[&>svg]:duration-200",
                           )}
                         >
                           <span
                             aria-hidden="true"
-                            className="absolute top-1 right-1 hidden size-5 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground group-has-[:checked]:flex"
+                            className="absolute top-1 right-1 hidden size-5 items-center justify-center rounded-full bg-game-gold text-xs font-extrabold text-game-night group-has-[:checked]:flex"
                           >
                             ✓
                           </span>
                           <Animal kind={animal} size="medium" />
-                          <span className="font-display text-sm font-extrabold leading-tight break-words">
+                          <span className="font-game text-base font-black uppercase leading-tight break-words">
                             {messages.band.animals[animal]}
                           </span>
-                          <span className="text-xs leading-tight text-muted-foreground break-words">
+                          <span className="text-xs leading-tight text-game-ink-soft break-words">
                             {text.family[family]}
                           </span>
                         </span>
@@ -241,24 +239,25 @@ export function CompleteProfileCard({
                 </div>
                 <Link
                   href="/profil/modifier"
-                  className="inline-flex min-h-11 items-center self-start text-sm font-bold underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center self-start text-sm font-bold underline underline-offset-4 text-game-ink"
                 >
                   {text.precise}
                 </Link>
               </fieldset>
-              <FamilyRankingSwitch defaultOn={state.familyRanking ?? false} />
+              <FamilyRankingSwitch defaultOn={state.familyRanking ?? false} game />
               {error && !clubError ? (
-                <p role="alert" className="rounded-card bg-muted p-4 font-semibold">
+                <p
+                  role="alert"
+                  className="rounded-2xl border-2 border-game-alert-text bg-game-inset p-4 font-semibold text-game-alert-text"
+                >
                   {error}
                 </p>
               ) : null}
-              <SubmitButton pendingLabel={text.saving}>{text.save}</SubmitButton>
+              <SubmitButton pendingLabel={text.saving} variant="game">
+                {text.save}
+              </SubmitButton>
               <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className={cn(buttonVariants({ variant: "outline" }), "w-full")}
-                >
+                <button type="button" onClick={() => setStep(1)} className={QUIET}>
                   {text.back}
                 </button>
                 {laterButton}
@@ -273,11 +272,20 @@ export function CompleteProfileCard({
 
 function StepTitle({ id, n, title }: { id: string; n: 1 | 2; title: string }) {
   return (
-    <h3 id={id} className="flex flex-col">
-      <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+    <h3 id={id} className="flex flex-col gap-2">
+      <span aria-hidden="true" className="flex gap-1.5">
+        {[1, 2].map((i) => (
+          <span
+            key={i}
+            data-done={i <= n}
+            className="h-1.5 flex-1 rounded-full bg-game-edge data-[done=true]:bg-game-night dark:data-[done=true]:bg-game-gold"
+          />
+        ))}
+      </span>
+      <span className="text-xs font-bold uppercase tracking-wide text-game-ink-soft">
         {text.step(n)}
       </span>
-      <span className="font-display text-lg font-extrabold">{title}</span>
+      <span className="font-game text-2xl font-black uppercase leading-tight">{title}</span>
     </h3>
   );
 }
