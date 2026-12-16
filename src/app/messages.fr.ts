@@ -2302,10 +2302,11 @@ export const messages = {
     tieRule: "Égalité : podiums parfaits, puis vainqueurs trouvés. Toujours égaux : même place.",
     handOver: "Confier la ligue à un membre",
     handOverTitle: "Confier la ligue",
-    handOverSubtitle: "Choisis le nouveau créateur",
+    handOverSubtitle: "Choisis le nouveau créateur.",
     handOverSubmit: "Confier la ligue",
     handingOver: "Transmission…",
-    handOverNote: "Ensuite, tu pourras quitter la ligue.",
+    handOverNote:
+      "Ensuite, tu pourras quitter la ligue. Le nouveau créateur gère le code, les compétitions et les membres.",
     handOverNobody:
       "Personne d'autre n'est dans la ligue : tu peux la quitter, elle sera supprimée.",
     leave: "🚪 Quitter la ligue",
@@ -2388,7 +2389,9 @@ export const messages = {
       }),
     addFamily: "+ Ajouter une famille",
     addFamilyTitle: "Ajouter une famille",
-    addFamilySubtitle: "Les familles déjà choisies restent : aucune ne se retire.",
+    addFamilySubtitle:
+      "Une famille ajoutée ne se retire plus. Seules ses épreuves à venir comptent.",
+    alreadyInLeague: "Déjà dans la ligue",
     lockedFamily: (name: string) => `${name}, déjà dans la ligue`,
     chooseFamily: "Famille à ajouter",
     previewTitle: (name: string) => `${name} dans la ligue`,
@@ -5377,10 +5380,9 @@ export const messages = {
     official: "Podium officiel",
     listTitle: (predicted: number, members: number) =>
       `Les pronos de la ligue · ${predicted} sur ${members}`,
-    noPrediction: "🦗 Pas de prono",
+    noPrediction: "Pas de prono",
     noResult: "Le résultat officiel n'est pas encore publié.",
-    allPlayers: "📊 Et chez tous les joueurs ?",
-    allPlayersText: "Les stats de l'épreuve, parmi tous les joueurs.",
+    allPlayers: "Voir la finale pour tous les joueurs",
     notCounted: "Cette épreuve ne compte pas dans la ligue.",
     /** The card « Dernier résultat » at the top of the league. */
     latest: "🏁 Dernier résultat",

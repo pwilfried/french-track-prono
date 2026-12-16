@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { UseCaseError } from "@/application/errors";
 import { getLeague } from "@/application/leagues";
 import { AddLeagueFamilyForm } from "@/components/leagues/league-forms";
+import { Lock } from "@/components/game/icons";
+import { SECTION_TITLE } from "@/components/game/section-title";
 import { LeagueEventList } from "@/components/leagues/league-event-list";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { addableFamilies, LEAGUE_FAMILIES } from "@/domain/league-families";
@@ -52,28 +54,26 @@ export default async function AddFamilyPage({
     : null;
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
+    <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       <LeagueHero
         title={text.addFamilyTitle}
         subtitle={text.addFamilySubtitle}
         back={{ href: `/ligues/${id}`, label: league.name }}
+        tone="game"
       />
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
         <section aria-labelledby="families" className="flex flex-col gap-2">
-          <h2
-            id="families"
-            className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-          >
-            {text.familiesTitle}
+          <h2 id="families" className={SECTION_TITLE}>
+            {text.alreadyInLeague}
           </h2>
           <ul className="flex flex-wrap gap-2">
             {LEAGUE_FAMILIES.filter((f) => families.some((r) => r.family === f)).map((f) => (
               <li
                 key={f}
                 aria-label={text.lockedFamily(text.family[f])}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-primary bg-primary px-3.5 text-sm font-semibold text-primary-foreground"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-game-tile px-3.5 text-sm font-bold text-game-ink ring-1 ring-game-edge"
               >
-                <span aria-hidden>🔒</span>
+                <Lock aria-hidden className="size-4" />
                 {text.family[f]}
               </li>
             ))}
@@ -81,28 +81,25 @@ export default async function AddFamilyPage({
         </section>
 
         <section aria-labelledby="choose" className="flex flex-col gap-2">
-          <h2
-            id="choose"
-            className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
-          >
+          <h2 id="choose" className={SECTION_TITLE}>
             {text.chooseFamily}
           </h2>
           {addable.length === 0 ? (
-            <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
+            <p className="rounded-3xl bg-game-card p-4 text-game-ink-soft ring-1 ring-game-edge">
               {text.noFamilyToAdd}
             </p>
           ) : (
-            <ul className="flex flex-wrap gap-2">
+            <ul className="grid grid-cols-2 gap-2">
               {addable.map((f) => (
                 <li key={f}>
                   <Link
                     href={`/ligues/${id}/familles?famille=${f}`}
                     aria-current={f === chosen ? "true" : undefined}
                     className={cn(
-                      "inline-flex min-h-11 items-center rounded-full border-2 px-3.5 text-sm font-semibold",
+                      "flex min-h-14 items-center justify-center rounded-3xl px-3.5 py-3 text-center font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold",
                       f === chosen
-                        ? "border-primary bg-brand-soft text-brand-ink"
-                        : "border-border bg-card",
+                        ? "bg-game-tab text-game-tab-ink ring-2 ring-game-gold"
+                        : "bg-game-card text-game-ink ring-1 ring-game-edge",
                     )}
                   >
                     {text.family[f]}
