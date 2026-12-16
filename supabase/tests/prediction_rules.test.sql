@@ -2,7 +2,7 @@
 -- competition any more: the league jokers are in league_jokers.test.sql, #1090).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(16);
+select plan(18);
 
 -- Test players and three open events with the same start list ----------------------------
 insert into auth.users (id, email) values
@@ -53,6 +53,19 @@ select lives_ok(
            test_athlete(e, 1), test_athlete(e, 2), test_athlete(e, 3)
     from (select 'eeeeeeee-0000-0000-0000-00000000000a'::uuid as e) x$$,
   'R1: a prediction can be created before the lock');
+
+-- A podium sent twice (double tap, two tabs, #1621): the second insert is refused, one row stays.
+select throws_ok(
+  $$insert into predictions (user_id, event_id, p1, p2, p3)
+    select 'bbbbbbbb-0000-0000-0000-000000000001', 'eeeeeeee-0000-0000-0000-00000000000a',
+           test_athlete(e, 3), test_athlete(e, 2), test_athlete(e, 1)
+    from (select 'eeeeeeee-0000-0000-0000-00000000000a'::uuid as e) x$$,
+  '23505', null,
+  'a second prediction of the same player on the same event is refused');
+select is((select count(*)::int from predictions
+           where user_id = 'bbbbbbbb-0000-0000-0000-000000000001'
+             and event_id = 'eeeeeeee-0000-0000-0000-00000000000a'), 1,
+          'a podium sent twice leaves one prediction');
 
 select lives_ok(
   $$update predictions set p1 = test_athlete(event_id, 2), p2 = test_athlete(event_id, 1)
