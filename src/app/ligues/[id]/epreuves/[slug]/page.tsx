@@ -7,6 +7,7 @@ import { getLeagueEventResult } from "@/application/league-event-result";
 import { getLeague } from "@/application/leagues";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
+import { SECTION_TITLE } from "@/components/game/section-title";
 import { PodiumMedals } from "@/components/podium/podium-medals";
 import { OTHER_ATHLETE } from "@/domain/podium-draft";
 import { createSupabaseRevealRepository } from "@/infra";
@@ -93,45 +94,44 @@ export default async function LeagueEventResultPage({
   const hasResult = event.results.length > 0;
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
+    <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       <LeagueHero
         title={eventName}
         subtitle={text.kicker(messages.leagues.eventDay(event.startsAt))}
         back={{ href: `/ligues/${id}`, label: league.name }}
-        icon="🏁"
+        tone="game"
       />
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
         {!counts && (
-          <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
+          <p className="rounded-3xl bg-game-card p-4 text-game-ink-soft ring-1 ring-game-edge">
             {text.notCounted}
           </p>
         )}
         {hasResult ? (
           <section
             aria-label={text.official}
-            className="rounded-card border border-border bg-card p-4"
+            className="rounded-3xl bg-game-card p-4 ring-1 ring-game-edge"
           >
             <PodiumMedals results={event.results} />
           </section>
         ) : (
-          <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">{text.noResult}</p>
+          <p className="rounded-3xl bg-game-card p-4 text-game-ink-soft ring-1 ring-game-edge">
+            {text.noResult}
+          </p>
         )}
         <ul
           aria-label={messages.breakdown.legend}
           className="flex flex-wrap gap-1.5 text-xs font-semibold"
         >
           {(["exact", "on_podium", "off"] as const).map((outcome) => (
-            <li key={outcome} className="rounded-full bg-muted px-2.5 py-1">
+            <li key={outcome} className="rounded-full bg-game-tile px-2.5 py-1 text-game-ink">
               <span aria-hidden="true">{messages.breakdown.outcome[outcome]}</span>{" "}
               {messages.breakdown.outcomeLabel[outcome]}
             </li>
           ))}
         </ul>
         <section aria-labelledby="league-result-list" className="flex flex-col gap-2">
-          <h2
-            id="league-result-list"
-            className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-          >
+          <h2 id="league-result-list" className={SECTION_TITLE}>
             {text.listTitle(result.lines.length, members.length)}
           </h2>
           <ScoredPredictionList
@@ -146,10 +146,9 @@ export default async function LeagueEventResultPage({
         </section>
         <Link
           href={`/epreuves/${slug}?ligue=tous`}
-          className="flex min-h-13 flex-col justify-center rounded-card border border-border bg-card px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-h-14 items-center justify-center rounded-3xl px-4 py-3 text-center font-bold text-game-ink ring-2 ring-game-edge-strong focus-visible:outline-none focus-visible:ring-game-gold"
         >
-          <span className="font-bold">{text.allPlayers}</span>
-          <span className="text-sm text-muted-foreground">{text.allPlayersText}</span>
+          {text.allPlayers}
         </Link>
       </div>
     </main>
