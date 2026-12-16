@@ -253,7 +253,8 @@ Quand tu tournes là-bas :
   ligne `NEEDS-ANSWER: <la question, en français>`.
 - Termine par un résumé court en français : ce qui change, quel test est venu d'abord, ce que
   l'étape de refactor a rangé, ce qui est passé, ce qui n'est pas vérifié.
-- Si une partie de l'issue n'est pas faite, écris une ligne `RESTE À FAIRE : …` dans ce résumé.
+- Si une partie de l'issue n'est pas faite, écris une ligne qui commence par `RESTE À FAIRE : …`
+  dans ce résumé (une phrase qui cite ces mots plus loin ne compte pas, #1686).
   La PR ne fermera alors pas l'issue : `after-agent.sh` change son `Closes #n` en `Part of #n`
   (#1577), l'issue reste ouverte et la chaîne la reprend après la fusion. Ce qui attend une décision
   du propriétaire passe par `NEEDS-ANSWER:`, pas par `RESTE À FAIRE`.
