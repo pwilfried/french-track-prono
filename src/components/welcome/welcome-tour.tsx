@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
+import { Bars, ChevronLeft, Cup, Globe, Runner } from "@/components/game/icons";
+import { JokerArt } from "@/components/game/joker-art";
 import { cn } from "@/lib/utils";
 
 const text = messages.welcomeTour;
@@ -13,9 +15,11 @@ const TOTAL = 5;
 const SWIPE = 50;
 
 const primary =
-  "min-h-14 w-full rounded-full bg-primary px-6 text-base font-bold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary";
+  "min-h-14 w-full rounded-2xl bg-game-action px-6 text-base font-extrabold text-white shadow-[0_5px_0_var(--game-action-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold";
 const outline =
-  "inline-flex min-h-14 w-full items-center justify-center rounded-full border border-white/35 bg-transparent px-6 text-base font-bold text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary";
+  "inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl border-2 border-game-edge-strong bg-transparent px-6 text-base font-extrabold text-game-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold";
+const link =
+  "h-auto min-h-11 w-auto rounded-none bg-transparent px-2 py-0 text-sm font-bold text-game-ink underline underline-offset-4 hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold";
 
 export type WelcomeTourProps = {
   /** The next final to predict; null when none is coming (« Rejoindre une ligue » leads then). */
@@ -95,45 +99,49 @@ export function WelcomeTour({
         if (Math.abs(dx) < SWIPE || Math.abs(dx) < Math.abs(event.clientY - start.y)) return;
         go(dx < 0 ? index + 1 : index - 1);
       }}
-      className="relative isolate flex flex-1 touch-pan-y flex-col overflow-hidden bg-nuit px-4 pb-8 pt-3 text-white outline-none"
+      className="flex flex-1 touch-pan-y flex-col overflow-hidden bg-game-page text-game-ink outline-none"
     >
-      <TrackBackground />
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5">
-        <div className="flex items-center justify-between gap-2">
-          <ol className="flex items-center gap-1.5">
-            {Array.from({ length: TOTAL }, (_, i) => (
-              <li
-                key={i}
-                aria-current={i === index ? "step" : undefined}
-                className={cn(
-                  "h-2 rounded-full transition-all motion-reduce:transition-none",
-                  i === index ? "w-6" : "w-2",
-                  i <= index ? "bg-secondary" : "bg-white/30",
-                )}
-              >
-                <span className="sr-only">
-                  {text.stepLabel(i + 1, TOTAL)}
-                  {i < index ? ` (${text.seen})` : ""}
-                </span>
-              </li>
-            ))}
-          </ol>
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
+        <div className="flex items-center justify-between gap-2 px-4 py-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <ol className="flex items-center gap-1">
+              {Array.from({ length: TOTAL }, (_, i) => (
+                <li
+                  key={i}
+                  aria-current={i === index ? "step" : undefined}
+                  className={cn(
+                    "h-1.5 rounded-full transition-all motion-reduce:transition-none",
+                    i === index ? "w-[22px]" : "w-2",
+                    i <= index ? "bg-game-pick" : "bg-game-edge",
+                  )}
+                >
+                  <span className="sr-only">
+                    {text.stepLabel(i + 1, TOTAL)}
+                    {i < index ? ` (${text.seen})` : ""}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <span aria-hidden="true" className="text-[13px] text-game-ink-soft">
+              {text.stepLabel(index + 1, TOTAL)}
+            </span>
+          </div>
           <Exit
             exit={exit}
             to={skipTo}
             ariaLabel={text.skipLabel}
-            className="h-auto min-h-11 w-auto rounded-none bg-transparent px-2 py-0 text-sm font-bold text-[#d9e4f5] underline underline-offset-4 hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+            className={cn(link, "shrink-0 no-underline text-game-ink-soft")}
           >
             {text.skip}
           </Exit>
         </div>
 
-        <div aria-live="polite" className="flex flex-col gap-4">
+        <div aria-live="polite" className="flex flex-1 flex-col">
           <Card index={index} exit={exit} />
         </div>
         <p className="sr-only">{text.swipeHint}</p>
 
-        <div className="mt-auto flex flex-col gap-3 pt-2">
+        <div className="flex flex-col gap-2.5 px-4 pb-6 pt-3">
           {last ? (
             <>
               {firstPredictionHref && (
@@ -144,25 +152,21 @@ export function WelcomeTour({
               <Exit exit={exit} to="/ligues" className={firstPredictionHref ? outline : primary}>
                 {text.joinLeague}
               </Exit>
-              <p className="text-center text-sm text-[#cfdcf0]">{text.replayLater}</p>
-              <Exit
-                exit={exit}
-                to="/profil/idee?depuis=%2F"
-                className="h-auto min-h-11 w-auto self-center rounded-none bg-transparent px-2 py-0 text-sm font-bold text-secondary underline underline-offset-4 hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
-              >
+              <p className="text-center text-xs text-game-ink-soft">{text.replayLater}</p>
+              <Exit exit={exit} to="/profil/idee?depuis=%2F" className={cn(link, "self-center")}>
                 {messages.suggestions.tourEntry}
               </Exit>
             </>
           ) : null}
-          <nav aria-label={text.navLabel} className="flex gap-2">
+          <nav aria-label={text.navLabel} className="flex gap-2.5">
             {index > 0 && (
               <button
                 type="button"
                 onClick={() => go(index - 1)}
                 aria-label={text.previous}
-                className="inline-flex size-14 shrink-0 items-center justify-center rounded-2xl border border-white/35 text-xl font-bold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                className="inline-flex size-14 shrink-0 items-center justify-center rounded-2xl border-2 border-game-edge-strong text-xl text-game-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold"
               >
-                <span aria-hidden="true">←</span>
+                <ChevronLeft className="size-5" strokeWidth={2.4} />
               </button>
             )}
             {!last && (
@@ -181,183 +185,226 @@ export function WelcomeTour({
   );
 }
 
-/** Thin track lines behind the cards: decoration only. */
-function TrackBackground() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10 size-full opacity-[0.14]"
-      viewBox="0 0 390 844"
-      preserveAspectRatio="xMidYMid slice"
-      fill="none"
-      stroke="white"
-      strokeWidth="1.5"
-    >
-      {[0, 1, 2, 3, 4, 5].map((lane) => (
-        <rect
-          key={lane}
-          x={-120 + lane * 18}
-          y={140 + lane * 18}
-          width={630 - lane * 36}
-          height={640 - lane * 36}
-          rx={320 - lane * 18}
-        />
-      ))}
-    </svg>
-  );
-}
+const MEDAL = {
+  1: "bg-game-medal-gold text-game-night",
+  2: "bg-game-medal-silver text-game-night",
+  3: "bg-game-medal-bronze text-white",
+} as const;
+const MEDAL_TOP = {
+  1: "border-game-medal-gold",
+  2: "border-game-medal-silver",
+  3: "border-game-medal-bronze",
+} as const;
 
-function Heading({ emoji, title, children }: { emoji: string; title: string; children?: string }) {
+/** The title and the text under the drawing of a card. */
+function Copy({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <>
-      <span aria-hidden="true" className="text-[64px] leading-none">
-        {emoji}
-      </span>
-      <h2 className="break-words font-display text-[38px] font-extrabold uppercase leading-[0.95]">
+    <div className="flex flex-col gap-2.5 px-5 pt-3">
+      <h2 className="break-words font-game text-[40px] font-black uppercase leading-[0.95]">
         {title}
       </h2>
-      {children && (
-        <p className="break-words text-[17px] leading-snug text-[#cfdcf0]">{children}</p>
-      )}
-    </>
+      <div className="flex flex-col gap-2 break-words text-base leading-normal text-game-ink-soft">
+        {children}
+      </div>
+    </div>
   );
 }
 
-const MEDALS = {
-  1: "from-(--medal-gold-from) to-(--medal-gold-to) text-(--medal-gold-ink)",
-  2: "from-(--medal-silver-from) to-(--medal-silver-to) text-(--medal-silver-ink)",
-  3: "from-(--medal-bronze-from) to-(--medal-bronze-to) text-(--medal-bronze-ink)",
-} as const;
+/** The drawing on top of a card: the same height on all five, so the titles line up. */
+function Stage({
+  children,
+  className,
+  decorative = false,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  /** A drawing only: hidden from screen readers (the text under it says the same). */
+  decorative?: boolean;
+}) {
+  return (
+    <div
+      aria-hidden={decorative || undefined}
+      className={cn("relative flex h-[300px] shrink-0 items-center justify-center", className)}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The line icon of each row of the last card, in its tile. */
+const ROW_ICONS = [
+  { tone: "bg-game-gold text-game-night", icon: <Bars className="size-[22px]" /> },
+  { tone: "bg-game-medal-gold text-game-night", icon: <Cup className="size-[22px]" /> },
+  { tone: "bg-game-action text-white", icon: <Runner className="size-[22px]" /> },
+] as const;
+
+const ROW = "flex items-center gap-3 rounded-2xl bg-game-card p-3 ring-1 ring-game-line";
 
 function Card({ index, exit }: { index: number; exit: WelcomeTourProps["exit"] }) {
   switch (index) {
     case 0:
       return (
         <>
-          <Heading {...text.principle}>{text.principle.text}</Heading>
-          {/* A podium 2-1-3 in silver, gold and bronze. */}
-          <div aria-hidden="true" className="flex items-end justify-center gap-2 pt-2">
-            {([2, 1, 3] as const).map((place) => (
-              <span
-                key={place}
-                className={cn(
-                  "flex w-20 items-start justify-center rounded-t-xl bg-gradient-to-b pt-2 font-mono text-2xl font-extrabold tabular-nums",
-                  MEDALS[place],
-                  place === 1 ? "h-28" : place === 2 ? "h-20" : "h-14",
-                )}
-              >
-                {place}
-              </span>
-            ))}
-          </div>
+          <Stage decorative className="my-3 h-[260px] bg-game-tartan">
+            {/* Lane lines of the tartan, then a podium 2-1-3. */}
+            <span className="absolute inset-0 bg-[repeating-linear-gradient(180deg,transparent_0_46px,rgb(255_255_255/0.5)_46px_48px)]" />
+            <div className="relative grid grid-cols-3 items-end gap-2">
+              {([2, 1, 3] as const).map((place) => (
+                <span
+                  key={place}
+                  className={cn(
+                    "flex w-24 items-center justify-center rounded-t-md border-t-[6px] bg-white font-game font-black text-game-night",
+                    MEDAL_TOP[place],
+                    place === 1 ? "h-36 text-6xl" : place === 2 ? "h-28 text-5xl" : "h-20 text-4xl",
+                  )}
+                >
+                  {place}
+                </span>
+              ))}
+            </div>
+          </Stage>
+          <Copy title={text.principle.title}>
+            <p>{text.principle.text}</p>
+          </Copy>
         </>
       );
     case 1:
       return (
         <>
-          <Heading {...text.predict} />
-          {/* An event card in its light colours, whatever the theme. */}
-          <div
-            aria-hidden="true"
-            className="flex flex-col gap-2 rounded-card bg-[#f8f8f8] p-3 text-[#052b5c]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 font-bold">
-                <span className="font-mono tabular-nums">{text.predict.time}</span>
-                {" · "}
-                {text.predict.event}
-              </p>
-              <span className="shrink-0 rounded-full bg-[#fbe3e1] px-2 py-0.5 text-xs font-bold text-[#7a1a10]">
-                {text.predict.lock}
-              </span>
+          <Stage decorative>
+            <div className="flex w-[320px] max-w-full flex-col gap-2 rounded-[20px] bg-game-card p-3.5 ring-1 ring-game-line">
+              <div className="flex items-center gap-2.5">
+                <b className="font-game text-xl font-extrabold tabular-nums">{text.predict.time}</b>
+                <span className="min-w-0 flex-1 font-extrabold">{text.predict.event}</span>
+                <span className="shrink-0 text-xs font-bold text-game-alert-text">
+                  {text.predict.lock}
+                </span>
+              </div>
+              {([1, 2, 3] as const).map((place) => (
+                <p
+                  key={place}
+                  className="flex items-center gap-2.5 rounded-xl bg-game-picked p-2.5 ring-2 ring-game-pick"
+                >
+                  <span
+                    className={cn(
+                      "flex size-[30px] shrink-0 items-center justify-center rounded-full font-game text-lg font-black",
+                      MEDAL[place],
+                    )}
+                  >
+                    {place}
+                  </span>
+                  {text.predict.lane(place + 3)}
+                </p>
+              ))}
             </div>
-            {text.predict.medals.map((medal, i) => (
-              <p
-                key={medal}
-                className={cn(
-                  "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold",
-                  ["bg-[#fbeec6]", "bg-[#e6e8eb]", "bg-[#f3dccb]"][i],
-                )}
-              >
-                <span>{medal}</span>
-                {text.predict.lane(4 + i)}
-              </p>
-            ))}
-          </div>
-          <p className="break-words text-[17px] leading-snug text-[#cfdcf0]">{text.predict.text}</p>
+          </Stage>
+          <Copy title={text.predict.title}>
+            <p>{text.predict.text}</p>
+          </Copy>
         </>
       );
     case 2:
       return (
         <>
-          <Heading {...text.leagues}>{text.leagues.text}</Heading>
-          <div className="flex items-center justify-between gap-3 rounded-card border border-white/20 bg-white/5 px-4 py-3">
-            <span className="text-sm font-semibold text-[#cfdcf0]">{text.leagues.codeLabel}</span>
-            <span className="font-mono text-xl font-bold tracking-widest">{text.leagues.code}</span>
-          </div>
-          <div className="rounded-card border border-white/20 bg-white/5 px-4 py-3">
-            <p className="font-bold">{text.leagues.publicTitle}</p>
-            <p className="text-sm text-[#cfdcf0]">{text.leagues.publicText}</p>
-          </div>
+          <Stage className="flex-col gap-[18px]">
+            <div className="w-[250px] -rotate-3 overflow-hidden rounded-[14px] bg-white text-game-bib-ink shadow-[0_0_0_1px_var(--game-bib-line),0_8px_0_rgb(0_0_0/0.2)]">
+              <div className="bg-game-action text-center text-[11px] font-extrabold leading-5 text-white">
+                {text.leagues.codeLabel}
+              </div>
+              <div className="pb-2 pt-1 text-center font-game text-[54px] font-black leading-[1.2] tracking-[5px]">
+                {text.leagues.code}
+              </div>
+            </div>
+            <div className="flex w-[300px] max-w-full gap-2.5 rounded-2xl bg-game-card p-3 ring-1 ring-game-line">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-game-gold text-game-night">
+                <Globe className="size-5" strokeWidth={2.2} />
+              </span>
+              <span className="flex min-w-0 flex-col gap-0.5 text-[13px]">
+                <b className="text-sm">{text.leagues.publicTitle}</b>
+                <span className="text-game-ink-soft">{text.leagues.publicText}</span>
+              </span>
+            </div>
+          </Stage>
+          <Copy title={text.leagues.title}>
+            <p>{text.leagues.text}</p>
+          </Copy>
         </>
       );
     case 3:
       return (
         <>
-          <Heading {...text.jokers}>{text.jokers.text}</Heading>
-          <div className="grid grid-cols-2 gap-3 py-1">
-            {(["double", "spy"] as const).map((joker) => (
-              <div
-                key={joker}
-                className={cn(
-                  "flex flex-col gap-1 rounded-card p-3 shadow-md",
-                  joker === "double"
-                    ? "-rotate-3 bg-secondary text-[#052b5c]"
-                    : "rotate-3 bg-white text-[#052b5c]",
-                )}
-              >
-                <span aria-hidden="true" className="text-3xl">
-                  {jokers.emoji[joker]}
+          <Stage decorative>
+            <div className="relative h-[220px] w-[300px]">
+              {FAN.map(({ joker, art, style }) => (
+                <span
+                  key={joker}
+                  className={cn(
+                    "absolute w-[110px] overflow-hidden rounded-xl bg-game-cream text-game-night shadow-[0_0_0_1px_var(--game-edge-strong),0_6px_0_rgb(0_0_0/0.18)]",
+                    style,
+                  )}
+                >
+                  <span className="block bg-game-action text-center text-[11px] font-extrabold leading-5 text-white">
+                    {messages.game.jokerBanner}
+                  </span>
+                  <span className="flex justify-center px-0 pb-1 pt-2.5">
+                    <JokerArt kind={art} className="size-14" />
+                  </span>
+                  <span className="block pb-2.5 text-center font-game text-lg font-black uppercase">
+                    {jokers.name[joker]}
+                  </span>
                 </span>
-                <p className="font-display text-lg font-extrabold">{jokers.name[joker]}</p>
-                <p className="break-words text-xs leading-snug">{jokers.explain[joker]}</p>
-              </div>
-            ))}
-          </div>
-          <p className="text-[17px] leading-snug text-[#cfdcf0]">{text.jokers.more}</p>
+              ))}
+            </div>
+          </Stage>
+          <Copy title={text.jokers.title}>
+            <p>
+              {text.jokers.text} {text.jokers.more}
+            </p>
+          </Copy>
         </>
       );
     default:
       return (
         <>
-          <Heading {...text.climb} />
-          <ul className="flex flex-col gap-2">
+          <Stage className="h-auto flex-col items-stretch gap-2 px-4 py-4">
             {text.climb.rows.map((row, i) => (
-              <li
-                key={row.title}
-                className="flex items-center gap-3 rounded-card border border-white/20 bg-white/5 px-4 py-3"
-              >
-                <span aria-hidden="true" className="text-2xl">
-                  {row.emoji}
+              <div key={row.title} className={ROW}>
+                <span
+                  className={cn(
+                    "flex size-11 shrink-0 items-center justify-center rounded-xl",
+                    ROW_ICONS[i].tone,
+                  )}
+                >
+                  {ROW_ICONS[i].icon}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-bold">{row.title}</span>
-                  <span className="block text-sm text-[#cfdcf0]">{row.text}</span>
+                <span className="flex min-w-0 flex-col">
+                  <b>{row.title}</b>
+                  <span className="text-[13px] text-game-ink-soft">{row.text}</span>
                 </span>
-                {i === text.climb.rows.length - 1 && (
-                  <Exit
-                    exit={exit}
-                    to="/manager?tutoriel=1"
-                    ariaLabel={text.climb.managerTutorialLabel}
-                    className="h-auto min-h-11 w-auto shrink-0 rounded-none bg-transparent px-1 py-0 text-sm font-bold text-secondary underline underline-offset-4 hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
-                  >
-                    {text.climb.managerTutorial}
-                  </Exit>
-                )}
-              </li>
+              </div>
             ))}
-          </ul>
+          </Stage>
+          <div className="flex justify-end px-4">
+            <Exit
+              exit={exit}
+              to="/manager?tutoriel=1"
+              ariaLabel={text.climb.managerTutorialLabel}
+              className={link}
+            >
+              {text.climb.managerTutorial}
+            </Exit>
+          </div>
+          <Copy title={text.climb.title}>
+            <p>{text.climb.text}</p>
+          </Copy>
         </>
       );
   }
 }
+
+/** The fan of three joker cards of card 4: Espion, Double and Filet, with their drawings. */
+const FAN = [
+  { joker: "spy", art: "binoculars", style: "left-2.5 top-[30px] -rotate-12" },
+  { joker: "double", art: "batons", style: "left-[95px] top-0 z-[2]" },
+  { joker: "safety_net", art: "mat", style: "left-[180px] top-[30px] rotate-12" },
+] as const;

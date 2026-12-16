@@ -65,21 +65,15 @@ export const Lock = (p: Props) => (
     <path d="M8 11V8a4 4 0 0 1 8 0v3" />
   </Icon>
 );
+export const Cup = (p: Props) => (
+  <Icon {...p}>
+    <path d="M8 4h8v6a4 4 0 0 1-8 0V4ZM8 6H4v1a3 3 0 0 0 4 3m8-4h4v1a3 3 0 0 1-4 3M12 14v4m-4 2h8" />
+  </Icon>
+);
 export const Globe = (p: Props) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="9" />
     <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-  </Icon>
-);
-export const Search = (p: Props) => (
-  <Icon {...p}>
-    <circle cx="11" cy="11" r="7" />
-    <path d="m20 20-4-4" />
-  </Icon>
-);
-export const Cup = (p: Props) => (
-  <Icon {...p}>
-    <path d="M8 4h8v6a4 4 0 0 1-8 0V4ZM8 6H4v1a3 3 0 0 0 4 3m8-4h4v1a3 3 0 0 1-4 3M12 14v4m-4 2h8" />
   </Icon>
 );
 export const Mic = (p: Props) => (
@@ -277,5 +271,12 @@ export const Copy = (p: Props) => (
 export const Upload = (p: Props) => (
   <Icon {...p}>
     <path d="M12 4v11M7 9l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" />
+  </Icon>
+);
+
+export const Search = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-4-4" />
   </Icon>
 );
