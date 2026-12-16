@@ -96,3 +96,26 @@ export const LongText: Story = {
     ),
   ],
 };
+
+/** The nine jokers: the four newer ones (Sabotage, Miroir, Chrono, Cocorico) have a drawing too. */
+export const AllNine: Story = {
+  args: {
+    jokers: [
+      { joker: "double", played: false },
+      { joker: "all_or_nothing", played: true },
+      { joker: "safety_net", played: false },
+      { joker: "spy", played: false },
+      { joker: "outsider", played: false },
+      { joker: "sabotage", played: false },
+      { joker: "mirror", played: false },
+      { joker: "chrono", played: false },
+      { joker: "cocorico", played: false },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const art of ["sabotage", "mirror", "chrono", "cocorico"])
+      await expect(canvasElement.querySelector(`[data-art="${art}"]`)).not.toBeNull();
+    await expect(canvas.getByRole("button", { name: /Cocorico/ })).toBeVisible();
+  },
+};
