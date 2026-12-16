@@ -1,10 +1,9 @@
 "use client";
 
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState, type ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
-import { ChipStatus } from "@/components/ui/chip-status";
 import type { CompetitionScope, CompetitionVenue } from "@/domain/competition";
 import { SEARCH_MAX_LENGTH } from "@/domain/list-view";
 import { MANAGER_LEAGUE_MAX, seasonAdvice } from "@/domain/manager-league";
@@ -26,14 +25,20 @@ const text = messages.seasonPicker;
 /** How many months are open when the picker shows up. */
 const OPEN_MONTHS = 2;
 
+// The pills of the Jeu direction (#1617): gold with night ink when lit, an outline otherwise.
 const chip = (active: boolean) =>
   cn(
-    "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold",
+    "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-game-gold-stroke",
     active
-      ? "bg-brand text-brand-foreground dark:bg-secondary dark:text-secondary-foreground"
-      : "border border-border bg-background text-foreground",
+      ? "bg-game-gold font-extrabold text-game-night"
+      : "border-[1.5px] border-game-edge-strong bg-transparent text-game-ink",
   );
-const smallLabel = "text-xs font-bold uppercase tracking-wide text-muted-foreground";
+const smallLabel = "text-xs font-bold text-game-ink-soft";
+const GAME_TITLE = "font-game text-2xl leading-none font-black uppercase";
+const inputClass =
+  "min-h-11 rounded-xl border-2 border-game-edge-strong bg-game-inset px-3 text-base text-game-ink placeholder:text-game-ink-muted focus-visible:border-game-gold-stroke focus-visible:outline-none";
+const textButton =
+  "inline-flex min-h-11 items-center px-2 text-sm font-bold underline underline-offset-4 disabled:opacity-50";
 
 const quickName = (selection: QuickSelection) =>
   selection.kind === "level" ? text.level(selection.level) : text.quick[selection.kind];
@@ -80,25 +85,35 @@ const CompetitionRow = memo(function CompetitionRow({
   checked: boolean;
   onToggle: (id: string, on: boolean) => void;
 }) {
+  const tile = text.dayTile(competition.firstEventAt);
   return (
     <li>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border bg-card px-3.5 py-2 has-checked:border-primary">
+      <label className="flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2.5 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-game-gold-stroke">
+        <span
+          aria-hidden="true"
+          className="flex h-[46px] w-11 shrink-0 flex-col items-center justify-center rounded-[10px] bg-game-inset"
+        >
+          <b className="font-game text-xl leading-none font-black tabular-nums">{tile.day}</b>
+          <span className="text-[11px] text-game-ink-soft">{tile.month}</span>
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="break-words text-[15px] font-extrabold">{competition.name}</span>
+          <span className="break-words text-xs text-game-ink-soft">
+            {[
+              competition.city,
+              competition.venue === "indoor" ? text.indoorChip : null,
+              competition.scope === "france" ? text.franceChip : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </span>
         <input
           type="checkbox"
           checked={checked}
           onChange={(event) => onToggle(competition.id, event.target.checked)}
-          className="size-5 shrink-0 accent-primary"
+          className="size-6 shrink-0 accent-game-action"
         />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="break-words font-semibold">
-            {text.option(competition.name, text.day(competition.firstEventAt))}
-          </span>
-          {competition.city && (
-            <span className="break-words text-sm text-muted-foreground">{competition.city}</span>
-          )}
-        </span>
-        {competition.venue === "indoor" && <ChipStatus tone="brand">{text.indoorChip}</ChipStatus>}
-        {competition.scope === "france" && <ChipStatus tone="gold">{text.franceChip}</ChipStatus>}
       </label>
     </li>
   );
@@ -119,7 +134,9 @@ function Summary({
       <p className="font-bold">
         {text.chosen(count)}
         {count < minimum && (
-          <span className="block text-sm font-normal opacity-85">{text.atLeast(minimum)}</span>
+          <span className="block text-sm font-normal text-game-ink-soft">
+            {text.atLeast(minimum)}
+          </span>
         )}
       </p>
     );
@@ -134,7 +151,7 @@ function Summary({
       <p className="font-bold">
         {messages.manager.seasonFormat(count, format.players, format.duelDays, format.bonusDays)}
       </p>
-      <p className="text-sm opacity-85">
+      <p className="text-sm text-game-ink-soft">
         {next
           ? messages.manager.seasonMore(next.missing, next.players)
           : messages.manager.seasonCap(MANAGER_LEAGUE_MAX)}
@@ -160,6 +177,7 @@ export function SeasonCompetitionPicker({
   withFormat = false,
   label,
   hint,
+  footer,
   empty,
   submitLabel,
   pendingLabel,
@@ -174,7 +192,10 @@ export function SeasonCompetitionPicker({
   /** The Manager: « N compétitions → J joueurs · D journées (+ B bonus) » and the advice. */
   withFormat?: boolean;
   label: string;
-  hint: string;
+  /** A line under the title; none for the league of predictions, whose text comes after its jokers. */
+  hint?: string;
+  /** Between the list and the bar (the jokers and the ranking text of a league being created). */
+  footer?: ReactNode;
   /** Shown when there are fewer competitions than the minimum. */
   empty: string;
   submitLabel: string;
@@ -233,15 +254,15 @@ export function SeasonCompetitionPicker({
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-3">
-      <legend className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-        {label}
-      </legend>
-      <p className="text-sm text-muted-foreground">{hint}</p>
+      <legend className={cn(GAME_TITLE, "pb-0.5")}>{label}</legend>
+      {hint && <p className="text-sm text-game-ink-soft">{hint}</p>}
       {[...ids].map((id) => (
         <input key={id} type="hidden" name={name} value={id} />
       ))}
       {competitions.length < minimum && (
-        <p className="rounded-2xl bg-muted px-3.5 py-3 text-sm">{empty}</p>
+        <p className="rounded-2xl bg-game-card px-3.5 py-3 text-sm ring-1 ring-game-edge">
+          {empty}
+        </p>
       )}
 
       {quick.length > 0 && (
@@ -271,7 +292,7 @@ export function SeasonCompetitionPicker({
       )}
 
       {competitions.length > 0 && (
-        <div className="flex flex-col gap-2.5 rounded-card border border-border bg-card p-3">
+        <div className="flex flex-col gap-2.5 rounded-2xl bg-game-card p-3 ring-1 ring-game-edge">
           <label className="flex flex-col gap-1">
             <span className="sr-only">{text.searchLabel}</span>
             <input
@@ -282,7 +303,7 @@ export function SeasonCompetitionPicker({
               aria-label={text.searchLabel}
               maxLength={SEARCH_MAX_LENGTH}
               autoComplete="off"
-              className="min-h-11 rounded-xl border-2 border-border bg-background px-3 text-base focus-visible:border-primary focus-visible:outline-none"
+              className={cn(inputClass, "w-full")}
             />
           </label>
           <Pills<CompetitionScope>
@@ -312,7 +333,7 @@ export function SeasonCompetitionPicker({
                 value={filters.level ?? ""}
                 onChange={(event) => set("level", event.target.value || null)}
                 aria-label={text.levelLabel}
-                className="min-h-11 rounded-xl border-2 border-border bg-background px-2.5 text-base"
+                className={inputClass}
               >
                 <option value="">{text.levelAll}</option>
                 {levels.map((level) => (
@@ -328,19 +349,19 @@ export function SeasonCompetitionPicker({
               type="checkbox"
               checked={filters.onlyChosen}
               onChange={(event) => set("onlyChosen", event.target.checked)}
-              className="size-5 shrink-0 accent-primary"
+              className="size-6 shrink-0 accent-game-action"
             />
             {text.onlyChosen}
           </label>
           <div className="flex flex-wrap items-center gap-2">
-            <p role="status" className="mr-auto text-sm text-muted-foreground">
+            <p role="status" className="mr-auto text-sm text-game-ink-soft">
               {text.shown(shown.length, competitions.length)}
             </p>
             <button
               type="button"
               onClick={() => setShown(true)}
               disabled={shown.length === 0}
-              className="inline-flex min-h-11 items-center px-2 text-sm font-bold underline underline-offset-4 disabled:opacity-50"
+              className={textButton}
             >
               {text.checkShown}
             </button>
@@ -348,7 +369,7 @@ export function SeasonCompetitionPicker({
               type="button"
               onClick={() => setShown(false)}
               disabled={shown.length === 0}
-              className="inline-flex min-h-11 items-center px-2 text-sm font-bold underline underline-offset-4 disabled:opacity-50"
+              className={textButton}
             >
               {text.uncheckShown}
             </button>
@@ -357,7 +378,7 @@ export function SeasonCompetitionPicker({
       )}
 
       {competitions.length > 0 && months.length === 0 && (
-        <div className="flex flex-col items-start gap-2 rounded-2xl bg-muted px-3.5 py-3 text-sm">
+        <div className="flex flex-col items-start gap-2 rounded-2xl bg-game-card px-3.5 py-3 text-sm ring-1 ring-game-edge">
           <p>{text.noMatch}</p>
           {filtered && (
             <button
@@ -386,7 +407,7 @@ export function SeasonCompetitionPicker({
                 aria-label={text.monthToggle(monthName, ticked, group.competitions.length)}
                 onClick={() => toggleMonth(group.month)}
                 disabled={searching}
-                className="flex min-h-11 items-center gap-2 rounded-xl px-1 text-left"
+                className="flex min-h-11 items-center gap-2 rounded-xl px-1 text-left focus-visible:outline-2 focus-visible:outline-game-gold-stroke"
               >
                 <span
                   aria-hidden
@@ -397,13 +418,18 @@ export function SeasonCompetitionPicker({
                 >
                   ›
                 </span>
-                <span className="flex-1 font-bold capitalize">{monthName}</span>
-                <span className="font-mono text-sm tabular-nums text-muted-foreground">
+                <span className="flex-1 text-xs font-extrabold text-game-ink-soft capitalize">
+                  {monthName}
+                </span>
+                <span className="font-game text-base font-extrabold tabular-nums text-game-ink-soft">
                   {text.monthCount(ticked, group.competitions.length)}
                 </span>
               </button>
               {open && (
-                <ul id={listId} className="flex flex-col gap-1.5">
+                <ul
+                  id={listId}
+                  className="divide-y divide-game-edge overflow-hidden rounded-2xl bg-game-card ring-1 ring-game-edge"
+                >
                   {group.competitions.map((c) => (
                     <CompetitionRow
                       key={c.id}
@@ -419,11 +445,18 @@ export function SeasonCompetitionPicker({
         })}
       </div>
 
-      <div className="flex flex-col gap-2 rounded-2xl bg-foreground p-3 text-background shadow-lg">
+      {footer}
+
+      <div className="flex flex-col gap-2 rounded-2xl bg-game-card p-3 text-game-ink ring-1 ring-game-edge">
         <div role="status" aria-live="polite">
           <Summary count={ids.size} minimum={minimum} withFormat={withFormat} />
         </div>
-        <SubmitButton pendingLabel={pendingLabel} disabled={blocked || ids.size < minimum}>
+        <SubmitButton
+          variant="game"
+          pendingLabel={pendingLabel}
+          disabled={blocked || ids.size < minimum}
+          className="min-h-14 w-full rounded-2xl text-[17px]"
+        >
           {submitLabel}
         </SubmitButton>
       </div>
@@ -440,15 +473,15 @@ export function SeasonCompetitionPickerSkeleton() {
         {[0, 1, 2].map((n) => (
           <div
             key={n}
-            className="h-11 w-32 animate-pulse rounded-full bg-muted motion-reduce:animate-none"
+            className="h-11 w-32 animate-pulse rounded-full bg-game-card motion-reduce:animate-none"
           />
         ))}
       </div>
-      <div className="h-40 animate-pulse rounded-card bg-muted motion-reduce:animate-none" />
+      <div className="h-40 animate-pulse rounded-2xl bg-game-card motion-reduce:animate-none" />
       {[0, 1, 2, 3].map((n) => (
         <div
           key={n}
-          className="h-14 animate-pulse rounded-2xl bg-muted motion-reduce:animate-none"
+          className="h-14 animate-pulse rounded-2xl bg-game-card motion-reduce:animate-none"
         />
       ))}
     </div>
