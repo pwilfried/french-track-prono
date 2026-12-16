@@ -187,6 +187,9 @@ test("a participant opens their head-to-head from the matchday and sees both lin
   await outsiderPage.goto("/connexion");
   await signUp(outsiderPage, outsider);
   for (const path of [
+    // Break check v0.52 (#1782): the league home, drawn in the Jeu direction, both tabs.
+    `/manager/${league}`,
+    `/manager/${league}?onglet=fil`,
     `/manager/${league}/journee`,
     `/manager/${league}/journee/1`,
     `/manager/${league}/confrontation/1/${playerId}`,
@@ -201,6 +204,21 @@ test("a participant opens their head-to-head from the matchday and sees both lin
     await expect(outsiderPage.getByRole("main")).not.toContainText("930");
   }
   await outsiderPage.context().close();
+
+  // Break check v0.52 (#1782): the longest league name and pseudo, and a competition name with
+  // no space, still fit the league home on a 390 px phone.
+  const longPseudo = `Z${"z".repeat(23 - tag.length)}${tag}`;
+  sql(`update profiles set pseudo = '${longPseudo}' where id = '${rivalId}'`);
+  const longLeague = `Ligue${"X".repeat(35 - tag.length)}${tag}`;
+  sql(`update manager_leagues set name = '${longLeague}' where id = '${league}'`);
+  sql(`update competitions set name = 'Championnatsinterclubsdelasaisonestivale${tag}'
+       where id in ('${competitions.join("','")}')`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/manager/${league}`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(tag);
+  await expect(page.getByRole("main")).toContainText(longPseudo);
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(390);
 
   sql(`delete from manager_leagues where id = '${league}'`);
   sql(`delete from competitions where id in ('${competitions.join("','")}')`);

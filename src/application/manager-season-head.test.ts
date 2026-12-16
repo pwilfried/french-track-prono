@@ -4,6 +4,8 @@ import type { EventSummary, ResultLine } from "@/domain/event";
 import type { CatalogueAthlete } from "@/domain/manager-catalogue";
 import { AFTER_MATCHDAY_HOURS } from "@/domain/manager-stage";
 
+import { UseCaseError } from "./errors";
+
 import type { MyManagerBids } from "./manager-bids";
 import type { ManagerSeasonData } from "./manager-championship";
 import type { DuelScore } from "./manager-duel";
@@ -529,5 +531,19 @@ describe("the head of the season tab of a Manager league", () => {
       ["ana", false, false],
     ]);
     expect(head.next).toBeNull();
+  });
+
+  // Break check v0.52 (#1782): the head of the season reads nothing of a league the player is
+  // not in, whether the league is unknown or the player is no member of it.
+  it("answers LEAGUE_NOT_FOUND for a league the player is not in", async () => {
+    await expect(
+      getSeasonHead(world()).execute({ leagueId: "someone-else", now: NOW }),
+    ).rejects.toEqual(new UseCaseError("LEAGUE_NOT_FOUND"));
+
+    const outsider = world();
+    outsider.lineups.mine = async () => "not_member" as never;
+    await expect(getSeasonHead(outsider).execute({ leagueId: "L", now: NOW })).rejects.toEqual(
+      new UseCaseError("LEAGUE_NOT_FOUND"),
+    );
   });
 });
