@@ -86,7 +86,7 @@ test("a member who leaves stays in the ranking, and the creator removes a member
   ).toBeVisible();
   await ownerPage.getByRole("button", { name: "Retirer", exact: true }).click();
   await expect(
-    ownerPage.getByText(`✅ ${removed.pseudo} a été retiré.`, { exact: false }),
+    ownerPage.getByText(`${removed.pseudo} a été retiré.`, { exact: false }),
   ).toBeVisible();
   await ownerPage.goto(`${leagueUrl}?onglet=classement`);
   await expect(ranking.getByRole("listitem").filter({ hasText: removed.pseudo })).toContainText(

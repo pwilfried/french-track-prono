@@ -5,9 +5,9 @@ import { useActionState, useState } from "react";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Bib } from "@/components/game/bib";
+import { GAME_DANGER_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { Flag } from "@/components/game/icons";
 import { JokerCard } from "@/components/game/joker-card";
-import { buttonVariants } from "@/components/ui/button";
 import type { Bib as BibValue } from "@/domain/bib";
 import { LEAGUE_NAME_MAX } from "@/domain/league";
 import type { LeagueFamily } from "@/domain/league-families";
@@ -241,7 +241,7 @@ export function JoinByLinkForm({ code }: { code: string }) {
       <input type="hidden" name="code" value={code} />
       <input type="hidden" name="back" value={`/rejoindre/${code}`} />
       {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[state.error]}
         </p>
       )}
@@ -253,7 +253,7 @@ export function JoinByLinkForm({ code }: { code: string }) {
 }
 
 /** A red outline: the buttons that take someone out of a league (#1202). */
-const DANGER_OUTLINE = "border-accent-text text-accent-text";
+const DANGER_OUTLINE = GAME_DANGER_BUTTON;
 
 /**
  * « Quitter la ligue » (#1202). With `confirm` (a member who keeps their place), a box under the
@@ -272,7 +272,7 @@ export function LeaveLeagueForm({
   });
   const [asking, setAsking] = useState(false);
   const error = state.error && (
-    <p role="alert" className="text-sm font-semibold text-accent-text">
+    <p role="alert" className="text-sm font-semibold text-game-alert-text">
       {messages.errors[state.error]}
     </p>
   );
@@ -283,7 +283,7 @@ export function LeaveLeagueForm({
         <button
           type="button"
           onClick={() => setAsking(true)}
-          className={`${buttonVariants({ variant: "outline" })} ${DANGER_OUTLINE} w-full`}
+          className={`${DANGER_OUTLINE} w-full`}
         >
           {messages.leagues.leave}
         </button>
@@ -295,7 +295,7 @@ export function LeaveLeagueForm({
       action={action}
       className={
         confirm
-          ? "flex flex-col gap-3 rounded-2xl border border-accent-text p-3.5"
+          ? "flex flex-col gap-3 rounded-2xl border-2 border-game-alert-text bg-game-card p-3.5"
           : "flex flex-col gap-2"
       }
     >
@@ -312,19 +312,15 @@ export function LeaveLeagueForm({
       {error}
       {confirm ? (
         <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setAsking(false)}
-            className={buttonVariants({ variant: "muted" })}
-          >
+          <button type="button" onClick={() => setAsking(false)} className={GAME_OUTLINE_BUTTON}>
             {messages.leagues.stay}
           </button>
-          <SubmitButton pendingLabel={messages.leagues.leaving}>
+          <SubmitButton pendingLabel={messages.leagues.leaving} variant="game">
             {messages.leagues.leaveSubmit}
           </SubmitButton>
         </div>
       ) : (
-        <SubmitButton pendingLabel={messages.leagues.leaving} variant="muted">
+        <SubmitButton pendingLabel={messages.leagues.leaving} variant="game">
           {messages.leagues.leave}
         </SubmitButton>
       )}
@@ -357,7 +353,7 @@ export function RemoveMemberForm({
         type="button"
         onClick={() => setAsking(true)}
         aria-label={messages.leagues.removeLabel(pseudo)}
-        className={`${buttonVariants({ variant: "outline" })} ${DANGER_OUTLINE} shrink-0 px-4 text-sm`}
+        className={`${DANGER_OUTLINE} shrink-0 px-4 text-sm`}
       >
         {messages.leagues.remove}
       </button>
@@ -366,7 +362,7 @@ export function RemoveMemberForm({
   return (
     <form
       action={action}
-      className="flex basis-full flex-col gap-3 rounded-2xl border border-accent-text p-3.5"
+      className="flex basis-full flex-col gap-3 rounded-2xl border-2 border-game-alert-text bg-game-page p-3.5"
     >
       <input type="hidden" name="leagueId" value={leagueId} />
       <input type="hidden" name="userId" value={userId} />
@@ -374,19 +370,15 @@ export function RemoveMemberForm({
         {messages.leagues.removeConfirm(pseudo, points)}
       </p>
       {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[state.error]}
         </p>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setAsking(false)}
-          className={buttonVariants({ variant: "muted" })}
-        >
+        <button type="button" onClick={() => setAsking(false)} className={GAME_OUTLINE_BUTTON}>
           {messages.leagues.removeCancel}
         </button>
-        <SubmitButton pendingLabel={messages.leagues.removing}>
+        <SubmitButton pendingLabel={messages.leagues.removing} variant="game">
           {messages.leagues.remove}
         </SubmitButton>
       </div>
@@ -403,7 +395,7 @@ export function RejoinLeagueForm({ leagueId }: { leagueId: string }) {
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="leagueId" value={leagueId} />
       {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[state.error]}
         </p>
       )}
@@ -422,13 +414,17 @@ export function ChangeLeagueCodeForm({ leagueId }: { leagueId: string }) {
   return (
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="leagueId" value={leagueId} />
-      <p className="text-sm text-muted-foreground">{messages.leagues.newCodeNote}</p>
+      <p className="text-sm text-game-ink-soft">{messages.leagues.newCodeNote}</p>
       {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[state.error]}
         </p>
       )}
-      <SubmitButton pendingLabel={messages.leagues.changingCode} variant="outline">
+      <SubmitButton
+        pendingLabel={messages.leagues.changingCode}
+        variant="outline"
+        className="min-h-11 w-auto self-start border-0 bg-transparent px-0 font-bold text-game-ink underline underline-offset-4 hover:bg-transparent"
+      >
         {messages.leagues.newCode}
       </SubmitButton>
     </form>
@@ -469,7 +465,7 @@ export function HandOverForm({
         ))}
       </fieldset>
       {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[state.error]}
         </p>
       )}
@@ -497,7 +493,7 @@ export function AddLeagueCompetitionForm({
   return (
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="leagueId" value={leagueId} />
-      <label htmlFor="add-competition" className="text-sm font-bold">
+      <label htmlFor="add-competition" className="text-sm font-bold text-game-ink">
         {messages.leagues.addLabel}
       </label>
       <select
@@ -506,7 +502,7 @@ export function AddLeagueCompetitionForm({
         defaultValue={state.value}
         aria-invalid={state.error ? true : undefined}
         aria-describedby={state.error ? "add-competition-error" : undefined}
-        className="min-h-12 rounded-2xl border-2 border-border bg-card px-3 text-base text-card-foreground focus-visible:border-primary focus-visible:outline-none"
+        className="min-h-12 rounded-2xl border-2 border-game-edge-strong bg-game-card px-3 text-base text-game-ink focus-visible:border-game-gold focus-visible:outline-none"
       >
         {choices.map((c) => (
           <option key={c.slug} value={c.slug}>
@@ -523,7 +519,7 @@ export function AddLeagueCompetitionForm({
           {messages.errors[state.error]}
         </p>
       )}
-      <SubmitButton pendingLabel={messages.leagues.adding}>
+      <SubmitButton pendingLabel={messages.leagues.adding} variant="game">
         {messages.leagues.addSubmit}
       </SubmitButton>
     </form>
@@ -554,7 +550,7 @@ export function AddToMyLeagueForm({
         {messages.prediction.leagueAdd(leagueName)}
       </SubmitButton>
       {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[state.error]}
         </p>
       )}
@@ -624,7 +620,7 @@ export function ReportLeagueForm({
   });
   if (state.reported) {
     return (
-      <p role="status" className="text-xs font-semibold text-game-win-text">
+      <p role="status" className="text-sm font-semibold text-game-win-text">
         {messages.leagues.reported}
       </p>
     );
@@ -639,7 +635,7 @@ export function ReportLeagueForm({
         className={
           flag
             ? "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-game-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold disabled:opacity-60"
-            : "inline-flex min-h-11 items-center text-xs font-semibold text-muted-foreground underline underline-offset-4 disabled:opacity-60"
+            : "inline-flex min-h-11 items-center text-sm font-semibold text-game-ink-soft underline underline-offset-4 disabled:opacity-60"
         }
       >
         {flag ? (
@@ -675,7 +671,7 @@ export function AddLeagueFamilyForm({
       <input type="hidden" name="leagueId" value={leagueId} />
       <input type="hidden" name="family" value={family} />
       {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[state.error]}
         </p>
       )}

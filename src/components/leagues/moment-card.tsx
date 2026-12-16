@@ -48,6 +48,16 @@ function trophyText(pseudo: string, trophy: FeedTrophy): string {
   );
 }
 
+/** The chip of a moment on the game direction: gold, red or green, or night for the quiet ones. */
+const GAME_CHIP: Record<ChipTone, string> = {
+  neutral: "bg-game-nav text-game-ink",
+  ghost: "bg-game-nav text-game-ink",
+  brand: "bg-game-nav text-game-ink",
+  gold: "bg-game-gold text-game-night",
+  ok: "bg-game-win text-game-night",
+  hot: "bg-game-action text-white",
+};
+
 /** The emoji of a moment: the one of its trophy for a trophy moment. */
 const emojiOf = (moment: FeedMoment) =>
   moment.trophy ? text.trophyEmoji[moment.trophy.kind] : text.emoji[moment.kind];
@@ -199,26 +209,45 @@ export function MomentIcon({ emoji }: { emoji: string }) {
 export function MomentCard({
   moment,
   leagueName,
+  game = false,
   children,
 }: {
+  /** The game direction (#1624): a card on the game colours, no emoji badge. */
+  game?: boolean;
   moment: FeedMoment;
   leagueName?: string;
   children?: ReactNode;
 }) {
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-3.5 py-3">
+    <article
+      className={
+        game
+          ? "flex flex-col gap-3 rounded-3xl bg-game-card px-4 py-3.5 text-game-ink ring-1 ring-game-edge"
+          : "flex flex-col gap-3 rounded-2xl border border-border bg-card px-3.5 py-3"
+      }
+    >
       <div className="flex items-start gap-3">
-        <MomentIcon emoji={emojiOf(moment)} />
+        {!game && <MomentIcon emoji={emojiOf(moment)} />}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <ChipStatus tone={TONE[moment.kind]}>{text.label[moment.kind]}</ChipStatus>
+            {game ? (
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap ${GAME_CHIP[TONE[moment.kind]]}`}
+              >
+                {text.label[moment.kind]}
+              </span>
+            ) : (
+              <ChipStatus tone={TONE[moment.kind]}>{text.label[moment.kind]}</ChipStatus>
+            )}
             {leagueName && (
-              <span className="min-w-0 break-words text-xs font-semibold text-muted-foreground">
+              <span
+                className={`min-w-0 break-words text-xs font-semibold ${game ? "text-game-ink-soft" : "text-muted-foreground"}`}
+              >
                 {leagueName}
               </span>
             )}
           </div>
-          <p className="flex min-w-0 items-start gap-2 text-sm">
+          <p className={`flex min-w-0 items-start gap-2 ${game ? "text-base" : "text-sm"}`}>
             {moment.bib && (
               <Bib number={String(moment.bib.number)} band={moment.bib.color} size="sm" />
             )}
