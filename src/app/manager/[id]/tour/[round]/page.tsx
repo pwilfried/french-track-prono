@@ -6,6 +6,7 @@ import {
   markManagerRoundRevealed,
   type ManagerRoundReveal,
 } from "@/application/manager-reveal";
+import { getManagerLeague } from "@/application/manager-leagues";
 import { ErrorNotice } from "@/components/error-notice";
 import {
   createSupabaseManagerBids,
@@ -40,6 +41,7 @@ export default async function RoundRevealPage({
   const client = await getSessionClient();
   const reveals = createSupabaseManagerReveals(client);
   let reveal: ManagerRoundReveal | "error";
+  let leagueName: string | null = null;
   try {
     reveal = await getManagerRoundReveal({
       reveals,
@@ -48,6 +50,7 @@ export default async function RoundRevealPage({
       managerLeagues: ports.managerLeagues,
     }).execute({ leagueId: id, round, userId: ports.userId });
     await markManagerRoundRevealed({ reveals }).execute({ leagueId: id, round });
+    leagueName = (await getManagerLeague(ports).execute({ id })).name;
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     if (error.code === "LEAGUE_NOT_FOUND" || error.code === "ROUND_NOT_FOUND") notFound();
@@ -57,11 +60,16 @@ export default async function RoundRevealPage({
   return (
     <main id="main" className="flex flex-1 flex-col">
       {reveal === "error" ? (
-        <div className="mx-auto w-full max-w-md px-4 py-6">
+        <div className="game-surface mx-auto w-full max-w-md flex-1 px-4 py-6">
           <ErrorNotice retryHref={path} message={messages.errors.MANAGER_BIDS_UNAVAILABLE} />
         </div>
       ) : (
-        <RoundReveal leagueId={id} reveal={reveal} step={vue === "toutes" ? "all" : "cards"} />
+        <RoundReveal
+          leagueId={id}
+          leagueName={leagueName}
+          reveal={reveal}
+          step={vue === "toutes" ? "all" : "cards"}
+        />
       )}
     </main>
   );
