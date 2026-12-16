@@ -61,6 +61,11 @@ export interface MyPredictionsReader {
   /** The finals still open where the player has no podium, the first to lock first. */
   toDo(userId: string): Promise<MyFinal[]>;
   /**
+   * The slugs of the competitions of the player's own leagues (#1738), possibly repeated when
+   * two leagues share one. Only the leagues the player is in: row level security hides the rest.
+   */
+  leagueCompetitionSlugs(userId: string): Promise<string[]>;
+  /**
    * The player's podiums whose points are not computed yet, the first to start first: those of
    * the events started less than {@link PLACED_SINCE_DAYS} days ago.
    */
@@ -72,11 +77,27 @@ export interface MyPredictionsReader {
   ): Promise<ScoredRow[]>;
 }
 
-/** The finals to predict (« À faire »). */
+/**
+ * The finals to predict (« À faire », #1738): the open finals of the competitions of the player's
+ * leagues, each once; without a league, the next evening only. Every other final stays playable
+ * from the « Compétitions » tab, and counts in the general ranking.
+ */
 export function getMyPredictionsToDo(ports: { reader: MyPredictionsReader }) {
   return {
-    async execute(input: { userId: string }): Promise<MyFinal[]> {
-      return ports.reader.toDo(input.userId);
+    async execute(input: { userId: string; now?: Date }): Promise<MyFinal[]> {
+      const now = input.now ?? new Date();
+      const [finals, slugs] = await Promise.all([
+        ports.reader.toDo(input.userId),
+        ports.reader.leagueCompetitionSlugs(input.userId),
+      ]);
+      const open = finals.filter((f) => Date.parse(f.lockAt) > now.getTime());
+      if (slugs.length > 0) {
+        const mine = new Set(slugs);
+        return open.filter((f) => mine.has(f.competitionSlug));
+      }
+      const tonight = nextEvening(open, now);
+      const ids = new Set(tonight?.finals.map((f) => f.eventId));
+      return open.filter((f) => ids.has(f.eventId));
     },
   };
 }

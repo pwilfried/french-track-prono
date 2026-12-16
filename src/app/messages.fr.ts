@@ -4462,8 +4462,9 @@ export const messages = {
       days: (first: string, last: string) => (first === last ? first : `${first} – ${last}`),
       others: (competitions: number, finals: number) =>
         `${competitions} autres compétitions · ${finals} ${finals <= 1 ? "finale" : "finales"}`,
-      footer: (n: number) =>
-        `${n} ${n <= 1 ? "finale ouverte" : "finales ouvertes"} en tout. Pas de pression : commence par ce soir.`,
+      /** Under the list: every open final stays playable, from the « Compétitions » tab (#1738). */
+      allOpen: "Voir toutes les finales ouvertes",
+      allOpenHint: "Toutes comptent au classement général.",
       empty: "Rien à jouer : tous tes podiums sont posés.",
       seeEvents: "Voir les épreuves",
     },

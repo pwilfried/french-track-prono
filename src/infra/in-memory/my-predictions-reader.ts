@@ -26,6 +26,8 @@ export type FakeMyPredictionsData = {
     jokerPoints?: Partial<Record<LineJoker, number>>;
   }[];
   jokers: { userId: string; eventId: string; kind: string }[];
+  /** The competitions of each league a player is in; a player in no league has none. */
+  leagues?: { userId: string; competitionSlugs: string[] }[];
 };
 
 /**
@@ -76,6 +78,13 @@ export function createInMemoryMyPredictionsStore(
             .filter((e) => !podiumOf(userId, e))
             .sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt))
             .map(finalOf);
+        },
+        async leagueCompetitionSlugs(userId) {
+          // Only the session's own leagues, as row level security does.
+          if (userId !== sessionUserId) return [];
+          return (data.leagues ?? [])
+            .filter((l) => l.userId === userId)
+            .flatMap((l) => l.competitionSlugs);
         },
         async placed(userId) {
           return data.events
