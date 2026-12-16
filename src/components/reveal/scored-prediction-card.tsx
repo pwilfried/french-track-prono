@@ -30,7 +30,7 @@ export type ScoredDetail = {
 
 const text = messages.breakdown;
 
-const OUTCOME_STYLE: Record<SlotOutcome, string> = {
+export const OUTCOME_STYLE: Record<SlotOutcome, string> = {
   exact: "bg-game-inset text-game-win-text ring-1 ring-game-win-text",
   on_podium: "bg-game-inset text-game-gold-text ring-1 ring-game-gold-stroke",
   off: "bg-game-inset text-game-ink-muted ring-1 ring-game-edge",
@@ -53,7 +53,7 @@ function LineIcon({ kind }: { kind: BreakdownLine["kind"] }) {
   return <Icon className="shrink-0 text-game-gold-text" />;
 }
 
-function OutcomeIcon({ outcome }: { outcome: SlotOutcome }) {
+export function OutcomeIcon({ outcome }: { outcome: SlotOutcome }) {
   const Icon = OUTCOME_ICON[outcome];
   return <Icon className="inline size-4 align-text-bottom" />;
 }
