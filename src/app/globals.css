@@ -425,16 +425,6 @@
       transform: scale(1);
     }
   }
-  /* A card of the round reveal turns over (#604). */
-  --animate-card-flip: card-flip 0.45s ease-out;
-  @keyframes card-flip {
-    from {
-      transform: perspective(600px) rotateY(90deg);
-    }
-    to {
-      transform: perspective(600px) rotateY(0);
-    }
-  }
 }
 
 body {
