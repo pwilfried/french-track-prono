@@ -14,7 +14,7 @@ import { VenueChip } from "@/components/events/venue-chip";
 import { finalsWithoutChallenge } from "@/domain/admin-backlog";
 import { TIME_ZONE, competitionDay } from "@/domain/competition";
 import { daySummary, groupByDay, openDay, searchEntrants } from "@/domain/program-days";
-import { flagOf } from "@/domain/flag";
+import { CountryFlag } from "@/components/athletes/country-flag";
 import { ROUNDS } from "@/domain/rounds";
 import { seasonOf } from "@/domain/season";
 import {
@@ -513,7 +513,9 @@ export default async function AdminCompetitionPage({
                     key={a.athleteId}
                     className="flex min-h-12 items-center gap-3 border-b border-border py-1.5"
                   >
-                    <span aria-hidden="true">{flagOf(a.countryCode)}</span>
+                    <span aria-hidden="true">
+                      <CountryFlag code={a.countryCode} />
+                    </span>
                     <span className="min-w-0 flex-1 break-words font-semibold">{a.name}</span>
                     <form action={setAthleteAction}>
                       <input type="hidden" name="competition" value={slug} />
@@ -598,7 +600,9 @@ export default async function AdminCompetitionPage({
                                   key={a.athleteId}
                                   className="flex min-h-11 items-center gap-3 border-t border-border py-1.5"
                                 >
-                                  <span aria-hidden="true">{flagOf(a.countryCode)}</span>
+                                  <span aria-hidden="true">
+                                    <CountryFlag code={a.countryCode} />
+                                  </span>
                                   <span className="min-w-0 flex-1 break-words">{a.name}</span>
                                 </li>
                               ))}
@@ -622,7 +626,9 @@ export default async function AdminCompetitionPage({
                     key={a.athleteId}
                     className="flex min-h-12 items-center gap-3 border-b border-border py-1.5"
                   >
-                    <span aria-hidden="true">{flagOf(a.countryCode)}</span>
+                    <span aria-hidden="true">
+                      <CountryFlag code={a.countryCode} />
+                    </span>
                     <span className="min-w-0 flex-1 break-words font-semibold">{a.name}</span>
                     <span className="text-xs text-muted-foreground">
                       {messages.events.gender[a.gender]}

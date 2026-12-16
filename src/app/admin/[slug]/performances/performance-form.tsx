@@ -7,7 +7,7 @@ import { SubmitButton } from "@/components/account/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
-import { flagOf } from "@/domain/flag";
+import { CountryFlag } from "@/components/athletes/country-flag";
 import { readMark } from "@/domain/mark-range";
 import {
   PERFORMANCE_STATUSES,
@@ -194,7 +194,7 @@ export function PerformanceForm({
             >
               <div className="flex items-center gap-2">
                 <span aria-hidden className="text-lg">
-                  {flagOf(r.countryCode)}
+                  <CountryFlag code={r.countryCode} />
                 </span>
                 <span className="min-w-0 flex-1 break-words font-semibold">{r.name}</span>
                 {r.linedUp && (
@@ -365,7 +365,7 @@ function Review({
               <span aria-hidden className="text-lg">
                 {MEDALS[line.rank - 1]}
               </span>
-              <span aria-hidden>{athlete ? flagOf(athlete.countryCode) : null}</span>
+              <span aria-hidden>{athlete ? <CountryFlag code={athlete.countryCode} /> : null}</span>
               <span className="min-w-0 flex-1 break-words font-semibold">
                 {athlete?.name ?? "?"}
               </span>

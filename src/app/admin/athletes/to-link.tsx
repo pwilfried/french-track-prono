@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import type { WikidataReview } from "@/application/edit-athlete";
 import { SubmitButton } from "@/components/account/submit-button";
-import { flagOf } from "@/domain/flag";
+import { CountryFlag } from "@/components/athletes/country-flag";
 
 import { messages } from "../../messages.fr";
 import { linkWikidataAction, markAbsentFromWikidataAction } from "./actions";
@@ -39,7 +39,9 @@ export function AthletesToLink({ athletes }: { athletes: WikidataReview[] }) {
             href={`/admin/athletes/${a.slug}`}
             className="flex min-h-11 items-center gap-2 font-semibold"
           >
-            <span aria-hidden="true">{flagOf(a.countryCode)}</span>
+            <span aria-hidden="true">
+              <CountryFlag code={a.countryCode} />
+            </span>
             <span className="min-w-0 break-words">{a.name}</span>
             <span className="text-xs text-muted-foreground">{a.countryCode}</span>
           </Link>
@@ -53,11 +55,7 @@ export function AthletesToLink({ athletes }: { athletes: WikidataReview[] }) {
                 {c.description && <p className="break-words text-sm">{c.description}</p>}
                 <p className="text-sm text-muted-foreground">
                   {c.birthDate && `${messages.adminAthletes.candidateBorn(day(c.birthDate))} · `}
-                  {c.countryCode && (
-                    <>
-                      <span aria-hidden="true">{flagOf(c.countryCode)}</span> {c.countryCode} ·{" "}
-                    </>
-                  )}
+                  {c.countryCode && <>{c.countryCode} · </>}
                   <span className="font-mono">{c.wikidataId}</span>
                 </p>
                 <a

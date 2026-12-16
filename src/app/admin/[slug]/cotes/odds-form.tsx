@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
-import { flagOf } from "@/domain/flag";
+import { CountryFlag } from "@/components/athletes/country-flag";
 import { firstInvalidOdds, type EventOdds } from "@/domain/odds";
 import { OTHER_ATHLETE } from "@/domain/podium-draft";
 
@@ -212,7 +212,9 @@ export function OddsForm({
                 key={a.athleteId}
                 className="flex min-h-13 items-center gap-2.5 border-b border-border py-1 pl-1"
               >
-                <span aria-hidden="true">{flagOf(a.countryCode)}</span>
+                <span aria-hidden="true">
+                  <CountryFlag code={a.countryCode} />
+                </span>
                 <span className="min-w-0 flex-1 break-words text-sm font-semibold">
                   {a.name}{" "}
                   <span className="font-medium text-muted-foreground">
