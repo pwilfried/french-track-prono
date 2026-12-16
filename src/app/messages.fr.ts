@@ -1141,6 +1141,8 @@ export const messages = {
     wonLine: (n: number) => `${n} crédits, à toi pour la saison`,
     lostLine: (pseudo: string, n: number) => `${pseudo} l'a eu à ${n} cr`,
     cardLabel: (name: string, won: boolean) => `${name} : ${won ? "gagné" : "perdu"}`,
+    you: "Toi",
+    winnerMark: "gagnant",
     revealNext: "Révéler la suivante",
     revealAll: "Tout révéler",
     noBid: "Tu n'as fait aucune offre pendant ce tour.",

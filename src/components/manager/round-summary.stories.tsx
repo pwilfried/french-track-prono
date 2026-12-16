@@ -47,7 +47,7 @@ const meta = {
   args: { round: 2, athletes },
   decorators: [
     (Story) => (
-      <div className="w-[390px] bg-background p-4 text-foreground">
+      <div className="w-[390px] game-surface p-4">
         <Story />
       </div>
     ),
@@ -57,7 +57,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** One card per athlete, its bids from the highest; the winning one in gold. */
+/** One card per athlete, its bids from the highest; the winning one lit with a green check. */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -67,10 +67,10 @@ export const Default: Story = {
     const bids = within(lea).getAllByRole("listitem");
     await expect(bids.map((b) => b.textContent)).toEqual([
       expect.stringContaining("Comète"),
-      expect.stringContaining("Flèche"),
+      expect.stringContaining(text.you),
       expect.stringContaining("Rafale"),
     ]);
-    await expect(bids[0]).toHaveTextContent(text.won);
+    await expect(within(bids[0]).getByRole("img", { name: text.winnerMark })).toBeVisible();
     await expect(canvas.getByRole("article", { name: "Hugo Démo" })).toHaveTextContent(
       text.offers(1),
     );
@@ -92,8 +92,8 @@ export const PlayerWithoutAthlete: Story = {
   play: async ({ canvasElement }) => {
     const lea = within(canvasElement).getByRole("article", { name: "Léa Fictive" });
     const bids = within(lea).getAllByRole("listitem");
-    await expect(bids[1]).toHaveTextContent("Flèche");
-    await expect(bids[1]).not.toHaveTextContent(text.won);
+    await expect(bids[1]).toHaveTextContent(text.you);
+    await expect(within(bids[1]).queryByRole("img", { name: text.winnerMark })).toBeNull();
   },
 };
 
@@ -134,7 +134,7 @@ export const Empty: Story = {
 export const OnDarkBackground: Story = {
   decorators: [
     (Story) => (
-      <div className="w-[390px] bg-nuit p-4 text-white">
+      <div className="game-surface game-night-tokens w-[390px] p-4">
         <Story />
       </div>
     ),

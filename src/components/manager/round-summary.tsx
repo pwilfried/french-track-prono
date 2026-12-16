@@ -1,5 +1,6 @@
 import { messages } from "@/app/messages.fr";
 import { Bib } from "@/components/game/bib";
+import { Check } from "@/components/game/icons";
 import type { Bib as BibValue } from "@/domain/bib";
 import { Singlet } from "@/components/game/singlet";
 import { cn } from "@/lib/utils";
@@ -22,60 +23,88 @@ export type RoundSummaryAthlete = {
 };
 
 /**
- * Every bid of a closed round (#604): one card per athlete bid on, then its bids from the highest
- * (bib, pseudo, amount); the winning one in gold with « GAGNÉ », the player's own in bold.
+ * Every bid of a closed round (#604, game direction #1627): one card per athlete bid on (singlet,
+ * country code, name, event, number of bids), then its bids from the highest. The winning one is
+ * lit: green check, gold price pill; the player's own reads « Toi ». `hideTitle` keeps the title
+ * for screen readers only (the mercato review has its own head).
  */
 export function RoundSummary({
   round,
   athletes,
+  hideTitle = false,
 }: {
   round: number;
   athletes: RoundSummaryAthlete[];
+  hideTitle?: boolean;
 }) {
   return (
     <section aria-labelledby="round-summary" className="flex flex-col gap-3">
-      <h2 id="round-summary" className="font-game text-2xl font-black uppercase">
+      <h2
+        id="round-summary"
+        className={cn("font-game text-2xl font-black uppercase", hideTitle && "sr-only")}
+      >
         {text.allTitle(round)}
       </h2>
       {athletes.length === 0 ? (
-        <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">{text.empty}</p>
+        <p className="rounded-card bg-game-card p-4 text-sm text-game-ink-soft ring-1 ring-game-line">
+          {text.empty}
+        </p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-4">
           {athletes.map((athlete) => (
             <li key={athlete.athleteId}>
               <article
                 aria-label={athlete.name}
-                className="flex flex-col gap-2 rounded-card border border-game-line bg-game-card p-3.5 text-game-ink shadow-sm"
+                className="flex flex-col gap-2.5 rounded-[18px] bg-game-card p-3.5 text-game-ink ring-1 ring-game-line"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                   <Singlet country={athlete.countryCode ?? null} size={40} />
                   <div className="min-w-0 flex-1">
-                    <h3 className="break-words font-extrabold leading-tight">{athlete.name}</h3>
-                    <p className="text-xs font-semibold text-muted-foreground">
+                    <h3 className="break-words text-[15px] leading-tight font-bold">
+                      {athlete.countryCode && (
+                        <span className="text-game-ink-soft">{athlete.countryCode} </span>
+                      )}
+                      {athlete.name}
+                    </h3>
+                    <p className="text-xs text-game-ink-soft">
                       {athlete.discipline}, {text.offers(athlete.offers.length)}
                     </p>
                   </div>
                 </div>
-                <ol className="flex flex-col gap-1">
+                <ol className="flex flex-col gap-1 text-sm">
                   {athlete.offers.map((offer) => (
                     <li
                       key={offer.userId}
                       className={cn(
-                        "flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 text-sm",
-                        offer.won ? "bg-game-gold text-game-night" : "bg-game-inset text-game-ink",
-                        offer.mine && "font-extrabold",
+                        "flex min-h-11 items-center gap-2 rounded-[10px] px-2.5",
+                        offer.won && "bg-game-win/15",
                       )}
                     >
+                      {offer.won ? (
+                        <Check
+                          role="img"
+                          aria-hidden={undefined}
+                          aria-label={text.winnerMark}
+                          className="size-4 shrink-0 text-game-win-text"
+                          strokeWidth={3}
+                        />
+                      ) : (
+                        <span aria-hidden className="w-4 shrink-0" />
+                      )}
                       {offer.bib && (
                         <Bib number={String(offer.bib.number)} band={offer.bib.color} size="sm" />
                       )}
-                      <span className="min-w-0 flex-1 break-words">{offer.pseudo}</span>
-                      {offer.won && (
-                        <span className="rounded-full bg-game-night px-2 py-0.5 text-[11px] font-extrabold text-white">
-                          {text.won}
-                        </span>
-                      )}
-                      <span className="shrink-0 font-game font-bold tabular-nums">
+                      <span className={cn("min-w-0 flex-1 break-words", offer.won && "font-bold")}>
+                        {offer.mine ? text.you : offer.pseudo}
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 font-game tabular-nums",
+                          offer.won
+                            ? "rounded-md bg-game-gold px-1.5 text-[17px] leading-[1.3] font-black text-game-night"
+                            : "text-base font-extrabold",
+                        )}
+                      >
                         {messages.catalogue.price(offer.amount)}
                       </span>
                     </li>

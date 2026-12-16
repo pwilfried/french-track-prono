@@ -23,7 +23,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="hero w-40 p-4">
+      <div className="game-surface w-44 p-4">
         <Story />
       </div>
     ),
@@ -33,18 +33,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Face down: « ? » and the amount of the bid, not the athlete. */
+/** Face down: tartan back, « Offre cachée » and the amount of the bid, not the athlete. */
 export const Hidden: Story = {
   args: { revealed: false },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("article", { name: text.hiddenLabel });
-    await expect(card).toHaveTextContent("?");
     await expect(card).toHaveTextContent(text.yourBid(18));
     await expect(card).not.toHaveTextContent("Léa Fictive");
   },
 };
 
-/** Won: gold, « GAGNÉ », the price paid for the season. */
+/** Won: green banner, « GAGNÉ », the price paid for the season. */
 export const Won: Story = {
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("article", {
@@ -56,7 +55,7 @@ export const Won: Story = {
   },
 };
 
-/** Lost: grey, « PERDU », who got the athlete and at what price. */
+/** Lost: coral banner (red in the light theme), « PERDU », who got the athlete and at what price. */
 export const Lost: Story = {
   args: {
     card: {
