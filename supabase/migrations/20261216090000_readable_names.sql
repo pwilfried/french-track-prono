@@ -41,13 +41,15 @@ end $$;
 
 -- Every league name, whoever writes it (create_league, create_manager_league, the admin renames,
 -- a direct insert), follows validateLeagueName: trimmed, no double space, 2 to 40 characters,
--- Latin letters (accents included), digits, emoji and simple punctuation.
+-- Latin letters (accents included), digits, emoji and simple punctuation. A missing name or a
+-- length out of bounds is left to the table constraints (23502, 23514), as before (#1623).
 create function refuse_invalid_league_name() returns trigger
 language plpgsql set search_path = public as $$
 begin
-  if new.name is null
-     or char_length(new.name) not between 2 and 40
-     or new.name <> btrim(new.name, ' ')
+  if new.name is null or char_length(new.name) not between 2 and 40 then
+    return new;
+  end if;
+  if new.name <> btrim(new.name, ' ')
      or position('  ' in new.name) > 0
      or new.name !~ '^[A-Za-z0-9\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u017F\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\U0001F1E6-\U0001F1FF\U0001F300-\U0001FAFF ''\u2019.,!?&_()#+-]+$' then
     raise exception 'invalid league name' using errcode = 'FT076';
