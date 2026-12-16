@@ -67,19 +67,42 @@ handled_by() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|part of) #[0-9]+'
 # summary that quotes the rule, `RESTE À FAIRE`, has nothing left to do (#1653).
 # shellcheck disable=SC2016 # literal backticks
 without_code() { sed -E 's/`[^`]*`//g'; }
-# Screenshots are never work left (#1672): the ui-shots workflow takes them on every PR, so a
-# « RESTE À FAIRE » line that only speaks of them (captures 390 px clair et sombre) does not count.
-screenshot_words='captures?|screenshots?|d|l|écrans?|ecrans?|[0-9]+(px)?|px|mobile|desktop|clair|sombre|mode|thèmes?|themes?|light|dark|ui|shots|en|et|ou|de|des|du|les|la|le|à|À|a|au|aux|and|in|of|reste|faire|pas|encore|fait|après|after'
-only_screenshots() {
-  local line; line=$(cat)
-  grep -qiE 'captur|screenshot' <<< "$line" || return 1
-  ! sed -E "s/[’«»—–…]/ /g; s/[[:space:][:punct:]]+/\n/g" <<< "$line" | grep -viE "^($screenshot_words)?\$" | grep -q .
+# A « RESTE À FAIRE » / « pas fait » line is not work left when each of its sentences only says
+# (#1795): nothing (« rien », « aucun », « néant ») ; the screenshots (#1672: the ui-shots workflow
+# takes them on every PR, so a line that speaks of captures, 390 px, clair et sombre, does not
+# count) ; or tests that the CI runs (a sentence that names both the tests and the CI).
+filler_words='d|l|n|j|qu|en|et|ou|de|des|du|les|la|le|à|À|a|au|aux|and|in|of|on|the|by|par|sur|ici|que|qui|ne|y|est|sont|moi|non|pr|reste|faire|pas|encore|fait|faite|faits|faites|après|after|not|yet|done|left'
+nothing_words='rien|aucun|aucune|néant|neant|nothing|none'
+screenshot_words='captures?|screenshots?|écrans?|ecrans?|[0-9]+(px)?|px|mobile|desktop|clair|sombre|mode|thèmes?|themes?|light|dark|ui|shots|produites?|fournit|fournissent|fournies|prises?'
+ci_test_words='tests?|storybook|e2e|pgtap|vitest|playwright|bout|ci|ont|tourné|tournent|tourne|lancés?|lance|lancent|passe|passent|run|runs|ran'
+# True when every word of the sentence (on stdin) is one of the words in $1.
+only_words() {
+  ! sed -E "s/[’«»—–…]/ /g; s/[[:space:][:punct:]]+/\n/g" | grep -viE "^($1)?\$" | grep -q .
+}
+# True when a sentence (on stdin) leaves no work; $1 is its whole line, for the screenshots.
+sentence_not_work() {
+  local sentence; sentence=$(cat)
+  [ -n "${sentence//[[:space:][:punct:]]/}" ] || return 0
+  if grep -qiE '(^|[^[:alnum:]])(rien|aucune?|n[ée]ant|nothing|none)([^[:alnum:]]|$)' <<< "$sentence" &&
+    only_words "$filler_words|$nothing_words" <<< "$sentence"; then return 0; fi
+  if grep -qiE 'captur|screenshot' <<< "$1" && only_words "$filler_words|$screenshot_words" <<< "$sentence"; then
+    return 0
+  fi
+  grep -qiE '(^|[^[:alnum:]])tests?([^[:alnum:]]|$)' <<< "$sentence" &&
+    grep -qiE '(^|[^[:alnum:]])ci([^[:alnum:]]|$)' <<< "$sentence" &&
+    only_words "$filler_words|$ci_test_words" <<< "$sentence"
+}
+not_work() {
+  local line sentence; line=$(cat)
+  while IFS= read -r sentence; do
+    sentence_not_work "$line" <<< "$sentence" || return 1
+  done < <(sed -E 's/(\.|;|!|\?|…)+([[:space:]]|$)/\n/g' <<< "$line")
 }
 unfinished() {
   local line
   while IFS= read -r line || [ -n "$line" ]; do
     grep -qiE 'reste (à|À|a) faire|pas (encore )?fait' <<< "$line" || continue
-    only_screenshots <<< "$line" || return 0
+    not_work <<< "$line" || return 0
   done < <(without_code)
   return 1
 }
