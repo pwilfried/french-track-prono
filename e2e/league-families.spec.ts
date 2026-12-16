@@ -26,16 +26,15 @@ test("a sprint league counts the 100 m and not the javelin, until its creator ad
   await signUp(page, player);
   await page.waitForURL(/\/ligues\/creer\?/);
   await page.getByLabel("Nom de la ligue").fill(`Sprint ${tag}`.slice(0, 40));
-  await page.getByRole("radio", { name: /Certaines familles/ }).check();
   const create = page.getByRole("button", { name: "Créer la ligue" });
+  // « Toutes les épreuves » lit; turning it off leaves nothing counted, so the button waits.
+  await page.getByRole("button", { name: "Haies" }).click();
+  await page.getByRole("button", { name: "Haies" }).click();
   await expect(create).toBeDisabled();
-  await page
-    .locator("label")
-    .filter({ hasText: /^Sprint$/ })
-    .click();
+  await page.getByRole("button", { name: "Sprint", exact: true }).click();
   await expect(page.getByText("Comptent dans la ligue : Sprint")).toBeVisible();
   await create.click();
-  await expect(page.getByText("Ta ligue est prête")).toBeVisible();
+  await expect(page.getByText("Ligue créée", { exact: true })).toBeVisible();
   const leagueUrl = page.url().split("?")[0]!;
 
   // Points on both predictions, as the admin would compute them: 5 on the 100 m, 9 on the javelin.

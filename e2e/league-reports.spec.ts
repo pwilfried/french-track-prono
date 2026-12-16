@@ -20,9 +20,9 @@ test("a player reports a public league and the admin renames it", async ({ brows
   await signUp(creatorPage, creator);
   await creatorPage.waitForURL(/\/ligues\/creer/);
   await creatorPage.getByLabel("Nom de la ligue").fill(name);
-  await creatorPage.getByRole("checkbox", { name: /Ligue publique/ }).check();
+  await creatorPage.getByRole("switch", { name: /Ligue publique/ }).check();
   await creatorPage.getByRole("button", { name: "Créer la ligue" }).click();
-  await expect(creatorPage.getByText("Ta ligue est prête")).toBeVisible();
+  await expect(creatorPage.getByText("Ligue créée", { exact: true })).toBeVisible();
 
   // Another player reports it from the list of public leagues.
   await reporterPage.goto("/connexion?next=/ligues");
