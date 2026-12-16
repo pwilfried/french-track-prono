@@ -37,8 +37,8 @@ const durationUntil = (now: Date, instant: string) =>
 
 /**
  * « À jouer » (#1445): the next evening in a card (its progress ring, « Faire mes n podiums »
- * chaining its finals, one line per final), then « Plus tard » folded by competition, then how
- * many finals are open in all. `all` unfolds every competition of « Plus tard ».
+ * chaining its finals, one line per final), then « Plus tard » folded by competition, then the link to every open
+ * final. `all` unfolds every competition of « Plus tard ».
  */
 export function ToPlayList({
   view,
@@ -54,9 +54,23 @@ export function ToPlayList({
     <div className="flex flex-col gap-6">
       <EveningCard evening={view.evening} now={now} />
       {view.later.length > 0 && <Later competitions={view.later} all={all} />}
-      {view.total > 0 && (
-        <p className="text-sm text-game-ink-soft">{text.toDo.footer(view.total)}</p>
-      )}
+      <AllOpen />
+    </div>
+  );
+}
+
+/** Under « À faire » (#1738): the other open finals stay one tap away, in « Compétitions ». */
+function AllOpen() {
+  return (
+    <div className="flex flex-col gap-1">
+      <Link
+        href="/competitions"
+        className="flex min-h-11 items-center justify-between gap-3 rounded-[14px] px-4 py-2.5 font-semibold ring-1 ring-game-edge-strong ring-inset"
+      >
+        {text.toDo.allOpen}
+        <span aria-hidden="true">→</span>
+      </Link>
+      <p className="px-1 text-sm text-game-ink-soft">{text.toDo.allOpenHint}</p>
     </div>
   );
 }

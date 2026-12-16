@@ -35,6 +35,7 @@ const athletes = [
 function readerWith(parts: Partial<MyPredictionsReader>): MyPredictionsReader {
   return {
     toDo: async () => [],
+    leagueCompetitionSlugs: async () => [],
     placed: async () => [],
     scored: async () => [],
     ...parts,
@@ -42,11 +43,58 @@ function readerWith(parts: Partial<MyPredictionsReader>): MyPredictionsReader {
 }
 
 describe("getMyPredictionsToDo", () => {
-  it("gives the finals the reader finds without my podium", async () => {
-    const toDo = [final("e1", "2027-06-25T18:00:00Z")];
-    const reader = readerWith({ toDo: async (userId) => (userId === "me" ? toDo : []) });
+  const now = new Date("2027-06-24T08:00:00Z");
+  const inSlug = (id: string, at: string, competitionSlug: string): MyFinal => ({
+    ...final(id, at),
+    competitionSlug,
+  });
 
-    expect(await getMyPredictionsToDo({ reader }).execute({ userId: "me" })).toEqual(toDo);
+  it("counts the open finals of the competitions of my leagues, each once", async () => {
+    // Given two leagues that share a competition, and an open final of a third competition
+    const paris = inSlug("e1", "2027-06-25T18:00:00Z", "paris");
+    const rome = inSlug("e2", "2027-06-26T18:00:00Z", "rome");
+    const oslo = inSlug("e3", "2027-06-27T18:00:00Z", "oslo");
+    const reader = readerWith({
+      toDo: async () => [paris, rome, oslo],
+      leagueCompetitionSlugs: async () => ["paris", "rome", "paris"],
+    });
+
+    // When I read what is to do
+    const toDo = await getMyPredictionsToDo({ reader }).execute({ userId: "me", now });
+
+    // Then every final of my leagues' competitions shows once, and the other competition not
+    expect(toDo.map((f) => f.eventId)).toEqual(["e1", "e2"]);
+  });
+
+  it("shows only the next evening to a player without a league", async () => {
+    // Given no league, tonight's two finals and a later one
+    const a = final("e1", "2027-06-25T18:00:00Z");
+    const b = final("e2", "2027-06-25T19:00:00Z");
+    const later = final("e3", "2027-06-27T18:00:00Z");
+    const reader = readerWith({ toDo: async () => [a, b, later] });
+
+    const toDo = await getMyPredictionsToDo({ reader }).execute({ userId: "me", now });
+
+    expect(toDo.map((f) => f.eventId)).toEqual(["e1", "e2"]);
+  });
+
+  it("does not count a locked final", async () => {
+    const locked = {
+      ...inSlug("e1", "2027-06-23T18:00:00Z", "paris"),
+      lockAt: "2027-06-23T17:00:00Z",
+    };
+    const reader = readerWith({
+      toDo: async () => [locked],
+      leagueCompetitionSlugs: async () => ["paris"],
+    });
+
+    expect(await getMyPredictionsToDo({ reader }).execute({ userId: "me", now })).toEqual([]);
+  });
+
+  it("is empty when nothing is open", async () => {
+    expect(
+      await getMyPredictionsToDo({ reader: readerWith({}) }).execute({ userId: "me", now }),
+    ).toEqual([]);
   });
 });
 

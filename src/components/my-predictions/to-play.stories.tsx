@@ -63,7 +63,9 @@ export const Tonight: Story = {
     for (const animal of ["kangourou", "ours", "impala", "chat", "lievre", "renard"]) {
       await expect(canvasElement.querySelector(`[data-animal="${animal}"]`)).not.toBeNull();
     }
-    await expect(canvas.getByText(/11 finales ouvertes en tout/)).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: /Voir toutes les finales ouvertes/ }),
+    ).toHaveAttribute("href", "/competitions");
   },
 };
 
