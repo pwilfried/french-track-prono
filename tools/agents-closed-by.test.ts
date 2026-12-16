@@ -78,6 +78,34 @@ describe("unfinished work keeps the issue open (#1577)", () => {
     }
   });
 
+  // #1795: the v0.51 summaries that left nothing to do, verbatim (issues #1776, #1753, #1754).
+  it("does not count a line that says nothing is left, or only what ui-shots and the CI do", () => {
+    for (const summary of [
+      "RESTE À FAIRE : rien.",
+      "RESTE À FAIRE : aucun",
+      "RESTE À FAIRE : néant.",
+      "- **Pas fait** : rien.",
+      "Pas fait : la capture 390 px clair et sombre. `ui-shots` la fournit sur la PR.",
+      "RESTE À FAIRE : captures non produites par moi (`ui-shots` les fournit). Les tests Storybook et e2e n'ont pas tourné ici (la CI les passe).",
+      "Pas fait : les tests pgTAP et e2e, que la CI lance sur la PR.",
+    ]) {
+      expect(lib("unfinished", summary), summary).toContain("exit=1");
+    }
+  });
+
+  it("still sees real work next to « rien », the screenshots or the CI", () => {
+    for (const summary of [
+      "RESTE À FAIRE : rien côté base, mais la vue duel.",
+      "RESTE À FAIRE : les tests e2e du parcours duel",
+      "RESTE À FAIRE : les tests e2e. La CI est verte.",
+      "Pas fait : la capture 390 px. La vue duel.",
+      "RESTE À FAIRE : captures non produites par moi. Les tests Storybook n'ont pas tourné ici (la CI les passe). La vue duel.",
+      "RESTE À FAIRE :\n- la vue duel",
+    ]) {
+      expect(lib("unfinished", summary), summary).toContain("exit=0");
+    }
+  });
+
   it("turns a closing keyword into « Part of » and leaves the rest of the body alone", () => {
     expect(lib("part_of_body", "Closes #1306\n\nFixes #2, see #3.\n")).toBe(
       "Part of #1306\n\nPart of #2, see #3.\nexit=0\n",
