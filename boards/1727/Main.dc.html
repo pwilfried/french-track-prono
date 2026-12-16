@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ma communauté, style Jeu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #FFC857;outline-offset:2px}
+ul,ol{list-style:none;margin:0;padding:0}
+</style>
+</helmet>
+<div style="width: {{w}}px; box-sizing: border-box; background: {{t.bg}}; color: {{t.ink}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 0 0 96px">
+
+  <header style="height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid {{t.edge}}">
+    <a href="#" aria-label="French Track, accueil" style="display: flex; flex-direction: column; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 900; font-size: 19px; line-height: .86; margin-right: auto">
+      <span style="color: {{t.logo}}">FRENCH</span>
+      <span style="color: #FFFFFF; background: #E03020; padding: 1px 2px 0; margin-top: 1px">TRACK</span>
+    </a>
+    <a href="#" style="height: 44px; border-radius: 22px; background: {{t.tile}}; border: 1px solid {{t.edge}}; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px; font-weight: 700; font-size: 14px; max-width: 190px">
+      <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Kenji du 400</span>
+      <span class="num" style="width: 40px; height: 30px; flex-shrink: 0; border-radius: 4px; background: #FFFFFF; box-shadow: inset 0 4px 0 #FFC857, inset 0 -4px 0 #E03020, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; color: #111214">412</span>
+    </a>
+  </header>
+
+  <div style="padding: 20px 16px 0">
+    <h1 class="ttl" style="font-size: 42px">Ma communauté</h1>
+    <p style="margin: 6px 0 0; font-size: 14px; color: {{t.soft}}">Les moments de tes ligues, les annonces FrenchTrack et les sondages.</p>
+  </div>
+
+  <div role="group" aria-label="Filtrer le fil" style="margin: 16px 16px 0; display: grid; grid-template-columns: {{fCols}}; gap: 4px; padding: 4px; border-radius: 12px; background: {{t.track}}">
+    <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+      <button type="button" aria-pressed="{{f.on}}" onClick="{{f.pick}}" style="min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; background: {{f.bg}}; color: {{f.fg}}; font-size: 14px; font-weight: {{f.weight}}">{{f.label}}</button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
+    <div role="alert" style="margin: 20px 16px 0; padding: 16px; border-radius: 14px; background: {{t.card}}; border: 1px solid {{t.edge}}; display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-weight: 600">Les annonces et les sondages n'ont pas pu être chargés. Réessaie.</p>
+      <a href="#" style="min-height: 48px; border-radius: 12px; border: 2px solid {{t.edgeStrong}}; display: flex; align-items: center; justify-content: center; font-weight: 800">Réessayer</a>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+    <div style="margin: 20px 16px 0; padding: 20px 16px; border-radius: 14px; background: {{t.card}}; border: 1px solid {{t.edge}}; display: flex; flex-direction: column; align-items: flex-start; gap: 14px">
+      <div aria-hidden="true" style="width: 100%; height: 40px; border-radius: 8px; background: repeating-linear-gradient(90deg, #C24A33 0 46px, #FFFFFF 46px 48px); position: relative"><span style="position: absolute; right: 0; top: 0; bottom: 0; width: 16px; background: repeating-conic-gradient(#111214 0 25%, #FFFFFF 0 50%) 0 0 / 8px 8px"></span></div>
+      <p style="margin: 0; color: {{t.soft}}">Rien ici pour l'instant. Les nouvelles de tes ligues arriveront après la prochaine soirée.</p>
+      <a href="#" style="min-height: 48px; padding: 0 20px; border-radius: 12px; border: 2px solid {{t.edgeStrong}}; display: flex; align-items: center; font-weight: 800">Voir les compétitions</a>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showForYou}}" hint-placeholder-val="{{ true }}">
+    <section aria-labelledby="pour-toi" style="margin: 24px 16px 0">
+      <h2 id="pour-toi" style="margin: 0 0 8px; font-size: 14px; font-weight: 700; color: {{t.section}}">pour toi</h2>
+      <article aria-labelledby="sondage-1" style="background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; padding: 14px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <span style="height: 24px; padding: 0 8px; border-radius: 6px; background: #FFC857; color: #052B5C; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center">Sondage</span>
+          <span style="font-size: 13px; color: {{t.soft}}">Clôture samedi 19 décembre à 20:00</span>
+        </div>
+        <h3 id="sondage-1" style="margin: 10px 0 0; font-size: 17px; font-weight: 700; line-height: 1.3">Quelle finale tu attends le plus au meeting en salle de janvier ?</h3>
+        <sc-if value="{{pollOpen}}" hint-placeholder-val="{{ true }}">
+          <div>
+            <p style="margin: 6px 0 10px; font-size: 13px; color: {{t.soft}}">Choisis ta réponse : les résultats s'affichent après ton vote.</p>
+            <ol style="display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{pollOptions}}" as="o" hint-placeholder-count="4">
+                <li>
+                  <button type="button" onClick="{{o.vote}}" disabled="{{pending}}" style="width: 100%; min-height: 52px; padding: 0; border: 1px solid {{t.edgeStrong}}; border-radius: 12px; background: {{t.bg}}; display: flex; align-items: stretch; text-align: left; overflow: hidden; opacity: {{o.dim}}">
+                    <span class="num" aria-hidden="true" style="width: 40px; flex-shrink: 0; background: #C24A33; color: #FFFFFF; font-size: 24px; font-weight: 900; display: flex; align-items: center; justify-content: center; border-right: 2px solid #FFFFFF">{{o.lane}}</span>
+                    <span style="flex: 1; padding: 8px 12px; display: flex; align-items: center; font-weight: 600">{{o.label}}</span>
+                  </button>
+                </li>
+              </sc-for>
+            </ol>
+            <sc-if value="{{pending}}" hint-placeholder-val="{{ false }}">
+              <p role="status" style="margin: 10px 0 0; font-size: 14px; font-weight: 700; color: {{t.soft}}">Vote en cours…</p>
+            </sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{pollDone}}" hint-placeholder-val="{{ false }}">
+          <div>
+            <ol style="margin-top: 12px; display: flex; flex-direction: column; gap: 12px">
+              <sc-for list="{{pollResults}}" as="r" hint-placeholder-count="4">
+                <li aria-label="{{r.aria}}">
+                  <div style="display: flex; align-items: baseline; gap: 8px">
+                    <span class="num" style="width: 18px; font-size: 17px; font-weight: 900; color: {{t.muted}}">{{r.lane}}</span>
+                    <span style="flex: 1; min-width: 0; font-weight: {{r.weight}}">{{r.label}}</span>
+                    <sc-if value="{{r.mine}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 800; color: {{t.goldText}}">Ton vote</span></sc-if>
+                    <span class="num" style="font-size: 20px; font-weight: 900; min-width: 44px; text-align: right">{{r.pct}} %</span>
+                  </div>
+                  <div aria-hidden="true" style="margin: 4px 0 0 26px; height: 12px; border-radius: 3px; background: {{t.laneEmpty}}; position: relative; overflow: hidden">
+                    <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{r.pct}}%; background: {{r.fill}}; border-right: 3px solid #FFFFFF"></span>
+                  </div>
+                </li>
+              </sc-for>
+            </ol>
+            <p style="margin: 12px 0 0; font-size: 13px; color: {{t.soft}}"><span class="num" style="font-size: 15px; font-weight: 800">1 285</span> votes</p>
+            <p role="status" style="margin: 6px 0 0; font-size: 14px; font-weight: 700; color: {{t.winText}}">Merci, ton vote est compté.</p>
+          </div>
+        </sc-if>
+      </article>
+
+      <article aria-labelledby="sondage-2" style="margin-top: 8px; background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; padding: 14px">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span style="height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.edgeStrong}}; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; color: {{t.soft}}">Sondage clos</span>
+        </div>
+        <h3 id="sondage-2" style="margin: 10px 0 0; font-size: 16px; font-weight: 700; line-height: 1.3">Le plus beau moment de ta saison 2026 ?</h3>
+        <ol style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{closedResults}}" as="r" hint-placeholder-count="3">
+            <li aria-label="{{r.aria}}">
+              <div style="display: flex; align-items: baseline; gap: 8px; font-size: 14px">
+                <span style="flex: 1; min-width: 0; font-weight: {{r.weight}}">{{r.label}}</span>
+                <sc-if value="{{r.mine}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 800; color: {{t.goldText}}">Ton vote</span></sc-if>
+                <span class="num" style="font-size: 17px; font-weight: 900">{{r.pct}} %</span>
+              </div>
+              <div aria-hidden="true" style="margin-top: 4px; height: 8px; border-radius: 3px; background: {{t.laneEmpty}}; position: relative; overflow: hidden">
+                <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{r.pct}}%; background: {{r.fill}}"></span>
+              </div>
+            </li>
+          </sc-for>
+        </ol>
+      </article>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{showLeagues}}" hint-placeholder-val="{{ true }}">
+    <section aria-labelledby="ligues" style="margin: 28px 16px 0">
+      <h2 id="ligues" style="margin: 0 0 8px; font-size: 14px; font-weight: 700; color: {{t.section}}">dans tes ligues</h2>
+
+      <article aria-labelledby="fin-saison" style="background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; overflow: hidden">
+        <div style="padding: 14px 14px 0">
+          <p style="margin: 0; font-size: 13px; font-weight: 600; color: {{t.soft}}">Fin de saison, samedi 12 décembre</p>
+          <h3 id="fin-saison" class="ttl" style="margin-top: 6px; font-size: 26px; overflow-wrap: anywhere">Les Gazelles du jeudi soir, section vétérans</h3>
+        </div>
+        <ol aria-label="Podium" style="margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; padding: 0 10px">
+          <li style="display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0">
+            <span style="font-size: 13px; font-weight: 700; text-align: center; overflow-wrap: anywhere">Lou</span>
+            <span class="num" style="width: 100%; height: 56px; border-radius: 6px 6px 0 0; background: #C9CDD3; color: #052B5C; font-size: 22px; font-weight: 900; display: flex; align-items: center; justify-content: center">2e</span>
+          </li>
+          <li style="display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0">
+            <dc-import name="Animal" kind="kangourou" size="{{ 52 }}" hint-size="52px,52px"></dc-import>
+            <span style="font-size: 13px; font-weight: 800; text-align: center; overflow-wrap: anywhere">MaximeLeMarathonien</span>
+            <span class="num" style="width: 100%; height: 84px; border-radius: 6px 6px 0 0; background: #E9B949; color: #052B5C; font-size: 26px; font-weight: 900; display: flex; align-items: center; justify-content: center">1er</span>
+          </li>
+          <li style="display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0">
+            <span style="font-size: 13px; font-weight: 700; text-align: center; overflow-wrap: anywhere; color: {{t.goldText}}">Kenji du 400</span>
+            <span class="num" style="width: 100%; height: 40px; border-radius: 6px 6px 0 0; background: #B9774A; color: #052B5C; font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center">3e</span>
+          </li>
+        </ol>
+        <div aria-hidden="true" style="height: 22px; background: repeating-linear-gradient(180deg, #C24A33 0 9px, #FFFFFF 9px 11px)"></div>
+        <div style="padding: 12px 14px 6px">
+          <p style="margin: 0; font-size: 14px">MaximeLeMarathonien repart avec le Kangourou d'or.</p>
+          <button type="button" aria-expanded="{{awardsOpen}}" onClick="{{toggleAwards}}" style="margin-top: 4px; min-height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: {{t.link}}">
+            5 trophées et badges de la soirée
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="transform: rotate({{chev}}deg)"><path d="M9 6l6 6-6 6"></path></svg>
+          </button>
+          <sc-if value="{{awardsOpen}}" hint-placeholder-val="{{ false }}">
+            <ul style="padding-bottom: 8px">
+              <sc-for list="{{awards}}" as="a" hint-placeholder-count="5">
+                <li style="min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 14px; border-top: 1px solid {{t.edge}}">
+                  <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: {{t.tile}}; display: flex; align-items: center; justify-content: center; color: {{t.soft}}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{a.icon}}"></path></svg>
+                  </span>
+                  <span style="min-width: 0; overflow-wrap: anywhere"><strong>{{a.label}}</strong> <span style="color: {{t.soft}}">pour {{a.who}}</span></span>
+                </li>
+              </sc-for>
+            </ul>
+          </sc-if>
+        </div>
+      </article>
+
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+        <div style="margin-top: 16px">
+          <p style="margin: 0 0 6px; font-size: 13px; font-weight: 700; color: {{t.soft}}">{{d.day}}</p>
+          <ul style="display: flex; flex-direction: column; gap: 6px">
+            <sc-for list="{{d.lines}}" as="m" hint-placeholder-count="2">
+              <li style="min-height: 56px; box-sizing: border-box; padding: 8px 12px; border-radius: 14px; background: {{t.card}}; border: 1px solid {{t.edge}}; display: flex; align-items: center; gap: 12px">
+                <span style="width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px; background: {{t.tile}}; display: flex; align-items: center; justify-content: center; color: {{t.ink}}">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.icon}}"></path></svg>
+                </span>
+                <span style="flex: 1; min-width: 0">
+                  <span style="display: block; font-size: 14px; font-weight: 700; overflow-wrap: anywhere">{{m.label}}<span style="font-weight: 500; color: {{t.soft}}">, {{m.who}}</span></span>
+                  <span style="display: block; font-size: 13px; color: {{t.soft}}; overflow-wrap: anywhere">{{m.league}}</span>
+                </span>
+              </li>
+            </sc-for>
+          </ul>
+        </div>
+      </sc-for>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{showFt}}" hint-placeholder-val="{{ true }}">
+    <section aria-labelledby="ft" style="margin: 28px 16px 0">
+      <h2 id="ft" style="margin: 0 0 8px; font-size: 14px; font-weight: 700; color: {{t.section}}">FrenchTrack</h2>
+      <ul style="display: flex; flex-direction: column; gap: 6px">
+        <li>
+          <a href="#" style="min-height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 14px; background: {{t.card}}; border: 1px solid {{t.edge}}; display: flex; align-items: center; gap: 12px">
+            <span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 22px; background: #E03020; display: flex; align-items: center; justify-content: center">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="#FFFFFF"></path></svg>
+            </span>
+            <span style="flex: 1; min-width: 0">
+              <span style="display: block; font-size: 14px; font-weight: 700; overflow-wrap: anywhere">Épisode 87 : préparer l'hiver quand on court le 400 m</span>
+              <span style="display: block; font-size: 13px; color: {{t.soft}}">Nouvel épisode du podcast, hier</span>
+            </span>
+          </a>
+        </li>
+        <li>
+          <a href="#" style="min-height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 14px; background: {{t.card}}; border: 1px solid {{t.edge}}; display: flex; align-items: center; gap: 12px">
+            <span style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; background: {{t.tile}}; display: flex; align-items: center; justify-content: center">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="6"></rect><rect x="6.5" y="9.5" width="11" height="5" rx="2.5"></rect><path d="M16 6v3.5"></path></svg>
+            </span>
+            <span style="flex: 1; min-width: 0">
+              <span style="display: block; font-size: 14px; font-weight: 700; overflow-wrap: anywhere">Meeting en salle de Lyon : les pronos sont ouverts</span>
+              <span style="display: block; font-size: 13px; color: {{t.soft}}">Compétition ouverte</span>
+            </span>
+          </a>
+        </li>
+        <li>
+          <a href="#" style="min-height: 64px; box-sizing: border-box; padding: 10px 12px; border-radius: 14px; background: {{t.card}}; border: 1px solid {{t.edge}}; display: flex; align-items: center; gap: 12px">
+            <span style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; background: {{t.tile}}; display: flex; align-items: center; justify-content: center">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M8 8h8M8 12h8M8 16h5"></path></svg>
+            </span>
+            <span style="flex: 1; min-width: 0">
+              <span style="display: block; font-size: 14px; font-weight: 700; overflow-wrap: anywhere">Programme publié : Meeting en salle de Lyon</span>
+              <span style="display: block; font-size: 13px; color: {{t.soft}}">Programme publié</span>
+            </span>
+          </a>
+        </li>
+        <li style="padding: 12px; border-radius: 14px; background: {{t.card}}; border: 1px solid {{t.edge}}; display: flex; align-items: center; gap: 12px">
+          <span class="num" aria-hidden="true" style="width: 44px; height: 34px; flex-shrink: 0; border-radius: 4px; background: #FFFFFF; color: #111214; box-shadow: inset 0 5px 0 #E03020, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 900; padding-top: 3px; box-sizing: border-box">FT</span>
+          <span style="flex: 1; min-width: 0">
+            <span style="display: block; font-size: 14px; font-weight: 700">Battez FrenchTrack</span>
+            <span style="display: block; font-size: 13px; color: {{t.soft}}; overflow-wrap: anywhere">sur 60 m haies H : <span class="num" style="font-size: 15px; font-weight: 800; color: {{t.ink}}">18 pts</span> contre 12, <strong style="color: {{t.winText}}">gagné</strong></span>
+          </span>
+        </li>
+      </ul>
+    </section>
+  </sc-if>
+
+  <a href="#" style="margin: 24px auto 0; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Retour à l'accueil</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"w":{"editor":"enum","options":[390,320],"default":390},"etat":{"editor":"enum","options":["plein","vide","erreur"],"default":"plein"},"$preview":{"width":390,"height":2420}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { filter: 'all', voted: null, pending: null, awardsOpen: false }; }
+  renderVals() {
+    var dark = this.props.dark ?? true;
+    var etat = this.props.etat ?? 'plein';
+    var t = dark ? {
+      bg: '#052B5C', card: '#0A3A7A', edge: '#1D4A8A', edgeStrong: '#3A679F', ink: '#F8F8F8', soft: '#B7C6E0', muted: '#9DB0D0',
+      section: '#9DB0D0', track: '#041F45', trackInk: '#B7C6E0', pick: '#FFC857', pickInk: '#052B5C', tile: '#1F4B85',
+      goldText: '#FFC857', winText: '#2BB673', link: '#FFC857', logo: '#FFFFFF', bibLine: '#FFFFFF', laneEmpty: '#041F45', mineFill: '#FFC857'
+    } : {
+      bg: '#FDFBF5', card: '#FFFFFF', edge: '#E0D9C6', edgeStrong: '#C9C1AA', ink: '#052B5C', soft: '#4A5A78', muted: '#4A5A78',
+      section: '#4A5A78', track: '#D9E4F5', trackInk: '#082E66', pick: '#052B5C', pickInk: '#FFFFFF', tile: '#F1EDE1',
+      goldText: '#6E4A08', winText: '#0F6E42', link: '#084595', logo: '#084595', bibLine: '#D6CFBB', laneEmpty: '#F1EDE1', mineFill: '#E9B949'
+    };
+    var self = this, st = this.state;
+    var labels = { all: 'Tout', forYou: 'Pour toi', leagues: 'Mes ligues', frenchtrack: 'FrenchTrack' };
+    var filters = ['all', 'forYou', 'leagues', 'frenchtrack'].map(function (k) {
+      var on = st.filter === k;
+      return { label: labels[k], on: on, bg: on ? t.pick : 'transparent', fg: on ? t.pickInk : t.trackInk, weight: on ? 800 : 600,
+        pick: function () { self.setState({ filter: k }); } };
+    });
+    var opts = ['100 m F', 'Saut à la perche H', '1 500 m H, la finale où tout le monde a un avis', '60 m haies F'];
+    var votes = [412, 318, 401, 154];
+    var total = 1285;
+    var pollOptions = opts.map(function (o, i) {
+      return { lane: i + 1, label: o, dim: st.pending !== null && st.pending !== i ? 0.55 : 1,
+        vote: function () { self.setState({ pending: i }); setTimeout(function () { self.setState({ pending: null, voted: i }); }, 900); } };
+    });
+    var pollResults = opts.map(function (o, i) {
+      var pct = Math.round(votes[i] / total * 100); var mine = st.voted === i;
+      return { lane: i + 1, label: o, pct: pct, mine: mine, weight: mine ? 800 : 500, fill: mine ? t.mineFill : '#C24A33',
+        aria: o + ' : ' + pct + ' %' + (mine ? ', ton vote' : '') };
+    });
+    var closed = [['La finale du 4 × 400 m de ta ligue', 46, true], ['Ton premier podium parfait', 31, false], ['Le Kangourou d’or arraché à la dernière finale', 23, false]];
+    var closedResults = closed.map(function (c) {
+      return { label: c[0], pct: c[1], mine: c[2], weight: c[2] ? 800 : 500, fill: c[2] ? t.mineFill : t.muted, aria: c[0] + ' : ' + c[1] + ' %' + (c[2] ? ', ton vote' : '') };
+    });
+    var I = {
+      podium: 'M3 20h18M5 20v-6h4v6M10 20V9h4v11M15 20v-8h4v8',
+      leader: 'M6 21V4M6 4h11l-2 4 2 4H6',
+      duel: 'M4 6h7v10H4zM13 8h7v10h-7z',
+      streak: 'M5 7l5 5-5 5M12 7l5 5-5 5',
+      badge: 'M12 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM9 13l-2 8 5-3 5 3-2-8',
+      pb: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M10 2h4',
+      left: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9',
+      sabotage: 'M4 20V9h16v11M4 13h16M8 9V5M16 9l3-4'
+    };
+    var awards = [
+      { icon: I.podium, label: 'Podium parfait', who: 'Nadia_Perche' },
+      { icon: I.leader, label: 'Nouveau leader', who: 'MaximeLeMarathonien' },
+      { icon: I.streak, label: 'Série', who: 'Lou' },
+      { icon: I.badge, label: 'Badge Régulier', who: 'Kenji du 400' },
+      { icon: I.pb, label: 'Record perso', who: 'Tom-Haies' }
+    ];
+    var days = [
+      { day: 'samedi 12 décembre', lines: [
+        { icon: I.podium, label: 'Podium parfait', who: 'Nadia_Perche', league: 'Bureau du 4e étage' },
+        { icon: I.leader, label: 'Nouveau leader', who: 'Tom-Haies', league: 'Bureau du 4e étage' },
+        { icon: I.duel, label: 'Duel', who: 'Sami contre Kenji du 400', league: 'Coloc de la rue Pasteur' } ] },
+      { day: 'vendredi 11 décembre', lines: [
+        { icon: I.sabotage, label: 'Sabotage raté', who: 'Inès_Triple_Saut', league: 'Coloc de la rue Pasteur' },
+        { icon: I.streak, label: 'Série', who: 'Kenji du 400', league: 'Club athlé de Villeurbanne, groupe sprint' } ] },
+      { day: 'mercredi 9 décembre', lines: [
+        { icon: I.badge, label: 'Badge', who: 'Lou', league: 'Les Gazelles du jeudi soir, section vétérans' },
+        { icon: I.left, label: 'Départ', who: 'JB', league: 'Bureau du 4e étage' },
+        { icon: I.pb, label: 'Record perso', who: 'Kenji du 400', league: 'Club athlé de Villeurbanne, groupe sprint' } ] }
+    ];
+    var f = st.filter, full = etat === 'plein';
+    return {
+      t: t, w: this.props.w ?? 390, filters: filters, fCols: (this.props.w ?? 390) < 360 ? 'repeat(2, minmax(0, 1fr))' : 'auto auto auto auto',
+      isError: etat === 'erreur', isEmpty: etat === 'vide',
+      showForYou: full && (f === 'all' || f === 'forYou'),
+      showLeagues: full && (f === 'all' || f === 'leagues'),
+      showFt: full && (f === 'all' || f === 'frenchtrack'),
+      pollOpen: st.voted === null, pollDone: st.voted !== null, pending: st.pending !== null,
+      pollOptions: pollOptions, pollResults: pollResults, closedResults: closedResults,
+      awardsOpen: st.awardsOpen, chev: st.awardsOpen ? 90 : 0, awards: awards, days: days,
+      toggleAwards: function () { self.setState({ awardsOpen: !st.awardsOpen }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

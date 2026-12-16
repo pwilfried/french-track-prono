@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réactions du jeu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #FFC857;outline-offset:2px}
+ul,ol{list-style:none;margin:0;padding:0}
+</style>
+</helmet>
+<div style="width: {{w}}px; box-sizing: border-box; background: {{t.bg}}; color: {{t.ink}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 0 0 40px">
+
+  <header style="height: 60px; display: flex; align-items: center; gap: 4px; padding: 0 8px; border-bottom: 1px solid {{t.edge}}">
+    <a href="#" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span class="ttl" style="font-size: 24px">60 m haies H</span>
+  </header>
+
+  <section aria-labelledby="pronos" style="margin: 20px 16px 0">
+    <h2 id="pronos" style="margin: 0 0 8px; font-size: 14px; font-weight: 700; color: {{t.section}}">les pronos de Bureau du 4e étage</h2>
+    <article style="background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; padding: 14px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span class="num" aria-hidden="true" style="width: 40px; height: 30px; flex-shrink: 0; border-radius: 4px; background: #FFFFFF; color: #111214; box-shadow: inset 0 4px 0 #2BB673, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; padding-top: 2px; box-sizing: border-box">27</span>
+        <span style="flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere">Nadia_Perche</span>
+        <span class="num" style="font-size: 22px; font-weight: 900; color: {{t.winText}}">+14 pts</span>
+      </div>
+      <ol aria-label="Podium de Nadia_Perche" style="margin-top: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 14px">
+        <li style="display: flex; gap: 10px; align-items: center"><span class="num" style="width: 28px; height: 22px; border-radius: 4px; background: #E9B949; color: #052B5C; font-weight: 900; display: flex; align-items: center; justify-content: center">1er</span>Bastien Ollier</li>
+        <li style="display: flex; gap: 10px; align-items: center"><span class="num" style="width: 28px; height: 22px; border-radius: 4px; background: #C9CDD3; color: #052B5C; font-weight: 900; display: flex; align-items: center; justify-content: center">2e</span>Rémi Kwasi-Laurent</li>
+        <li style="display: flex; gap: 10px; align-items: center"><span class="num" style="width: 28px; height: 22px; border-radius: 4px; background: #B9774A; color: #052B5C; font-weight: 900; display: flex; align-items: center; justify-content: center">3e</span>Yanis Delorme</li>
+      </ol>
+
+      <sc-if value="{{isTribune}}" hint-placeholder-val="{{ true }}">
+        <div role="group" aria-label="Réagir au prono de Nadia_Perche" style="margin-top: 14px; border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: {{t.stand1}}">
+          <sc-for list="{{reactions}}" as="r" hint-placeholder-count="6">
+            <button type="button" aria-pressed="{{r.on}}" aria-label="{{r.aria}}" onClick="{{r.tap}}" style="min-height: 72px; border: 0; border-bottom: 3px solid {{t.step}}; background: {{r.rowBg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 2px; color: {{t.ink}}">
+              <span style="position: relative; width: 36px; height: 36px; border-radius: 18px; background: {{r.disc}}; color: {{r.discInk}}; display: flex; align-items: center; justify-content: center">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.d}}"></path><path d="{{r.f}}" fill="currentColor" stroke="none"></path></svg>
+              </span>
+              <span style="font-size: 12px; font-weight: {{r.weight}}; line-height: 1.15; text-align: center">{{r.word}} <span class="num" style="font-size: 15px; font-weight: 900">{{r.countText}}</span></span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isSigns}}" hint-placeholder-val="{{ false }}">
+        <div role="group" aria-label="Réagir au prono de Nadia_Perche" style="margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; padding: 6px 2px 0">
+          <sc-for list="{{reactions}}" as="r" hint-placeholder-count="6">
+            <button type="button" aria-pressed="{{r.on}}" aria-label="{{r.aria}}" onClick="{{r.tap}}" style="min-height: 64px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center">
+              <span style="width: 100%; min-height: 44px; box-sizing: border-box; border-radius: 6px; background: {{r.sign}}; color: #052B5C; box-shadow: 0 0 0 {{r.ring}}px #FFC857, 0 2px 0 {{t.signShadow}}; transform: rotate({{r.tilt}}deg); display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 900; font-size: 20px; text-transform: uppercase; line-height: 1">{{r.signWord}}<span class="num" style="font-size: 15px; font-weight: 800; color: #4A5A78">{{r.countText}}</span></span>
+              <span aria-hidden="true" style="width: 4px; height: 12px; background: {{t.stick}}; transform: rotate({{r.tilt}}deg)"></span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </article>
+  </section>
+
+  <section aria-labelledby="moi" style="margin: 20px 16px 0">
+    <h2 id="moi" style="margin: 0 0 8px; font-size: 14px; font-weight: 700; color: {{t.section}}">ton podium</h2>
+    <article style="background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; padding: 14px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span class="num" aria-hidden="true" style="width: 40px; height: 30px; flex-shrink: 0; border-radius: 4px; background: #FFFFFF; color: #111214; box-shadow: inset 0 4px 0 #FFC857, inset 0 -4px 0 #E03020, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900">412</span>
+        <span style="flex: 1; min-width: 0; font-weight: 700; color: {{t.goldText}}">Kenji du 400</span>
+        <span class="num" style="font-size: 22px; font-weight: 900; color: {{t.winText}}">+5 pts</span>
+      </div>
+      <p style="margin: 12px 0 6px; font-size: 13px; font-weight: 700; color: {{t.soft}}">tes réactions reçues</p>
+      <sc-if value="{{isTribune}}" hint-placeholder-val="{{ true }}">
+        <ul aria-label="Tes réactions reçues" style="border-radius: 10px; background: #111214; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px 18px; box-shadow: inset 0 0 0 2px #2A2C31">
+          <sc-for list="{{received}}" as="r" hint-placeholder-count="4">
+            <li aria-label="{{r.aria}}" style="min-height: 36px; display: flex; align-items: center; gap: 6px; color: #F8F8F8">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.d}}"></path><path d="{{r.f}}" fill="currentColor" stroke="none"></path></svg>
+              <span class="num" style="font-size: 26px; font-weight: 900; color: #FFC857; line-height: 1">{{r.count}}</span>
+            </li>
+          </sc-for>
+        </ul>
+      </sc-if>
+      <sc-if value="{{isSigns}}" hint-placeholder-val="{{ false }}">
+        <ul aria-label="Tes réactions reçues" style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{received}}" as="r" hint-placeholder-count="4">
+            <li aria-label="{{r.aria}}" style="min-height: 36px; padding: 0 10px; border-radius: 6px; background: #FDFBF5; color: #052B5C; box-shadow: 0 0 0 1px #D6CFBB; display: flex; align-items: center; gap: 6px; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 900; font-size: 17px; text-transform: uppercase">{{r.signWord}}<span class="num" style="font-size: 18px; color: #B07800">{{r.count}}</span></li>
+          </sc-for>
+        </ul>
+      </sc-if>
+    </article>
+  </section>
+
+  <section aria-labelledby="fil" style="margin: 20px 16px 0">
+    <h2 id="fil" style="margin: 0 0 8px; font-size: 14px; font-weight: 700; color: {{t.section}}">fil de la ligue</h2>
+    <article style="background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; padding: 12px 14px">
+      <p style="margin: 0; font-size: 14px"><strong>Podium parfait</strong><span style="color: {{t.soft}}">, Nadia_Perche sur 60 m haies H</span></p>
+      <div role="group" aria-label="Réagir au moment de Nadia_Perche" style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px">
+        <sc-for list="{{compact}}" as="r" hint-placeholder-count="6">
+          <button type="button" aria-pressed="{{r.on}}" aria-label="{{r.aria}}" onClick="{{r.tap}}" style="min-width: 44px; min-height: 44px; padding: 0 6px; border-radius: 22px; border: {{r.border}}; background: {{r.bg}}; color: {{r.ink}}; display: flex; align-items: center; justify-content: center; gap: 3px">
+            <sc-if value="{{isTribune}}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.d}}"></path><path d="{{r.f}}" fill="currentColor" stroke="none"></path></svg></sc-if>
+            <sc-if value="{{isSigns}}" hint-placeholder-val="{{ false }}"><span style="font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 900; font-size: 15px; text-transform: uppercase; padding: 0 4px">{{r.signWord}}</span></sc-if>
+            <span class="num" style="font-size: 15px; font-weight: 900">{{r.countText}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </article>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"piste":{"editor":"enum","options":["tribune","pancartes"],"default":"tribune"},"dark":{"editor":"boolean","default":true},"w":{"editor":"enum","options":[390,320],"default":390},"$preview":{"width":390,"height":840}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mine: 'photo_finish', moment: null }; }
+  renderVals() {
+    var dark = this.props.dark ?? true;
+    var piste = this.props.piste ?? 'tribune';
+    var t = dark ? {
+      bg: '#052B5C', card: '#0A3A7A', edge: '#1D4A8A', ink: '#F8F8F8', soft: '#B7C6E0', section: '#9DB0D0', tile: '#1F4B85',
+      goldText: '#FFC857', winText: '#2BB673', bibLine: '#FFFFFF', stand1: '#0D4690', stand2: '#145298', step: '#052B5C',
+      signShadow: '#041F45', stick: '#9DB0D0', pickBg: '#FFC857', pickInk: '#052B5C'
+    } : {
+      bg: '#FDFBF5', card: '#FFFFFF', edge: '#E0D9C6', ink: '#052B5C', soft: '#4A5A78', section: '#4A5A78', tile: '#F1EDE1',
+      goldText: '#6E4A08', winText: '#0F6E42', bibLine: '#D6CFBB', stand1: '#F1EDE1', stand2: '#E8E2D2', step: '#FFFFFF',
+      signShadow: '#C9C1AA', stick: '#C9C1AA', pickBg: '#052B5C', pickInk: '#FFFFFF'
+    };
+    var R = [
+      { k: 'clap', word: 'Clap', name: 'Clap rythmé', sign: 'Allez', n: 3,
+        d: 'M8 13V7.5a1.5 1.5 0 0 1 3 0V12M11 11V5.5a1.5 1.5 0 0 1 3 0V11M14 11V7a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4-2l-3-4a1.5 1.5 0 0 1 2.4-1.8L8 13M19 2.5l1-1.5M21 5.5l1.8-.6', f: 'M0 0' },
+      { k: 'false_start', word: 'Faux départ', name: 'Faux départ', sign: 'Raté', n: 1,
+        d: 'M6 3.5h11v8H6zM8 11.5v9M5 20.5h6', f: 'M6 3.5h11l-11 8z' },
+      { k: 'photo_finish', word: 'Photo-finish', name: 'Photo-finish', sign: 'Serré', n: 5,
+        d: 'M12 2.5v19M3 21.5h18M5 9c1.5 0 2.5 1 3 2.5S9.5 14 12 14M15 6h5M15 9.5h3.5', f: 'M0 0' },
+      { k: 'record', word: 'Record', name: 'Record', sign: 'Énorme', n: 2,
+        d: 'M3 4.5h18v11H3zM9 20.5h6M12 15.5v5', f: 'M6 8h2v4H6zM10 8h2v4h-2zM14 8h4v1.6h-4zM14 10.4h4V12h-4z' },
+      { k: 'hurdle_down', word: 'Haie à terre', name: 'Haie renversée', sign: 'Drôle', n: 0,
+        d: 'M2.5 20.5h19M5 20.5l4-7h11l-4 7M9 13.5L7 9.5M20 13.5l-2-4', f: 'M0 0' },
+      { k: 'on_the_line', word: 'Sur la ligne', name: 'Pile sur la ligne', sign: 'Pile', n: 4,
+        d: 'M4 4h16v16H4z', f: 'M4 4h4v4H4zM12 4h4v4h-4zM8 8h4v4H8zM16 8h4v4h-4zM4 12h4v4H4zM12 12h4v4h-4zM8 16h4v4H8zM16 16h4v4h-4z' }
+    ];
+    var self = this, st = this.state;
+    var tilts = [-2, 1.5, -1, 2, -1.5, 1];
+    var reactions = R.map(function (r, i) {
+      var on = st.mine === r.k; var n = r.n + (on ? 1 : 0);
+      var row = i < 3 ? t.stand1 : t.stand2;
+      return { d: r.d, f: r.f, word: r.word, signWord: r.sign, on: on, countText: n > 0 ? String(n) : '',
+        aria: r.name + (n > 0 ? ', ' + n : ''), weight: on ? 800 : 600,
+        rowBg: row, disc: on ? t.pickBg : 'transparent', discInk: on ? t.pickInk : t.ink,
+        sign: on ? '#FFE9A8' : '#FDFBF5', ring: on ? 3 : 0, tilt: tilts[i],
+        tap: function () { self.setState({ mine: on ? null : r.k }); } };
+    });
+    var mineR = [['clap', 2], ['photo_finish', 6], ['record', 1], ['on_the_line', 3]];
+    var received = mineR.map(function (m) {
+      var r = R.filter(function (x) { return x.k === m[0]; })[0];
+      return { d: r.d, f: r.f, count: m[1], signWord: r.sign, aria: r.name + ', ' + m[1] };
+    });
+    var mc = [2, 0, 1, 4, 3, 1];
+    var compact = R.map(function (r, i) {
+      var on = st.moment === r.k; var n = mc[i] + (on ? 1 : 0);
+      return { d: r.d, f: r.f, signWord: r.sign, on: on, countText: n > 0 ? String(n) : '', aria: r.name + (n > 0 ? ', ' + n : ''),
+        bg: on ? t.pickBg : t.tile, ink: on ? t.pickInk : t.ink, border: on ? '0' : '1px solid ' + t.edge,
+        tap: function () { self.setState({ moment: on ? null : r.k }); } };
+    });
+    return { t: t, w: this.props.w ?? 390, isTribune: piste === 'tribune', isSigns: piste === 'pancartes',
+      reactions: reactions, received: received, compact: compact };
+  }
+}
+</script>
+</body>
+</html>
