@@ -97,6 +97,16 @@ describe("getManagerMatchday", () => {
     ]);
   });
 
+  it("tells how the player's head-to-head ended on each scored matchday", async () => {
+    // Given matchday 1 is scored (zoe wins) and the others are not
+    // When zoe opens the calendar
+    const view = await getManagerMatchday(world()).execute({ leagueId: "L", round: 1 });
+
+    // Then only matchday 1 carries her result
+    expect(view.matchdays[0]).toMatchObject({ round: 1, mine: "win" });
+    expect(view.matchdays.slice(1).every((m) => m.mine === null)).toBe(true);
+  });
+
   it("opens the first matchday not played yet when no round is asked", async () => {
     const view = await getManagerMatchday(world()).execute({ leagueId: "L" });
 

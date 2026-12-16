@@ -128,9 +128,9 @@ test("the admin recomputes the Manager points and the participant reads them, su
   await page.goto(`/manager/${league}/points/${slug}`);
   const summary = page.getByRole("region", { name: "Mon score de la compétition" });
   await expect(summary.getByRole("definition")).toHaveText([
+    `${hungarian + bonus}`,
     `${hungarian}`,
     `${bonus}`,
-    `${hungarian + bonus}`,
   ]);
   await expect(summary).toContainText("divisée par 10 (arrondi en dessous)");
   const starters = page.getByRole("list", { name: "Mes titulaires" }).getByRole("listitem");

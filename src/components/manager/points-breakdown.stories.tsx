@@ -17,6 +17,7 @@ type Line = Score["athletes"][number];
 const line = (name: string, total: number, over: Partial<Line> = {}): Line => ({
   athleteId: name,
   name,
+  countryCode: "FRA",
   discipline: "100 m",
   mark: "11.02",
   status: "ok",
@@ -60,7 +61,7 @@ const meta = {
   args: {
     mine: mine([winner, line("Tia Modèle", 102, { mark: "22.90", discipline: "200 m" })], {
       replaced: [],
-      unused: [{ athleteId: "u", name: "Ula Réserve" }],
+      unused: [{ athleteId: "u", name: "Ula Réserve", countryCode: "GBR" }],
     }),
   },
   decorators: [
@@ -84,7 +85,7 @@ export const Scored: Story = {
       within(summary)
         .getAllByRole("definition")
         .map((d) => d.textContent),
-    ).toEqual(["213", "15", "228"]);
+    ).toEqual(["228", "213", "15"]);
     await expect(summary).toHaveTextContent(plain(text.explain(10)));
     const sue = canvas.getByRole("listitem", { name: "Sue Exemple" });
     await expect(sue).toHaveTextContent(plain(text.calculation(1111, 10, 111)));
@@ -113,6 +114,7 @@ export const Tactical: Story = {
           {
             athleteId: "tia",
             name: "Tia Modèle",
+            countryCode: "FRA",
             reason: "tactical",
             mark: "10.58",
             status: "ok",
@@ -150,6 +152,7 @@ export const ForfeitReplaced: Story = {
           {
             athleteId: "tia",
             name: "Tia Modèle",
+            countryCode: "FRA",
             reason: "forfeit",
             mark: null,
             status: "dnf",
