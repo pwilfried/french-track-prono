@@ -321,9 +321,16 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   points (#936).
 - **PublicLeagueRow** (#662) : une ligue publique de « Découvrir » ; nom, badge de familles,
   « 12/200 joueurs · 3 compétitions · période », barre de remplissage, « Rejoindre » et « Signaler ».
-- **LeagueFamilyPicker** (#613) : « Épreuves qui comptent » à la création d'une ligue ; deux
-  choix, « Toutes les épreuves » (par défaut) ou « Certaines familles » avec huit puces à cocher
-  (plusieurs à la fois) ; « Créer » reste inactif tant qu'aucune puce n'est cochée.
+- **LeagueFamilyPicker** (#613, style Jeu #1617) : « Épreuves de la ligue » à la création d'une
+  ligue, en tuiles avec animal ; « Toutes les épreuves » en premier (par défaut), puis les familles
+  à cocher (plusieurs à la fois) ; « Créer » reste inactif tant qu'aucune famille n'est cochée.
+- **Créer une ligue, Ligue créée, Rejoindre** (#1617, direction « Jeu », maquette `boards/1617/`) :
+  retour « Ligues », nom limité à 40 caractères, « Ligue publique » en interrupteur, jokers en cartes
+  crème « Joker n/5 », sélecteur de compétitions partagé avec le Manager (`season-competition-picker` :
+  puces or, recherche, liste par mois avec pavé date). Après création (`?nouvelle=1`, **LeagueCreated**) :
+  bande de piste et damier, « Ligue créée » en vert, code sur un dossard, « Copier le code » et
+  « Partager » (**ShareInvite**). Rejoindre : code sur un dossard (majuscules), « Rejoindre la ligue ».
+  Le titre de page reste celui de `BackHeader` (pas les 42 px de la maquette).
 - **FamilyBadge** (#613) : « Sprint · Haies », pastille bleu doux sur la carte et la page d'une
   ligue limitée ; rien pour une ligue sur toutes les épreuves.
 - **Page d'une ligue de pronos** (#1447, direction « Jeu », `src/app/ligues/[id]/page.tsx`) : fond
