@@ -1,32 +1,34 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
-import { MomentIcon } from "@/components/leagues/moment-card";
-import { ChipStatus } from "@/components/ui/chip-status";
 import type { ChallengeMoment } from "@/domain/frenchtrack";
+
+import { COMMUNITY_CARD, TileIcon, ChallengeGlyph } from "./community-tile";
 
 const text = messages.challenge;
 
 /**
  * The « Battez FrenchTrack » moment of the community block (#877), once a challenge is computed:
  * the event, the share of players who beat FrenchTrack and my verdict. The whole card leads to
- * the event.
+ * the event. On the game direction (#1727): a line picto, a verdict in green.
  */
 export function ChallengeMomentCard({ moment }: { moment: ChallengeMoment }) {
   const event = messages.events.name(moment.discipline, moment.gender);
   return (
     <Link
       href={`/epreuves/${moment.slug}`}
-      className="flex items-start gap-3 rounded-2xl border border-border bg-card px-3.5 py-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+      className={`${COMMUNITY_CARD} flex items-start gap-3 hover:bg-game-tile focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none`}
     >
-      <MomentIcon>{messages.community.challenge.emoji}</MomentIcon>
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <ChipStatus tone="brand" className="self-start">
-          {text.title}
-        </ChipStatus>
-        <span className="font-bold leading-tight break-words">{event}</span>
-        <span className="text-sm break-words">{text.beaten(moment.beaten.percent)}</span>
-        <span className="text-sm font-semibold break-words text-muted-foreground">
+      <TileIcon>
+        <ChallengeGlyph />
+      </TileIcon>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-sm font-bold text-game-ink-soft">{text.title}</span>
+        <span className="font-bold leading-tight break-words text-game-ink">{event}</span>
+        <span className="text-sm break-words text-game-ink">
+          {text.beaten(moment.beaten.percent)}
+        </span>
+        <span className="text-sm font-bold break-words text-game-win-text">
           {text.verdict[moment.verdict]}
         </span>
       </span>

@@ -36,6 +36,21 @@ describe("the game direction components", () => {
     expect(readFileSync(join(__dirname, "../leagues", file), "utf8")).not.toMatch(EMOJI);
   });
 
+  // Ma communauté (#1727): no emoji in the cards, the pictos are drawn.
+  it.each(
+    readdirSync(join(__dirname, "../community")).filter(
+      (file) => file.endsWith(".tsx") && !file.endsWith(".stories.tsx"),
+    ),
+  )("draws the community component %s without any emoji", (file) => {
+    expect(readFileSync(join(__dirname, "../community", file), "utf8")).not.toMatch(EMOJI);
+  });
+
+  it("write the texts of the community page without any emoji", () => {
+    const source = (_: string, v: unknown) => (typeof v === "function" ? String(v) : v);
+    expect(JSON.stringify(messages.community.feed, source)).not.toMatch(EMOJI);
+    expect(JSON.stringify(messages.community.announcement, source)).not.toMatch(EMOJI);
+  });
+
   it("write the texts of the leagues without any emoji, except the reactions", () => {
     // A function is read by its source: its arguments are unknown.
     const source = (_: string, v: unknown) => (typeof v === "function" ? String(v) : v);

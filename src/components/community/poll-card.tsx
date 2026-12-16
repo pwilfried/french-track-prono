@@ -5,9 +5,14 @@ import { useActionState } from "react";
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
-import { ChipStatus } from "@/components/ui/chip-status";
 import { pollPhase, pollResults, type Poll } from "@/domain/community";
 import { cn } from "@/lib/utils";
+
+import { COMMUNITY_CARD } from "./community-tile";
+
+/** The number of a lane: white on tartan. */
+const LANE_NUMBER =
+  "grid size-8 shrink-0 place-items-center rounded-md bg-game-tartan font-game text-lg font-black text-white tabular-nums";
 
 const text = messages.community.poll;
 
@@ -27,32 +32,34 @@ export function PollCard({ poll, now, vote }: { poll: Poll; now: Date; vote: Vot
   const titleId = `poll-${shown.id}`;
 
   return (
-    <article
-      aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-3.5 py-3"
-    >
+    <article aria-labelledby={titleId} className={cn(COMMUNITY_CARD, "flex flex-col gap-3")}>
       <div className="flex flex-wrap items-center gap-2">
-        <ChipStatus tone="gold">{text.label}</ChipStatus>
-        <span className="text-xs text-muted-foreground">
+        <span className="inline-flex items-center rounded-full bg-game-gold px-2.5 py-1 text-xs font-bold text-game-night">
+          {text.label}
+        </span>
+        <span className="text-xs text-game-ink-soft">
           {phase === "closed" ? text.closed : text.closesAt(shown.closesAt)}
         </span>
       </div>
-      <h3 id={titleId} className="font-bold leading-tight break-words">
+      <h3 id={titleId} className="leading-tight font-bold break-words text-game-ink">
         {shown.question}
       </h3>
       {phase === "open" ? (
         <form action={action} className="flex flex-col gap-2">
           <input type="hidden" name="poll" value={shown.id} />
-          <p className="text-xs text-muted-foreground">{text.choose}</p>
+          <p className="text-xs text-game-ink-soft">{text.choose}</p>
           {shown.options.map((option, i) => (
             <SubmitButton
               key={option}
               intent={String(i)}
               pendingLabel={text.voting}
               variant="outline"
-              className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left break-words"
+              className="h-auto min-h-11 w-full justify-start gap-3 rounded-xl border-game-edge-strong bg-game-tile py-2 whitespace-normal text-game-ink text-left break-words hover:bg-game-highlight focus-visible:ring-4 focus-visible:ring-game-gold"
             >
-              {option}
+              <span aria-hidden className={LANE_NUMBER}>
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1">{option}</span>
             </SubmitButton>
           ))}
         </form>
@@ -60,12 +67,12 @@ export function PollCard({ poll, now, vote }: { poll: Poll; now: Date; vote: Vot
         <Results poll={shown} />
       )}
       {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[state.error]}
         </p>
       )}
       {state.poll && phase !== "open" && (
-        <p role="status" className="text-sm font-semibold text-success-text">
+        <p role="status" className="text-sm font-semibold text-game-win-text">
           {text.voted}
         </p>
       )}
@@ -86,26 +93,31 @@ function Results({ poll }: { poll: Poll }) {
               key={option}
               aria-label={text.result(option, percent, mine)}
               className={cn(
-                "relative overflow-hidden rounded-xl border px-3 py-2",
-                mine ? "border-2 border-gold-ink font-bold" : "border-border",
+                "relative overflow-hidden rounded-xl border px-3 py-2 text-game-ink",
+                mine ? "border-2 border-game-medal-gold-ink font-bold" : "border-game-edge",
               )}
             >
               <span
                 aria-hidden
                 className={cn(
                   "absolute inset-y-0 left-0 motion-safe:transition-[width] motion-safe:duration-300",
-                  mine ? "bg-gold-soft" : "bg-foreground/10",
+                  mine ? "bg-game-gold/40" : "bg-game-tartan/30",
                 )}
                 style={{ width: `${percent}%` }}
               />
-              <span className="relative flex items-center justify-between gap-3">
-                <span className="min-w-0 break-words">
+              <span className="relative flex items-center gap-3">
+                <span aria-hidden className={LANE_NUMBER}>
+                  {i + 1}
+                </span>
+                <span className="min-w-0 flex-1 break-words">
                   {option}
                   {mine && (
-                    <span className="ml-2 text-xs font-bold text-gold-ink">{text.myVote}</span>
+                    <span className="ml-2 text-xs font-bold text-game-gold-text">
+                      {text.myVote}
+                    </span>
                   )}
                 </span>
-                <span className="shrink-0 font-mono text-sm tabular-nums">
+                <span className="shrink-0 font-game text-xl font-black tabular-nums">
                   {text.percent(percent)}
                 </span>
               </span>
@@ -113,7 +125,7 @@ function Results({ poll }: { poll: Poll }) {
           );
         })}
       </ul>
-      <p className="font-mono text-xs tabular-nums text-muted-foreground">{text.votes(total)}</p>
+      <p className="text-xs tabular-nums text-game-ink-soft">{text.votes(total)}</p>
     </div>
   );
 }
