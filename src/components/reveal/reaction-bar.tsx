@@ -25,13 +25,16 @@ function ReactionButton({
       disabled={pending}
       aria-pressed={pressed}
       aria-label={messages.reactions.label(messages.reactions.names[reaction], count)}
-      className={`flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-2xl border bg-background px-1 text-lg disabled:opacity-60 ${
-        pressed ? "border-2 border-ring bg-muted" : "border-border"
+      className={`flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-2xl border bg-game-tile px-1 text-lg disabled:opacity-60 ${
+        pressed ? "border-2 border-game-medal-gold-ink bg-game-highlight" : "border-game-edge"
       }`}
     >
       <span aria-hidden="true">{reaction}</span>
       {count > 0 && (
-        <span aria-hidden="true" className="text-sm font-bold tabular-nums">
+        <span
+          aria-hidden="true"
+          className="text-sm font-game font-black tabular-nums text-game-ink"
+        >
           {count}
         </span>
       )}
@@ -80,7 +83,7 @@ export function ReactionBar({
         ))}
       </div>
       {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[state.error]}
         </p>
       )}
@@ -92,8 +95,16 @@ export function ReactionBar({
 export function ReactionSummary({ counts }: { counts: { reaction: Reaction; count: number }[] }) {
   if (counts.length === 0) return null;
   return (
-    <p className="text-sm text-muted-foreground">
-      {counts.map(({ reaction, count }) => `${reaction} ${count}`).join(" · ")}
+    <p className="flex flex-wrap gap-1.5">
+      {counts.map(({ reaction, count }) => (
+        <span
+          key={reaction}
+          className="inline-flex min-h-11 items-center gap-1 rounded-2xl bg-game-tile px-3 text-lg"
+        >
+          <span>{reaction}</span>
+          <span className="font-game font-black tabular-nums text-game-ink">{count}</span>
+        </span>
+      ))}
     </p>
   );
 }
