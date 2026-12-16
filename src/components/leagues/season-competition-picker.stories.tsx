@@ -159,7 +159,7 @@ export const NormalLeague: Story = {
     await userEvent.click(canvas.getByRole("checkbox", { name: /^Meeting 1( |$)/ }));
     await expect(canvas.getByText(text.chosen(1))).toBeVisible();
     await expect(bar()).toBe("static");
-    const boxes = canvas.getAllByRole("checkbox", { name: /^Meeting \d+ ·/ });
+    const boxes = canvas.getAllByRole("checkbox", { name: /^Meeting \d+( |$)/ });
     const last = boxes[boxes.length - 1].closest("li")!;
     await expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       submit.parentElement!.getBoundingClientRect().top,

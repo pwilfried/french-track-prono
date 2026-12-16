@@ -72,7 +72,7 @@ export async function chooseSeason(page: Page, season: Season, count = 6): Promi
   const search = page.getByRole("searchbox", { name: "Rechercher une compétition" });
   await search.fill(season.name);
   for (let n = 1; n <= count; n += 1) {
-    await page.getByRole("checkbox", { name: new RegExp(`^${season.name} ${n} ·`) }).check();
+    await page.getByRole("checkbox", { name: new RegExp(`^${season.name} ${n}( |$)`) }).check();
   }
   await search.fill("");
 }
