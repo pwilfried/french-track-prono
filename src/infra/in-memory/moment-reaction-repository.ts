@@ -18,7 +18,7 @@ type Report = { reactionId: string; userId: string; at: string; dismissed: boole
 /**
  * Test double of the MomentReactionRepository port: one store, seen by each player through
  * `as(viewerId)` (an admin through `as(id, { admin: true })`). Same rules as the database: members
- * only, one emoji of each sort, one message per player and moment, a hidden item gone for all.
+ * only, one reaction of each sort, one message per player and moment, a hidden item gone for all.
  */
 export function createInMemoryMomentReactionStore(world: {
   leagues: { id: string; name: string; members: string[] }[];
@@ -70,7 +70,7 @@ export function createInMemoryMomentReactionStore(world: {
           }));
       },
 
-      async addEmoji(leagueId, momentKey, emoji) {
+      async addReaction(leagueId, momentKey, reaction) {
         if (!allowed(leagueId, momentKey)) return "refused";
         const has = stored.some(
           (s) =>
@@ -78,21 +78,21 @@ export function createInMemoryMomentReactionStore(world: {
             s.momentKey === momentKey &&
             s.userId === viewerId &&
             s.kind === "emoji" &&
-            s.code === emoji &&
+            s.code === reaction &&
             !s.hidden,
         );
-        if (!has) add(leagueId, momentKey, "emoji", emoji);
+        if (!has) add(leagueId, momentKey, "emoji", reaction);
         return "done";
       },
 
-      async removeEmoji(leagueId, momentKey, emoji) {
+      async removeReaction(leagueId, momentKey, reaction) {
         if (!allowed(leagueId, momentKey)) return "refused";
         remove(
           (s) =>
             s.leagueId === leagueId &&
             s.momentKey === momentKey &&
             s.kind === "emoji" &&
-            s.code === emoji,
+            s.code === reaction,
         );
         return "done";
       },

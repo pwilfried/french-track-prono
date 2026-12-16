@@ -2248,14 +2248,6 @@ export const messages = {
       more: "Voir plus",
       reactions: {
         group: "Réagir à ce moment",
-        emoji: { fire: "🔥", clap: "👏", wow: "😮", laugh: "😂" },
-        names: { fire: "feu", clap: "bravo", wow: "surpris", laugh: "mort de rire" },
-        label: (name: string, count: number, mine: boolean) =>
-          mine
-            ? `Retirer ma réaction ${name} (${count})`
-            : count === 0
-              ? `Réagir : ${name}`
-              : `Réagir : ${name} (${count})`,
         pending: "Envoi en cours…",
         message: "Message",
         messageLabel: "Envoyer un message sous ce moment",
@@ -5408,20 +5400,31 @@ export const messages = {
       "👥 Les pronos un par un se regardent dans tes ligues : choisis une ligue en haut.",
     noLeagueHint: "👥 Les pronos un par un se regardent dans une ligue, entre amis.",
   },
+  /**
+   * The six reactions « La tribune » (#1728), on a revealed podium and under a moment of a
+   * league's feed: a word under the drawing, a fuller name for screen readers. No emoji.
+   */
   reactions: {
     group: (pseudo: string) => `Réagir au prono de ${pseudo}`,
-    names: {
-      "🔥": "feu",
-      "😂": "mort de rire",
-      "😮": "surpris",
-      "👏": "bravo",
-      "🤡": "clown",
-      "🎯": "dans le mille",
+    words: {
+      clap: "Clap",
+      false_start: "Faux départ",
+      photo_finish: "Photo-finish",
+      record: "Record",
+      hurdle_down: "Haie à terre",
+      on_the_line: "Sur la ligne",
     },
-    label: (name: string, count: number) =>
-      count === 0
-        ? `Réagir : ${name}`
-        : `Réagir : ${name}, ${count} ${count === 1 ? "réaction" : "réactions"}`,
+    names: {
+      clap: "Clap rythmé",
+      false_start: "Faux départ",
+      photo_finish: "Photo-finish",
+      record: "Record",
+      hurdle_down: "Haie renversée",
+      on_the_line: "Pile sur la ligne",
+    },
+    /** « Clap rythmé, 3 »: the button says whether it is mine (aria-pressed). */
+    label: (name: string, count: number) => `${name}, ${count}`,
+    received: "tes réactions reçues",
   },
   prediction: {
     save: "Enregistrer mon podium",

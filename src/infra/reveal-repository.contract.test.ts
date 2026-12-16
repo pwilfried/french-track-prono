@@ -20,7 +20,7 @@ revealRepositoryContract("in-memory fake", async () => {
   });
   const anna = {
     ...of("anna", "a", "b"),
-    reactions: [{ userId: "bob", reaction: "🔥" as const }],
+    reactions: [{ userId: "bob", reaction: "record" as const }],
     score: {
       points: 7,
       reasons: [{ kind: "exact" as const, slot: 1 as const }, { kind: "flair" as const }],
@@ -61,7 +61,7 @@ if (url && key) {
     }
     sql(`update events set lock_at = now() - interval '1 minute' where id = '${locked.eventId}'`);
     sql(`insert into reactions (prediction_id, user_id, emoji)
-      select id, '${bob.userId}', '🔥' from predictions where event_id = '${locked.eventId}' and user_id = '${anna.userId}'`);
+      select id, '${bob.userId}', 'record' from predictions where event_id = '${locked.eventId}' and user_id = '${anna.userId}'`);
     // Anna's computed points, with the flair (as the admin's computation would write them).
     sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
       select '${anna.userId}', e.competition_id, e.id, 'prediction', 7, 'prediction',

@@ -7,13 +7,16 @@ import { NO_REACTIONS, type MomentReactions as Reactions } from "@/domain/moment
 import { MomentReactions, PresetMessageSheet } from "./moment-reactions";
 
 const text = messages.leagues.feed.reactions;
+const label = (name: string, count: number) => messages.reactions.label(name, count);
 
 const reacted: Reactions = {
-  emojis: [
-    { code: "fire", count: 3, mine: true },
+  counts: [
     { code: "clap", count: 1, mine: false },
-    { code: "wow", count: 0, mine: false },
-    { code: "laugh", count: 12, mine: false },
+    { code: "false_start", count: 0, mine: false },
+    { code: "photo_finish", count: 0, mine: false },
+    { code: "record", count: 3, mine: true },
+    { code: "hurdle_down", count: 12, mine: false },
+    { code: "on_the_line", count: 0, mine: false },
   ],
   messages: [
     {
@@ -59,17 +62,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Nobody reacted yet: the four emojis, no count, and « Message ». */
+/** Nobody reacted yet: the six reactions drawn, no count, and « Message ». */
 export const Empty: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const group = canvas.getByRole("group", { name: text.group });
-    await expect(within(group).getAllByRole("button")).toHaveLength(5);
-    await userEvent.click(canvas.getByRole("button", { name: text.label("feu", 0, false) }));
+    await expect(within(group).getAllByRole("button")).toHaveLength(7);
+    await userEvent.click(canvas.getByRole("button", { name: label("Record", 0) }));
     await expect(args.actions.react).toHaveBeenCalledWith(
       "l1",
       "perfect_podium:e1:u1",
-      "fire",
+      "record",
       true,
     );
     await expect(canvas.queryByRole("list", { name: text.list })).toBeNull();
@@ -81,13 +84,13 @@ export const WithReactions: Story = {
   args: { reactions: reacted },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const mine = canvas.getByRole("button", { name: text.label("feu", 3, true) });
+    const mine = canvas.getByRole("button", { name: label("Record", 3) });
     await expect(mine).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(mine);
     await expect(args.actions.react).toHaveBeenCalledWith(
       "l1",
       "perfect_podium:e1:u1",
-      "fire",
+      "record",
       false,
     );
     const list = canvas.getByRole("list", { name: text.list });
@@ -116,7 +119,7 @@ export const Loading: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: text.label("bravo", 0, false) }));
+    await userEvent.click(canvas.getByRole("button", { name: label("Clap rythmé", 0) }));
     await expect(await canvas.findByText(text.pending)).toBeVisible();
     for (const button of within(canvas.getByRole("group")).getAllByRole("button"))
       await expect(button).toBeDisabled();
@@ -137,7 +140,7 @@ export const Error: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: text.label("surpris", 0, false) }));
+    await userEvent.click(canvas.getByRole("button", { name: label("Photo-finish", 0) }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       messages.errors.MOMENT_REACTION_REFUSED,
     );

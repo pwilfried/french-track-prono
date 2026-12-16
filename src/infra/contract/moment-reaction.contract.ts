@@ -23,17 +23,17 @@ export function momentReactionContract(name: string, world: () => Promise<Moment
   describe(`MomentReactionRepository contract: ${name}`, () => {
     it("adds an emoji once per sort and player, then removes it", async () => {
       const w = await world();
-      expect(await w.friend.addEmoji(w.leagueId, w.momentKey, "fire")).toBe("done");
-      expect(await w.friend.addEmoji(w.leagueId, w.momentKey, "fire")).toBe("done");
-      expect(await w.friend.addEmoji(w.leagueId, w.momentKey, "clap")).toBe("done");
+      expect(await w.friend.addReaction(w.leagueId, w.momentKey, "record")).toBe("done");
+      expect(await w.friend.addReaction(w.leagueId, w.momentKey, "record")).toBe("done");
+      expect(await w.friend.addReaction(w.leagueId, w.momentKey, "clap")).toBe("done");
       const listed = await w.member.list(w.leagueId);
       expect(listed.map((r) => [r.kind, r.code, r.mine]).sort()).toEqual([
         ["emoji", "clap", false],
-        ["emoji", "fire", false],
+        ["emoji", "record", false],
       ]);
       expect(listed[0]).toMatchObject({ momentKey: w.momentKey, pseudo: w.friendPseudo });
 
-      expect(await w.friend.removeEmoji(w.leagueId, w.momentKey, "fire")).toBe("done");
+      expect(await w.friend.removeReaction(w.leagueId, w.momentKey, "record")).toBe("done");
       expect((await w.friend.list(w.leagueId)).map((r) => [r.code, r.mine])).toEqual([
         ["clap", true],
       ]);
@@ -49,15 +49,15 @@ export function momentReactionContract(name: string, world: () => Promise<Moment
 
     it("refuses a player outside the league, and shows them nothing", async () => {
       const w = await world();
-      await w.friend.addEmoji(w.leagueId, w.momentKey, "wow");
-      expect(await w.outsider.addEmoji(w.leagueId, w.momentKey, "fire")).toBe("refused");
+      await w.friend.addReaction(w.leagueId, w.momentKey, "photo_finish");
+      expect(await w.outsider.addReaction(w.leagueId, w.momentKey, "record")).toBe("refused");
       expect(await w.outsider.sendMessage(w.leagueId, w.momentKey, "bad_luck")).toBe("refused");
       expect(await w.outsider.list(w.leagueId)).toEqual([]);
     });
 
     it("refuses a moment that does not exist", async () => {
       const w = await world();
-      expect(await w.friend.addEmoji(w.leagueId, "streak:nobody:5:x", "fire")).toBe("refused");
+      expect(await w.friend.addReaction(w.leagueId, "streak:nobody:5:x", "record")).toBe("refused");
     });
 
     it("takes one report per player and item; the admin hides it for everyone", async () => {

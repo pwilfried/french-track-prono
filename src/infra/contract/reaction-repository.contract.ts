@@ -22,10 +22,10 @@ export function reactionRepositoryContract(name: string, world: () => Promise<Re
     it("sets, replaces and removes my reaction on a locked prediction of someone else", async () => {
       const w = await world();
 
-      expect(await w.bob.set(w.annaLocked, "🔥")).toBe("done");
-      expect(await w.reactionOf(w.annaLocked)).toBe("🔥");
-      expect(await w.bob.set(w.annaLocked, "👏")).toBe("done");
-      expect(await w.reactionOf(w.annaLocked)).toBe("👏");
+      expect(await w.bob.set(w.annaLocked, "record")).toBe("done");
+      expect(await w.reactionOf(w.annaLocked)).toBe("record");
+      expect(await w.bob.set(w.annaLocked, "clap")).toBe("done");
+      expect(await w.reactionOf(w.annaLocked)).toBe("clap");
       await w.bob.remove(w.annaLocked);
       expect(await w.reactionOf(w.annaLocked)).toBeNull();
     });
@@ -33,9 +33,9 @@ export function reactionRepositoryContract(name: string, world: () => Promise<Re
     it("refuses my own prediction, an open one and an unknown one", async () => {
       const w = await world();
 
-      expect(await w.bob.set(w.bobLocked, "🔥")).toBe("refused");
-      expect(await w.bob.set(w.annaOpen, "🔥")).toBe("refused");
-      expect(await w.bob.set(crypto.randomUUID(), "🔥")).toBe("refused");
+      expect(await w.bob.set(w.bobLocked, "record")).toBe("refused");
+      expect(await w.bob.set(w.annaOpen, "record")).toBe("refused");
+      expect(await w.bob.set(crypto.randomUUID(), "record")).toBe("refused");
     });
   });
 }

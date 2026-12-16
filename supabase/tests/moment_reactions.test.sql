@@ -3,7 +3,7 @@
 -- by nobody. The player of the moment gets one grouped notification an hour at most.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(26);
+select plan(32);
 
 insert into auth.users (id, email) values
   ('f6720000-0000-0000-0000-000000000001', 'ana@example.test'),
@@ -33,16 +33,39 @@ select league, 'new_leader:e1:ana', 'new_leader', 'f6720000-0000-0000-0000-00000
 select set_config('request.jwt.claims',
   json_build_object('sub', 'f6720000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
-select lives_ok($$ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'fire') $$,
+select lives_ok($$ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'record') $$,
   'a member reacts to a moment of their league');
-select lives_ok($$ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'fire') $$,
+select lives_ok($$ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'record') $$,
   'the same emoji again changes nothing');
 select is((select count(*) from moment_reactions r, ctx c
            where r.league_id = c.league and r.kind = 'emoji'), 1::bigint,
   'one emoji of each sort per player');
+-- The six reactions of the stand (#1728), the same as on a revealed prediction.
+select lives_ok(
+  $$ select add_moment_reaction(league, 'new_leader:e1:ana', c)
+     from ctx, unnest(array['clap', 'false_start', 'photo_finish', 'record', 'hurdle_down',
+                            'on_the_line']) c $$,
+  'a member reacts with each of the six moments of the stand');
+select is((select count(*) from moment_reactions r, ctx c
+           where r.league_id = c.league and r.kind = 'emoji'), 6::bigint,
+  'the six reactions are kept, one of each');
+select remove_moment_reaction(league, 'new_leader:e1:ana', c)
+from ctx, unnest(array['clap', 'false_start', 'photo_finish', 'hurdle_down', 'on_the_line']) c;
 select throws_ok(
   $$ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'clown') $$,
-  '23514', null, 'an emoji out of the list is refused');
+  '23514', null, 'a reaction out of the list is refused');
+select throws_ok(
+  $$ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'fire') $$,
+  '23514', null, 'a code of before #1728 is refused');
+select throws_ok(
+  $$ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', '🔥') $$,
+  '23514', null, 'an emoji is refused');
+select throws_ok(
+  $$ select send_moment_message((select league from ctx), 'new_leader:e1:ana', 'record') $$,
+  '23514', null, 'a reaction is not a preset message');
+select ok(not has_function_privilege('anon', 'add_moment_reaction(uuid, text, text)', 'execute')
+          and not has_function_privilege('anon', 'remove_moment_reaction(uuid, text, text)', 'execute'),
+  'a visitor who is not signed in cannot react');
 select throws_ok(
   $$ select send_moment_message((select league from ctx), 'new_leader:e1:ana', 'Salut à tous') $$,
   '23514', null, 'a message out of the list is refused');
@@ -64,7 +87,7 @@ select throws_ok(
 select throws_ok($$ update moment_reactions set code = 'clap' $$,
   '42501', null, 'a player cannot change a reaction directly');
 select lives_ok(
-  $$ select remove_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'fire') $$,
+  $$ select remove_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'record') $$,
   'a member removes their emoji');
 select is((select count(*) from moment_reactions r, ctx c
            where r.league_id = c.league and r.kind = 'emoji'), 0::bigint,
@@ -78,7 +101,7 @@ select set_config('request.jwt.claims',
   json_build_object('sub', 'f6720000-0000-0000-0000-000000000003', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select throws_ok(
-  $$ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'fire') $$,
+  $$ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'record') $$,
   '42501', null, 'someone outside the league cannot react');
 select is((select count(*) from league_feed_reactions((select league from ctx))), 0::bigint,
   'someone outside the league reads no reaction');
@@ -121,7 +144,7 @@ select set_config('request.jwt.claims',
   json_build_object('sub', 'f6720000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'clap');
-select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'wow');
+select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'photo_finish');
 reset role;
 insert into push_subscriptions (endpoint, user_id, p256dh, auth)
 values ('https://push.example.test/ana672', 'f6720000-0000-0000-0000-000000000001', 'k', 'a');
@@ -145,7 +168,7 @@ select is(
    where user_id = 'f6720000-0000-0000-0000-000000000001'), 0::bigint,
   'nothing more within the hour');
 update moment_reactions set created_at = now() + interval '61 minutes'
-where league_id = (select league from ctx) and code = 'wow';
+where league_id = (select league from ctx) and code = 'photo_finish';
 update reminder_log set sent_at = now()
 where user_id = 'f6720000-0000-0000-0000-000000000001' and kind = 'moment_reaction';
 select results_eq(

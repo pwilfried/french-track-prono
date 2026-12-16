@@ -38,11 +38,11 @@ async function asMember(
 export async function reactToMomentAction(
   leagueId: string,
   momentKey: string,
-  emoji: string,
+  reaction: string,
   on: boolean,
 ): Promise<Result> {
   return asMember(leagueId, (ports) =>
-    reactToMoment(ports).execute({ leagueId, momentKey, emoji, on }),
+    reactToMoment(ports).execute({ leagueId, momentKey, reaction, on }),
   );
 }
 

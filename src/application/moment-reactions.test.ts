@@ -54,15 +54,15 @@ function world() {
               .filter((i) => !i.hidden)
               .map((i) => ({ ...i, mine: i.userId === me, reported: i.reportedBy.has(me) }))
           : [],
-      addEmoji: async (leagueId, momentKey, emoji) => {
+      addReaction: async (leagueId, momentKey, reaction) => {
         if (!ok(leagueId, momentKey)) return "refused";
-        drop((i) => i.kind === "emoji" && i.code === emoji);
-        add("emoji", emoji);
+        drop((i) => i.kind === "emoji" && i.code === reaction);
+        add("emoji", reaction);
         return "done";
       },
-      removeEmoji: async (leagueId, momentKey, emoji) => {
+      removeReaction: async (leagueId, momentKey, reaction) => {
         if (!ok(leagueId, momentKey)) return "refused";
-        drop((i) => i.kind === "emoji" && i.code === emoji);
+        drop((i) => i.kind === "emoji" && i.code === reaction);
         return "done";
       },
       sendMessage: async (leagueId, momentKey, message) => {
@@ -119,24 +119,26 @@ describe("reacting to a league moment", () => {
   it("adds a reaction then removes it, the counter following", async () => {
     // Given Bob in Ana's league
     const { moment, as } = world();
-    // When he reacts with 🔥
-    await reactToMoment(as("bob")).execute({ ...moment, emoji: "fire", on: true });
-    // Then the moment shows one 🔥, his
-    expect((await shown(as("ana")))?.emojis[0]).toEqual({ code: "fire", count: 1, mine: false });
-    expect((await shown(as("bob")))?.emojis[0]).toEqual({ code: "fire", count: 1, mine: true });
+    // When he reacts with « Record »
+    await reactToMoment(as("bob")).execute({ ...moment, reaction: "record", on: true });
+    // Then the moment shows one « Record », his
+    const record = async (who: "ana" | "bob") =>
+      (await shown(as(who)))?.counts.find((c) => c.code === "record");
+    expect(await record("ana")).toEqual({ code: "record", count: 1, mine: false });
+    expect(await record("bob")).toEqual({ code: "record", count: 1, mine: true });
     // When he taps it again
-    await reactToMoment(as("bob")).execute({ ...moment, emoji: "fire", on: false });
+    await reactToMoment(as("bob")).execute({ ...moment, reaction: "record", on: false });
     // Then it is gone
-    expect((await shown(as("ana")))?.emojis[0].count ?? 0).toBe(0);
+    expect((await record("ana"))?.count ?? 0).toBe(0);
   });
 
   it("keeps one reaction of each sort per player", async () => {
     const { moment, as } = world();
-    await reactToMoment(as("bob")).execute({ ...moment, emoji: "fire", on: true });
-    await reactToMoment(as("bob")).execute({ ...moment, emoji: "fire", on: true });
-    await reactToMoment(as("bob")).execute({ ...moment, emoji: "clap", on: true });
-    const emojis = (await shown(as("ana")))!.emojis;
-    expect(emojis.map((e) => e.count)).toEqual([1, 1, 0, 0]);
+    await reactToMoment(as("bob")).execute({ ...moment, reaction: "record", on: true });
+    await reactToMoment(as("bob")).execute({ ...moment, reaction: "record", on: true });
+    await reactToMoment(as("bob")).execute({ ...moment, reaction: "clap", on: true });
+    const counts = (await shown(as("ana")))!.counts;
+    expect(counts.map((c) => c.count)).toEqual([1, 0, 0, 1, 0, 0]);
   });
 
   it("replaces a first preset message with the second on the same moment", async () => {
@@ -147,10 +149,10 @@ describe("reacting to a league moment", () => {
     expect(messages.map((m) => [m.pseudo, m.code])).toEqual([["Bob", "rematch"]]);
   });
 
-  it("refuses an emoji or a message out of the lists", async () => {
+  it("refuses a reaction or a message out of the lists, an emoji of before #1728 too", async () => {
     const { moment, as } = world();
     await expect(
-      reactToMoment(as("bob")).execute({ ...moment, emoji: "🤡", on: true }),
+      reactToMoment(as("bob")).execute({ ...moment, reaction: "fire", on: true }),
     ).rejects.toEqual(new UseCaseError("INVALID_REACTION"));
     await expect(
       sendPresetMessage(as("bob")).execute({ ...moment, message: "Salut !" }),
@@ -160,7 +162,7 @@ describe("reacting to a league moment", () => {
   it("refuses a player outside the league", async () => {
     const { moment, as } = world();
     await expect(
-      reactToMoment(as("cid")).execute({ ...moment, emoji: "fire", on: true }),
+      reactToMoment(as("cid")).execute({ ...moment, reaction: "record", on: true }),
     ).rejects.toEqual(new UseCaseError("MOMENT_REACTION_REFUSED"));
     await expect(
       sendPresetMessage(as("cid")).execute({ ...moment, message: "well_played" }),

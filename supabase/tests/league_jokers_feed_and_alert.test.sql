@@ -125,7 +125,7 @@ select is((select string_agg(kind || ':' || pseudo || '>' || other_pseudo, ',' o
           'mirror:Dan>Anna,sabotage:Anna>Bob',
           'every member reads the sabotage and the mirror, with the other player');
 select throws_ok($$select add_moment_reaction('eeee1262-0000-0000-0000-0000000000a1',
-                                              'sabotage_missed:e1:cleo', '🔥')$$,
+                                              'sabotage_missed:e1:cleo', 'record')$$,
                  'P0002', null, 'nobody reacts to a sabotage that missed but its author');
 
 -- Cleo reads her miss.

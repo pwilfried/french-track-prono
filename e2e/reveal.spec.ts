@@ -92,17 +92,19 @@ test("a player cannot see a podium before the lock, sees it in a shared league a
     await expect(mine).toContainText("(ton choix)");
   }
 
-  // Bob reacts with a fire; Anna sees it on her own podium.
-  const fire = bobPage
+  // Bob claps; Anna sees it on her own podium, in « Tes réactions reçues ».
+  const clap = bobPage
     .getByRole("group", { name: `Réagir au prono de ${anna.pseudo}` })
-    .getByRole("button", { name: /^Réagir : feu/ });
-  await fire.click();
-  await expect(fire).toHaveAttribute("aria-pressed", "true");
-  await expect(fire).toHaveAccessibleName("Réagir : feu, 1 réaction");
+    .getByRole("button", { name: /^Clap rythmé, / });
+  await clap.click();
+  await expect(clap).toHaveAttribute("aria-pressed", "true");
+  await expect(clap).toHaveAccessibleName("Clap rythmé, 1");
   await annaPage.reload();
-  await expect(annaPage.locator("span").filter({ hasText: /^🔥\s*1$/ })).toBeVisible();
+  await expect(
+    annaPage.getByRole("list", { name: "tes réactions reçues" }).getByText("Clap rythmé, 1"),
+  ).toBeAttached();
 
   // Tapping it again removes it.
-  await fire.click();
-  await expect(fire).toHaveAttribute("aria-pressed", "false");
+  await clap.click();
+  await expect(clap).toHaveAttribute("aria-pressed", "false");
 });

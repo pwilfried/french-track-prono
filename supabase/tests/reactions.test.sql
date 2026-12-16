@@ -1,7 +1,7 @@
--- pgTAP: reactions. After the lock only, never on one's own prediction, fixed emoji list.
+-- pgTAP: reactions. After the lock only, never on one's own prediction, fixed list (#1728).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(10);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('ffff0000-0000-0000-0000-000000000001', 'anna@example.test'),
@@ -35,7 +35,7 @@ select act_as('ffff0000-0000-0000-0000-000000000002');
 
 select throws_ok(
   $$insert into reactions (prediction_id, user_id, emoji)
-    values ('ffff0000-0000-0000-0000-0000000000a1', 'ffff0000-0000-0000-0000-000000000002', '🔥')$$,
+    values ('ffff0000-0000-0000-0000-0000000000a1', 'ffff0000-0000-0000-0000-000000000002', 'record')$$,
   '42501', null, 'no reaction before the lock');
 
 -- The event locks.
@@ -46,38 +46,63 @@ select act_as('ffff0000-0000-0000-0000-000000000002');
 
 select lives_ok(
   $$insert into reactions (prediction_id, user_id, emoji)
-    values ('ffff0000-0000-0000-0000-0000000000a1', 'ffff0000-0000-0000-0000-000000000002', '🔥')$$,
+    values ('ffff0000-0000-0000-0000-0000000000a1', 'ffff0000-0000-0000-0000-000000000002', 'record')$$,
   'a player reacts to someone else''s prediction after the lock');
 
 select throws_ok(
   $$insert into reactions (prediction_id, user_id, emoji)
-    values ('ffff0000-0000-0000-0000-0000000000a1', 'ffff0000-0000-0000-0000-000000000002', '😂')$$,
+    values ('ffff0000-0000-0000-0000-0000000000a1', 'ffff0000-0000-0000-0000-000000000002', 'hurdle_down')$$,
   '23505', null, 'one reaction per player and prediction');
 
 select lives_ok(
-  $$update reactions set emoji = '😂'
+  $$update reactions set emoji = 'hurdle_down'
     where prediction_id = 'ffff0000-0000-0000-0000-0000000000a1' and user_id = 'ffff0000-0000-0000-0000-000000000002'$$,
   'a player changes his reaction');
+
+-- The six reactions of the stand (#1728); the emoji of before are refused.
+select lives_ok(
+  $q$do $body$
+    declare v_code text;
+    begin
+      foreach v_code in array array['clap', 'false_start', 'photo_finish', 'record',
+                                    'hurdle_down', 'on_the_line'] loop
+        update reactions set emoji = v_code
+        where prediction_id = 'ffff0000-0000-0000-0000-0000000000a1'
+          and user_id = 'ffff0000-0000-0000-0000-000000000002';
+      end loop;
+      update reactions set emoji = 'hurdle_down'
+      where prediction_id = 'ffff0000-0000-0000-0000-0000000000a1'
+        and user_id = 'ffff0000-0000-0000-0000-000000000002';
+    end $body$ $q$,
+  'a player reacts with each of the six moments of the stand');
+select throws_ok(
+  $$update reactions set emoji = '🔥'
+    where prediction_id = 'ffff0000-0000-0000-0000-0000000000a1' and user_id = 'ffff0000-0000-0000-0000-000000000002'$$,
+  '23514', null, 'an emoji of before #1728 is refused');
+select throws_ok(
+  $$update reactions set emoji = 'fire'
+    where prediction_id = 'ffff0000-0000-0000-0000-0000000000a1' and user_id = 'ffff0000-0000-0000-0000-000000000002'$$,
+  '23514', null, 'a code of the league feed of before #1728 is refused');
 
 select act_as('ffff0000-0000-0000-0000-000000000003');
 select throws_ok(
   $$insert into reactions (prediction_id, user_id, emoji)
     values ('ffff0000-0000-0000-0000-0000000000a1', 'ffff0000-0000-0000-0000-000000000003', '💩')$$,
-  '23514', null, 'an emoji outside the list is refused');
+  '23514', null, 'a reaction outside the list is refused');
 select act_as('ffff0000-0000-0000-0000-000000000002');
 
 select throws_ok(
   $$insert into reactions (prediction_id, user_id, emoji)
-    values ('ffff0000-0000-0000-0000-0000000000a1', 'ffff0000-0000-0000-0000-000000000003', '🔥')$$,
+    values ('ffff0000-0000-0000-0000-0000000000a1', 'ffff0000-0000-0000-0000-000000000003', 'record')$$,
   '42501', null, 'nobody reacts in someone else''s name');
 
 select act_as('ffff0000-0000-0000-0000-000000000001');
 select throws_ok(
   $$insert into reactions (prediction_id, user_id, emoji)
-    values ('ffff0000-0000-0000-0000-0000000000a1', 'ffff0000-0000-0000-0000-000000000001', '🎯')$$,
+    values ('ffff0000-0000-0000-0000-0000000000a1', 'ffff0000-0000-0000-0000-000000000001', 'on_the_line')$$,
   '42501', null, 'no reaction to one''s own prediction');
 
-select is((select emoji from reactions where prediction_id = 'ffff0000-0000-0000-0000-0000000000a1'), '😂',
+select is((select emoji from reactions where prediction_id = 'ffff0000-0000-0000-0000-0000000000a1'), 'hurdle_down',
   'everybody reads the reactions');
 
 delete from reactions where prediction_id = 'ffff0000-0000-0000-0000-0000000000a1';

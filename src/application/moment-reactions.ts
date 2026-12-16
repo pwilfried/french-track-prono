@@ -1,13 +1,12 @@
 import type { MomentKind } from "@/domain/league-moments";
 import {
-  isMomentEmoji,
   isPresetMessage,
   momentReactions,
-  type MomentEmoji,
   type MomentReactions,
   type MomentResponse,
   type PresetMessage,
 } from "@/domain/moment-reactions";
+import { isReaction, type Reaction } from "@/domain/reveal";
 
 import { UseCaseError } from "./errors";
 
@@ -38,8 +37,8 @@ export interface MomentReactionRepository {
   /** Every reaction and message of a league's feed I may read; none outside the league. */
   list(leagueId: string): Promise<MomentResponse[]>;
   /** `refused` when I am not a member of the league, or the moment is unknown. */
-  addEmoji(leagueId: string, momentKey: string, emoji: MomentEmoji): Promise<Outcome>;
-  removeEmoji(leagueId: string, momentKey: string, emoji: MomentEmoji): Promise<Outcome>;
+  addReaction(leagueId: string, momentKey: string, reaction: Reaction): Promise<Outcome>;
+  removeReaction(leagueId: string, momentKey: string, reaction: Reaction): Promise<Outcome>;
   /** Sends my preset message under the moment; it replaces the one I sent before. */
   sendMessage(leagueId: string, momentKey: string, message: PresetMessage): Promise<Outcome>;
   /** Reports a reaction or a message; twice changes nothing. */
@@ -73,16 +72,16 @@ export function getMomentReactions(ports: Ports) {
   };
 }
 
-/** Adds (`on`) or removes one of the four emojis on a moment of my league. */
+/** Adds (`on`) or removes one of the six reactions on a moment of my league. */
 export function reactToMoment(ports: Ports) {
   return {
-    async execute(input: MomentInput & { emoji: string; on: boolean }): Promise<void> {
-      if (!isMomentEmoji(input.emoji)) throw new UseCaseError("INVALID_REACTION");
-      const { leagueId, momentKey, emoji } = input;
+    async execute(input: MomentInput & { reaction: string; on: boolean }): Promise<void> {
+      if (!isReaction(input.reaction)) throw new UseCaseError("INVALID_REACTION");
+      const { leagueId, momentKey, reaction } = input;
       refused(
         await (input.on
-          ? ports.reactions.addEmoji(leagueId, momentKey, emoji)
-          : ports.reactions.removeEmoji(leagueId, momentKey, emoji)),
+          ? ports.reactions.addReaction(leagueId, momentKey, reaction)
+          : ports.reactions.removeReaction(leagueId, momentKey, reaction)),
       );
     },
   };

@@ -11,7 +11,7 @@ export interface ReactionRepository {
   remove(predictionId: string): Promise<void>;
 }
 
-/** React with one of the fixed emojis to someone else's revealed prediction, or `null` to undo. */
+/** React with one of the six reactions of the stand (#1728) to someone else's revealed prediction, or `null` to undo. */
 export function react(ports: { reactions: ReactionRepository }) {
   return {
     async execute(input: { predictionId: string; reaction: string | null }): Promise<void> {
