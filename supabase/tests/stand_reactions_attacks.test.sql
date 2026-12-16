@@ -46,6 +46,9 @@ from (select array_agg(athlete_id order by athlete_id) a from entries
              ('f8070000-0000-0000-0000-0000000000a3'::uuid,
               'f8070000-0000-0000-0000-000000000003'::uuid,
               'f8070000-0000-0000-0000-0000000000e2'::uuid)) v (id, user_id, event_id);
+-- The predictions are in: the first event locks (the lock trigger refuses them afterwards).
+update events set lock_at = now() - interval '1 minute'
+where id = 'f8070000-0000-0000-0000-0000000000e1';
 
 -- A private league of Ana and Bob, with one moment; Cid is not in it.
 create temp table ctx (league uuid, reaction uuid, poll uuid, announcement uuid);
