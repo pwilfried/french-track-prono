@@ -1,7 +1,17 @@
 import { cn } from "@/lib/utils";
 
 /** The drawings of the joker cards (docs/DESIGN.md, game direction), one athletics object each. */
-export const JOKER_ARTS = ["batons", "pistol", "mat", "binoculars", "blocks"] as const;
+export const JOKER_ARTS = [
+  "batons",
+  "pistol",
+  "mat",
+  "binoculars",
+  "blocks",
+  "sabotage",
+  "mirror",
+  "chrono",
+  "cocorico",
+] as const;
 /** The Manager jokers (boards/1480 `MJoker`): the scout keeps the binoculars above. */
 export const MANAGER_JOKER_ARTS = [
   "armband",
@@ -20,7 +30,10 @@ const INK = "var(--game-night)";
 const RED = "var(--game-action)";
 const CREAM = "var(--game-cream)";
 
-/** Crossed relay batons, the starting pistol, a pole vault mat, binoculars, starting blocks. */
+/**
+ * Crossed relay batons, the starting pistol, a pole vault mat, binoculars, starting blocks, a broken
+ * hurdle, bib no. 1 and its reflection, the finish scoreboard, a blue-white-red singlet (boards/1748).
+ */
 function Drawing({ kind }: { kind: JokerArtKind }) {
   switch (kind) {
     case "batons":
@@ -140,6 +153,80 @@ function Drawing({ kind }: { kind: JokerArtKind }) {
         <g>
           <path d="M10 18l12-6 6 4c2 2 6 2 8 0l6-4 12 6-4 10-6-2v22H20V26l-6 2z" fill={GOLD} />
           <path d="M24 38h18M37 33l5 5-5 5" stroke={RED} strokeWidth="3" />
+        </g>
+      );
+    case "sabotage":
+      return (
+        <g>
+          <path d="M18 54V30M46 54V30M12 54h12M40 54h12" />
+          <path d="M9 20h20l-3 4 3 4H9z" fill={RED} transform="rotate(-12 18 24)" />
+          <path d="M55 20H35l3 4-3 4h17z" fill={CREAM} transform="rotate(14 46 24)" />
+          <path d="M32 8v6M25 10l3 5M39 10l-3 5" />
+        </g>
+      );
+    case "mirror":
+      return (
+        <g>
+          <rect x="19" y="6" width="26" height="22" rx="3" fill={GOLD} />
+          <circle cx="23" cy="10" r="1.3" fill={INK} stroke="none" />
+          <circle cx="41" cy="10" r="1.3" fill={INK} stroke="none" />
+          <text
+            x="32"
+            y="25"
+            textAnchor="middle"
+            fontSize="18"
+            fontWeight="900"
+            fill={INK}
+            stroke="none"
+            className="font-game"
+          >
+            1
+          </text>
+          <path d="M8 33h48" stroke={RED} strokeWidth="3" />
+          <rect x="19" y="38" width="26" height="22" rx="3" strokeDasharray="3 3" />
+          <text
+            x="32"
+            y="-41"
+            textAnchor="middle"
+            fontSize="18"
+            fontWeight="900"
+            fill={INK}
+            stroke="none"
+            opacity=".4"
+            transform="scale(1 -1)"
+            className="font-game"
+          >
+            1
+          </text>
+        </g>
+      );
+    case "chrono":
+      return (
+        <g>
+          <path d="M32 40v14M22 54h20" />
+          <rect x="6" y="12" width="52" height="28" rx="4" fill={INK} />
+          <text
+            x="32"
+            y="33"
+            textAnchor="middle"
+            fontSize="17"
+            fontWeight="800"
+            fill={GOLD}
+            stroke="none"
+            className="font-game"
+          >
+            9.92
+          </text>
+          <circle cx="52" cy="17" r="1.8" fill={RED} stroke="none" />
+        </g>
+      );
+    case "cocorico":
+      return (
+        <g>
+          <path d="M22 8h5v46h-9V21z" fill="var(--game-bib-blue)" stroke="none" />
+          <path d="M27 8c1 5 3 9 5 9s4-4 5-9v46H27z" fill="#FFFFFF" stroke="none" />
+          <path d="M37 8h5l4 13v33h-9z" fill={RED} stroke="none" />
+          <path d="M22 8h5c1 5 3 9 5 9s4-4 5-9h5l4 13v33H18V21z" />
         </g>
       );
     case "blocks":

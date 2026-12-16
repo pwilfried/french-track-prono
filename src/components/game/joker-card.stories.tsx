@@ -8,7 +8,7 @@ import { JokerCard } from "./joker-card";
 const meta = {
   title: "Game/JokerCard",
   component: JokerCard,
-  args: { name: "Double", number: 1, total: 5, art: "batons", className: "w-24" },
+  args: { name: "Double", number: 1, total: 9, art: "batons", className: "w-24" },
   decorators: [
     (Story) => (
       <div className="bg-game-night p-4">
@@ -25,14 +25,24 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Joker")).toBeInTheDocument();
-    await expect(canvas.getByText("1/5")).toBeInTheDocument();
+    await expect(canvas.getByText("1/9")).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-art="batons"]')).not.toBeNull();
   },
 };
 
-const NAMES = ["Double", "Tout ou rien", "Filet", "Espion", "Outsider"];
+const NAMES = [
+  "Double",
+  "Tout ou rien",
+  "Filet",
+  "Espion",
+  "Outsider",
+  "Sabotage",
+  "Miroir",
+  "Chrono",
+  "Cocorico",
+];
 
-/** A hand of five at 320 px: touch a card to select it, touch it again to put it back. */
+/** A hand of the nine at 320 px: touch a card to select it, touch it again to put it back. */
 export const Hand: Story = {
   render: function Render() {
     const [selected, setSelected] = useState<number | null>(null);
@@ -43,7 +53,7 @@ export const Hand: Story = {
             key={art}
             name={NAMES[i]}
             number={i + 1}
-            total={5}
+            total={9}
             art={art}
             selected={selected === i}
             played={i === 4}
@@ -55,12 +65,12 @@ export const Hand: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const spy = canvas.getByRole("button", { name: "Espion, joker 4 sur 5" });
+    const spy = canvas.getByRole("button", { name: "Espion, joker 4 sur 9" });
     await userEvent.click(spy);
     await expect(spy).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(spy);
     await expect(spy).toHaveAttribute("aria-pressed", "false");
-    await expect(canvas.getByRole("button", { name: "Outsider, joker 5 sur 5" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Outsider, joker 5 sur 9" })).toBeDisabled();
   },
 };
 
