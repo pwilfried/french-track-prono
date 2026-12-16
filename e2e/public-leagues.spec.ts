@@ -18,7 +18,7 @@ test("a player creates a public league, another finds it in Découvrir and joins
   await creatorPage.goto(`/ligues/creer?competition=${competition}`);
   await signUp(creatorPage, creator);
   await creatorPage.waitForURL(/\/ligues\/creer/);
-  await creatorPage.getByRole("checkbox", { name: /Ligue publique/ }).check();
+  await creatorPage.getByRole("switch", { name: /Ligue publique/ }).check();
 
   // A public league is seen by everyone: a banned name is refused.
   await creatorPage.getByLabel("Nom de la ligue").fill("Ligue officielle");
@@ -28,9 +28,9 @@ test("a player creates a public league, another finds it in Découvrir and joins
   );
 
   await creatorPage.getByLabel("Nom de la ligue").fill(name);
-  await creatorPage.getByRole("checkbox", { name: /Ligue publique/ }).check();
+  await creatorPage.getByRole("switch", { name: /Ligue publique/ }).check();
   await creatorPage.getByRole("button", { name: "Créer la ligue" }).click();
-  await expect(creatorPage.getByText("Ta ligue est prête")).toBeVisible();
+  await expect(creatorPage.getByText("Ligue créée", { exact: true })).toBeVisible();
   const leagueUrl = creatorPage.url().split("?")[0]!;
 
   // A public sprint league of the same creator, to narrow the list by family (#662).

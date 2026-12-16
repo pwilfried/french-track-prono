@@ -140,14 +140,18 @@ failed_tests() {
 }
 
 # Claude's runs in progress (#1515), PR fixes included, against AGENTS_CLAUDE_SLOTS: the issues
-# given to it that no open PR closes yet, plus the PRs it works on.
+# given to it that no open PR handles yet ("Closes" or "Part of", as handled_by), plus the PRs it
+# works on. An issue waiting for the owner's answer holds no slot unless a run works on it (#1632:
+# a « Part of » PR and a needs-answer issue held both slots for hours with no agent running).
 # Args: open issues JSON (number, labels), open PRs JSON (labels, body).
 claude_busy() {
   local closing
-  closing=$(jq -r '.[].body // ""' <<< "$2" | closed_by)
+  closing=$(jq -r '.[].body // ""' <<< "$2" | handled_by)
   jq --arg closing "$closing" --argjson prs "$2" '($closing | split("\n") | map(select(. != "") | tonumber)) as $done
     | ([.[] | select(.number as $n | $done | index($n) | not)
-        | select([.labels[].name] | any(. == "agent:claude" or . == "agent:working-claude"))] | length)
+        | [.labels[].name] as $l
+        | select($l | index("agent:working-claude")
+            or (index("agent:claude") and (index("agent:needs-answer") | not)))] | length)
       + ([$prs[] | select([.labels[].name] | index("agent:working-claude"))] | length)' <<< "$1"
 }
 

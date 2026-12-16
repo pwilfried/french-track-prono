@@ -3,16 +3,19 @@
 import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
-import { Field } from "@/components/account/field";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Bib } from "@/components/game/bib";
 import { GAME_DANGER_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
+import { JokerCard } from "@/components/game/joker-card";
 import type { Bib as BibValue } from "@/domain/bib";
 import { LEAGUE_NAME_MAX } from "@/domain/league";
 import type { LeagueFamily } from "@/domain/league-families";
+import type { PredictionJoker } from "@/domain/league-jokers";
 import type { PickableCompetition } from "@/domain/season-picker";
 
+import { CODE_BIB_DIGITS, CODE_BIB_PAPER } from "./code-bib";
 import { LeagueFamilyPicker } from "./league-family-picker";
+import { jokerArt } from "./league-joker-grid";
 import { SeasonCompetitionPicker } from "./season-competition-picker";
 
 import {
@@ -30,22 +33,83 @@ import {
   type LeagueFormState,
 } from "@/app/ligues/actions";
 
+const GAME_TITLE = "font-game text-2xl leading-none font-black uppercase";
+
+/** The name of the league, in a field of the Jeu direction: 40 characters at most. */
+function LeagueNameField({ error, value }: { error?: string; value: string }) {
+  const describedBy = error ? "name-error name-hint" : "name-hint";
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="name" className="text-sm font-bold">
+        {messages.leagues.nameLabel}
+      </label>
+      <input
+        id="name"
+        name="name"
+        defaultValue={value}
+        maxLength={LEAGUE_NAME_MAX}
+        autoComplete="off"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        className={`h-[52px] rounded-[14px] border-2 bg-game-inset px-3.5 text-base font-medium text-game-ink focus-visible:border-game-gold-stroke focus-visible:outline-none ${
+          error ? "border-game-alert-text" : "border-game-edge-strong"
+        }`}
+      />
+      {error && (
+        <p id="name-error" role="alert" className="text-sm font-semibold text-game-alert-text">
+          {error}
+        </p>
+      )}
+      <p id="name-hint" className="text-[13px] text-game-ink-soft">
+        {messages.leagues.nameHint}
+      </p>
+    </div>
+  );
+}
+
+/** « Ligue publique » as a switch with its text; a checkbox underneath, so the form sends it. */
+function PublicSwitch({ defaultChecked }: { defaultChecked: boolean }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-game-card p-3.5 ring-1 ring-game-edge has-focus-visible:ring-2 has-focus-visible:ring-game-gold-stroke">
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-[15px] font-extrabold">{messages.leagues.publicLabel}</span>
+        <span id="public-hint" className="text-[13px] leading-snug text-game-ink-soft">
+          {messages.leagues.publicHint}
+        </span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        name="public"
+        value="1"
+        defaultChecked={defaultChecked}
+        aria-describedby="public-hint"
+        className="relative h-8 w-[52px] shrink-0 cursor-pointer appearance-none rounded-2xl bg-game-edge-strong outline-none transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-[26px] after:rounded-full after:bg-white after:transition-transform checked:bg-game-win checked:after:translate-x-5 motion-reduce:transition-none motion-reduce:after:transition-none"
+      />
+    </label>
+  );
+}
+
 /**
- * The name of the league, whether anyone may join it, its families, then its competitions (#721):
- * the season picker of the Manager, on the same page, so the name typed is never lost. At least
- * one, not finished (#614); the picker ends with the submit button, in its sticky bar.
+ * The name of the league, the events it counts, whether anyone may join it, then its competitions
+ * (#721), the jokers it gives and the ranking rule, in the Jeu direction (#1617): the picker of
+ * the Manager, on the same page, so the name typed is never lost. At least one competition, not
+ * finished (#614); the picker ends with the submit button.
  */
 export function CreateLeagueForm({
   competitions,
   chosen,
   isPublic = false,
+  jokers = [],
 }: {
   /** The competitions a league can count: not finished. */
   competitions: PickableCompetition[];
   /** Ticked from the start (the slugs given in the address). */
   chosen: string[];
-  /** Ticks « Ligue publique » from the start (the home's « Créer une ligue publique », #369). */
+  /** Switched on from the start (the home's « Créer une ligue publique », #369). */
   isPublic?: boolean;
+  /** The jokers the new league will give, read only (#1090). */
+  jokers?: readonly PredictionJoker[];
 }) {
   const [state, action] = useActionState<LeagueFormState, FormData>(createLeagueAction, {
     value: "",
@@ -53,54 +117,62 @@ export function CreateLeagueForm({
   });
   const [ready, setReady] = useState(true);
   return (
-    <form action={action} noValidate className="flex flex-col gap-5">
-      <Field
-        id="name"
-        name="name"
-        label={messages.leagues.nameLabel}
-        hint={messages.leagues.nameHint}
+    <form action={action} noValidate className="flex flex-col gap-[22px]">
+      <LeagueNameField
+        value={state.value}
         error={state.error ? messages.errors[state.error] : undefined}
-        defaultValue={state.value}
-        maxLength={LEAGUE_NAME_MAX}
-        autoComplete="off"
       />
-      <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border-2 border-border bg-card px-3.5 py-3 has-checked:border-primary">
-        <input
-          type="checkbox"
-          name="public"
-          value="1"
-          defaultChecked={state.isPublic}
-          aria-describedby="public-hint"
-          className="mt-0.5 size-5 shrink-0 accent-primary"
-        />
-        <span className="flex flex-col gap-0.5">
-          <span className="font-bold">{messages.leagues.publicLabel}</span>
-          <span id="public-hint" className="text-sm text-muted-foreground">
-            {messages.leagues.publicHint}
-          </span>
-        </span>
-      </label>
       <LeagueFamilyPicker
         key={state.families?.join() ?? ""}
         defaultFamilies={state.families}
         onReadyChange={setReady}
       />
+      <PublicSwitch defaultChecked={state.isPublic ?? false} />
       <SeasonCompetitionPicker
         competitions={competitions}
         chosen={chosen}
         name="competition"
         minimum={1}
         label={messages.leagues.competitionsTitle}
-        hint={messages.leagues.how}
         empty={messages.leagues.createNone}
         submitLabel={messages.leagues.createSubmit}
         pendingLabel={messages.leagues.creating}
         blocked={!ready}
+        footer={
+          <>
+            {jokers.length > 0 && (
+              <section aria-labelledby="league-jokers" className="flex flex-col gap-2.5">
+                <h2 id="league-jokers" className={GAME_TITLE}>
+                  {messages.leagueJokers.createTitle}
+                </h2>
+                <p className="text-sm leading-snug text-game-ink-soft">
+                  {messages.leagueJokers.createText}
+                </p>
+                <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+                  {jokers.map((joker, i) => (
+                    <li key={joker} className="flex w-[92px] shrink-0">
+                      <JokerCard
+                        name={messages.leagueJokers.name[joker]}
+                        number={i + 1}
+                        total={jokers.length}
+                        art={jokerArt(joker)}
+                        frozen
+                        className="min-w-0 flex-1"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <p className="text-[13px] leading-snug text-game-ink-soft">{messages.leagues.how}</p>
+          </>
+        }
       />
     </form>
   );
 }
 
+/** « Rejoindre »: the code is typed on a bib, six characters, capitals (#1617). */
 export function JoinLeagueForm({
   initialCode = "",
   back,
@@ -111,23 +183,47 @@ export function JoinLeagueForm({
   const [state, action] = useActionState<LeagueFormState, FormData>(joinLeagueAction, {
     value: initialCode,
   });
+  const error = state.error ? messages.errors[state.error] : undefined;
   return (
-    <form action={action} noValidate className="flex flex-col gap-5">
+    <form action={action} noValidate className="flex flex-col gap-[18px]">
       {back && <input type="hidden" name="back" value={back} />}
-      <Field
-        id="code"
-        name="code"
-        label={messages.leagues.codeLabel}
-        hint={messages.leagues.codeHint}
-        error={state.error ? messages.errors[state.error] : undefined}
-        defaultValue={state.value}
-        maxLength={12}
-        autoComplete="off"
-        autoCapitalize="characters"
-        spellCheck={false}
-        className="text-center font-mono text-2xl font-extrabold uppercase tracking-[0.3em]"
-      />
-      <SubmitButton pendingLabel={messages.leagues.joining}>
+      <div className="flex flex-col gap-2">
+        <div className={CODE_BIB_PAPER}>
+          <div aria-hidden="true" className="h-4 bg-game-action" />
+          <label
+            htmlFor="code"
+            className="block px-3.5 pt-2.5 text-[13px] font-bold text-game-track-ink"
+          >
+            {messages.leagues.codeLabel}
+          </label>
+          <input
+            id="code"
+            name="code"
+            defaultValue={state.value}
+            maxLength={12}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder={messages.leagues.codePlaceholder}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "code-error code-hint" : "code-hint"}
+            className={`${CODE_BIB_DIGITS} h-[72px] w-full min-w-0 bg-transparent px-2 text-center text-[50px] tracking-[8px] text-game-bib-ink placeholder:text-game-bib-ink/30 focus-visible:outline-none`}
+          />
+        </div>
+        {error && (
+          <p id="code-error" role="alert" className="text-sm font-semibold text-game-alert-text">
+            {error}
+          </p>
+        )}
+        <p id="code-hint" className="text-[13px] text-game-ink-soft">
+          {messages.leagues.codeHint}
+        </p>
+      </div>
+      <SubmitButton
+        variant="game"
+        pendingLabel={messages.leagues.joining}
+        className="min-h-14 w-full rounded-2xl text-[17px]"
+      >
         {messages.leagues.joinSubmit}
       </SubmitButton>
     </form>

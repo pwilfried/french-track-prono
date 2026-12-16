@@ -31,7 +31,7 @@ test("a member who leaves stays in the ranking, and the creator removes a member
   await ownerPage.waitForURL(/\/ligues\/creer/);
   await ownerPage.getByLabel("Nom de la ligue").fill("Les Partants E2E");
   await ownerPage.getByRole("button", { name: "Créer la ligue" }).click();
-  await expect(ownerPage.getByText("Ta ligue est prête")).toBeVisible();
+  await expect(ownerPage.getByText("Ligue créée", { exact: true })).toBeVisible();
   const leagueUrl = ownerPage.url().split("?")[0]!;
   const code = (await ownerPage.getByText(/^[A-Z0-9]{3} ?[A-Z0-9]{3}$/).innerText()).replace(
     /\s/g,
