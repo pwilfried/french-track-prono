@@ -107,6 +107,35 @@ describe("getManagerMatchday", () => {
     expect(view.matchdays.slice(1).every((m) => m.mine === null)).toBe(true);
   });
 
+  it("never marks a win or a loss on a bonus matchday, whatever the player scored", async () => {
+    // Given zoe scored far more than anyone on the bonus matchday 7
+    const scores = [
+      { competitionId: "c7", userId: "zoe", total: 9000 },
+      { competitionId: "c7", userId: "max", total: 10 },
+    ];
+
+    // When she opens it
+    const view = await getManagerMatchday(world({ scores })).execute({ leagueId: "L", round: 7 });
+
+    // Then no head-to-head and no result: a bonus matchday has no duel to win
+    expect(view.duels).toEqual([]);
+    expect(view.matchdays.find((m) => m.round === 7)).toMatchObject({ state: "bonus", mine: null });
+  });
+
+  it("marks no result before the competition of the matchday is scored", async () => {
+    // Given no competition has its Manager scores yet (provisional ones never reach the season)
+    // When zoe opens matchday 1, which she plays against max
+    const view = await getManagerMatchday(world({ scores: [] })).execute({
+      leagueId: "L",
+      round: 1,
+    });
+
+    // Then it is upcoming, with no score, no result and no « gagné / perdu »
+    expect(view.state).toBe("upcoming");
+    expect(view.duels.every((d) => d.result === null && d.homeScore === null)).toBe(true);
+    expect(view.matchdays.every((m) => m.mine === null)).toBe(true);
+  });
+
   it("opens the first matchday not played yet when no round is asked", async () => {
     const view = await getManagerMatchday(world()).execute({ leagueId: "L" });
 
