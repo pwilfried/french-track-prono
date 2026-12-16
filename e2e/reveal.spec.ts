@@ -100,7 +100,7 @@ test("a player cannot see a podium before the lock, sees it in a shared league a
   await expect(fire).toHaveAttribute("aria-pressed", "true");
   await expect(fire).toHaveAccessibleName("Réagir : feu, 1 réaction");
   await annaPage.reload();
-  await expect(annaPage.getByText("🔥 1")).toBeVisible();
+  await expect(annaPage.locator("span").filter({ hasText: /^🔥\s*1$/ })).toBeVisible();
 
   // Tapping it again removes it.
   await fire.click();

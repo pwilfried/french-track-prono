@@ -23,13 +23,14 @@ export function scoredDetail(
   if (!score) return null;
   const detail = pointsBreakdown(score, rules, joker, leagueTotal);
   return {
-    lines: detail.lines.map((line) => ({ label: breakdownLineLabel(line), points: line.points })),
+    lines: detail.lines.map((line) => ({
+      kind: line.kind,
+      label: breakdownLineLabel(line),
+      points: line.points,
+    })),
     subtotal: detail.subtotal,
     joker: detail.joker && {
-      label: messages.breakdown.joker(
-        messages.leagueJokers.emoji[detail.joker.joker],
-        messages.leagueJokers.name[detail.joker.joker],
-      ),
+      label: messages.breakdown.joker(messages.leagueJokers.name[detail.joker.joker]),
       points: detail.joker.points,
     },
     sabotaged:
@@ -54,12 +55,7 @@ export function picksOf(
 }
 
 export const jokerChip = (joker: PredictionJoker | null) =>
-  joker
-    ? messages.breakdown.jokerChip(
-        messages.leagueJokers.emoji[joker],
-        messages.leagueJokers.name[joker],
-      )
-    : null;
+  joker ? messages.breakdown.jokerChip(messages.leagueJokers.name[joker]) : null;
 
 /**
  * A league's predictions on an event once the result is in (#1155), ranked by points, each

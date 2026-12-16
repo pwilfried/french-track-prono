@@ -108,7 +108,7 @@ export const AfterResult: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("🎯 33 % ont trouvé le podium parfait")).toBeInTheDocument();
+    await expect(canvas.getByText("33 % ont trouvé le podium parfait")).toBeInTheDocument();
     await expect(canvas.getAllByTitle("arrivé à cette place")).toHaveLength(3);
   },
 };
