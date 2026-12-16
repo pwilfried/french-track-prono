@@ -106,6 +106,38 @@ describe("unfinished work keeps the issue open (#1577)", () => {
     }
   });
 
+  // #1686: the summary of #1672 (run 49519806185), verbatim, quoted the rule between « » and
+  // turned « Closes #1672 » into « Part of #1672 ».
+  it("does not count a line that quotes the rule between quotation marks", () => {
+    const summary = [
+      "**Ce qui change**",
+      "- `ci/agents/lib.sh` : `unfinished` lit maintenant le résumé ligne par ligne. Une ligne « reste à faire / pas (encore) fait » qui parle de captures (`captur…`, `screenshot…`) et dont tous les autres mots relèvent des captures (390 px, clair, sombre, mobile, mode, écran, mots outils…) ne compte plus. Si un autre mot reste (« la vue duel »), ou si une autre ligne porte du vrai travail, l'issue garde `Part of #n`.",
+      "- `AGENTS.md` (« Quand tu tournes là-bas ») : les captures ne sont jamais un `RESTE À FAIRE`, puisque `ui-shots` les fournit.",
+      "",
+      "**Le test d'abord** : dans `tools/agents-closed-by.test.ts`, j'ai ajouté deux tests. Le premier vérifie qu'avec « RESTE À FAIRE : captures 390 px clair et sombre » (et deux autres façons de l'écrire, dont une en anglais) l'issue garde `Closes #n`. Le second vérifie que des captures mêlées à du vrai travail, sur la même ligne ou sur une autre, donnent `Part of #n`. Le premier test a échoué avant le changement, puis est passé au vert.",
+      "",
+      "**Refactor** : rien à ranger, `without_code` est réutilisé tel quel.",
+      "",
+      "**Ce qui passe** : les 272 tests de `tools/` passent, ainsi que lint, typecheck, prettier et shellcheck.",
+      "",
+      "**Ce qui n'est pas vérifié** : je n'ai pas fait tourner `after-agent.sh` de bout en bout sur un vrai résumé d'agent. La liste des mots acceptés est volontairement courte : si une ligne de captures contient un mot qu'elle ne connaît pas, l'issue reste ouverte (`Part of #n`), comme aujourd'hui.",
+    ].join("\n");
+    expect(lib("unfinished", summary)).toContain("exit=1");
+    expect(
+      lib("unfinished", 'La règle "RESTE À FAIRE : …" et “pas encore fait” sont citées.'),
+    ).toContain("exit=1");
+  });
+
+  it("still sees work left on a « RESTE À FAIRE » line that quotes something", () => {
+    for (const summary of [
+      "RESTE À FAIRE : la vue « duel »",
+      "- **RESTE À FAIRE (après #1305)** : le bouton « Dupliquer »",
+      "Dupliquer « la ligue » : pas fait, attend #1305.",
+    ]) {
+      expect(lib("unfinished", summary), summary).toContain("exit=0");
+    }
+  });
+
   it("turns a closing keyword into « Part of » and leaves the rest of the body alone", () => {
     expect(lib("part_of_body", "Closes #1306\n\nFixes #2, see #3.\n")).toBe(
       "Part of #1306\n\nPart of #2, see #3.\nexit=0\n",
