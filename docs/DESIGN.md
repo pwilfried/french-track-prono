@@ -20,7 +20,7 @@ ses propres objets : la piste, le dossard, le débardeur, la ligne d'arrivée. E
 « Officiel » écran par écran, à mesure que les issues de refonte sont codées ; la palette FrenchTrack
 reste la même.
 
-**Manager** (v0.45, #1440, #1480 à #1485) : tout l'écran Manager suit la direction « Jeu » : accueil, ligue, mercato, alignement, duel, jokers en cartes à collectionner, classement et fin de saison. Aucune emoji, aucun « · » ni « → » dans `src/app/manager`, `src/components/manager` et les textes `manager*` (test `src/components/manager/no-emoji.test.ts`) ; couleurs par les jetons, jamais en dur. Les maquettes sont dans `boards/<issue>/` sur la branche `boards`.
+**Manager** (v0.45, #1440, #1480 à #1485) : tout l'écran Manager suit la direction « Jeu » : accueil, ligue, mercato, alignement, duel, jokers en cartes à collectionner, classement et fin de saison ; v0.50 (#1626 à #1628) : la journée (tuiles de journée avec le résultat de mon duel, mes duels puis « Les autres duels »), mes points, la révélation du tour, la revue du mercato, Mon équipe et la fiche de match sur la surface du jeu. Aucune emoji, aucun « · » ni « → » dans `src/app/manager`, `src/components/manager` et les textes `manager*` (test `src/components/manager/no-emoji.test.ts`) ; couleurs par les jetons, jamais en dur. Les maquettes sont dans `boards/<issue>/` sur la branche `boards`.
 
 - **Fonds** : nuit `#052B5C` pour la page, cartes `#0A3A7A`, barre de navigation `#041F45`, sections
   secondaires (banc, réserve, historique) en `#041F45` avec leur titre en gris bleu `#7E93B8`.
