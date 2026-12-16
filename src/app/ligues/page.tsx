@@ -18,10 +18,8 @@ import {
   ReportLeagueForm,
 } from "@/components/leagues/league-forms";
 import { LeagueCard } from "@/components/leagues/league-card";
-import { LeagueHero } from "@/components/leagues/league-hero";
 import { OfficialLeague } from "@/components/leagues/official-league";
 import { LeaguesDemo, VisitorTeaser } from "@/components/shell/visitor-teaser";
-import { buttonVariants } from "@/components/ui/button";
 import { ViewTabs } from "@/components/ui/view-tabs";
 import { leagueCapacity, publicLeaguesNotice } from "@/domain/league";
 import type { LeagueFamily } from "@/domain/league-families";
@@ -158,8 +156,8 @@ export default async function LeaguesPage({
       : [],
   );
 
-  const tabs: { id: Tab; label: string; href: string }[] = [
-    { id: "mes-ligues", label: text.listTabs.mine(mine.length), href: "/ligues" },
+  const tabs: { id: Tab; label: string; href: string; count?: number }[] = [
+    { id: "mes-ligues", label: text.listTabs.mine, href: "/ligues", count: mine.length },
     { id: "decouvrir", label: text.listTabs.discover, href: "/ligues?onglet=decouvrir" },
   ];
 
@@ -175,6 +173,7 @@ export default async function LeaguesPage({
         isOfficial={league.isOfficial}
         families={league.families?.map((f) => f.family)}
         standing={standing}
+        points={standing?.points ?? 0}
         progress={mineProgress.get(league.id)}
         capacity={league.isOfficial ? undefined : leagueCapacity(league.isPublic)}
         closed={league.closedAt !== undefined}
@@ -184,29 +183,33 @@ export default async function LeaguesPage({
 
   return (
     <main id="main" className="flex flex-1 flex-col">
-      <LeagueHero title={text.title} subtitle={text.listSubtitle} />
-      <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-6">
-        <div className="grid grid-cols-2 gap-2">
-          <Link href="/ligues/creer" className={`${buttonVariants()} px-3`}>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-[18px] pb-6">
+        <h1 className="font-game text-[44px] leading-[0.95] font-black uppercase">
+          {messages.nav.leagues}
+        </h1>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Link
+            href="/ligues/creer"
+            className="inline-flex min-h-[52px] items-center justify-center rounded-2xl bg-game-action px-3 text-base font-extrabold text-white shadow-[0_4px_0_var(--game-action-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold"
+          >
             {text.create}
           </Link>
           <Link
             href="/ligues/rejoindre"
-            className={`${buttonVariants({ variant: "outline" })} px-3`}
+            className="inline-flex min-h-[52px] items-center justify-center rounded-2xl border-2 border-game-edge-strong px-3 text-base font-extrabold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold"
           >
             {text.haveCode}
           </Link>
         </div>
 
-        <div className="pt-2">
-          <ViewTabs
-            label={text.listTabsLabel}
-            tabs={tabs}
-            selected={tab}
-            idPrefix="onglet"
-            panelId="ligues-vue"
-          />
-        </div>
+        <ViewTabs
+          label={text.listTabsLabel}
+          tabs={tabs}
+          selected={tab}
+          idPrefix="onglet"
+          panelId="ligues-vue"
+          tone="game"
+        />
 
         <div
           id="ligues-vue"
@@ -224,7 +227,7 @@ export default async function LeaguesPage({
               {justLeft && (
                 <section
                   role="status"
-                  className="flex flex-col gap-3 rounded-card border border-dashed border-border bg-muted p-4"
+                  className="flex flex-col gap-3 rounded-[18px] border-2 border-dashed border-game-edge-strong bg-game-card p-4"
                 >
                   <p className="text-sm">
                     <strong className="block break-words text-foreground">
@@ -236,8 +239,8 @@ export default async function LeaguesPage({
                 </section>
               )}
               {rows.length === 0 ? (
-                <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
-                  <strong className="block text-foreground">{text.emptyTitle}</strong>
+                <p className="rounded-[18px] bg-game-card p-4 text-sm text-game-ink-soft">
+                  <strong className="block text-game-ink">{text.emptyTitle}</strong>
                   {text.emptyText}
                 </p>
               ) : (
@@ -249,7 +252,7 @@ export default async function LeaguesPage({
                     <section aria-labelledby="closed-leagues" className="flex flex-col gap-2 pt-2">
                       <h2
                         id="closed-leagues"
-                        className="border-b border-border pb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                        className="border-b border-game-edge pb-1 text-sm font-bold text-game-ink-soft"
                       >
                         {messages.leagues.seasons.closedGroup}
                       </h2>
@@ -272,10 +275,10 @@ export default async function LeaguesPage({
                   />
                 </OfficialLeague>
               )}
-              <section aria-labelledby="public-leagues" className="flex flex-col gap-2 pt-2">
+              <section aria-labelledby="public-leagues" className="flex flex-col gap-2.5">
                 <h2
                   id="public-leagues"
-                  className="border-b border-border pb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                  className="font-game text-[26px] leading-none font-black uppercase"
                 >
                   {text.publicTitle}
                 </h2>
@@ -300,12 +303,8 @@ export default async function LeaguesPage({
                     lockedEvents: league.lockedEvents,
                     progress: otherProgress.get(league.id),
                     summary: leagueSummary(league.competitionSlugs, competitions),
-                    actions: (
-                      <>
-                        <JoinPublicLeagueForm leagueId={league.id} name={league.name} />
-                        <ReportLeagueForm leagueId={league.id} name={league.name} />
-                      </>
-                    ),
+                    join: <JoinPublicLeagueForm leagueId={league.id} name={league.name} />,
+                    report: <ReportLeagueForm leagueId={league.id} name={league.name} flag />,
                   }))}
                 />
               </section>

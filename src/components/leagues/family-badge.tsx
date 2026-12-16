@@ -1,5 +1,6 @@
 import { messages } from "@/app/messages.fr";
-import { LEAGUE_FAMILIES, type LeagueFamily } from "@/domain/league-families";
+import { Animal } from "@/components/band/animal";
+import { LEAGUE_FAMILIES, leagueFamilyAnimal, type LeagueFamily } from "@/domain/league-families";
 import { cn } from "@/lib/utils";
 
 const text = messages.leagues;
@@ -27,5 +28,37 @@ export function FamilyBadge({
     >
       {text.familiesBadge(names)}
     </span>
+  );
+}
+
+/** The distinct animals of the families of a league, in the order of the creation screen. */
+export function familyAnimals(families: LeagueFamily[]) {
+  const animals = LEAGUE_FAMILIES.filter((f) => families.includes(f)).map(leagueFamilyAnimal);
+  return [...new Set(animals)].filter((a) => a !== null);
+}
+
+/** The animals of the families of a league (#1616), decorative: their names sit next to them. */
+export function FamilyAnimals({
+  families,
+  size = "size-[22px]",
+}: {
+  families: LeagueFamily[];
+  size?: string;
+}) {
+  const animals = familyAnimals(families);
+  if (animals.length === 0) return null;
+  return (
+    <span className="inline-flex items-center gap-0.5">
+      {animals.map((animal) => (
+        <Animal key={animal} kind={animal} className={size} />
+      ))}
+    </span>
+  );
+}
+
+/** « Sprint, Haies »: the names of the families, for the line next to the animals. */
+export function familyNames(families: LeagueFamily[]): string {
+  return text.familiesList(
+    LEAGUE_FAMILIES.filter((f) => families.includes(f)).map((f) => text.family[f]),
   );
 }

@@ -1928,6 +1928,7 @@ export const messages = {
     privateBadge: "Privée",
     /** The summed-up league card and « Découvrir » (#662). */
     competitionCount: (n: number) => `${n} ${n <= 1 ? "compétition" : "compétitions"}`,
+    /** « en mars 2027 » or « de mars à sept. 2027 » (#1616). */
     period: (start: string, end: string) => {
       const month = (ym: string, year: boolean) =>
         new Date(`${ym}-01T12:00:00Z`).toLocaleDateString("fr-FR", {
@@ -1935,8 +1936,8 @@ export const messages = {
           ...(year ? { year: "numeric" } : {}),
           timeZone: "UTC",
         });
-      if (start === end) return month(end, true);
-      return `${month(start, start.slice(0, 4) !== end.slice(0, 4))} → ${month(end, true)}`;
+      if (start === end) return `en ${month(end, true)}`;
+      return `de ${month(start, start.slice(0, 4) !== end.slice(0, 4))} à ${month(end, true)}`;
     },
     outOf: (n: number) => `sur ${n}`,
     nextCompetition: (name: string, startsOn: string) =>
@@ -1946,7 +1947,18 @@ export const messages = {
         timeZone: "UTC",
       })}`,
     liveCompetition: (name: string) => `En cours : ${name}`,
-    listTabs: { mine: (n: number) => `Mes ligues · ${n}`, discover: "Découvrir" },
+    listTabs: { mine: "Mes ligues", discover: "Découvrir" },
+    /** The tiles of a league card and its « Pas encore classé » (#1616). */
+    myPointsTile: "mes points",
+    pointsText: pts,
+    playersTile: "joueurs",
+    eventsPlayedTile: "épreuves jouées",
+    notRanked: "Pas encore classé",
+    /** The line under a league card: « En cours » in bold, then the competition. */
+    liveLabel: "En cours",
+    playersWord: (n: number) => (n <= 1 ? "joueur" : "joueurs"),
+    /** The families of a public league, under its name: « Sprint, Haies ». */
+    familiesList: (names: string[]) => names.join(", "),
     listTabsLabel: "Mes ligues ou découvrir",
     searchLabel: "Chercher une ligue publique",
     searchPlaceholder: "Nom de la ligue",
@@ -1997,8 +2009,7 @@ export const messages = {
     welcomeTextNoEvent: (rank: number) => `Tu es ${ordinal(rank)} avec 0 pt pour l'instant.`,
     welcomePredict: "🎯 Faire mon prono",
     officialBadge: "Officielle",
-    officialOpen: "Ouverte à tous",
-    officialPitch: "Mesure-toi à toute la communauté FrenchTrack",
+    officialPitch: "Mesure-toi à toute la communauté FrenchTrack. Ouverte à tous, toute la saison.",
     officialJoin: (name: string) => `Rejoindre la ${name}`,
     report: "Signaler",
     reportLabel: (name: string) => `Signaler la ligue ${name} à l'admin`,
