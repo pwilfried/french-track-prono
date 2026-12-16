@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SECTION_TITLE } from "@/components/game/section-title";
-import { Cup } from "@/components/game/icons";
+import { Cup, Info } from "@/components/game/icons";
+import { GAME_ACTION_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 
 import type {
   HeadAfter,
@@ -122,8 +123,10 @@ export function NextMatchdayCard({
       )}
       <p
         className={cn(
-          "self-start rounded-full px-2.5 py-0.5 text-sm font-bold",
-          lineup.state === "validated" ? "bg-success text-nuit" : "bg-white/10",
+          "self-start rounded-full px-2.5 py-0.5 text-sm font-bold ring-1",
+          lineup.state === "validated"
+            ? "text-game-win-text ring-game-win-text"
+            : "text-game-alert-text ring-game-alert-text",
         )}
       >
         {lineup.state === "carried"
@@ -132,7 +135,7 @@ export function NextMatchdayCard({
       </p>
       <Link
         href={`/manager/${leagueId}/alignement/${next.slug}`}
-        className={cn(buttonVariants(), "w-full whitespace-normal px-4 py-2 text-center")}
+        className={cn(GAME_ACTION_BUTTON, "py-2 text-center whitespace-normal")}
       >
         {lineup.state === "validated" ? text.lineupEdit : text.lineupDo}
       </Link>
@@ -370,16 +373,13 @@ export function TeamBrief({ team }: { team: HeadTeam }) {
       </h2>
       <div className="flex flex-col gap-3 rounded-card bg-game-card p-4 ring-1 ring-game-line">
         <p className="font-game text-lg font-black">{text.teamSize(team.size)}</p>
-        <p className="break-words text-sm font-semibold text-muted-foreground">
+        <p className="break-words text-sm font-semibold text-game-ink-soft">
           {text.enteredIn(team.competitionName)}
         </p>
         <dl className="grid grid-cols-2 gap-2">
           {team.families.map((f) => (
-            <div
-              key={f.family}
-              className="flex flex-col rounded-2xl border border-border bg-card px-3 py-2"
-            >
-              <dt className="text-xs font-bold text-muted-foreground">
+            <div key={f.family} className="flex flex-col rounded-2xl bg-game-tile px-3 py-2">
+              <dt className="text-xs font-bold text-game-ink-soft">
                 {messages.catalogue.families[f.family]}
               </dt>
               <dd className="text-lg font-extrabold tabular-nums">
@@ -393,9 +393,12 @@ export function TeamBrief({ team }: { team: HeadTeam }) {
             {none.map((f) => (
               <li
                 key={f.family}
-                className="break-words rounded-2xl bg-countdown-soon px-3 py-2 text-sm font-bold text-countdown-soon-foreground"
+                className="flex items-start gap-2 break-words rounded-2xl px-3 py-2 text-sm font-bold text-game-alert-text ring-1 ring-game-alert-text"
               >
-                {text.nobodyEntered[f.family](team.competitionName)}
+                <Info className="mt-0.5 flex-none text-base" />
+                <span className="min-w-0">
+                  {text.nobodyEntered[f.family](team.competitionName)}
+                </span>
               </li>
             ))}
           </ul>
@@ -425,7 +428,7 @@ export function SeasonCalendar({ calendar }: { calendar: HeadCalendarDay[] }) {
               className={cn(
                 "relative flex min-h-12 items-center gap-3 rounded-2xl px-3.5 py-2 ring-1",
                 d.state === "next"
-                  ? "bg-game-action/15 text-game-ink ring-game-action"
+                  ? "bg-game-card text-game-ink ring-2 ring-game-action"
                   : "bg-game-card text-game-ink ring-game-line",
                 (d.state === "played" || d.state === "not_played") && "text-game-ink-soft",
               )}
@@ -433,7 +436,7 @@ export function SeasonCalendar({ calendar }: { calendar: HeadCalendarDay[] }) {
               <span
                 className={cn(
                   "w-8 flex-none font-game text-lg font-black tabular-nums",
-                  d.state === "next" && "text-game-gold-text",
+                  d.state === "next" && "text-game-action",
                 )}
               >
                 {text.calendarRound(d.round)}
@@ -454,12 +457,19 @@ export function SeasonCalendar({ calendar }: { calendar: HeadCalendarDay[] }) {
               {(d.bonus || state) && (
                 <span className="flex flex-none flex-col items-end gap-1">
                   {d.bonus && (
-                    <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground">
+                    <span className="rounded-full px-2 py-0.5 text-xs font-bold text-game-gold-text ring-1 ring-game-gold-stroke">
                       {text.bonusTag}
                     </span>
                   )}
                   {state && (
-                    <span className="rounded-full bg-game-tile px-2 py-0.5 text-xs font-bold text-game-ink">
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-xs font-bold",
+                        d.state === "next"
+                          ? "bg-game-action text-white"
+                          : "text-game-ink-soft ring-1 ring-game-edge-strong",
+                      )}
+                    >
                       {state}
                     </span>
                   )}
@@ -481,23 +491,25 @@ export function MercatoRecap({ leagueId, mercato }: { leagueId: string; mercato:
         {text.mercatoTitle}
       </h2>
       <div className="flex flex-col gap-3 rounded-card bg-game-card p-4 ring-1 ring-game-line">
-        <dl className="flex flex-col gap-2 text-sm">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-            <dt className="text-muted-foreground">{text.biggest}</dt>
-            <dd className="min-w-0 break-words font-semibold">
+        <dl className="grid grid-cols-2 gap-2">
+          <div className="flex min-w-0 flex-col rounded-2xl bg-game-tile px-3 py-2">
+            <dt className="text-xs font-bold text-game-ink-soft">{text.biggest}</dt>
+            <dd className="min-w-0 break-words text-sm font-extrabold">
               {mercato.biggest
                 ? text.biggestValue(mercato.biggest.name, mercato.biggest.paid)
                 : text.noBuy}
             </dd>
           </div>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-            <dt className="text-muted-foreground">{text.spent}</dt>
-            <dd className="font-semibold">{text.spentValue(mercato.spent, mercato.budget)}</dd>
+          <div className="flex min-w-0 flex-col rounded-2xl bg-game-tile px-3 py-2">
+            <dt className="text-xs font-bold text-game-ink-soft">{text.spent}</dt>
+            <dd className="text-sm font-extrabold">
+              {text.spentValue(mercato.spent, mercato.budget)}
+            </dd>
           </div>
         </dl>
         <Link
           href={`/manager/${leagueId}/mercato`}
-          className={cn(buttonVariants({ variant: "muted" }), "w-full")}
+          className={cn(GAME_OUTLINE_BUTTON, "text-center")}
         >
           {messages.mercatoReview.title}
         </Link>
