@@ -95,7 +95,7 @@ test("the creator is told when a custom mercato ends after the first competition
     await page.waitForURL(/\/manager\/creer$/);
     await page.getByLabel("Nom de la ligue").fill(`Pressés ${tag}`);
     await page.getByRole("searchbox", { name: "Rechercher une compétition" }).fill(soon);
-    await page.getByRole("checkbox", { name: new RegExp(`^${soon} ·`) }).check();
+    await page.getByRole("checkbox", { name: new RegExp(`^${soon}( |$)`) }).check();
     await chooseSeason(page, season, 6);
     // 7 competitions: 4 players, one competition left over as a bonus matchday.
     await expect(page.getByText("7 compétitions, 4 joueurs, 6 journées + 1 bonus")).toBeVisible();

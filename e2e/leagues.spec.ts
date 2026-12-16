@@ -19,7 +19,7 @@ test("two friends in the same league see the same ranking", async ({ browser }) 
   await annaPage.goto(`/ligues/creer?competition=${competition}`);
   await annaPage.getByLabel("Nom de la ligue").fill("Les Foulées E2E");
   await annaPage.getByRole("button", { name: "Créer la ligue" }).click();
-  await expect(annaPage.getByText("Ta ligue est prête")).toBeVisible();
+  await expect(annaPage.getByText("Ligue créée", { exact: true })).toBeVisible();
   const leagueUrl = annaPage.url().split("?")[0]!;
   const code = (await annaPage.getByText(/^[A-Z0-9]{3} ?[A-Z0-9]{3}$/).innerText()).replace(
     /\s/g,
@@ -89,7 +89,7 @@ test("a player alone in a league invites a friend, who joins by the link", async
   await ownerPage.waitForURL(/\/ligues\/creer/);
   await ownerPage.getByLabel("Nom de la ligue").fill("Les Seuls E2E");
   await ownerPage.getByRole("button", { name: "Créer la ligue" }).click();
-  await expect(ownerPage.getByText("Ta ligue est prête")).toBeVisible();
+  await expect(ownerPage.getByText("Ligue créée", { exact: true })).toBeVisible();
   const leagueUrl = ownerPage.url().split("?")[0]!;
 
   // Alone: the banner asks to invite friends, no ranking yet.
@@ -144,7 +144,7 @@ test("joining a league with nothing left to predict is refused (#1202)", async (
   await ownerPage.waitForURL(/\/ligues\/creer/);
   await ownerPage.getByLabel("Nom de la ligue").fill("Déjà Partis E2E");
   await ownerPage.getByRole("button", { name: "Créer la ligue" }).click();
-  await expect(ownerPage.getByText("Ta ligue est prête")).toBeVisible();
+  await expect(ownerPage.getByText("Ligue créée", { exact: true })).toBeVisible();
   const code = (await ownerPage.getByText(/^[A-Z0-9]{3} ?[A-Z0-9]{3}$/).innerText()).replace(
     /\s/g,
     "",
