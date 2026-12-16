@@ -2618,6 +2618,8 @@ export const messages = {
     noneOfDiscipline: (discipline: string) =>
       `Aucun athlète de cette catégorie n'a le ${discipline} dans ses disciplines : ajoute-la dans sa fiche athlète.`,
     toAthletes: "Ouvrir les athlètes",
+    noDiscipline: (discipline: string) => `Pas de ${discipline} dans sa fiche`,
+    notEntered: "Non engagé : l'enregistrement l'engage dans la compétition",
     addOne: "Ajouter",
     alreadyIn: "✓ Au départ",
     duplicate: (name: string) => `${name} est déjà au départ.`,

@@ -94,3 +94,25 @@ export function sortStartList<T extends { seasonBest: string | null }>(
     })
     .map(({ entry }) => entry);
 }
+
+/**
+ * What the start list form offers (#1812). Without a query: the entered athletes who run the
+ * discipline (#326), or every runner of the discipline when none of the entered ones does. With a
+ * query: any athlete of the sex whose name matches, entered or not, with or without the
+ * discipline; runners who are entered come first, then runners, then the entered, then the rest.
+ */
+export function startListSuggestions<
+  T extends { name: string; fit: DisciplineFit; entered: boolean },
+>(candidates: T[], query: string): T[] {
+  if (query.trim() === "") {
+    const runners = candidates.filter((c) => c.fit !== "other");
+    const enteredRunners = runners.filter((c) => c.entered);
+    return enteredRunners.length > 0 ? enteredRunners : runners;
+  }
+  const tier = (c: T) => (c.fit !== "other" ? 0 : 2) + (c.entered ? 0 : 1);
+  const found = searchAthletes(candidates, query);
+  return found
+    .map((c, index) => ({ c, index }))
+    .sort((a, b) => tier(a.c) - tier(b.c) || a.index - b.index)
+    .map(({ c }) => c);
+}

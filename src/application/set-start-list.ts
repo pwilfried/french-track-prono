@@ -13,6 +13,8 @@ export type Candidate = {
   countryCode: string;
   /** Whether the athlete runs the event's discipline, as their main one or not. */
   fit: DisciplineFit;
+  /** Whether the athlete is entered in the event's competition. */
+  entered: boolean;
 };
 
 export type StartListOutcome = "saved" | "not_admin" | "athlete_in_use";
@@ -20,8 +22,8 @@ export type StartListOutcome = "saved" | "not_admin" | "athlete_in_use";
 /** Port: start lists. Real adapter = Supabase (the admin's own session), fake = in memory. */
 export interface StartListRepository {
   /**
-   * The athletes of a gender entered in the event's competition (every athlete of the gender when
-   * the competition has nobody entered yet), with how they fit the discipline, in any order.
+   * Every athlete of a gender (all pages, no row cap), with how they fit the discipline and
+   * whether they are entered in the event's competition, in any order.
    */
   candidates(gender: EventGender, discipline: string, eventId: string): Promise<Candidate[]>;
   /** The start list of an event, in any order; empty when not entered yet. */
