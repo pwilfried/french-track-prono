@@ -53,7 +53,7 @@ type Story = StoryObj<typeof meta>;
 const names = (canvas: ReturnType<typeof within>) =>
   within(canvas.getByRole("list", { name: text.publicTitle }))
     .getAllByRole("listitem")
-    .map((li) => li.querySelector(".font-extrabold")?.textContent);
+    .map((li) => li.querySelector(".font-black")?.textContent);
 
 /** The most places left first; a family chip per family present. */
 export const Default: Story = {
@@ -119,7 +119,9 @@ export const LongText: Story = {
     ],
   },
   play: async ({ canvasElement }) => {
-    const item = within(canvasElement).getByRole("listitem");
+    const item = within(
+      within(canvasElement).getByRole("list", { name: text.publicTitle }),
+    ).getByRole("listitem");
     await expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth + 1);
   },
 };
