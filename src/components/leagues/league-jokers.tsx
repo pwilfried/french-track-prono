@@ -2,30 +2,10 @@
 
 import Link from "next/link";
 import { messages } from "@/app/messages.fr";
-import { Cards } from "@/components/game/icons";
 import type { PredictionJoker } from "@/domain/league-jokers";
 
 const text = messages.leagueJokers;
 const heading = "text-xs font-bold uppercase tracking-wider text-muted-foreground";
-
-/** The jokers of a league, each with what it does (#1090): read only, as a league is created. */
-export function JokerList({ jokers }: { jokers: readonly PredictionJoker[] }) {
-  if (jokers.length === 0)
-    return <p className="text-sm text-muted-foreground">{text.createEmpty}</p>;
-  return (
-    <ul className="flex flex-col gap-2">
-      {jokers.map((joker) => (
-        <li key={joker} className="rounded-2xl bg-gold-soft px-3.5 py-2.5 text-gold-ink">
-          <span className="flex items-center gap-1.5 font-extrabold">
-            <Cards />
-            {text.name[joker]}
-          </span>
-          <span className="block text-sm">{text.explain[joker]}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** A joker played, with the event it was played on (null: no longer listed). */
 export type PlayedJoker = { joker: PredictionJoker; event: { name: string; href: string } | null };
