@@ -14,11 +14,11 @@ const picks = [
 ];
 const detail = {
   lines: [
-    { label: text.exact[1], points: 3 },
-    { label: text.misplaced(2), points: 2 },
+    { kind: "exact" as const, label: text.exact[1], points: 3 },
+    { kind: "on_podium" as const, label: text.misplaced(2), points: 2 },
   ],
   subtotal: 5,
-  joker: { label: text.joker("🔥", "Double"), points: 5 },
+  joker: { label: text.joker("Double"), points: 5 },
   total: 10,
 };
 
@@ -30,7 +30,7 @@ const meta = {
     pseudo: "Sprinteur Fou",
     bib: { number: 7, color: "blue" },
     mine: false,
-    joker: text.jokerChip("🔥", "Double"),
+    joker: text.jokerChip("Double"),
     picks,
     detail,
     group: "story",
@@ -55,7 +55,7 @@ export const Folded: Story = {
     await expect(canvas.getByText(text.subtotal)).not.toBeVisible();
     await userEvent.click(canvas.getByLabelText(text.label("Sprinteur Fou")));
     await expect(canvas.getByText(text.subtotal)).toBeVisible();
-    await expect(canvas.getByText(text.joker("🔥", "Double"))).toBeVisible();
+    await expect(canvas.getByText(text.joker("Double"))).toBeVisible();
     await expect(canvas.getByText(messages.leagueResult.noPrediction)).toBeVisible();
   },
 };
