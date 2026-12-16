@@ -1466,6 +1466,24 @@ export const messages = {
     standingsLink: "Classement",
     matchdays: "Journées du championnat",
     matchdayTab: (round: number) => `J${round}`,
+    /** The name of a matchday tile: its number, then how the player's head-to-head ended. */
+    matchdayTile: (round: number, mine: "win" | "draw" | "loss" | null) =>
+      mine === null
+        ? `J${round}`
+        : `J${round}, ${{ win: "victoire", draw: "nul", loss: "défaite" }[mine]}`,
+    upcomingTag: "à venir",
+    bonusTag: "bonus",
+    /** « Journée 4, Meeting de Lisbonne. Terminée. » */
+    matchdayLine: (round: number, competition: string | null, state: string) =>
+      `Journée ${round}, ${competition ?? "sans compétition"}. ${state}.`,
+    you: "Toi",
+    myResult: { win: "Victoire", draw: "Nul", loss: "Défaite" } as Record<
+      "win" | "draw" | "loss",
+      string
+    >,
+    otherDuels: "Les autres duels",
+    draw: "nul",
+    openDuel: "Voir le duel",
     matchdayTitle: (round: number) => `Journée ${round}`,
     noCompetition: "Sans compétition",
     leg: { first: "Aller", return: "Retour" } as Record<"first" | "return", string>,
@@ -1489,8 +1507,8 @@ export const messages = {
           : result === "home"
             ? "Victoire à domicile, +3"
             : "Victoire à l'extérieur, +3",
-    bonusText:
-      "Journée bonus : chacun marque ses points Manager, sans confrontation ni points au classement.",
+    bonusText: (round: number) =>
+      `La journée ${round} est une journée bonus : pas de duel, chacun marque ses points pour le classement.`,
     notPlayedText: "Plus de compétition pour cette journée : elle ne se joue pas.",
     standingsTitle: "Classement",
     standingsCaption: "Classement du championnat",
