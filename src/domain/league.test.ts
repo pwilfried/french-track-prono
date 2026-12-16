@@ -88,6 +88,26 @@ describe("validateLeagueName", () => {
     },
   );
 
+  it.each([
+    ["a zero-width space", "Ligue Off\u200Bicielle"],
+    ["only invisible characters", "\u200B\u200B"],
+    ["a right-to-left override", "Ligue \u202Eelleiciffo"],
+    ["a Cyrillic look-alike", "Ligue \u043Efficielle"],
+    ["a Greek look-alike", "Ligue \u03BFfficielle"],
+    ["a mathematical letter", "Ligue \u{1D4DE}"],
+    ["a soft hyphen", "Off\u00ADicielle"],
+  ])("refuses a name with %s (#1762)", (_, name) => {
+    expect(validateLeagueName(name)).toEqual({ ok: false, code: "LEAGUE_NAME_INVALID" });
+  });
+
+  it("composes an accent typed as a letter plus a combining mark", () => {
+    expect(validateLeagueName("Le\u0301a")).toEqual({ ok: true, name: "Léa" });
+  });
+
+  it("accepts the French letters and a flag", () => {
+    expect(validateLeagueName("Œuvre çà ÿ L’Été 🇫🇷").ok).toBe(true);
+  });
+
   it("accepts a name of exactly 40 characters", () => {
     expect(validateLeagueName("x".repeat(40)).ok).toBe(true);
   });

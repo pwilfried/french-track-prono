@@ -97,7 +97,7 @@ export function createSupabaseLeagueModerationRepository(
       if (error.code === "42501") return "not_admin";
       if (error.code === "P0002" || error.code === "22P02") return "unknown";
       if (error.code === "FT010") throw new UseCaseError("LEAGUE_NAME_BANNED");
-      if (error.code === "22023") throw new UseCaseError("LEAGUE_NAME_INVALID");
+      if (error.code === "22023" || error.code === "FT076") throw new UseCaseError("LEAGUE_NAME_INVALID");
       return fail();
     },
 

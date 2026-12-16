@@ -869,7 +869,13 @@ nom de ligue à `LEAGUE_NAME_MAX` ; enchère Manager à `MAX_BID_DIGITS` chiffre
 
 Profils (v0.10, décisions dans `docs/decisions/profils.md`) : une seule liste de mots interdits
 (`src/domain/banned-names.ts` et `is_banned_name()`, FT013) pour les ligues publiques, les pseudos
-et les clubs saisis. Clubs : table `clubs` (SIREN unique, `source` import ou joueur, `validated`),
+et les clubs saisis. Un nom illisible compte comme interdit (#1762) : seuls l'ASCII imprimable, le
+Latin-1 et le Latin étendu A (sans espace insécable ni trait d'union conditionnel), l'apostrophe
+courbe et les émojis passent, donc ni caractère invisible ou de contrôle, ni inversion de sens, ni
+lettre sosie d'un autre alphabet. Un pseudo et un nom de ligue n'ont que des lettres latines
+(accents compris) ; tout nom de ligue, quel que soit l'écrivain (création, renommage admin, appel
+direct), suit `validateLeagueName` en base aussi (déclencheur `refuse_invalid_league_name()`,
+FT076). Clubs : table `clubs` (SIREN unique, `source` import ou joueur, `validated`),
 remplie chaque mois par le workflow « Clubs import » (API Recherche d'entreprises) ; recherche
 `search_clubs()` sans accents ni casse ; un club saisi par un joueur (`propose_club()`) reste
 « à valider » et invisible des autres. Dans le back-office (v0.11, #381), la liste signale un
@@ -1431,6 +1437,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R16 | Après le verrou, l'admin change l'horaire, le tour ou rouvre une épreuve sans motif, ou avec un motif vide ou de plus de 200 caractères, même par un appel direct (#1302) | refusé (FT074) ; avec « Corriger une erreur » et un motif, accepté, le motif noté au journal admin ; une épreuve ouverte change sans motif |
 | R17 | Un joueur ou un visiteur lit une compétition en brouillon, ses épreuves, engagés, listes de départ ou cotes, ou la pronostique, même par un appel direct ; un joueur la publie (#1305) | rien n'est lu ; prono refusé (FT001) ; publication refusée (42501). L'admin la voit et la publie (`admin_publish_competition`, ligne `publish_competition` au journal admin) ; une compétition créée au back-office naît en brouillon. Ni résultat, ni performance, ni record tiré d'un résultat, ni défi FrenchTrack, ni éligibilité au Manager d'un brouillon ne se lit avant sa publication (#1644) |
 | R18 | Un joueur crée une ligue, ajoute une compétition à sa ligue ou pose une alerte de programme sur le slug d'un brouillon ; un brouillon rendu éligible au Manager (#1637) | « compétition inconnue » (P0002), comme un slug inconnu ; le brouillon n'est pas proposé au Manager. Une compétition publiée se comporte comme avant |
+| R19 | Un joueur crée une ligue (ou une ligue Manager) dont le nom cache un mot interdit ou se rend invisible par un appel direct : espace de largeur nulle, nom invisible, retour à la ligne, U+202E, lettre cyrillique sosie (#1762) | refusé (FT076, ou FT010 pour un nom public) ; un pseudo du même genre est refusé (FT013) |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

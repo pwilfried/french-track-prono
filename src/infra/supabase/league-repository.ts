@@ -103,6 +103,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
         p_families: families,
       });
       if (error?.code === "FT010") throw new UseCaseError("LEAGUE_NAME_BANNED");
+      if (error?.code === "FT076") throw new UseCaseError("LEAGUE_NAME_INVALID");
       if (error?.code === "FT014") throw new UseCaseError("ACCOUNT_BLOCKED");
       if (error?.code === "FT009") throw new UseCaseError("COMPETITION_FINISHED");
       if (error?.code === "FT030") throw new UseCaseError("LEAGUE_COMPETITION_REQUIRED");

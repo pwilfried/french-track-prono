@@ -1,3 +1,4 @@
+import { LATIN_LETTERS, NAME_EMOJI } from "./banned-names";
 import { utcToParis } from "./competition";
 
 /** Invite code alphabet: no 0/O nor 1/I/L, so a code read out loud or typed on a phone is not misread. */
@@ -95,15 +96,21 @@ export function formatInviteCode(code: string): string {
 export type LeagueNameResult =
   { ok: true; name: string } | { ok: false; code: "LEAGUE_NAME_INVALID" };
 
+const LEAGUE_NAME_ALLOWED = new RegExp(
+  `^[${LATIN_LETTERS}0-9${NAME_EMOJI} '’.,!?&_\\-()#+]+$`,
+  "u",
+);
+
 /**
- * A league name: trimmed, inner spaces collapsed, 2 to 40 characters; letters (any language),
- * digits, spaces, emoji and simple punctuation; no control characters nor angle brackets.
+ * A league name: accents composed, trimmed, inner spaces collapsed, 2 to 40 characters; Latin
+ * letters (accents included), digits, spaces, emoji and simple punctuation; no control nor
+ * invisible character, no look-alike letter from another script (#1762), no angle brackets. The
+ * database applies the same rule (refuse_invalid_league_name).
  */
 export function validateLeagueName(input: string): LeagueNameResult {
-  const name = input.trim().replace(/\s+/g, " ");
+  const name = input.normalize("NFC").trim().replace(/\s+/g, " ");
   const length = [...name].length;
-  const allowed = /^[\p{L}\p{N}\p{Emoji_Presentation}\p{Extended_Pictographic} '’.,!?&_\-()#+]+$/u;
-  if (length < LEAGUE_NAME_MIN || length > LEAGUE_NAME_MAX || !allowed.test(name)) {
+  if (length < LEAGUE_NAME_MIN || length > LEAGUE_NAME_MAX || !LEAGUE_NAME_ALLOWED.test(name)) {
     return { ok: false, code: "LEAGUE_NAME_INVALID" };
   }
   return { ok: true, name };
