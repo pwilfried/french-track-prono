@@ -2041,7 +2041,7 @@ export const messages = {
     seeLeague: "Voir ma ligue",
     codeCaption: "Code d'invitation",
     codeNote: "Sans 0, O, 1, I ni L : facile à dicter.",
-    share: "Partager",
+    share: "Partager le lien",
     copy: "Copier le code",
     copied: "Copié",
     shareText: (name: string) => `Rejoins ma ligue « ${name} » sur French Track Prono`,
