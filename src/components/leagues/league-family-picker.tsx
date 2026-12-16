@@ -3,20 +3,42 @@
 import { useEffect, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { Animal } from "@/components/band/animal";
+import type { Animal as AnimalName } from "@/domain/band";
 import { LEAGUE_FAMILIES, type LeagueFamily } from "@/domain/league-families";
+import { cn } from "@/lib/utils";
 
 const text = messages.leagues;
 
+/** The animal of each family on its tile; the long distances share the hare, relays too. */
+const ANIMAL_OF_FAMILY: Record<LeagueFamily, AnimalName> = {
+  sprint: "guepard",
+  hurdles: "impala",
+  middle: "lievre",
+  long: "lievre",
+  jumps: "kangourou",
+  throws: "ours",
+  combined: "renard",
+  relay: "lievre",
+};
+
+const tile = (pressed: boolean) =>
+  cn(
+    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[14px] border-2 text-game-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-game-gold-stroke",
+    pressed ? "border-game-pick bg-game-picked" : "border-game-edge bg-game-tile",
+  );
+
 /**
- * « Épreuves qui comptent » at league creation (#613): « Toutes les épreuves » by default, or some
- * families (eight chips, several at once), sent as `family` fields. `onReadyChange` tells whether
- * the league can be created: not while « Certaines familles » has no chip ticked.
+ * « Épreuves de la ligue » at league creation (#613, #1617): « Toutes les épreuves » by default,
+ * or some families as tiles with their animal (several at once). The form gets `families-mode` and
+ * one `family` per tile lit. `onReadyChange` tells whether the league can be created: not while
+ * « Toutes les épreuves » is off and no tile is lit.
  */
 export function LeagueFamilyPicker({
   defaultFamilies = [],
   onReadyChange,
 }: {
-  /** Families ticked from the start (a form sent back with an error); some: « Certaines familles ». */
+  /** Families lit from the start (a form sent back with an error); some: not « Toutes ». */
   defaultFamilies?: LeagueFamily[];
   onReadyChange?: (ready: boolean) => void;
 }) {
@@ -24,64 +46,68 @@ export function LeagueFamilyPicker({
   const [chosen, setChosen] = useState<LeagueFamily[]>(defaultFamilies);
   const ready = !some || chosen.length > 0;
   useEffect(() => onReadyChange?.(ready), [ready, onReadyChange]);
-  const toggle = (family: LeagueFamily) =>
+  const toggle = (family: LeagueFamily) => {
+    setSome(true);
     setChosen((current) =>
       current.includes(family) ? current.filter((f) => f !== family) : [...current, family],
     );
+  };
   const names = LEAGUE_FAMILIES.filter((f) => chosen.includes(f)).map((f) => text.family[f]);
 
-  const option = (value: boolean, label: string, hint: string) => (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border-2 border-border bg-card px-3.5 py-3 has-checked:border-primary">
-      <input
-        type="radio"
-        name="families-mode"
-        value={value ? "some" : "all"}
-        checked={some === value}
-        onChange={() => setSome(value)}
-        className="mt-0.5 size-5 shrink-0 accent-primary"
-      />
-      <span className="flex flex-col gap-0.5">
-        <span className="font-bold">{label}</span>
-        <span className="text-sm text-muted-foreground">{hint}</span>
-      </span>
-    </label>
-  );
-
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="pb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+    <fieldset className="flex min-w-0 flex-col gap-2.5">
+      <legend className="pb-2.5 font-game text-2xl leading-none font-black uppercase">
         {text.familiesTitle}
       </legend>
-      {option(false, text.allEvents, text.allEventsHint)}
-      {option(true, text.someFamilies, text.someFamiliesHint)}
+      <input type="hidden" name="families-mode" value={some ? "some" : "all"} />
+      {some &&
+        LEAGUE_FAMILIES.filter((f) => chosen.includes(f)).map((family) => (
+          <input key={family} type="hidden" name="family" value={family} />
+        ))}
+      <div className="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          aria-pressed={!some}
+          onClick={() => {
+            setSome(false);
+            setChosen([]);
+          }}
+          className={cn(tile(!some), "col-span-3 min-h-12 px-3 text-[15px] font-extrabold")}
+        >
+          {text.allEvents}
+        </button>
+        {LEAGUE_FAMILIES.map((family) => {
+          const pressed = some && chosen.includes(family);
+          return (
+            <button
+              key={family}
+              type="button"
+              aria-pressed={pressed}
+              onClick={() => toggle(family)}
+              className={cn(
+                tile(pressed),
+                "min-h-[84px] min-w-0 flex-col gap-1 px-1 text-[13px] leading-tight font-bold",
+              )}
+            >
+              <Animal kind={ANIMAL_OF_FAMILY[family]} className="size-[34px]" />
+              <span className="max-w-full break-words">{text.family[family]}</span>
+            </button>
+          );
+        })}
+      </div>
+      {!some && <p className="text-sm text-game-ink-soft">{text.allEventsHint}</p>}
       {some && (
-        <div className="flex flex-col gap-2 pt-1">
-          <div className="flex flex-wrap gap-2">
-            {LEAGUE_FAMILIES.map((family) => (
-              <label
-                key={family}
-                className="inline-flex min-h-11 cursor-pointer items-center rounded-full border-2 border-border bg-card px-3.5 text-sm font-semibold has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
-              >
-                <input
-                  type="checkbox"
-                  name="family"
-                  value={family}
-                  checked={chosen.includes(family)}
-                  onChange={() => toggle(family)}
-                  className="sr-only"
-                />
-                {text.family[family]}
-              </label>
-            ))}
-          </div>
+        <>
           <p
             aria-live="polite"
-            className={ready ? "text-sm font-semibold" : "text-sm font-semibold text-accent-text"}
+            className={
+              ready ? "text-sm font-semibold" : "text-sm font-semibold text-game-alert-text"
+            }
           >
             {ready ? text.familiesSummary(names) : text.familiesNone}
           </p>
-          <p className="text-sm text-muted-foreground">{text.familiesNote}</p>
-        </div>
+          <p className="text-sm text-game-ink-soft">{text.familiesNote}</p>
+        </>
       )}
     </fieldset>
   );
