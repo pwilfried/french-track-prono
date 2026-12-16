@@ -132,7 +132,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
     await expect(page.getByRole("list", { name: "Athlètes engagés" })).toContainText(athlete);
   }
 
-  // The start list of the event offers the entered athletes only.
+  // The start list of the event finds any athlete of the sex, entered or not (#1812).
   await page
     .getByRole("tablist", { name: "Contenu de la compétition" })
     .getByRole("tab", { name: "Programme" })
@@ -140,8 +140,8 @@ test("an admin creates a French competition, an event and its entered athletes, 
   await page.getByRole("region", { name: "épreuves" }).getByRole("link").first().click();
   await page.getByRole("link", { name: "Modifier la liste" }).click();
   const matches = page.getByRole("list", { name: "Athlètes trouvés" }).getByRole("button");
-  await page.getByRole("searchbox", { name: "Rechercher un athlète" }).fill("a");
-  await expect(matches).toHaveCount(2);
+  await page.getByRole("searchbox", { name: "Rechercher un athlète" }).fill("Richardson");
+  await expect(matches.filter({ hasText: "Richardson" })).toHaveCount(1);
 
   // « Dupliquer » (#1306): the copy is a draft with the entered athletes, and lives on its own.
   await page.goto(`/admin/competitions/${slug}?onglet=reglages`);
