@@ -8,7 +8,7 @@ import { getLeague } from "@/application/leagues";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { SECTION_TITLE } from "@/components/game/section-title";
-import { PodiumMedals } from "@/components/podium/podium-medals";
+import { OfficialPodium } from "@/components/podium/official-podium";
 import { OTHER_ATHLETE } from "@/domain/podium-draft";
 import { createSupabaseRevealRepository } from "@/infra";
 
@@ -101,22 +101,16 @@ export default async function LeagueEventResultPage({
         back={{ href: `/ligues/${id}`, label: league.name }}
         tone="game"
       />
+      {hasResult && <OfficialPodium results={event.results} />}
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
+        {!hasResult && (
+          <p className="rounded-3xl bg-game-card p-4 text-game-ink-soft ring-1 ring-game-edge">
+            {text.noResult}
+          </p>
+        )}
         {!counts && (
           <p className="rounded-3xl bg-game-card p-4 text-game-ink-soft ring-1 ring-game-edge">
             {text.notCounted}
-          </p>
-        )}
-        {hasResult ? (
-          <section
-            aria-label={text.official}
-            className="rounded-3xl bg-game-card p-4 ring-1 ring-game-edge"
-          >
-            <PodiumMedals results={event.results} />
-          </section>
-        ) : (
-          <p className="rounded-3xl bg-game-card p-4 text-game-ink-soft ring-1 ring-game-edge">
-            {text.noResult}
           </p>
         )}
         <ul
