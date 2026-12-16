@@ -4,11 +4,11 @@ import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
-import { buttonVariants } from "@/components/ui/button";
+import { GAME_DANGER_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { closeLeagueAction, reopenLeagueAction, type LeagueFormState } from "@/app/ligues/actions";
 
 const text = messages.leagues.seasons;
-const DANGER_OUTLINE = "border-accent-text text-accent-text";
+const DANGER_OUTLINE = GAME_DANGER_BUTTON;
 
 /**
  * A button of the admin of the league that asks before it acts (#1201): « Clôturer la ligue », or,
@@ -47,7 +47,7 @@ export function LeagueClosureForm({
         ? text.reopenConfirm
         : text.relaunchConfirm(nextSeason ?? "");
   const error = state.error && (
-    <p role="alert" className="text-sm font-semibold text-accent-text">
+    <p role="alert" className="text-sm font-semibold text-game-alert-text">
       {messages.errors[state.error]}
     </p>
   );
@@ -59,11 +59,11 @@ export function LeagueClosureForm({
           type="button"
           disabled={disabledNote !== undefined}
           onClick={() => setAsking(true)}
-          className={`${buttonVariants({ variant: "outline" })} ${DANGER_OUTLINE} w-full disabled:opacity-50`}
+          className={`${DANGER_OUTLINE} w-full`}
         >
           {label}
         </button>
-        {disabledNote && <p className="text-sm text-muted-foreground">{disabledNote}</p>}
+        {disabledNote && <p className="text-sm text-game-ink-soft">{disabledNote}</p>}
       </div>
     );
   }
@@ -72,7 +72,7 @@ export function LeagueClosureForm({
       action={action}
       role="alertdialog"
       aria-label={text.closeTitle(leagueName)}
-      className="flex flex-col gap-3 rounded-2xl border border-accent-text p-3.5"
+      className="flex flex-col gap-3 rounded-2xl border-2 border-game-alert-text bg-game-card p-3.5"
     >
       <input type="hidden" name="leagueId" value={leagueId} />
       <p className="text-sm">
@@ -83,14 +83,13 @@ export function LeagueClosureForm({
       </p>
       {error}
       <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setAsking(false)}
-          className={buttonVariants({ variant: "muted" })}
-        >
+        <button type="button" onClick={() => setAsking(false)} className={GAME_OUTLINE_BUTTON}>
           {text.cancel}
         </button>
-        <SubmitButton pendingLabel={kind === "close" ? text.closing : text.reopening}>
+        <SubmitButton
+          pendingLabel={kind === "close" ? text.closing : text.reopening}
+          variant="game"
+        >
           {kind === "close" ? text.closeSubmit : label}
         </SubmitButton>
       </div>

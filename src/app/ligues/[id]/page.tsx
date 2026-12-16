@@ -37,7 +37,9 @@ import { LeaguePronos, type PronoFinal } from "@/components/leagues/league-prono
 import { LeagueRanking } from "@/components/leagues/league-ranking";
 import { ShareInvite } from "@/components/leagues/share-invite";
 import { Bib } from "@/components/game/bib";
+import { PAGE_TITLE } from "@/components/game/section-title";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import type { MyEventState } from "@/components/events/event-card";
 import { isOpenToLeagues } from "@/domain/league";
@@ -74,6 +76,9 @@ const VIEWS = ["fil", "membres", "inviter"] as const;
 type View = (typeof VIEWS)[number];
 /** The events shown in « À pronostiquer » before « Voir les N autres » (#1447). */
 const EVENING_MAX = 5;
+/** A confirmation in the game direction: green on the card, readable in both themes. */
+const STATUS =
+  "rounded-2xl bg-game-win/20 px-3.5 py-3 text-sm font-semibold text-game-win-text ring-1 ring-game-win/40";
 
 async function load(
   id: string,
@@ -475,6 +480,11 @@ export default async function LeaguePage({
   const groups = competitionGroups(counted, today);
 
   const page = messages.leagues.page;
+  const viewTitle = {
+    fil: messages.leagues.feed.title,
+    membres: messages.leagues.membersTitle(league.memberCount),
+    inviter: messages.leagues.inviteSection,
+  } as const;
   const tabs = LEAGUE_TABS.map((t) => ({
     id: t,
     label: page.tabs[t],
@@ -482,10 +492,7 @@ export default async function LeaguePage({
     ...(t === "pronos" ? { badge: { count: toPlay, srLabel: page.tabBadge(toPlay) } } : {}),
   }));
   const status = (message: string) => (
-    <p
-      role="status"
-      className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-    >
+    <p role="status" className={STATUS}>
       {message}
     </p>
   );
@@ -512,48 +519,74 @@ export default async function LeaguePage({
     </nav>
   );
 
+  // « Inviter » (#1624): the code on a bib, share and copy; the creator can change the code.
+  const invite = (
+    <section
+      aria-labelledby="league-invite"
+      className="flex flex-col gap-3 rounded-3xl bg-game-card p-4 ring-1 ring-game-edge"
+    >
+      <h2 id="league-invite" className={cn(PAGE_TITLE, "text-xl")}>
+        {messages.leagues.inviteSection}
+      </h2>
+      {query.code === "nouveau" && status(messages.leagues.codeChanged)}
+      <ShareInvite
+        game
+        code={league.inviteCode}
+        leagueName={league.name}
+        isPublic={league.isPublic}
+      />
+      {isOwner && !league.isOfficial && <ChangeLeagueCodeForm leagueId={id} />}
+    </section>
+  );
+
   return (
     <main id="main" className="relative z-0 flex flex-1 flex-col bg-game-page text-game-ink">
-      <LeagueHeader
-        name={league.name}
-        isPublic={league.isPublic}
-        players={league.memberCount}
-        createdBy={
-          isOwner
-            ? messages.leagues.createdByMe
-            : owner
-              ? messages.leagues.createdBy(owner.pseudo)
-              : null
-        }
-        rank={myRow && myRow.points > 0 ? myRow.rank : null}
-        points={myRow?.points ?? 0}
-        toPlay={toPlay}
-        toPlayHref={pronosHref()}
-        back={{ href: "/ligues", label: messages.leagues.back }}
-      />
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-4">
-        <ViewTabs
-          label={page.tabsLabel(league.name)}
-          tabs={tabs}
-          selected={tab}
-          idPrefix="league-tab"
-          panelId="league-panel"
-          tone="game"
+      {view === null && (
+        <LeagueHeader
+          name={league.name}
+          isPublic={league.isPublic}
+          players={league.memberCount}
+          createdBy={
+            isOwner
+              ? messages.leagues.createdByMe
+              : owner
+                ? messages.leagues.createdBy(owner.pseudo)
+                : null
+          }
+          rank={myRow && myRow.points > 0 ? myRow.rank : null}
+          points={myRow?.points ?? 0}
+          toPlay={toPlay}
+          toPlayHref={pronosHref()}
+          back={{ href: "/ligues", label: messages.leagues.back }}
         />
+      )}
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-4">
+        {view === null && (
+          <ViewTabs
+            label={page.tabsLabel(league.name)}
+            tabs={tabs}
+            selected={tab}
+            idPrefix="league-tab"
+            panelId="league-panel"
+            tone="game"
+          />
+        )}
 
         <div
           id="league-panel"
-          {...tabPanelProps(tabs.length, "league-tab", tab)}
+          {...(view === null ? tabPanelProps(tabs.length, "league-tab", tab) : {})}
           className="flex flex-col gap-4"
         >
-          {view !== null && more}
-          {tab === "classement" && view !== null && (
-            <Link
-              href={`/ligues/${id}?onglet=classement`}
-              className="inline-flex min-h-11 items-center self-start font-semibold text-game-ink-soft"
-            >
-              ‹ {page.backToRanking}
-            </Link>
+          {view !== null && (
+            <div className="flex flex-col gap-2">
+              <Link
+                href={`/ligues/${id}?onglet=classement`}
+                className="inline-flex min-h-11 items-center self-start break-words font-semibold text-game-ink-soft focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
+              >
+                ‹ {league.name}
+              </Link>
+              <h1 className={PAGE_TITLE}>{viewTitle[view]}</h1>
+            </div>
           )}
 
           {tab === "classement" && view === null && (
@@ -724,6 +757,7 @@ export default async function LeaguePage({
               />
             ) : (
               <LeagueFeed
+                game
                 groups={feed?.[0] ?? []}
                 reactions={
                   feed
@@ -742,63 +776,68 @@ export default async function LeaguePage({
             ))}
           {view === "membres" && (
             <>
-              {removed && (
-                <p
-                  role="status"
-                  className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+              {removed && status(messages.leagues.removedDone(removed.pseudo))}
+              {invite}
+              <section aria-labelledby="league-players" className="flex flex-col gap-2">
+                <h2 id="league-players" className={cn(PAGE_TITLE, "text-xl")}>
+                  {messages.leagues.playersTitle}
+                </h2>
+                <ul
+                  aria-label={messages.leagues.tabs.members}
+                  className="flex flex-col overflow-hidden rounded-2xl bg-game-card ring-1 ring-game-edge"
                 >
-                  {messages.leagues.removedDone(removed.pseudo)}
-                </p>
-              )}
-              <ul aria-label={messages.leagues.tabs.members} className="flex flex-col">
-                {[...present, ...gone].map((m) => {
-                  const departure = departureOf(m);
-                  return (
-                    <li
-                      key={m.userId}
-                      className={`flex min-h-13 flex-wrap items-center gap-3 border-b py-2 ${
-                        departure
-                          ? "border-dashed border-border text-muted-foreground"
-                          : "border-border"
-                      }`}
-                    >
-                      <Bib number={String(m.bib.number)} band={m.bib.color} size="sm" />
-                      <span className="min-w-0 flex-1 break-words font-bold">
-                        {m.pseudo}
-                        {departure && (
-                          <span className="block text-xs font-semibold">
-                            {messages.leagues.memberGone[departure]}
+                  {[...present, ...gone].map((m) => {
+                    const departure = departureOf(m);
+                    return (
+                      <li
+                        key={m.userId}
+                        className={cn(
+                          "flex min-h-14 flex-wrap items-center gap-3 border-b border-game-edge px-3 py-2 last:border-b-0",
+                          departure && "text-game-ink-muted",
+                        )}
+                      >
+                        <Bib
+                          number={String(m.bib.number)}
+                          band={m.bib.color}
+                          size="sm"
+                          className={departure ? "opacity-60" : undefined}
+                        />
+                        <span className="min-w-0 flex-1 font-bold break-words">
+                          {m.pseudo}
+                          {departure && (
+                            <span className="block text-xs font-semibold">
+                              {messages.leagues.memberGone[departure]}
+                            </span>
+                          )}
+                        </span>
+                        {m.userId === league.ownerId && (
+                          <span className="rounded-full bg-game-gold px-2.5 py-0.5 text-xs font-extrabold text-game-night">
+                            {messages.leagues.owner}
                           </span>
                         )}
-                      </span>
-                      {m.userId === league.ownerId && (
-                        <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-extrabold text-secondary-foreground">
-                          {messages.leagues.owner}
-                        </span>
-                      )}
-                      {isOwner && !departure && m.userId !== ports.userId && (
-                        <RemoveMemberForm
-                          leagueId={id}
-                          userId={m.userId}
-                          pseudo={m.pseudo}
-                          points={pointsOf(m.userId)}
-                        />
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              <h2 className="pt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {messages.leagues.actions}
-              </h2>
+                        {isOwner && !departure && m.userId !== ports.userId && (
+                          <RemoveMemberForm
+                            leagueId={id}
+                            userId={m.userId}
+                            pseudo={m.pseudo}
+                            points={pointsOf(m.userId)}
+                          />
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+              <h2 className={cn(PAGE_TITLE, "pt-2 text-xl")}>{messages.leagues.actions}</h2>
               {isOwner && league.memberCount > 1 ? (
-                <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border p-3.5">
-                  <p className="text-sm">{messages.leagues.ownerStays}</p>
+                <div className="flex flex-col gap-3">
+                  <p className="text-sm text-game-ink-soft">{messages.leagues.ownerStays}</p>
                   <Link
                     href={`/ligues/${id}/confier`}
-                    className={`${buttonVariants({ variant: "outline" })} w-full`}
+                    className="inline-flex min-h-12 w-full items-center justify-between rounded-2xl bg-game-card px-4 font-bold text-game-ink ring-1 ring-game-edge focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
                   >
                     {messages.leagues.handOver}
+                    <span aria-hidden>›</span>
                   </Link>
                 </div>
               ) : (
@@ -821,28 +860,8 @@ export default async function LeaguePage({
 
           {view === "inviter" && (
             <>
-              {query.nouvelle === "1" && (
-                <p
-                  role="status"
-                  className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-                >
-                  {messages.leagues.created}
-                </p>
-              )}
-              {query.code === "nouveau" && (
-                <p
-                  role="status"
-                  className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-                >
-                  {messages.leagues.codeChanged}
-                </p>
-              )}
-              <ShareInvite
-                code={league.inviteCode}
-                leagueName={league.name}
-                isPublic={league.isPublic}
-              />
-              {isOwner && !league.isOfficial && <ChangeLeagueCodeForm leagueId={id} />}
+              {query.nouvelle === "1" && status(messages.leagues.created)}
+              {invite}
             </>
           )}
         </div>
