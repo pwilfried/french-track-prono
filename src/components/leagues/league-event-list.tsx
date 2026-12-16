@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
+import { SECTION_TITLE } from "@/components/game/section-title";
 import { ChipStatus } from "@/components/ui/chip-status";
 import type { DisciplineFamily } from "@/domain/discipline";
 import { cn } from "@/lib/utils";
@@ -53,7 +54,11 @@ export function LeagueEventList({
     <section aria-labelledby={`league-events-${variant}`} className="flex flex-col gap-2">
       <h2
         id={`league-events-${variant}`}
-        className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+        className={
+          preview
+            ? SECTION_TITLE
+            : "text-xs font-bold uppercase tracking-wider text-muted-foreground"
+        }
       >
         {title}
       </h2>
@@ -76,6 +81,7 @@ export function LeagueEventList({
                   }
                   className={cn(
                     "flex min-h-13 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    preview && "border-game-edge bg-game-card text-game-ink",
                     !e.counts && !preview && "bg-muted text-muted-foreground",
                   )}
                 >
