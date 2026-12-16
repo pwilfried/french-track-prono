@@ -19,14 +19,13 @@ insert into profiles (id, pseudo, age_confirmed_at) values
   ('f8070000-0000-0000-0000-000000000004', 'Admin807', now());
 update profiles set is_admin = true where id = 'f8070000-0000-0000-0000-000000000004';
 
--- A locked event with Ana's and Bob's predictions, an open one with Cid's.
+-- Two open events: Ana's and Bob's predictions on the first, which then locks; Cid's on the
+-- second, which stays open.
 insert into events (id, competition_id, slug, discipline, gender, starts_at, lock_at)
-select v.id, c.id, v.slug, '100 m', 'F', now() + interval '1 day', v.lock_at
+select v.id, c.id, v.slug, '100 m', 'F', now() + interval '1 day', now() + interval '1 hour'
 from competitions c,
-     (values ('f8070000-0000-0000-0000-0000000000e1'::uuid, 'test-807-locked',
-              now() - interval '1 minute'),
-             ('f8070000-0000-0000-0000-0000000000e2'::uuid, 'test-807-open',
-              now() + interval '1 hour')) v (id, slug, lock_at)
+     (values ('f8070000-0000-0000-0000-0000000000e1'::uuid, 'test-807-locked'),
+             ('f8070000-0000-0000-0000-0000000000e2'::uuid, 'test-807-open')) v (id, slug)
 where c.slug = 'ultimate-championship-2026';
 insert into entries (event_id, athlete_id)
 select e.id, en.athlete_id
