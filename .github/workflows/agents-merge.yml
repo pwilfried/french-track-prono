@@ -3,7 +3,7 @@ name: agents-merge
 # Merges Claude's green PRs, sends red or conflicting ones back to Claude, retries the work waiting
 # for quota, tags a finished milestone once main is green (which deploys it, ci/agents/release.sh),
 # and starts the next agent:ready issues of the milestone (two at a time by default).
-# Runs after every CI or agents run, when an issue is closed or released, every hour, or by hand. See ci/agents/merge-sweep.sh.
+# Runs after every CI or agents run, when an issue is closed or released, twice an hour, or by hand. See ci/agents/merge-sweep.sh.
 # Stop everything: disable this workflow (Actions, agents-merge, "…", Disable workflow).
 on:
   workflow_run:
@@ -15,8 +15,12 @@ on:
   # « Go prod », an issue closed, or a label that held an issue back removed.
   issues:
     types: [closed, unlabeled]
+  # Twice an hour: GitHub skips scheduled runs, sometimes several hours in a row (#736, #1735: none
+  # from 01:14 to 03:58 UTC on 16 Dec 2026 while two PRs were red). The concurrency group below
+  # queues a run that lands on another, so a second sweep never starts the same work twice.
   schedule:
     - cron: "17 * * * *"
+    - cron: "47 * * * *"
   workflow_dispatch:
 
 permissions: {}
