@@ -722,6 +722,9 @@ export const messages = {
     competitionsLabel: "Compétitions de la saison",
     competitionsHint:
       "Au moins 6, parmi celles qui ne sont pas terminées. Le championnat est un aller-retour : le nombre de joueurs en découle.",
+    tileCompetitions: "compétitions",
+    tilePlayers: "joueurs",
+    tileDays: "journées",
     competitionsNone:
       "Il n'y a pas encore 6 compétitions disponibles : reviens quand le calendrier sera complété.",
     competitionsEditLabel: "Compétitions de la saison",
