@@ -26,6 +26,26 @@ describe("the game direction components", () => {
     expect(readFileSync(join(__dirname, "../reveal", file), "utf8")).not.toMatch(EMOJI);
   });
 
+  // The league page (#1751): only the reactions stay emoji (#1472), in moment-reactions.tsx.
+  it.each(
+    readdirSync(join(__dirname, "../leagues")).filter(
+      (file) =>
+        file.endsWith(".tsx") && !file.endsWith(".stories.tsx") && file !== "moment-reactions.tsx",
+    ),
+  )("draws the league component %s without any emoji", (file) => {
+    expect(readFileSync(join(__dirname, "../leagues", file), "utf8")).not.toMatch(EMOJI);
+  });
+
+  it("write the texts of the leagues without any emoji, except the reactions", () => {
+    // A function is read by its source: its arguments are unknown.
+    const source = (_: string, v: unknown) => (typeof v === "function" ? String(v) : v);
+    // The reactions (#1472) keep their emoji: the four buttons of a moment.
+    const feed: Record<string, unknown> = { ...messages.leagues.feed };
+    delete feed.reactions;
+    expect(JSON.stringify({ ...messages.leagues, feed }, source)).not.toMatch(EMOJI);
+    expect(JSON.stringify(messages.leagueResult, source)).not.toMatch(EMOJI);
+  });
+
   it("write their texts without any emoji", () => {
     expect(
       JSON.stringify(messages.game, (_, v) => (typeof v === "function" ? v(1, 5) : v)),

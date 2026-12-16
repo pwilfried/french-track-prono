@@ -280,3 +280,49 @@ export const Search = (p: Props) => (
     <path d="m20 20-4-4" />
   </Icon>
 );
+
+/** The icons of the moments of a league and of its events (#1751). */
+export const Crown = (p: Props) => (
+  <Icon {...p}>
+    <path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z" />
+  </Icon>
+);
+export const Flame = (p: Props) => (
+  <Icon {...p}>
+    <path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-4 0-6 2-9.5Z" />
+  </Icon>
+);
+export const Medal = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="15" r="5" />
+    <path d="m8.5 11 -3-8h4l2.5 5m3.5 3 3-8h-4l-2.5 5" />
+  </Icon>
+);
+export const Door = (p: Props) => (
+  <Icon {...p}>
+    <path d="M6 21V4h9v17M4 21h16M12 12.5v.5" />
+  </Icon>
+);
+export const Bomb = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="11" cy="14" r="7" />
+    <path d="M16 8.5 18 6.5m0 0 1-2m-1 2 2-1" />
+  </Icon>
+);
+export const Mirror = (p: Props) => (
+  <Icon {...p}>
+    <ellipse cx="12" cy="10" rx="6" ry="7" />
+    <path d="M12 17v4m-3 0h6" />
+  </Icon>
+);
+export const Hourglass = (p: Props) => (
+  <Icon {...p}>
+    <path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9m8-18c0 5-8 5-8 9s8 4 8 9" />
+  </Icon>
+);
+export const Cards = (p: Props) => (
+  <Icon {...p}>
+    <rect x="4" y="5" width="11" height="15" rx="2" />
+    <path d="M18 8.5 20 9l-3 11" />
+  </Icon>
+);

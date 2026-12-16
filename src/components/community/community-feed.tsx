@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { Animal } from "@/components/band/animal";
-import { MomentIcon } from "@/components/leagues/moment-card";
+import { MomentGlyph, MomentIcon } from "@/components/leagues/moment-card";
 import { buttonVariants } from "@/components/ui/button";
 import type { Announcement, LeagueEvening, Poll } from "@/domain/community";
 import type { ChallengeMoment } from "@/domain/frenchtrack";
@@ -64,7 +64,9 @@ function EveningCard({ evening }: { evening: LeagueEvening }) {
             key={`${m.leagueId}:${m.key}`}
             className="flex min-h-11 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2"
           >
-            <MomentIcon emoji={messages.leagues.feed.emoji[m.kind]} />
+            <MomentIcon>
+              <MomentGlyph kind={m.kind} />
+            </MomentIcon>
             <span className="flex min-w-0 flex-col">
               <span className="break-words text-sm font-bold">
                 {messages.leagues.feed.label[m.kind]}
@@ -103,9 +105,7 @@ function EveningCard({ evening }: { evening: LeagueEvening }) {
             {evening.awards.map((m) => (
               <li key={m.key} className="flex min-h-11 items-center gap-2 text-sm">
                 <span aria-hidden>
-                  {m.trophy
-                    ? messages.leagues.feed.trophyEmoji[m.trophy.kind]
-                    : messages.leagues.feed.emoji[m.kind]}
+                  <MomentGlyph kind={m.kind} trophy={m.trophy} />
                 </span>
                 <span className="min-w-0 break-words">
                   <strong>{messages.leagues.feed.label[m.kind]}</strong> · {m.pseudo}
@@ -137,7 +137,7 @@ function AnnouncementLine({ announcement, now }: { announcement: Announcement; n
           ▶
         </span>
       ) : (
-        <MomentIcon emoji={messages.community.announcement.emoji[kind]} />
+        <MomentIcon>{messages.community.announcement.emoji[kind]}</MomentIcon>
       )}
       <span className="flex min-w-0 flex-col">
         <span className="break-words text-sm font-bold">{title}</span>

@@ -5,6 +5,7 @@ import { useId, useState, useTransition } from "react";
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
 import type { LeagueKind, PredictionLeague } from "@/application/prediction-leagues";
+import { Lock, Medal } from "@/components/game/icons";
 import { jokerArt } from "@/components/leagues/league-joker-grid";
 import { JokerHand, type HandCard } from "@/components/jokers/joker-hand";
 import { buttonVariants } from "@/components/ui/button";
@@ -222,7 +223,6 @@ export type JokerEvent = {
   cocorico?: { off: "national" | "none" | null; french: string[]; feminine: boolean };
 };
 
-const MEDALS = ["🥇", "🥈", "🥉"];
 const isNewJoker = (j: PredictionJoker) => NEW_JOKERS.includes(j);
 const jokerText = messages.leagueJokers;
 
@@ -350,7 +350,7 @@ export function PredictionLeaguesBlock({
       <p className="text-sm text-game-ink-soft">
         {locked ? (
           <>
-            <span aria-hidden>🔒 </span>
+            <Lock aria-hidden className="mr-1 inline align-[-0.125em]" />
             {text.lockedFoot}
           </>
         ) : (
@@ -533,9 +533,7 @@ function LeagueCard({
       </label>
       {ask === "off" && placed ? (
         <div className="flex flex-col gap-2 rounded-2xl bg-gold-soft p-3 text-gold-ink">
-          <p className="text-sm font-semibold">
-            {text.offConfirm(jokerText.emoji[placed], jokerText.name[placed])}
-          </p>
+          <p className="text-sm font-semibold">{text.offConfirm(jokerText.name[placed])}</p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -599,7 +597,7 @@ function LeagueCard({
                   onClick={() => send("sabotage", undefined, r.userId)}
                   className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full bg-white px-4 text-sm font-bold break-all text-nuit"
                 >
-                  {r.rank <= 3 && <span aria-hidden>{MEDALS[r.rank - 1]}</span>}
+                  {r.rank <= 3 && <Medal aria-hidden />}
                   {r.pseudo}
                 </button>
               </li>

@@ -21,24 +21,24 @@ test("the admin closes a league, then reopens it", async ({ page }) => {
 
   // « Annuler » keeps the league open; « Clôturer » asks, then closes it.
   await page.goto(`${leagueUrl}?onglet=classement`);
-  await page.getByRole("button", { name: "🏁 Clôturer la ligue" }).click();
+  await page.getByRole("button", { name: "Clôturer la ligue" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("Le classement sera figé");
   await page.getByRole("button", { name: "Annuler" }).click();
-  await page.getByRole("button", { name: "🏁 Clôturer la ligue" }).click();
+  await page.getByRole("button", { name: "Clôturer la ligue" }).click();
   await page.getByRole("button", { name: "Clôturer", exact: true }).click();
-  await expect(page.getByText("🏁 Ligue terminée")).toBeVisible();
-  await expect(page.getByText("✅ Ligue clôturée.")).toBeVisible();
+  await expect(page.getByText("Ligue terminée")).toBeVisible();
+  await expect(page.getByText("Ligue clôturée.")).toBeVisible();
 
   // It is listed with the finished leagues.
   await page.goto("/ligues");
-  await expect(page.getByRole("heading", { name: "🏁 Ligues terminées" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ligues terminées" })).toBeVisible();
   await expect(page.getByText("Les Clôturés E2E")).toBeVisible();
 
   // Reopened in the same season: the banner goes.
   await page.goto(`${leagueUrl}?onglet=classement`);
-  await page.getByRole("button", { name: "🔓 Rouvrir la ligue" }).click();
-  await page.getByRole("button", { name: "🔓 Rouvrir la ligue" }).last().click();
-  await expect(page.getByText("🏁 Ligue terminée")).toBeHidden();
+  await page.getByRole("button", { name: "Rouvrir la ligue" }).click();
+  await page.getByRole("button", { name: "Rouvrir la ligue" }).last().click();
+  await expect(page.getByText("Ligue terminée")).toBeHidden();
 
   deleteCompetition(competition);
 });
