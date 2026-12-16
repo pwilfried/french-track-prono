@@ -97,7 +97,7 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
       : new Map([...team.athletes, ...team.free].map((a) => [a.athleteId, a.name] as const));
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
+    <main id="main" className="game-surface flex flex-1 flex-col">
       <LeagueHero
         title={text.title}
         subtitle={text.subtitle}
