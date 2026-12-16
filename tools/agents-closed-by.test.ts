@@ -128,6 +128,22 @@ describe("unfinished work keeps the issue open (#1577)", () => {
     ).toContain("exit=1");
   });
 
+  it("keeps « Closes » for a summary that quotes the « label : pas fait » form (#1686)", () => {
+    const summary = [
+      "**Ce qui change**",
+      "",
+      "- `ci/agents/lib.sh` : nouvelle fonction `left_lines`. Elle ne garde que deux sortes de lignes :",
+      "  - celles qui commencent par « RESTE À FAIRE » ou « Pas (encore) fait », après une puce, une case ou du gras éventuels ;",
+      "  - celles écrites sous la forme « étiquette : pas fait ».",
+      "",
+      "- Une vraie ligne `RESTE À FAIRE : la vue « duel »`, la forme en gras avec `(après #1305)`, et « Dupliquer « la ligue » : pas fait » gardent `Part of #n`.",
+      "",
+      "- Je n'ai pas fait tourner `after-agent.sh` de bout en bout sur un vrai run.",
+      'La forme "Dupliquer : pas fait" et “étiquette : pas encore fait” sont citées.',
+    ].join("\n");
+    expect(lib("unfinished", summary)).toContain("exit=1");
+  });
+
   it("still sees work left on a « RESTE À FAIRE » line that quotes something", () => {
     for (const summary of [
       "RESTE À FAIRE : la vue « duel »",
