@@ -156,10 +156,10 @@ export const NormalLeague: Story = {
     // The bar stays at the end of the list, ticked or not: it never covers a competition (#804, #980).
     const bar = () => getComputedStyle(submit.parentElement!).position;
     await expect(bar()).toBe("static");
-    await userEvent.click(canvas.getByRole("checkbox", { name: /^Meeting 1 ·/ }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: /^Meeting 1( |$)/ }));
     await expect(canvas.getByText(text.chosen(1))).toBeVisible();
     await expect(bar()).toBe("static");
-    const boxes = canvas.getAllByRole("checkbox", { name: /^Meeting \d+ ·/ });
+    const boxes = canvas.getAllByRole("checkbox", { name: /^Meeting \d+( |$)/ });
     const last = boxes[boxes.length - 1].closest("li")!;
     await expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       submit.parentElement!.getBoundingClientRect().top,
@@ -170,7 +170,7 @@ export const NormalLeague: Story = {
     // A competition of a closed month, found by its name.
     const search = canvas.getByRole("searchbox", { name: text.searchLabel });
     await userEvent.type(search, "Meeting 38");
-    await userEvent.click(canvas.getByRole("checkbox", { name: /^Meeting 38 ·/ }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: /^Meeting 38( |$)/ }));
     await userEvent.clear(search);
     await expect(canvas.getByText(text.chosen(2))).toBeVisible();
     const fields = canvasElement.querySelectorAll<HTMLInputElement>('input[name="competition"]');

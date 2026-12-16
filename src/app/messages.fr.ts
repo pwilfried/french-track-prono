@@ -1868,16 +1868,15 @@ export const messages = {
     resetFilters: "Réinitialiser les filtres",
     indoorChip: "Salle",
     franceChip: "France",
-    /** A row: « Meeting de Paris · sam. 5 juin ». */
-    option: (name: string, when: string) => `${name} · ${when}`,
-    /** A day in Paris time: « sam. 5 juin ». */
-    day: (iso: string) =>
-      new Date(iso).toLocaleDateString("fr-FR", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        timeZone: "Europe/Paris",
-      }),
+    /** The date tile of a row: « 12 » over « déc. », in Paris time. */
+    dayTile: (iso: string) => {
+      const date = new Date(iso);
+      const zone = { timeZone: "Europe/Paris" } as const;
+      return {
+        day: date.toLocaleDateString("fr-FR", { day: "numeric", ...zone }),
+        month: date.toLocaleDateString("fr-FR", { month: "short", ...zone }),
+      };
+    },
     /** The sticky bar: « 15 compétitions cochées ». */
     chosen: (n: number) => `${n} ${n <= 1 ? "compétition cochée" : "compétitions cochées"}`,
     atLeast: (n: number) => `Il en faut au moins ${n}.`,
@@ -2025,12 +2024,24 @@ export const messages = {
     joinSubtitle: "Avec le code donné par un ami",
     codeLabel: "Code d'invitation",
     codeHint: "6 caractères, majuscules ou minuscules.",
+    codePlaceholder: "K7P4QX",
+    noCode: "pas de code ?",
+    discoverTitle: "Découvrir les ligues publiques",
+    discoverText: "Entre sans code, tant qu'il reste des places.",
     joinSubmit: "Rejoindre la ligue",
     joining: "Connexion à la ligue…",
-    created: "✓ Ta ligue est prête. Invite tes amis :",
+    /** The screen after the creation (#1617). */
+    created: "Ligue créée",
+    createdText: "Ta ligue est prête. Invite tes amis avec ce code :",
+    createdTextPublic: "Ta ligue est prête. Invite tes amis avec son lien :",
+    createdPrivateNote:
+      "Ligue privée : seuls ceux qui ont le code entrent. Tu peux changer le code à tout moment depuis la ligue.",
+    createdPublicNote:
+      "Ligue publique : tout le monde la trouve dans « Découvrir » et la rejoint sans code, jusqu'à 200 joueurs.",
+    seeLeague: "Voir ma ligue",
     codeCaption: "Code d'invitation",
-    codeNote: "Sans 0, O, 1, I ni L : facile à dicter",
-    share: "Partager le lien",
+    codeNote: "Sans 0, O, 1, I ni L : facile à dicter.",
+    share: "Partager",
     copy: "Copier le code",
     copied: "✓ Copié",
     shareText: (name: string) => `Rejoins ma ligue « ${name} » sur French Track Prono`,
@@ -2356,7 +2367,7 @@ export const messages = {
       combined: "Épreuves combinées",
       relay: "Relais",
     },
-    familiesTitle: "Épreuves qui comptent",
+    familiesTitle: "Épreuves de la ligue",
     allEvents: "Toutes les épreuves",
     allEventsHint: "Toutes les épreuves des compétitions de la ligue comptent.",
     someFamilies: "Certaines familles",

@@ -1,8 +1,7 @@
 import { UseCaseError } from "@/application/errors";
 import { listNewLeagueJokers } from "@/application/league-jokers";
+import { BackHeader } from "@/components/game/back-header";
 import { CreateLeagueForm } from "@/components/leagues/league-forms";
-import { JokerList } from "@/components/leagues/league-jokers";
-import { LeagueHero } from "@/components/leagues/league-hero";
 import { isOpenToLeagues } from "@/domain/league";
 import { isPredictionJoker, type PredictionJoker } from "@/domain/league-jokers";
 import { pickableFromDays } from "@/domain/season-picker";
@@ -48,26 +47,21 @@ export default async function CreateLeaguePage({
   const chosen = competitions.filter((c) => asked.includes(c.id)).map((c) => c.id);
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <LeagueHero
-        title={messages.leagues.createTitle}
-        subtitle={messages.leagues.createSubtitle}
-        back={{ href: "/ligues", label: messages.leagues.back }}
-      />
+    <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
+      <div className="mx-auto w-full max-w-md px-4 pt-3">
+        <BackHeader
+          href="/ligues"
+          label={messages.leagues.back}
+          title={messages.leagues.createTitle}
+          subtitle={messages.leagues.createSubtitle}
+        />
+      </div>
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
-        {jokers && (
-          <section aria-labelledby="league-jokers" className="flex flex-col gap-2">
-            <h2 id="league-jokers" className="font-display text-xl font-extrabold">
-              {messages.leagueJokers.createTitle}
-            </h2>
-            <p className="text-sm text-muted-foreground">{messages.leagueJokers.createText}</p>
-            <JokerList jokers={jokers} />
-          </section>
-        )}
         <CreateLeagueForm
           competitions={competitions}
           chosen={chosen}
           isPublic={params.publique === "1"}
+          jokers={jokers ?? []}
         />
       </div>
     </main>
