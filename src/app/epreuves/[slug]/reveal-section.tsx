@@ -10,6 +10,7 @@ import {
   type EventReveal,
   type RevealedPrediction,
 } from "@/application/reveal";
+import { Eye, Lock } from "@/components/game/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/error-notice";
 import { ReactionBar, ReactionSummary } from "@/components/reveal/reaction-bar";
@@ -134,10 +135,10 @@ export async function RevealSection({
   return (
     <div className="flex flex-col gap-3">
       <div className="mx-4 flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
+        <h2 className="font-game text-2xl leading-none font-black uppercase text-game-ink">
           {messages.reveal.title}
         </h2>
-        <span className="text-sm text-muted-foreground">
+        <span className="text-sm text-game-ink-muted">
           {messages.reveal.count(predictions.length)}
         </span>
       </div>
@@ -152,8 +153,8 @@ export async function RevealSection({
                   aria-current={tab.current ? "page" : undefined}
                   className={`flex min-h-11 max-w-56 items-center rounded-full border px-4 text-sm font-semibold ${
                     tab.current
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border bg-card"
+                      ? "border-game-tab bg-game-tab text-game-tab-ink"
+                      : "border-game-edge bg-game-card text-game-ink"
                   }`}
                 >
                   <span className="truncate">{tab.label}</span>
@@ -170,20 +171,18 @@ export async function RevealSection({
         <ConsensusBlock consensus={consensus} nameOf={nameOf} official={event.results} />
       )}
       {predictions.length === 0 ? (
-        <div className="mx-4 flex flex-col items-center gap-2 rounded-card bg-muted p-6 text-center">
-          <span aria-hidden="true" className="text-4xl">
-            🦗
-          </span>
+        <div className="mx-4 flex flex-col items-center gap-2 rounded-card bg-game-inset p-6 text-center text-game-ink">
+          <Eye className="size-9 text-game-ink-muted" />
           <p className="font-bold">
             {leagueId ? messages.reveal.emptyLeague : messages.reveal.emptyAll}
           </p>
-          <p className="text-sm text-muted-foreground">{messages.reveal.emptyText}</p>
+          <p className="text-sm text-game-ink-soft">{messages.reveal.emptyText}</p>
           <Link href="/competitions" className={`${buttonVariants()} mt-2`}>
             {messages.reveal.seeEvents}
           </Link>
         </div>
       ) : !leagueId ? (
-        <p className="mx-4 rounded-card bg-muted p-4 text-sm text-muted-foreground">
+        <p className="mx-4 rounded-card bg-game-inset p-4 text-sm text-game-ink-soft">
           {leagues.length > 0
             ? messages.pointsStats.leaguesHint
             : messages.pointsStats.noLeagueHint}
@@ -267,9 +266,9 @@ function PredictionList({
 /** Before the lock: a reminder that the others' podiums stay hidden until then. */
 export function RevealHidden() {
   return (
-    <div className="mx-4 rounded-card border-2 border-dashed border-border p-5 text-center text-muted-foreground">
-      <span aria-hidden="true">🙈</span>
-      <p className="font-bold">{messages.reveal.hiddenTitle}</p>
+    <div className="mx-4 flex flex-col items-center gap-1 rounded-card border-2 border-dashed border-game-edge-strong p-5 text-center text-game-ink-soft">
+      <Lock className="size-6" />
+      <p className="font-bold text-game-ink">{messages.reveal.hiddenTitle}</p>
       <p className="text-sm">{messages.reveal.hiddenText}</p>
     </div>
   );
