@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { UseCaseError } from "@/application/errors";
 import {
@@ -8,9 +7,9 @@ import {
   type ManagerMatchdayView,
   type MatchdayDuel,
 } from "@/application/manager-championship";
-import { FilterChips } from "@/components/ui/filter-chips";
 import { ErrorNotice } from "@/components/error-notice";
-import { LeagueHero } from "@/components/leagues/league-hero";
+import { ChevronLeft, ChevronRight } from "@/components/game/icons";
+import { PAGE_TITLE } from "@/components/game/section-title";
 import { Bib } from "@/components/game/bib";
 import { createSupabaseManagerSeasonRepository } from "@/infra";
 
@@ -20,63 +19,108 @@ import { managerPorts } from "../../../data";
 
 const text = messages.managerChampionship;
 
-function DuelSide({
-  player,
-  score,
-  winner,
-  align,
-}: {
-  player: MatchdayDuel["home"];
-  score: number | null;
-  winner: boolean;
-  align: "start" | "end";
-}) {
-  return (
-    <div
-      className={`flex min-w-0 flex-1 flex-col gap-1 ${align === "end" ? "items-end text-right" : "items-start"}`}
-    >
-      <Bib number={String(player.bib.number)} band={player.bib.color} size="sm" />
-      <span className="max-w-full break-words text-sm font-semibold">{player.pseudo}</span>
-      <span
-        className={`font-game text-3xl font-black leading-none ${winner ? "" : "text-muted-foreground"}`}
-      >
+const CHECKER = {
+  backgroundImage:
+    "linear-gradient(45deg,var(--game-finish) 25%,transparent 25%,transparent 75%,var(--game-finish) 75%),linear-gradient(45deg,var(--game-finish) 25%,var(--game-lane) 25%,var(--game-lane) 75%,var(--game-finish) 75%)",
+  backgroundSize: "10px 10px",
+  backgroundPosition: "0 0, 5px 5px",
+} as const;
+
+const DOT: Record<"win" | "draw" | "loss", string> = {
+  win: "bg-game-win",
+  draw: "bg-game-ink-muted",
+  loss: "bg-game-alert",
+};
+
+/** The duel seen from the player's side when they play it: the player first. */
+function sides(duel: MatchdayDuel, userId: string) {
+  const swap = duel.away.userId === userId;
+  return swap
+    ? { a: duel.away, b: duel.home, aScore: duel.awayScore, bScore: duel.homeScore }
+    : { a: duel.home, b: duel.away, aScore: duel.homeScore, bScore: duel.awayScore };
+}
+
+function MyDuel({ duel, href, userId }: { duel: MatchdayDuel; href: string; userId: string }) {
+  const { a, b, aScore, bScore } = sides(duel, userId);
+  const outcome =
+    aScore === null || bScore === null
+      ? null
+      : aScore === bScore
+        ? "draw"
+        : aScore > bScore
+          ? "win"
+          : "loss";
+  const side = (who: typeof a, score: number | null, me: boolean, dim: boolean) => (
+    <span className="flex min-w-0 flex-col items-center gap-1">
+      <Bib
+        number={String(who.bib.number)}
+        band={who.bib.color}
+        size="sm"
+        tone={me ? "me" : "plain"}
+      />
+      <b className="max-w-full break-words text-center text-sm">{me ? text.you : who.pseudo}</b>
+      <b className={`font-game text-[40px] leading-none font-black ${dim ? "opacity-80" : ""}`}>
         {text.score(score)}
-      </span>
-    </div>
+      </b>
+    </span>
+  );
+  return (
+    <li
+      aria-label={text.myDuel}
+      className="flex flex-col overflow-hidden rounded-[20px] ring-2 ring-game-gold"
+    >
+      <div className="grid grid-cols-[1fr_20px_1fr] items-center bg-game-tartan px-3 py-3.5 text-white">
+        {side(a, aScore, true, outcome === "loss")}
+        <span aria-hidden="true" className="h-full min-h-20 self-stretch" style={CHECKER} />
+        {side(b, bScore, false, outcome === "win")}
+      </div>
+      <div className="flex items-center justify-between gap-2 bg-game-card px-3.5 py-2.5">
+        {outcome ? (
+          <span className="rounded-full bg-game-win px-2.5 py-0.5 text-[13px] font-extrabold text-game-night">
+            {text.myResult[outcome]}
+          </span>
+        ) : (
+          <span className="text-sm text-game-ink-soft">{text.result(null)}</span>
+        )}
+        <Link
+          href={href}
+          aria-label={messages.managerDuel.openLabel(duel.home.pseudo, duel.away.pseudo)}
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-bold"
+        >
+          {text.openDuel}
+          <ChevronRight className="size-4" />
+        </Link>
+      </div>
+    </li>
   );
 }
 
-function DuelCard({ duel, href }: { duel: MatchdayDuel; href: string }) {
+function OtherDuel({ duel, href }: { duel: MatchdayDuel; href: string }) {
+  const { home, away, homeScore, awayScore, result } = duel;
+  const cell = (pseudo: string, score: number | null, won: boolean, end: boolean) => (
+    <span className={`flex min-w-0 flex-col ${end ? "items-end text-right" : ""}`}>
+      <span className={`max-w-full break-words text-sm ${won ? "font-bold" : ""}`}>{pseudo}</span>
+      <b
+        className={`font-game text-[26px] leading-none font-black ${
+          won ? "text-game-win-text" : result === "draw" ? "" : "text-game-ink-soft"
+        }`}
+      >
+        {text.score(score)}
+      </b>
+    </span>
+  );
   return (
-    <li
-      aria-label={duel.mine ? text.myDuel : text.duelLabel(duel.home.pseudo, duel.away.pseudo)}
-      className={`flex flex-col gap-2 rounded-card bg-card p-4 ${duel.mine ? "border-2 border-primary" : "border border-border"}`}
-    >
-      {duel.mine && <span className="text-xs font-bold text-accent-text">{text.myDuel}</span>}
-      <div className="flex items-start gap-3">
-        <DuelSide
-          player={duel.home}
-          score={duel.homeScore}
-          winner={duel.result !== "away"}
-          align="start"
-        />
-        <span aria-hidden="true" className="self-center text-xs font-bold text-muted-foreground">
-          {text.vs}
-        </span>
-        <DuelSide
-          player={duel.away}
-          score={duel.awayScore}
-          winner={duel.result !== "home"}
-          align="end"
-        />
-      </div>
-      <p className="text-sm font-semibold">{text.result(duel.result)}</p>
+    <li aria-label={text.duelLabel(home.pseudo, away.pseudo)}>
       <Link
         href={href}
-        aria-label={messages.managerDuel.openLabel(duel.home.pseudo, duel.away.pseudo)}
-        className="inline-flex min-h-11 items-center self-start font-semibold text-brand dark:text-secondary"
+        aria-label={messages.managerDuel.openLabel(home.pseudo, away.pseudo)}
+        className="grid min-h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl bg-game-card px-3.5 py-3 ring-1 ring-game-line"
       >
-        {messages.managerDuel.open} ›
+        {cell(home.pseudo, homeScore, result === "home", false)}
+        <span className="text-xs text-game-ink-soft">
+          {result === "draw" ? text.draw : text.vs}
+        </span>
+        {cell(away.pseudo, awayScore, result === "away", true)}
       </Link>
     </li>
   );
@@ -98,6 +142,7 @@ export default async function ManagerMatchdayPage({
   if (round !== undefined && (!Number.isInteger(round) || round < 1)) notFound();
   const path = `/manager/${id}/journee${param ? `/${param}` : ""}`;
   const ports = await managerPorts(path);
+  const userId = ports.userId;
   let view: ManagerMatchdayView | "not_started" | "error";
   try {
     view = await getManagerMatchday({
@@ -111,10 +156,24 @@ export default async function ManagerMatchdayPage({
   }
 
   const back = { href: `/manager/${id}`, label: messages.manager.back };
+  const head = (backLabel: string, subtitle?: string) => (
+    <header className="mx-auto flex w-full max-w-md flex-col gap-1 px-4 pt-3">
+      <Link
+        href={back.href}
+        aria-label={backLabel}
+        className="-ml-3 inline-flex min-h-11 items-center gap-1 self-start pl-3 pr-3 text-sm font-bold text-game-ink-soft"
+      >
+        <ChevronLeft className="size-4" />
+        {backLabel}
+      </Link>
+      {subtitle && <p className="break-words text-sm text-game-ink-soft">{subtitle}</p>}
+      <h1 className={`${PAGE_TITLE} text-[42px]`}>{text.matchdayLink}</h1>
+    </header>
+  );
   if (typeof view === "string") {
     return (
-      <main id="main" className="flex flex-1 flex-col">
-        <LeagueHero title={text.matchdayLink} subtitle={text.matchdays} back={back} />
+      <main id="main" className="game-surface flex flex-1 flex-col">
+        {head(back.label)}
         <div className="mx-auto w-full max-w-md px-4 py-6">
           {view === "error" ? (
             <ErrorNotice retryHref={path} message={messages.errors.MANAGER_SEASON_UNAVAILABLE} />
@@ -128,66 +187,90 @@ export default async function ManagerMatchdayPage({
     );
   }
 
-  const details = [
-    view.competitionName ?? text.noCompetition,
-    view.leg && text.leg[view.leg],
-    view.duels.length > 0 && text.duelCount(view.duels.length),
-    text.state[view.state],
-  ].filter(Boolean);
+  const mine = view.duels.find((d) => d.mine);
+  const others = view.duels.filter((d) => !d.mine);
+  const duelHref = (d: MatchdayDuel) =>
+    `/manager/${id}/confrontation/${view.round}/${d.home.userId}`;
+  const tile =
+    "flex min-h-[52px] w-12 flex-none flex-col items-center justify-center gap-0.5 rounded-xl";
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <LeagueHero
-        title={text.matchdayTitle(view.round)}
-        subtitle={view.leagueName}
-        back={{ href: `/manager/${id}`, label: view.leagueName }}
-      />
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
-        <FilterChips
-          label={text.matchdays}
-          chips={view.matchdays.map((m) => ({
-            id: String(m.round),
-            label: text.matchdayTab(m.round),
-          }))}
-          selected={String(view.round)}
-          hrefOf={(round) => `/manager/${id}/journee/${round}`}
-        />
+    <main id="main" className="game-surface flex flex-1 flex-col">
+      {head(view.leagueName)}
+      <div className="mx-auto flex w-full max-w-md flex-col gap-[18px] px-4 pb-7 pt-3">
+        <nav aria-label={text.matchdays} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5">
+          {view.matchdays.map((m) => {
+            const current = m.round === view.round;
+            return (
+              <Link
+                key={m.round}
+                href={`/manager/${id}/journee/${m.round}`}
+                aria-current={current ? "page" : undefined}
+                aria-label={text.matchdayTile(m.round, m.mine)}
+                className={`${tile} ${current ? "bg-game-gold text-game-night" : "bg-game-card ring-1 ring-game-line"}`}
+              >
+                <b aria-hidden="true" className="font-game text-lg leading-none font-black">
+                  {text.matchdayTab(m.round)}
+                </b>
+                {m.mine ? (
+                  <span aria-hidden="true" className={`size-[7px] rounded-full ${DOT[m.mine]}`} />
+                ) : m.state === "bonus" ? (
+                  <span aria-hidden="true" className="text-[10px]">
+                    {text.bonusTag}
+                  </span>
+                ) : m.state === "upcoming" ? (
+                  <span aria-hidden="true" className="text-[10px]">
+                    {text.upcomingTag}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
+        </nav>
 
-        <p className="text-sm text-muted-foreground">{details.join(", ")}</p>
+        <p className="text-sm text-game-ink-soft">
+          {text.matchdayLine(view.round, view.competitionName, text.state[view.state])}
+        </p>
 
         {view.state === "bonus" ? (
           <p
             role="status"
-            className="rounded-card bg-game-gold p-4 text-sm font-semibold text-game-night"
+            className="rounded-[14px] bg-game-inset p-3.5 text-[13px] leading-snug text-game-ink-soft"
           >
-            {text.bonusText}
+            {text.bonusText(view.round)}
           </p>
         ) : view.state === "not_played" ? (
           <p role="status" className="rounded-card bg-muted p-4 text-sm font-semibold">
             {text.notPlayedText}
           </p>
         ) : (
-          <section aria-labelledby="duels" className="flex flex-col gap-2">
-            <h2 id="duels" className={SECTION_TITLE}>
-              {text.duels}
-            </h2>
-            <ul aria-labelledby="duels" className="flex flex-col gap-2">
-              {view.duels.map((d) => (
-                <DuelCard
-                  key={d.home.userId}
-                  duel={d}
-                  href={`/manager/${id}/confrontation/${view.round}/${d.home.userId}`}
-                />
-              ))}
-            </ul>
-          </section>
+          <>
+            {mine && (
+              <ul>
+                <MyDuel duel={mine} href={duelHref(mine)} userId={userId} />
+              </ul>
+            )}
+            {others.length > 0 && (
+              <section aria-labelledby="duels" className="flex flex-col gap-2">
+                <h2 id="duels" className="font-game text-2xl leading-none font-black uppercase">
+                  {mine ? text.otherDuels : text.duels}
+                </h2>
+                <ul aria-labelledby="duels" className="flex flex-col gap-2">
+                  {others.map((d) => (
+                    <OtherDuel key={d.home.userId} duel={d} href={duelHref(d)} />
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
         )}
 
         <Link
           href={`/manager/${id}/classement`}
-          className="inline-flex min-h-11 items-center font-semibold text-brand dark:text-secondary"
+          className="inline-flex min-h-11 items-center gap-1 font-bold"
         >
-          {text.standingsLink} ›
+          {text.standingsLink}
+          <ChevronRight className="size-4" />
         </Link>
       </div>
     </main>

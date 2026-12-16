@@ -61,27 +61,22 @@ test("a participant reads the matchday results and the Manager standings, bonus 
 
   // The calendar opens on the first matchday not played yet.
   await next.getByRole("link", { name: "Voir le calendrier" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Journée 2");
-  await expect(page.getByRole("link", { name: "J2", exact: true })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("La journée");
+  await expect(page.getByRole("link", { name: /^J2\b/ })).toHaveAttribute("aria-current", "page");
 
   // Matchday 1: the player's head-to-head, won.
-  await page.getByRole("link", { name: "J1", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Journée 1");
-  await expect(
-    page.getByText(`Meeting Champ 1 ${tag}, Aller, 1 confrontation, Terminée`),
-  ).toBeVisible();
+  await page.getByRole("link", { name: /^J1\b/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("La journée");
+  await expect(page.getByText(`Journée 1, Meeting Champ 1 ${tag}. Terminée.`)).toBeVisible();
   const mine = page.getByRole("listitem", { name: "Ma confrontation" });
   await expect(mine).toContainText("900");
   await expect(mine).toContainText("700");
-  await expect(mine).toContainText(/Victoire (à domicile|à l'extérieur), \+3/);
+  await expect(mine).toContainText("Victoire");
 
   // Matchday 3: a bonus one, without head-to-head.
-  await page.getByRole("link", { name: "J3", exact: true }).click();
+  await page.getByRole("link", { name: /^J3\b/ }).click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
-    "Journée bonus : chacun marque ses points Manager, sans confrontation ni points au classement.",
+    "La journée 3 est une journée bonus : pas de duel, chacun marque ses points pour le classement.",
   );
   await expect(page.getByRole("listitem", { name: "Ma confrontation" })).toHaveCount(0);
 

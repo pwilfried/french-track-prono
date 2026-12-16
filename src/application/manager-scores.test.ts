@@ -403,13 +403,14 @@ describe("getMyManagerScore", () => {
         {
           athleteId: "a2",
           name: "Berthe Démo",
+          countryCode: "FRA",
           reason: "forfeit",
           mark: null,
           status: "dnf",
           substituteName: "Chloé Exemple",
         },
       ],
-      unused: [{ athleteId: "a4", name: "Diane Essai" }],
+      unused: [{ athleteId: "a4", name: "Diane Essai", countryCode: "FRA" }],
     });
   });
 

@@ -155,6 +155,7 @@ export function computeManagerScores(ports: { scores: ManagerScoreRepository; no
 export type ReplacedStarter = {
   athleteId: string;
   name: string;
+  countryCode: string | null;
   reason: SubstitutionReason;
   /** Unknown (nulls) for the scores stored before #1036. */
   mark: string | null;
@@ -174,11 +175,17 @@ export type MyManagerScore = {
   /** Each athlete who counted; a substitute with the name of the starter they replaced. */
   score:
     | (Omit<StoredManagerScore, "athletes"> & {
-        athletes: (StoredManagerScore["athletes"][number] & { starterName?: string })[];
+        athletes: (StoredManagerScore["athletes"][number] & {
+          starterName?: string;
+          countryCode: string | null;
+        })[];
       })
     | null;
   /** « Sur le banc » once scored: the starters replaced, the substitutes who did not come in. */
-  bench: { replaced: ReplacedStarter[]; unused: { athleteId: string; name: string }[] };
+  bench: {
+    replaced: ReplacedStarter[];
+    unused: { athleteId: string; name: string; countryCode: string | null }[];
+  };
 };
 
 export function getMyManagerScore(ports: {
@@ -216,15 +223,22 @@ export function getMyManagerScore(ports: {
         catalogue === "not_member" ? [] : catalogue.map((a) => [a.athleteId, a.name]),
       );
       const nameOf = (id: string) => names.get(id) ?? "?";
-      const athletes = score.athletes.map((a) =>
-        a.substitution ? { ...a, starterName: nameOf(a.substitution.starterId) } : a,
+      const countries = new Map(
+        catalogue === "not_member" ? [] : catalogue.map((a) => [a.athleteId, a.countryCode]),
       );
+      const countryOf = (id: string) => countries.get(id) ?? null;
+      const athletes = score.athletes.map((a) => ({
+        ...a,
+        countryCode: countryOf(a.athleteId),
+        ...(a.substitution ? { starterName: nameOf(a.substitution.starterId) } : {}),
+      }));
       const replaced = score.athletes.flatMap((a): ReplacedStarter[] =>
         a.substitution
           ? [
               {
                 athleteId: a.substitution.starterId,
                 name: nameOf(a.substitution.starterId),
+                countryCode: countryOf(a.substitution.starterId),
                 reason: a.substitution.reason,
                 mark: a.substitution.starter?.mark ?? null,
                 status: a.substitution.starter?.status ?? null,
@@ -237,7 +251,11 @@ export function getMyManagerScore(ports: {
       const bench = typeof saved === "string" || !saved.sheet ? [] : saved.sheet.bench;
       const unused = bench
         .filter((b) => !counted.has(b.athleteId))
-        .map((b) => ({ athleteId: b.athleteId, name: nameOf(b.athleteId) }));
+        .map((b) => ({
+          athleteId: b.athleteId,
+          name: nameOf(b.athleteId),
+          countryCode: countryOf(b.athleteId),
+        }));
       return { ...base, score: { ...score, athletes }, bench: { replaced, unused } };
     },
   };
