@@ -24,7 +24,8 @@ import { MySeasonCard } from "@/components/manager/manager-home";
 import { HEAD_STAGES, SeasonHeadBlocks } from "@/components/manager/season-head";
 import { managerPhase } from "@/components/manager/manager-league-card";
 import { Bib } from "@/components/game/bib";
-import { buttonVariants } from "@/components/ui/button";
+import { Bars, Book, Calendar, Cup, Flag, IdCard, Runner, Target } from "@/components/game/icons";
+import type { ReactElement } from "react";
 import { competitionDay, utcToParis } from "@/domain/competition";
 import type { FeedGroup } from "@/domain/league-moments";
 import { seasonName, seasonOf } from "@/domain/season";
@@ -242,7 +243,7 @@ export default async function ManagerLeaguePage({
                 <h2 id="mercato" className={SECTION_TITLE}>
                   {text.mercatoTitle}
                 </h2>
-                <p className="text-sm text-muted-foreground">{text.mercatoHint}</p>
+                <p className="text-sm text-game-ink-soft">{text.mercatoHint}</p>
                 <CompetitionsForm
                   leagueId={league.id}
                   competitions={competitionChoices(league.competitions, available)}
@@ -280,17 +281,17 @@ export default async function ManagerLeaguePage({
                     <li
                       key={r.round}
                       aria-current={r.state === "current" ? "step" : undefined}
-                      className={`flex flex-wrap items-baseline gap-x-1.5 ${r.state === "past" ? "text-muted-foreground" : ""}`}
+                      className={`flex flex-wrap items-baseline gap-x-1.5 ${r.state === "past" ? "text-game-ink-soft" : ""}`}
                     >
                       <span className="font-semibold">{text.calendarRound(r.round, r.hours)}</span>
                       {known && (
-                        <span className="text-muted-foreground">
+                        <span className="text-game-ink-soft">
                           {text.calendarEnds(text.when(r.endsAt))}
                         </span>
                       )}
                       {r.state !== "upcoming" && (
                         <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-bold ${r.state === "current" ? "bg-success/15 text-success-text" : "bg-background text-muted-foreground"}`}
+                          className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ${r.state === "current" ? "bg-game-action text-white ring-game-action" : "text-game-ink-soft ring-game-edge-strong"}`}
                         >
                           {r.state === "current" ? text.calendarCurrent : text.calendarPast}
                         </span>
@@ -300,7 +301,7 @@ export default async function ManagerLeaguePage({
                 </ol>
                 {/* Before the launch, the creator reads it in the settings, for the start chosen. */}
                 {deadline && status.phase !== "over" && (open || !isOwner) && (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-game-ink-soft">
                     {text.mercatoDeadline(text.when(deadline))}
                   </p>
                 )}
@@ -322,7 +323,7 @@ export default async function ManagerLeaguePage({
             )}
 
             <nav aria-label={text.screens}>
-              <ul className="flex flex-col gap-2">
+              <ul className="grid grid-cols-2 gap-2">
                 {leagueScreens(league.id, {
                   open,
                   // « Bilan du mercato » and the end of the season link to it already: one link only.
@@ -330,13 +331,21 @@ export default async function ManagerLeaguePage({
                   // The end of the season links to the team already.
                   team: !stagedHead?.end,
                   lastPoints: season === "error" ? null : season.lastPoints,
-                }).map((screen, i) => (
-                  <li key={screen.href}>
+                }).map((screen) => (
+                  <li key={screen.href} className="flex">
                     <Link
                       href={screen.href}
-                      className={`${buttonVariants(i === 0 ? {} : { variant: "muted" })} w-full`}
+                      className="flex min-h-14 w-full items-center gap-2.5 rounded-2xl bg-game-card px-3 py-2 text-game-ink ring-1 ring-game-edge focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none"
                     >
-                      {screen.label}
+                      <span
+                        aria-hidden="true"
+                        className="flex size-9 flex-none items-center justify-center rounded-full bg-game-tile text-lg"
+                      >
+                        {screenIcon(screen.href)}
+                      </span>
+                      <span className="min-w-0 break-words text-sm leading-tight font-extrabold">
+                        {screen.label}
+                      </span>
                     </Link>
                   </li>
                 ))}
@@ -351,12 +360,17 @@ export default async function ManagerLeaguePage({
                 {league.participants.map((p) => (
                   <li
                     key={p.userId}
-                    className="flex min-h-12 items-center gap-3 rounded-2xl bg-game-card px-3.5 ring-1 ring-game-line"
+                    className={`flex min-h-12 items-center gap-3 rounded-2xl px-3.5 ring-1 ${p.userId === ports.userId ? "bg-game-tile ring-2 ring-game-gold-stroke" : "bg-game-card ring-game-line"}`}
                   >
-                    <Bib number={String(p.bib.number)} band={p.bib.color} size="sm" />
+                    <Bib
+                      number={String(p.bib.number)}
+                      band={p.bib.color}
+                      size="sm"
+                      tone={p.userId === ports.userId ? "me" : "plain"}
+                    />
                     <span className="min-w-0 flex-1 break-words font-semibold">{p.pseudo}</span>
                     {p.userId === league.ownerId && (
-                      <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground">
+                      <span className="rounded-full px-2 py-0.5 text-xs font-bold text-game-gold-text ring-1 ring-game-gold-stroke">
                         {text.adminBadge}
                       </span>
                     )}
@@ -395,6 +409,18 @@ export default async function ManagerLeaguePage({
       </div>
     </main>
   );
+}
+
+/** The line icon of a league screen, by the end of its link. */
+function screenIcon(href: string): ReactElement {
+  if (href.endsWith("/catalogue")) return <Target />;
+  if (href.endsWith("/equipe")) return <IdCard />;
+  if (href.endsWith("/alignement")) return <Runner />;
+  if (href.endsWith("/journee")) return <Calendar />;
+  if (href.endsWith("/classement")) return <Cup />;
+  if (href.includes("/points/")) return <Bars />;
+  if (href.endsWith("/mercato")) return <Book />;
+  return <Flag />;
 }
 
 /**
