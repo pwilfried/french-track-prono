@@ -6,7 +6,7 @@ import { jokerArt } from "./league-joker-grid";
 
 describe("jokerArt", () => {
   it("draws every league joker, none is left without a drawing", () => {
-    for (const joker of PREDICTION_JOKERS) expect(jokerArt(joker)).not.toBeNull();
+    for (const joker of PREDICTION_JOKERS) expect(jokerArt(joker)).toBeTruthy();
   });
 
   it("gives each league joker its own drawing", () => {
