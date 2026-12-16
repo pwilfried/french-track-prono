@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { GAME_ACTION_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
+import { PAGE_TITLE } from "@/components/game/section-title";
 import { buttonVariants } from "@/components/ui/button";
 import { firstMoments, type FeedGroup, type FeedGroupTitle } from "@/domain/league-moments";
 import { NO_REACTIONS, type MomentReactions as Reactions } from "@/domain/moment-reactions";
@@ -32,7 +34,10 @@ export function LeagueFeed({
   reactions,
   empty = { text: text.empty, href: "/competitions", action: messages.ranking.predict },
   pageSize,
+  game = false,
 }: {
+  /** The game direction (#1624): game cards, capitals titles, no emoji on the cards. */
+  game?: boolean;
   groups: FeedGroup[];
   reactions?: {
     leagueId: string;
@@ -48,9 +53,24 @@ export function LeagueFeed({
   const total = groups.reduce((n, g) => n + g.moments.length, 0);
   if (groups.length === 0) {
     return (
-      <div className="flex flex-col gap-3 rounded-card bg-muted p-4">
-        <p className="text-sm text-muted-foreground">{empty.text}</p>
-        <Link href={empty.href} className={`${buttonVariants({ variant: "outline" })} self-start`}>
+      <div
+        className={
+          game
+            ? "flex flex-col gap-3 rounded-2xl bg-game-card p-4"
+            : "flex flex-col gap-3 rounded-card bg-muted p-4"
+        }
+      >
+        <p className={game ? "text-game-ink-soft" : "text-sm text-muted-foreground"}>
+          {empty.text}
+        </p>
+        <Link
+          href={empty.href}
+          className={
+            game
+              ? `${GAME_ACTION_BUTTON} self-start`
+              : `${buttonVariants({ variant: "outline" })} self-start`
+          }
+        >
           {empty.action}
         </Link>
       </div>
@@ -66,14 +86,18 @@ export function LeagueFeed({
         >
           <h2
             id={`feed-${group.id}`}
-            className="break-words text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            className={
+              game
+                ? `${PAGE_TITLE} break-words text-2xl`
+                : "break-words text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            }
           >
             {titleOf(group.title)}
           </h2>
           <ul className="flex flex-col gap-2">
             {group.moments.map((moment) => (
               <li key={moment.key}>
-                <MomentCard moment={moment}>
+                <MomentCard moment={moment} game={game}>
                   {reactions && (
                     <MomentReactions
                       leagueId={reactions.leagueId}
@@ -91,7 +115,9 @@ export function LeagueFeed({
       {pageSize !== undefined && shown < total && (
         <button
           type="button"
-          className={`${buttonVariants({ variant: "outline" })} self-center`}
+          className={
+            game ? GAME_OUTLINE_BUTTON : `${buttonVariants({ variant: "outline" })} self-center`
+          }
           onClick={() => setShown((n) => n + pageSize)}
         >
           {text.more}
