@@ -384,7 +384,9 @@ export const messages = {
       empty:
         "Rien ici pour l'instant. Les nouvelles de tes ligues arriveront après la prochaine soirée.",
       emptyAction: "Voir les compétitions",
-      seasonEnd: (day: string) => `🏆 Fin de saison, ${day}`,
+      seasonEnd: (day: string) => `Fin de saison, ${day}`,
+      /** A trophy or a badge of the evening: « Podium parfait pour Nadia ». */
+      awardLine: (label: string, pseudo: string) => `${label} pour ${pseudo}`,
       winnerLine: (pseudo: string, trophy: string) => `${pseudo} repart avec le ${trophy}.`,
       awards: (n: number) =>
         n <= 1 ? `${n} trophée ou badge de la soirée` : `${n} trophées et badges de la soirée`,
@@ -410,12 +412,10 @@ export const messages = {
         competition_open: "Compétition ouverte",
         schedule: "Programme publié",
       },
-      emoji: { episode: "🎙️", competition_open: "🏟️", schedule: "📅" },
       listen: "Écouter l'épisode",
       see: "Voir",
     },
     /** The « Battez FrenchTrack » moment (#877); its sentences are those of `challenge`. */
-    challenge: { emoji: "🎯" },
     poll: {
       label: "Sondage",
       choose: "Choisis ta réponse : les résultats s'affichent après ton vote.",

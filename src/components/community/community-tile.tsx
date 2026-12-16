@@ -1,0 +1,31 @@
+import type { ReactNode } from "react";
+
+import { Calendar, Flag, Mic, Target } from "@/components/game/icons";
+import type { Announcement } from "@/domain/community";
+import { cn } from "@/lib/utils";
+
+/** The card surface of the community page, on the game direction. */
+export const COMMUNITY_CARD = "rounded-2xl border border-game-edge bg-game-card px-3.5 py-3";
+
+/** The round badge holding a line icon (#1727): night tile, the colour of the text. */
+export function TileIcon({ children, red = false }: { children: ReactNode; red?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-11 shrink-0 place-items-center rounded-full text-xl",
+        red ? "bg-game-action text-white" : "bg-game-tile text-game-ink",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** The line drawing of each kind of announcement: a microphone for an episode, and so on. */
+export function AnnouncementGlyph({ kind }: { kind: Announcement["kind"] }) {
+  const Glyph = kind === "episode" ? Mic : kind === "competition_open" ? Flag : Calendar;
+  return <Glyph />;
+}
+
+export const ChallengeGlyph = Target;

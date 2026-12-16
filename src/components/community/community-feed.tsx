@@ -5,14 +5,17 @@ import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { Animal } from "@/components/band/animal";
-import { MomentGlyph, MomentIcon } from "@/components/leagues/moment-card";
-import { buttonVariants } from "@/components/ui/button";
+import { ChevronRight } from "@/components/game/icons";
+import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
+import { SECTION_TITLE } from "@/components/game/section-title";
+import { MomentGlyph } from "@/components/leagues/moment-card";
 import type { Announcement, LeagueEvening, Poll } from "@/domain/community";
 import type { ChallengeMoment } from "@/domain/frenchtrack";
 import { cn } from "@/lib/utils";
 
 import { ChallengeMomentCard } from "./challenge-moment-card";
 import { AnnouncementLink } from "./announcement-card";
+import { AnnouncementGlyph, COMMUNITY_CARD, TileIcon } from "./community-tile";
 import { PollCard, type VoteAction } from "./poll-card";
 
 const text = messages.community.feed;
@@ -20,11 +23,11 @@ const text = messages.community.feed;
 type Filter = keyof typeof text.filters;
 const FILTERS: Filter[] = ["all", "forYou", "leagues", "frenchtrack"];
 
-const heading = "font-display text-lg font-extrabold leading-tight";
+const heading = SECTION_TITLE;
 const STEP: Record<"gold" | "silver" | "bronze", string> = {
-  gold: "h-20 bg-[#FFC857] text-[#052B5C]",
-  silver: "h-14 bg-[#D5DBE5] text-[#052B5C]",
-  bronze: "h-10 bg-[#C98B52] text-[#052B5C]",
+  gold: "h-20 bg-game-medal-gold",
+  silver: "h-14 bg-game-medal-silver",
+  bronze: "h-10 bg-game-medal-bronze",
 };
 
 /** The podium of a season end, drawn in 3 steps: 1st in the middle and higher. */
@@ -33,22 +36,29 @@ function Podium({ evening }: { evening: LeagueEvening }) {
   const podium = trophy?.podium ?? [];
   const order = [podium[1], podium[0], podium[2]].filter(Boolean);
   return (
-    <ol aria-label={text.podiumLabel} className="flex items-end justify-center gap-2 pt-2">
-      {order.map((step) => (
-        <li key={step.metal} className="flex w-24 min-w-0 flex-col items-center gap-1">
-          {step.metal === "gold" && trophy?.animal && <Animal kind={trophy.animal} size="small" />}
-          <span className="w-full break-words text-center text-sm font-bold">{step.pseudo}</span>
-          <span
-            className={cn(
-              "grid w-full place-items-center rounded-t-lg font-display text-lg font-extrabold",
-              STEP[step.metal],
+    <div className="flex flex-col">
+      <ol aria-label={text.podiumLabel} className="flex items-end justify-center gap-2 pt-2">
+        {order.map((step) => (
+          <li key={step.metal} className="flex w-24 min-w-0 flex-col items-center gap-1">
+            {step.metal === "gold" && trophy?.animal && (
+              <Animal kind={trophy.animal} size="small" />
             )}
-          >
-            {text.places[step.metal]}
-          </span>
-        </li>
-      ))}
-    </ol>
+            <span className="w-full text-center text-sm font-bold break-words text-game-ink">
+              {step.pseudo}
+            </span>
+            <span
+              className={cn(
+                "grid w-full place-items-center rounded-t-md font-game text-2xl font-black text-game-night",
+                STEP[step.metal],
+              )}
+            >
+              {text.places[step.metal]}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div aria-hidden className="h-2 bg-game-tartan" />
+    </div>
   );
 }
 
@@ -62,16 +72,16 @@ function EveningCard({ evening }: { evening: LeagueEvening }) {
         {evening.lines.map((m) => (
           <li
             key={`${m.leagueId}:${m.key}`}
-            className="flex min-h-11 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2"
+            className={cn(COMMUNITY_CARD, "flex min-h-11 items-center gap-3 py-2")}
           >
-            <MomentIcon>
+            <TileIcon>
               <MomentGlyph kind={m.kind} />
-            </MomentIcon>
+            </TileIcon>
             <span className="flex min-w-0 flex-col">
-              <span className="break-words text-sm font-bold">
+              <span className="text-sm font-bold break-words text-game-ink">
                 {messages.leagues.feed.label[m.kind]}
               </span>
-              <span className="break-words text-xs text-muted-foreground">
+              <span className="text-xs break-words text-game-ink-soft">
                 {text.lineMeta(m.leagueName, text.day(m.happenedAt))}
               </span>
             </span>
@@ -85,30 +95,32 @@ function EveningCard({ evening }: { evening: LeagueEvening }) {
     ? `${trophy.animal ? messages.band.animals[trophy.animal] : messages.trophies.kinds[trophy.kind].name} ${messages.band.metals.gold}`
     : "";
   return (
-    <li className="flex flex-col gap-2 rounded-2xl border border-border bg-card px-3.5 py-3">
-      <p className="text-xs font-semibold text-muted-foreground">{text.seasonEnd(day)}</p>
-      <h3 className={cn(heading, "break-words")}>{evening.leagueName}</h3>
+    <li className={cn(COMMUNITY_CARD, "flex flex-col gap-2")}>
+      <p className="text-xs font-semibold text-game-ink-soft">{text.seasonEnd(day)}</p>
+      <h3 className="font-game text-2xl leading-none font-black break-words text-game-ink uppercase">
+        {evening.leagueName}
+      </h3>
       <Podium evening={evening} />
-      <p className="break-words text-sm">{text.winnerLine(end.pseudo, name)}</p>
+      <p className="text-sm break-words text-game-ink">{text.winnerLine(end.pseudo, name)}</p>
       {evening.awards.length > 0 && (
         <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-primary [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-game-gold-text [&::-webkit-details-marker]:hidden">
             {text.awards(evening.awards.length)}
             <span
               aria-hidden="true"
               className="transition-transform group-open:rotate-90 motion-reduce:transition-none"
             >
-              ›
+              <ChevronRight />
             </span>
           </summary>
           <ul className="flex flex-col gap-1">
             {evening.awards.map((m) => (
-              <li key={m.key} className="flex min-h-11 items-center gap-2 text-sm">
+              <li key={m.key} className="flex min-h-11 items-center gap-2 text-sm text-game-ink">
                 <span aria-hidden>
                   <MomentGlyph kind={m.kind} trophy={m.trophy} />
                 </span>
                 <span className="min-w-0 break-words">
-                  <strong>{messages.leagues.feed.label[m.kind]}</strong> · {m.pseudo}
+                  {text.awardLine(messages.leagues.feed.label[m.kind], m.pseudo)}
                 </span>
               </li>
             ))}
@@ -116,32 +128,25 @@ function EveningCard({ evening }: { evening: LeagueEvening }) {
         </details>
       )}
       {evening.lines.map((m) => (
-        <p key={m.key} className="text-xs text-muted-foreground">
-          {messages.leagues.feed.label[m.kind]} · {m.pseudo}
+        <p key={m.key} className="text-xs text-game-ink-soft">
+          {text.awardLine(messages.leagues.feed.label[m.kind], m.pseudo)}
         </p>
       ))}
     </li>
   );
 }
 
-/** FrenchTrack announcements as simple lines: a red round for an episode, the emoji otherwise. */
+/** FrenchTrack announcements as simple lines: a red round for an episode, a line picto otherwise. */
 function AnnouncementLine({ announcement, now }: { announcement: Announcement; now: Date }) {
   const { kind, title, link, publishedAt } = announcement;
   const content = (
     <>
-      {kind === "episode" ? (
-        <span
-          aria-hidden
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-[#E03020] text-white"
-        >
-          ▶
-        </span>
-      ) : (
-        <MomentIcon>{messages.community.announcement.emoji[kind]}</MomentIcon>
-      )}
+      <TileIcon red={kind === "episode"}>
+        <AnnouncementGlyph kind={kind} />
+      </TileIcon>
       <span className="flex min-w-0 flex-col">
-        <span className="break-words text-sm font-bold">{title}</span>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm font-bold break-words text-game-ink">{title}</span>
+        <span className="text-xs text-game-ink-soft">
           {kind === "episode"
             ? `${text.episode}, ${text.ago(publishedAt, now)}`
             : messages.community.announcement.label[kind]}
@@ -149,12 +154,11 @@ function AnnouncementLine({ announcement, now }: { announcement: Announcement; n
       </span>
     </>
   );
-  const box =
-    "flex min-h-11 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2";
+  const box = cn(COMMUNITY_CARD, "flex min-h-11 items-center gap-3 py-2");
   return (
     <li>
       {link ? (
-        <AnnouncementLink link={link} label={title} className={cn(box, "hover:bg-muted/50")} />
+        <AnnouncementLink link={link} label={title} className={cn(box, "hover:bg-game-tile")} />
       ) : (
         <div className={box}>{content}</div>
       )}
@@ -191,7 +195,11 @@ export function CommunityFeed({
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="group" aria-label={text.filtersLabel} className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label={text.filtersLabel}
+        className="grid grid-cols-2 gap-1 rounded-3xl bg-game-track p-1 min-[360px]:flex min-[360px]:rounded-full"
+      >
         {FILTERS.map((f) => (
           <button
             key={f}
@@ -199,10 +207,8 @@ export function CommunityFeed({
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
             className={cn(
-              "min-h-11 rounded-full border px-4 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary",
-              filter === f
-                ? "border-[#F5C542] bg-[#F5C542] text-[#052B5C]"
-                : "border-border bg-card",
+              "min-h-11 min-w-0 flex-1 rounded-full px-3 text-sm font-bold focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none",
+              filter === f ? "bg-game-pick text-game-tab-ink" : "text-game-track-ink",
             )}
           >
             {text.filters[f]}
@@ -211,11 +217,8 @@ export function CommunityFeed({
       </div>
       {empty ? (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">{text.empty}</p>
-          <Link
-            href="/competitions"
-            className={cn(buttonVariants({ variant: "outline" }), "self-start")}
-          >
+          <p className="text-sm text-game-ink-soft">{text.empty}</p>
+          <Link href="/competitions" className={GAME_OUTLINE_BUTTON}>
             {text.emptyAction}
           </Link>
         </div>
