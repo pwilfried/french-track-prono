@@ -148,7 +148,11 @@ test("an admin creates a French competition, an event and its entered athletes, 
   // The competition was renamed « … bis » above: the copy is named « … bis (copie) ».
   const copySlug = `${slug.replace(/-2099$/, "")}-bis-copie-2099`;
   await page.getByRole("button", { name: "Dupliquer", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/admin/competitions/${copySlug}\\?enregistre=1$`));
+  // The copy takes its events and entered athletes before the redirect: on a loaded CI runner
+  // this server action can take longer than the default 5 s (PR #1790).
+  await expect(page).toHaveURL(new RegExp(`/admin/competitions/${copySlug}\\?enregistre=1$`), {
+    timeout: 30_000,
+  });
   await expect(page.getByText("✎ Brouillon", { exact: false }).first()).toBeVisible();
   sql(`delete from competitions where slug = '${copySlug}'`);
 
