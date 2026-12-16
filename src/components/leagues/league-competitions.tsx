@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { PAGE_TITLE } from "@/components/game/section-title";
 import { leagueAddChoice } from "@/domain/league";
 
 /**
@@ -29,23 +30,23 @@ export function LeagueCompetitions({
       : messages.leagues.noCompetition;
   return (
     <section aria-labelledby="league-competitions" className="flex flex-col gap-2">
-      <h2
-        id="league-competitions"
-        className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-      >
+      <h2 id="league-competitions" className={`${PAGE_TITLE} text-2xl`}>
         {messages.leagues.competitionsTitle}
       </h2>
       {competitions.length === 0 ? (
-        <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">{empty}</p>
+        <p className="rounded-2xl bg-game-card p-4 text-sm text-game-ink-soft">{empty}</p>
       ) : (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-col overflow-hidden rounded-2xl bg-game-card ring-1 ring-game-edge">
           {competitions.map((c) => (
-            <li key={c.slug} className="min-w-0 max-w-full">
+            <li key={c.slug} className="min-w-0 border-b border-game-edge last:border-b-0">
               <Link
                 href={`/competitions/${c.slug}`}
-                className="inline-flex min-h-11 max-w-full items-center rounded-full border border-border bg-card px-3.5 text-sm font-semibold break-words"
+                className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 font-bold break-words text-game-ink focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
               >
-                {c.name}
+                <span className="min-w-0">{c.name}</span>
+                <span aria-hidden className="text-game-ink-soft">
+                  ›
+                </span>
               </Link>
             </li>
           ))}
@@ -53,7 +54,7 @@ export function LeagueCompetitions({
       )}
       {isOwner && choice === "choices" && children}
       {isOwner && choice === "all-added" && (
-        <p className="text-sm text-muted-foreground">{messages.leagues.nothingToAdd}</p>
+        <p className="text-sm text-game-ink-soft">{messages.leagues.nothingToAdd}</p>
       )}
     </section>
   );
