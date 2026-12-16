@@ -290,9 +290,12 @@ milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté
    rejoue l'attaque au plus bas niveau possible (pgTAP pour la RLS et les droits, Vitest pour le
    domaine et les cas d'usage, `e2e/` pour un parcours). Une attaque repoussée garde son test.
 3. **Consigner chaque faille** dans une issue (`bug`, zone, composant, titre qui commence par
-   `Security:` si c'en est une) : dans ce milestone si elle casse son critère ou touche la
-   sécurité (le tag attend), sinon dans le milestone suivant. Une faille à régler avant
-   l'ouverture au public reçoit aussi `launch-checklist`.
+   `Security:` si c'en est une). Une faille à régler avant l'ouverture au public reçoit
+   `launch-checklist` et `needs-human`, et va dans le milestone « À planifier 06 · Sécurité avant
+   lancement » (65), pas dans la version en cours : le tag de la version ne l'attend pas (décision
+   du propriétaire du 16 déc. 2026). Une faille qui casse le critère de la version, sans être à
+   régler avant le lancement, reste dans le milestone en cours (le tag attend) ; toute autre
+   faille va dans le milestone suivant.
 4. **Écrire le bilan** dans le commentaire de clôture de `break-check` : attaques tentées,
    résultat, issues ouvertes.
 
