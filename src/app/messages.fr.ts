@@ -5373,15 +5373,13 @@ export const messages = {
     points: gain,
     signed: (n: number) => (n < 0 ? `−${pts(-n)}` : gain(n)),
     pending: "Points pas encore calculés",
-    /** How a predicted athlete did, on its pill. */
-    outcome: { exact: "✅", on_podium: "🔄", off: "✖" },
+    /** How a predicted athlete did, on its pill (the icon is drawn, not written). */
     outcomeLabel: {
       exact: "bonne place",
       on_podium: "sur le podium, mal placé",
       off: "hors podium",
     },
     legend: "Légende",
-    medals: { 1: "🥇", 2: "🥈", 3: "🥉" } as Record<number, string>,
     rank: (rank: number) => ordinal(rank),
   },
   /** A final inside a league once its result is in (#1155). */

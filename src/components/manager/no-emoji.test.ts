@@ -22,6 +22,11 @@ function sources(dir: string): string[] {
 }
 
 const files = [...sources(join(ROOT, "app", "manager")), ...sources(__dirname)];
+// The league result page and the card of a scored prediction draw line icons only (#1753).
+const resultFiles = [
+  join(ROOT, "app", "ligues", "[id]", "epreuves", "[slug]", "page.tsx"),
+  join(ROOT, "components", "reveal", "scored-prediction-card.tsx"),
+];
 
 const texts = Object.entries(messages)
   .filter(([key]) => /^manager/.test(key))
@@ -45,5 +50,21 @@ describe("the Manager screens on the game direction", () => {
   it("writes its texts without emoji, separator dot or arrow", () => {
     expect(texts).not.toMatch(EMOJI);
     expect(texts).not.toMatch(SEPARATORS);
+  });
+});
+
+describe("the league result page", () => {
+  it.each(resultFiles.map((file) => [file.slice(ROOT.length + 1), file]))(
+    "draws %s without emoji",
+    (_, file) => {
+      expect(readFileSync(file, "utf8")).not.toMatch(EMOJI);
+    },
+  );
+
+  it("writes the legend and the result texts without emoji", () => {
+    const written = JSON.stringify([messages.breakdown, messages.leagueResult], (_, v) =>
+      typeof v === "function" ? v(1, 5, 3, 2) : v,
+    );
+    expect(written).not.toMatch(EMOJI);
   });
 });

@@ -12,7 +12,9 @@ import { SECTION_TITLE } from "@/components/game/section-title";
 import { OfficialPodium } from "@/components/podium/official-podium";
 import { animalOrHare } from "@/domain/band";
 import { OTHER_ATHLETE } from "@/domain/podium-draft";
+import { OUTCOME_STYLE, OutcomeIcon } from "@/components/reveal/scored-prediction-card";
 import { createSupabaseRevealRepository } from "@/infra";
+import { cn } from "@/lib/utils";
 
 import { messages } from "../../../../messages.fr";
 import { breakdownRules } from "../../../../points-labels";
@@ -126,9 +128,8 @@ export default async function LeagueEventResultPage({
           className="flex flex-wrap gap-1.5 text-xs font-semibold"
         >
           {(["exact", "on_podium", "off"] as const).map((outcome) => (
-            <li key={outcome} className="rounded-full bg-game-tile px-2.5 py-1 text-game-ink">
-              <span aria-hidden="true">{messages.breakdown.outcome[outcome]}</span>{" "}
-              {messages.breakdown.outcomeLabel[outcome]}
+            <li key={outcome} className={cn("rounded-full px-2.5 py-1", OUTCOME_STYLE[outcome])}>
+              <OutcomeIcon outcome={outcome} /> {messages.breakdown.outcomeLabel[outcome]}
             </li>
           ))}
         </ul>
