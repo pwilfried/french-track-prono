@@ -68,7 +68,7 @@ test("a joker played on a podium of a league counts in that league only, and sho
     const toggle = page.getByRole("switch", { name: `Compter ce prono dans ${league}` });
     await jokers.getByText(league, { exact: true }).click();
     await expect(page.getByText("🔥 Ton Double est posé ici.", { exact: false })).toBeVisible();
-    await page.getByRole("button", { name: "↩️ Reprendre la carte" }).click();
+    await page.getByRole("button", { name: "Reprendre la carte" }).click();
     await expect(toggle).not.toBeChecked();
     await expect(page.getByRole("button", { name: /Double/ })).toHaveCount(0);
     await expect(jokers.getByText(/Ligue éteinte/)).toBeVisible();

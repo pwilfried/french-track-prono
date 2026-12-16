@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
+import { Flag, Hourglass, Lock } from "@/components/game/icons";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { ChipStatus } from "@/components/ui/chip-status";
 import type { DisciplineFamily } from "@/domain/discipline";
@@ -27,7 +28,7 @@ export type LeagueEventItem = {
   winner?: string | null;
 };
 
-const PHASE_ICON = { finished: "🏁", locked: "🔒", upcoming: "⏳" } as const;
+const PHASE_ICON = { finished: Flag, locked: Lock, upcoming: Hourglass } as const;
 
 /**
  * The finals of a league limited to families (#613). In the league, an event of another family is
@@ -86,8 +87,14 @@ export function LeagueEventList({
                   )}
                 >
                   {!preview && e.phase && (
-                    <span aria-hidden="true" className="w-6 shrink-0 text-center text-lg">
-                      {PHASE_ICON[e.phase]}
+                    <span
+                      aria-hidden="true"
+                      className="grid w-6 shrink-0 place-items-center text-lg"
+                    >
+                      {(() => {
+                        const Phase = PHASE_ICON[e.phase];
+                        return <Phase />;
+                      })()}
                     </span>
                   )}
                   <span className="min-w-0 flex-1">

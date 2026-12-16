@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { messages } from "@/app/messages.fr";
+import { Cards } from "@/components/game/icons";
 import type { PredictionJoker } from "@/domain/league-jokers";
 
 const text = messages.leagueJokers;
@@ -15,7 +16,10 @@ export function JokerList({ jokers }: { jokers: readonly PredictionJoker[] }) {
     <ul className="flex flex-col gap-2">
       {jokers.map((joker) => (
         <li key={joker} className="rounded-2xl bg-gold-soft px-3.5 py-2.5 text-gold-ink">
-          <span className="block font-extrabold">🃏 {text.name[joker]}</span>
+          <span className="flex items-center gap-1.5 font-extrabold">
+            <Cards />
+            {text.name[joker]}
+          </span>
           <span className="block text-sm">{text.explain[joker]}</span>
         </li>
       ))}

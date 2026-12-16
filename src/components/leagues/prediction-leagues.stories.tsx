@@ -148,7 +148,7 @@ export const SwitchOffAsks: Story = {
     );
     const toggle = canvas.getByRole("switch", { name: text.switchLabel(amis.name) });
     await userEvent.click(canvas.getByText(amis.name));
-    await expect(canvas.getByText(text.offConfirm("🔥", "Double"))).toBeVisible();
+    await expect(canvas.getByText(text.offConfirm("Double"))).toBeVisible();
     await expect(toggle).toBeChecked();
     await userEvent.click(canvas.getByRole("button", { name: text.keep }));
     await expect(toggle).toBeChecked();

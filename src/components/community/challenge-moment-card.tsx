@@ -19,7 +19,7 @@ export function ChallengeMomentCard({ moment }: { moment: ChallengeMoment }) {
       href={`/epreuves/${moment.slug}`}
       className="flex items-start gap-3 rounded-2xl border border-border bg-card px-3.5 py-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
     >
-      <MomentIcon emoji={messages.community.challenge.emoji} />
+      <MomentIcon>{messages.community.challenge.emoji}</MomentIcon>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <ChipStatus tone="brand" className="self-start">
           {text.title}

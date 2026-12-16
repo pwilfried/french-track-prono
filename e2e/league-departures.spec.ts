@@ -60,13 +60,13 @@ test("a member who leaves stays in the ranking, and the creator removes a member
 
   // A member leaves: a box says what stays, « Rester » or « Quitter ».
   await leaverPage.goto(`${leagueUrl}?onglet=membres`);
-  await leaverPage.getByRole("button", { name: "🚪 Quitter la ligue" }).click();
+  await leaverPage.getByRole("button", { name: "Quitter la ligue" }).click();
   await expect(
     leaverPage.getByText(/Tes 10 points et ta place restent au classement/),
   ).toBeVisible();
   await leaverPage.getByRole("button", { name: "Quitter", exact: true }).click();
   await leaverPage.waitForURL(/\/ligues\?quittee=/);
-  await expect(leaverPage.getByText("🚪 Tu as quitté Les Partants E2E")).toBeVisible();
+  await expect(leaverPage.getByText("Tu as quitté Les Partants E2E")).toBeVisible();
   await expect(
     leaverPage.getByText(/Ta place reste au classement : \d+(er|e) · 10\spts/),
   ).toBeVisible();
@@ -98,7 +98,7 @@ test("a member who leaves stays in the ranking, and the creator removes a member
   await expect(removedPage.getByRole("list", { name: "Classement" })).toHaveCount(0);
 
   // The member who left comes back in one tap: present again, the points of before kept.
-  await leaverPage.getByRole("button", { name: "↩️ Revenir dans la ligue" }).click();
+  await leaverPage.getByRole("button", { name: "Revenir dans la ligue" }).click();
   await leaverPage.waitForURL((url) => url.href.startsWith(leagueUrl));
   const back = leaverPage
     .getByRole("list", { name: "Classement" })

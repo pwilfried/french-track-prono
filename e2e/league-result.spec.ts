@@ -74,7 +74,7 @@ test("from a league, a player opens a finished final and unfolds a member's poin
 
   // The league proposes its last result, and opens it without leaving the league.
   await page.goto(`/ligues/${league}?onglet=classement`);
-  const latest = page.getByRole("region", { name: "🏁 Dernier résultat" });
+  const latest = page.getByRole("region", { name: "Dernier résultat" });
   await expect(latest).toContainText(`Ami ${tag}`);
   await latest.getByRole("link", { name: "Voir les pronos de la ligue ›" }).click();
   await page.waitForURL(new RegExp(`/ligues/${league}/epreuves/${slug}$`));

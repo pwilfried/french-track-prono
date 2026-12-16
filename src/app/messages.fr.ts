@@ -1902,7 +1902,7 @@ export const messages = {
     aloneText: "Une ligue se joue entre amis : envoie-leur le lien, ils arrivent directement ici.",
     inviteFriends: "Inviter mes amis",
     orGiveCode: (code: string) => `Ou donne le code ${code}`,
-    linkCopied: "✓ Lien copié : colle-le à tes amis",
+    linkCopied: "Lien copié : colle-le à tes amis",
     invite: "Inviter",
     tieHelp: "Comment sont départagées les égalités ?",
     createTitle: "Créer une ligue",
@@ -1919,7 +1919,7 @@ export const messages = {
     addLabel: "Ajouter une compétition à venir ou en cours",
     addSubmit: "Ajouter",
     adding: "Ajout…",
-    added: "✓ Compétition ajoutée au classement de la ligue.",
+    added: "Compétition ajoutée au classement de la ligue.",
     nothingToAdd: "Toutes les compétitions à venir ou en cours sont déjà dans la ligue.",
     publicLabel: "Ligue publique",
     publicHint:
@@ -1981,10 +1981,10 @@ export const messages = {
     publicJoining: "…",
     publicPlaces: (n: number, max: number) => `${n}/${max} joueurs`,
     /** A public league already under way in « Découvrir » (#1202). */
-    started: "🔥 Déjà lancée",
+    started: "Déjà lancée",
     eventsPlayed: (n: number) => `${eventsCount(n)} ${n <= 1 ? "jouée" : "jouées"}`,
     countsFromNext:
-      "⏱️ Tu comptes à partir de la prochaine épreuve : celles déjà jouées ne comptent pas pour toi.",
+      "Tu comptes à partir de la prochaine épreuve : celles déjà jouées ne comptent pas pour toi.",
     /** « 2 épreuves jouées sur 14 » (#1256): the events of the league's families only. */
     eventsPlayedOf: (played: number, total: number) =>
       `${eventsCount(played)} ${played <= 1 ? "jouée" : "jouées"} sur ${total}`,
@@ -1999,22 +1999,22 @@ export const messages = {
         timeZone: "Europe/Paris",
       }),
     countsFromNextEvent: (event: string, when: string) =>
-      `⏱️ Tu comptes à partir de la prochaine épreuve : ${event} · ${when}`,
+      `Tu comptes à partir de la prochaine épreuve : ${event} · ${when}`,
     /** « 7 / 50 membres présents · 2 épreuves jouées sur 14 » on a card of « Mes ligues ». */
     presentOf: (n: number, capacity: number) => `${n} / ${capacity} membres présents`,
     /** After joining a league under way (#1256). */
-    welcomeTitle: "🎉 Bienvenue dans la ligue !",
+    welcomeTitle: "Bienvenue dans la ligue !",
     welcomeText: (rank: number, event: string, before: string) =>
       `Tu es ${ordinal(rank)} avec 0 pt pour l'instant. Fais ton prono sur ${event} avant ${before} pour grimper.`,
     welcomeTextNoEvent: (rank: number) => `Tu es ${ordinal(rank)} avec 0 pt pour l'instant.`,
-    welcomePredict: "🎯 Faire mon prono",
+    welcomePredict: "Faire mon prono",
     officialBadge: "Officielle",
     officialPitch: "Mesure-toi à toute la communauté FrenchTrack. Ouverte à tous, toute la saison.",
     officialJoin: (name: string) => `Rejoindre la ${name}`,
     report: "Signaler",
     reportLabel: (name: string) => `Signaler la ligue ${name} à l'admin`,
     reporting: "…",
-    reported: "✓ Signalée à l'admin. Merci !",
+    reported: "Signalée à l'admin. Merci !",
     how: "Le classement de la ligue additionne les points de ses compétitions, sur les épreuves qui se verrouillent après leur entrée dans la ligue. Tu inviteras tes amis avec un code juste après.",
     nameLabel: "Nom de la ligue",
     nameHint: "2 à 40 caractères. Emoji bienvenus.",
@@ -2043,7 +2043,7 @@ export const messages = {
     codeNote: "Sans 0, O, 1, I ni L : facile à dicter.",
     share: "Partager",
     copy: "Copier le code",
-    copied: "✓ Copié",
+    copied: "Copié",
     shareText: (name: string) => `Rejoins ma ligue « ${name} » sur French Track Prono`,
     linkNote: "Le lien ouvre la ligue directement après connexion.",
     publicLinkNote:
@@ -2157,21 +2157,6 @@ export const messages = {
         mirror: "Miroir",
         sabotage_missed: "Sabotage raté",
       },
-      emoji: {
-        perfect_podium: "🎯",
-        new_leader: "👑",
-        duel_result: "⚔️",
-        mercato_win: "🤝",
-        badge: "🏅",
-        streak: "🔥",
-        trophy: "🏆",
-        member_left: "🚪",
-        personal_best: "🔥",
-        express_transfer: "🔄",
-        sabotage: "💣",
-        mirror: "🪞",
-        sabotage_missed: "🤷",
-      },
       /** Where a league joker played (#1262): « 100 m F, Meeting de Paris ». */
       jokerWhere: (event: string | null, competition: string | null) =>
         [event, competition].filter(Boolean).join(", ") || null,
@@ -2180,9 +2165,8 @@ export const messages = {
       /** The points of a mirror (#1262): « 21 pts de Ana + 5 = 26 pts ». */
       mirrored: (leaderPoints: number, leader: string | null, bonus: number, points: number) =>
         `${pts(leaderPoints)} ${leader ? `de ${leader}` : "du leader"} + ${bonus} = ${pts(points)}`,
-      /** The emoji of a trophy moment, by trophy (#1134); the medals of a podium. */
-      trophyEmoji: { league: "🏆", manager: "🏆", chrono: "⏱️", record: "📜" },
-      medals: { gold: "🥇", silver: "🥈", bronze: "🥉" },
+      /** The places of a podium, written out (#1751). */
+      medals: { gold: "1er", silver: "2e", bronze: "3e" },
       text: {
         perfect_podium: (pseudo: string, event: string | null) =>
           event
@@ -2206,10 +2190,10 @@ export const messages = {
           `${pseudo} ${removed ? "ne fait plus partie de la ligue" : "a quitté la ligue"} : ses points restent au classement.`,
         /** « Record perso » (#1250): the starter beat their record, their points doubled. */
         personal_best: (pseudo: string, athlete: string | null) =>
-          `${athlete ?? "Un titulaire"} bat son record perso : points × 2 pour ${pseudo} 🔥`,
+          `${athlete ?? "Un titulaire"} bat son record perso : points × 2 pour ${pseudo}.`,
         /** « Transfert express » (#1249): the athlete signed, and the one let go. */
         express_transfer: (pseudo: string, athlete: string | null, released: string | null) =>
-          `🔄 ${athlete ?? "Un athlète"} signe chez ${pseudo} en Transfert express${released ? ` à la place de ${released}` : ""}.`,
+          `${athlete ?? "Un athlète"} signe chez ${pseudo} en Transfert express${released ? ` à la place de ${released}` : ""}.`,
         /** The league jokers (#1262): the event and the competition follow, when known. */
         sabotage: (pseudo: string, target: string | null, where: string | null) =>
           `${pseudo} a saboté ${target ?? "un membre"}${where ? ` · ${where}` : ""}`,
@@ -2217,7 +2201,7 @@ export const messages = {
           `${pseudo} a joué le Miroir${where ? ` · ${where}` : ""}`,
         /** Told to its author only. */
         sabotage_missed: (target: string | null) =>
-          `Sabotage raté — ${target ?? "ta cible"} était déjà visé. Ta bombe 💣 revient dans ta main pour une prochaine épreuve.`,
+          `Sabotage raté — ${target ?? "ta cible"} était déjà visé. Ta bombe revient dans ta main pour une prochaine épreuve.`,
         /**
          * A trophy (#1134): the final podium, medals after the pseudos, then the winner's
          * statuette (« Guépard d'or »); a Chrono figé or a Record de ligue with its points.
@@ -2230,10 +2214,10 @@ export const messages = {
           podium: string | null,
         ) =>
           kind === "chrono"
-            ? `Chrono figé pour ${pseudo}${score !== null ? ` : ${points(score)} en une soirée` : ""}, la meilleure de la saison ⏱️`
+            ? `Chrono figé pour ${pseudo}${score !== null ? ` : ${points(score)} en une soirée` : ""}, la meilleure de la saison.`
             : kind === "record"
-              ? `Record de ligue battu par ${pseudo}${score !== null ? ` : ${points(score)} sur une compétition` : ""} 📜`
-              : `${podium ? `Podium final : ${podium}. ` : ""}${pseudo} décroche le ${statuette}. Rendez-vous la saison prochaine pour la revanche 😤`,
+              ? `Record de ligue battu par ${pseudo}${score !== null ? ` : ${points(score)} sur une compétition` : ""}.`
+              : `${podium ? `Podium final : ${podium}. ` : ""}${pseudo} décroche le ${statuette}. Rendez-vous la saison prochaine pour la revanche.`,
       },
       /** The athletes of a mercato round, folded under its card (#979). */
       athletes: "Voir les athlètes",
@@ -2276,38 +2260,37 @@ export const messages = {
       points: pts,
       pickerLabel: "Saisons de la ligue",
       chip: (name: string, state: "current" | "finished" | "past") =>
-        state === "current" ? `${name} · en cours` : state === "finished" ? `🏁 ${name}` : name,
-      finalPodium: (name: string) => `🏆 Podium final ${name}`,
-      frozen: "🔒 Classement figé : un nouveau calcul ne le change plus.",
+        state === "current" ? `${name} · en cours` : name,
+      finalPodium: (name: string) => `Podium final ${name}`,
+      frozen: "Classement figé : un nouveau calcul ne le change plus.",
       noRanking: "Pas encore d'épreuve jouée cette saison : tout le monde est à 0 pt.",
       finishedMine: (season: string, rank: number) =>
         `La saison ${season} est finie : tu termines ${ordinal(rank)}.`,
-      newSeasonTitle: (season: string) => `🌱 La saison ${season} commence`,
+      newSeasonTitle: (season: string) => `La saison ${season} commence`,
       newSeasonOwner: "Ajoute une compétition pour lancer la saison suivante.",
       newSeasonMember:
         "La saison suivante n'a pas encore commencé : l'admin doit ajouter une compétition.",
-      closedBanner: "🏁 Ligue terminée",
+      closedBanner: "Ligue terminée",
       closedMine: (rank: number, total: number) =>
         `Tu termines ${ordinal(rank)} avec ${pts(total)}. La ligue reste consultable, mais plus aucun prono n'y compte.`,
       closedReadOnly: "La ligue reste consultable, mais plus aucun prono n'y compte.",
-      closedGroup: "🏁 Ligues terminées",
-      close: "🏁 Clôturer la ligue",
+      closedGroup: "Ligues terminées",
+      close: "Clôturer la ligue",
       closing: "Clôture…",
       closeTitle: (league: string) => `Clôturer ${league} ?`,
       closeConfirm:
         "Le classement sera figé, plus aucun prono possible. Le classement et le fil restent consultables. Tu pourras la rouvrir pendant la saison, ou la relancer la saison suivante.",
       closeSubmit: "Clôturer",
-      closeBlocked:
-        "⏳ Une épreuve est en cours : tu pourras clôturer une fois les résultats saisis.",
+      closeBlocked: "Une épreuve est en cours : tu pourras clôturer une fois les résultats saisis.",
       cancel: "Annuler",
-      reopen: "🔓 Rouvrir la ligue",
+      reopen: "Rouvrir la ligue",
       reopenConfirm:
         "La saison reprend là où elle s'était arrêtée : les points sont gardés. Les trophées donnés à la clôture sont repris et seront redonnés à la prochaine clôture ou en fin de saison.",
-      relaunch: (season: string) => `🔄 Relancer pour la saison ${season}`,
+      relaunch: (season: string) => `Relancer pour la saison ${season}`,
       relaunchConfirm: (season: string) =>
         `Mêmes membres, même nom, même code d'invitation. Le classement ${season} part de zéro ; celui de la saison précédente reste figé dans les saisons. Ajoute ensuite une compétition.`,
       reopening: "Réouverture…",
-      closedDone: "✅ Ligue clôturée. Classement figé, trophées donnés.",
+      closedDone: "Ligue clôturée. Classement figé, trophées donnés.",
     },
     owner: "Créateur",
     tieRule: "Égalité : podiums parfaits, puis vainqueurs trouvés. Toujours égaux : même place.",
@@ -2320,19 +2303,19 @@ export const messages = {
       "Ensuite, tu pourras quitter la ligue. Le nouveau créateur gère le code, les compétitions et les membres.",
     handOverNobody:
       "Personne d'autre n'est dans la ligue : tu peux la quitter, elle sera supprimée.",
-    leave: "🚪 Quitter la ligue",
+    leave: "Quitter la ligue",
     leaving: "Départ…",
     /** Leaving keeps the points and the place (#1202). */
     leaveConfirm: (league: string, total: number) =>
       `Quitter ${league} ? Tes ${points(total)} et ta place restent au classement, avec la mention « a quitté la ligue ». Les prochaines épreuves ne comptent plus pour toi. Tu peux revenir plus tard avec le code : les épreuves jouées pendant ton absence ne compteront pas.`,
-    stay: "Rester 💪",
+    stay: "Rester",
     leaveSubmit: "Quitter",
     /** After leaving, on « Mes ligues » (#1202). */
-    leftTitle: (league: string) => `🚪 Tu as quitté ${league}`,
+    leftTitle: (league: string) => `Tu as quitté ${league}`,
     leftPlace: (rank: number, total: number) =>
       `Ta place reste au classement : ${ordinal(rank)} · ${pts(total)}`,
     leftNoPlace: "Ta place reste au classement.",
-    comeBack: "↩️ Revenir dans la ligue",
+    comeBack: "Revenir dans la ligue",
     comingBack: "Retour…",
     /** The creator removes a member (#1202). */
     remove: "Retirer",
@@ -5390,10 +5373,10 @@ export const messages = {
     allPlayers: "Voir la finale pour tous les joueurs",
     notCounted: "Cette épreuve ne compte pas dans la ligue.",
     /** The card « Dernier résultat » at the top of the league. */
-    latest: "🏁 Dernier résultat",
-    latestWinner: "👑 Vainqueur",
-    latestMine: "🃏 Toi",
-    latestPerfect: "🎯 Podiums parfaits",
+    latest: "Dernier résultat",
+    latestWinner: "Vainqueur",
+    latestMine: "Toi",
+    latestPerfect: "Podiums parfaits",
     latestPlace: (rank: number) => ordinal(rank),
     latestSeeAll: "Voir les pronos de la ligue ›",
     latestNobody: "Personne dans la ligue n'a encore de points sur cette finale.",
@@ -5463,12 +5446,12 @@ export const messages = {
     noJoker: "Toujours, sans joker",
     /** « tu es 3e · 8 joueurs », with a medal for the first. */
     rankLine: (members: number, rank: number | null) =>
-      `${rank === 1 ? "🥇 " : ""}${rank === null ? "pas encore de points" : `tu es ${ordinal(rank)}`} · ${playersCount(members)}`,
+      `${rank === null ? "pas encore de points" : `tu es ${ordinal(rank)}`} · ${playersCount(members)}`,
     switchLabel: (name: string) => `Compter ce prono dans ${name}`,
-    off: "😴 Ligue éteinte : ton prono n'y compte pas, tes jokers restent au vestiaire.",
-    offConfirm: (emoji: string, joker: string) =>
-      `${emoji} Ton ${joker} est posé ici. Tu éteins la ligue ? La carte revient dans ta main.`,
-    takeBack: "↩️ Reprendre la carte",
+    off: "Ligue éteinte : ton prono n'y compte pas, tes jokers restent au vestiaire.",
+    offConfirm: (joker: string) =>
+      `Ton ${joker} est posé ici. Tu éteins la ligue ? La carte revient dans ta main.`,
+    takeBack: "Reprendre la carte",
     keep: "Je garde",
     saving: "Enregistrement en cours…",
     openFoot: (when: string) => `Tu peux changer jusqu'au verrou, ${when}.`,

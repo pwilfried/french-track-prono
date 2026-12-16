@@ -228,7 +228,7 @@ export const TrophyPodium: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.label.trophy)).toBeVisible();
-    await expect(canvas.getByText(/Flèche du Nord 🥇 Gazelle 🥈 Le Lièvre 🥉/)).toBeVisible();
+    await expect(canvas.getByText(/1er Flèche du Nord 2e Gazelle 3e Le Lièvre/)).toBeVisible();
     await expect(canvas.getByText(/décroche le Guépard d'or/)).toBeVisible();
   },
 };
@@ -245,7 +245,6 @@ export const TrophyChrono: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText(/84 points en une soirée/)).toBeVisible();
-    await expect(within(canvasElement).getByText(text.trophyEmoji.chrono)).toBeInTheDocument();
   },
 };
 

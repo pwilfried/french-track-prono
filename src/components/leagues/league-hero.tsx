@@ -16,7 +16,7 @@ export function LeagueHero({
   title: string;
   subtitle?: string;
   back?: { href: string; label: string };
-  /** Emoji in a rounded square left of the title (board 05: 🏆 for a league). */
+  /** Emoji in a rounded square left of the title (a trophy for a league). */
   icon?: string;
   /** A small button at the top right, e.g. « Inviter » (#552). */
   action?: ReactNode;

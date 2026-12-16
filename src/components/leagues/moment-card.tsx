@@ -2,6 +2,21 @@ import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { Bib } from "@/components/game/bib";
+import {
+  Bolt,
+  Bomb,
+  Cross,
+  Crown,
+  Cup,
+  Door,
+  Flame,
+  Laurel,
+  Medal,
+  Mirror,
+  Stopwatch,
+  Swap,
+  Target,
+} from "@/components/game/icons";
 import { ChipStatus, type ChipTone } from "@/components/ui/chip-status";
 import { MIRROR_BONUS } from "@/domain/league-jokers";
 import type { FeedMoment, FeedTrophy, MomentKind } from "@/domain/league-moments";
@@ -37,7 +52,7 @@ function statuetteOf(trophy: FeedTrophy): string {
 /** The sentence of a trophy moment (#1134). */
 function trophyText(pseudo: string, trophy: FeedTrophy): string {
   const podium = trophy.podium
-    ?.map((step) => `${step.pseudo} ${text.medals[step.metal]}`)
+    ?.map((step) => `${text.medals[step.metal]} ${step.pseudo}`)
     .join(" ");
   return text.text.trophy(
     pseudo,
@@ -58,9 +73,42 @@ const GAME_CHIP: Record<ChipTone, string> = {
   hot: "bg-game-action text-white",
 };
 
-/** The emoji of a moment: the one of its trophy for a trophy moment. */
-const emojiOf = (moment: FeedMoment) =>
-  moment.trophy ? text.trophyEmoji[moment.trophy.kind] : text.emoji[moment.kind];
+/** The line icon of each kind of moment (#1751). */
+const KIND_ICON: Record<MomentKind, typeof Cup> = {
+  perfect_podium: Target,
+  new_leader: Crown,
+  duel_result: Bolt,
+  mercato_win: Swap,
+  badge: Medal,
+  streak: Flame,
+  trophy: Cup,
+  member_left: Door,
+  personal_best: Flame,
+  express_transfer: Swap,
+  sabotage: Bomb,
+  mirror: Mirror,
+  sabotage_missed: Cross,
+};
+
+/** The line icon of a trophy moment, by trophy. */
+const TROPHY_ICON: Record<NonNullable<FeedMoment["trophy"]>["kind"], typeof Cup> = {
+  league: Cup,
+  manager: Cup,
+  chrono: Stopwatch,
+  record: Laurel,
+};
+
+/** The icon of a moment: the one of its trophy for a trophy moment. */
+export function MomentGlyph({
+  kind,
+  trophy,
+}: {
+  kind: MomentKind;
+  trophy?: FeedMoment["trophy"] | null;
+}) {
+  const Glyph = trophy ? TROPHY_ICON[trophy.kind] : KIND_ICON[kind];
+  return <Glyph />;
+}
 
 /** Where a league joker was played (#1262): the event and the competition, when known. */
 const whereOf = (moment: FeedMoment) =>
@@ -189,14 +237,14 @@ function JokerPoints({ moment }: { moment: FeedMoment }) {
   return null;
 }
 
-/** The emoji of a moment, in its round badge: the same on every card of a feed. */
-export function MomentIcon({ emoji }: { emoji: string }) {
+/** The icon of a moment (an emoji for the community notices), in its round badge. */
+export function MomentIcon({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden
       className="grid size-11 shrink-0 place-items-center rounded-full bg-muted text-xl"
     >
-      {emoji}
+      {children}
     </span>
   );
 }
@@ -227,7 +275,11 @@ export function MomentCard({
       }
     >
       <div className="flex items-start gap-3">
-        {!game && <MomentIcon emoji={emojiOf(moment)} />}
+        {!game && (
+          <MomentIcon>
+            <MomentGlyph kind={moment.kind} trophy={moment.trophy} />
+          </MomentIcon>
+        )}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             {game ? (
