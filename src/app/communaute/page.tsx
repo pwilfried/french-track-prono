@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { AccountHero } from "@/components/account/account-hero";
+import { PAGE_TITLE } from "@/components/game/section-title";
 import { CommunityFeed } from "@/components/community/community-feed";
 import { ErrorNotice } from "@/components/error-notice";
 import { competitionDay } from "@/domain/competition";
@@ -18,11 +18,15 @@ export default async function CommunityPage() {
   const community = await loadCommunity(COMMUNITY_MOMENTS);
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <AccountHero
-        title={messages.community.pageTitle}
-        subtitle={messages.community.pageSubtitle}
-      />
+    <main id="main" className="game-surface flex flex-1 flex-col">
+      <header className="px-4 pt-6 pb-2">
+        <div className="mx-auto max-w-md">
+          <h1 className={`${PAGE_TITLE} text-4xl [overflow-wrap:anywhere]`}>
+            {messages.community.pageTitle}
+          </h1>
+          <p className="mt-2 text-game-ink-soft">{messages.community.pageSubtitle}</p>
+        </div>
+      </header>
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
         {community ? (
           <CommunityFeed
@@ -38,7 +42,7 @@ export default async function CommunityPage() {
         )}
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center self-center text-sm font-bold underline underline-offset-4"
+          className="inline-flex min-h-11 items-center self-center text-sm font-bold text-game-ink underline underline-offset-4"
         >
           {messages.community.back}
         </Link>
