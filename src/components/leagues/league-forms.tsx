@@ -457,7 +457,7 @@ export function HandOverForm({
               value={m.userId}
               defaultChecked={state.value === m.userId}
               required
-              className="size-6 accent-game-action"
+              className="size-6 accent-game-gold"
             />
             <Bib number={String(m.bib.number)} band={m.bib.color} size="sm" />
             <span className="min-w-0 flex-1 break-words font-bold">{m.pseudo}</span>
