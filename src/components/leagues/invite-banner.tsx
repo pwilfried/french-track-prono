@@ -1,7 +1,7 @@
 "use client";
 
 import { messages } from "@/app/messages.fr";
-import { buttonVariants } from "@/components/ui/button";
+import { GAME_ACTION_BUTTON } from "@/components/game/game-buttons";
 import { formatInviteCode } from "@/domain/league";
 
 import { useInviteShare } from "./share-invite";
@@ -30,20 +30,36 @@ export function InviteBanner({
   return (
     <section
       aria-labelledby="invite-banner-title"
-      className="flex flex-col gap-3 rounded-card bg-brand-soft p-4 text-brand-ink"
+      className="flex flex-col gap-3 rounded-3xl border-2 border-game-gold bg-game-card p-4 text-game-ink"
     >
-      <h2 id="invite-banner-title" className="font-display text-xl font-extrabold">
-        {text.aloneTitle}
-      </h2>
-      <p className="text-sm">{text.aloneText}</p>
-      <button type="button" onClick={share} className={`${buttonVariants({ size: "lg" })} w-full`}>
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-white font-game text-3xl font-black text-game-bib-ink shadow-[inset_0_8px_0_var(--game-action)]"
+        >
+          <span className="pt-2">1</span>
+        </span>
+        <h2
+          id="invite-banner-title"
+          className="min-w-0 font-game text-2xl leading-none font-black break-words uppercase"
+        >
+          {text.aloneTitle}
+        </h2>
+      </div>
+      <p className="text-game-ink-soft">{text.aloneText}</p>
+      <button type="button" onClick={share} className={GAME_ACTION_BUTTON}>
         {text.inviteFriends}
       </button>
-      <p role="status" className="text-center text-sm font-semibold empty:hidden">
+      <p
+        role="status"
+        className="text-center text-sm font-semibold text-game-ink-soft empty:hidden"
+      >
         {copied ? text.linkCopied : ""}
       </p>
       {!isPublic && (
-        <p className="text-center text-sm">{text.orGiveCode(formatInviteCode(code))}</p>
+        <p className="text-center text-sm text-game-ink-soft">
+          {text.orGiveCode(formatInviteCode(code))}
+        </p>
       )}
     </section>
   );
