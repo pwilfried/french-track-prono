@@ -178,10 +178,12 @@ export function LeagueSheetContent({ sheet }: { sheet: LeagueSheetView }) {
               <span className="font-semibold break-words">
                 {line.mine ? text.sheet.me : line.pseudo}
               </span>
-              <span className="text-sm text-game-ink-soft" aria-label={text.sheet.picks}>
+              <span
+                className="flex flex-col text-sm break-words text-game-ink-soft"
+                aria-label={text.sheet.picks}
+              >
                 {line.picks.map((pick, i) => (
-                  <span key={i} className="whitespace-nowrap">
-                    {i > 0 && " · "}
+                  <span key={i}>
                     <HitMark hit={pick.hit} />
                     {pick.name}
                   </span>

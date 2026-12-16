@@ -148,6 +148,37 @@ export const SheetFavourite: Story = {
   ),
 };
 
+/** Long names and a long nickname at 320 px: picks wrap, points stay on their column. */
+export const SheetLongNames: Story = {
+  render: () => (
+    <div className="w-[320px] bg-game-night p-4 text-game-ink">
+      <LeagueSheetContent
+        sheet={{
+          ...sheet,
+          lines: [
+            {
+              key: "1",
+              rank: 1,
+              pseudo: "Démo Sprint au pseudo vraiment très très long",
+              mine: false,
+              points: 50,
+              picks: [
+                { name: "Melissa Jefferson-Wooden", hit: "exact" },
+                { name: "Leyanis Perez Hernandez", hit: "exact" },
+                { name: "Sha'Carri Richardson-Jefferson", hit: "exact" },
+              ],
+            },
+          ],
+        }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const item = within(canvasElement).getAllByRole("listitem")[0];
+    await expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth);
+  },
+};
+
 /** The first place shared: no favourite. */
 export const SheetShared: Story = {
   render: () => (
