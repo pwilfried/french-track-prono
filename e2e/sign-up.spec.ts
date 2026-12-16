@@ -78,7 +78,7 @@ test("a visitor taps « Faire mon premier prono », signs up and lands on the fi
   await page.waitForURL(/\/visite\?/);
   await page.getByRole("button", { name: "Passer la visite" }).waitFor();
   for (let card = 1; card < 5; card++) await page.getByRole("button", { name: "Suivant" }).click();
-  await page.getByRole("button", { name: "🎯 Faire mon premier prono" }).click();
+  await page.getByRole("button", { name: "Faire mon premier prono" }).click();
   await page.waitForURL(new RegExp(`/epreuves/${slug}$`));
 
   const profile = `(select id from profiles where pseudo = '${player.pseudo}')`;

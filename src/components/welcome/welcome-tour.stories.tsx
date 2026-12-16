@@ -32,7 +32,7 @@ export const Principle: Story = {
     await expect(canvas.getByRole("heading", heading(text.principle.title))).toBeVisible();
     await expect(canvas.getByRole("button", { name: text.skipLabel })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: text.previous })).toBeNull();
-    await expect(canvas.getByText(text.stepLabel(1, 5))).toBeInTheDocument();
+    await expect(canvas.getAllByText(text.stepLabel(1, 5)).length).toBeGreaterThan(0);
   },
 };
 
@@ -63,8 +63,10 @@ export const Jokers: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", heading(text.jokers.title))).toBeVisible();
-    await expect(canvas.getByText(messages.leagueJokers.explain.double)).toBeVisible();
-    await expect(canvas.getByText(messages.leagueJokers.explain.spy)).toBeVisible();
+    await expect(canvas.getByText(new RegExp(text.jokers.more))).toBeVisible();
+    // Three cards in a fan, each with its drawing and no emoji.
+    for (const joker of ["double", "spy", "safety_net"] as const)
+      await expect(canvas.getByText(messages.leagueJokers.name[joker])).toBeInTheDocument();
   },
 };
 
@@ -92,7 +94,9 @@ export const LastCardWithoutFinal: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole("button", { name: text.firstPrediction })).toBeNull();
-    await expect(canvas.getByRole("button", { name: text.joinLeague })).toHaveClass("bg-primary");
+    await expect(canvas.getByRole("button", { name: text.joinLeague })).toHaveClass(
+      "bg-game-action",
+    );
   },
 };
 
