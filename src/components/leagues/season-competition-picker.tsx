@@ -119,6 +119,33 @@ const CompetitionRow = memo(function CompetitionRow({
   );
 });
 
+/** The Manager's three tiles, following the selection: competitions, players (gold), matchdays. */
+function SeasonTiles({ count }: { count: number }) {
+  const advice = seasonAdvice(count);
+  const format = advice.kind === "too-few" ? null : advice.format;
+  const tiles = [
+    { value: count, label: messages.manager.tileCompetitions },
+    { value: format?.players ?? 0, label: messages.manager.tilePlayers, gold: true },
+    { value: format ? format.duelDays + format.bonusDays : 0, label: messages.manager.tileDays },
+  ];
+  return (
+    <ul className="grid grid-cols-3 gap-2">
+      {tiles.map(({ value, label, gold }) => (
+        <li
+          key={label}
+          className={cn(
+            "flex min-w-0 flex-col rounded-[14px] p-2.5",
+            gold ? "bg-game-gold text-game-night" : "bg-game-card ring-1 ring-game-edge",
+          )}
+        >
+          <b className="font-game text-[26px] leading-none font-black">{value}</b>
+          <span className={cn("text-xs", !gold && "text-game-ink-soft")}>{label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** What the bar says: the count, and for the Manager the format and how to land exactly. */
 function Summary({
   count,
@@ -256,6 +283,7 @@ export function SeasonCompetitionPicker({
     <fieldset className="flex min-w-0 flex-col gap-3">
       <legend className={cn(GAME_TITLE, "pb-0.5")}>{label}</legend>
       {hint && <p className="text-sm text-game-ink-soft">{hint}</p>}
+      {withFormat && <SeasonTiles count={ids.size} />}
       {[...ids].map((id) => (
         <input key={id} type="hidden" name={name} value={id} />
       ))}

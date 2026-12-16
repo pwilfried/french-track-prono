@@ -3,6 +3,7 @@ import { listNewLeagueJokers } from "@/application/league-jokers";
 import { listSeasonCompetitions, type SeasonCompetition } from "@/application/manager-leagues";
 import { ErrorNotice } from "@/components/error-notice";
 import { BackHeader } from "@/components/game/back-header";
+import { Info } from "@/components/game/icons";
 import { ManagerJokerList } from "@/components/manager/manager-jokers";
 import { isManagerJoker, type ManagerJoker } from "@/domain/manager-jokers";
 import { createSupabaseLeagueJokerRepository } from "@/infra";
@@ -51,7 +52,8 @@ export default async function CreateManagerLeaguePage() {
         />
       </div>
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
-        <p className="rounded-card bg-game-card p-4 text-sm leading-relaxed text-game-ink-soft ring-1 ring-game-line">
+        <p className="flex gap-2.5 rounded-2xl bg-game-card p-3.5 text-[13px] leading-snug text-game-ink-soft ring-1 ring-game-edge">
+          <Info className="mt-px size-[18px] shrink-0" />
           {messages.manager.rulesNote}
         </p>
         {competitions === "error" ? (
@@ -64,7 +66,9 @@ export default async function CreateManagerLeaguePage() {
             <h2 id="league-jokers" className="font-game text-2xl leading-none font-black uppercase">
               {messages.leagueJokers.createTitle}
             </h2>
-            <p className="text-sm text-muted-foreground">{messages.managerJokers.createText}</p>
+            <p className="text-sm leading-snug text-game-ink-soft">
+              {messages.managerJokers.createText}
+            </p>
             <ManagerJokerList jokers={newJokers} />
           </section>
         )}

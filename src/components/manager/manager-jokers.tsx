@@ -31,11 +31,11 @@ const heading = SECTION_TITLE;
 /** The jokers of a Manager league, each with what it does (#1091): read only. */
 export function ManagerJokerList({ jokers }: { jokers: readonly ManagerJoker[] }) {
   if (jokers.length === 0)
-    return <p className="text-sm text-muted-foreground">{common.createEmpty}</p>;
+    return <p className="text-sm text-game-ink-soft">{common.createEmpty}</p>;
   return (
     <ul className="flex flex-col gap-2">
       {jokers.map((joker) => (
-        <li key={joker} className="rounded-2xl bg-gold-soft px-3.5 py-2.5 text-gold-ink">
+        <li key={joker} className="rounded-2xl bg-game-gold px-3.5 py-2.5 text-game-night">
           <span className="block font-extrabold">{text.name[joker]}</span>
           <span className="block text-sm">{text.explain[joker]}</span>
         </li>

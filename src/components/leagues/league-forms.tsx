@@ -37,12 +37,22 @@ import {
 const GAME_TITLE = "font-game text-2xl leading-none font-black uppercase";
 
 /** The name of the league, in a field of the Jeu direction: 40 characters at most. */
-function LeagueNameField({ error, value }: { error?: string; value: string }) {
+export function LeagueNameField({
+  error,
+  value,
+  label = messages.leagues.nameLabel,
+  hint = messages.leagues.nameHint,
+}: {
+  error?: string;
+  value: string;
+  label?: string;
+  hint?: string;
+}) {
   const describedBy = error ? "name-error name-hint" : "name-hint";
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor="name" className="text-sm font-bold">
-        {messages.leagues.nameLabel}
+        {label}
       </label>
       <input
         id="name"
@@ -62,20 +72,28 @@ function LeagueNameField({ error, value }: { error?: string; value: string }) {
         </p>
       )}
       <p id="name-hint" className="text-[13px] text-game-ink-soft">
-        {messages.leagues.nameHint}
+        {hint}
       </p>
     </div>
   );
 }
 
 /** « Ligue publique » as a switch with its text; a checkbox underneath, so the form sends it. */
-function PublicSwitch({ defaultChecked }: { defaultChecked: boolean }) {
+export function PublicSwitch({
+  defaultChecked,
+  label = messages.leagues.publicLabel,
+  hint = messages.leagues.publicHint,
+}: {
+  defaultChecked: boolean;
+  label?: string;
+  hint?: string;
+}) {
   return (
     <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-game-card p-3.5 ring-1 ring-game-edge has-focus-visible:ring-2 has-focus-visible:ring-game-gold-stroke">
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[15px] font-extrabold">{messages.leagues.publicLabel}</span>
+        <span className="text-[15px] font-extrabold">{label}</span>
         <span id="public-hint" className="text-[13px] leading-snug text-game-ink-soft">
-          {messages.leagues.publicHint}
+          {hint}
         </span>
       </span>
       <input
