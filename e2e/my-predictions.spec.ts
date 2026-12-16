@@ -72,6 +72,10 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     await expect(page.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveCount(1, {
       timeout: 15_000,
     });
+    // Every other open final stays one tap away (#1738).
+    await expect(
+      page.getByRole("link", { name: "Voir toutes les finales ouvertes" }),
+    ).toHaveAttribute("href", "/competitions");
     await page.goto(
       `/epreuves/${slug100}?${new URLSearchParams({ soiree: `${slug100},${slug200}` })}`,
     );

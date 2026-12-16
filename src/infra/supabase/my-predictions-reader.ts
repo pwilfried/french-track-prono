@@ -98,6 +98,17 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
         .map(finalOf);
     },
 
+    async leagueCompetitionSlugs(userId) {
+      // The player's own memberships; league_competitions is readable by members only (RLS).
+      const { data, error } = await client
+        .from("league_members")
+        .select("leagues!inner(league_competitions(competitions(slug)))")
+        .eq("user_id", userId)
+        .returns<{ leagues: { league_competitions: { competitions: { slug: string } }[] } }[]>();
+      if (error) fail();
+      return data!.flatMap((m) => m.leagues.league_competitions.map((c) => c.competitions.slug));
+    },
+
     async placed(userId) {
       const since = new Date(Date.now() - PLACED_SINCE_DAYS * 86_400_000).toISOString();
       const { data, error } = await client
