@@ -25,7 +25,7 @@ const titleOf = (title: FeedGroupTitle) =>
 /**
  * The « Fil » tab of a league (#671), prediction or Manager (#875): the moments the app tells,
  * latest first, grouped « Ce soir · <compétition> », « Hier », then by day. Nobody writes in it:
- * the members react with emojis and preset messages (#672), when `reactions` are given. Empty:
+ * the members react with the six drawn moments and preset messages (#672, #1728), when `reactions` are given. Empty:
  * what it will tell, and the next thing to do. With `pageSize`, it shows that many cards, then
  * « Voir plus » shows as many more (#979).
  */
