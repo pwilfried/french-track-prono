@@ -269,13 +269,6 @@ export const Upload = (p: Props) => (
   </Icon>
 );
 
-export const Globe = (p: Props) => (
-  <Icon {...p}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-  </Icon>
-);
-
 export const Search = (p: Props) => (
   <Icon {...p}>
     <circle cx="11" cy="11" r="7" />
