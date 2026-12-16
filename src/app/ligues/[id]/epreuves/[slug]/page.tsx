@@ -5,10 +5,12 @@ import { UseCaseError } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
 import { getLeagueEventResult } from "@/application/league-event-result";
 import { getLeague } from "@/application/leagues";
+import { Animal } from "@/components/band/animal";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { OfficialPodium } from "@/components/podium/official-podium";
+import { animalOrHare } from "@/domain/band";
 import { OTHER_ATHLETE } from "@/domain/podium-draft";
 import { createSupabaseRevealRepository } from "@/infra";
 
@@ -100,6 +102,12 @@ export default async function LeagueEventResultPage({
         subtitle={text.kicker(messages.leagues.eventDay(event.startsAt))}
         back={{ href: `/ligues/${id}`, label: league.name }}
         tone="game"
+        action={
+          // The animal of the event's family, the hare for a relay; decorative (#800).
+          <span className="grid size-16 place-items-center rounded-full bg-white">
+            <Animal kind={animalOrHare(event.markFamily)} className="size-12" />
+          </span>
+        }
       />
       {hasResult && <OfficialPodium results={event.results} />}
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
