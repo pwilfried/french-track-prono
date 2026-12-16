@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil d'une ligue Manager</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800;900&amp;family=Inter:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="{{root}}">
+<header style="display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 0">
+<a href="#" aria-label="Retour au Manager" style="display: inline-flex; width: 44px; height: 44px; margin-left: -12px; align-items: center; justify-content: center; color: var(--ink)"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></a>
+<p style="margin: 0; font-size: 14px; color: var(--soft)">Saison en cours, 8 / 8 participants, Privée</p>
+<div style="display: flex; align-items: flex-start; gap: 12px">
+<h1 style="margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 40px; line-height: 1; text-transform: uppercase">{{leagueName}}</h1>
+<p aria-label="4e sur 8, 51 pts" style="margin: 0; width: 84px; flex: none; display: flex; flex-direction: column; align-items: center; border-radius: 6px; background: #fff; color: #111214; padding-bottom: 6px; box-shadow: inset 0 -5px 0 #e03020; font-family: 'Barlow Condensed', sans-serif"><span aria-hidden="true" style="font-size: 38px; font-weight: 900; line-height: 1">4<span style="font-size: 18px">e</span></span><span aria-hidden="true" style="font-size: 11px; font-weight: 700; padding-bottom: 4px">sur 8, 51 pts</span></p>
+</div>
+</header>
+
+<div style="display: flex; flex-direction: column; gap: 20px; padding: 20px 16px 32px">
+<div role="tablist" aria-label="{{leagueName}}" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: var(--nav)">
+<span role="tab" aria-selected="true" style="min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--tab); color: var(--tabInk); font-weight: 700; font-size: 15px">Saison</span>
+<span role="tab" aria-selected="false" style="min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: 700; font-size: 15px; color: var(--soft)">Fil</span>
+</div>
+
+<section aria-labelledby="next" style="display: flex; flex-direction: column; gap: 14px; border-radius: 16px; background: var(--card); padding: 16px; box-shadow: inset 0 0 0 1px var(--line)">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="next" style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 20px; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere">{{matchday}}</h2>
+<p style="margin: 0; font-size: 14px; color: var(--soft)">Samedi 6 juin · verrou dans 2 j 04 h</p>
+</div>
+<sc-if value="{{bonus}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 14px; line-height: 1.45; color: var(--soft)">Pas d'adversaire ce week-end. Tes points Manager comptent quand même pour le départage du classement.</p>
+</sc-if>
+<sc-if value="{{duel}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600"><span>Toi</span><span style="font-size: 14px; color: var(--soft)">contre</span><span style="min-width: 0; overflow-wrap: anywhere">{{opponent}}</span><span style="border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; background: var(--tile)">Domicile</span></p>
+</sc-if>
+<p style="{{lineupChip}}">{{lineupText}}</p>
+<a href="#" style="display: flex; min-height: 48px; align-items: center; justify-content: center; border-radius: 12px; background: #e03020; color: #fff; font-size: 18px; font-weight: 800; text-decoration: none; box-shadow: 0 4px 0 #9e1f14; font-family: 'Barlow Condensed', sans-serif; letter-spacing: .01em">{{lineupButton}}</a>
+</section>
+
+<nav aria-label="Les écrans de la ligue" style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--sect)">Les écrans de la ligue</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{screens}}" as="s" hint-placeholder-count="6">
+<li><a href="#" style="display: flex; min-height: 64px; box-sizing: border-box; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink); text-decoration: none"><span aria-hidden="true" style="display: flex; flex: none; width: 36px; height: 36px; align-items: center; justify-content: center; border-radius: 10px; background: var(--tile); color: var(--icon)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{s.d}}"></path></svg></span><span style="flex: 1; min-width: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 18px; line-height: 1.05">{{s.label}}</span></a></li>
+</sc-for>
+</ul>
+</nav>
+
+<section aria-labelledby="mini" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="mini" style="margin: 0; font-size: 14px; font-weight: 700; color: var(--sect)">Classement</h2><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; color: var(--gold)">Tout voir</a></div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{standings}}" as="r" hint-placeholder-count="4">
+<li style="{{r.row}}"><span style="{{r.bib}}">{{r.rank}}</span><span style="flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600">{{r.pseudo}}</span><span style="white-space: nowrap"><span style="font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 800; color: var(--gold)">{{r.points}}</span> <span style="font-size: 14px">pts</span></span></li>
+</sc-for>
+</ol>
+</section>
+
+<section aria-labelledby="team" style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="team" style="margin: 0; font-size: 14px; font-weight: 700; color: var(--sect)">Mon équipe en bref</h2>
+<div style="display: flex; flex-direction: column; gap: 12px; border-radius: 16px; background: var(--card); padding: 16px; box-shadow: inset 0 0 0 1px var(--line)">
+<p style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 20px">{{teamSize}}</p>
+<p style="margin: 0; font-size: 14px; font-weight: 600; color: var(--soft); overflow-wrap: anywhere">Engagés à {{competition}}</p>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{families}}" as="f" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; border-radius: 12px; background: var(--tile); padding: 8px 12px"><dt style="font-size: 12px; font-weight: 700; color: var(--soft)">{{f.name}}</dt><dd style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800">{{f.value}}</dd></div>
+</sc-for>
+</dl>
+<sc-if value="{{hasWarnings}}" hint-placeholder-val="{{ false }}">
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{warnings}}" as="w" hint-placeholder-count="1">
+<li style="display: flex; gap: 8px; align-items: flex-start; border-radius: 12px; padding: 8px 12px; font-size: 14px; font-weight: 700; color: var(--alert); box-shadow: inset 0 0 0 1.5px var(--alert)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="flex: none; margin-top: 1px"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"></path></svg><span>{{w}}</span></li>
+</sc-for>
+</ul>
+</sc-if>
+</div>
+</section>
+
+<section aria-labelledby="cal" style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="cal" style="margin: 0; font-size: 14px; font-weight: 700; color: var(--sect)">Calendrier</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{calendar}}" as="d" hint-placeholder-count="6">
+<li style="{{d.row}}"><span style="{{d.j}}">J{{d.round}}</span><span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><span style="font-weight: 600; overflow-wrap: anywhere">{{d.name}}<span style="font-weight: 400">, {{d.date}}</span></span><span style="font-size: 14px; overflow-wrap: anywhere; color: var(--soft)">{{d.sub}}</span></span><span style="{{d.pill}}">{{d.state}}</span></li>
+</sc-for>
+</ol>
+</section>
+
+<section aria-labelledby="merc" style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="merc" style="margin: 0; font-size: 14px; font-weight: 700; color: var(--sect)">Bilan du mercato</h2>
+<div style="display: flex; flex-direction: column; gap: 12px; border-radius: 16px; background: var(--card); padding: 16px; box-shadow: inset 0 0 0 1px var(--line)">
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="border-radius: 12px; background: var(--tile); padding: 8px 12px"><dt style="font-size: 12px; font-weight: 700; color: var(--soft)">Plus gros achat</dt><dd style="margin: 0; font-weight: 700; overflow-wrap: anywhere">Athlète A · <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; color: var(--gold)">38 M</span></dd></div>
+<div style="border-radius: 12px; background: var(--tile); padding: 8px 12px"><dt style="font-size: 12px; font-weight: 700; color: var(--soft)">Budget dépensé</dt><dd style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 800">96 / 100 M</dd></div>
+</dl>
+<a href="#" style="display: flex; min-height: 48px; align-items: center; justify-content: center; border-radius: 12px; box-shadow: inset 0 0 0 2px var(--edgeS); color: var(--ink); font-weight: 800; text-decoration: none">Revoir le mercato</a>
+</div>
+</section>
+
+<section aria-labelledby="part" style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="part" style="margin: 0; font-size: 14px; font-weight: 700; color: var(--sect)">Participants</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{participants}}" as="p" hint-placeholder-count="8">
+<li style="{{p.row}}"><span style="{{p.bib}}">{{p.bibNumber}}</span><span style="flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600">{{p.pseudo}}</span><sc-if value="{{p.admin}}" hint-placeholder-val="{{ false }}"><span style="border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; color: var(--gold); box-shadow: inset 0 0 0 1.5px var(--goldStroke)">admin</span></sc-if></li>
+</sc-for>
+</ol>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--sect)">Règles de la ligue</h2>
+<button type="button" style="display: flex; min-height: 56px; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-radius: 16px; padding: 0 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink); font: 700 15px Inter, sans-serif; text-align: left"><span>Budget 100 M, 6 à 10 athlètes, 6 journées</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["clair","sombre"],"default":"clair"},"cas":{"editor":"enum","options":["normal","bonus","vide","long"],"default":"normal"},"$preview":{"width":390,"height":2720}}'>
+class Component extends DCLogic {
+renderVals() {
+const dark = this.props.theme === 'sombre';
+const cas = this.props.cas || 'normal';
+const long = cas === 'long', bonus = cas === 'bonus', empty = cas === 'vide';
+const c = dark
+? {'--pg':'#052b5c','--card':'#0a3a7a','--line':'#0a3a7a','--nav':'#041f45','--ink':'#f8f8f8','--soft':'#b7c6e0','--sect':'#7e93b8','--tile':'#1f4b85','--edge':'#1d4a8a','--edgeS':'#3a679f','--gold':'#ffc857','--goldStroke':'#ffc857','--alert':'#ff8a7d','--win':'#2bb673','--tab':'#ffffff','--tabInk':'#052b5c','--icon':'#ffc857','--bibLine':'#ffffff'}
+: {'--pg':'#fdfbf5','--card':'#ffffff','--line':'#e0d9c6','--nav':'#f1ede1','--ink':'#052b5c','--soft':'#4a5a78','--sect':'#4a5a78','--tile':'#f1ede1','--edge':'#e0d9c6','--edgeS':'#c9c1aa','--gold':'#6e4a08','--goldStroke':'#b07800','--alert':'#c42818','--win':'#0f6e42','--tab':'#052b5c','--tabInk':'#ffffff','--icon':'#052b5c','--bibLine':'#d6cfbb'};
+const root = Object.assign({}, c, {width:'390px',boxSizing:'border-box',background:'var(--pg)',color:'var(--ink)',fontFamily:'Inter, system-ui, sans-serif',fontSize:'16px'});
+const band = {blue:'#084595',red:'#e03020',gold:'#ffc857',green:'#2bb673',night:'#052b5c',white:'#ffffff'};
+const bib = (b, me) => me
+? {flex:'none',minWidth:'32px',height:'24px',padding:'0 4px',boxSizing:'border-box',display:'flex',alignItems:'center',justifyContent:'center',borderRadius:'3px',background:'#052b5c',color:'#fff',boxShadow:'0 0 0 2px #ffc857',font:"900 15px 'Barlow Condensed', sans-serif"}
+: {flex:'none',minWidth:'32px',height:'24px',padding:'4px 4px 3px',boxSizing:'border-box',display:'flex',alignItems:'center',justifyContent:'center',borderRadius:'3px',background:'linear-gradient(' + (band[b] || '#ffffff') + ' 0 4px, #ffffff 4px)',color:'#111214',boxShadow:'inset 0 -3px 0 #e03020, 0 0 0 1px var(--bibLine)',font:"900 15px 'Barlow Condensed', sans-serif"};
+const row = (me) => ({display:'flex',minHeight:'48px',alignItems:'center',gap:'12px',padding:'6px 14px',boxSizing:'border-box',borderRadius:'16px',background: me ? 'var(--tile)' : 'var(--card)',boxShadow: me ? 'inset 0 0 0 2px #ffc857' : 'inset 0 0 0 1px var(--line)'});
+const opp = long ? 'Petite_Foulée_Du_Dimanche_Matin' : 'Sprint_Mama';
+const comp = long ? 'Meeting international indoor de la Ville Lumière' : 'Meeting de Paris';
+const people = [['7','blue','Gazelle93',true,false],['12','red',opp,false,false],['3','gold','Toi (Fusée_42)',false,true],['21','green','PerchMan',false,false],['9','night','Tartan_Rider',false,false],['15','white','Kilo_Haies',false,false],['4','red','Mamba_400',false,false],['30','blue','Zéphyr',false,false]];
+const vals = {
+root,
+leagueName: long ? 'Les Gazelles du stade et tous leurs amis du club' : 'Les Gazelles',
+matchday: bonus ? 'Journée 3, bonus, ' + comp : 'Journée 3, ' + comp,
+bonus, duel: !bonus, opponent: opp, competition: comp,
+lineupText: (bonus || empty) ? 'Alignement à faire' : 'Alignement validé',
+lineupButton: (bonus || empty) ? 'Faire mon alignement' : 'Modifier mon alignement',
+lineupChip: {margin:0,alignSelf:'flex-start',borderRadius:'999px',padding:'3px 10px',fontSize:'13px',fontWeight:800,color:(bonus || empty) ? 'var(--alert)' : 'var(--win)',boxShadow:'inset 0 0 0 1.5px ' + ((bonus || empty) ? 'var(--alert)' : 'var(--win)')},
+screens: [
+{label:'Mon équipe',d:'M9 3h2a1 1 0 0 0 2 0h2l4 4-3 3v11H8V10L5 7z'},
+{label:'Mon alignement',d:'M4 6h10M4 12h10M4 18h6M15 17l2 2 4-4'},
+{label:'La journée',d:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'},
+{label:'Classement',d:'M3 21v-8h6v8M9 21V8h6v13M15 21v-5h6v5'},
+{label:'Mes derniers points',d:'M13 2 4 14h7l-1 8 9-12h-7z'},
+{label:'Catalogue du mercato',d:'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01'}
+],
+standings: [['1','Gazelle93','64',false],['2',opp,'60',false],['3','PerchMan','55',false],['4','Toi (Fusée_42)','51',true]].map(r => ({rank:r[0],pseudo:r[1],points:r[2],row:row(r[3]),bib: r[0] === '1' ? Object.assign(bib('white'), {background:'#ffc857',color:'#052b5c',boxShadow:'none'}) : bib('white', r[3])})),
+teamSize: empty ? '0 athlète' : '8 athlètes',
+families: [['Sprint','3 sur 3'],['Demi-fond et fond','2 sur 2'],['Sauts','1 sur 2'],['Lancers','0 sur 1']].map(f => ({name:f[0],value: empty ? '0 sur 0' : f[1]})),
+warnings: empty ? ['Aucun sprinteur engagé à ' + comp,'Aucun coureur de demi-fond ou de fond engagé à ' + comp,'Aucun sauteur engagé à ' + comp,'Aucun lanceur engagé à ' + comp] : ['Aucun lanceur engagé à ' + comp],
+calendar: [
+[1,'Meeting de Lyon','12 avr.','Domicile contre Gazelle93','Jouée','played'],
+[2,'Meeting de Rabat','25 mai','Extérieur contre PerchMan','Jouée','played'],
+[3,comp,'6 juin',bonus ? 'Bonus' : 'Domicile contre ' + opp,'Prochaine','next'],
+[4,'Meeting de Rome','14 juin','Extérieur contre Mamba_400','','upcoming'],
+[5,'Meeting de Stockholm','2 juil.','Bonus','Bonus','bonus'],
+[6,'Meeting de Monaco','11 juil.','Domicile contre Tartan_Rider','','upcoming']
+].map(d => ({round:d[0],name:d[1],date:d[2],sub:d[3],state:d[4],
+row:{display:'flex',minHeight:'52px',alignItems:'center',gap:'12px',padding:'6px 14px',boxSizing:'border-box',borderRadius:'16px',background: d[5] === 'next' ? 'var(--tile)' : 'var(--card)',boxShadow: d[5] === 'next' ? 'inset 0 0 0 2px #e03020' : 'inset 0 0 0 1px var(--line)',opacity: d[5] === 'played' ? .75 : 1},
+j:{flex:'none',width:'32px',font:"900 18px 'Barlow Condensed', sans-serif",color: d[5] === 'next' ? '#e03020' : 'var(--ink)'},
+pill: d[4] ? {flex:'none',borderRadius:'999px',padding:'2px 8px',fontSize:'12px',fontWeight:700,background: d[5] === 'next' ? '#e03020' : 'transparent',color: d[5] === 'next' ? '#fff' : d[5] === 'bonus' ? 'var(--gold)' : 'var(--soft)',boxShadow: d[5] === 'next' ? 'none' : d[5] === 'bonus' ? 'inset 0 0 0 1.5px var(--goldStroke)' : 'inset 0 0 0 1.5px var(--edgeS)'} : {display:'none'}})),
+participants: people.map(p => ({bibNumber:p[0],pseudo:p[2],admin:p[3],row:row(p[4]),bib:bib(p[1],p[4])}))
+};
+vals.hasWarnings = vals.warnings.length > 0;
+return vals;
+}
+}
+</script>
+</body>
+</html>
