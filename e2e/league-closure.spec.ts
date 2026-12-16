@@ -16,7 +16,7 @@ test("the admin closes a league, then reopens it", async ({ page }) => {
   await page.waitForURL(/\/ligues\/creer/);
   await page.getByLabel("Nom de la ligue").fill("Les Clôturés E2E");
   await page.getByRole("button", { name: "Créer la ligue" }).click();
-  await expect(page.getByText("Ta ligue est prête")).toBeVisible();
+  await expect(page.getByText("Ligue créée", { exact: true })).toBeVisible();
   const leagueUrl = page.url().split("?")[0]!;
 
   // « Annuler » keeps the league open; « Clôturer » asks, then closes it.

@@ -53,7 +53,7 @@ test("a quick selection ticks the Diamond League and the season format follows",
 
   // Unticking one, found with the search: the format follows.
   await page.getByRole("searchbox", { name: "Rechercher une compétition" }).fill(`Ville ${last}`);
-  await page.getByRole("checkbox", { name: new RegExp(`^Meeting Diamant ${last} ·`) }).uncheck();
+  await page.getByRole("checkbox", { name: new RegExp(`^Meeting Diamant ${last}( |$)`) }).uncheck();
   await expect(
     page.getByText("14 compétitions, 8 joueurs, 14 journées", { exact: true }),
   ).toBeVisible();

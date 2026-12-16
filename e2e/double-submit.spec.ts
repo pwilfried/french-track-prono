@@ -20,7 +20,7 @@ test("a double tap on « Créer la ligue » creates one league only", async ({ p
 
   // Two taps in a row: the button says it is working, and the league is created once.
   await page.getByRole("button", { name: "Créer la ligue" }).dblclick();
-  await expect(page.getByText("Ta ligue est prête")).toBeVisible();
+  await expect(page.getByText("Ligue créée", { exact: true })).toBeVisible();
   expect(
     sql(`select count(*) from leagues l join auth.users u on u.id = l.owner_id
          where u.email = '${player.email}' and l.name = '${name}'`),
