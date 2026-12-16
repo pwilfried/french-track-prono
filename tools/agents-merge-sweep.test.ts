@@ -350,6 +350,19 @@ it("does not send a red PR back to Claude while every slot is busy (#1515)", () 
   expect(out).not.toContain("agents:fix");
 });
 
+it("sends a red PR back to Claude though its own issue and a waiting one keep agent:claude (#1632)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", e2eFailure, {
+    mainCi: mainGreen,
+    pr: { body: "Part of #69\n\nRESTE À FAIRE : stories" },
+    issues: [
+      { number: 69, labels: [{ name: "agent:claude" }] },
+      { number: 68, labels: [{ name: "agent:claude" }, { name: "agent:needs-answer" }] },
+    ],
+  });
+  expect(out).not.toContain("no Claude slot free");
+  expect(out).toContain("agents:fix");
+});
+
 it("counts a PR Claude is fixing in the slots (#1515)", () => {
   const out = sweep("CONFLICTING", [], "workflow_run", "", {
     slots: "1",
