@@ -7,6 +7,7 @@ import {
   searchAthletes,
   sortByDiscipline,
   sortStartList,
+  startListSuggestions,
 } from "./start-list";
 
 const athletes = [
@@ -116,5 +117,37 @@ describe("sortStartList", () => {
     expect(names(sortStartList(list, undefined))).toEqual(["A", "B"]);
     sortStartList(list, "time");
     expect(names(list)).toEqual(["A", "B"]);
+  });
+});
+
+describe("startListSuggestions (#1812)", () => {
+  const warholm = { name: "Karsten Warholm", fit: "primary" as const, entered: false };
+  const dosSantos = { name: "Alison dos Santos", fit: "primary" as const, entered: true };
+  const sprinter = { name: "Marcell Jacobs", fit: "other" as const, entered: true };
+  const stranger = { name: "Mark Jacobs", fit: "other" as const, entered: false };
+  const all = [warholm, dosSantos, sprinter, stranger];
+
+  it("offers the entered runners of the discipline without a search", () => {
+    expect(startListSuggestions(all, "")).toEqual([dosSantos]);
+  });
+
+  it("offers every runner when no entered athlete runs the discipline", () => {
+    expect(startListSuggestions([warholm, sprinter], "  ")).toEqual([warholm]);
+  });
+
+  it("finds a runner who is not entered by name", () => {
+    expect(startListSuggestions(all, "warholm")).toEqual([warholm]);
+  });
+
+  it("finds an athlete without the discipline, entered ones first", () => {
+    expect(startListSuggestions(all, "jacobs")).toEqual([sprinter, stranger]);
+  });
+
+  it("puts entered runners, then runners, then the entered, then the rest", () => {
+    const a = { name: "Ana Lee", fit: "other" as const, entered: false };
+    const b = { name: "Ben Lee", fit: "other" as const, entered: true };
+    const c = { name: "Cat Lee", fit: "primary" as const, entered: false };
+    const d = { name: "Dan Lee", fit: "discipline" as const, entered: true };
+    expect(startListSuggestions([a, b, c, d], "lee")).toEqual([d, c, b, a]);
   });
 });

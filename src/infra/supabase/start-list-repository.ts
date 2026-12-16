@@ -7,6 +7,9 @@ import type {
   StartListRepository,
 } from "@/application/set-start-list";
 
+/** Rows read per request, under the PostgREST cap. */
+const PAGE = 1000;
+
 /** The client must carry the admin's session: row level security decides who can write. */
 export function createSupabaseStartListRepository(client: SupabaseClient): StartListRepository {
   return {
@@ -17,39 +20,51 @@ export function createSupabaseStartListRepository(client: SupabaseClient): Start
         .eq("id", eventId)
         .maybeSingle<{ competition_id: string }>();
       if (event.error) throw new UseCaseError("START_LIST_UNAVAILABLE");
-      const entered = await client
-        .from("competition_athletes")
-        .select("athlete_id")
-        .eq("competition_id", event.data?.competition_id ?? "00000000-0000-0000-0000-000000000000")
-        .returns<{ athlete_id: string }[]>();
-      if (entered.error) throw new UseCaseError("START_LIST_UNAVAILABLE");
-      const ids = new Set(entered.data.map((row) => row.athlete_id));
-      const { data, error } = await client
-        .from("athletes")
-        .select("id, name, country_code, athlete_disciplines(discipline, is_primary)")
-        .eq("gender", gender)
-        .returns<
-          {
-            id: string;
-            name: string;
-            country_code: string;
-            athlete_disciplines: { discipline: string; is_primary: boolean }[];
-          }[]
-        >();
-      if (error) throw new UseCaseError("START_LIST_UNAVAILABLE");
-      const all = data.map((row): Candidate => {
-        const runs = row.athlete_disciplines.find((d) => d.discipline === discipline);
-        return {
-          athleteId: row.id,
-          name: row.name,
-          countryCode: row.country_code,
-          fit: !runs ? "other" : runs.is_primary ? "primary" : "discipline",
-        };
-      });
-      // The athletes entered in the competition, unless none of them runs the discipline (#326):
-      // then every athlete of the sex who runs it.
-      const enteredOnes = all.filter((c) => ids.has(c.athleteId));
-      return enteredOnes.some((c) => c.fit !== "other") ? enteredOnes : all;
+      const competitionId = event.data?.competition_id ?? "00000000-0000-0000-0000-000000000000";
+      // PostgREST caps a response (1 000 rows by default): read page by page, never one big query.
+      const ids = new Set<string>();
+      for (let from = 0; ; from += PAGE) {
+        const page = await client
+          .from("competition_athletes")
+          .select("athlete_id")
+          .eq("competition_id", competitionId)
+          .order("athlete_id")
+          .range(from, from + PAGE - 1)
+          .returns<{ athlete_id: string }[]>();
+        if (page.error) throw new UseCaseError("START_LIST_UNAVAILABLE");
+        for (const row of page.data) ids.add(row.athlete_id);
+        if (page.data.length < PAGE) break;
+      }
+      const all: Candidate[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await client
+          .from("athletes")
+          .select("id, name, country_code, athlete_disciplines(discipline, is_primary)")
+          .eq("gender", gender)
+          .order("id")
+          .range(from, from + PAGE - 1)
+          .returns<
+            {
+              id: string;
+              name: string;
+              country_code: string;
+              athlete_disciplines: { discipline: string; is_primary: boolean }[];
+            }[]
+          >();
+        if (error) throw new UseCaseError("START_LIST_UNAVAILABLE");
+        for (const row of data) {
+          const runs = row.athlete_disciplines.find((d) => d.discipline === discipline);
+          all.push({
+            athleteId: row.id,
+            name: row.name,
+            countryCode: row.country_code,
+            fit: !runs ? "other" : runs.is_primary ? "primary" : "discipline",
+            entered: ids.has(row.id),
+          });
+        }
+        if (data.length < PAGE) break;
+      }
+      return all;
     },
 
     async find(eventId) {

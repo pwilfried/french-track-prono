@@ -2,7 +2,7 @@ import type { Candidate, StartListEntry, StartListRepository } from "@/applicati
 import type { EventGender } from "@/domain/event";
 
 /** An athlete the fake knows: gender and disciplines (the first is the main one). */
-export type StartListAthleteFixture = Omit<Candidate, "fit"> & {
+export type StartListAthleteFixture = Omit<Candidate, "fit" | "entered"> & {
   gender: EventGender;
   disciplines?: string[];
 };
@@ -22,7 +22,7 @@ export function createInMemoryStartListStore(athletes: StartListAthleteFixture[]
     setRound(eventId: string, next: string, ranked: { athleteId: string; rank: number }[]) {
       rounds.set(eventId, { next, ranked });
     },
-    /** Enters athletes in the competition of an event: candidates are then only those, if one runs it. */
+    /** Enters athletes in the competition of an event: they are flagged as entered in the candidates. */
     enter(eventId: string, athleteIds: string[]) {
       entered.set(eventId, athleteIds);
     },
@@ -33,7 +33,8 @@ export function createInMemoryStartListStore(athletes: StartListAthleteFixture[]
     session(options: { isAdmin: boolean }): StartListRepository {
       return {
         async candidates(gender, discipline, eventId) {
-          const all = athletes
+          const only = entered.get(eventId) ?? [];
+          return athletes
             .filter((a) => a.gender === gender)
             .map(({ athleteId, name, countryCode, disciplines = [] }) => ({
               athleteId,
@@ -45,11 +46,8 @@ export function createInMemoryStartListStore(athletes: StartListAthleteFixture[]
                   : disciplines.includes(discipline)
                     ? ("discipline" as const)
                     : ("other" as const),
+              entered: only.includes(athleteId),
             }));
-          // Only the entered athletes, unless none of them runs the discipline (#326).
-          const only = entered.get(eventId);
-          const enteredOnes = only ? all.filter((c) => only.includes(c.athleteId)) : [];
-          return enteredOnes.some((c) => c.fit !== "other") ? enteredOnes : all;
         },
         async find(eventId) {
           return (stored.get(eventId) ?? []).map((e) => ({ ...e }));

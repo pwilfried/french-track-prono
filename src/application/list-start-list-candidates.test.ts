@@ -6,9 +6,9 @@ import type { Candidate, StartListRepository } from "./set-start-list";
 describe("listStartListCandidates", () => {
   it("offers the women of the 100 m first, a main discipline before the others", async () => {
     const women: Candidate[] = [
-      { athleteId: "3", name: "Yaroslava Mahuchikh", countryCode: "UKR", fit: "other" },
-      { athleteId: "2", name: "Gabby Thomas", countryCode: "USA", fit: "discipline" },
-      { athleteId: "1", name: "Julien Alfred", countryCode: "LCA", fit: "primary" },
+      { athleteId: "3", name: "Yaroslava Mahuchikh", countryCode: "UKR", fit: "other", entered: true },
+      { athleteId: "2", name: "Gabby Thomas", countryCode: "USA", fit: "discipline", entered: true },
+      { athleteId: "1", name: "Julien Alfred", countryCode: "LCA", fit: "primary", entered: true },
     ];
     const asked: string[] = [];
     const startLists: StartListRepository = {

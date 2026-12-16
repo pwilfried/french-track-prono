@@ -6,12 +6,12 @@ import { useActionState, useState } from "react";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { CountryFlag } from "@/components/athletes/country-flag";
-import { MAX_START_LIST, searchAthletes, type DisciplineFit } from "@/domain/start-list";
+import { MAX_START_LIST, startListSuggestions, type DisciplineFit } from "@/domain/start-list";
 
 import { saveStartListAction, type AdminActionState } from "../actions";
 
 type Athlete = { athleteId: string; name: string; countryCode: string };
-type Candidate = Athlete & { fit: DisciplineFit };
+type Candidate = Athlete & { fit: DisciplineFit; entered: boolean };
 type Chosen = Athlete & { seasonBest: string };
 
 /** How many matches the search shows at once: enough to pick, short enough to stay on screen. */
@@ -40,10 +40,11 @@ export function StartListForm({
   const [chosen, setChosen] = useState<Chosen[]>(initial);
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
-  // Only the athletes of the event's sex who have its discipline can join it (#307).
   const runners = candidates.filter((c) => c.fit !== "other");
   const searching = query.trim() !== "";
-  const matches = searching ? searchAthletes(runners, query).slice(0, SHOWN) : runners;
+  // Without a search: the entered runners of the discipline. A search finds any athlete of the sex (#1812).
+  const suggestions = startListSuggestions(candidates, query);
+  const matches = searching ? suggestions.slice(0, SHOWN) : suggestions;
   const full = chosen.length >= MAX_START_LIST;
 
   const add = (athlete: Athlete) => {
@@ -162,7 +163,7 @@ export function StartListForm({
             {messages.startList.toAthletes}
           </Link>
         )}
-        {runners.length === 0 ? null : matches.length === 0 ? (
+        {runners.length === 0 && !searching ? null : matches.length === 0 ? (
           <p className="text-sm text-muted-foreground">{messages.startList.noMatch}</p>
         ) : (
           <ul aria-label={messages.startList.matches} className="flex flex-col">
@@ -178,7 +179,19 @@ export function StartListForm({
                     <span aria-hidden className="text-lg">
                       <CountryFlag code={athlete.countryCode} />
                     </span>
-                    <span className="min-w-0 flex-1 break-words font-semibold">{athlete.name}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words font-semibold">{athlete.name}</span>
+                      {athlete.fit === "other" ? (
+                        <span className="block text-xs text-muted-foreground">
+                          {messages.startList.noDiscipline(discipline)}
+                        </span>
+                      ) : null}
+                      {!athlete.entered ? (
+                        <span className="block text-xs text-muted-foreground">
+                          {messages.startList.notEntered}
+                        </span>
+                      ) : null}
+                    </span>
                     <span
                       className={
                         on

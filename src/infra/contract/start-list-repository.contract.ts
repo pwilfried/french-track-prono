@@ -48,27 +48,17 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
       ).toBe(true);
     });
 
-    it("keeps the candidates to the entered athletes when one of them runs the discipline", async () => {
-      const w = await world();
-      w.enter([w.nonRunnerId, w.candidateId]);
-
-      const ids = (await w.admin.candidates(w.gender, w.discipline, w.eventId)).map(
-        (c) => c.athleteId,
-      );
-
-      // The athletes of the start list are entered too (the database enters them): nobody else.
-      expect(ids).toEqual(expect.arrayContaining([w.candidateId, w.nonRunnerId]));
-      const entered = new Set([w.candidateId, w.nonRunnerId, ...w.athleteIds]);
-      expect(ids.every((id) => entered.has(id))).toBe(true);
-    });
-
-    it("offers every runner of the discipline when no entered athlete runs it", async () => {
+    it("flags the entered athletes and still lists the others (#1812)", async () => {
       const w = await world();
       w.enter([w.nonRunnerId]);
 
       const candidates = await w.admin.candidates(w.gender, w.discipline, w.eventId);
 
-      const runner = candidates.find((c) => c.athleteId === w.candidateId);
+      const byId = new Map(candidates.map((c) => [c.athleteId, c]));
+      expect(byId.get(w.nonRunnerId)?.entered).toBe(true);
+      expect(byId.get(w.nonRunnerId)?.fit).toBe("other");
+      // A runner who is not entered is still a candidate, so the search finds them.
+      const runner = byId.get(w.candidateId);
       expect(runner).toBeDefined();
       expect(runner?.fit).not.toBe("other");
     });
