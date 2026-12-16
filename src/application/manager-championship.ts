@@ -61,7 +61,8 @@ export type MatchdayDuel = {
 /** « La journée » (#433): one matchday, its head-to-heads and their results. */
 export type ManagerMatchdayView = {
   leagueName: string;
-  matchdays: { round: number; state: MatchdayState }[];
+  /** How the player's head-to-head ended, once scored; null on a bonus or unplayed matchday. */
+  matchdays: { round: number; state: MatchdayState; mine: "win" | "draw" | "loss" | null }[];
   round: number;
   competitionName: string | null;
   state: MatchdayState;
@@ -131,11 +132,22 @@ export function getManagerMatchday(ports: Ports) {
         input.round === undefined ? current : matchdays.find((m) => m.round === input.round);
       if (!matchday) throw new UseCaseError("MATCHDAY_NOT_FOUND");
       const state = matchdayState(matchday, scored);
+      const allDuels = seasonDuels(matchdays, season.fixtures, season.scores);
       const played = new Map(
-        seasonDuels(matchdays, season.fixtures, season.scores)
-          .filter((d) => d.round === matchday.round)
-          .map((d) => [d.home, d]),
+        allDuels.filter((d) => d.round === matchday.round).map((d) => [d.home, d]),
       );
+      const myResult = (round: number): "win" | "draw" | "loss" | null => {
+        const d = allDuels.find(
+          (x) => x.round === round && (x.home === ports.userId || x.away === ports.userId),
+        );
+        if (!d) return null;
+        const result = duelResult(d.homeScore, d.awayScore);
+        return result === "draw"
+          ? "draw"
+          : (result === "home") === (d.home === ports.userId)
+            ? "win"
+            : "loss";
+      };
       const duels = matchday.bonus
         ? []
         : season.fixtures
@@ -154,7 +166,11 @@ export function getManagerMatchday(ports: Ports) {
             .sort((a, b) => Number(b.mine) - Number(a.mine));
       return {
         leagueName: league.name,
-        matchdays: matchdays.map((m) => ({ round: m.round, state: matchdayState(m, scored) })),
+        matchdays: matchdays.map((m) => ({
+          round: m.round,
+          state: matchdayState(m, scored),
+          mine: myResult(m.round),
+        })),
         round: matchday.round,
         competitionName: matchday.competitionName,
         state,

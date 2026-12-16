@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { UseCaseError } from "@/application/errors";
 import { getMyManagerScore, type MyManagerScore } from "@/application/manager-scores";
 import { ErrorNotice } from "@/components/error-notice";
-import { LeagueHero } from "@/components/leagues/league-hero";
+import { ChevronLeft, ChevronRight } from "@/components/game/icons";
+import { PAGE_TITLE } from "@/components/game/section-title";
 import { JokerEffects } from "@/components/manager/manager-jokers";
 import { PointsBreakdown } from "@/components/manager/points-breakdown";
 import {
@@ -47,17 +48,23 @@ export default async function ManagerPointsPage({
   }
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <LeagueHero
-        title={mine === "error" ? text.title : mine.name}
-        subtitle={text.title}
-        back={{ href: `/manager/${id}/alignement`, label: messages.lineup.title }}
-      />
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
+    <main id="main" className="game-surface flex flex-1 flex-col">
+      <header className="mx-auto flex w-full max-w-md flex-col gap-1 px-4 pt-3">
+        <Link
+          href={`/manager/${id}/alignement`}
+          className="-ml-3 inline-flex min-h-11 items-center gap-1 self-start px-3 text-sm font-bold text-game-ink-soft"
+        >
+          <ChevronLeft className="size-4" />
+          {messages.lineup.title}
+        </Link>
+        {mine !== "error" && <p className="break-words text-sm text-game-ink-soft">{mine.name}</p>}
+        <h1 className={`${PAGE_TITLE} text-[42px]`}>{text.title}</h1>
+      </header>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pb-7 pt-3">
         {mine === "error" ? (
           <ErrorNotice retryHref={path} message={messages.errors.MANAGER_SCORES_UNAVAILABLE} />
         ) : mine.score === null ? (
-          <p role="status" className="rounded-card bg-muted p-4 text-sm font-semibold">
+          <p role="status" className="rounded-[14px] bg-game-inset p-3.5 text-sm font-semibold">
             {text.notYet}
           </p>
         ) : (
@@ -66,9 +73,10 @@ export default async function ManagerPointsPage({
             <JokerEffects effects={mine.score.jokerEffects ?? []} />
             <Link
               href={`/manager/${id}/alignement/${slug}`}
-              className="inline-flex min-h-11 items-center font-semibold text-brand dark:text-secondary"
+              className="inline-flex min-h-11 items-center gap-1 font-bold"
             >
-              {text.lineupLink} ›
+              {text.lineupLink}
+              <ChevronRight className="size-4" />
             </Link>
           </>
         )}
