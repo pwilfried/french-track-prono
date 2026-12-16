@@ -1489,7 +1489,6 @@ export const messages = {
     matchdayTitle: (round: number) => `Journée ${round}`,
     noCompetition: "Sans compétition",
     leg: { first: "Aller", return: "Retour" } as Record<"first" | "return", string>,
-    duelCount: (n: number) => `${n} ${n <= 1 ? "confrontation" : "confrontations"}`,
     state: {
       played: "Terminée",
       upcoming: "À venir",
