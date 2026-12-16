@@ -4,7 +4,7 @@
 -- others see a joker once the event is locked.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(24);
+select plan(28);
 
 insert into auth.users (id, email) values
   ('eeee1090-0000-0000-0000-000000000001', 'anna@example.test'),
@@ -154,6 +154,21 @@ select is((select kind from league_joker_plays
 select act_as('eeee1090-0000-0000-0000-000000000001');
 select throws_ok($$select anna_plays('e1', 'safety_net')$$, 'FT043', null,
                  'after the lock, the joker of the event is fixed');
+-- Taking it back after the lock, or going around the functions, changes nothing (#1621).
+select throws_ok(
+  $$select remove_league_joker('eeee1090-0000-0000-0000-0000000000a1', 'eeee1090-0000-0000-0000-0000000000e1')$$,
+  'FT043', null, 'after the lock, the joker of the event cannot be taken back');
+select throws_ok(
+  $$update league_joker_plays set kind = 'safety_net'
+    where user_id = 'eeee1090-0000-0000-0000-000000000001'
+      and event_id = 'eeee1090-0000-0000-0000-0000000000e1'$$,
+  '42501', null, 'a joker played cannot be changed by hand');
+select throws_ok(
+  $$delete from league_joker_plays
+    where user_id = 'eeee1090-0000-0000-0000-000000000001'
+      and event_id = 'eeee1090-0000-0000-0000-0000000000e1'$$,
+  '42501', null, 'a joker played cannot be deleted by hand');
+select is(joker_on('e1'), 'all_or_nothing', 'the joker of the locked event stays as it was');
 
 -- Removing the prediction from the league gives its joker back.
 select lives_ok(
