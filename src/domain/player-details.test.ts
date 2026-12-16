@@ -20,6 +20,10 @@ describe("validateClubName", () => {
   it.each(["", "A", "x".repeat(121)])("refuses %j as invalid", (name) =>
     expect(validateClubName(name)).toEqual({ ok: false, code: "CLUB_NAME_INVALID" }),
   );
+  it.each(["Club Off\u200Bicielle", "Club \u043Efficiel", "Club\u202E", "Club\u0007"])(
+    "refuses %j, unreadable (#1762)",
+    (name) => expect(validateClubName(name)).toEqual({ ok: false, code: "CLUB_NAME_INVALID" }),
+  );
   it.each(["Club Officiel FFA", "Les Connards", "monclub.fr"])("refuses %j as banned", (name) =>
     expect(validateClubName(name)).toEqual({ ok: false, code: "CLUB_NAME_BANNED" }),
   );

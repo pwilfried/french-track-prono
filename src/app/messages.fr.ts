@@ -5814,7 +5814,7 @@ export const messages = {
     SUGGESTION_UNKNOWN: "Cette suggestion n'existe plus.",
     SUGGESTIONS_UNAVAILABLE: "La boîte à idées ne répond pas. Réessaie dans un instant.",
     PSEUDO_INVALID:
-      "Ce pseudo n'est pas valable : 2 à 24 caractères (lettres, chiffres, espace, _ - .).",
+      "Ce pseudo n'est pas valable : 2 à 24 caractères (lettres latines, chiffres, espace, _ - .).",
     PSEUDO_TAKEN: "Ce pseudo est déjà pris, essaie-en un autre.",
     PSEUDO_BANNED:
       "Ce pseudo n'est pas possible (insulte, nom officiel ou lien). Choisis-en un autre.",
@@ -5835,7 +5835,7 @@ export const messages = {
     RESULTS_UNAVAILABLE:
       "Les résultats ne sont pas disponibles pour le moment. Réessaie dans un instant.",
     LEAGUE_NAME_INVALID:
-      "Ce nom n'est pas valable : 2 à 40 caractères (lettres, chiffres, emoji, ponctuation simple).",
+      "Ce nom n'est pas valable : 2 à 40 caractères (lettres latines, chiffres, emoji, ponctuation simple).",
     LEAGUE_NAME_BANNED:
       "Ce nom n'est pas possible pour une ligue (insulte, nom officiel ou lien). Choisis-en un autre.",
     LEAGUE_FAMILY_INVALID: "Cette famille d'épreuves n'existe pas.",
@@ -5861,7 +5861,7 @@ export const messages = {
     NOTIFICATIONS_UNAVAILABLE:
       "Les notifications ne peuvent pas être activées pour le moment. Réessaie dans un instant.",
     SEX_INVALID: "Choisis Femme, Homme ou « Je préfère ne pas le dire ».",
-    CLUB_NAME_INVALID: "Le nom du club doit faire entre 2 et 120 caractères.",
+    CLUB_NAME_INVALID: "Le nom du club doit faire entre 2 et 120 caractères, en lettres latines.",
     CLUB_NAME_BANNED: "Ce nom de club n'est pas possible (insulte, nom officiel ou lien).",
     CLUB_UNKNOWN: "Ce club n'existe plus dans la liste. Cherche-le à nouveau.",
     PROFILE_DETAILS_EMPTY: "Choisis ton club ou au moins une discipline.",

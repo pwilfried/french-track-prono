@@ -88,7 +88,7 @@ export function createSupabaseManagerLeagueRepository(client: SupabaseClient): M
       });
       if (error?.code === "FT010") return "banned";
       if (error?.code === "FT027" || error?.code === "22P02") return "competitions_refused";
-      if (error?.code === "23514") throw new UseCaseError("LEAGUE_NAME_INVALID");
+      if (error?.code === "23514" || error?.code === "FT076") throw new UseCaseError("LEAGUE_NAME_INVALID");
       if (error || typeof data !== "string") throw new UseCaseError("LEAGUES_UNAVAILABLE");
       return { id: data };
     },

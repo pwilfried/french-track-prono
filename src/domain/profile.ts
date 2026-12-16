@@ -1,4 +1,4 @@
-import { isBannedName } from "./banned-names";
+import { isBannedName, LATIN_LETTERS } from "./banned-names";
 
 export type PseudoResult =
   { ok: true; pseudo: string } | { ok: false; code: "PSEUDO_INVALID" | "PSEUDO_BANNED" };
@@ -7,8 +7,9 @@ const MIN_LENGTH = 2;
 /** The longest pseudo, in characters. */
 export const PSEUDO_MAX_LENGTH = 24;
 const MAX_LENGTH = PSEUDO_MAX_LENGTH;
-// Letters (with accents), digits, space, underscore, hyphen and dot.
-const ALLOWED = /^[\p{L}\p{N} _.-]+$/u;
+// Latin letters (with accents), digits, space, underscore, hyphen and dot: no look-alike letter
+// from another script (#1762).
+const ALLOWED = new RegExp(`^[${LATIN_LETTERS}0-9 _.-]+$`, "u");
 
 /** Cleans a pseudo (trim, repeated spaces collapsed, accents composed) and checks the rules. */
 export function validatePseudo(input: string): PseudoResult {

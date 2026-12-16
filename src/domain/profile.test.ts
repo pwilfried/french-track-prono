@@ -33,10 +33,13 @@ describe("validatePseudo", () => {
     expect(validatePseudo("a".repeat(25))).toEqual({ ok: false, code: "PSEUDO_INVALID" });
   });
 
-  it("counts a letter outside the basic plane once", () => {
-    // 22 + 2 letters = 24 characters, although the two last ones use 4 UTF-16 units.
-    expect(validatePseudo("a".repeat(22) + "𝒜𝒜").ok).toBe(true);
-    expect(validatePseudo("a".repeat(23) + "𝒜𝒜").ok).toBe(false);
+  it.each([
+    ["a Cyrillic look-alike", "\u043Efficier"],
+    ["a mathematical letter", "\u{1D49C}nna"],
+    ["a zero-width space", "An\u200Bna"],
+    ["a right-to-left override", "An\u202Ena"],
+  ])("rejects a pseudo with %s (#1762)", (_, input) => {
+    expect(validatePseudo(input)).toEqual({ ok: false, code: "PSEUDO_INVALID" });
   });
 
   it.each(["Anna!", "<b>Anna</b>", "an@na", "Anna😀", "ann/a", "ann\tna"])(
