@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
-import { flagOf } from "@/domain/flag";
+import { CountryFlag } from "@/components/athletes/country-flag";
 import { MAX_START_LIST, searchAthletes, type DisciplineFit } from "@/domain/start-list";
 
 import { saveStartListAction, type AdminActionState } from "../actions";
@@ -95,9 +95,7 @@ export function StartListForm({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block break-words font-semibold">{c.name}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {flagOf(c.countryCode)} {c.countryCode}
-                  </span>
+                  <span className="block text-xs text-muted-foreground">{c.countryCode}</span>
                 </span>
                 <input
                   aria-label={messages.startList.seasonBest(c.name)}
@@ -178,7 +176,7 @@ export function StartListForm({
                     className="flex min-h-12 w-full items-center gap-3 py-2 text-left"
                   >
                     <span aria-hidden className="text-lg">
-                      {flagOf(athlete.countryCode)}
+                      <CountryFlag code={athlete.countryCode} />
                     </span>
                     <span className="min-w-0 flex-1 break-words font-semibold">{athlete.name}</span>
                     <span

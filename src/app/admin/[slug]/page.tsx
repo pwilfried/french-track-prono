@@ -18,7 +18,7 @@ import { eventSteps, eveningWhen, type Step } from "@/domain/admin-evenings";
 import { competitionDay, TIME_ZONE } from "@/domain/competition";
 import { countdown, eventPhase, splitDuration } from "@/domain/countdown";
 import type { EventDetail } from "@/domain/event";
-import { flagOf } from "@/domain/flag";
+import { CountryFlag } from "@/components/athletes/country-flag";
 import { missingPodiumRanks } from "@/domain/official-result";
 import {
   createSupabaseEventReader,
@@ -412,7 +412,8 @@ export default async function AdminEventPage({
                       return (
                         <li key={place} className="font-semibold">
                           <span aria-hidden="true">{["🥇", "🥈", "🥉"][index]}</span>{" "}
-                          {athlete ? flagOf(athlete.countryCode) : null} {athlete?.name ?? "?"}
+                          {athlete ? <CountryFlag code={athlete.countryCode} /> : null}{" "}
+                          {athlete?.name ?? "?"}
                         </li>
                       );
                     })}

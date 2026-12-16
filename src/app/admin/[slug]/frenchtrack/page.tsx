@@ -5,7 +5,7 @@ import { getChallenge } from "@/application/frenchtrack";
 import { getEvent } from "@/application/get-event";
 import { ErrorNotice } from "@/components/error-notice";
 import { eventPhase } from "@/domain/countdown";
-import { flagOf } from "@/domain/flag";
+import { CountryFlag } from "@/components/athletes/country-flag";
 import { createSupabaseEventReader, createSupabaseFrenchTrackRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
@@ -78,7 +78,7 @@ export default async function FrenchTrackPickPage({
                 const athlete = name(challenge.podium![place]);
                 return (
                   <li key={place}>
-                    {index + 1}. {athlete ? flagOf(athlete.countryCode) : null}{" "}
+                    {index + 1}. {athlete ? <CountryFlag code={athlete.countryCode} /> : null}{" "}
                     {athlete?.name ?? "?"}
                   </li>
                 );

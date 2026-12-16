@@ -41,12 +41,12 @@ export const Default: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Richardson")).toBeInTheDocument();
     await expect(canvas.getByText("10.78")).toBeInTheDocument();
-    // the country shows as a flag, like on the start list (#948)
-    await expect(canvas.getByText("🇺🇸")).toBeInTheDocument();
+    // the country shows as its IOC code in a pill, never as a flag emoji (#1754)
+    await expect(canvas.getAllByText("USA").length).toBeGreaterThan(0);
   },
 };
 
-export const CountryWithoutFlag: Story = {
+export const UnknownCountry: Story = {
   args: {
     results: [
       line("Richardson", 1, "10.78", "USA"),

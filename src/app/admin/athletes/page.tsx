@@ -7,7 +7,7 @@ import { listAthleteCountries, searchAthletesPage } from "@/application/list-ath
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
 import { ChipStatus } from "@/components/ui/chip-status";
-import { flagOf } from "@/domain/flag";
+import { CountryFlag } from "@/components/athletes/country-flag";
 import { missesCatalogueForMainDiscipline } from "@/domain/manager-catalogue";
 import type { Discipline } from "@/domain/discipline";
 import { createSupabaseAthleteAdminRepository, createSupabaseDisciplineRepository } from "@/infra";
@@ -252,7 +252,9 @@ export default async function AdminAthletesPage({
                 href={`/admin/athletes/${a.slug}`}
                 className="flex min-h-12 items-center gap-3 py-2"
               >
-                <span aria-hidden="true">{flagOf(a.countryCode)}</span>
+                <span aria-hidden="true">
+                  <CountryFlag code={a.countryCode} />
+                </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="break-words font-semibold">{a.name}</span>
                   {missesCatalogueForMainDiscipline(a) && (
