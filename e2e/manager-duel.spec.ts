@@ -3,8 +3,9 @@ import { expect, test } from "./fixtures";
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
 
-test("a participant opens their head-to-head from the matchday and sees both lineups on the stadium", async ({
+test("a participant opens their head-to-head from the matchday and sees both lineups on the stadium; an outsider sees none of it", async ({
   page,
+  browser,
 }) => {
   const tag = `${Date.now() % 1000000}`;
   const player = newPlayer("mduel");
@@ -178,6 +179,28 @@ test("a participant opens their head-to-head from the matchday and sees both lin
 
   await page.getByRole("link", { name: "Classement ›" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Classement");
+
+  // Break check v0.50 (#1630): a player outside the league opens its Manager pages by their
+  // address; each one is « Page introuvable », with no pseudo nor score of the league.
+  const outsider = newPlayer("mduel-out");
+  const outsiderPage = await (await browser.newContext()).newPage();
+  await outsiderPage.goto("/connexion");
+  await signUp(outsiderPage, outsider);
+  for (const path of [
+    `/manager/${league}/journee`,
+    `/manager/${league}/journee/1`,
+    `/manager/${league}/confrontation/1/${playerId}`,
+    `/manager/${league}/confrontation/1/${rivalId}`,
+    `/manager/${league}/points/mduel-1-${tag}`,
+    `/manager/${league}/mercato`,
+    `/manager/${league}/tour/1`,
+  ]) {
+    await outsiderPage.goto(path);
+    await expect(outsiderPage.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+    await expect(outsiderPage.getByRole("main")).not.toContainText(rivalPseudo);
+    await expect(outsiderPage.getByRole("main")).not.toContainText("930");
+  }
+  await outsiderPage.context().close();
 
   sql(`delete from manager_leagues where id = '${league}'`);
   sql(`delete from competitions where id in ('${competitions.join("','")}')`);
