@@ -68,11 +68,29 @@ handled_by() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|part of) #[0-9]+'
 # shellcheck disable=SC2016 # literal backticks
 without_code() { sed -E 's/`[^`]*`//g'; }
 # The lines of a summary (on stdin) that announce work left (#1686): those that start, after a
-# bullet, box or bold, with « RESTE À FAIRE » or « Pas (encore) fait », and « label : pas fait ».
-# Not a sentence that only cites the rule (« Le premier vérifie qu'avec « RESTE À FAIRE : … » »),
+# bullet, box or bold, with « RESTE À FAIRE » or « Pas (encore) fait », and « label : pas fait »
+# when that « : pas fait » stands outside quotes. Not a sentence that only cites the rule
+# (« Le premier vérifie qu'avec « RESTE À FAIRE : … » », « sous la forme « étiquette : pas fait » »),
 # nor « je n'ai pas fait tourner … ».
+left_start='^[[:space:]>]*([-*+]|[0-9]+[.)])?[[:space:]]*(\[[ xX]\])?[[:space:]]*(\*\*|__)?[[:space:]]*(reste (à|À|a) faire|pas (encore )?fait)'
+left_label=':[[:space:]]*(\*\*|__)?pas (encore )?fait([^[:alpha:]]|$)'
+# How many of the characters $1 the text on stdin holds.
+count_of() { grep -o "$1" | wc -l; }
+# True when the end of the text on stdin sits inside quotes: more « than », “ than ”, or an odd "
+inside_quotes() {
+  local text; text=$(cat)
+  [ "$(count_of '«' <<< "$text")" -gt "$(count_of '»' <<< "$text")" ] ||
+    [ "$(count_of '“' <<< "$text")" -gt "$(count_of '”' <<< "$text")" ] ||
+    [ $(($(count_of '"' <<< "$text") % 2)) -eq 1 ]
+}
 left_lines() {
-  without_code | grep -iE '^[[:space:]>]*([-*+]|[0-9]+[.)])?[[:space:]]*(\[[ xX]\])?[[:space:]]*(\*\*|__)?[[:space:]]*(reste (à|À|a) faire|pas (encore )?fait)|:[[:space:]]*(\*\*|__)?pas (encore )?fait([^[:alpha:]]|$)' || true
+  local line
+  while IFS= read -r line; do
+    if grep -qiE "$left_start" <<< "$line" ||
+      ! sed -E "s/$left_label.*//I" <<< "$line" | inside_quotes; then
+      printf '%s\n' "$line"
+    fi
+  done < <(without_code | grep -iE "$left_start|$left_label" || true)
 }
 # A « RESTE À FAIRE » / « pas fait » line is not work left when each of its sentences only says
 # (#1795): nothing (« rien », « aucun », « néant ») ; the screenshots (#1672: the ui-shots workflow
