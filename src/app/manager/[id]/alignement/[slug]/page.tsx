@@ -65,7 +65,7 @@ export default async function LineupPage({
   }
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
+    <main id="main" className="game-surface flex flex-1 flex-col">
       <LeagueHero
         title={lineup === "error" ? text.title : lineup.name}
         subtitle={text.title}
