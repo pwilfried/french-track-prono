@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
+import { Check } from "@/components/game/icons";
+import { MedalDot } from "@/components/game/medal-dot";
 import { buttonVariants } from "@/components/ui/button";
 import type { Consensus, Place, PlaceShare } from "@/domain/consensus";
 
@@ -43,9 +45,9 @@ function rowsOf(
 
 function Stat({ figure, text }: { figure: string; text: string }) {
   return (
-    <p className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-muted p-3 dark:bg-background">
-      <span className="font-mono text-xl font-bold tabular-nums">{figure}</span>
-      <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{text}</span>
+    <p className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-game-tile p-3">
+      <span className="font-game text-2xl leading-none font-black tabular-nums">{figure}</span>
+      <span className="text-sm text-game-ink-soft [overflow-wrap:anywhere]">{text}</span>
     </p>
   );
 }
@@ -64,19 +66,22 @@ export function ConsensusBlock({
 }: {
   consensus?: Consensus;
   nameOf: (athleteId: string) => string;
-  /** The official result (tied athletes share a rank): a ✓ marks who finished at each place. */
+  /** The official result (tied athletes share a rank): a check marks who finished at each place. */
   official?: { athleteId: string; rank: number }[];
   status?: "ready" | "loading" | "error";
   retryHref?: string;
 }) {
   const title = (
-    <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
+    <h3 className="font-game text-xl leading-none font-black uppercase text-game-ink">
       {messages.consensus.title}
     </h3>
   );
   if (status === "error") {
     return (
-      <div role="alert" className="mx-4 flex flex-col items-start gap-3 rounded-card bg-muted p-4">
+      <div
+        role="alert"
+        className="mx-4 flex flex-col items-start gap-3 rounded-card bg-game-inset p-4 text-game-ink"
+      >
         <p>{messages.consensus.error}</p>
         <Link href={retryHref} className={buttonVariants({ variant: "outline" })}>
           {messages.errors.retry}
@@ -89,12 +94,12 @@ export function ConsensusBlock({
       <div
         role="status"
         aria-label={messages.consensus.loading}
-        className="mx-4 flex flex-col gap-2 rounded-card border border-border bg-card p-4"
+        className="mx-4 flex flex-col gap-2 rounded-card border border-game-edge bg-game-card p-4"
       >
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="h-16 animate-pulse rounded-xl bg-muted motion-reduce:animate-none"
+            className="h-16 animate-pulse rounded-xl bg-game-tile motion-reduce:animate-none"
           />
         ))}
       </div>
@@ -102,9 +107,9 @@ export function ConsensusBlock({
   }
   if (consensus.total === 0) {
     return (
-      <section className="mx-4 flex flex-col gap-2 rounded-card border border-border bg-card p-4">
+      <section className="mx-4 flex flex-col gap-2 rounded-card border border-game-edge bg-game-card p-4 text-game-ink">
         {title}
-        <p className="text-muted-foreground">{messages.consensus.empty}</p>
+        <p className="text-game-ink-soft">{messages.consensus.empty}</p>
       </section>
     );
   }
@@ -114,22 +119,23 @@ export function ConsensusBlock({
   const { samePodium, boldest, perfect } = consensus;
 
   return (
-    <section className="mx-4 flex flex-col gap-4 rounded-card border border-border bg-card p-4">
+    <section className="mx-4 flex flex-col gap-4 rounded-card border border-game-edge bg-game-card p-4 text-game-ink">
       {title}
       {PLACES.map((place) => {
         const label = messages.reveal.places[place];
         return (
           <div key={place} className="flex flex-col gap-1.5">
-            <h4 className="text-sm font-bold">{label}</h4>
+            <h4 className="flex items-center gap-2 text-sm font-bold">
+              <MedalDot rank={RANK[place]} size="sm" />
+              {label}
+            </h4>
             <ul aria-label={messages.consensus.place(label)} className="flex flex-col gap-1">
               {rowsOf(consensus.places[place], nameOf, foundAt(place)).map((row) => (
                 <li
                   key={row.key}
                   aria-current={row.mine ? "true" : undefined}
                   className={`flex min-h-8 items-center gap-2 rounded-lg px-2 text-sm ${
-                    row.mine
-                      ? "bg-brand-soft font-bold text-brand-ink ring-1 ring-brand dark:ring-secondary"
-                      : ""
+                    row.mine ? "bg-game-highlight font-bold ring-1 ring-game-medal-gold-ink" : ""
                   }`}
                 >
                   <span className="sr-only">
@@ -141,18 +147,18 @@ export function ConsensusBlock({
                   >
                     <span className="truncate">{row.name}</span>
                     {row.found && (
-                      <span className="text-success-text" title={messages.consensus.found}>
-                        ✓
+                      <span className="text-game-win-text" title={messages.consensus.found}>
+                        <Check />
                       </span>
                     )}
                   </span>
                   <span
                     aria-hidden="true"
-                    className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted dark:bg-background"
+                    className="h-2.5 flex-1 overflow-hidden rounded-full bg-game-tile"
                   >
                     <span
                       className={`block h-full rounded-full ${
-                        row.mine ? "bg-brand dark:bg-secondary" : "bg-muted-foreground/50"
+                        row.mine ? "bg-game-medal-gold" : "bg-game-ink-muted/50"
                       }`}
                       style={{ width: `${row.percent}%` }}
                     />
@@ -194,7 +200,7 @@ export function ConsensusBlock({
         </div>
       )}
       {perfect && (
-        <p className="rounded-xl bg-muted p-3 text-sm font-bold dark:bg-background">
+        <p className="rounded-xl bg-game-tile p-3 text-sm font-bold">
           {perfect.count === 0
             ? messages.consensus.perfectNobody
             : messages.consensus.perfect(perfect.percent)}

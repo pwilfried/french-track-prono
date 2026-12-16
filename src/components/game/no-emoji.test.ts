@@ -16,6 +16,16 @@ describe("the game direction components", () => {
     },
   );
 
+  // The reveal (#1725): only the reactions stay emoji (#1472), in reaction-bar.tsx.
+  it.each(
+    readdirSync(join(__dirname, "../reveal")).filter(
+      (file) =>
+        file.endsWith(".tsx") && !file.endsWith(".stories.tsx") && file !== "reaction-bar.tsx",
+    ),
+  )("draws the reveal component %s without any emoji", (file) => {
+    expect(readFileSync(join(__dirname, "../reveal", file), "utf8")).not.toMatch(EMOJI);
+  });
+
   it("write their texts without any emoji", () => {
     expect(
       JSON.stringify(messages.game, (_, v) => (typeof v === "function" ? v(1, 5) : v)),
