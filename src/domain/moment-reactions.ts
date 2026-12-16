@@ -1,13 +1,13 @@
 import type { Bib } from "./bib";
+import { isReaction, REACTIONS, type Reaction } from "./reveal";
 
 /**
- * How the members of a league react to its moments (#672), with no free text (non-goal 6): an
- * emoji from a fixed list, one of each per player, and one preset message per player and moment.
- * Codes only: src/app/messages.fr.ts writes the emojis and the sentences. The database checks the
- * same lists (supabase/migrations/20261115040000_moment_reactions.sql).
+ * How the members of a league react to its moments (#672), with no free text (non-goal 6): one of
+ * the six reactions of the reveal (#1728), one of each per player, and one preset message per
+ * player and moment. Codes only: src/app/messages.fr.ts writes the names and the sentences. The
+ * database checks the same lists (supabase/migrations/20261216170000_stand_reactions.sql); a
+ * reaction is stored with the kind « emoji », its name before #1728.
  */
-export const MOMENT_EMOJIS = ["fire", "clap", "wow", "laugh"] as const;
-export type MomentEmoji = (typeof MOMENT_EMOJIS)[number];
 
 export const PRESET_MESSAGES = [
   "well_played",
@@ -17,9 +17,6 @@ export const PRESET_MESSAGES = [
   "catching_up",
 ] as const;
 export type PresetMessage = (typeof PRESET_MESSAGES)[number];
-
-export const isMomentEmoji = (value: string): value is MomentEmoji =>
-  (MOMENT_EMOJIS as readonly string[]).includes(value);
 
 export const isPresetMessage = (value: string): value is PresetMessage =>
   (PRESET_MESSAGES as readonly string[]).includes(value);
@@ -50,7 +47,7 @@ export type ShownMessage = {
 
 /** What one moment shows under it. */
 export type MomentReactions = {
-  emojis: { code: MomentEmoji; count: number; mine: boolean }[];
+  counts: { code: Reaction; count: number; mine: boolean }[];
   messages: ShownMessage[];
   /** The preset message I sent, if any. */
   myMessage: PresetMessage | null;
@@ -58,27 +55,27 @@ export type MomentReactions = {
 
 /** A moment nobody reacted to yet. */
 export const NO_REACTIONS: MomentReactions = {
-  emojis: MOMENT_EMOJIS.map((code) => ({ code, count: 0, mine: false })),
+  counts: REACTIONS.map((code) => ({ code, count: 0, mine: false })),
   messages: [],
   myMessage: null,
 };
 
 /**
- * What each moment shows, by moment key: every emoji with its count (fixed order), and the preset
+ * What each moment shows, by moment key: every reaction with its count (fixed order), and the preset
  * messages in the order received. A code out of the lists is left out.
  */
 export function momentReactions(responses: MomentResponse[]): Record<string, MomentReactions> {
   const shown: Record<string, MomentReactions> = {};
   for (const r of responses) {
     const moment = (shown[r.momentKey] ??= {
-      emojis: NO_REACTIONS.emojis.map((e) => ({ ...e })),
+      counts: NO_REACTIONS.counts.map((c) => ({ ...c })),
       messages: [],
       myMessage: null,
     });
-    if (r.kind === "emoji" && isMomentEmoji(r.code)) {
-      const emoji = moment.emojis.find((e) => e.code === r.code)!;
-      emoji.count += 1;
-      emoji.mine ||= r.mine;
+    if (r.kind === "emoji" && isReaction(r.code)) {
+      const shownReaction = moment.counts.find((c) => c.code === r.code)!;
+      shownReaction.count += 1;
+      shownReaction.mine ||= r.mine;
     } else if (r.kind === "message" && isPresetMessage(r.code)) {
       moment.messages.push({
         id: r.id,

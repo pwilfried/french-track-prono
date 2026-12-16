@@ -78,11 +78,11 @@ export function createSupabaseMomentReactionRepository(
       );
     },
 
-    addEmoji: (leagueId, momentKey, emoji) =>
-      write("add_moment_reaction", { p_league: leagueId, p_key: momentKey, p_code: emoji }),
+    addReaction: (leagueId, momentKey, reaction) =>
+      write("add_moment_reaction", { p_league: leagueId, p_key: momentKey, p_code: reaction }),
 
-    removeEmoji: (leagueId, momentKey, emoji) =>
-      write("remove_moment_reaction", { p_league: leagueId, p_key: momentKey, p_code: emoji }),
+    removeReaction: (leagueId, momentKey, reaction) =>
+      write("remove_moment_reaction", { p_league: leagueId, p_key: momentKey, p_code: reaction }),
 
     sendMessage: (leagueId, momentKey, message) =>
       write("send_moment_message", { p_league: leagueId, p_key: momentKey, p_code: message }),

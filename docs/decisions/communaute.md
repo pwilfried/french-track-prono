@@ -47,7 +47,7 @@ L'admin gère les faits et peut éteindre la carte.
 - Fil de ligue (#671, #875) : les six moments prévus, publiés une seule fois par clé stable ;
   l'enchère gagnée n'apparaît qu'à la révélation du tour, le badge quand le joueur a vu sa
   célébration.
-- Réactions (#672) : 🔥 👏 😮 😂 et cinq messages (« Bien joué ! », « Quel flair ! »,
+- Réactions (#672) : les six moments de « La tribune » depuis #1728 (avant : 🔥 👏 😮 😂) et cinq messages (« Bien joué ! », « Quel flair ! »,
   « Revanche ? », « Pas de chance », « Je te rattrape »), stockés comme des codes. « Signaler » est
   proposé sous chaque message (la base accepte aussi un emoji, l'interface ne le propose pas) ;
   l'admin traite les « Signalements du fil » depuis la page « Ligues » du back-office. Le joueur concerné reçoit une notification

@@ -52,13 +52,18 @@ test("a member reacts to a moment, sees the count, and sends « Bien joué ! » 
   const moment = page.getByRole("article").filter({ hasText: "Nouveau leader" });
   await expect(moment).toContainText(`Ami Réac ${tag} prend la tête de la ligue.`);
 
-  // 🔥: the counter shows 1, mine; tapping it again removes it.
-  await moment.getByRole("button", { name: "Réagir : feu" }).click();
-  const mine = moment.getByRole("button", { name: "Retirer ma réaction feu (1)" });
-  await expect(mine).toHaveAttribute("aria-pressed", "true");
-  await expect(mine).toContainText("1");
-  await mine.click();
-  await expect(moment.getByRole("button", { name: "Réagir : feu" })).toBeVisible();
+  // « Record »: the counter shows 1, mine; tapping it again removes it.
+  const record = moment
+    .getByRole("group", { name: "Réagir à ce moment" })
+    .getByRole("button", { name: /^Record, / });
+  await expect(record).toHaveAccessibleName("Record, 0");
+  await record.click();
+  await expect(record).toHaveAttribute("aria-pressed", "true");
+  await expect(record).toHaveAccessibleName("Record, 1");
+  await expect(record).toContainText("1");
+  await record.click();
+  await expect(record).toHaveAttribute("aria-pressed", "false");
+  await expect(record).toHaveAccessibleName("Record, 0");
 
   // « Message » opens the preset messages; « Bien joué ! » shows under the moment with my pseudo.
   await moment.getByRole("button", { name: "Envoyer un message sous ce moment" }).click();

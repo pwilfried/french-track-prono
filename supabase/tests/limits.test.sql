@@ -24,7 +24,7 @@ insert into league_moments (league_id, key, kind, user_id) values
    'f9130000-0000-0000-0000-000000000001');
 insert into moment_reactions (id, league_id, moment_key, user_id, kind, code) values
   ('f913aaaa-0000-0000-0000-000000000001', 'f913eeee-0000-0000-0000-000000000001',
-   'new_leader:e1:owner', 'f9130000-0000-0000-0000-000000000001', 'emoji', 'fire'),
+   'new_leader:e1:owner', 'f9130000-0000-0000-0000-000000000001', 'emoji', 'record'),
   ('f913aaaa-0000-0000-0000-000000000002', 'f913eeee-0000-0000-0000-000000000001',
    'new_leader:e1:owner', 'f9130000-0000-0000-0000-000000000001', 'message', 'rematch');
 

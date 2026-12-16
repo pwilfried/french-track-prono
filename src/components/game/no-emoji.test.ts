@@ -16,34 +16,36 @@ describe("the game direction components", () => {
     },
   );
 
-  // The reveal (#1725): only the reactions stay emoji (#1472), in reaction-bar.tsx.
+  // The reveal (#1725), its reactions too since #1728.
   it.each(
     readdirSync(join(__dirname, "../reveal")).filter(
-      (file) =>
-        file.endsWith(".tsx") && !file.endsWith(".stories.tsx") && file !== "reaction-bar.tsx",
+      (file) => file.endsWith(".tsx") && !file.endsWith(".stories.tsx"),
     ),
   )("draws the reveal component %s without any emoji", (file) => {
     expect(readFileSync(join(__dirname, "../reveal", file), "utf8")).not.toMatch(EMOJI);
   });
 
-  // The league page (#1751): only the reactions stay emoji (#1472), in moment-reactions.tsx.
+  // The league page (#1751), the reactions of its feed too since #1728.
   it.each(
     readdirSync(join(__dirname, "../leagues")).filter(
-      (file) =>
-        file.endsWith(".tsx") && !file.endsWith(".stories.tsx") && file !== "moment-reactions.tsx",
+      (file) => file.endsWith(".tsx") && !file.endsWith(".stories.tsx"),
     ),
   )("draws the league component %s without any emoji", (file) => {
     expect(readFileSync(join(__dirname, "../leagues", file), "utf8")).not.toMatch(EMOJI);
   });
 
-  it("write the texts of the leagues without any emoji, except the reactions", () => {
+  it("draws the reports of the feed in the back-office without any emoji (#1728)", () => {
+    expect(
+      readFileSync(join(__dirname, "../../app/admin/ligues/feed-reports.tsx"), "utf8"),
+    ).not.toMatch(EMOJI);
+  });
+
+  it("write the texts of the leagues and of the reactions without any emoji", () => {
     // A function is read by its source: its arguments are unknown.
     const source = (_: string, v: unknown) => (typeof v === "function" ? String(v) : v);
-    // The reactions (#1472) keep their emoji: the four buttons of a moment.
-    const feed: Record<string, unknown> = { ...messages.leagues.feed };
-    delete feed.reactions;
-    expect(JSON.stringify({ ...messages.leagues, feed }, source)).not.toMatch(EMOJI);
+    expect(JSON.stringify(messages.leagues, source)).not.toMatch(EMOJI);
     expect(JSON.stringify(messages.leagueResult, source)).not.toMatch(EMOJI);
+    expect(JSON.stringify(messages.reactions, source)).not.toMatch(EMOJI);
   });
 
   it("write their texts without any emoji", () => {

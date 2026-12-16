@@ -5,32 +5,32 @@ import { useState, useTransition } from "react";
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
 import { Bib } from "@/components/game/bib";
+import { ReactionPicto } from "@/components/game/reaction-picto";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
   PRESET_MESSAGES,
-  type MomentEmoji,
   type MomentReactions as Reactions,
   type PresetMessage,
 } from "@/domain/moment-reactions";
+import type { Reaction } from "@/domain/reveal";
 
 const text = messages.leagues.feed.reactions;
+const names = messages.reactions;
 
 type Result = { error?: ErrorCode };
 
 /** What the reactions of a moment do; the page passes its server actions (#672). */
 export type MomentReactionActions = {
-  react(leagueId: string, momentKey: string, emoji: MomentEmoji, on: boolean): Promise<Result>;
+  react(leagueId: string, momentKey: string, reaction: Reaction, on: boolean): Promise<Result>;
   send(leagueId: string, momentKey: string, message: PresetMessage): Promise<Result>;
   report(leagueId: string, reactionId: string): Promise<Result>;
 };
 
-const chip =
-  "inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl border px-2.5 disabled:opacity-60";
-
 /**
- * Under a moment of the feed (#672): the four emojis with their counts (tap to react, tap mine
- * again to remove it), « Message » opening the preset messages, then the messages sent with the
- * pseudo and bib of who sent them, each with « Signaler ». No free text (non-goal 6).
+ * Under a moment of the feed (#672): the six reactions of the stand (#1728) in round chips,
+ * drawn with their counts (tap to react, tap mine again to remove it), « Message » opening the
+ * preset messages, then the messages sent with the pseudo and bib of who sent them, each with
+ * « Signaler ». No free text (non-goal 6).
  */
 export function MomentReactions({
   leagueId,
@@ -56,22 +56,24 @@ export function MomentReactions({
 
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label={text.group} className="flex flex-wrap gap-1.5">
-        {reactions.emojis.map(({ code, count, mine }) => (
+      <div role="group" aria-label={text.group} className="flex flex-wrap gap-1">
+        {reactions.counts.map(({ code, count, mine }) => (
           <button
             key={code}
             type="button"
             disabled={pending}
             aria-pressed={mine}
-            aria-label={text.label(text.names[code], count, mine)}
+            aria-label={names.label(names.names[code], count)}
             onClick={() => run(() => actions.react(leagueId, momentKey, code, !mine))}
-            className={`${chip} min-w-11 bg-background text-lg ${
-              mine ? "border-2 border-ring bg-muted" : "border-border"
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded-full px-1.5 disabled:opacity-60 ${
+              mine
+                ? "bg-game-pick text-game-tab-ink"
+                : "border border-game-edge bg-game-tile text-game-ink"
             }`}
           >
-            <span aria-hidden="true">{text.emoji[code]}</span>
+            <ReactionPicto reaction={code} size={22} />
             {count > 0 && (
-              <span aria-hidden="true" className="font-mono text-sm font-bold tabular-nums">
+              <span aria-hidden="true" className="font-game text-[15px] font-black tabular-nums">
                 {count}
               </span>
             )}
@@ -82,9 +84,8 @@ export function MomentReactions({
           disabled={pending}
           aria-label={text.messageLabel}
           onClick={() => setOpen(true)}
-          className={`${chip} border-border bg-background text-sm font-bold`}
+          className="inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl border border-border bg-background px-2.5 text-sm font-bold disabled:opacity-60"
         >
-          <span aria-hidden="true">💬</span>
           {text.message}
         </button>
       </div>

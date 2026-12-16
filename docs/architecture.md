@@ -330,8 +330,9 @@ aux vainqueurs trouvés ; des joueurs toujours égaux partagent la place. Pages 
 **Suspense (v0.6).** Après le verrouillage, la page d'une épreuve montre le podium de tous les
 joueurs, avec un filtre par ligue (onglets « Tous » puis une ligue par onglet) ; avant, une case
 rappelle que les pronos se dévoilent au verrouillage, et la base ne laisse lire que son propre
-prono. Sous le podium d'un autre joueur : six réactions fixes (🔥 😂 😮 👏 🤡 🎯, pas de texte
-libre), une par joueur et par prono, qu'on retire en la touchant à nouveau ; pas de réaction sur
+prono. Sous le podium d'un autre joueur : six réactions fixes, des moments de meeting dessinés au
+trait (« La tribune », #1728 : `clap`, `false_start`, `photo_finish`, `record`, `hurdle_down`,
+`on_the_line`, `REACTIONS` dans `src/domain/reveal.ts`, pas de texte libre), une par joueur et par prono, qu'on retire en la touchant à nouveau ; pas de réaction sur
 son propre prono (décisions du propriétaire, issue #16). Le badge « Coup de flair » est lu dans les points
 calculés (`score_events`, raison `flair`) : il suit toujours le barème de la base. Depuis #1155,
 l'onglet « Tous les joueurs » ne liste plus aucun podium : seulement des stats (le consensus, puis,
@@ -1022,11 +1023,13 @@ du podcast, sinon la dernière annonce, sinon la dernière fin de saison d'une d
 tendance séparés : les comptes FrenchTrack restent dans le pied de page.
 
 Réactions au fil (v0.19, #672) : les membres d'une ligue réagissent à ses moments sans texte libre.
-Quatre emojis (🔥 👏 😮 😂, une réaction de chaque sorte par joueur, retirable, avec compteurs) et
+Les six réactions de la révélation (#1728, mêmes clés `REACTIONS`, ex-emojis 🔥 👏 😮 😂 convertis
+en `record`, `clap`, `photo_finish`, `hurdle_down` ; une de chaque sorte par joueur, retirable,
+avec compteurs) et
 cinq messages prédéfinis (« Bien joué ! », « Quel flair ! », « Revanche ? », « Pas de chance »,
 « Je te rattrape » ; un par joueur et par moment, le second remplace le premier), stockés comme des
-codes (`src/domain/moment-reactions.ts`, même liste vérifiée en base) ; les emojis et les phrases
-sont dans `messages.fr.ts`. Table `moment_reactions` : écritures par `add_moment_reaction()`,
+codes (`src/domain/moment-reactions.ts`, même liste vérifiée en base) ; les noms et les phrases
+sont dans `messages.fr.ts`, les dessins dans `src/components/game/reaction-picto.tsx`. Table `moment_reactions` : écritures par `add_moment_reaction()`,
 `remove_moment_reaction()`, `send_moment_message()` (membre seulement, en son nom), lecture par
 `league_feed_reactions()` sous la sécurité par ligne. Modération (décision du 14 nov. 2026) :
 « Signaler » un message (un signalement par joueur et par élément, `moment_reaction_reports`) ;

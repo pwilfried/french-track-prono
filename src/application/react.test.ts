@@ -22,16 +22,16 @@ describe("react", () => {
     const reactions = world();
     const useCase = react({ reactions });
 
-    await useCase.execute({ predictionId: "annaLocked", reaction: "🔥" });
-    await useCase.execute({ predictionId: "annaLocked", reaction: "🎯" });
+    await useCase.execute({ predictionId: "annaLocked", reaction: "record" });
+    await useCase.execute({ predictionId: "annaLocked", reaction: "on_the_line" });
 
-    expect(reactions.reactionOf("annaLocked")).toBe("🎯");
+    expect(reactions.reactionOf("annaLocked")).toBe("on_the_line");
   });
 
   it("removes my reaction when I undo it", async () => {
     const reactions = world();
     const useCase = react({ reactions });
-    await useCase.execute({ predictionId: "annaLocked", reaction: "🔥" });
+    await useCase.execute({ predictionId: "annaLocked", reaction: "record" });
 
     await useCase.execute({ predictionId: "annaLocked", reaction: null });
 
@@ -48,7 +48,7 @@ describe("react", () => {
     const useCase = react({ reactions: world() });
 
     for (const predictionId of ["mineLocked", "annaOpen", "unknown"]) {
-      await expect(useCase.execute({ predictionId, reaction: "🔥" })).rejects.toEqual(
+      await expect(useCase.execute({ predictionId, reaction: "record" })).rejects.toEqual(
         new UseCaseError("REACTION_NOT_ALLOWED"),
       );
     }

@@ -4,7 +4,9 @@ import { useState, useTransition } from "react";
 
 import type { MomentReport } from "@/application/moment-reactions";
 import { messages } from "@/app/messages.fr";
-import { isMomentEmoji, isPresetMessage } from "@/domain/moment-reactions";
+import { ReactionPicto } from "@/components/game/reaction-picto";
+import { isPresetMessage } from "@/domain/moment-reactions";
+import { isReaction } from "@/domain/reveal";
 
 import {
   dismissMomentReportsAction,
@@ -15,12 +17,12 @@ import {
 const text = messages.adminLeagues.feedReports;
 const feed = messages.leagues.feed;
 
-/** « Bien joué ! » for a message, 🔥 for an emoji. */
+/** « Bien joué ! » for a message, « Clap rythmé » for a reaction (#1728). */
 const whatOf = (report: MomentReport) =>
   report.kind === "message" && isPresetMessage(report.code)
     ? `« ${feed.reactions.messages[report.code]} »`
-    : isMomentEmoji(report.code)
-      ? feed.reactions.emoji[report.code]
+    : isReaction(report.code)
+      ? `« ${messages.reactions.names[report.code]} »`
       : report.code;
 
 /**
@@ -63,7 +65,12 @@ export function FeedReports({ reports }: { reports: MomentReport[] }) {
                 key={report.id}
                 className="flex flex-col gap-2 rounded-2xl border-2 border-primary/40 p-3.5"
               >
-                <p className="break-words font-bold">{text.item(report.pseudo, what)}</p>
+                <p className="flex items-center gap-2 break-words font-bold">
+                  {report.kind === "emoji" && isReaction(report.code) && (
+                    <ReactionPicto reaction={report.code} className="shrink-0" />
+                  )}
+                  <span className="min-w-0">{text.item(report.pseudo, what)}</span>
+                </p>
                 <p className="break-words text-sm text-muted-foreground">
                   {text.context(report.leagueName, feed.label[report.momentKind], report.reports)}
                 </p>
