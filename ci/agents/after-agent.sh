@@ -29,7 +29,7 @@ if [ -n "$pr" ] && unfinished <<< "${MESSAGE:-}"; then
   # A rest that waits for another open issue (#1653), « RESTE À FAIRE (après #m) : … »: it is
   # written in that issue, and the issue left open gets "Blocked by #m", so once this PR is merged
   # next.sh gives it back to the queue and picks it again only when #m is closed.
-  rest=$(without_code <<< "$MESSAGE" | grep -iE 'reste (à|À|a) faire' || true)
+  rest=$(left_lines <<< "$MESSAGE" | grep -iE 'reste (à|À|a) faire' || true)
   left=$(grep -oiE 'part of #[0-9]+' <<< "$new_body" | grep -oE '[0-9]+' | sort -u || true)
   deps=$(grep -oiE '(après|apres|attend|dépend de|depend de|bloqué par|blocked by|depends on) #[0-9]+' <<< "$rest" |
     grep -oE '[0-9]+' | sort -u || true)

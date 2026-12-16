@@ -62,11 +62,18 @@ closed_by() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' | grep -
 handled_by() { grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|part of) #[0-9]+' | grep -oE '[0-9]+' | sort -u || true; }
 
 # True when an agent's final message (on stdin) says part of the issue is not done (#1577): a
-# « RESTE À FAIRE : » line (AGENTS.md), or « pas (encore) fait » / « reste à faire » in its summary.
+# « RESTE À FAIRE : » line (AGENTS.md), or a « Pas (encore) fait : » one (see left_lines).
 # Not an unticked box: a break-check report lists its attacks as boxes. Not inline code either: a
 # summary that quotes the rule, `RESTE À FAIRE`, has nothing left to do (#1653).
 # shellcheck disable=SC2016 # literal backticks
 without_code() { sed -E 's/`[^`]*`//g'; }
+# The lines of a summary (on stdin) that announce work left (#1686): those that start, after a
+# bullet, box or bold, with « RESTE À FAIRE » or « Pas (encore) fait », and « label : pas fait ».
+# Not a sentence that only cites the rule (« Le premier vérifie qu'avec « RESTE À FAIRE : … » »),
+# nor « je n'ai pas fait tourner … ».
+left_lines() {
+  without_code | grep -iE '^[[:space:]>]*([-*+]|[0-9]+[.)])?[[:space:]]*(\[[ xX]\])?[[:space:]]*(\*\*|__)?[[:space:]]*(reste (à|À|a) faire|pas (encore )?fait)|:[[:space:]]*(\*\*|__)?pas (encore )?fait([^[:alpha:]]|$)' || true
+}
 # A « RESTE À FAIRE » / « pas fait » line is not work left when each of its sentences only says
 # (#1795): nothing (« rien », « aucun », « néant ») ; the screenshots (#1672: the ui-shots workflow
 # takes them on every PR, so a line that speaks of captures, 390 px, clair et sombre, does not
@@ -101,9 +108,8 @@ not_work() {
 unfinished() {
   local line
   while IFS= read -r line || [ -n "$line" ]; do
-    grep -qiE 'reste (à|À|a) faire|pas (encore )?fait' <<< "$line" || continue
     not_work <<< "$line" || return 0
-  done < <(without_code)
+  done < <(left_lines)
   return 1
 }
 
