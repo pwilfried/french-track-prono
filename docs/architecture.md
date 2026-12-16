@@ -36,7 +36,7 @@ septembre 2026 (déjà terminée, rejouée dans une base de test).
    la modération (confirmé en v0.19 pour le fil de ligue, `docs/decisions/communaute.md`).
    La boîte à idées (#1349) reste dans cette règle : son texte libre ne va qu'aux admins, jamais à
    un autre joueur, et l'équipe ne répond que par un statut et une phrase courte.
-7. Pas de photos d'athlètes (droits) : drapeau, initiales et couleurs à la place.
+7. Pas de photos d'athlètes (droits) : code pays, initiales et couleurs à la place.
 8. Pas de mode hors ligne ni de langue d'interface autre que le français en v1.
 
 ## Utilisateurs et contraintes
@@ -501,7 +501,10 @@ lu avec `disciplines(family)`). Une lecture PostgREST par puce, depuis `events` 
 `predictions`, `score_events`, `league_joker_plays` et `entries` embarqués et filtrés sur le
 joueur (port `MyPredictionsReader`, `src/application/my-predictions.ts`) : la RLS des pronos
 reste la seule garde (test de contrat : un autre joueur ne lit pas un podium ouvert). « À jouer »
-réutilise les lectures « à faire » et « posés ».
+réutilise les lectures « à faire » et « posés ». « À faire » (#1738, `getMyPredictionsToDo`) ne compte que
+les finales ouvertes des compétitions des ligues du joueur (`leagueCompetitionSlugs`), chacune une
+fois ; sans ligue, la prochaine soirée seulement. Les autres restent jouables depuis l'onglet
+« Compétitions ».
 
 Enchaînement de la soirée : « Faire mes n podiums » ouvre `/epreuves/<première>?soiree=a,b,c`
 (slugs valides, sans doublon, 40 au plus : `readEveningChain`) ; après l'envoi (et la feuille des
