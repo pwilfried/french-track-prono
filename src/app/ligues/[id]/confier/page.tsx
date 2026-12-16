@@ -25,21 +25,22 @@ export default async function HandOverPage({ params }: { params: Promise<{ id: s
   const others = found.members.filter((m) => m.userId !== ports.userId && !m.leftAt);
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
+    <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       <LeagueHero
         title={messages.leagues.handOverTitle}
         subtitle={messages.leagues.handOverSubtitle}
         back={{ href: `/ligues/${id}?onglet=membres`, label: found.league.name }}
+        tone="game"
       />
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
         {others.length === 0 ? (
-          <p className="rounded-card bg-muted p-4">{messages.leagues.handOverNobody}</p>
+          <p className="rounded-3xl bg-game-card p-4 ring-1 ring-game-edge">
+            {messages.leagues.handOverNobody}
+          </p>
         ) : (
           <>
             <HandOverForm leagueId={id} members={others} />
-            <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
-              {messages.leagues.handOverNote}
-            </p>
+            <p className="px-1 text-game-ink-soft">{messages.leagues.handOverNote}</p>
           </>
         )}
       </div>

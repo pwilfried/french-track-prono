@@ -83,7 +83,7 @@ test("from a league, a player opens a finished final and unfolds a member's poin
   // Every member, ranked by points: the friend first, me, then the one without a prediction.
   const cards = page
     .getByRole("list")
-    .filter({ hasText: "🦗 Pas de prono" })
+    .filter({ hasText: "Pas de prono" })
     .locator(":scope > li");
   await expect(cards).toHaveCount(3);
   await expect(cards.nth(0)).toContainText(`Ami ${tag}`);

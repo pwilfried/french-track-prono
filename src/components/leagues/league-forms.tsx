@@ -349,14 +349,14 @@ export function HandOverForm({
     value: "",
   });
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="leagueId" value={leagueId} />
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="overflow-hidden rounded-3xl ring-1 ring-game-edge">
         <legend className="sr-only">{messages.leagues.handOverSubtitle}</legend>
         {members.map((m) => (
           <label
             key={m.userId}
-            className="flex min-h-13 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border bg-card px-3.5 has-checked:border-primary has-checked:bg-muted"
+            className="flex min-h-14 cursor-pointer items-center gap-3 border-b border-game-edge bg-game-card px-3.5 last:border-b-0 has-checked:bg-game-tab has-checked:text-game-tab-ink has-focus-visible:ring-2 has-focus-visible:ring-game-gold"
           >
             <input
               type="radio"
@@ -364,7 +364,7 @@ export function HandOverForm({
               value={m.userId}
               defaultChecked={state.value === m.userId}
               required
-              className="size-5 accent-primary"
+              className="size-6 accent-game-action"
             />
             <Bib number={String(m.bib.number)} band={m.bib.color} size="sm" />
             <span className="min-w-0 flex-1 break-words font-bold">{m.pseudo}</span>
@@ -372,11 +372,15 @@ export function HandOverForm({
         ))}
       </fieldset>
       {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[state.error]}
         </p>
       )}
-      <SubmitButton pendingLabel={messages.leagues.handingOver}>
+      <SubmitButton
+        variant="game"
+        className="min-h-14 w-full"
+        pendingLabel={messages.leagues.handingOver}
+      >
         {messages.leagues.handOverSubmit}
       </SubmitButton>
     </form>
@@ -554,11 +558,15 @@ export function AddLeagueFamilyForm({
       <input type="hidden" name="leagueId" value={leagueId} />
       <input type="hidden" name="family" value={family} />
       {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
           {messages.errors[state.error]}
         </p>
       )}
-      <SubmitButton pendingLabel={messages.leagues.addingFamily}>
+      <SubmitButton
+        variant="game"
+        className="min-h-14 w-full"
+        pendingLabel={messages.leagues.addingFamily}
+      >
         {messages.leagues.addFamilySubmit(messages.leagues.family[family])}
       </SubmitButton>
     </form>
