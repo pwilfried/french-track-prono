@@ -1,6 +1,9 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
+import { LeagueRanking } from "@/components/leagues/league-ranking";
+import { LeagueRankingList } from "@/components/leagues/league-ranking-list";
+
 import { ClubRanking } from "./club-ranking";
 import { ClubList } from "./club-list";
 import { RaceLanes } from "./race-lanes";
@@ -80,5 +83,13 @@ describe("the ranking's client components (#1544)", () => {
     expect(lines[0]!.club).toMatchObject({
       members: expect.arrayContaining([{ pseudo: "Joueur 1", points: 30, me: true }]),
     });
+  });
+
+  it("hand the league ranking lines to the browser without any player id (#1874)", () => {
+    const [list] = propsOf(LeagueRanking({ rows, meId: ids[1] }), LeagueRankingList);
+    const lines = list!.lines as { me: boolean }[];
+    expect(lines).toHaveLength(3);
+    expect(leaks(lines)).toEqual([]);
+    expect(lines.map((l) => l.me)).toEqual([false, true, false]);
   });
 });

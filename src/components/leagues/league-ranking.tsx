@@ -66,15 +66,16 @@ export function LeagueRanking({ rows, meId }: { rows: LeaderboardRow[]; meId: st
   return (
     <div className="flex flex-col gap-2">
       <LeagueRankingList
-        lines={rows.map((row) => {
+        // Keys by position: the lines land in a client component, so no player id (#1544, #1874).
+        lines={rows.map((row, index) => {
           const me = row.userId === meId;
           const tied = (sharing.get(row.rank) ?? 0) > 1;
           return {
-            key: row.userId,
+            key: String(index),
             me,
             node: (
               <RankingItem
-                key={row.userId}
+                key={index}
                 id={me ? "moi" : undefined}
                 current={me}
                 card={
