@@ -33,10 +33,12 @@ test("a member who leaves stays in the ranking, and the creator removes a member
   await ownerPage.getByRole("button", { name: "Créer la ligue" }).click();
   await expect(ownerPage.getByText("Ligue créée", { exact: true })).toBeVisible();
   const leagueUrl = ownerPage.url().split("?")[0]!;
-  const code = (await ownerPage.getByText(/^[A-Z0-9]{3} ?[A-Z0-9]{3}$/).innerText()).replace(
-    /\s/g,
-    "",
-  );
+  const code = (
+    await ownerPage
+      .locator("p")
+      .getByText(/^[A-Z0-9]{3} ?[A-Z0-9]{3}$/)
+      .innerText()
+  ).replace(/\s/g, "");
   for (const [page, player] of [
     [leaverPage, leaver],
     [removedPage, removed],
