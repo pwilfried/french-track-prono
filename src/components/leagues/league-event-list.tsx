@@ -1,11 +1,11 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
-import { Flag, Hourglass, Lock } from "@/components/game/icons";
+import { Animal } from "@/components/band/animal";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { ChipStatus } from "@/components/ui/chip-status";
 import type { DisciplineFamily } from "@/domain/discipline";
-import { cn } from "@/lib/utils";
+import { animalOrHare } from "@/domain/band";
 
 const text = messages.leagues;
 
@@ -28,44 +28,49 @@ export type LeagueEventItem = {
   winner?: string | null;
 };
 
-const PHASE_ICON = { finished: Flag, locked: Lock, upcoming: Hourglass } as const;
-
 /**
- * The finals of a league limited to families (#613). In the league, an event of another family is
- * greyed with « Hors ligue » and stays open to predictions; in the preview of « Ajouter une
- * famille », each event tells whether it would count (« Compte ») or not (« Ne compte pas »).
+ * The finals of a league limited to families. In the league (#1871) it is a summary: three
+ * counters, the next final that counts and a button to the « Pronos » tab; the events of other
+ * families are not listed, one sentence counts them. In the preview of « Ajouter une famille »,
+ * each event tells whether it would count (« Compte ») or not (« Ne compte pas »).
  */
 export function LeagueEventList({
   events,
   variant = "league",
   title,
+  pronosHref,
   leagueId,
+  predictedIds = [],
 }: {
   events: LeagueEventItem[];
   variant?: "league" | "preview";
   title: string;
-  /**
-   * The league the list is seen from: a finished final that counts opens its result in the league
-   * (#1155); any other event opens with it as the league to count in (#1147).
-   */
+  /** The « Pronos » tab of the league. */
+  pronosHref?: string;
+  /** The league the card is seen from: the next final opens with it as the league to count in. */
   leagueId?: string;
+  /** The events I already placed a podium on. */
+  predictedIds?: string[];
 }) {
-  const preview = variant === "preview";
+  if (variant === "league") {
+    return (
+      <LeagueEventsSummary
+        events={events}
+        title={title}
+        pronosHref={pronosHref}
+        leagueId={leagueId}
+        predictedIds={predictedIds}
+      />
+    );
+  }
   return (
-    <section aria-labelledby={`league-events-${variant}`} className="flex flex-col gap-2">
-      <h2
-        id={`league-events-${variant}`}
-        className={
-          preview
-            ? SECTION_TITLE
-            : "text-xs font-bold uppercase tracking-wider text-muted-foreground"
-        }
-      >
+    <section aria-labelledby="league-events-preview" className="flex flex-col gap-2">
+      <h2 id="league-events-preview" className={SECTION_TITLE}>
         {title}
       </h2>
       {events.length === 0 ? (
         <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
-          {preview ? text.previewEmpty : text.eventsEmpty}
+          {text.previewEmpty}
         </p>
       ) : (
         <>
@@ -73,58 +78,116 @@ export function LeagueEventList({
             {events.map((e) => (
               <li key={e.id}>
                 <Link
-                  href={
-                    leagueId && e.counts && e.phase === "finished"
-                      ? `/ligues/${leagueId}/epreuves/${e.slug}`
-                      : leagueId
-                        ? `/epreuves/${e.slug}?ligue=${leagueId}`
-                        : `/epreuves/${e.slug}`
-                  }
-                  className={cn(
-                    "flex min-h-13 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    preview && "border-game-edge bg-game-card text-game-ink",
-                    !e.counts && !preview && "bg-muted text-muted-foreground",
-                  )}
+                  href={`/epreuves/${e.slug}`}
+                  className="flex min-h-13 items-center gap-3 rounded-2xl border border-game-edge bg-game-card px-3.5 py-2 text-game-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {!preview && e.phase && (
-                    <span
-                      aria-hidden="true"
-                      className="grid w-6 shrink-0 place-items-center text-lg"
-                    >
-                      {(() => {
-                        const Phase = PHASE_ICON[e.phase];
-                        return <Phase />;
-                      })()}
-                    </span>
-                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block break-words font-semibold">{e.name}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {!preview && e.phase === "finished"
-                        ? text.eventFinished(e.winner ?? null)
-                        : !preview && e.phase === "locked"
-                          ? text.eventLocked
-                          : text.eventDay(e.startsAt)}
+                      {text.eventDay(e.startsAt)}
                     </span>
                   </span>
-                  {preview ? (
-                    <ChipStatus tone={e.counts ? "ok" : "neutral"}>
-                      {e.counts ? text.previewCounts : text.previewNotCounted}
-                    </ChipStatus>
-                  ) : (
-                    !e.counts && <ChipStatus tone="neutral">{text.outOfLeague}</ChipStatus>
-                  )}
+                  <ChipStatus tone={e.counts ? "ok" : "neutral"}>
+                    {e.counts ? text.previewCounts : text.previewNotCounted}
+                  </ChipStatus>
                 </Link>
               </li>
             ))}
           </ul>
-          {(preview || events.some((e) => !e.counts)) && (
-            <p className="text-sm text-muted-foreground">
-              {preview ? text.previewNote : text.outOfLeagueNote}
-            </p>
-          )}
+          <p className="text-sm text-muted-foreground">{text.previewNote}</p>
         </>
       )}
+    </section>
+  );
+}
+
+function LeagueEventsSummary({
+  events,
+  title,
+  pronosHref,
+  leagueId,
+  predictedIds,
+}: {
+  events: LeagueEventItem[];
+  title: string;
+  pronosHref?: string;
+  leagueId?: string;
+  predictedIds: string[];
+}) {
+  if (events.length === 0) {
+    return (
+      <section aria-labelledby="league-events-league" className="flex flex-col gap-2">
+        <h2
+          id="league-events-league"
+          className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+        >
+          {title}
+        </h2>
+        <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
+          {text.eventsEmpty}
+        </p>
+      </section>
+    );
+  }
+  const s = text.summary;
+  const counting = events.filter((e) => e.counts);
+  const upcoming = counting
+    .filter((e) => e.phase === "upcoming")
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const predicted = new Set(predictedIds);
+  const counters = [
+    { label: s.toPlay, n: upcoming.filter((e) => !predicted.has(e.id)).length },
+    { label: s.upcoming, n: upcoming.length },
+    { label: s.finished, n: counting.filter((e) => e.phase === "finished").length },
+  ];
+  const next = upcoming[0];
+  const outside = events.length - counting.length;
+  return (
+    <section
+      aria-labelledby="league-events-league"
+      className="flex flex-col gap-3 rounded-card border border-game-edge bg-game-card p-4 text-game-ink"
+    >
+      <h2
+        id="league-events-league"
+        className="font-game text-2xl leading-none font-black uppercase"
+      >
+        {title}
+      </h2>
+      <ul aria-label={s.counters} className="grid grid-cols-3 gap-2">
+        {counters.map((c) => (
+          <li key={c.label} className="min-w-0 rounded-xl bg-muted px-3 py-2">
+            <span className="block font-game text-3xl leading-none font-black">{c.n}</span>
+            <span className="block text-xs text-muted-foreground">{c.label}</span>
+          </li>
+        ))}
+      </ul>
+      {next && (
+        <Link
+          href={`/epreuves/${next.slug}${leagueId ? `?ligue=${leagueId}` : ""}`}
+          className="flex min-h-13 items-center gap-3 border-t border-game-edge pt-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Animal kind={animalOrHare(next.family ?? null)} className="size-10 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-bold">{s.next}</span>
+            <span className="block break-words font-semibold">{next.name}</span>
+            <span className="block text-xs text-muted-foreground">
+              {text.eventDayTime(next.startsAt)}
+            </span>
+          </span>
+          <span className="shrink-0 text-sm font-bold">
+            {predicted.has(next.id) ? s.posed : s.play}
+          </span>
+        </Link>
+      )}
+      {pronosHref && (
+        <Link
+          href={pronosHref}
+          className="grid min-h-11 place-items-center rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {s.seePronos}
+        </Link>
+      )}
+      {outside > 0 && <p className="text-sm text-muted-foreground">{s.outside(outside)}</p>}
     </section>
   );
 }

@@ -691,6 +691,8 @@ export default async function LeaguePage({
                   events={events}
                   title={messages.leagues.eventsTitle}
                   leagueId={id}
+                  pronosHref={pronosHref()}
+                  predictedIds={[...predicted]}
                 />
               )}
               {more}
