@@ -15,10 +15,13 @@ export const PREDICTION_CHIPS: PredictionChip[] = ["todo", "placed", "scored"];
  */
 export function PredictionChips({
   selected,
+  free = false,
   counts,
   hrefOf,
 }: {
   selected: PredictionChip;
+  /** A player without a league (#1842): « À jouer » is « Ce soir », nothing is a duty. */
+  free?: boolean;
   /** The count shown on a chip; absent: no count (« Corrigés »). */
   counts: Partial<Record<PredictionChip, number>>;
   hrefOf: (chip: PredictionChip) => string;
@@ -29,7 +32,7 @@ export function PredictionChips({
         {PREDICTION_CHIPS.map((chip) => {
           const active = chip === selected;
           const count = counts[chip];
-          const label = text.chips[chip];
+          const label = free && chip === "todo" ? text.chipTonight : text.chips[chip];
           return (
             <li key={chip}>
               <Link
