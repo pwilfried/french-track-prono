@@ -2509,6 +2509,7 @@ export const messages = {
       below: (n: number) => `${n} ${n <= 1 ? "joueur plus bas" : "joueurs plus bas"}`,
       seeAll: (n: number) => `Voir les ${n} joueurs`,
       seeLess: "Voir moins de joueurs",
+      backToMe: "Revenir autour de moi",
       /** Under the race: who is just ahead of the player, or the lead. */
       ahead: (pseudo: string, gap: number) =>
         gap === 0 ? `${pseudo} est à égalité avec toi.` : `${pseudo} est à ${pts(gap)} devant toi.`,
@@ -4569,6 +4570,10 @@ export const messages = {
     players: (n: number) => `${n} joueur${n > 1 ? "s" : ""}`,
     points: pts,
     membersOf: (name: string) => `Joueurs de ${name}`,
+    between: (n: number) => `${n} ${n <= 1 ? "club" : "clubs"} entre le podium et le tien`,
+    below: (n: number) => `${n} ${n <= 1 ? "club plus bas" : "clubs plus bas"}`,
+    seeAll: "Voir tous les clubs",
+    seeLess: "Voir moins de clubs",
     rule: (min: number) =>
       `Moyenne des points des joueurs du club, toutes compétitions, à partir de ${min} joueurs.`,
   },
