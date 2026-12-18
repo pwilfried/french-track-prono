@@ -87,6 +87,11 @@ describe("toPlayCount (#1447)", () => {
     ];
     expect(toPlayCount(events, new Set(["b"]), now)).toBe(1);
   });
+
+  it("counts nothing in a closed league, whatever is still open", () => {
+    const events = [final("a", "2026-09-12T18:00:00Z")];
+    expect(toPlayCount(events, new Set(), now, true)).toBe(0);
+  });
 });
 
 describe("nearestEvening (#1447)", () => {

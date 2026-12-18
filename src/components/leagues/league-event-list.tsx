@@ -41,6 +41,8 @@ export function LeagueEventList({
   pronosHref,
   leagueId,
   predictedIds = [],
+  toPlay,
+  closed = false,
 }: {
   events: LeagueEventItem[];
   variant?: "league" | "preview";
@@ -51,6 +53,10 @@ export function LeagueEventList({
   leagueId?: string;
   /** The events I already placed a podium on. */
   predictedIds?: string[];
+  /** « À jouer » of the « Pronos » badge (`toPlayCount`): the card shows that number, not its own. */
+  toPlay?: number;
+  /** A closed league counts nothing any more: no final is proposed. */
+  closed?: boolean;
 }) {
   if (variant === "league") {
     return (
@@ -60,6 +66,8 @@ export function LeagueEventList({
         pronosHref={pronosHref}
         leagueId={leagueId}
         predictedIds={predictedIds}
+        toPlay={toPlay}
+        closed={closed}
       />
     );
   }
@@ -107,12 +115,16 @@ function LeagueEventsSummary({
   pronosHref,
   leagueId,
   predictedIds,
+  toPlay,
+  closed,
 }: {
   events: LeagueEventItem[];
   title: string;
   pronosHref?: string;
   leagueId?: string;
   predictedIds: string[];
+  toPlay?: number;
+  closed: boolean;
 }) {
   if (events.length === 0) {
     return (
@@ -136,11 +148,14 @@ function LeagueEventsSummary({
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   const predicted = new Set(predictedIds);
   const counters = [
-    { label: s.toPlay, n: upcoming.filter((e) => !predicted.has(e.id)).length },
-    { label: s.upcoming, n: upcoming.length },
+    {
+      label: s.toPlay,
+      n: closed ? 0 : (toPlay ?? upcoming.filter((e) => !predicted.has(e.id)).length),
+    },
+    { label: s.upcoming, n: closed ? 0 : upcoming.length },
     { label: s.finished, n: counting.filter((e) => e.phase === "finished").length },
   ];
-  const next = upcoming[0];
+  const next = closed ? undefined : upcoming[0];
   const outside = events.length - counting.length;
   return (
     <section
