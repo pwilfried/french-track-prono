@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
 import { CountryFlag } from "@/components/athletes/country-flag";
+import { MedalDot } from "@/components/game/medal-dot";
 import { readMark } from "@/domain/mark-range";
 import {
   PERFORMANCE_STATUSES,
@@ -326,8 +327,6 @@ export function PerformanceForm({
   );
 }
 
-const MEDALS = ["🥇", "🥈", "🥉"];
-
 /**
  * « Vérifie avant d'envoyer » (#1303): the podium with its marks, what it gives (players scored,
  * perfect podiums, players who beat FrenchTrack on a challenge), then « Corriger » or « Envoyer ».
@@ -362,9 +361,7 @@ function Review({
               key={line.athleteId}
               className="flex min-h-11 items-center gap-2 rounded-xl bg-muted px-3 py-2"
             >
-              <span aria-hidden className="text-lg">
-                {MEDALS[line.rank - 1]}
-              </span>
+              <MedalDot rank={line.rank} size="sm" />
               <span aria-hidden>{athlete ? <CountryFlag code={athlete.countryCode} /> : null}</span>
               <span className="min-w-0 flex-1 break-words font-semibold">
                 {athlete?.name ?? "?"}

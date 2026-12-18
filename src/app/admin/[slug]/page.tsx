@@ -19,6 +19,7 @@ import { competitionDay, TIME_ZONE } from "@/domain/competition";
 import { countdown, eventPhase, splitDuration } from "@/domain/countdown";
 import type { EventDetail } from "@/domain/event";
 import { CountryFlag } from "@/components/athletes/country-flag";
+import { MedalDot } from "@/components/game/medal-dot";
 import { missingPodiumRanks } from "@/domain/official-result";
 import {
   createSupabaseEventReader,
@@ -184,7 +185,7 @@ const pageLink =
 
 /**
  * « Épreuve suivante · 200 m hommes → » after a sent sheet, in the order of « Saisir la soirée »
- * (#1208, #1303), or « Tout est saisi 🎉 ».
+ * (#1208, #1303), or « Tout est saisi ».
  */
 function NextToEnter({ next }: { next: BacklogEvent | null }) {
   return next ? (
@@ -197,7 +198,7 @@ function NextToEnter({ next }: { next: BacklogEvent | null }) {
 }
 
 /**
- * The page of an event (#1302): its settings behind ⚙️, then its steps as a checklist, each done on
+ * The page of an event (#1302): its settings behind the gear, then its steps as a checklist, each done on
  * the spot — start list, odds and FrenchTrack's podium for a final, then the result at the lock.
  * The pages of each step stay as a fallback.
  */
@@ -411,7 +412,7 @@ export default async function AdminEventPage({
                       const athlete = name(challenge.podium![place]);
                       return (
                         <li key={place} className="font-semibold">
-                          <span aria-hidden="true">{["🥇", "🥈", "🥉"][index]}</span>{" "}
+                          <MedalDot rank={index + 1} size="sm" className="align-middle" />{" "}
                           {athlete ? <CountryFlag code={athlete.countryCode} /> : null}{" "}
                           {athlete?.name ?? "?"}
                         </li>

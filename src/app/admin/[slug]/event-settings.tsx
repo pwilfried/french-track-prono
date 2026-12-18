@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { SubmitButton } from "@/components/account/submit-button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { Gear } from "@/components/game/icons";
 import { MAX_CORRECTION_REASON } from "@/application/edit-competition";
 import { utcToParis } from "@/domain/competition";
 import type { EventDetail } from "@/domain/event";
@@ -37,7 +38,7 @@ function LockSelect({ defaultValue }: { defaultValue: number }) {
 }
 
 /**
- * The ⚙️ of an event (#1302): its time, round and lock in a sheet over the page, and deleting it
+ * The gear of an event (#1302): its time, round and lock in a sheet over the page, and deleting it
  * while nobody predicted it (#293). From the lock, the fields are blocked: only « Corriger une
  * erreur », with a reason, opens them again (the database refuses otherwise). A locked event keeps
  * its lock unless « Rouvrir les pronos », never once its result is in (#1207). `error`: the last
@@ -71,7 +72,7 @@ export function EventSettings({
         onClick={() => setOpen(true)}
         className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-card text-xl"
       >
-        <span aria-hidden="true">⚙️</span>
+        <Gear />
       </button>
       <BottomSheet open={open} onClose={() => setOpen(false)} title={text.settings}>
         <form action={editEventAction} className="flex flex-col gap-3">

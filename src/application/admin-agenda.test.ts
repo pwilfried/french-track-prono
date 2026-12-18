@@ -103,7 +103,6 @@ function ports(world: World = {}): AdminAgendaPorts {
         Array.from({ length: world.reportedLeagues ?? 0 }, (_, i) => ({
           id: `l${i}`,
           name: `Ligue ${i}`,
-          emoji: "🏆",
           isPublic: true,
           owner: "Patronne",
           createdAt: "2026-08-01T10:00:00.000Z",

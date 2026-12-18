@@ -237,7 +237,7 @@ function JokerPoints({ moment }: { moment: FeedMoment }) {
   return null;
 }
 
-/** The icon of a moment (an emoji for the community notices), in its round badge. */
+/** The drawn icon of a moment (the community notices), in its round badge. */
 export function MomentIcon({ children }: { children: ReactNode }) {
   return (
     <span

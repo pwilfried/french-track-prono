@@ -25,7 +25,6 @@ export function createSupabaseLeagueModerationRepository(
         data as {
           league_id: string;
           name: string;
-          emoji: string;
           is_public: boolean;
           owner: string | null;
           created_at: string;
@@ -36,7 +35,6 @@ export function createSupabaseLeagueModerationRepository(
       ).map((row) => ({
         id: row.league_id,
         name: row.name,
-        emoji: row.emoji,
         isPublic: row.is_public,
         owner: row.owner,
         createdAt: new Date(row.created_at).toISOString(),

@@ -1133,9 +1133,9 @@ l'onglet), notée par `private.program_mark_sent()` ; rien pour un joueur bloqu�
 
 Textes des notifications (#1093, ton « chambrage » pour toutes les familles, remplace la direction
 « speaker du stade » de #1016 ; `supabase/functions/_shared/push.mjs`) : titre de 35 caractères au plus,
-qui commence par deux emojis (l'émotion, puis le contexte) et porte la vanne ou l'info clé ; corps de
-80 caractères au plus, l'info utile (temps restant, points, place, score) en tête, un emoji en fin,
-puis le nom de la ligue, jamais en premier ; au-delà de deux épreuves, « + n autres ». Trois ou
+qui porte la vanne ou l'info clé ; corps de 80 caractères au plus, l'info utile (temps restant,
+points, place, score) en tête, puis « · » et le nom de la ligue, jamais en premier ; aucun emoji
+(#1851, vérifié par `src/components/game/no-emoji.test.ts`) ; au-delà de deux épreuves, « + n autres ». Trois ou
 quatre variantes par cas, choisies par un hash du joueur et de ce dont parle la notification (le même
 message relu donne le même texte) ; un nom trop long pour la ligne (pseudo, ligue, athlète, épreuve)
 est raccourci avec « … ». Vocabulaire de piste (starter, faux départ, corde, ligne droite,

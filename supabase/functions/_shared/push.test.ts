@@ -188,7 +188,7 @@ describe("sendTest", () => {
     expect(report).toEqual({ sent: 2, forgotten: [], failed: 0 });
     const first = sent.filter((s) => s.endpoint === devices12[0].endpoint);
     expect(first).toHaveLength(31);
-    expect(first.at(-1)!.payload).toMatchObject({ title: "🔔✅ Test réussi", url: "/" });
+    expect(first.at(-1)!.payload).toMatchObject({ title: "Test réussi", url: "/" });
     expect(new Set(first.map((s) => s.payload.tag)).size).toBe(31);
   });
 

@@ -42,7 +42,6 @@ const club = (id: string, validated: boolean): AdminClub => ({
 const league = (id: string, reportCount: number): AdminLeague => ({
   id,
   name: id,
-  emoji: "🏆",
   isPublic: true,
   owner: "Patronne",
   createdAt: "2026-11-08T10:00:00.000Z",

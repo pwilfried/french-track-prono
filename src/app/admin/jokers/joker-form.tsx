@@ -31,7 +31,7 @@ export function JokerForm({
       <input type="hidden" name="joker" value={joker} />
       <input type="hidden" name="active" value={active ? "0" : "1"} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-extrabold break-words">🃏 {name}</span>
+        <span className="font-extrabold break-words">{name}</span>
         <ChipStatus tone={active ? "ok" : "neutral"}>
           {active ? text.adminActive : text.adminOff}
         </ChipStatus>

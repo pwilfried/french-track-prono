@@ -19,7 +19,7 @@ export function AdminShell({
 }: {
   title: ReactNode;
   back?: { href: string; label: string };
-  /** A button on the right of the back link (the ⚙️ of an event, #1302). */
+  /** A button on the right of the back link (the gear of an event, #1302). */
   action?: ReactNode;
   /** A short line above the title (« Épreuve 1 sur 2 à saisir », #1303). */
   kicker?: ReactNode;

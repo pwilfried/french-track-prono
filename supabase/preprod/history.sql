@@ -167,7 +167,6 @@ on conflict (id) do nothing;
 create temp table hist_leagues on commit drop as
 select n, pg_temp.hist_id('9e00', n) as id,
        'Ligue historique ' || n as name,
-       (array['🏃', '🎯', '🏆', '🔥', '⚡', '🍻'])[n % 6 + 1] as emoji,
        case when n <= 28 then 3 + ((n - 1) * 47) / 27 when n = 29 then 80 else 200 end as size,
        case when (n * 37) % 300 = 0 then 300 else 300 - (n * 37) % 300 end as owner,
        (n % 4 = 0 or n >= 29) as is_public,
@@ -176,8 +175,8 @@ from generate_series(1, 30) n;
 
 create temp table hist_new_leagues on commit drop as
 with ins as (
-  insert into leagues (id, name, emoji, owner_id, is_public, created_at)
-  select l.id, l.name, l.emoji, p.id, l.is_public,
+  insert into leagues (id, name, owner_id, is_public, created_at)
+  select l.id, l.name, p.id, l.is_public,
          pg_temp.hist_start((select min(s) from hist_seasons)) + 1
   from hist_leagues l join hist_players p on p.n = l.owner
   on conflict (id) do nothing
