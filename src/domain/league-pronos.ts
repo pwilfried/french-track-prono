@@ -53,8 +53,17 @@ export function leaguePronos<E extends PronoEvent>(
   };
 }
 
-/** « À jouer »: the open finals of the league with no podium of mine yet. */
-export function toPlayCount(events: PronoEvent[], predicted: Set<string>, now: Date): number {
+/**
+ * « À jouer »: the open finals of the league with no podium of mine yet; none in a closed league,
+ * which counts nothing any more. The badge of the « Pronos » tab and the events card share it.
+ */
+export function toPlayCount(
+  events: PronoEvent[],
+  predicted: Set<string>,
+  now: Date,
+  closed = false,
+): number {
+  if (closed) return 0;
   return events.filter((e) => e.counts && isOpen(e, now) && !predicted.has(e.id)).length;
 }
 
