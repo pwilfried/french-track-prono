@@ -109,12 +109,16 @@ test("a new player without a league is asked for a first podium, then for a leag
 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Bienvenue, ${player.pseudo}`);
-  // « À jouer » first (#1495): the evening card of « Mes pronos », its progress ring and the
-  // button chaining its finals. Other specs create their own finals: only the shape is fixed.
+  // « À jouer » first (#1495): the evening card of « Mes pronos » and the button chaining its
+  // finals. Without a league (#1842) the predictions are free: « finales ouvertes », no ring and
+  // no « à faire ». Other specs create their own finals: only the shape is fixed.
   const evening = page.getByRole("region", { name: "La prochaine soirée" });
   await expect(evening).toContainText(/Première fermeture dans/);
-  await expect(evening.getByRole("img", { name: /podiums? posés? sur \d+/ })).toBeVisible();
-  const play = evening.getByRole("link", { name: /^Faire (mon podium|mes \d+ podiums)/ });
+  await expect(evening.getByRole("heading", { name: /^\d+ finales? ouvertes?$/ })).toBeVisible();
+  await expect(evening).toContainText("Pronos libres");
+  await expect(evening.getByRole("img", { name: /podiums? posés? sur \d+/ })).toHaveCount(0);
+  await expect(evening).not.toContainText("à faire");
+  const play = evening.getByRole("link", { name: "Choisir mes finales" });
   await expect(play).toHaveAttribute("href", /^\/epreuves\/[^/]+/);
   await expect(play).toBeInViewport();
   // Each final of the evening is an animal, 44 px, opening its final.

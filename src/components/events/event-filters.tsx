@@ -15,11 +15,14 @@ export function EventFilters({
   selected,
   counts,
   hrefOf,
+  open = false,
 }: {
   filters: EventFilter[];
   selected: EventFilter;
   counts: Record<EventFilter, number>;
   hrefOf: (filter: EventFilter) => string;
+  /** « Ouvertes » in place of « À faire »: the competition is in none of my leagues (#1842). */
+  open?: boolean;
 }) {
   if (filters.length < 2) return null;
   return (
@@ -40,7 +43,9 @@ export function EventFilters({
                   segmentSurface(active),
                 )}
               >
-                {messages.events.filters[filter]}
+                {open && filter === "todo"
+                  ? messages.events.openFilter
+                  : messages.events.filters[filter]}
                 <span className="font-game text-base font-extrabold tabular-nums">
                   {counts[filter]}
                 </span>
