@@ -96,7 +96,7 @@ export const Sign: Story = {
     await expect(offered[0]).toHaveTextContent(text.tooExpensive);
     await userEvent.click(offered[1]!);
     await expect(
-      canvas.getByText(text.helpReady("Alice Fictive", "Chloé Libre", 90, 100)),
+      canvas.getByText(text.helpReady("Alice Fictive", "Chloé Libre", 85, 100)),
     ).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: text.sign }));
     await expect(args.sign).toHaveBeenCalledWith("s1", "f1");
