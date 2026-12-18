@@ -328,7 +328,7 @@ export default async function LeaguePage({
   const podiums = await loadMyPodiums(ports.userId, pending);
   const finals = allEvents;
   const predicted = new Set(podiums.keys());
-  const toPlay = league.closedAt !== undefined ? 0 : toPlayCount(finals, predicted, now);
+  const toPlay = toPlayCount(finals, predicted, now, league.closedAt !== undefined);
   // The tab in the URL; a link back from the season, a closure or a join opens the ranking.
   const asked =
     query.onglet ??
@@ -693,6 +693,8 @@ export default async function LeaguePage({
                   leagueId={id}
                   pronosHref={pronosHref()}
                   predictedIds={[...predicted]}
+                  toPlay={toPlay}
+                  closed={league.closedAt !== undefined}
                 />
               )}
               {more}
