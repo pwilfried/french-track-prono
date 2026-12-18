@@ -2402,8 +2402,6 @@ export const messages = {
     familiesBadge: (names: string[]) => names.join(", "),
     familiesBadgeLabel: (names: string[]) => `Épreuves qui comptent : ${names.join(", ")}`,
     eventsTitle: "Épreuves de la ligue",
-    /** In a league counting whole competitions: the finals already closed (#1155). */
-    finalsTitle: "Les finales de la ligue",
     eventsEmpty: "Pas encore d'épreuve annoncée dans les compétitions de la ligue.",
     summary: {
       toPlay: "à jouer",
