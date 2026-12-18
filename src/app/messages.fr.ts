@@ -2397,13 +2397,22 @@ export const messages = {
     eventsTitle: "Épreuves de la ligue",
     /** In a league counting whole competitions: the finals already closed (#1155). */
     finalsTitle: "Les finales de la ligue",
-    eventFinished: (winner: string | null) =>
-      winner ? `Terminée · ${winner} gagne la finale` : "Terminée",
-    eventLocked: "En cours · pronos fermés",
     eventsEmpty: "Pas encore d'épreuve annoncée dans les compétitions de la ligue.",
-    outOfLeague: "Hors ligue",
-    outOfLeagueNote:
-      "Hors ligue : tu peux toujours les pronostiquer, mais elles ne comptent pas dans cette ligue.",
+    summary: {
+      toPlay: "à jouer",
+      upcoming: "à venir",
+      finished: "terminées",
+      next: "prochaine finale",
+      play: "Jouer",
+      posed: "Posé",
+      seePronos: "Voir les pronos de la ligue",
+      counters: "Finales qui comptent dans la ligue",
+      /** The finals of other families: no list, one sentence. */
+      outside: (n: number) =>
+        n === 1
+          ? "Une autre finale de ces compétitions ne compte pas ici. Tu peux quand même la pronostiquer."
+          : `Les ${n} autres finales de ces compétitions ne comptent pas ici. Tu peux quand même les pronostiquer.`,
+    },
     eventDay: (iso: string) =>
       new Date(iso).toLocaleDateString("fr-FR", {
         weekday: "short",
@@ -2411,6 +2420,24 @@ export const messages = {
         month: "short",
         timeZone: "Europe/Paris",
       }),
+    /** « mar. 22 déc., 18 h 30 ». */
+    eventDayTime: (iso: string) => {
+      const d = new Date(iso);
+      const day = d.toLocaleDateString("fr-FR", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        timeZone: "Europe/Paris",
+      });
+      const [h = "", m = "00"] = d
+        .toLocaleTimeString("fr-FR", {
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "Europe/Paris",
+        })
+        .split(":");
+      return `${day}, ${Number(h)} h${m === "00" ? "" : ` ${m}`}`;
+    },
     addFamily: "+ Ajouter une famille",
     addFamilyTitle: "Ajouter une famille",
     addFamilySubtitle:

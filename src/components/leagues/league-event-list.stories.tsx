@@ -34,16 +34,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A sprint league: the javelin is greyed « Hors ligue », still a link to predict it. */
+/** A sprint league: the javelin is not listed, one sentence counts it. */
 export const OutOfLeague: Story = {
+  args: { leagueId: "demo", pronosHref: "/ligues/demo?onglet=pronos" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText(text.outOfLeague)).toHaveLength(1);
-    await expect(canvas.getByRole("link", { name: /Javelot femmes/ })).toHaveAttribute(
+    await expect(canvas.queryByText(/Javelot femmes/)).toBeNull();
+    await expect(canvas.getByText(text.summary.outside(1))).toBeVisible();
+    await expect(canvas.getByRole("link", { name: text.summary.seePronos })).toHaveAttribute(
       "href",
-      "/epreuves/jav-f",
+      "/ligues/demo?onglet=pronos",
     );
-    await expect(canvas.getByText(text.outOfLeagueNote)).toBeVisible();
   },
 };
 
@@ -54,7 +55,6 @@ export const Preview: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.previewCounts)).toBeVisible();
     await expect(canvas.getByText(text.previewNotCounted)).toBeVisible();
-    await expect(canvas.queryByText(text.outOfLeague)).toBeNull();
   },
 };
 
@@ -92,27 +92,35 @@ export const LongText: Story = {
   },
 };
 
-/** In the league (#1155): a finished final opens its result in the league; the others the event. */
+/** The next final that counts, « Posé » once its podium is placed; finished ones are only counted. */
 export const Phases: Story = {
   args: {
     leagueId: "demo",
-    title: text.finalsTitle,
+    pronosHref: "/ligues/demo?onglet=pronos",
+    predictedIds: ["3"],
     events: [
       { ...events[0]!, phase: "finished", winner: "Démo Fusée" },
-      { ...events[0]!, id: "3", slug: "200m-h", name: "200 m hommes", phase: "locked" },
+      { ...events[0]!, id: "3", slug: "200m-h", name: "200 m hommes", phase: "upcoming" },
     ],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: /100\sm hommes/ })).toHaveAttribute(
-      "href",
-      "/ligues/demo/epreuves/100m-h",
-    );
-    await expect(canvas.getByText(text.eventFinished("Démo Fusée"))).toBeVisible();
     await expect(canvas.getByRole("link", { name: /200\sm hommes/ })).toHaveAttribute(
       "href",
       "/epreuves/200m-h?ligue=demo",
     );
-    await expect(canvas.queryByText(text.outOfLeagueNote)).toBeNull();
+    await expect(canvas.getByText(text.summary.posed)).toBeVisible();
+    await expect(canvas.queryByText(text.summary.outside(1))).toBeNull();
+  },
+};
+
+/** No upcoming final: counters and button only. */
+export const NoUpcoming: Story = {
+  args: {
+    pronosHref: "/ligues/demo?onglet=pronos",
+    events: [{ ...events[0]!, phase: "finished", winner: null }],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByText(text.summary.next)).toBeNull();
   },
 };
