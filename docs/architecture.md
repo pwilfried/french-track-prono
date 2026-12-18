@@ -1015,8 +1015,7 @@ Accueil en quatre blocs (v0.43, #1451) : après « Salut », « À jouer » (`Ne
 « Toi et tes potes » (ma place dans une de mes ligues, la meilleure d'abord : `mainLeague` ; les
 autres au sélecteur ; ce qui a bougé à la dernière soirée : `eveningNews`, `src/domain/home.ts`,
 d'après `getMyLeagueEvenings` ; mes deux voisins du dessus et moi ; une ligne « Battez
-FrenchTrack »), « Le saviez-vous ? », « Ma communauté » et « Plus pour toi » replié (dernier
-résultat, Manager). « Ma communauté » n'y montre qu'une carte, la plus utile du moment
+FrenchTrack »), « Le saviez-vous ? » et « Ma communauté » (« Plus pour toi » est retiré, #1845). « Ma communauté » n'y montre qu'une carte, la plus utile du moment
 (`homeCommunityCard`, `src/domain/community.ts`) : un sondage où voter, sinon le dernier épisode
 du podcast, sinon la dernière annonce, sinon la dernière fin de saison d'une de mes ligues ;
 « Tout voir (n) » ouvre `/communaute`, qui garde tout. Plus de carte podcast, de défi ni de
