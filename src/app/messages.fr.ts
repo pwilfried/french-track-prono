@@ -4597,6 +4597,10 @@ export const messages = {
     players: (n: number) => `${n} joueur${n > 1 ? "s" : ""}`,
     points: pts,
     membersOf: (name: string) => `Joueurs de ${name}`,
+    between: (n: number) => `${n} ${n <= 1 ? "club" : "clubs"} entre le podium et le tien`,
+    below: (n: number) => `${n} ${n <= 1 ? "club plus bas" : "clubs plus bas"}`,
+    seeAll: "Voir tous les clubs",
+    seeLess: "Voir moins de clubs",
     rule: (min: number) =>
       `Moyenne des points des joueurs du club, toutes compétitions, à partir de ${min} joueurs.`,
   },
