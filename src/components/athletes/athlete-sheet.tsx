@@ -80,7 +80,7 @@ function Where({ record }: { record: SheetRecord }) {
     record.date && dateFormat.format(new Date(`${record.date}T00:00:00Z`)),
   ].filter(Boolean);
   return parts.length > 0 ? (
-    <dd className="break-words text-xs text-muted-foreground">{parts.join(" · ")}</dd>
+    <dd className="break-words text-xs text-muted-foreground">{parts.join(", ")}</dd>
   ) : null;
 }
 

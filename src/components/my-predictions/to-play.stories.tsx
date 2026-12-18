@@ -60,7 +60,7 @@ export const Tonight: Story = {
   render: () => <ToPlayList now={now} view={view([...tonight, ...later])} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Ce soir · Lisbonne Démo")).toBeVisible();
+    await expect(canvas.getByText("Ce soir, Lisbonne Démo")).toBeVisible();
     await expect(canvas.getByRole("heading", { name: "6 podiums à faire" })).toBeVisible();
     await expect(canvas.getByRole("img", { name: "0 podium posé sur 6" })).toBeVisible();
     await expect(canvas.getByText("Première fermeture dans 30 min")).toBeVisible();
@@ -73,7 +73,7 @@ export const Tonight: Story = {
     const line = canvas.getByRole("link", { name: "Lancer du javelot femmes, podium à faire" });
     await expect(line).toHaveAttribute("href", "/epreuves/javelot");
     await expect(line.getBoundingClientRect().height).toBeGreaterThanOrEqual(52);
-    await expect(canvas.getByText("Finale 20:10 · ferme dans 1 h")).toBeVisible();
+    await expect(canvas.getByText("Finale 20:10, ferme dans 1 h")).toBeVisible();
     // Each final wears the animal of its family.
     for (const animal of ["kangourou", "ours", "impala", "chat", "lievre", "renard"]) {
       await expect(canvasElement.querySelector(`[data-animal="${animal}"]`)).not.toBeNull();
@@ -137,7 +137,7 @@ export const Later: Story = {
     await expect(within(card).getByText("2 finales")).toBeVisible();
     await expect(canvas.getByText("Monaco Démo")).toBeVisible();
     await expect(
-      canvas.getByRole("link", { name: /2 autres compétitions · 2 finales/ }),
+      canvas.getByRole("link", { name: /2 autres compétitions, 2 finales/ }),
     ).toHaveAttribute("href", "/mes-pronos?puce=a-jouer&tout=1");
     await userEvent.click(lisbon);
     await expect(card).toHaveAttribute("open");

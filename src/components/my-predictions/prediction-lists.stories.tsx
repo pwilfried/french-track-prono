@@ -51,8 +51,8 @@ export const Placed: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Ce soir · Meeting Démo")).toBeVisible();
-    await expect(canvas.getByText("Double joué · modifiable jusqu'à 19:42")).toBeVisible();
+    await expect(canvas.getByText("Ce soir, Meeting Démo")).toBeVisible();
+    await expect(canvas.getByText("Double joué, modifiable jusqu'à 19:42")).toBeVisible();
     await expect(canvas.getAllByText("1er : Démo Gazelle")).toHaveLength(2);
     await expect(canvasElement.querySelector('[data-animal="ours"]')).not.toBeNull();
     await expect(canvas.getByText("Verrouillé, en attente du résultat")).toBeVisible();
@@ -134,11 +134,11 @@ export const Scored: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Hier soir · Meeting Démo")).toBeVisible();
+    await expect(canvas.getByText("Hier soir, Meeting Démo")).toBeVisible();
     await expect(canvas.getByText("+31 pts")).toBeVisible();
-    await expect(canvas.getByText("· Podium parfait")).toBeVisible();
-    await expect(canvas.getByText("· 2 sur le podium, pas à la bonne marche")).toBeVisible();
-    await expect(canvas.getByText("· Personne sur le podium")).toBeVisible();
+    await expect(canvas.getByText("Podium parfait")).toBeVisible();
+    await expect(canvas.getByText("2 sur le podium, pas à la bonne marche")).toBeVisible();
+    await expect(canvas.getByText("Personne sur le podium")).toBeVisible();
     await expect(canvas.getAllByText("bonne place")).toHaveLength(3);
     await expect(canvas.getAllByText("sur le podium, mauvaise place")).toHaveLength(2);
     await expect(canvas.getAllByText("absent du podium")).toHaveLength(4);
