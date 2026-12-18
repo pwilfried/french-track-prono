@@ -58,7 +58,7 @@ test("the reveal of a mercato round tells « Mercato » in the feed of the Manag
 
   await page.goto(`/manager/${leagueId}?onglet=fil`);
   // One card per round and player, its athletes folded under it (#979).
-  const sentence = `${owner.pseudo} remporte 1 athlète au tour 1 · 35 crédits`;
+  const sentence = `${owner.pseudo} remporte 1 athlète au tour 1, 35 crédits`;
   const moment = page.getByRole("article").filter({ hasText: sentence });
   await expect(moment).toContainText("Mercato");
   await expect(moment.getByText(athlete)).toBeHidden();

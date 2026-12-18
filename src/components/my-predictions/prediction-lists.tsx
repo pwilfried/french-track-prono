@@ -201,7 +201,7 @@ export function ScoredList({
                         {line.picks.map((pick, slot) => (
                           <HitMark key={slot} hit={pick.hit} />
                         ))}
-                        <span>· {headlineText(line.headline)}</span>
+                        <span className="ml-1">{headlineText(line.headline)}</span>
                       </span>
                       {line.jokers.map(({ joker, points }) => (
                         <span key={joker} className="text-xs font-bold text-game-gold-text">

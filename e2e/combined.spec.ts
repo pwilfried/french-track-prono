@@ -23,7 +23,7 @@ test("a combined event lists its disciplines and offers the same podium predicti
   try {
     await page.goto(`/epreuves/${slug}`);
 
-    const disciplines = page.getByRole("region", { name: "Épreuve combinée · 7 disciplines" });
+    const disciplines = page.getByRole("region", { name: "Épreuve combinée, 7 disciplines" });
     await expect(disciplines.getByRole("listitem")).toHaveCount(7);
     await expect(disciplines.getByRole("listitem").last()).toContainText("800 m");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Heptathlon");

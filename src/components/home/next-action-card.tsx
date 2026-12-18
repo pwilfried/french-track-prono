@@ -138,7 +138,7 @@ function Coming({
         {competition.name}
       </h3>
       <p className={cn("text-sm", soft)}>
-        {[competition.place, text.finals(competition.finals)].filter(Boolean).join(" · ")}
+        {[competition.place, text.finals(competition.finals)].filter(Boolean).join(", ")}
       </p>
       <Link
         href={`/competitions/${competition.slug}`}

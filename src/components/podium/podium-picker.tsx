@@ -257,7 +257,7 @@ export function PodiumPicker({
                             mark={athlete.personalBest}
                           />
                         )}
-                        {athlete.personalBest && athlete.seasonBest && " · "}
+                        {athlete.personalBest && athlete.seasonBest && ", "}
                         {athlete.seasonBest && (
                           <MarkTag tag={messages.picker.seasonBestTag} mark={athlete.seasonBest} />
                         )}
