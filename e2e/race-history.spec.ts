@@ -28,7 +28,7 @@ test("the admin drops a meeting of the past and sees the race on the athlete pag
     await page.goto("/admin/meetings");
     await page.getByLabel("Nom du meeting").fill(meeting);
     await page.getByLabel("Date", { exact: true }).fill("2025-06-01");
-    await page.getByLabel("Niveau", { exact: true }).selectOption("diamond_league");
+    await page.getByLabel("Niveau").selectOption("diamond_league");
     await page.getByLabel("Format").selectOption("text");
     // The name as a timing sheet writes it: « NOM Prénom », then the events.
     const [first, last] = name.split(" ");
