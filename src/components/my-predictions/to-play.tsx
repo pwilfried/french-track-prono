@@ -6,6 +6,7 @@ import type {
   LaterCompetition,
   MyEvening,
   MyToPlay,
+  PlayScope,
 } from "@/application/my-predictions";
 import { lockLabel, splitDuration } from "@/domain/countdown";
 import { cn } from "@/lib/utils";
@@ -52,10 +53,53 @@ export function ToPlayList({
   if (!view.evening) return <Empty action>{text.toDo.empty}</Empty>;
   return (
     <div className="flex flex-col gap-6">
-      <EveningCard evening={view.evening} now={now} />
+      <EveningCard evening={view.evening} now={now} scope={view} />
+      {view.free && <PlayWithFriends />}
       {view.later.length > 0 && <Later competitions={view.later} all={all} />}
+      {!view.free && <OutsideLeagues outside={view.outside} />}
       <AllOpen />
     </div>
+  );
+}
+
+/** « Joue aussi contre tes potes » (#1842): a player without a league can start or join one. */
+function PlayWithFriends() {
+  return (
+    <section
+      aria-labelledby="play-with-friends"
+      className="flex flex-col gap-2 rounded-[18px] bg-game-card p-4 ring-1 ring-game-edge"
+    >
+      <h2 id="play-with-friends" className="font-game text-xl leading-tight font-black uppercase">
+        {text.toDo.friendsTitle}
+      </h2>
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          href="/ligues/creer"
+          className="flex min-h-11 items-center justify-center rounded-xl bg-game-action px-3 text-center text-sm font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)] active:translate-y-px"
+        >
+          {text.toDo.createLeague}
+        </Link>
+        <Link
+          href="/ligues?onglet=decouvrir"
+          className="flex min-h-11 items-center justify-center rounded-xl px-3 text-center text-sm font-bold ring-1 ring-game-edge-strong ring-inset"
+        >
+          {text.toDo.publicLeague}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/** The quiet line for the open finals outside the player's leagues (#1842), with its link. */
+export function OutsideLeagues({ outside }: { outside: number }) {
+  if (outside <= 0) return null;
+  return (
+    <Link
+      href="/competitions"
+      className="flex min-h-11 items-center rounded-[14px] px-4 py-2 text-sm text-game-ink-soft ring-1 ring-game-edge-strong ring-dashed ring-inset"
+    >
+      {text.toDo.outside(outside)}
+    </Link>
   );
 }
 
@@ -123,39 +167,56 @@ function Ring({ placed, total }: { placed: number; total: number }) {
 export function EveningCard({
   evening,
   now,
+  scope,
   compact = false,
 }: {
   evening: MyEvening;
   now: Date;
+  scope: PlayScope;
   compact?: boolean;
 }) {
   const toDo = evening.finals.filter((f) => !f.placed);
   const placed = evening.finals.length - toDo.length;
+  const free = scope.free;
   return (
     <section
       aria-label={text.toDo.eveningLabel}
       className="flex flex-col gap-4 rounded-[22px] bg-gradient-to-b from-game-card to-game-inset p-4 ring-1 ring-game-edge"
     >
       <div className="flex items-center gap-3.5">
-        <Ring placed={placed} total={evening.finals.length} />
+        {!free && <Ring placed={placed} total={evening.finals.length} />}
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="text-xs font-bold tracking-wide break-words text-game-gold-text uppercase">
             {text.toDo.kicker(eveningName(evening.day, now), evening.competitionName)}
           </span>
           <h2 className="font-game text-[26px] leading-tight font-black uppercase">
-            {toDo.length > 0 ? text.toDo.left(toDo.length) : text.toDo.allPlaced}
+            {toDo.length === 0
+              ? text.toDo.allPlaced
+              : free
+                ? text.toDo.freeLeft(toDo.length)
+                : text.toDo.left(toDo.length)}
           </h2>
           <span className="text-sm text-game-ink-soft">
             {text.toDo.firstLock(durationUntil(now, evening.firstLockAt))}
           </span>
+          {free ? (
+            placed > 0 && (
+              <span className="text-sm font-semibold">{text.toDo.freePlaced(placed)}</span>
+            )
+          ) : (
+            <span className="text-sm break-words text-game-ink-soft">
+              {text.toDo.forLeagues(scope.leagueNames)}
+            </span>
+          )}
         </div>
       </div>
+      {free && <p className="text-sm text-game-ink-soft">{text.toDo.freeHint}</p>}
       {toDo.length > 0 && (
         <Link
           href={eveningChainHref(toDo.map((f) => f.eventSlug))}
           className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-game-action px-4 text-base font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)] active:translate-y-px"
         >
-          {text.toDo.start(toDo.length)}
+          {free ? text.toDo.freeStart : text.toDo.start(toDo.length)}
           <span aria-hidden="true">→</span>
         </Link>
       )}
