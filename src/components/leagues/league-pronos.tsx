@@ -120,7 +120,7 @@ export function LeaguePronos({
                     <span className="block font-bold break-words">{f.name}</span>
                     <span className="block text-sm text-game-ink-soft">
                       {f.podium
-                        ? text.myPodium(f.podium.map((a) => a ?? text.other).join(" · "))
+                        ? text.myPodium(f.podium.map((a) => a ?? text.other).join(", "))
                         : text.noPodium}
                     </span>
                   </span>

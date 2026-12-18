@@ -44,7 +44,7 @@ export const Bronze: Story = {
     shape: "lievre",
     metal: "bronze",
     title: "Lièvre de bronze",
-    plaque: ["Manager · Mercato", "Saison 2026"],
+    plaque: ["Manager, Mercato", "Saison 2026"],
   },
 };
 

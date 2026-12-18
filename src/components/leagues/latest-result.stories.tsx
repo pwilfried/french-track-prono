@@ -54,7 +54,7 @@ export const Nobody: Story = {
 /** A long pseudo and a long event name. */
 export const LongText: Story = {
   args: {
-    eventName: "3 000 m steeple femmes · Finale du championnat",
+    eventName: "3 000 m steeple femmes, Finale du championnat",
     winner: { pseudo: "Le plus long pseudo jamais vu", points: 128 },
   },
 };
