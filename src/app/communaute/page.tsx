@@ -5,7 +5,7 @@ import { PAGE_TITLE } from "@/components/game/section-title";
 import { CommunityFeed } from "@/components/community/community-feed";
 import { ErrorNotice } from "@/components/error-notice";
 import { competitionDay } from "@/domain/competition";
-import { leagueEvenings } from "@/domain/community";
+import { leagueFeedItems } from "@/domain/community";
 
 import { votePollAction } from "../community-actions";
 import { COMMUNITY_MOMENTS, loadCommunity } from "../community-data";
@@ -30,7 +30,7 @@ export default async function CommunityPage() {
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
         {community ? (
           <CommunityFeed
-            evenings={leagueEvenings(community.moments, competitionDay)}
+            items={leagueFeedItems(community.moments, competitionDay)}
             announcements={community.announcements}
             challenges={community.challenges}
             polls={community.polls}

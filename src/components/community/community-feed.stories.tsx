@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 
 import type { Announcement, CommunityMoment, Poll } from "@/domain/community";
-import { leagueEvenings } from "@/domain/community";
+import { leagueFeedItems } from "@/domain/community";
 
 import { CommunityFeed } from "./community-feed";
 
@@ -69,7 +69,7 @@ const meta = {
   title: "Community/CommunityFeed",
   component: CommunityFeed,
   args: {
-    evenings: leagueEvenings(
+    items: leagueFeedItems(
       [seasonEnd, ...awards, moment({ key: "m", leagueId: "b", leagueName: "Les copains" })],
       day,
     ),
@@ -88,7 +88,7 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "FrenchTrack" }));
     await expect(canvas.queryByText("Démos du Dimanche")).toBeNull();
     await expect(canvas.getByText("Épisode 42 : le bilan")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Mes ligues" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Ligues" }));
     await expect(canvas.getByText("Démos du Dimanche")).toBeVisible();
     await expect(canvas.queryByText("Épisode 42 : le bilan")).toBeNull();
   },
@@ -105,7 +105,7 @@ export const AwardsUnfolded: Story = {
 
 export const SimpleMomentsOnly: Story = {
   args: {
-    evenings: leagueEvenings([moment({ key: "m" })], day),
+    items: leagueFeedItems([moment({ key: "m" })], day),
     announcements: [],
     polls: [],
   },
@@ -115,4 +115,4 @@ export const ClosedPoll: Story = {
   args: { polls: [{ ...poll, closesAt: "2026-11-20T20:00:00Z", myChoice: 0, votes: [3, 1] }] },
 };
 
-export const Empty: Story = { args: { evenings: [], announcements: [], polls: [] } };
+export const Empty: Story = { args: { items: [], announcements: [], polls: [] } };

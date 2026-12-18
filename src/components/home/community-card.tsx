@@ -1,34 +1,32 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
-import { AnnouncementCard } from "@/components/community/announcement-card";
 import type { VoteAction } from "@/components/community/poll-card";
 import { ErrorNotice } from "@/components/error-notice";
-import { FRENCHTRACK_ACCOUNTS } from "@/components/legal/social-icons";
-import { MomentCard } from "@/components/leagues/moment-card";
-import type { HomeCommunityCard } from "@/domain/community";
+import { ChevronRight } from "@/components/game/icons";
+import type { HomeCommunityCard, HomeNews } from "@/domain/community";
 import { cn } from "@/lib/utils";
 
 import { HeldPoll } from "./held-poll";
 import { homeCard, homeHeading } from "./home-styles";
 
 const text = messages.community;
-const PODCAST = FRENCHTRACK_ACCOUNTS.find((account) => account.icon === "podcast")!;
+
+const NEWS_HREF = "/communaute";
 
 /**
- * « Ma communauté » on the home (#1451): one card only, the most useful of the moment (an open
- * poll, the latest episode, the latest announcement, the end of a league's season), and « Tout
- * voir (n) » to the community page. `card` undefined: the community could not be read.
+ * « Ma communauté » on the home (#1846): an open poll to vote in, else the 3 latest news (the kind,
+ * one sentence, a chevron), and « Tout voir » to the community page. `card` undefined: the
+ * community could not be read.
  */
 export function CommunityCard({
   card,
-  count,
+  news = [],
   now,
   vote,
 }: {
   card: HomeCommunityCard | null | undefined;
-  /** Everything the community page lists. */
-  count: number;
+  news?: HomeNews[];
   now: Date;
   vote: VoteAction;
 }) {
@@ -40,10 +38,10 @@ export function CommunityCard({
         </h2>
         {card !== undefined ? (
           <Link
-            href="/communaute"
+            href={NEWS_HREF}
             className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
           >
-            {count > 0 ? text.seeAllCount(count) : text.seeAll}
+            {text.seeAll}
           </Link>
         ) : null}
       </div>
@@ -51,17 +49,33 @@ export function CommunityCard({
         <ErrorNotice retryHref="/" message={messages.errors.COMMUNITY_UNAVAILABLE} />
       ) : (
         <HeldPoll poll={card?.kind === "poll" ? card.poll : undefined} now={now} vote={vote}>
-          {card === null ? (
+          {card?.kind === "poll" ? null : news.length === 0 ? (
             <p className="text-sm text-muted-foreground">{text.empty}</p>
-          ) : card.kind === "episode" ? (
-            <AnnouncementCard
-              announcement={{ ...card.announcement, link: card.announcement.link ?? PODCAST.href }}
-            />
-          ) : card.kind === "announcement" ? (
-            <AnnouncementCard announcement={card.announcement} />
-          ) : card.kind === "season_end" ? (
-            <MomentCard moment={card.moment} leagueName={card.moment.leagueName} />
-          ) : null}
+          ) : (
+            <ul className="flex flex-col">
+              {news.map((n) => (
+                <li key={n.id}>
+                  <Link href={NEWS_HREF} className="flex min-h-11 items-center gap-2 py-1 text-sm">
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="text-xs font-semibold text-muted-foreground">
+                        {text.news[n.kind === "challenge" ? "announcement" : n.kind]}
+                      </span>
+                      <span className="font-bold break-words">
+                        {n.kind === "badges"
+                          ? text.news.badgesText(n.count ?? 0)
+                          : n.kind === "season_end"
+                            ? text.news.seasonEndText(n.leagueName ?? "")
+                            : n.text}
+                      </span>
+                    </span>
+                    <span aria-hidden className="shrink-0">
+                      <ChevronRight />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </HeldPoll>
       )}
     </section>

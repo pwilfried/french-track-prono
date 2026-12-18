@@ -9,7 +9,7 @@ import { ChevronRight } from "@/components/game/icons";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { MomentGlyph } from "@/components/leagues/moment-card";
-import type { Announcement, LeagueEvening, Poll } from "@/domain/community";
+import type { Announcement, LeagueEvening, LeagueFeedItem, Poll } from "@/domain/community";
 import type { ChallengeMoment } from "@/domain/frenchtrack";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ import { PollCard, type VoteAction } from "./poll-card";
 const text = messages.community.feed;
 
 type Filter = keyof typeof text.filters;
-const FILTERS: Filter[] = ["all", "forYou", "leagues", "frenchtrack"];
+const FILTERS: Filter[] = ["all", "leagues", "frenchtrack"];
 
 const heading = SECTION_TITLE;
 const STEP: Record<"gold" | "silver" | "bronze", string> = {
@@ -136,6 +136,53 @@ function EveningCard({ evening }: { evening: LeagueEvening }) {
   );
 }
 
+/** The badges of one day, in any league: three lines, then « Voir les n badges ». */
+function BadgesCard({ item }: { item: Extract<LeagueFeedItem, { kind: "badges" }> }) {
+  const [open, setOpen] = useState(false);
+  const shown = open ? item.badges : item.badges.slice(0, 3);
+  const more = item.badges.length - 3;
+  return (
+    <li className={cn(COMMUNITY_CARD, "flex flex-col gap-1")}>
+      <p className="text-xs font-semibold text-game-ink-soft">
+        {text.badgesDay(text.day(item.happenedAt))}
+      </p>
+      <h3 className="text-base font-bold break-words text-game-ink">
+        {text.badgesTitle(item.badges.length, item.leagueCount)}
+      </h3>
+      <ul className="flex flex-col">
+        {shown.map((m) => (
+          <li
+            key={`${m.leagueId}:${m.key}`}
+            className="flex min-h-11 items-center gap-2 text-sm text-game-ink"
+          >
+            <span aria-hidden>
+              <MomentGlyph kind={m.kind} />
+            </span>
+            <span className="min-w-0 break-words">
+              {text.badgeLine(
+                m.pseudo,
+                m.badge ? messages.badges[m.badge].name : messages.leagues.feed.label.badge,
+                m.level ? messages.badgeLevels.in[m.level] : null,
+                m.leagueName,
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {more > 0 && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="flex min-h-11 items-center text-left text-sm font-semibold text-game-gold-text focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none"
+        >
+          {open ? text.badgesLess : text.badgesMore(item.badges.length)}
+        </button>
+      )}
+    </li>
+  );
+}
+
 /** FrenchTrack announcements as simple lines: a red round for an episode, a line picto otherwise. */
 function AnnouncementLine({ announcement, now }: { announcement: Announcement; now: Date }) {
   const { kind, title, link, publishedAt } = announcement;
@@ -167,18 +214,18 @@ function AnnouncementLine({ announcement, now }: { announcement: Announcement; n
 }
 
 /**
- * The page « Ma communauté » (#1452): « Pour toi » first (the open poll), then one card per league
- * evening, then FrenchTrack. The chips filter the three parts.
+ * The page « Ma communauté » (#1846): the league cards (badges of a day grouped), then FrenchTrack
+ * (episodes, polls). Three filters on one line.
  */
 export function CommunityFeed({
-  evenings,
+  items,
   announcements,
   challenges = [],
   polls,
   now,
   vote,
 }: {
-  evenings: LeagueEvening[];
+  items: LeagueFeedItem[];
   announcements: Announcement[];
   /** « Battez FrenchTrack » of the season, shown with FrenchTrack. */
   challenges?: ChallengeMoment[];
@@ -188,17 +235,16 @@ export function CommunityFeed({
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const openPolls = polls.filter((p) => Date.parse(p.closesAt) > now.getTime());
-  const forYou = filter === "all" || filter === "forYou";
   const leagues = filter === "all" || filter === "leagues";
   const frenchtrack = filter === "all" || filter === "frenchtrack";
-  const empty = evenings.length + announcements.length + challenges.length + polls.length === 0;
+  const empty = items.length + announcements.length + challenges.length + polls.length === 0;
 
   return (
     <div className="flex flex-col gap-4">
       <div
         role="group"
         aria-label={text.filtersLabel}
-        className="grid grid-cols-2 gap-1 rounded-3xl bg-game-track p-1 min-[360px]:flex min-[360px]:rounded-full"
+        className="flex gap-1 rounded-full bg-game-track p-1"
       >
         {FILTERS.map((f) => (
           <button
@@ -207,7 +253,7 @@ export function CommunityFeed({
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
             className={cn(
-              "min-h-11 min-w-0 flex-1 rounded-full px-3 text-sm font-bold focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none",
+              "min-h-11 min-w-0 flex-1 rounded-full px-2 text-sm font-bold focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none",
               filter === f ? "bg-game-pick text-game-tab-ink" : "text-game-track-ink",
             )}
           >
@@ -224,10 +270,26 @@ export function CommunityFeed({
         </div>
       ) : (
         <>
-          {forYou && polls.length > 0 && (
-            <section aria-labelledby="feed-for-you" className="flex flex-col gap-2">
-              <h2 id="feed-for-you" className={heading}>
-                {text.forYouTitle}
+          {leagues && items.length > 0 && (
+            <section aria-labelledby="feed-leagues" className="flex flex-col gap-2">
+              <h2 id="feed-leagues" className={heading}>
+                {text.leaguesTitle}
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {items.map((i) =>
+                  i.kind === "badges" ? (
+                    <BadgesCard key={i.id} item={i} />
+                  ) : (
+                    <EveningCard key={i.id} evening={i.evening} />
+                  ),
+                )}
+              </ul>
+            </section>
+          )}
+          {frenchtrack && announcements.length + challenges.length + polls.length > 0 && (
+            <section aria-labelledby="feed-frenchtrack" className="flex flex-col gap-2">
+              <h2 id="feed-frenchtrack" className={heading}>
+                {text.frenchtrackTitle}
               </h2>
               <ul className="flex flex-col gap-2">
                 {[...polls]
@@ -237,27 +299,6 @@ export function CommunityFeed({
                       <PollCard poll={p} now={now} vote={vote} />
                     </li>
                   ))}
-              </ul>
-            </section>
-          )}
-          {leagues && evenings.length > 0 && (
-            <section aria-labelledby="feed-leagues" className="flex flex-col gap-2">
-              <h2 id="feed-leagues" className={heading}>
-                {text.leaguesTitle}
-              </h2>
-              <ul className="flex flex-col gap-2">
-                {evenings.map((e) => (
-                  <EveningCard key={e.id} evening={e} />
-                ))}
-              </ul>
-            </section>
-          )}
-          {frenchtrack && announcements.length + challenges.length > 0 && (
-            <section aria-labelledby="feed-frenchtrack" className="flex flex-col gap-2">
-              <h2 id="feed-frenchtrack" className={heading}>
-                {text.frenchtrackTitle}
-              </h2>
-              <ul className="flex flex-col gap-2">
                 {announcements.map((a) => (
                   <AnnouncementLine key={a.id} announcement={a} now={now} />
                 ))}
