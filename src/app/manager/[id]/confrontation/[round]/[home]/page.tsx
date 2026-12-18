@@ -19,7 +19,7 @@ import {
 
 import { messages } from "../../../../../messages.fr";
 import { getSessionClient } from "../../../../../session";
-import { managerPorts } from "../../../../data";
+import { backToLeague, managerPorts } from "../../../../data";
 
 const text = messages.managerDuel;
 const championship = messages.managerChampionship;
@@ -54,7 +54,8 @@ export default async function ManagerDuelPage({
     }).execute({ leagueId: id, round, home });
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
-    if (error.code === "LEAGUE_NOT_FOUND" || error.code === "MATCHDAY_NOT_FOUND") notFound();
+    if (error.code === "LEAGUE_NOT_FOUND") notFound();
+    if (error.code === "MATCHDAY_NOT_FOUND") backToLeague(id);
     view = "error";
   }
 

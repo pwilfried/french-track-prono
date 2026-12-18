@@ -74,7 +74,8 @@ export function BidsRecap({
 /**
  * « Mes enchères par famille » kept on top of the catalogue during the mercato (#1168): a compact
  * bar stuck under the site header while scrolling, with the families to complete and the budget
- * engaged; touching it opens the recap over the list, which stays where it was. No script.
+ * engaged; touching it opens the recap in the flow, under the bar: it pushes the filters down
+ * instead of covering them (#1277), and scrolls on its own past half the screen. No script.
  */
 export function BidsRecapBar({
   build,
@@ -115,7 +116,7 @@ export function BidsRecapBar({
           <ChevronDown className="size-5" />
         </span>
       </summary>
-      <div className="absolute inset-x-0 top-full max-h-[70vh] overflow-y-auto border-b border-border bg-background p-4 shadow-lg md:rounded-b-card md:border-x">
+      <div className="max-h-[50dvh] overflow-y-auto overscroll-contain border-t border-border p-4">
         <BidsRecap build={build} engaged={engaged} budget={budget} />
       </div>
     </details>

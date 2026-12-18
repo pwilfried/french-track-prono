@@ -109,8 +109,10 @@ export const OverBudget: Story = {
 export const Bar: Story = {
   render: (args) => (
     <div className="h-[600px] overflow-y-auto">
+      {/* The site header the bar sticks under (4rem): without it, the sticky offset shifts the bar. */}
+      <div className="h-16" />
       <BidsRecapBar {...args} />
-      <div className="h-[1200px]" />
+      <div data-testid="filters" className="h-[1200px]" />
     </div>
   ),
   args: {
@@ -123,10 +125,13 @@ export const Bar: Story = {
     await expect(canvas.getByText("Mes enchères, 3 familles à compléter")).toBeVisible();
     await expect(canvas.getByText("40 / 100 cr.")).toBeVisible();
     await expect(canvas.getByText("Mes enchères par famille")).not.toBeVisible();
-    // Touching the bar opens the recap over the list.
+    // Touching the bar opens the recap in the flow: the filters move down, never under it (#1277).
     await userEvent.click(canvas.getByText("Mes enchères, 3 familles à compléter"));
     await expect(canvas.getByText("Mes enchères par famille")).toBeVisible();
     await expect(canvas.getByText("Sprint")).toBeVisible();
+    const recap = canvasElement.querySelector("details")!.getBoundingClientRect();
+    const filters = canvas.getByTestId("filters").getBoundingClientRect();
+    await expect(filters.top).toBeGreaterThanOrEqual(recap.bottom);
   },
 };
 

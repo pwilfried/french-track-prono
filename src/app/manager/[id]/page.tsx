@@ -77,7 +77,7 @@ export default async function ManagerLeaguePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ onglet?: string }>;
+  searchParams: Promise<{ onglet?: string; introuvable?: string }>;
 }) {
   const { id } = await params;
   const query = await searchParams;
@@ -178,6 +178,14 @@ export default async function ManagerLeaguePage({
         back={{ href: "/manager", label: text.back }}
       />
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
+        {query.introuvable && (
+          <p
+            role="status"
+            className="rounded-2xl bg-game-card px-3.5 py-3 text-sm font-semibold text-game-ink ring-1 ring-game-line"
+          >
+            {text.pageGone}
+          </p>
+        )}
         <LeagueTabs
           label={league.name}
           tabs={[

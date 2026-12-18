@@ -16,7 +16,7 @@ import {
 
 import { messages } from "../../../../messages.fr";
 import { getSessionClient } from "../../../../session";
-import { managerPorts } from "../../../data";
+import { backToLeague, managerPorts } from "../../../data";
 import { RoundReveal } from "../../../round-reveal";
 
 /**
@@ -53,7 +53,8 @@ export default async function RoundRevealPage({
     leagueName = (await getManagerLeague(ports).execute({ id })).name;
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
-    if (error.code === "LEAGUE_NOT_FOUND" || error.code === "ROUND_NOT_FOUND") notFound();
+    if (error.code === "LEAGUE_NOT_FOUND") notFound();
+    if (error.code === "ROUND_NOT_FOUND") backToLeague(id);
     reveal = "error";
   }
 
