@@ -2343,7 +2343,7 @@ export const messages = {
     /** After leaving, on « Mes ligues » (#1202). */
     leftTitle: (league: string) => `Tu as quitté ${league}`,
     leftPlace: (rank: number, total: number) =>
-      `Ta place reste au classement : ${ordinal(rank)} · ${pts(total)}`,
+      `Ta place reste au classement : ${ordinal(rank)}, ${pts(total)}`,
     leftNoPlace: "Ta place reste au classement.",
     comeBack: "Revenir dans la ligue",
     comingBack: "Retour…",
@@ -2392,7 +2392,10 @@ export const messages = {
     familiesNone: "Choisis au moins une famille pour créer la ligue.",
     familiesNote:
       "Tu pourras ajouter une famille plus tard, jamais en retirer. Les pronos restent les mêmes partout.",
-    familiesBadge: (names: string[]) => names.join(" · "),
+    familiesBadge: (names: string[]) =>
+      names.length > 1
+        ? `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`
+        : names.join(""),
     familiesBadgeLabel: (names: string[]) => `Épreuves qui comptent : ${names.join(", ")}`,
     eventsTitle: "Épreuves de la ligue",
     /** In a league counting whole competitions: the finals already closed (#1155). */
