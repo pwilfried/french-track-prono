@@ -24,6 +24,8 @@ export type MyPredictionsWorld = {
    * fourth athlete 3rd), and my points computed: 7, two athletes on the podium.
    */
   scored: WorldEvent;
+  /** The name of my one league, which plays `competitionSlug`; the other player is not in it. */
+  myLeagueName: string;
 };
 
 /**
@@ -116,6 +118,22 @@ export function myPredictionsReaderContract(
       const w = await world();
 
       expect(await w.theirs.placed(w.myId)).toEqual([]);
+    });
+
+    it("reads my league with its name and the competitions it plays", async () => {
+      const w = await world();
+
+      expect(await w.mine.myLeagues(w.myId)).toEqual([
+        { name: w.myLeagueName, competitionSlugs: [w.competitionSlug] },
+      ]);
+    });
+
+    // Break-check of v0.54 (#1849): « Pour tes ligues : <noms> » (#1842) never names a league of
+    // another player, even when an attacker asks with that player's id.
+    it("never shows the name of my league to another player who asks with my id", async () => {
+      const w = await world();
+
+      expect(await w.theirs.myLeagues(w.myId)).toEqual([]);
     });
   });
 }

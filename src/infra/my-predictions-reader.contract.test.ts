@@ -53,6 +53,7 @@ myPredictionsReaderContract("in-memory fake", async () => {
       },
     ],
     jokers: [{ userId: "me", eventId: "placed", kind: "double" }],
+    leagues: [{ userId: "me", name: "Ligue de test", competitionSlugs: ["test-meeting"] }],
   });
   return {
     competitionSlug: "test-meeting",
@@ -62,6 +63,7 @@ myPredictionsReaderContract("in-memory fake", async () => {
     toDo: world("to-do"),
     placed: world("placed"),
     scored: world("scored"),
+    myLeagueName: "Ligue de test",
   };
 });
 
@@ -108,6 +110,7 @@ if (url && key) {
       toDo,
       placed,
       scored,
+      myLeagueName: "Ligue de test",
     };
   });
 } else {
