@@ -24,12 +24,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** « À jouer · 3 » shown, « Posés · 5 », « Corrigés » without a count; each chip is a link. */
+/** « À jouer 3 » shown, « Posés 5 », « Corrigés » without a count; each chip is a link. */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { current: true })).toHaveTextContent("À jouer · 3");
-    await expect(canvas.getByRole("link", { name: "Posés · 5" })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { current: true })).toHaveTextContent("À jouer 3");
+    await expect(canvas.getByRole("link", { name: "Posés 5" })).toHaveAttribute(
       "href",
       "/mes-pronos?puce=poses",
     );
@@ -39,7 +39,7 @@ export const Default: Story = {
       await expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }
     // The pill drawn is lighter: 36 px, inside the 44 px to touch.
-    const pill = canvas.getByText("À jouer · 3");
+    const pill = canvas.getByText("À jouer 3");
     await expect(pill.getBoundingClientRect().height).toBe(36);
   },
 };

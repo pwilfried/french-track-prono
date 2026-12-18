@@ -44,7 +44,7 @@ export function PreviousRounds({
                   : `text-xs font-bold uppercase tracking-wider ${soft}`
               }
             >
-              {messages.rounds.label(round.round, index + 1)} ·{" "}
+              {messages.rounds.label(round.round, index + 1)},{" "}
               {messages.events.status[round.status]}
             </h3>
             {round.results.length === 0 ? (
