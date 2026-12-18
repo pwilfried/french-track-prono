@@ -297,13 +297,6 @@ export const messages = {
       },
       unavailable: "Le classement de ta ligue ne se charge pas pour l'instant.",
     },
-    /** « Plus pour toi » (#1451): folded rows, one sentence and a link each once opened. */
-    more: {
-      title: "Plus pour toi",
-      lastResult: "Dernier résultat",
-      manager: "Manager",
-      mercato: "mercato ouvert",
-    },
     lastResult: {
       /** « 2 athlètes bien placées », in the gender of the event. */
       detail: (exact: number, onPodium: number, gender: "F" | "M" | "X") => {
@@ -313,14 +306,6 @@ export const messages = {
         if (onPodium > 0) return `${athletes(onPodium)} sur le podium`;
         return gender === "F" ? "Aucune athlète sur le podium" : "Aucun athlète sur le podium";
       },
-      points: (n: number) => `+${pts(n)}`,
-      /** « 100 m H · 2 athlètes bien placés ». */
-      line: (event: string, detail: string) => `${event} · ${detail}`,
-      see: "Voir le résultat",
-    },
-    manager: {
-      mercato: "Le mercato est ouvert : place tes offres avant la fin du tour.",
-      open: "Ouvrir le Manager",
     },
     /** The card asking an incomplete profile to be completed (#540). */
     completeProfile: {
