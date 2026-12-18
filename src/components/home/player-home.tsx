@@ -1,9 +1,9 @@
 import Link from "next/link";
 
-import type { MyEvening } from "@/application/my-predictions";
+import type { MyEvening, PlayScope } from "@/application/my-predictions";
 import { messages } from "@/app/messages.fr";
 import { myPredictionsHref } from "@/components/my-predictions/href";
-import { EveningCard } from "@/components/my-predictions/to-play";
+import { EveningCard, OutsideLeagues } from "@/components/my-predictions/to-play";
 import type { NextAction } from "@/domain/home";
 
 import { DismissibleHowItWorks } from "./dismissible-how-it-works";
@@ -24,7 +24,7 @@ export type PlayerHomeProps = {
    * The next evening of « Mes pronos » (#1445), shown as « À jouer » in place of the next action
    * (#1495); `others` counts the open finals outside it. Null: the next action card.
    */
-  evening?: { evening: MyEvening; others: number } | null;
+  evening?: { evening: MyEvening; others: number; scope: PlayScope } | null;
   /** The scale, for « Comment ça marche ». */
   exactPoints: number;
   perfectPoints: number;
@@ -55,7 +55,13 @@ export function PlayerHome(props: PlayerHomeProps) {
         <h1 className="text-lg font-bold text-muted-foreground">{text.hello(pseudo, isNew)}</h1>
         {props.evening ? (
           <div className="flex flex-col gap-2">
-            <EveningCard evening={props.evening.evening} now={now} compact />
+            <EveningCard
+              evening={props.evening.evening}
+              now={now}
+              scope={props.evening.scope}
+              compact
+            />
+            {!props.evening.scope.free && <OutsideLeagues outside={props.evening.scope.outside} />}
             {props.evening.others > 0 ? (
               <Link
                 href={myPredictionsHref("todo")}

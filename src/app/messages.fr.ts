@@ -492,6 +492,8 @@ export const messages = {
   events: {
     filtersLabel: "Filtrer les épreuves",
     filters: { todo: "À faire", posed: "Posés", done: "Terminées", all: "Toutes" },
+    /** The first filter of a competition outside the player's leagues (#1842): free predictions. */
+    openFilter: "Ouvertes",
     gender: GENDER,
     /** « 100 m femmes », « Relais mixte 4x100 m » (never the gender twice). */
     name: (discipline: string, gender: keyof typeof GENDER) =>
@@ -577,10 +579,16 @@ export const messages = {
       label: "Ma progression",
       /** The caption of each tile (#1614). */
       todoCaption: "à pronostiquer",
+      /** Outside the player's leagues (#1842): nothing to do, finals open for the general. */
+      openCaption: "finales ouvertes",
+      /** In one of the player's leagues (#1842). */
+      leaguesCaption: "à faire pour tes ligues",
       posedCaption: "podiums posés",
       pointsCaption: "gagnés",
       todo: (n: number) => `${n} à pronostiquer`,
       todoLabel: (n: number) => `${eventsCount(n)} à pronostiquer ce jour`,
+      openLabel: (n: number) => `${eventsCount(n)} ouverte${n <= 1 ? "" : "s"} ce jour`,
+      leaguesLabel: (n: number) => `${eventsCount(n)} à faire pour tes ligues ce jour`,
       posed: (posed: number, total: number) => `${posed}/${total} posés`,
       posedLabel: (posed: number, total: number) =>
         `${posed} ${posed <= 1 ? "podium posé" : "podiums posés"} sur ${total} dans la compétition`,
@@ -588,6 +596,12 @@ export const messages = {
       pointsLabel: (n: number) => `${points(n)} gagnés`,
     },
     emptyDay: "Aucune épreuve ce jour-là.",
+    /** Under the tiles (#1842): a competition outside the player's leagues, then inside one. */
+    free: {
+      text: "Pronos libres : ils comptent au classement général. Dans une ligue, ils comptent aussi face à tes potes.",
+      create: "Créer ma ligue",
+    },
+    countsIn: (names: string[]) => `Compte dans ${names.join(", ")}.`,
     pending: {
       title: "Le programme n'est pas encore publié",
       text: "Les épreuves arrivent dès que l'organisateur publie l'horaire.",
@@ -4404,6 +4418,8 @@ export const messages = {
     toDoCount: (n: number) => `${n} ${n <= 1 ? "finale" : "finales"} à pronostiquer dans les 24 h`,
     chipsLabel: "Mes pronos à afficher",
     chips: { todo: "À jouer", placed: "Posés", scored: "Corrigés" },
+    /** The first chip of a player without a league (#1842): free predictions, tonight's. */
+    chipTonight: "Ce soir",
     chipCount: (label: string, n: number) => `${label} · ${n}`,
     unavailable: "Tes pronos ne sont pas disponibles pour le moment. Réessaie dans un instant.",
     loading: "Chargement de tes pronos…",
@@ -4412,6 +4428,18 @@ export const messages = {
       eveningLabel: "La prochaine soirée",
       kicker: (day: string, competition: string) => `${day} · ${competition}`,
       left: (n: number) => `${n} ${n <= 1 ? "podium" : "podiums"} à faire`,
+      /** The card of a player without a league (#1842): free predictions, no to-do count. */
+      freeLeft: (n: number) => `${n} ${n <= 1 ? "finale ouverte" : "finales ouvertes"}`,
+      freeHint:
+        "Pronos libres : joue celles qui te tentent. Chaque podium compte au classement général.",
+      freePlaced: (n: number) => `${n} ${n <= 1 ? "podium posé" : "podiums posés"}`,
+      freeStart: "Choisir mes finales",
+      forLeagues: (names: string[]) => `Pour tes ligues : ${names.join(", ")}`,
+      outside: (n: number) =>
+        `Hors de tes ligues : ${n} ${n <= 1 ? "finale ouverte" : "finales ouvertes"}, pour le général`,
+      friendsTitle: "Joue aussi contre tes potes",
+      createLeague: "Créer ma ligue",
+      publicLeague: "Ligue publique",
       allPlaced: "Tout est posé",
       firstLock: (duration: string) => `Première fermeture dans ${duration}`,
       /** The ring, for a screen reader: « 2 podiums posés sur 6 ». */

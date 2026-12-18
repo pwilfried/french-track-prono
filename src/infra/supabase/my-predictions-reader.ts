@@ -98,15 +98,26 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
         .map(finalOf);
     },
 
-    async leagueCompetitionSlugs(userId) {
-      // The player's own memberships; league_competitions is readable by members only (RLS).
+    async myLeagues(userId) {
+      // The player's own memberships; leagues and league_competitions are readable by members
+      // only (RLS), so no other league name can come back.
       const { data, error } = await client
         .from("league_members")
-        .select("leagues!inner(league_competitions(competitions(slug)))")
+        .select("leagues!inner(name, league_competitions(competitions(slug)))")
         .eq("user_id", userId)
-        .returns<{ leagues: { league_competitions: { competitions: { slug: string } }[] } }[]>();
+        .returns<
+          {
+            leagues: {
+              name: string;
+              league_competitions: { competitions: { slug: string } }[];
+            };
+          }[]
+        >();
       if (error) fail();
-      return data!.flatMap((m) => m.leagues.league_competitions.map((c) => c.competitions.slug));
+      return data!.map((m) => ({
+        name: m.leagues.name,
+        competitionSlugs: m.leagues.league_competitions.map((c) => c.competitions.slug),
+      }));
     },
 
     async placed(userId) {
