@@ -1,0 +1,186 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-18T07:30:38Z"
+ },
+ "title": "Squelettes de chargement au style Jeu",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 760,
+   "h": 900,
+   "title": "Essai : choisis l’écran, sombre ou clair",
+   "is_interactive": true
+  },
+  "Aujourdhui.dc.html": {
+   "x": 840,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Aujourd’hui : blocs gris (Compétitions)"
+  },
+  "Competitions320.dc.html": {
+   "x": 1310,
+   "y": 0,
+   "w": 320,
+   "h": 844,
+   "title": "Compétitions à 320 px"
+  },
+  "Classement320.dc.html": {
+   "x": 1710,
+   "y": 0,
+   "w": 320,
+   "h": 844,
+   "title": "Classement à 320 px, clair"
+  },
+  "AccueilSombre.dc.html": {
+   "x": 0,
+   "y": 1250,
+   "w": 390,
+   "h": 844,
+   "title": "Accueil, sombre"
+  },
+  "CompetitionsSombre.dc.html": {
+   "x": 470,
+   "y": 1250,
+   "w": 390,
+   "h": 844,
+   "title": "Compétitions, sombre"
+  },
+  "EpreuveSombre.dc.html": {
+   "x": 940,
+   "y": 1250,
+   "w": 390,
+   "h": 844,
+   "title": "Épreuve, sombre"
+  },
+  "ClassementSombre.dc.html": {
+   "x": 1410,
+   "y": 1250,
+   "w": 390,
+   "h": 844,
+   "title": "Classement, sombre"
+  },
+  "LigueSombre.dc.html": {
+   "x": 1880,
+   "y": 1250,
+   "w": 390,
+   "h": 844,
+   "title": "Une ligue (nouveau), sombre"
+  },
+  "ManagerSombre.dc.html": {
+   "x": 2350,
+   "y": 1250,
+   "w": 390,
+   "h": 844,
+   "title": "Manager, une équipe (nouveau), sombre"
+  },
+  "ProfilSombre.dc.html": {
+   "x": 2820,
+   "y": 1250,
+   "w": 390,
+   "h": 844,
+   "title": "Profil, sombre"
+  },
+  "AccueilClair.dc.html": {
+   "x": 0,
+   "y": 2464,
+   "w": 390,
+   "h": 844,
+   "title": "Accueil, clair"
+  },
+  "CompetitionsClair.dc.html": {
+   "x": 470,
+   "y": 2464,
+   "w": 390,
+   "h": 844,
+   "title": "Compétitions, clair"
+  },
+  "EpreuveClair.dc.html": {
+   "x": 940,
+   "y": 2464,
+   "w": 390,
+   "h": 844,
+   "title": "Épreuve, clair"
+  },
+  "ClassementClair.dc.html": {
+   "x": 1410,
+   "y": 2464,
+   "w": 390,
+   "h": 844,
+   "title": "Classement, clair"
+  },
+  "LigueClair.dc.html": {
+   "x": 1880,
+   "y": 2464,
+   "w": 390,
+   "h": 844,
+   "title": "Une ligue (nouveau), clair"
+  },
+  "ManagerClair.dc.html": {
+   "x": 2350,
+   "y": 2464,
+   "w": 390,
+   "h": 844,
+   "title": "Manager, une équipe (nouveau), clair"
+  },
+  "ProfilClair.dc.html": {
+   "x": 2820,
+   "y": 2464,
+   "w": 390,
+   "h": 844,
+   "title": "Profil, clair"
+  },
+  "Squelette.dc.html": {
+   "x": 2110,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Composant commun (réglages dans Tweaks)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Aujourdhui.dc.html",
+  "Competitions320.dc.html",
+  "Classement320.dc.html",
+  "AccueilSombre.dc.html",
+  "CompetitionsSombre.dc.html",
+  "EpreuveSombre.dc.html",
+  "ClassementSombre.dc.html",
+  "LigueSombre.dc.html",
+  "ManagerSombre.dc.html",
+  "ProfilSombre.dc.html",
+  "AccueilClair.dc.html",
+  "CompetitionsClair.dc.html",
+  "EpreuveClair.dc.html",
+  "ClassementClair.dc.html",
+  "LigueClair.dc.html",
+  "ManagerClair.dc.html",
+  "ProfilClair.dc.html",
+  "Squelette.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": 1000,
+   "text": "Les 7 écrans en sombre",
+   "kind": "title1",
+   "maxW": 3200
+  },
+  "t2": {
+   "x": 0,
+   "y": 2214,
+   "text": "Les 7 écrans en clair",
+   "kind": "title1",
+   "maxW": 3200
+  }
+ },
+ "designSystems": []
+}
