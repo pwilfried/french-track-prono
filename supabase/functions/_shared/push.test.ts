@@ -195,9 +195,9 @@ describe("sendTest", () => {
     });
     expect(report).toEqual({ sent: 2, forgotten: [], failed: 0 });
     const first = sent.filter((s) => s.endpoint === devices12[0].endpoint);
-    expect(first).toHaveLength(32);
+    expect(first).toHaveLength(33);
     expect(first.at(-1)!.payload).toMatchObject({ title: "Test réussi", url: "/" });
-    expect(new Set(first.map((s) => s.payload.tag)).size).toBe(32);
+    expect(new Set(first.map((s) => s.payload.tag)).size).toBe(33);
   });
 
   it("lists the devices that unsubscribed and counts the other failures", async () => {
@@ -214,8 +214,8 @@ describe("testNotifications", () => {
   it("gives one example of every case, chambrage and mercato reveal included, each with its own tag", () => {
     const now = new Date("2026-11-16T18:00:00Z").getTime();
     const samples = testNotifications(now);
-    expect(samples).toHaveLength(32);
-    expect(new Set(samples.map((n) => n.tag)).size).toBe(32);
+    expect(samples).toHaveLength(33);
+    expect(new Set(samples.map((n) => n.tag)).size).toBe(33);
     expect(samples.map((n) => `${n.title} | ${n.body}`)).toMatchSnapshot();
   });
 });

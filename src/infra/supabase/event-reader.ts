@@ -26,6 +26,15 @@ type EventRow = {
   round: Round;
 };
 
+/**
+ * A read of one event that failed, with what the server log needs to tell why (#1815): the table
+ * and the database code (57014 a statement timeout, PGRST003 no free connection, empty when the
+ * request never got an answer).
+ */
+function unavailable(table: string, error: { code?: string }): UseCaseError {
+  return new UseCaseError("EVENTS_UNAVAILABLE", { cause: `${table} ${error.code || "no-answer"}` });
+}
+
 type EntryRow = {
   season_best: string | null;
   athletes: { id: string; slug: string; name: string; country_code: string };
@@ -136,7 +145,7 @@ export function createSupabaseEventReader(client: SupabaseClient): EventReader {
           disciplines: { unit: MarkUnit; tolerance: number | string; family: DisciplineFamily } | null;
         }
       >();
-      if (found.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
+      if (found.error) throw unavailable("events", found.error);
       if (!found.data) return null;
 
       const [entriesQuery, resultsQuery] = await Promise.all([
@@ -152,7 +161,8 @@ export function createSupabaseEventReader(client: SupabaseClient): EventReader {
           .order("rank")
           .returns<ResultRow[]>(),
       ]);
-      if (entriesQuery.error || resultsQuery.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
+      if (entriesQuery.error) throw unavailable("entries", entriesQuery.error);
+      if (resultsQuery.error) throw unavailable("results", resultsQuery.error);
 
       const entries: Entry[] = entriesQuery.data.map((row) => ({
         athleteId: row.athletes.id,

@@ -48,6 +48,7 @@ import {
 import { currentCompetition } from "../../competition";
 import { messages } from "../../messages.fr";
 import { loadScale } from "../../scale";
+import { logReadFailure } from "../../read-or";
 import { paramText } from "../../search-params";
 import { getCurrentUser, getSessionClient } from "../../session";
 import { playLeagueJokerAction, savePredictionLeaguesAction } from "./actions";
@@ -68,6 +69,8 @@ async function loadEvent(slug: string): Promise<EventDetail | "error"> {
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "EVENT_NOT_FOUND") notFound();
+      // The whole page shows the error: its log says which read failed and why (#1815).
+      logReadFailure("event", error);
       return "error";
     }
     throw error;
