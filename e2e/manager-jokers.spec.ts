@@ -183,13 +183,16 @@ test("« Scout » shows the rival's lineup, « Transfert express » swaps an ath
   const out = `Jokerme Athlete1 ${tag}`;
   await page.goto(`/manager/${league}/equipe`);
   await page.getByRole("button", { name: /Transfert express, 1 par saison/ }).click();
-  const transfer = page.getByRole("region", { name: "🔄 Transfert express · 1 par saison" });
-  await transfer.getByRole("button", { name: out }).click();
-  await transfer.getByRole("button", { name: `${freeName} · 10 cr.` }).click();
-  await expect(transfer).toContainText(`Tu libères ${out}`);
-  await expect(transfer).toContainText(`Tu recrutes ${freeName} (libre)`);
-  await transfer.getByRole("button", { name: "✍️ Signer" }).click();
-  // The sheet closes once signed; the confirmation stays on the page.
+  const transfer = page.getByRole("dialog", { name: "Transfert express" });
+  await transfer.getByRole("button", { name: new RegExp(out) }).click();
+  await transfer.getByRole("button", { name: new RegExp(freeName) }).click();
+  await expect(transfer).toContainText(`${freeName} remplace ${out}.`);
+  await transfer.getByRole("button", { name: "Signer le transfert" }).click();
+  await expect(transfer.getByRole("status")).toContainText(
+    `${freeName} rejoint ton équipe à la place de ${out}.`,
+  );
+  await transfer.getByRole("button", { name: "Voir mon équipe" }).click();
+  // The sheet shows « Signé » until « Voir mon équipe »; the confirmation then stays on the page.
   await expect(
     page
       .getByRole("status")
@@ -202,7 +205,7 @@ test("« Scout » shows the rival's lineup, « Transfert express » swaps an ath
   await page.reload();
   await expect(
     page.getByRole("status").filter({
-      hasText: `🔄 Transfert express joué : ${freeName} a remplacé ${out}.`,
+      hasText: `Transfert express joué : ${freeName} a remplacé ${out}.`,
     }),
   ).toBeVisible();
 

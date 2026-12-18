@@ -162,6 +162,8 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
                   sex: a.sex,
                   family: a.family,
                   price: a.paid,
+                  countryCode: a.countryCode,
+                  discipline: a.discipline,
                 }))}
                 free={team.free}
                 rules={{ budget: team.budget, minTeamSize: team.minTeamSize, quotas: team.quotas }}
