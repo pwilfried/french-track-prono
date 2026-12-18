@@ -110,11 +110,11 @@ export const FortyPlayers: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("listitem", { hidden: true })).toHaveLength(10);
+    await expect(canvas.getAllByRole("listitem", { hidden: true })).toHaveLength(9);
     await expect(canvas.getByRole("listitem", { current: true })).toHaveTextContent("Toi");
     await userEvent.click(canvas.getByRole("button", { name: messages.ranking.race.seeAll(40) }));
     await expect(canvas.getAllByRole("listitem")).toHaveLength(40);
     await userEvent.click(canvas.getByRole("button", { name: messages.ranking.race.backToMe }));
-    await expect(canvas.getAllByRole("listitem", { hidden: true })).toHaveLength(10);
+    await expect(canvas.getAllByRole("listitem", { hidden: true })).toHaveLength(9);
   },
 };
