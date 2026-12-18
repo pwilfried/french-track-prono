@@ -30,7 +30,10 @@ export type MyManagerTeam = {
   /** The quotas of the league, which « Transfert express » keeps (#1249). */
   quotas: TeamQuota[];
   /** The athletes of the catalogue still free in the league, by name: who a transfer may sign. */
-  free: Pick<CatalogueAthlete, "athleteId" | "name" | "sex" | "family" | "price">[];
+  free: Pick<
+    CatalogueAthlete,
+    "athleteId" | "name" | "sex" | "family" | "price" | "countryCode" | "discipline"
+  >[];
 };
 
 const byName = (a: { name: string }, b: { name: string }) =>
@@ -74,12 +77,14 @@ export function getMyManagerTeam(ports: {
         quotas: league.rules.quotas,
         free: catalogue
           .filter((a) => a.available)
-          .map(({ athleteId, name, sex, family, price }) => ({
+          .map(({ athleteId, name, sex, family, price, countryCode, discipline }) => ({
             athleteId,
             name,
             sex,
             family,
             price,
+            countryCode,
+            discipline,
           }))
           .sort(byName),
       };
