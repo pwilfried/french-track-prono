@@ -18,6 +18,7 @@ import {
   leaveLeague,
   listLeftLeagues,
   listMyLeagues,
+  readMyLeagues,
   changeLeagueCode,
   rejoinLeague,
   removeLeagueMember,
@@ -599,5 +600,29 @@ describe("listPredictionLeagues (#1447)", () => {
       {},
     );
     expect(read).toBe(0);
+  });
+});
+
+describe("readMyLeagues", () => {
+  it("tells no league (empty list) from unreadable leagues (error)", async () => {
+    const none = repository({ listMine: async () => [] });
+    const broken = repository({
+      listMine: async () => {
+        throw new UseCaseError("LEAGUES_UNAVAILABLE");
+      },
+    });
+
+    expect(await readMyLeagues({ leagues: none })).toEqual([]);
+    expect(await readMyLeagues({ leagues: broken })).toBe("error");
+  });
+
+  it("rethrows what is not a use case error", async () => {
+    const crashing = repository({
+      listMine: async () => {
+        throw new Error("boom");
+      },
+    });
+
+    await expect(readMyLeagues({ leagues: crashing })).rejects.toThrow("boom");
   });
 });

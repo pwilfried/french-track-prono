@@ -22,12 +22,21 @@ export function DayProgress({
   points: number;
   /**
    * Whether the competition is in one of the player's leagues (#1842): « à faire pour tes
-   * ligues »; outside them (« out »), the same count is « finales ouvertes », nothing to do.
+   * ligues »; outside them (« out »), the same count is « finales ouvertes », nothing to do;
+   * when the leagues cannot be read (« unknown », #1882), a neutral « à faire ».
    */
-  leagues?: "in" | "out";
+  leagues?: "in" | "out" | "unknown";
 }) {
-  const caption = leagues === "in" ? text.leaguesCaption : text.openCaption;
-  const label = leagues === "in" ? text.leaguesLabel(todo) : text.openLabel(todo);
+  const caption = {
+    in: text.leaguesCaption,
+    out: text.openCaption,
+    unknown: text.todoCaption,
+  }[leagues];
+  const label = {
+    in: text.leaguesLabel(todo),
+    out: text.openLabel(todo),
+    unknown: text.todoLabel(todo),
+  }[leagues];
   return (
     <section aria-label={text.label} className="grid grid-cols-3 gap-2">
       <p className={tile}>
