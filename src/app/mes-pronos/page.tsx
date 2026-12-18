@@ -21,7 +21,7 @@ import { ToPlayList } from "@/components/my-predictions/to-play";
 
 import { loadCompetitions } from "../competition";
 import { messages } from "../messages.fr";
-import { loadMyToDo, myPredictionsReader, railDot } from "../my-predictions-data";
+import { loadMyScope, myPredictionsReader, railDot } from "../my-predictions-data";
 import { readOr } from "../read-or";
 import { paramText } from "../search-params";
 import { getCurrentUser } from "../session";
@@ -61,14 +61,15 @@ export default async function MyPredictionsPage({
   }
 
   const reader = await myPredictionsReader();
-  const [toDo, placed] = await Promise.all([
-    loadMyToDo(user.userId),
+  const [scope, placed] = await Promise.all([
+    loadMyScope(user.userId),
     readOr(
       "my placed predictions",
       getMyPlacedPredictions({ reader }).execute({ userId: user.userId }),
       null,
     ),
   ]);
+  const toDo = scope?.finals ?? null;
   // Without a chip asked: what is left to do, else what is placed, else the points.
   const chip: PredictionChip =
     asked ?? ((toDo?.length ?? 0) > 0 ? "todo" : (placed?.length ?? 0) > 0 ? "placed" : "scored");
@@ -77,12 +78,13 @@ export default async function MyPredictionsPage({
   let body: React.ReactNode;
   if (chip === "todo") {
     body =
-      toDo && placed ? (
+      scope && placed ? (
         <ToPlayList
           view={myToPlay(
-            toDo,
+            scope.finals,
             placed.flatMap((e) => e.lines),
             now,
+            scope,
           )}
           now={now}
           all={paramText(search.tout) === "1"}
@@ -153,6 +155,7 @@ export default async function MyPredictionsPage({
         <GameRail selected="mine" toDo={railDot(toDo, now)} game />
         <PredictionChips
           selected={chip}
+          free={scope?.free ?? false}
           counts={{
             ...(toDo ? { todo: toDo.length } : {}),
             ...(placed ? { placed: placed.reduce((n, e) => n + e.lines.length, 0) } : {}),

@@ -4,7 +4,9 @@ import { OTHER_ATHLETE } from "@/domain/podium-draft";
 
 import {
   getMyPlacedPredictions,
+  getMyLeagueScope,
   getMyPredictionsToDo,
+  getMyToDoScope,
   getMyScoredPredictions,
   SCORED_PAGE_SIZE,
   myToPlay,
@@ -35,7 +37,7 @@ const athletes = [
 function readerWith(parts: Partial<MyPredictionsReader>): MyPredictionsReader {
   return {
     toDo: async () => [],
-    leagueCompetitionSlugs: async () => [],
+    myLeagues: async () => [],
     placed: async () => [],
     scored: async () => [],
     ...parts,
@@ -56,7 +58,10 @@ describe("getMyPredictionsToDo", () => {
     const oslo = inSlug("e3", "2027-06-27T18:00:00Z", "oslo");
     const reader = readerWith({
       toDo: async () => [paris, rome, oslo],
-      leagueCompetitionSlugs: async () => ["paris", "rome", "paris"],
+      myLeagues: async () => [
+        { name: "Les Potes", competitionSlugs: ["paris", "rome"] },
+        { name: "Bureau", competitionSlugs: ["paris"] },
+      ],
     });
 
     // When I read what is to do
@@ -85,7 +90,7 @@ describe("getMyPredictionsToDo", () => {
     };
     const reader = readerWith({
       toDo: async () => [locked],
-      leagueCompetitionSlugs: async () => ["paris"],
+      myLeagues: async () => [{ name: "Les Potes", competitionSlugs: ["paris"] }],
     });
 
     expect(await getMyPredictionsToDo({ reader }).execute({ userId: "me", now })).toEqual([]);
@@ -95,6 +100,56 @@ describe("getMyPredictionsToDo", () => {
     expect(
       await getMyPredictionsToDo({ reader: readerWith({}) }).execute({ userId: "me", now }),
     ).toEqual([]);
+  });
+});
+
+describe("getMyToDoScope", () => {
+  const now = new Date("2027-06-24T08:00:00Z");
+  const inSlug = (id: string, at: string, competitionSlug: string): MyFinal => ({
+    ...final(id, at),
+    competitionSlug,
+  });
+
+  it("gives a player without a league free predictions, with no league name", async () => {
+    const a = final("e1", "2027-06-25T18:00:00Z");
+    const reader = readerWith({ toDo: async () => [a] });
+
+    const scope = await getMyToDoScope({ reader }).execute({ userId: "me", now });
+
+    expect(scope).toEqual({ finals: [a], leagueNames: [], free: true, outside: 0 });
+  });
+
+  it("gives a player in two leagues their names and the finals outside them", async () => {
+    const paris = inSlug("e1", "2027-06-25T18:00:00Z", "paris");
+    const oslo = inSlug("e2", "2027-06-26T18:00:00Z", "oslo");
+    const rome = inSlug("e3", "2027-06-27T18:00:00Z", "rome");
+    const reader = readerWith({
+      toDo: async () => [paris, oslo, rome],
+      myLeagues: async () => [
+        { name: "Les Potes", competitionSlugs: ["paris"] },
+        { name: "Bureau", competitionSlugs: ["paris", "rome"] },
+        { name: "Vide", competitionSlugs: [] },
+      ],
+    });
+
+    const scope = await getMyToDoScope({ reader }).execute({ userId: "me", now });
+
+    expect(scope.free).toBe(false);
+    expect(scope.leagueNames).toEqual(["Les Potes", "Bureau"]);
+    expect(scope.finals.map((f) => f.eventId)).toEqual(["e1", "e3"]);
+    expect(scope.outside).toBe(1);
+  });
+
+  it("marks a competition outside my leagues as for the general ranking", async () => {
+    const reader = readerWith({
+      myLeagues: async () => [{ name: "Les Potes", competitionSlugs: ["paris"] }],
+    });
+
+    const scope = await getMyLeagueScope({ reader }).execute({ userId: "me" });
+
+    expect(scope.namesOf("paris")).toEqual(["Les Potes"]);
+    expect(scope.namesOf("oslo")).toEqual([]);
+    expect(scope.free).toBe(false);
   });
 });
 
@@ -264,6 +319,7 @@ describe("getMyScoredPredictions", () => {
 });
 
 describe("myToPlay", () => {
+  const scope = { free: false, leagueNames: ["Les Potes"], outside: 0 };
   const now = new Date("2027-06-25T12:00:00Z");
   const at = (id: string, competition: string, startsAt: string): MyFinal => ({
     ...final(id, startsAt),
@@ -283,7 +339,7 @@ describe("myToPlay", () => {
     const placed = [at("l2", "lisbon", "2027-06-25T18:30:00Z")];
 
     // When « À jouer » is shown
-    const view = myToPlay(toDo, placed, now);
+    const view = myToPlay(toDo, placed, now, scope);
 
     // Then the evening is tonight in Lisbon, one of its three podiums placed
     expect(view.evening).toMatchObject({
@@ -310,13 +366,13 @@ describe("myToPlay", () => {
       at("l1", "lisbon", "2027-06-25T18:00:00Z"),
     ];
 
-    const view = myToPlay([], placed, now);
+    const view = myToPlay([], placed, now, scope);
 
     expect(view.evening!.finals.map((f) => [f.eventId, f.placed])).toEqual([["l1", true]]);
     expect(view.later).toEqual([]);
   });
 
   it("has no evening without an open final", () => {
-    expect(myToPlay([], [], now)).toEqual({ evening: null, later: [], total: 0 });
+    expect(myToPlay([], [], now, scope)).toEqual({ evening: null, later: [], total: 0, ...scope });
   });
 });

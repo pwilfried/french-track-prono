@@ -64,9 +64,10 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
 
     // « À jouer » shows the evening that locks first, which can be another competition's (the demo
     // data has finals tonight): the test only relies on its own lines, present once everything is
-    // unfolded, and starts its chain from the URL « Faire mes 2 podiums » builds (#1445).
+    // unfolded, and starts its chain from the URL « Choisir mes finales » builds (#1445).
     const chips = page.getByRole("navigation", { name: "Mes pronos à afficher" });
-    await chips.getByRole("link", { name: /^À jouer/ }).click();
+    // A player without a league sees « Ce soir » in place of « À jouer » (#1842).
+    await chips.getByRole("link", { name: /^Ce soir/ }).click();
     await page.waitForURL(/puce=a-jouer/);
     await page.goto("/mes-pronos?puce=a-jouer&tout=1");
     await expect(page.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveCount(1, {

@@ -18,6 +18,9 @@ import {
 } from "@/domain/prediction-history";
 import type { ScoreReason } from "@/domain/scoring";
 
+/** A league of the player, with the competitions it plays. */
+export type MyLeague = { name: string; competitionSlugs: string[] };
+
 /** A final, as the « Mes pronos » space shows it (#1347). */
 export type MyFinal = {
   eventId: string;
@@ -61,10 +64,10 @@ export interface MyPredictionsReader {
   /** The finals still open where the player has no podium, the first to lock first. */
   toDo(userId: string): Promise<MyFinal[]>;
   /**
-   * The slugs of the competitions of the player's own leagues (#1738), possibly repeated when
-   * two leagues share one. Only the leagues the player is in: row level security hides the rest.
+   * The leagues the player is in (#1738, #1842), each with its name and the slugs of its
+   * competitions. Only the player's own leagues: row level security hides the rest.
    */
-  leagueCompetitionSlugs(userId: string): Promise<string[]>;
+  myLeagues(userId: string): Promise<MyLeague[]>;
   /**
    * The player's podiums whose points are not computed yet, the first to start first: those of
    * the events started less than {@link PLACED_SINCE_DAYS} days ago.
@@ -77,27 +80,78 @@ export interface MyPredictionsReader {
   ): Promise<ScoredRow[]>;
 }
 
+/** The leagues of the player, by the competitions they play (#1842); empty leagues left out. */
+export function getMyLeagueScope(ports: { reader: MyPredictionsReader }) {
+  return {
+    async execute(input: { userId: string }) {
+      const leagues = (await ports.reader.myLeagues(input.userId)).filter(
+        (l) => l.competitionSlugs.length > 0,
+      );
+      return {
+        free: leagues.length === 0,
+        leagueNames: [...new Set(leagues.map((l) => l.name))],
+        /** The names of my leagues that play this competition; empty: it counts for the general. */
+        namesOf: (competitionSlug: string) => [
+          ...new Set(
+            leagues.filter((l) => l.competitionSlugs.includes(competitionSlug)).map((l) => l.name),
+          ),
+        ],
+      };
+    },
+  };
+}
+
+/** What « À faire » shows (#1738, #1842), and the league context around it. */
+export type MyToDoScope = {
+  finals: MyFinal[];
+  /** The names of my leagues; empty without a league. */
+  leagueNames: string[];
+  /** No league: the predictions are free, they count in the general ranking only. */
+  free: boolean;
+  /** Open finals outside my leagues' competitions, for the general ranking; 0 without a league. */
+  outside: number;
+};
+
 /**
  * The finals to predict (« À faire », #1738): the open finals of the competitions of the player's
- * leagues, each once; without a league, the next evening only. Every other final stays playable
- * from the « Compétitions » tab, and counts in the general ranking.
+ * leagues, each once; without a league, the next evening only (free predictions, #1842). Every
+ * other final stays playable from the « Compétitions » tab, and counts in the general ranking.
  */
-export function getMyPredictionsToDo(ports: { reader: MyPredictionsReader }) {
+export function getMyToDoScope(ports: { reader: MyPredictionsReader }) {
   return {
-    async execute(input: { userId: string; now?: Date }): Promise<MyFinal[]> {
+    async execute(input: { userId: string; now?: Date }): Promise<MyToDoScope> {
       const now = input.now ?? new Date();
-      const [finals, slugs] = await Promise.all([
+      const [finals, scope] = await Promise.all([
         ports.reader.toDo(input.userId),
-        ports.reader.leagueCompetitionSlugs(input.userId),
+        getMyLeagueScope(ports).execute({ userId: input.userId }),
       ]);
       const open = finals.filter((f) => Date.parse(f.lockAt) > now.getTime());
-      if (slugs.length > 0) {
-        const mine = new Set(slugs);
-        return open.filter((f) => mine.has(f.competitionSlug));
+      if (!scope.free) {
+        const mine = open.filter((f) => scope.namesOf(f.competitionSlug).length > 0);
+        return {
+          finals: mine,
+          leagueNames: scope.leagueNames,
+          free: false,
+          outside: open.length - mine.length,
+        };
       }
       const tonight = nextEvening(open, now);
       const ids = new Set(tonight?.finals.map((f) => f.eventId));
-      return open.filter((f) => ids.has(f.eventId));
+      return {
+        finals: open.filter((f) => ids.has(f.eventId)),
+        leagueNames: [],
+        free: true,
+        outside: 0,
+      };
+    },
+  };
+}
+
+/** The finals to predict, without the league context. */
+export function getMyPredictionsToDo(ports: { reader: MyPredictionsReader }) {
+  return {
+    async execute(input: { userId: string; now?: Date }): Promise<MyFinal[]> {
+      return (await getMyToDoScope(ports).execute(input)).finals;
     },
   };
 }
@@ -125,14 +179,26 @@ export type LaterCompetition = {
   finals: MyFinal[];
 };
 
-export type MyToPlay = { evening: MyEvening | null; later: LaterCompetition[]; total: number };
+/** The league context of « À jouer » (#1842): free predictions, or a duty for my leagues. */
+export type PlayScope = Pick<MyToDoScope, "free" | "leagueNames" | "outside">;
+
+export type MyToPlay = PlayScope & {
+  evening: MyEvening | null;
+  later: LaterCompetition[];
+  total: number;
+};
 
 /**
  * « À jouer » (#1445), from the two reads « Mes pronos » already makes (to do, placed): the next
  * evening with its finals, mine and to do; then the other finals to do by competition; the count
  * of every final to do.
  */
-export function myToPlay(toDo: MyFinal[], placed: MyFinal[], now: Date): MyToPlay {
+export function myToPlay(
+  toDo: MyFinal[],
+  placed: MyFinal[],
+  now: Date,
+  scope: PlayScope,
+): MyToPlay {
   const found = nextEvening(
     [
       ...toDo.map((f): EveningFinal => ({ ...f, placed: false })),
@@ -152,6 +218,9 @@ export function myToPlay(toDo: MyFinal[], placed: MyFinal[], now: Date): MyToPla
     },
     later: later.map((g) => ({ ...g, competitionName: g.finals[0]!.competitionName })),
     total: toDo.length,
+    free: scope.free,
+    leagueNames: scope.leagueNames,
+    outside: scope.outside,
   };
 }
 
