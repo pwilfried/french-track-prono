@@ -109,6 +109,8 @@ export const OverBudget: Story = {
 export const Bar: Story = {
   render: (args) => (
     <div className="h-[600px] overflow-y-auto">
+      {/* The site header the bar sticks under (4rem): without it, the sticky offset shifts the bar. */}
+      <div className="h-16" />
       <BidsRecapBar {...args} />
       <div data-testid="filters" className="h-[1200px]" />
     </div>
