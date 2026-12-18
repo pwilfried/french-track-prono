@@ -70,7 +70,7 @@ test("a member who leaves stays in the ranking, and the creator removes a member
   await leaverPage.waitForURL(/\/ligues\?quittee=/);
   await expect(leaverPage.getByText("Tu as quitté Les Partants E2E")).toBeVisible();
   await expect(
-    leaverPage.getByText(/Ta place reste au classement : \d+(er|e) · 10\spts/),
+    leaverPage.getByText(/Ta place reste au classement : \d+(er|e), 10\spts/),
   ).toBeVisible();
 
   // The others still see them in the ranking, with their points and the mention.

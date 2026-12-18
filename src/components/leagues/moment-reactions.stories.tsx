@@ -96,7 +96,7 @@ export const WithReactions: Story = {
       false,
     );
     const list = canvas.getByRole("list", { name: text.list });
-    await expect(list).toHaveTextContent(`Gazelle · ${text.messages.well_played}`);
+    await expect(list).toHaveTextContent(`Gazelle : ${text.messages.well_played}`);
     // My own message cannot be reported; the others' can.
     await expect(canvas.queryByRole("button", { name: text.reportLabel("Flèche") })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: text.reportLabel("Gazelle") }));

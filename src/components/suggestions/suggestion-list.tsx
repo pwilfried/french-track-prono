@@ -54,7 +54,7 @@ export function SuggestionList({
           >
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 text-sm font-semibold text-muted-foreground">
-                {text.kind[s.kind]} · {text.list.sentOn(s.createdAt)}
+                {text.kind[s.kind]} : {text.list.sentOn(s.createdAt)}
               </p>
               <SuggestionStatusChip status={s.status} />
             </div>

@@ -81,7 +81,7 @@ export function VisitorHome({
             <p className="text-sm text-[#d9e4f5]">
               {[competition.place, messages.start.program(competition.finals)]
                 .filter(Boolean)
-                .join(" · ")}
+                .join(", ")}
             </p>
             {/* No button towards an empty list before the programme is out (#936). */}
             {competition.finals > 0 && (

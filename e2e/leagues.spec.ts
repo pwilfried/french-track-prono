@@ -117,7 +117,7 @@ test("a player alone in a league invites a friend, who joins by the link", async
   await expect(ownerPage.getByRole("button", { name: "Inviter mes amis" })).toHaveCount(0);
   const rows = ownerPage.getByRole("list", { name: "Classement" }).getByRole("listitem");
   await expect(rows).toHaveCount(2);
-  await expect(ownerPage.getByText("2 joueurs · créée par toi")).toBeVisible();
+  await expect(ownerPage.getByText("2 joueurs, créée par toi")).toBeVisible();
 
   deleteCompetition(competition);
 });

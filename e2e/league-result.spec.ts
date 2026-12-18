@@ -78,7 +78,7 @@ test("from a league, a player opens a finished final and unfolds a member's poin
   await expect(latest).toContainText(`Ami ${tag}`);
   await latest.getByRole("link", { name: "Voir les pronos de la ligue ›" }).click();
   await page.waitForURL(new RegExp(`/ligues/${league}/epreuves/${slug}$`));
-  await expect(page.getByText("Les pronos de la ligue · 2 sur 3")).toBeVisible();
+  await expect(page.getByText("Les pronos de la ligue, 2 sur 3")).toBeVisible();
 
   // Every member, ranked by points: the friend first, me, then the one without a prediction.
   const cards = page.getByRole("list").filter({ hasText: "Pas de prono" }).locator(":scope > li");

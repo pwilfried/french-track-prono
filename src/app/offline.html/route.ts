@@ -11,7 +11,7 @@ const HTML = `<!doctype html>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${t.title} · ${messages.app.name}</title>
+    <title>${t.title} - ${messages.app.name}</title>
     <style>
       :root { --bg: #fdfbf5; --fg: #052b5c; --muted: #4a5a78; }
       @media (prefers-color-scheme: dark) { :root { --bg: #052b5c; --fg: #fdfbf5; --muted: #b8c6de; } }
