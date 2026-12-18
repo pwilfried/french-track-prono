@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bas de l'accueil et bas de page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:3px solid #FFC857;outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+</style>
+</helmet>
+<div style="width: {{w}}px; box-sizing: border-box; background: {{t.bg}}; color: {{t.ink}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4">
+
+  <div style="padding: 20px 16px 0; display: flex; flex-direction: column; gap: 16px">
+    <section aria-labelledby="best" style="background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+      <h2 id="best" style="margin: 0; font-size: 14px; font-weight: 700; color: {{t.section}}">ton dernier résultat</h2>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <p style="margin: 0; flex: 1; font-weight: 700">Triple saut femmes, podium parfait</p>
+        <span class="num" style="font-weight: 900; font-size: 30px; color: {{t.win}}">+30 pts</span>
+      </div>
+      <a href="#" style="align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; color: {{t.link}}; text-decoration: underline; text-underline-offset: 4px">Voir tous mes pronos</a>
+    </section>
+
+    <section aria-labelledby="comm" style="background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; padding: 16px 16px 8px; display: flex; flex-direction: column">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px">
+        <h2 id="comm" class="ttl" style="font-size: 28px">Ma communauté</h2>
+        <a href="#" style="min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; color: {{t.link}}; text-decoration: underline; text-underline-offset: 4px">Tout voir</a>
+      </div>
+      <ul>
+        <sc-for list="{{feed}}" as="f" hint-placeholder-count="3">
+          <li>
+            <a href="#" style="min-height: 56px; display: flex; align-items: center; gap: 12px; border-top: 1px solid {{t.edge}}; padding: 8px 0">
+              <span aria-hidden="true" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 18px; background: {{t.tile}}; display: flex; align-items: center; justify-content: center">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="{{t.ink}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{f.icon}}"></path></svg>
+              </span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                <span style="font-size: 12px; font-weight: 700; color: {{t.section}}">{{f.kind}}</span>
+                <span style="font-weight: 600; font-size: 14px">{{f.text}}</span>
+              </span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="{{t.soft}}" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg>
+            </a>
+          </li>
+        </sc-for>
+      </ul>
+    </section>
+  </div>
+
+  <footer style="margin-top: 32px; background: {{t.foot}}; color: {{t.footInk}}">
+    <div aria-hidden="true" style="height: 12px; background: repeating-conic-gradient({{t.check1}} 0 25%, {{t.check2}} 0 50%) 0 0 / 12px 12px"></div>
+    <div style="padding: 24px 16px 32px; display: flex; flex-direction: column; gap: 22px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span aria-hidden="true" style="display: flex; flex-direction: column; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 900; font-size: 24px; line-height: .86">
+          <span style="color: {{t.logo}}">FRENCH</span>
+          <span style="color: #FFFFFF; background: #E03020; padding: 1px 2px 0; margin-top: 1px">TRACK</span>
+        </span>
+        <p style="margin: 0; font-size: 14px; color: {{t.footSoft}}">Le podcast d'athlé qui te fait pronostiquer les finales.</p>
+      </div>
+
+      <a href="#" style="min-height: 52px; border-radius: 12px; background: {{t.podBg}}; color: {{t.podInk}}; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+        Écouter le podcast
+      </a>
+
+      <ul aria-label="FrenchTrack sur les réseaux" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{socials}}" as="s" hint-placeholder-count="3">
+          <li>
+            <a href="#" style="min-height: 64px; border-radius: 12px; border: 1px solid {{t.footEdge}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{s.d}}"></path></svg>
+              {{s.name}}
+            </a>
+          </li>
+        </sc-for>
+      </ul>
+
+      <a href="#" style="min-height: 52px; border-radius: 12px; border: 2px dashed {{t.footEdge}}; display: flex; align-items: center; gap: 12px; padding: 0 14px; font-weight: 700">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="{{t.gold}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path></svg>
+        <span style="flex: 1">Une idée pour l'app ? Dis-le-nous</span>
+      </a>
+
+      <ul style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; border-top: 1px solid {{t.footEdge}}; padding-top: 10px">
+        <sc-for list="{{legal}}" as="l" hint-placeholder-count="4">
+          <li><a href="#" style="min-height: 44px; display: flex; align-items: center; font-size: 14px; color: {{t.footSoft}}">{{l}}</a></li>
+        </sc-for>
+      </ul>
+    </div>
+  </footer>
+
+  <nav aria-label="Navigation principale" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: {{t.bar}}; border-top: 1px solid {{t.edge}}; padding: 6px 0 22px">
+    <sc-for list="{{tabs}}" as="n" hint-placeholder-count="5">
+      <a href="#" aria-current="{{n.cur}}" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 700; color: {{n.ink}}">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{n.d}}"></path></svg>
+        {{n.label}}
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"w":{"editor":"enum","options":[390,320],"default":390},"$preview":{"width":390,"height":1070}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = this.props.dark ?? true;
+    var t = dark ? {
+      bg: '#052B5C', card: '#0A3A7A', edge: '#1D4A8A', ink: '#F8F8F8', soft: '#B7C6E0', section: '#9DB0D0', tile: '#1F4B85', link: '#FFC857',
+      win: '#2BB673', gold: '#FFC857', foot: '#041F45', footInk: '#F8F8F8', footSoft: '#B7C6E0', footEdge: '#2A5590', logo: '#FFFFFF',
+      podBg: '#FFFFFF', podInk: '#052B5C', check1: '#F8F8F8', check2: '#041F45', bar: '#052B5C', barInk: '#B7C6E0', barOn: '#FF6B57'
+    } : {
+      bg: '#FDFBF5', card: '#FFFFFF', edge: '#E0D9C6', ink: '#052B5C', soft: '#4A5A78', section: '#4A5A78', tile: '#F1EDE1', link: '#084595',
+      win: '#0F6E42', gold: '#8A5A00', foot: '#052B5C', footInk: '#F8F8F8', footSoft: '#C9D6EA', footEdge: '#2A5590', logo: '#FFFFFF',
+      podBg: '#FFFFFF', podInk: '#052B5C', check1: '#FFFFFF', check2: '#052B5C', bar: '#FDFBF5', barInk: '#4A5A78', barOn: '#C8261A'
+    };
+    var feed = [
+      { kind: 'dans tes ligues, mardi', text: '6 badges gagnés, dont le tien', icon: 'M8 3l4 7 4-7M12 21a5 5 0 1 0 0-10 5 5 0 0 0 0 10z' },
+      { kind: 'nouvel épisode', text: '[Titre de l\u2019épisode]', icon: 'M9 3h6v11H9zM5 11a7 7 0 0 0 14 0M12 18v3' },
+      { kind: 'sondage, ferme dimanche', text: 'La finale que tu attends le plus cet hiver ?', icon: 'M4 20V10M10 20V4M16 20v-7M2 20h20' }
+    ];
+    var socials = [
+      { name: 'Instagram', d: 'M4 4h16v16H4zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 7h.01' },
+      { name: 'YouTube', d: 'M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9l5 3-5 3z' },
+      { name: 'TikTok', d: 'M14 3v11a4 4 0 1 1-4-4M14 3c.5 3 2.5 5 6 5' }
+    ];
+    var legal = ['Conditions d\u2019utilisation', 'Confidentialité', 'Mentions légales', 'Contact'];
+    var T = [['Accueil', 'M3 11l9-7 9 7v9H3zM9 20v-6h6v6', true], ['Compétitions', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', false],
+      ['Classement', 'M5 20V12M12 20V5M19 20v-9', false], ['Ligues', 'M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8', false], ['Manager', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3', false]];
+    var tabs = T.map(function (x) { return { label: x[0], d: x[1], cur: x[2] ? 'page' : 'false', ink: x[2] ? t.barOn : t.barInk }; });
+    return { t: t, w: this.props.w ?? 390, feed: feed, socials: socials, legal: legal, tabs: tabs };
+  }
+}
+</script>
+</body>
+</html>

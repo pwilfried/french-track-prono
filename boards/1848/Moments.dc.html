@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Moments de la ligue, réactions avec leur mot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+button:focus-visible{outline:3px solid #FFC857;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: {{w}}px; box-sizing: border-box; background: {{t.bg}}; color: {{t.ink}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 14px">
+  <h1 class="ttl" style="font-size: 38px">Les moments de la ligue</h1>
+
+  <sc-for list="{{moments}}" as="m" hint-placeholder-count="2">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <p class="ttl" style="font-size: 24px; margin-top: 6px">{{m.day}}</p>
+      <article style="background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: {{t.goldText}}">{{m.kind}}</p>
+        <div style="display: flex; align-items: flex-start; gap: 12px">
+          <span class="num" style="width: 44px; height: 32px; flex-shrink: 0; border-radius: 4px; background: #FFFFFF; box-shadow: inset 0 4px 0 #FFC857, inset 0 -4px 0 #E03020, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 19px; color: #111214">{{m.bib}}</span>
+          <p style="margin: 0; font-weight: 600">{{m.text}}</p>
+        </div>
+        <div role="group" aria-label="{{m.group}}" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{m.reacts}}" as="r" hint-placeholder-count="6">
+            <button type="button" onClick="{{r.tap}}" aria-pressed="{{r.on}}" aria-label="{{r.aria}}" style="min-height: 64px; border-radius: 12px; border: {{r.border}}; background: {{r.bg}}; color: {{r.ink}}; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px">
+              <span style="display: flex; align-items: center; gap: 5px">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.d}}"></path><path d="{{r.f}}" fill="currentColor" stroke="none"></path></svg>
+                <span class="num" style="font-size: 17px; font-weight: 800; min-width: 8px">{{r.count}}</span>
+              </span>
+              <span style="font-size: 12px; font-weight: {{r.weight}}; line-height: 1.15; text-align: center">{{r.word}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <button type="button" style="align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid {{t.edgeStrong}}; background: transparent; font-weight: 700">Message</button>
+      </article>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"w":{"editor":"enum","options":[390,320],"default":390},"$preview":{"width":390,"height":880}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mine: { a: 'clap', b: null } }; }
+  renderVals() {
+    var dark = this.props.dark ?? true;
+    var t = dark ? {
+      bg: '#052B5C', card: '#0A3A7A', edge: '#1D4A8A', edgeStrong: '#3A679F', ink: '#F8F8F8', tile: '#1F4B85', goldText: '#FFC857', bibLine: '#FFFFFF', pickBg: '#FFC857', pickInk: '#052B5C'
+    } : {
+      bg: '#FDFBF5', card: '#FFFFFF', edge: '#E0D9C6', edgeStrong: '#C9C1AA', ink: '#052B5C', tile: '#F1EDE1', goldText: '#6E4A08', bibLine: '#D6CFBB', pickBg: '#052B5C', pickInk: '#FFFFFF'
+    };
+    var R = [
+      ['clap', 'Clap', 'Clap rythmé', 'M8 13V7.5a1.5 1.5 0 0 1 3 0V12M11 11V5.5a1.5 1.5 0 0 1 3 0V11M14 11V7a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4-2l-3-4a1.5 1.5 0 0 1 2.4-1.8L8 13M19 2.5l1-1.5M21 5.5l1.8-.6', 'M0 0'],
+      ['false_start', 'Faux départ', 'Faux départ', 'M6 3.5h11v8H6zM8 11.5v9M5 20.5h6', 'M6 3.5h11l-11 8z'],
+      ['photo_finish', 'Photo-finish', 'Photo-finish', 'M12 2.5v19M3 21.5h18M5 9c1.5 0 2.5 1 3 2.5S9.5 14 12 14M15 6h5M15 9.5h3.5', 'M0 0'],
+      ['record', 'Record', 'Record', 'M12 21.5a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM9.5 2h5M12 2v3.5M12 13.5l3.5-3.5M19.5 4.5l1.5-1.5M3 6.5l1.5 1', 'M12 12a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z'],
+      ['hurdle_down', 'Haie à terre', 'Haie renversée', 'M5 21.5V13M19 21.5V13M2.5 21.5h5M16.5 21.5h5M5 15h14M4 8.5l15.5 3M8 4.5l1 1.8M13 4l.6 2', 'M4 8.5l15.5 3-.6 2.6L3.4 11z'],
+      ['on_the_line', 'Sur la ligne', 'Pile sur la ligne', 'M4 4h16v16H4z', 'M4 4h4v4H4zM12 4h4v4h-4zM8 8h4v4H8zM16 8h4v4h-4zM4 12h4v4H4zM12 12h4v4h-4zM8 16h4v4H8zM16 16h4v4h-4z']
+    ];
+    var self = this, st = this.state;
+    function reacts(id, base) {
+      return R.map(function (r, i) {
+        var on = st.mine[id] === r[0], n = base[i] + (on ? 1 : 0);
+        return { word: r[1], d: r[3], f: r[4], on: on, count: n > 0 ? String(n) : '', aria: r[2] + (n > 0 ? ', ' + n : ''),
+          bg: on ? t.pickBg : t.tile, ink: on ? t.pickInk : t.ink, border: on ? '0' : '1px solid ' + t.edge, weight: on ? 800 : 600,
+          tap: function () { var m = Object.assign({}, st.mine); m[id] = on ? null : r[0]; self.setState({ mine: m }); } };
+      });
+    }
+    var moments = [
+      { day: 'Mardi 15 décembre', kind: 'badge', bib: '412', text: 'Kenji du 400 gagne le badge « Série » en bronze.', group: 'Réagir au badge de Kenji du 400', reacts: reacts('a', [0, 0, 0, 1, 0, 0]) },
+      { day: 'Dimanche 6 décembre', kind: 'trophée', bib: '88', text: 'Chrono figé pour Momo400 : 127 points en une soirée, la meilleure de la saison.', group: 'Réagir au trophée de Momo400', reacts: reacts('b', [4, 0, 2, 6, 1, 0]) }
+    ];
+    return { t: t, w: this.props.w ?? 390, moments: moments };
+  }
+}
+</script>
+</body>
+</html>

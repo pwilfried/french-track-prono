@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ma communauté regroupée</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #FFC857;outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+</style>
+</helmet>
+<div style="width: {{w}}px; box-sizing: border-box; background: {{t.bg}}; color: {{t.ink}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 0 0 40px">
+
+  <header style="height: 64px; box-sizing: border-box; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid {{t.edge}}">
+    <a href="#" aria-label="French Track, accueil" style="display: flex; flex-direction: column; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 900; font-size: 19px; line-height: .86; margin-right: auto">
+      <span style="color: {{t.logo}}">FRENCH</span>
+      <span style="color: #FFFFFF; background: #E03020; padding: 1px 2px 0; margin-top: 1px">TRACK</span>
+    </a>
+    <a href="#" style="height: 44px; border-radius: 22px; background: {{t.tile}}; border: 1px solid {{t.edge}}; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px; font-weight: 700; font-size: 14px">
+      <span>Kenji du 400</span>
+      <span class="num" style="width: 40px; height: 30px; border-radius: 4px; background: #FFFFFF; box-shadow: inset 0 4px 0 #FFC857, inset 0 -4px 0 #E03020, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; color: #111214">412</span>
+    </a>
+  </header>
+
+  <div style="padding: 20px 16px 0">
+    <h1 class="ttl" style="font-size: 42px">Ma communauté</h1>
+    <p style="margin: 6px 0 0; font-size: 14px; color: {{t.soft}}">Ce qui s'est passé dans tes ligues, et les nouvelles de FrenchTrack.</p>
+  </div>
+
+  <div role="group" aria-label="Filtrer le fil" style="margin: 16px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: {{t.track}}">
+    <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+      <button type="button" aria-pressed="{{f.on}}" onClick="{{f.pick}}" style="min-height: 44px; padding: 0 6px; border: 0; border-radius: 9px; background: {{f.bg}}; color: {{f.fg}}; font-size: 15px; font-weight: {{f.weight}}; white-space: nowrap">{{f.label}}</button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{showLeagues}}" hint-placeholder-val="{{ true }}">
+    <section aria-labelledby="ligues" style="margin: 24px 16px 0; display: flex; flex-direction: column; gap: 12px">
+      <h2 id="ligues" style="margin: 0; font-size: 14px; font-weight: 700; color: {{t.section}}">dans tes ligues</h2>
+
+      <p class="ttl" style="font-size: 24px">Mardi 15 décembre</p>
+
+      <article style="background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <svg aria-hidden="true" viewBox="0 0 48 48" width="48" height="48" style="flex-shrink: 0"><circle cx="24" cy="24" r="23" fill="{{t.tile}}"></circle><path d="M17 9l7 12 7-12" fill="none" stroke="#E03020" stroke-width="4" stroke-linejoin="round"></path><circle cx="24" cy="29" r="9" fill="#C9823A"></circle><circle cx="24" cy="29" r="5.5" fill="none" stroke="#7A4A18" stroke-width="1.5"></circle></svg>
+          <div style="flex: 1; min-width: 0">
+            <p style="margin: 0; font-weight: 800; font-size: 17px">6 badges gagnés</p>
+            <p style="margin: 0; font-size: 14px; color: {{t.soft}}">dans 4 de tes ligues</p>
+          </div>
+        </div>
+        <ul style="display: flex; flex-direction: column">
+          <sc-for list="{{badgesShown}}" as="b" hint-placeholder-count="3">
+            <li style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid {{t.edge}}">
+              <span class="num" style="width: 36px; height: 26px; flex-shrink: 0; border-radius: 4px; background: #FFFFFF; box-shadow: inset 0 3px 0 #FFC857, inset 0 -3px 0 #E03020, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; color: #111214">{{b.bib}}</span>
+              <span style="flex: 1; min-width: 0; font-size: 14px"><strong>{{b.who}}</strong> gagne « {{b.badge}} » en <span style="color: {{b.metalInk}}; font-weight: 700">{{b.metal}}</span><span style="display: block; color: {{t.soft}}; font-size: 13px">{{b.league}}</span></span>
+            </li>
+          </sc-for>
+        </ul>
+        <button type="button" onClick="{{toggle}}" aria-expanded="{{open}}" style="min-height: 44px; border-radius: 12px; border: 1px solid {{t.edgeStrong}}; background: transparent; font-weight: 700">{{toggleLabel}}</button>
+      </article>
+
+      <article style="background: {{t.card}}; border: 2px solid {{t.goldLine}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: {{t.goldText}}">trophée, Club du jeudi</p>
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span class="num" style="width: 44px; height: 32px; flex-shrink: 0; border-radius: 4px; background: #FFFFFF; box-shadow: inset 0 4px 0 #FFC857, inset 0 -4px 0 #E03020, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 19px; color: #111214">88</span>
+          <p style="margin: 0; font-weight: 600">Chrono figé pour <strong>Momo400</strong> : <span class="num" style="font-weight: 800; font-size: 19px; color: {{t.goldText}}">127 pts</span> en une soirée, la meilleure de la saison.</p>
+        </div>
+        <div role="group" aria-label="Réagir" style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{reacts}}" as="r" hint-placeholder-count="3">
+            <button type="button" aria-label="{{r.aria}}" style="min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid {{t.edge}}; background: {{t.tile}}; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.d}}"></path><path d="{{r.f}}" fill="currentColor" stroke="none"></path></svg>
+              <span>{{r.word}}</span><span class="num" style="font-size: 16px">{{r.n}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </article>
+
+      <p class="ttl" style="font-size: 24px; margin-top: 8px">Dimanche 6 décembre</p>
+      <article style="background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: {{t.section}}">fin de compétition, Ligue du 30 novembre</p>
+        <p style="margin: 0; font-weight: 600">Podium final : <strong>1er Momo400</strong>, 2e Lila_perche, 3e toi.</p>
+        <a href="#" style="align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; color: {{t.link}}; text-decoration: underline; text-underline-offset: 4px">Voir le classement de la ligue</a>
+      </article>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{showFT}}" hint-placeholder-val="{{ true }}">
+    <section aria-labelledby="ft" style="margin: 28px 16px 0; display: flex; flex-direction: column; gap: 12px">
+      <h2 id="ft" style="margin: 0; font-size: 14px; font-weight: 700; color: {{t.section}}">de FrenchTrack</h2>
+      <article style="background: {{t.deep}}; border-radius: 16px; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; color: #F8F8F8">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: #B7C6E0">nouvel épisode du podcast</p>
+        <p class="ttl" style="font-size: 28px">[Titre de l'épisode]</p>
+        <a href="#" style="align-self: flex-start; min-height: 48px; padding: 0 20px; border-radius: 24px; background: #FFFFFF; color: #052B5C; display: inline-flex; align-items: center; font-weight: 800">Écouter l'épisode</a>
+      </article>
+      <article style="background: {{t.card}}; border: 1px solid {{t.edge}}; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: {{t.section}}">sondage, ferme dimanche</p>
+        <p style="margin: 0; font-weight: 700">La finale que tu attends le plus cet hiver ?</p>
+        <a href="#" style="align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid {{t.edgeStrong}}; display: inline-flex; align-items: center; font-weight: 800">Voter</a>
+      </article>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"w":{"editor":"enum","options":[390,320],"default":390},"$preview":{"width":390,"height":1510}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { filter: 'all', open: false }; }
+  renderVals() {
+    var dark = this.props.dark ?? true;
+    var t = dark ? {
+      bg: '#052B5C', card: '#0A3A7A', deep: '#041F45', edge: '#1D4A8A', edgeStrong: '#3A679F', ink: '#F8F8F8', soft: '#B7C6E0', section: '#9DB0D0',
+      track: '#041F45', trackInk: '#B7C6E0', pick: '#FFC857', pickInk: '#052B5C', tile: '#1F4B85', goldText: '#FFC857', goldLine: '#FFC857',
+      link: '#FFC857', logo: '#FFFFFF', bibLine: '#FFFFFF', bronze: '#E3A36B', silver: '#D6DEEA', gold: '#FFC857'
+    } : {
+      bg: '#FDFBF5', card: '#FFFFFF', deep: '#052B5C', edge: '#E0D9C6', edgeStrong: '#C9C1AA', ink: '#052B5C', soft: '#4A5A78', section: '#4A5A78',
+      track: '#D9E4F5', trackInk: '#082E66', pick: '#052B5C', pickInk: '#FFFFFF', tile: '#F1EDE1', goldText: '#6E4A08', goldLine: '#E9B949',
+      link: '#084595', logo: '#084595', bibLine: '#D6CFBB', bronze: '#8A4B14', silver: '#4A5A78', gold: '#6E4A08'
+    };
+    var self = this, st = this.state;
+    var L = [['all', 'Tout'], ['leagues', 'Ligues'], ['ft', 'FrenchTrack']];
+    var filters = L.map(function (f) {
+      var on = st.filter === f[0];
+      return { label: f[1], on: on, bg: on ? t.pick : 'transparent', fg: on ? t.pickInk : t.trackInk, weight: on ? 800 : 600,
+        pick: function () { self.setState({ filter: f[0] }); } };
+    });
+    var badges = [
+      ['412', 'Toi', 'Série', 'bronze', 'Les Sprinteurs'], ['27', 'Lila_perche', 'Podium parfait', 'argent', 'Club du jeudi'],
+      ['88', 'Momo400', 'Série', 'or', 'Sauts et lancers'], ['5', 'La Gazelle', 'Flair', 'bronze', 'Ligue test'],
+      ['140', 'Toto haies', 'Fidèle', 'bronze', 'Les Sprinteurs'], ['63', 'Sprintmax', 'Outsider', 'argent', 'Club du jeudi']
+    ];
+    var ink = { bronze: t.bronze, argent: t.silver, or: t.gold };
+    var rows = badges.map(function (b) { return { bib: b[0], who: b[1], badge: b[2], metal: b[3], metalInk: ink[b[3]], league: b[4] }; });
+    var R = [
+      ['Clap', 'Clap rythmé', 3, 'M8 13V7.5a1.5 1.5 0 0 1 3 0V12M11 11V5.5a1.5 1.5 0 0 1 3 0V11M14 11V7a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4-2l-3-4a1.5 1.5 0 0 1 2.4-1.8L8 13', 'M0 0'],
+      ['Record', 'Record', 2, 'M3 4.5h18v11H3zM9 20.5h6M12 15.5v5', 'M6 8h2v4H6zM10 8h2v4h-2zM14 8h4v1.6h-4zM14 10.4h4V12h-4z'],
+      ['Photo-finish', 'Photo-finish', 1, 'M12 2.5v19M3 21.5h18M5 9c1.5 0 2.5 1 3 2.5S9.5 14 12 14M15 6h5M15 9.5h3.5', 'M0 0']
+    ];
+    var reacts = R.map(function (r) { return { word: r[0], n: r[2], d: r[3], f: r[4], aria: r[1] + ', ' + r[2] }; });
+    return {
+      t: t, w: this.props.w ?? 390, filters: filters,
+      showLeagues: st.filter !== 'ft', showFT: st.filter !== 'leagues',
+      badgesShown: st.open ? rows : rows.slice(0, 3), open: st.open,
+      toggleLabel: st.open ? 'Replier' : 'Voir les 6 badges',
+      toggle: function () { self.setState({ open: !st.open }); }, reacts: reacts
+    };
+  }
+}
+</script>
+</body>
+</html>

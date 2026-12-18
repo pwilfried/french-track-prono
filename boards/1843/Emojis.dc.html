@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Textes sans emoji, avant et après</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+th,td{text-align:left;vertical-align:top}
+</style>
+</helmet>
+<div style="width: 1260px; box-sizing: border-box; background: #FDFBF5; color: #052B5C; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45; padding: 40px 48px">
+  <h1 class="ttl" style="font-size: 44px">Textes sans emoji</h1>
+  <p style="margin: 8px 0 24px; color: #4A5A78; max-width: 820px">Chaque emoji vu par un joueur est retiré. Quand le texte a besoin d'un repère, c'est une icône au trait de l'app ou un dessin du jeu. Les signes ✓ et ✕ restent : ce ne sont pas des emojis.</p>
+  <table style="width: 100%; border-collapse: collapse">
+    <thead>
+      <tr style="border-bottom: 2px solid #052B5C">
+        <th style="padding: 8px 12px 8px 0; width: 200px; font-size: 13px">écran</th>
+        <th style="padding: 8px 12px; width: 400px; font-size: 13px">aujourd'hui</th>
+        <th style="padding: 8px 0 8px 12px; font-size: 13px">après</th>
+      </tr>
+    </thead>
+    <tbody>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+        <tr style="border-bottom: 1px solid #E0D9C6">
+          <td style="padding: 10px 12px 10px 0; font-weight: 700">{{r.where}}</td>
+          <td style="padding: 10px 12px; color: #4A5A78">{{r.before}}</td>
+          <td style="padding: 10px 0 10px 12px; font-weight: 600">{{r.after}}</td>
+        </tr>
+      </sc-for>
+    </tbody>
+  </table>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1260,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var rows = [
+      ['Épreuve, sous la répartition', '👥 Les pronos un par un se regardent dans tes ligues : choisis une ligue en haut.', 'Les pronos un par un se regardent dans tes ligues : choisis une ligue en haut.'],
+      ['Profil', '🎯 Voir tous mes pronos', 'Voir tous mes pronos, avec une flèche au trait à droite'],
+      ['Bas de page', '💡 Une idée ?', 'Ampoule au trait, « Une idée pour l\u2019app ? Dis-le-nous »'],
+      ['Transfert express', '🔄 Transfert express · 1 par saison, ✍️ Signer', 'TRANSFERT EXPRESS, « un par saison », bouton « Signer le transfert »'],
+      ['Transfert express, fin', '🔄 Untel signe chez toi ! …', 'Signé : Untel rejoint ton équipe à la place de Untel.'],
+      ['Jokers', '🔥 🎰 🛟 🕵️ 🦄 💣 🪞, 👀 Espionner, … après le verrou 😈', 'Les cartes joker dessinées du jeu ; « Espionner » ; phrase sans emoji'],
+      ['Compétitions, statut', '🟢 En cours · jour 2, 🟢 Ce soir', 'Pastille verte dessinée, « En cours, jour 2 », « Ce soir »'],
+      ['Carte d\u2019épreuve terminée', '🥇 Nom du vainqueur', 'Pastille or « 1 » dessinée, puis le nom'],
+      ['Compte à rebours', '🔒 Verrouillé', 'Cadenas au trait, « Verrouillé »'],
+      ['Points', '🧩 Points Manager', 'Points Manager'],
+      ['Suggestions', '💡 Idée, 🐞 Bug, 💬 Autre, 📋 Mes suggestions, 👀 À l\u2019étude, 🛠️ Prévue, 🙅 Pas pour l\u2019instant, reviens demain 🙏', 'Les mêmes mots sans emoji'],
+      ['Inscription', '🎂 15 ans ou plus, 🍪 Cookies, 🔒 On garde seulement…', 'Les mêmes mots sans emoji']
+    ].map(function (r) { return { where: r[0], before: r[1], after: r[2] }; });
+    return { rows: rows };
+  }
+}
+</script>
+</body>
+</html>
