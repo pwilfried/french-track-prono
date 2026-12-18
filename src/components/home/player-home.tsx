@@ -8,7 +8,6 @@ import type { NextAction } from "@/domain/home";
 
 import { DismissibleHowItWorks } from "./dismissible-how-it-works";
 import { FriendsBlock, type FriendsChallenge, type FriendsLeague } from "./friends-block";
-import { MoreForYou, type LastResult } from "./more-for-you";
 import { NextActionCard, type ActionCompetition } from "./next-action-card";
 
 const text = messages.playerHome;
@@ -33,9 +32,6 @@ export type PlayerHomeProps = {
   friends: { leagues: FriendsLeague[]; initialId: string | null } | null;
   /** « Battez FrenchTrack » (#674): the open challenge that locks first, else the last one. */
   challenge: FriendsChallenge | null;
-  /** The last event the player scored, with what earned the points. */
-  lastResult: LastResult | null;
-  mercatoOpen: boolean;
   /** « Ma communauté » (#1451): one card. */
   community?: React.ReactNode;
   /** « Le saviez-vous ? » (#766). */
@@ -46,7 +42,7 @@ export type PlayerHomeProps = {
 
 /**
  * The signed-in player's home (#1451): a greeting, then four blocks, « À jouer », « Toi et tes
- * potes », « Le saviez-vous ? » and « Ma communauté », and « Plus pour toi » folded. A new player
+ * potes », « Le saviez-vous ? » and « Ma communauté ». A new player
  * also gets the profile to complete and « Comment ça marche », once. From 1024 px (#990) it splits
  * in two columns in the same order: what to play and the friends on the left, the rest on the
  * right; below, the two columns stack.
@@ -99,7 +95,6 @@ export function PlayerHome(props: PlayerHomeProps) {
       <div className="flex min-w-0 flex-col gap-5">
         {props.funFact}
         {props.community}
-        <MoreForYou lastResult={props.lastResult} mercatoOpen={props.mercatoOpen} />
       </div>
     </div>
   );
