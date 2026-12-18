@@ -2509,6 +2509,7 @@ export const messages = {
       below: (n: number) => `${n} ${n <= 1 ? "joueur plus bas" : "joueurs plus bas"}`,
       seeAll: (n: number) => `Voir les ${n} joueurs`,
       seeLess: "Voir moins de joueurs",
+      backToMe: "Revenir autour de moi",
       /** Under the race: who is just ahead of the player, or the lead. */
       ahead: (pseudo: string, gap: number) =>
         gap === 0 ? `${pseudo} est à égalité avec toi.` : `${pseudo} est à ${pts(gap)} devant toi.`,
