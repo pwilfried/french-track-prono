@@ -60,7 +60,7 @@ export function SpyTrendCard({ league, trend }: { league: string; trend: SpyTren
           <ol className="flex flex-col gap-0.5 text-sm">
             {trend.places.map(({ place, name }) => (
               <li key={place} className="min-w-0 break-words">
-                {messages.reveal.places[place]} · {name}
+                {messages.reveal.places[place]} : {name}
               </li>
             ))}
           </ol>

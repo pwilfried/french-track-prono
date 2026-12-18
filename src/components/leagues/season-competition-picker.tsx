@@ -105,7 +105,7 @@ const CompetitionRow = memo(function CompetitionRow({
               competition.scope === "france" ? text.franceChip : null,
             ]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           </span>
         </span>
         <input

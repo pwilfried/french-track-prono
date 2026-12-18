@@ -15,7 +15,7 @@ const choice = (key: string, name: string, sub: string): CompetitionChoice => ({
 const now = choice("", text.now, text.nowSub(2));
 // 24 competitions: the sheet stays usable with 20+.
 const coming = Array.from({ length: 20 }, (_, i) =>
-  choice(`meeting-${i}`, `Meeting ${i + 1}`, `${i + 1} oct. 2026 · 8 finales`),
+  choice(`meeting-${i}`, `Meeting ${i + 1}`, `${i + 1} oct. 2026, 8 finales`),
 );
 
 const meta = {
@@ -25,11 +25,11 @@ const meta = {
     current: now,
     now,
     groups: {
-      current: [choice("lisbonne", "Meeting de Lisbonne", "11–13 sept. 2026 · 2 podiums à faire")],
-      coming: [choice("rome", "Golden Gala Rome", "20 sept. 2026 · 12 finales"), ...coming],
+      current: [choice("lisbonne", "Meeting de Lisbonne", "11–13 sept. 2026, 2 podiums à faire")],
+      coming: [choice("rome", "Golden Gala Rome", "20 sept. 2026, 12 finales"), ...coming],
       finished: [
-        choice("monaco", "Herculis Monaco", "1 sept. 2026 · 8 finales · +12 pts gagnés"),
-        choice("paris", "Meeting de Paris", "20 juin 2026 · 9 finales · 0 pt gagnés"),
+        choice("monaco", "Herculis Monaco", "1 sept. 2026, 8 finales, +12 pts gagnés"),
+        choice("paris", "Meeting de Paris", "20 juin 2026, 9 finales, 0 pt gagnés"),
       ],
     },
   },
@@ -89,7 +89,7 @@ export const LongText: Story = {
     current: choice(
       "europe",
       "Championnats d'Europe d'athlétisme en salle de Torun",
-      "6–9 mars 2027 · 26 finales",
+      "6–9 mars 2027, 26 finales",
     ),
   },
   decorators: [
