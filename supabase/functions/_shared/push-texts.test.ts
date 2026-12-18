@@ -392,6 +392,12 @@ describe("what each notification says (#1093)", () => {
     for (const t of texts(due)) expect(t).toMatch(/1 h 30.*Tour 2.*Les Lièvres$/);
   });
 
+  it("tells the opening of the mercato with the end of the first round and the catalogue link (#1437)", () => {
+    const due = { kind: "mercato_open", evening: "e", ref: "l1", payload: { ...league, league_name: "Les Lièvres", ends_at: "2026-11-11T20:00:00Z" } };
+    expect(notificationOf(due, now)).toMatchObject({ url: "/manager/l1/catalogue", tag: "mercato_open-l1" });
+    for (const t of texts(due)) expect(t).toMatch(/Tour 1 jusqu'à 21 h.* · Les Lièvres$/);
+  });
+
   it("tells the place in the main league on the evening and leads to its result (#1156)", () => {
     const recap = (p: object) => ({
       kind: "recap",

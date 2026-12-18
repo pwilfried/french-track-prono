@@ -1076,6 +1076,8 @@ les clés VAPID, des rappels groupés (#681, règles de référence dans `src/do
   mercato, #1166) ; alignement non validé quand le verrou
   de la journée tombe dans le délai avant verrou ; duel terminé (toutes les épreuves de la
   compétition finies et les scores Manager calculés depuis moins de 24 h), aux deux joueurs ;
+  ouverture du mercato (#1437, `mercato_open`) : une fois à chaque membre de la ligue, avec la fin
+  du tour 1 et le lien du catalogue (tag par ligue, sans doublon) ;
   révélation d'un tour de mercato (#1093, `mercato_reveal`) : à chaque participant qui n'a pas
   encore vu la révélation, une fois par tour, y compris quand le tour se clôt plus tôt (#1084) ou
   quand le dernier joueur clôt son mercato (le tour en cours se clôt alors même sans offre, #1166) ;

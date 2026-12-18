@@ -304,6 +304,25 @@ function mercatoRoundOf(p, tag, now) {
 }
 
 /**
+ * The mercato of a league opens (#1437), to every member, with the end of the first round.
+ * @param {{ league_id: string, league_name: string, ends_at: string }} p @param {string} tag
+ * @returns {Variants}
+ */
+function mercatoOpenOf(p, tag) {
+  const h = clockOf(p.ends_at);
+  const l = name(p.league_name);
+  return {
+    url: `/manager/${p.league_id}/catalogue`,
+    tag,
+    variants: [
+      text(title`Le mercato est ouvert !`, body`Tour 1 jusqu'à ${h}. Le marteau t'attend · ${l}`),
+      text(title`Mercato ouvert, à toi de jouer`, body`Tour 1 jusqu'à ${h}. Premières enchères · ${l}`),
+      text(title`Coup d'envoi du mercato !`, body`Tour 1 jusqu'à ${h}. Cible tes athlètes · ${l}`),
+    ],
+  };
+}
+
+/**
  * A lineup not validated before the lock of a matchday (#836).
  * @param {any} p @param {string} tag @param {number} now @returns {Variants}
  */
@@ -784,6 +803,8 @@ export function notificationVariants(due, now = Date.now()) {
       return momentReactionOf(p);
     case "mercato_round":
       return mercatoRoundOf(p, tag, now);
+    case "mercato_open":
+      return mercatoOpenOf(p, tag);
     case "lineup":
       return lineupOf(p, tag, now);
     case "duel_over":
@@ -997,6 +1018,7 @@ export function testNotifications(now = Date.now()) {
       }),
     ),
     manager("mercato_round", { ...league, round: 2, ends_at: inMinutes(120) }),
+    manager("mercato_open", { ...league, ends_at: inMinutes(600) }),
     manager("lineup", {
       ...league,
       competition_slug: "demo",
