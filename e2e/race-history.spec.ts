@@ -26,22 +26,24 @@ test("the admin drops a meeting of the past and sees the race on the athlete pag
 
   try {
     await page.goto("/admin/meetings");
-    await page.getByLabel("Nom du meeting").fill(meeting);
-    await page.getByLabel("Date", { exact: true }).fill("2025-06-01");
-    await page.getByLabel("Niveau").selectOption("diamond_league");
-    await page.getByLabel("Format").selectOption("text");
+    // Scoped to the import form: the list of meetings below shares the page.
+    const upload = page.getByRole("region", { name: "Déposer un meeting" });
+    await upload.getByLabel("Nom du meeting").fill(meeting);
+    await upload.getByLabel("Date", { exact: true }).fill("2025-06-01");
+    await upload.getByLabel("Niveau").selectOption("diamond_league");
+    await upload.getByLabel("Format").selectOption("text");
     // The name as a timing sheet writes it: « NOM Prénom », then the events.
     const [first, last] = name.split(" ");
-    await page
+    await upload
       .getByLabel("Une ligne par athlète : nom ; épreuve")
       .fill(`${last!.toUpperCase()} ${first};100 m\n${name};200 m\nInconnue Totale;100 m`);
-    await page.getByRole("button", { name: "Voir l'aperçu" }).click();
+    await upload.getByRole("button", { name: "Voir l'aperçu" }).click();
 
-    const report = page.getByRole("list", { name: "Athlètes lus" });
+    const report = upload.getByRole("list", { name: "Athlètes lus" });
     await expect(report).toContainText(`Relié à ${name}`);
     await expect(report).toContainText("Inconnu du catalogue");
-    await expect(page.getByText("1 relié · 1 inconnu · 1 doublon")).toBeVisible();
-    await page.getByRole("button", { name: "Enregistrer le meeting" }).click();
+    await expect(upload.getByText("1 relié · 1 inconnu · 1 doublon")).toBeVisible();
+    await upload.getByRole("button", { name: "Enregistrer le meeting" }).click();
     await expect(page).toHaveURL(/\/admin\/meetings\/[0-9a-f-]+\?enregistre=1$/);
     await expect(page.getByRole("heading", { name: meeting })).toBeVisible();
 
@@ -51,9 +53,12 @@ test("the admin drops a meeting of the past and sees the race on the athlete pag
     await expect(races).toContainText("Ligue de diamant : 1 course");
 
     // A correction by hand is kept apart.
-    const correction = page.locator("#courses");
-    await correction.getByLabel("Saison").selectOption("2025");
-    await correction.getByLabel("Niveau").selectOption("diamond_league");
+    // Scoped to its form: the season list above is named « Courses par saison ».
+    const correction = page
+      .locator("#courses form")
+      .filter({ has: page.getByRole("button", { name: "Corriger le compte" }) });
+    await correction.getByRole("combobox", { name: /^Saison/ }).selectOption("2025");
+    await correction.getByRole("combobox", { name: /^Niveau/ }).selectOption("diamond_league");
     await correction.getByLabel("Courses (0 à 30)").fill("3");
     await correction.getByRole("button", { name: "Corriger le compte" }).click();
     await expect(races).toContainText("Ligue de diamant : 3 courses (dont correction +2)");
