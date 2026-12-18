@@ -9,6 +9,7 @@ import { safeRedirectPath } from "@/domain/redirect";
 import { createSupabaseConsentRepository } from "@/infra";
 
 import { messages } from "../messages.fr";
+import { DocCheck } from "@/components/game/icons";
 import { getCurrentUser, getSessionClient, getSessionProfiles } from "../session";
 import { AcceptForm } from "./accept-form";
 
@@ -51,9 +52,7 @@ export default async function RulesChangedPage({
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-8">
       <div className="flex flex-col items-center gap-2 text-center">
-        <span aria-hidden="true" className="text-5xl">
-          📜
-        </span>
+        <DocCheck aria-hidden="true" className="size-12" />
         <h1 className="font-display text-3xl font-extrabold uppercase leading-none">
           {text.rulesChanged.title}
         </h1>
@@ -74,7 +73,7 @@ export default async function RulesChangedPage({
           <ul className="flex flex-col gap-2">
             {changes.map((line) => (
               <li key={line} className="flex gap-2">
-                <span aria-hidden="true">✏️</span>
+                <span aria-hidden="true">•</span>
                 <span>{line}</span>
               </li>
             ))}

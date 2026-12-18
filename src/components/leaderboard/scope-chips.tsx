@@ -30,7 +30,7 @@ export const addChipClass = cn(
  * one chip per league or competition, or, with `wrap`, chips that go to the next line (« Général »
  * with the families, #1342). Each chip is a link, so the view stays in the URL. `extra` is a last
  * link that is no scope (« ＋ Créer ou rejoindre »); `trailing` last elements of any kind (the
- * sheets « ＋ Autre famille » and « 🏟️ Une compétition ▾ », #1342, #1435).
+ * sheets « ＋ Autre famille » and « Une compétition ▾ », #1342, #1435).
  */
 export function ScopeChips({
   chips,

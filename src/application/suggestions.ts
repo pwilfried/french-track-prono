@@ -47,7 +47,7 @@ export interface SuggestionRepository {
 
 type Ports = { suggestions: SuggestionRepository };
 
-/** « 💡 Une idée pour l'app ? »: the player sends an idea, a bug or anything else. */
+/** « Une idée pour l'app ? »: the player sends an idea, a bug or anything else. */
 export function sendSuggestion(ports: Ports) {
   return {
     async execute(input: { userId: string; kind: string; text: string; page: string }) {
@@ -77,7 +77,7 @@ export function getMySuggestions(ports: Ports) {
 type InboxFilter = { kind?: SuggestionKind; status?: SuggestionStatus };
 
 /**
- * « 📬 Boîte à idées »: the suggestions of the chosen kind and status, the count of each status
+ * « Boîte à idées »: the suggestions of the chosen kind and status, the count of each status
  * for the chosen kind (for the status filter), and how many are still to read (received).
  */
 export function getSuggestionInbox(ports: { suggestions: Pick<SuggestionRepository, "listAll"> }) {

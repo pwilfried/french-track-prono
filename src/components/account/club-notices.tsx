@@ -2,6 +2,7 @@ import { dismissClubNoticeAction } from "@/app/club-notice-actions";
 import { messages } from "@/app/messages.fr";
 import type { ClubNotice } from "@/application/club-notices";
 import { SubmitButton } from "@/components/account/submit-button";
+import { Check, Info } from "@/components/game/icons";
 
 const text = messages.clubNotices;
 
@@ -19,9 +20,11 @@ export function ClubNotices({ notices }: { notices: ClubNotice[] }) {
           role="status"
           className="flex items-center gap-3 rounded-card border border-border bg-card p-3.5"
         >
-          <span aria-hidden className="text-xl">
-            {notice.kind === "removed" || notice.kind === "pseudo_renamed" ? "ℹ️" : "✅"}
-          </span>
+          {notice.kind === "removed" || notice.kind === "pseudo_renamed" ? (
+            <Info aria-hidden="true" className="size-6 shrink-0" />
+          ) : (
+            <Check aria-hidden="true" className="size-6 shrink-0 text-primary" />
+          )}
           <p className="min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere]">
             {notice.kind === "validated"
               ? text.validated(notice.clubName)
