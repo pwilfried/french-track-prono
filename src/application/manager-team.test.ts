@@ -136,8 +136,24 @@ describe("getMyManagerTeam", () => {
 
     // Then they see the free athletes by name, with their price, and the quotas of the league
     expect(team.free).toEqual([
-      { athleteId: "f1", name: "Eva Libre", sex: "F", family: "throws", price: 5 },
-      { athleteId: "f2", name: "Lou Libre", sex: "F", family: "sprint", price: 12 },
+      {
+        athleteId: "f1",
+        name: "Eva Libre",
+        sex: "F",
+        family: "throws",
+        price: 5,
+        countryCode: "FRA",
+        discipline: "Poids",
+      },
+      {
+        athleteId: "f2",
+        name: "Lou Libre",
+        sex: "F",
+        family: "sprint",
+        price: 12,
+        countryCode: "FRA",
+        discipline: "100 m",
+      },
     ]);
     expect(team.quotas).toEqual(rules.quotas);
   });

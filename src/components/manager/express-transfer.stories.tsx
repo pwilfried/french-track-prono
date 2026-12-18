@@ -14,6 +14,8 @@ const team = [
     sex: "F" as const,
     family: "sprint" as const,
     price: 30,
+    countryCode: "FRA",
+    discipline: "100 m",
   },
   { athleteId: "s2", name: "Hugo Démo", sex: "M" as const, family: "hurdles" as const, price: 20 },
   {
@@ -73,41 +75,57 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Let go a sprinter, sign a free sprinter: the two blocks, the budget after, then « Signer ». A
- * free athlete over the budget is greyed; one of another family is not offered.
+ * Let go a sprinter, sign a free sprinter: the two boxes on top, the budget after, then the red
+ * button. A free athlete over the budget is greyed; one of another family is not offered.
  */
 export const Sign: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(text.pickOutFirst)).toBeVisible();
+    await expect(canvas.getByText(text.helpOut)).toBeVisible();
     await expect(canvas.getByRole("button", { name: text.sign })).toBeDisabled();
-    await userEvent.click(canvas.getByRole("button", { name: "Alice Fictive" }));
-    const offered = within(canvas.getByRole("group", { name: text.pickIn })).getAllByRole("button");
+    await userEvent.click(canvas.getByRole("button", { name: /Alice Fictive/ }));
+    const offered = canvas
+      .getAllByRole("button", { pressed: false })
+      .filter((b) => /Libre|Chère|Longuenom/.test(b.textContent ?? ""));
     await expect(offered.map((b) => b.textContent)).toEqual([
-      text.free("Zoé Trop Chère", 90),
-      text.free("Chloé Libre", 40),
-      text.free("Marie-Charlotte de La Tour-Fictive-Longuenom", 12),
+      expect.stringContaining("Zoé Trop Chère"),
+      expect.stringContaining("Chloé Libre"),
+      expect.stringContaining("Marie-Charlotte"),
     ]);
     await expect(offered[0]).toBeDisabled();
+    await expect(offered[0]).toHaveTextContent(text.tooExpensive);
     await userEvent.click(offered[1]!);
-    await expect(canvas.getByText(text.out("Alice Fictive"))).toBeVisible();
-    await expect(canvas.getByText(text.outGain(30))).toBeVisible();
-    await expect(canvas.getByText(text.inCost(40))).toBeVisible();
-    await expect(canvas.getByText(text.after(85, 100, true))).toBeVisible();
+    await expect(
+      canvas.getByText(text.helpReady("Alice Fictive", "Chloé Libre", 85, 100)),
+    ).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: text.sign }));
     await expect(args.sign).toHaveBeenCalledWith("s1", "f1");
-    await expect(await canvas.findByText(text.done("Chloé Libre"))).toBeVisible();
+    await expect(await canvas.findByText(text.signed)).toBeVisible();
+    await expect(canvas.getByText(text.signedText("Chloé Libre", "Alice Fictive"))).toBeVisible();
   },
 };
 
-/** « Pas maintenant » clears the choice. */
-export const NotNow: Story = {
+/** The two boxes stay on top: the first one takes back the choice of the athlete let go. */
+export const ChangeMind: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Alice Fictive" }));
-    await userEvent.click(canvas.getByRole("button", { name: text.later }));
-    await expect(canvas.getByText(text.pickOutFirst)).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /Alice Fictive/ }));
+    await userEvent.click(canvas.getByRole("button", { name: new RegExp(text.slotOut) }));
+    await expect(canvas.getByText(text.helpOut)).toBeVisible();
     await expect(args.sign).not.toHaveBeenCalled();
+  },
+};
+
+/** Sending: the button is disabled and says « Signature en cours… ». */
+export const Signing: Story = {
+  args: { sign: fn(() => new Promise<{ error?: never }>(() => {})) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /Alice Fictive/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Chloé Libre/ }));
+    await userEvent.click(canvas.getByRole("button", { name: text.sign }));
+    const button = await canvas.findByRole("button", { name: text.signing });
+    await expect(button).toBeDisabled();
   },
 };
 
@@ -123,8 +141,8 @@ export const RefusedDark: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Alice Fictive" }));
-    await userEvent.click(canvas.getByRole("button", { name: text.free("Chloé Libre", 40) }));
+    await userEvent.click(canvas.getByRole("button", { name: /Alice Fictive/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Chloé Libre/ }));
     await userEvent.click(canvas.getByRole("button", { name: text.sign }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(messages.errors.ATHLETE_TAKEN);
   },
@@ -145,7 +163,7 @@ export const NoneFree: Story = {
   args: { free: [] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Berthe Exemple" }));
+    await userEvent.click(canvas.getByRole("button", { name: /Berthe Exemple/ }));
     await expect(canvas.getByText(text.noneFree)).toBeVisible();
   },
 };
