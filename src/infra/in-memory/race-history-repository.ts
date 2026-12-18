@@ -32,7 +32,7 @@ export type RaceHistoryFixture = {
 
 /**
  * Test double of the RaceHistoryRepository port, with the rules of the database
- * (20261218170000_athlete_race_counts.sql): only an admin writes, results replace a start list of
+ * (20261218190000_athlete_race_counts.sql): only an admin writes, results replace a start list of
  * the same meeting (same name, any case, same day) but not the other way round, a meeting counts
  * once per athlete, unknown athletes are skipped, a correction is kept apart.
  */

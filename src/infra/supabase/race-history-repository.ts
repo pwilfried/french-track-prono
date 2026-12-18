@@ -26,7 +26,7 @@ const MEETING_COLUMNS = "id, name, held_on, race_level, source_kind";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * The races of the athletes (#1264), through the functions of 20261218170000_athlete_race_counts:
+ * The races of the athletes (#1264), through the functions of 20261218190000_athlete_race_counts:
  * they refuse anyone but an admin of the app (42501) and write the admin log.
  */
 export function createSupabaseRaceHistoryRepository(client: SupabaseClient): RaceHistoryRepository {
