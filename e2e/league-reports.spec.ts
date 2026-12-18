@@ -29,6 +29,8 @@ test("a player reports a public league and the admin renames it", async ({ brows
   await signUp(reporterPage, reporter);
   await reporterPage.waitForURL(/\/ligues$/);
   await reporterPage.getByRole("tab", { name: "Découvrir" }).click();
+  // Only the first 10 leagues show: search the new one by its name (#1877).
+  await reporterPage.getByRole("searchbox", { name: "Chercher une ligue publique" }).fill(name);
   await reporterPage.getByRole("button", { name: `Signaler la ligue ${name} à l'admin` }).click();
   await expect(reporterPage.locator("main").getByRole("status")).toContainText("Signalée");
   sql(`insert into league_members (league_id, user_id)
