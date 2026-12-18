@@ -80,11 +80,7 @@ test("an episode published by the admin is the community card of the home", asyn
     const block = page.getByRole("region", { name: "Ma communauté" });
     await expect(block).toBeVisible();
     if (sql("select count(*) from polls where closes_at > now()") === "0") {
-      await expect(block.getByText("Nouvel épisode")).toBeVisible();
-      await expect(block.getByRole("heading", { name: title })).toBeVisible();
-      await expect(
-        block.getByRole("link", { name: "Écouter l'épisode (nouvel onglet)" }),
-      ).toHaveAttribute("href", link);
+      await expect(block.getByText(title)).toBeVisible();
     }
 
     // « Tout voir » keeps every announcement, the episode with it.

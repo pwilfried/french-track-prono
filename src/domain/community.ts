@@ -245,3 +245,111 @@ export function leagueEvenings(
     };
   });
 }
+
+/** One card of « Dans tes ligues » (#1846): an evening of a league, or the badges of one day. */
+export type LeagueFeedItem =
+  | { kind: "evening"; id: string; happenedAt: string; evening: LeagueEvening }
+  | {
+      kind: "badges";
+      id: string;
+      happenedAt: string;
+      day: string;
+      /** Latest first, from every league of the player. */
+      badges: CommunityMoment[];
+      leagueCount: number;
+    };
+
+/**
+ * The cards of « Dans tes ligues », latest first: the badges of the same day, in any league, make
+ * one card (« 6 badges gagnés, dans 4 de tes ligues »); a season end keeps its card and folds its
+ * own awards; every other moment stays a line of its evening.
+ */
+export function leagueFeedItems(
+  moments: CommunityMoment[],
+  dayOf: (instant: string) => string,
+): LeagueFeedItem[] {
+  const items: LeagueFeedItem[] = [];
+  const byDay = new Map<string, CommunityMoment[]>();
+  for (const evening of leagueEvenings(moments, dayOf)) {
+    if (evening.seasonEnd) {
+      items.push({ kind: "evening", id: evening.id, happenedAt: evening.happenedAt, evening });
+      continue;
+    }
+    const badges = evening.lines.filter((m) => m.kind === "badge");
+    const lines = evening.lines.filter((m) => m.kind !== "badge");
+    byDay.set(evening.day, [...(byDay.get(evening.day) ?? []), ...badges]);
+    if (lines.length > 0) {
+      items.push({
+        kind: "evening",
+        id: evening.id,
+        happenedAt: lines[0].happenedAt,
+        evening: { ...evening, happenedAt: lines[0].happenedAt, lines },
+      });
+    }
+  }
+  for (const [day, group] of byDay) {
+    if (group.length === 0) continue;
+    const badges = [...group].sort(
+      (a, b) => b.happenedAt.localeCompare(a.happenedAt) || a.key.localeCompare(b.key),
+    );
+    items.push({
+      kind: "badges",
+      id: `badges:${day}`,
+      happenedAt: badges[0].happenedAt,
+      day,
+      badges,
+      leagueCount: new Set(badges.map((m) => m.leagueId)).size,
+    });
+  }
+  return items.sort((a, b) => b.happenedAt.localeCompare(a.happenedAt) || a.id.localeCompare(b.id));
+}
+
+/** A line of the home card « Ma communauté » (#1846): what it is, in one sentence, and where. */
+export type HomeNews = {
+  id: string;
+  kind: "poll" | "episode" | "announcement" | "badges" | "season_end" | "challenge";
+  /** ISO 8601. */
+  at: string;
+  /** Badges of the day: how many; the sentence is built by the screen. */
+  count?: number;
+  text?: string;
+  leagueName?: string;
+};
+
+/**
+ * The latest news of the home card, latest first, at most `limit`: polls still open, announcements,
+ * the badges of a day as one line, a league's season end. An episode is never tied to a race.
+ */
+export function homeNews(
+  community: { polls: Poll[]; announcements: Announcement[]; moments: CommunityMoment[] },
+  now: Date,
+  dayOf: (instant: string) => string,
+  limit = 3,
+): HomeNews[] {
+  const news: HomeNews[] = [];
+  for (const p of community.polls) {
+    if (pollPhase(p, now) === "open")
+      news.push({ id: `poll:${p.id}`, kind: "poll", at: p.closesAt, text: p.question });
+  }
+  for (const a of community.announcements) {
+    news.push({
+      id: `a:${a.id}`,
+      kind: a.kind === "episode" ? "episode" : "announcement",
+      at: a.publishedAt,
+      text: a.title,
+    });
+  }
+  for (const item of leagueFeedItems(community.moments, dayOf)) {
+    if (item.kind === "badges") {
+      news.push({ id: item.id, kind: "badges", at: item.happenedAt, count: item.badges.length });
+    } else if (item.evening.seasonEnd) {
+      news.push({
+        id: item.id,
+        kind: "season_end",
+        at: item.happenedAt,
+        leagueName: item.evening.leagueName,
+      });
+    }
+  }
+  return news.sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id)).slice(0, limit);
+}

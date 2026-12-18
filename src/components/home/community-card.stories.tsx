@@ -14,7 +14,7 @@ const text = messages.community;
 const meta = {
   title: "Home/CommunityCard",
   component: CommunityCard,
-  args: { card: { kind: "poll", poll }, count: 7, now: NOW, vote: fn(async () => ({})) },
+  args: { card: { kind: "poll", poll }, now: NOW, vote: fn(async () => ({})) },
   decorators: [
     (Story) => (
       <div className="max-w-[390px] bg-background p-4">
@@ -33,7 +33,7 @@ export const Poll: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { name: text.homeTitle })).toBeVisible();
     await expect(canvas.getByText(poll.question)).toBeVisible();
-    await expect(canvas.getByRole("link", { name: text.seeAllCount(7) })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: text.seeAll })).toHaveAttribute(
       "href",
       "/communaute",
     );
@@ -52,7 +52,7 @@ export const VotedPollStays: Story = {
         {...args}
         card={card}
         vote={async () => {
-          setCard({ kind: "episode", announcement: episode });
+          setCard(null);
           return { poll: { ...poll, myChoice: 0, votes: poll.options.map((_, i) => (i ? 0 : 1)) } };
         }}
       />
@@ -63,63 +63,30 @@ export const VotedPollStays: Story = {
     await userEvent.click(canvas.getByRole("button", { name: poll.options[0] }));
     await expect(await canvas.findByRole("status")).toHaveTextContent(text.poll.voted);
     await expect(canvas.getByText(poll.question)).toBeVisible();
-    await expect(canvas.queryByText(episode.title)).toBeNull();
   },
 };
 
-/** Else the latest episode, with « Écouter l'épisode ». */
-export const Episode: Story = {
-  args: { card: { kind: "episode", announcement: episode } },
+/** Else the 3 latest news: the kind, one sentence, a chevron; an episode is not tied to a race. */
+export const News: Story = {
+  args: {
+    card: null,
+    news: [
+      { id: "b", kind: "badges", at: "2026-11-15T09:00:00Z", count: 6 },
+      { id: "e", kind: "episode", at: "2026-11-15T08:00:00Z", text: episode.title },
+      { id: "a", kind: "announcement", at: "2026-11-14T08:00:00Z", text: competitionOpen.title },
+    ],
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.news.badgesText(6))).toBeVisible();
     await expect(canvas.getByText(episode.title)).toBeVisible();
-    await expect(canvas.getByRole("link", { name: /Écouter l'épisode/ })).toHaveAttribute(
-      "href",
-      episode.link!,
-    );
-  },
-};
-
-/** Else the latest announcement. */
-export const Announcement: Story = {
-  args: { card: { kind: "announcement", announcement: competitionOpen } },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(competitionOpen.title)).toBeVisible();
-  },
-};
-
-/** Else the end of a league's season. */
-export const SeasonEnd: Story = {
-  args: {
-    card: {
-      kind: "season_end",
-      moment: {
-        key: "trophy:2026:league:L",
-        kind: "trophy",
-        happenedAt: "2026-11-14T21:00:00.000Z",
-        pseudo: "Flèche du Nord",
-        trophy: {
-          kind: "league",
-          animal: "guepard",
-          podium: [
-            { pseudo: "Flèche du Nord", metal: "gold" },
-            { pseudo: "Gazelle", metal: "silver" },
-            { pseudo: "Le Lièvre", metal: "bronze" },
-          ],
-        },
-        leagueId: "l",
-        leagueName: "Les amis du stade",
-      },
-    },
-  },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Les amis du stade")).toBeVisible();
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(3);
   },
 };
 
 /** Nothing of the kind: what will come. */
 export const Empty: Story = {
-  args: { card: null, count: 0 },
+  args: { card: null },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.empty)).toBeVisible();
@@ -129,7 +96,7 @@ export const Empty: Story = {
 
 /** It could not be read: the message and a retry. */
 export const Error: Story = {
-  args: { card: undefined, count: 0 },
+  args: { card: undefined },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole("alert")).toHaveTextContent(
       messages.errors.COMMUNITY_UNAVAILABLE,
@@ -140,14 +107,15 @@ export const Error: Story = {
 /** A long title wraps at 390 px. */
 export const LongText: Story = {
   args: {
-    card: {
-      kind: "announcement",
-      announcement: {
-        ...competitionOpen,
-        title: "Les Championnats de France Élite d'athlétisme en salle sont ouverts aux pronos",
+    card: null,
+    news: [
+      {
+        id: "a",
+        kind: "announcement",
+        at: "2026-11-14T08:00:00Z",
+        text: "Les Championnats de France Élite d'athlétisme en salle sont ouverts aux pronos",
       },
-    },
-    count: 128,
+    ],
   },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth + 1);

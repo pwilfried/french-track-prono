@@ -362,6 +362,17 @@ export const messages = {
     /** The one card of the home (#1451). */
     homeTitle: "Ma communauté",
     seeAllCount: (n: number) => `Tout voir (${n})`,
+    /** The lines of the home card (#1846): the kind, then the sentence. */
+    news: {
+      poll: "Sondage",
+      episode: "Podcast",
+      announcement: "FrenchTrack",
+      badges: "Badges",
+      season_end: "Fin de saison",
+      badgesText: (n: number) =>
+        n <= 1 ? "1 badge gagné dans tes ligues" : `${n} badges gagnés dans tes ligues`,
+      seasonEndText: (league: string) => `${league} a son podium`,
+    },
     pageTitle: "Ma communauté",
     pageSubtitle: "Les moments de tes ligues, les annonces FrenchTrack et les sondages.",
     back: "Retour à l'accueil",
@@ -374,13 +385,19 @@ export const messages = {
       filtersLabel: "Filtrer le fil",
       filters: {
         all: "Tout",
-        forYou: "Pour toi",
-        leagues: "Mes ligues",
+        leagues: "Ligues",
         frenchtrack: "FrenchTrack",
       },
-      forYouTitle: "Pour toi",
       leaguesTitle: "Dans tes ligues",
-      frenchtrackTitle: "FrenchTrack",
+      frenchtrackTitle: "De FrenchTrack",
+      /** The card of the badges of one day, in any of the leagues of the player (#1846). */
+      badgesTitle: (n: number, leagues: number) =>
+        `${n} ${n <= 1 ? "badge gagné" : "badges gagnés"}, dans ${leagues} de tes ligues`,
+      badgesDay: (day: string) => `Badges, ${day}`,
+      badgeLine: (pseudo: string, badge: string, level: string | null, league: string) =>
+        `${pseudo} : ${badge}${level ? ` ${level}` : ""}, ${league}`,
+      badgesMore: (n: number) => `Voir les ${n} badges`,
+      badgesLess: "Réduire",
       empty:
         "Rien ici pour l'instant. Les nouvelles de tes ligues arriveront après la prochaine soirée.",
       emptyAction: "Voir les compétitions",
