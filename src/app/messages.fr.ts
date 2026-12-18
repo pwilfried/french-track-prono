@@ -255,7 +255,7 @@ export const messages = {
       pick: "Ligue affichée",
       /** « 7e », the number large and its suffix small. */
       rankSuffix: (rank: number) => (rank === 1 ? "er" : "e"),
-      of: (players: number, total: number) => `sur ${players} · ${pts(total)}`,
+      of: (players: number, total: number) => `sur ${players}, ${pts(total)}`,
       news: {
         passed: (
           pseudo: string,
@@ -529,8 +529,8 @@ export const messages = {
     locksIn: (duration: string) => `Verrouille dans ${duration}`,
     locksOn: (day: string, hour: string) => `Verrouille le ${day} à ${hour}`,
     editable: "modifiable",
-    /** My podium on the card of an open event (#800): « Léa F. · Ana B. · autre ». */
-    myPodium: (names: string[]) => names.join(" · "),
+    /** My podium on the card of an open event (#800): « Léa F., Ana B., autre ». */
+    myPodium: (names: string[]) => names.join(", "),
     otherAthlete: "autre",
     /** The winner on the card of a finished event (#800). */
     winner: (name: string) => name,
@@ -2037,8 +2037,8 @@ export const messages = {
         timeZone: "Europe/Paris",
       }),
     countsFromNextEvent: (event: string, when: string) =>
-      `Tu comptes à partir de la prochaine épreuve : ${event} · ${when}`,
-    /** « 7 / 50 membres présents · 2 épreuves jouées sur 14 » on a card of « Mes ligues ». */
+      `Tu comptes à partir de la prochaine épreuve : ${event}, ${when}`,
+    /** « 7 / 50 membres présents, 2 épreuves jouées sur 14 » on a card of « Mes ligues ». */
     presentOf: (n: number, capacity: number) => `${n} / ${capacity} membres présents`,
     /** After joining a league under way (#1256). */
     welcomeTitle: "Bienvenue dans la ligue !",
@@ -2092,7 +2092,7 @@ export const messages = {
       overline: (isPublic: boolean, players: number, createdBy: string | null = null) =>
         [isPublic ? "Ligue publique" : "Ligue privée", playersCount(players), createdBy]
           .filter(Boolean)
-          .join(" · "),
+          .join(", "),
       tilesLabel: "Ma ligue en chiffres",
       place: "Ta place",
       placeNone: "–",
@@ -2141,11 +2141,11 @@ export const messages = {
           won === null ? null : `${gain(won)} gagnés`,
         ]
           .filter(Boolean)
-          .join(" · "),
+          .join(", "),
       toPredict: "À pronostiquer",
       toPredictEmpty: "Rien à pronostiquer ici pour l'instant.",
       seeMore: (n: number) => (n === 1 ? "Voir l'autre finale" : `Voir les ${n} autres finales`),
-      live: "En cours · pronos fermés",
+      live: "En cours, pronos fermés",
       myPodium: (names: string) => `Ton podium : ${names}`,
       noPodium: "Ton podium : pas de prono",
       other: "autre athlète",
@@ -2171,7 +2171,7 @@ export const messages = {
       empty:
         "Rien encore. Le fil raconte les podiums parfaits, les changements de leader et les séries dès les premiers résultats.",
       tonight: (competition: string | null) =>
-        competition ? `Ce soir · ${competition}` : "Ce soir",
+        competition ? `Ce soir, ${competition}` : "Ce soir",
       yesterday: "Hier",
       day: (day: string) =>
         new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {
@@ -2216,7 +2216,7 @@ export const messages = {
             ? `${pseudo} et ${other ?? "son adversaire"} font match nul ${scores[0]} à ${scores[1]}.`
             : `${pseudo} bat ${other ?? "son adversaire"}${scores ? ` ${scores[0]} à ${scores[1]}` : ""}.`,
         mercato_win: (pseudo: string, count: number, round: number | null, spent: number) =>
-          `${pseudo} remporte ${athletesCount(count)}${round !== null ? ` au tour ${round}` : " au mercato"} · ${credits(spent)}`,
+          `${pseudo} remporte ${athletesCount(count)}${round !== null ? ` au tour ${round}` : " au mercato"}, ${credits(spent)}`,
         badge: (pseudo: string, badge: string | null, level: string | null) =>
           badge
             ? `${pseudo} gagne le badge « ${badge} »${level ? ` ${level}` : ""}.`
@@ -2234,9 +2234,9 @@ export const messages = {
           `${athlete ?? "Un athlète"} signe chez ${pseudo} en Transfert express${released ? ` à la place de ${released}` : ""}.`,
         /** The league jokers (#1262): the event and the competition follow, when known. */
         sabotage: (pseudo: string, target: string | null, where: string | null) =>
-          `${pseudo} a saboté ${target ?? "un membre"}${where ? ` · ${where}` : ""}`,
+          `${pseudo} a saboté ${target ?? "un membre"}${where ? `, ${where}` : ""}`,
         mirror: (pseudo: string, where: string | null) =>
-          `${pseudo} a joué le Miroir${where ? ` · ${where}` : ""}`,
+          `${pseudo} a joué le Miroir${where ? `, ${where}` : ""}`,
         /** Told to its author only. */
         sabotage_missed: (target: string | null) =>
           `Sabotage raté — ${target ?? "ta cible"} était déjà visé. Ta bombe revient dans ta main pour une prochaine épreuve.`,
@@ -2290,7 +2290,7 @@ export const messages = {
       points: pts,
       pickerLabel: "Saisons de la ligue",
       chip: (name: string, state: "current" | "finished" | "past") =>
-        state === "current" ? `${name} · en cours` : name,
+        state === "current" ? `${name}, en cours` : name,
       finalPodium: (name: string) => `Podium final ${name}`,
       frozen: "Classement figé : un nouveau calcul ne le change plus.",
       noRanking: "Pas encore d'épreuve jouée cette saison : tout le monde est à 0 pt.",
@@ -2343,7 +2343,7 @@ export const messages = {
     /** After leaving, on « Mes ligues » (#1202). */
     leftTitle: (league: string) => `Tu as quitté ${league}`,
     leftPlace: (rank: number, total: number) =>
-      `Ta place reste au classement : ${ordinal(rank)} · ${pts(total)}`,
+      `Ta place reste au classement : ${ordinal(rank)}, ${pts(total)}`,
     leftNoPlace: "Ta place reste au classement.",
     comeBack: "Revenir dans la ligue",
     comingBack: "Retour…",
@@ -2392,14 +2392,14 @@ export const messages = {
     familiesNone: "Choisis au moins une famille pour créer la ligue.",
     familiesNote:
       "Tu pourras ajouter une famille plus tard, jamais en retirer. Les pronos restent les mêmes partout.",
-    familiesBadge: (names: string[]) => names.join(" · "),
+    familiesBadge: (names: string[]) => names.join(", "),
     familiesBadgeLabel: (names: string[]) => `Épreuves qui comptent : ${names.join(", ")}`,
     eventsTitle: "Épreuves de la ligue",
     /** In a league counting whole competitions: the finals already closed (#1155). */
     finalsTitle: "Les finales de la ligue",
     eventFinished: (winner: string | null) =>
-      winner ? `Terminée · ${winner} gagne la finale` : "Terminée",
-    eventLocked: "En cours · pronos fermés",
+      winner ? `Terminée, ${winner} gagne la finale` : "Terminée",
+    eventLocked: "En cours, pronos fermés",
     eventsEmpty: "Pas encore d'épreuve annoncée dans les compétitions de la ligue.",
     outOfLeague: "Hors ligue",
     outOfLeagueNote:
@@ -4179,7 +4179,7 @@ export const messages = {
   },
   odds: {
     title: "Cotes",
-    titleOf: (event: string) => `Cotes · ${event}`,
+    titleOf: (event: string) => `Cotes, ${event}`,
     intro:
       "Choisis les athlètes de la liste de départ à proposer, autant que tu veux, et donne une cote à chacun. Plus elle est basse, plus l'athlète est favori.",
     notice:
@@ -4243,7 +4243,7 @@ export const messages = {
     notPlayed: "Tu n'as joué aucun défi cette saison.",
     admin: {
       link: "Battez FrenchTrack",
-      title: (event: string) => `Battez FrenchTrack · ${event}`,
+      title: (event: string) => `Battez FrenchTrack, ${event}`,
       intro:
         "Pose le podium de FrenchTrack sur une grande finale : l'épreuve devient un défi. Les joueurs le voient au verrouillage, et le comparent au leur au résultat.",
       place: (place: 1 | 2 | 3) => `${place}${place === 1 ? "re" : "e"} place`,
@@ -4264,7 +4264,7 @@ export const messages = {
     /** « Lundi 14 déc., finale à 20:40 », under the competition of an open event. */
     openWhen: (day: string, time: string) =>
       `${day.charAt(0).toUpperCase()}${day.slice(1)}, finale à ${time}`,
-    combined: (n: number) => `Épreuve combinée · ${n} disciplines`,
+    combined: (n: number) => `Épreuve combinée, ${n} disciplines`,
     combinedNote: "Tu pronostiques le podium final, au total des points.",
     startList: "Liste de départ",
     startListEmpty: "La liste de départ n'est pas encore connue.",
@@ -4433,8 +4433,8 @@ export const messages = {
     rank: (rank: number, players: number) =>
       `${ordinal(rank)} sur ${players} joueur${players > 1 ? "s" : ""}`,
     notRanked: "Pas encore classé",
-    /** « GUÉPARD · SPRINT » under the medallion. */
-    animal: (animal: string, family: string) => `${animal} · ${family}`.toLocaleUpperCase("fr"),
+    /** « GUÉPARD, SPRINT » under the medallion. */
+    animal: (animal: string, family: string) => `${animal}, ${family}`.toLocaleUpperCase("fr"),
     /** The family line of the hare worn before any animal is won. */
     mascot: "Mascotte",
     bestShot: "MON MEILLEUR COUP",
@@ -4457,13 +4457,13 @@ export const messages = {
     chips: { todo: "À jouer", placed: "Posés", scored: "Corrigés" },
     /** The first chip of a player without a league (#1842): free predictions, tonight's. */
     chipTonight: "Ce soir",
-    chipCount: (label: string, n: number) => `${label} · ${n}`,
+    chipCount: (label: string, n: number) => `${label} ${n}`,
     unavailable: "Tes pronos ne sont pas disponibles pour le moment. Réessaie dans un instant.",
     loading: "Chargement de tes pronos…",
     toDo: {
-      /** The kicker of the evening card: « Ce soir · Lisbonne ». */
+      /** The kicker of the evening card: « Ce soir, Lisbonne ». */
       eveningLabel: "La prochaine soirée",
-      kicker: (day: string, competition: string) => `${day} · ${competition}`,
+      kicker: (day: string, competition: string) => `${day}, ${competition}`,
       left: (n: number) => `${n} ${n <= 1 ? "podium" : "podiums"} à faire`,
       /** The card of a player without a league (#1842): free predictions, no to-do count. */
       freeLeft: (n: number) => `${n} ${n <= 1 ? "finale ouverte" : "finales ouvertes"}`,
@@ -4483,8 +4483,8 @@ export const messages = {
       progress: (placed: number, total: number) =>
         `${placed} ${placed <= 1 ? "podium posé" : "podiums posés"} sur ${total}`,
       start: (n: number) => (n <= 1 ? "Faire mon podium" : `Faire mes ${n} podiums`),
-      /** A line of the evening: « Finale 19:00 · ferme dans 1 h 18 ». */
-      finalAt: (hour: string, duration: string) => `Finale ${hour} · ferme dans ${duration}`,
+      /** A line of the evening: « Finale 19:00, ferme dans 1 h 18 ». */
+      finalAt: (hour: string, duration: string) => `Finale ${hour}, ferme dans ${duration}`,
       toDo: "À faire",
       placed: "Posé",
       placedLabel: "podium posé",
@@ -4494,7 +4494,7 @@ export const messages = {
       /** The days of a competition of « Plus tard »: « mar. 15 – mer. 16 déc. ». */
       days: (first: string, last: string) => (first === last ? first : `${first} – ${last}`),
       others: (competitions: number, finals: number) =>
-        `${competitions} autres compétitions · ${finals} ${finals <= 1 ? "finale" : "finales"}`,
+        `${competitions} autres compétitions, ${finals} ${finals <= 1 ? "finale" : "finales"}`,
       /** Under the list: every open final stays playable, from the « Compétitions » tab (#1738). */
       allOpen: "Voir toutes les finales ouvertes",
       allOpenHint: "Toutes comptent au classement général.",
@@ -4511,9 +4511,9 @@ export const messages = {
       editableUntil: (hour: string) => `Modifiable jusqu'à ${hour}`,
       locked: "Verrouillé, en attente du résultat",
       edit: "Modifier",
-      /** « Double joué · modifiable jusqu'à 19:45 ». */
-      jokerUntil: (name: string, hour: string) => `${name} joué · modifiable jusqu'à ${hour}`,
-      jokerLocked: (name: string) => `${name} joué · verrouillé, en attente du résultat`,
+      /** « Double joué, modifiable jusqu'à 19:45 ». */
+      jokerUntil: (name: string, hour: string) => `${name} joué, modifiable jusqu'à ${hour}`,
+      jokerLocked: (name: string) => `${name} joué, verrouillé, en attente du résultat`,
       /** A pick of the podium, for a screen reader: « 1er : Démo Gazelle ». */
       pick: (place: number, name: string) => `${ordinal(place)} : ${name}`,
     },
@@ -4546,9 +4546,9 @@ export const messages = {
       newer: "Plus récents",
     },
     other: "Autre athlète",
-    /** The heading of an evening: « Ce soir · Meeting de Paris ». */
+    /** The heading of an evening: « Ce soir, Meeting de Paris ». */
     evening: (day: string, competition: string | null) =>
-      competition ? `${day} · ${competition}` : day,
+      competition ? `${day}, ${competition}` : day,
     tonight: "Ce soir",
     lastNight: "Hier soir",
     tomorrow: "Demain",
@@ -4961,7 +4961,7 @@ export const messages = {
       title: "Mes suggestions",
       back: "Une idée pour l'app ?",
       summary: (sent: number, left: number) =>
-        `${sent} ${sent <= 1 ? "envoyée" : "envoyées"} · ${
+        `${sent} ${sent <= 1 ? "envoyée" : "envoyées"}, ${
           left === 0
             ? "plus d'envoi possible aujourd'hui"
             : `tu peux encore en envoyer ${left} aujourd'hui`
@@ -5058,7 +5058,7 @@ export const messages = {
     rulesChanged: {
       title: "Nos règles ont changé",
       intro: "Avant de reprendre tes pronos, jette un œil à ce qui bouge. C'est court, promis.",
-      changesTitle: (date: string) => `Ce qui change · version du ${date}`,
+      changesTitle: (date: string) => `Ce qui change, version du ${date}`,
       accept: "J'ai lu et j'accepte les nouvelles règles.",
       submit: "J'accepte et je joue",
       submitting: "Enregistrement…",
@@ -5175,7 +5175,7 @@ export const messages = {
   predictCard: {
     closesIn: (duration: string) => `ferme dans ${duration}`,
     closesInLabel: (duration: string) => `Les pronos ferment dans ${duration}`,
-    final: (competition: string, time: string) => `${competition} · finale ${time}`,
+    final: (competition: string, time: string) => `${competition}, finale ${time}`,
     slotsLabel: "Ton podium, encore vide",
     slot: (place: number) => `${ordinal(place)} place`,
     makePodium: "Faire mon podium",
@@ -5183,8 +5183,8 @@ export const messages = {
     other: "Autre athlète",
     countsHere: "Compte ici + au général",
     otherLeagues: (n: number, joker: string | null) =>
-      `${n > 0 ? `+ ${n} ${n === 1 ? "autre ligue" : "autres ligues"}` : "Cette ligue seulement"} · ${joker ? `joker ${joker}` : "sans joker"}`,
-    modify: "Modifier · ligues et jokers",
+      `${n > 0 ? `+ ${n} ${n === 1 ? "autre ligue" : "autres ligues"}` : "Cette ligue seulement"}, ${joker ? `joker ${joker}` : "sans joker"}`,
+    modify: "Modifier les ligues et les jokers",
   },
   countdown: {
     locksIn: (duration: string) => `Verrouillage dans ${duration}`,
@@ -5352,7 +5352,7 @@ export const messages = {
     filtersLabel: "Voir les pronos de",
     all: "Tous les joueurs",
     /** After the name of a filter (all the players, a league): how many of them predicted. */
-    tabCount: (n: number) => ` · ${n}`,
+    tabCount: (n: number) => ` ${n}`,
     count: (n: number) => (n <= 1 ? `${n} prono` : `${n} pronos`),
     me: "Toi",
     /** The league joker played on a podium (#1090), shown when the reveal shows one league. */
@@ -5418,10 +5418,10 @@ export const messages = {
   },
   /** A final inside a league once its result is in (#1155). */
   leagueResult: {
-    kicker: (date: string) => `Résultat dans la ligue · ${date}`,
+    kicker: (date: string) => `Résultat dans la ligue, ${date}`,
     official: "Podium officiel",
     listTitle: (predicted: number, members: number) =>
-      `Les pronos de la ligue · ${predicted} sur ${members}`,
+      `Les pronos de la ligue, ${predicted} sur ${members}`,
     noPrediction: "Pas de prono",
     noResult: "Le résultat officiel n'est pas encore publié.",
     allPlayers: "Voir la finale pour tous les joueurs",
@@ -5494,9 +5494,9 @@ export const messages = {
       `Ton prono compte dans « ${name} » et au général. Veux-tu l'ajouter aussi à tes autres ligues ?`,
     general: "Classement général",
     always: "Toujours",
-    /** « 8 joueurs · tu es 3e », or no points yet. */
+    /** « 8 joueurs, tu es 3e », or no points yet. */
     standing: (members: number, rank: number | null) =>
-      `${playersCount(members)} · ${rank === null ? "pas encore de points" : `tu es ${ordinal(rank)}`}`,
+      `${playersCount(members)}, ${rank === null ? "pas encore de points" : `tu es ${ordinal(rank)}`}`,
     sheetNote: (when: string) => `Modifiable depuis la page de l'épreuve jusqu'au verrou, ${when}.`,
     pickOne: "Coche au moins une ligue",
     add: (n: number) => `Ajouter à ${n} ${n <= 1 ? "ligue" : "ligues"}`,
@@ -5508,9 +5508,9 @@ export const messages = {
     jokersTitle: "Sors tes jokers",
     jokersText: "Allume une ligue, puis pose une carte. Une carte par épreuve et par ligue.",
     noJoker: "Toujours, sans joker",
-    /** « tu es 3e · 8 joueurs », with a medal for the first. */
+    /** « tu es 3e, 8 joueurs », with a medal for the first. */
     rankLine: (members: number, rank: number | null) =>
-      `${rank === null ? "pas encore de points" : `tu es ${ordinal(rank)}`} · ${playersCount(members)}`,
+      `${rank === null ? "pas encore de points" : `tu es ${ordinal(rank)}`}, ${playersCount(members)}`,
     switchLabel: (name: string) => `Compter ce prono dans ${name}`,
     off: "Ligue éteinte : ton prono n'y compte pas, tes jokers restent au vestiaire.",
     offConfirm: (joker: string) =>

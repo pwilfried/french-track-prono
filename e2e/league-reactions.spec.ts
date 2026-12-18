@@ -73,7 +73,7 @@ test("a member reacts to a moment, sees the count, and sends « Bien joué ! » 
     .click();
   await expect(moment.getByRole("status")).toContainText("Message envoyé.");
   await expect(moment.getByRole("list", { name: "Messages" })).toContainText(
-    `${player.pseudo} · Bien joué !`,
+    `${player.pseudo} : Bien joué !`,
   );
 
   cleanUp();
@@ -90,7 +90,7 @@ test("a member reports a message, the admin hides it, it disappears from the fee
 
   await page.goto(`/ligues/${league}?onglet=fil`);
   const messages = page.getByRole("list", { name: "Messages" });
-  await expect(messages).toContainText(`Ami Réac ${tag} · Revanche ?`);
+  await expect(messages).toContainText(`Ami Réac ${tag} : Revanche ?`);
   await messages.getByRole("button", { name: `Signaler le message de Ami Réac ${tag}` }).click();
   await expect(messages).toContainText("Signalé");
 

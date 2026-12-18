@@ -36,7 +36,7 @@ test("a player sends a suggestion, an admin marks it done with a reply, the play
   const card = page.getByRole("listitem").filter({ hasText: message });
   await expect(card).toContainText("Bug");
   await expect(card).toContainText("Reçue");
-  await expect(page.getByText("1 envoyée · tu peux encore en envoyer 4 aujourd'hui")).toBeVisible();
+  await expect(page.getByText("1 envoyée, tu peux encore en envoyer 4 aujourd'hui")).toBeVisible();
 
   // The player becomes an admin: the inbox lists the suggestion, received.
   sql(`update profiles set is_admin = true where pseudo = '${player.pseudo}'`);

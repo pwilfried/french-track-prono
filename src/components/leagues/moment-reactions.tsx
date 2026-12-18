@@ -116,7 +116,7 @@ export function MomentReactions({
             >
               {m.bib && <Bib number={String(m.bib.number)} band={m.bib.color} size="sm" />}
               <span className="min-w-0 flex-1 break-words">
-                <span className="font-bold">{m.pseudo}</span> · {text.messages[m.code]}
+                <span className="font-bold">{m.pseudo}</span> : {text.messages[m.code]}
               </span>
               {!m.mine &&
                 (m.reported ? (
