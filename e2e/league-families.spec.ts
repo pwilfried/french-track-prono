@@ -52,7 +52,7 @@ test("a sprint league counts the 100 m and not the javelin, until its creator ad
   countInLeagues(tag);
   const friend = addFriendTo(leagueUrl, tag);
 
-  // Only the 100 m counts in the league; the javelin is listed « Hors ligue ».
+  // Only the 100 m counts in the league; the javelin is not listed, one sentence counts it.
   await page.goto(`${leagueUrl}?onglet=classement`);
   await expect(page.getByLabel("Épreuves qui comptent : Sprint")).toBeVisible();
   const me = page
@@ -60,8 +60,10 @@ test("a sprint league counts the 100 m and not the javelin, until its creator ad
     .getByRole("listitem")
     .filter({ hasText: player.pseudo });
   await expect(me).toContainText("5 points");
-  await expect(page.getByRole("link", { name: /Javelot femmes/ })).toContainText("Hors ligue");
-  await expect(page.getByRole("link", { name: /100\sm femmes/ })).not.toContainText("Hors ligue");
+  const summary = page.getByRole("region", { name: "Épreuves de la ligue" });
+  await expect(summary.getByRole("link", { name: "Voir les pronos de la ligue" })).toBeVisible();
+  await expect(summary.getByRole("link", { name: /Javelot femmes/ })).toHaveCount(0);
+  await expect(summary).toContainText("ne compte");
 
   // The general ranking of the competition still counts both.
   await page.goto(`/classement?vue=general&competition=${tag}`);
