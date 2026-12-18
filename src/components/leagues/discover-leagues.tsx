@@ -13,6 +13,7 @@ import {
   PUBLIC_LEAGUE_SORTS,
   type PublicLeagueSort,
 } from "@/domain/league-list";
+import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { Search } from "@/components/game/icons";
 import { FilterChips } from "@/components/ui/filter-chips";
 import { leagueFamilyAnimal } from "@/domain/league-families";
@@ -20,6 +21,9 @@ import { leagueFamilyAnimal } from "@/domain/league-families";
 import { PublicLeagueRow } from "./public-league-row";
 
 const text = messages.leagues;
+
+/** The list shows this many leagues at first, and adds as many at each « Voir plus » (#1877). */
+export const DISCOVER_PAGE_SIZE = 10;
 
 export type DiscoverableRow = {
   id: string;
@@ -51,6 +55,7 @@ export function DiscoverLeagues({
   const [query, setQuery] = useState("");
   const [family, setFamily] = useState<LeagueFamily | "all">("all");
   const [sort, setSort] = useState<PublicLeagueSort>("places");
+  const [visible, setVisible] = useState(DISCOVER_PAGE_SIZE);
 
   if (leagues.length === 0) {
     return <p className="rounded-[18px] bg-game-card p-4 text-sm text-game-ink-soft">{notice}</p>;
@@ -64,7 +69,10 @@ export function DiscoverLeagues({
         <input
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setVisible(DISCOVER_PAGE_SIZE);
+          }}
           placeholder={text.searchPlaceholder}
           aria-label={text.searchLabel}
           maxLength={SEARCH_MAX_LENGTH}
@@ -75,7 +83,10 @@ export function DiscoverLeagues({
       <FilterChips
         label={text.familyFilterLabel}
         selected={family}
-        onSelect={(id) => setFamily(id as LeagueFamily | "all")}
+        onSelect={(id) => {
+          setFamily(id as LeagueFamily | "all");
+          setVisible(DISCOVER_PAGE_SIZE);
+        }}
         chips={
           families.length > 0
             ? [
@@ -93,7 +104,10 @@ export function DiscoverLeagues({
         {text.sortLabel}
         <select
           value={sort}
-          onChange={(e) => setSort(e.target.value as PublicLeagueSort)}
+          onChange={(e) => {
+            setSort(e.target.value as PublicLeagueSort);
+            setVisible(DISCOVER_PAGE_SIZE);
+          }}
           className="min-h-11 rounded-xl border-2 border-game-edge-strong bg-game-nav px-2.5 text-sm font-bold text-game-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold"
         >
           {PUBLIC_LEAGUE_SORTS.map((s) => (
@@ -109,7 +123,7 @@ export function DiscoverLeagues({
         </p>
       ) : (
         <ul aria-label={text.publicTitle} className="flex flex-col gap-2">
-          {shown.map((league) => (
+          {shown.slice(0, visible).map((league) => (
             <li key={league.id}>
               <PublicLeagueRow
                 name={league.name}
@@ -125,6 +139,15 @@ export function DiscoverLeagues({
             </li>
           ))}
         </ul>
+      )}
+      {shown.length > visible && (
+        <button
+          type="button"
+          className={GAME_OUTLINE_BUTTON}
+          onClick={() => setVisible((n) => n + DISCOVER_PAGE_SIZE)}
+        >
+          {messages.leagues.feed.more}
+        </button>
       )}
     </div>
   );
