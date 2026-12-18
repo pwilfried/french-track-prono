@@ -74,7 +74,7 @@ export const Default: Story = {
       "href",
       "/epreuves/f-200m?ligue=l1",
     );
-    await expect(canvas.getByText(text.myPodium("Duval · Kiprop · Moreau"))).toBeVisible();
+    await expect(canvas.getByText(text.myPodium("Duval, Kiprop, Moreau"))).toBeVisible();
     await expect(canvas.getByText(text.noPodium)).toBeVisible();
     // « Terminées » opens on a touch, with the points of each final.
     await expect(canvas.getByText(text.winner("Solène Marchal"))).not.toBeVisible();
