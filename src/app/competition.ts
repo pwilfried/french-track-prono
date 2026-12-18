@@ -2,7 +2,7 @@ import { cache } from "react";
 
 import type { CompetitionSummary } from "@/application/create-competition";
 import { UseCaseError } from "@/application/errors";
-import { listMyLeagues, type League } from "@/application/leagues";
+import { readMyLeagues, type League } from "@/application/leagues";
 import { listCompetitions } from "@/application/list-competitions";
 import { getSeasonCutover } from "@/application/season";
 import { competitionDay, competitionsForPlayer, featuredCompetition } from "@/domain/competition";
@@ -133,18 +133,17 @@ export async function seasonCompetitionSlugs(): Promise<string[]> {
   return slugs.length ? slugs : [(await currentCompetition()).slug];
 }
 
-/** The signed-in player's leagues, by name; empty for a visitor or when they cannot be read. */
-export const loadMyLeagues = cache(async (): Promise<League[]> => {
+/** The signed-in player's leagues, by name; "error" when they cannot be read (#1882). */
+export const loadMyLeaguesState = cache(async (): Promise<League[] | "error"> => {
   const user = await getCurrentUser();
   if (!user) return [];
-  try {
-    return await listMyLeagues({
-      leagues: createSupabaseLeagueRepository(await getSessionClient()),
-    }).execute();
-  } catch (error) {
-    if (error instanceof UseCaseError) return [];
-    throw error;
-  }
+  return readMyLeagues({ leagues: createSupabaseLeagueRepository(await getSessionClient()) });
+});
+
+/** The signed-in player's leagues, by name; empty for a visitor or when they cannot be read. */
+export const loadMyLeagues = cache(async (): Promise<League[]> => {
+  const leagues = await loadMyLeaguesState();
+  return leagues === "error" ? [] : leagues;
 });
 
 /**

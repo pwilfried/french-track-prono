@@ -227,6 +227,19 @@ export function listMyLeagues(ports: Ports) {
   };
 }
 
+/**
+ * The player's leagues, or "error" when they cannot be read (#1882): « no league » and « leagues
+ * unreadable » must not look the same, or a page calls the player's predictions free.
+ */
+export async function readMyLeagues(ports: Ports): Promise<League[] | "error"> {
+  try {
+    return await listMyLeagues(ports).execute();
+  } catch (error) {
+    if (error instanceof UseCaseError) return "error";
+    throw error;
+  }
+}
+
 export function getLeague(ports: Ports) {
   return {
     async execute(input: {

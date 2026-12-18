@@ -24,7 +24,7 @@ import {
   currentCompetitionDay,
   currentDay,
   loadCompetitions,
-  loadMyLeagues,
+  loadMyLeaguesState,
   playerCompetitions,
   type ShownCompetition,
 } from "../competition";
@@ -96,7 +96,7 @@ export default async function CompetitionsPage({
   const [choices, lists, leagues, user] = await Promise.all([
     playerCompetitions(),
     loadCompetitions(),
-    loadMyLeagues(),
+    loadMyLeaguesState(),
     getCurrentUser(),
   ]);
   const competition = await currentCompetition(paramText(search.competition) ?? choices.preferred);
@@ -127,7 +127,9 @@ export default async function CompetitionsPage({
           key={competition.slug}
           shown={competition}
           competitions={all.length > 0 ? all : [competition]}
-          myLeagueSlugs={leagues.flatMap((league) => league.competitionSlugs)}
+          myLeagueSlugs={(leagues === "error" ? [] : leagues).flatMap(
+            (league) => league.competitionSlugs,
+          )}
           today={currentDay()}
         />
       </div>
@@ -182,10 +184,12 @@ export default async function CompetitionsPage({
   const sessions = eventsBySession(filterEvents(dayEvents, predicted, now, filter));
   const progress = mine ? eventsProgress(events, mine) : null;
   // Whether this competition is in a league of mine (#1842), from my own leagues only.
-  const leagueNames = leagues
+  // Unreadable leagues (#1882) are neither « in » nor « free »: say nothing about them.
+  const leaguesKnown = leagues !== "error";
+  const leagueNames = (leaguesKnown ? leagues : [])
     .filter((league) => league.competitionSlugs.includes(competition.slug))
     .map((league) => league.name);
-  const free = leagueNames.length === 0;
+  const free = leaguesKnown && leagueNames.length === 0;
 
   return (
     <main id="main" className="flex flex-1 flex-col">
@@ -198,10 +202,11 @@ export default async function CompetitionsPage({
             posed={progress.posed}
             total={progress.total}
             points={progress.points}
-            leagues={free ? "out" : "in"}
+            leagues={!leaguesKnown ? "unknown" : free ? "out" : "in"}
           />
         )}
         {progress &&
+          leaguesKnown &&
           (free ? (
             <p className="flex flex-col items-start gap-1 rounded-[14px] bg-game-card p-3 text-sm text-game-ink-soft shadow-[inset_0_0_0_1px_var(--game-edge)]">
               {text.free.text}
