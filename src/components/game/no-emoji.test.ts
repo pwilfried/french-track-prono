@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -68,4 +68,31 @@ describe("the game direction components", () => {
       JSON.stringify(messages.game, (_, v) => (typeof v === "function" ? v(1, 5) : v)),
     ).not.toMatch(EMOJI);
   });
+});
+
+// Every text and component a player sees (#1843): the messages file and src/components, without
+// the back-office, the stories and the tests. ✓ and ✕ are text signs, not emoji; ★ and ✎ are
+// marks of the back-office labels kept in the messages file.
+const SIGNS = /[✓✕★✎]/gu;
+
+function sourcesIn(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return name === "admin" ? [] : sourcesIn(path);
+    return /\.tsx?$/.test(name) && !/\.(stories|test)\.tsx?$/.test(name) ? [path] : [];
+  });
+}
+
+describe("the screens a player sees (#1843)", () => {
+  it("writes every message without any emoji", () => {
+    const source = readFileSync(join(__dirname, "../../app/messages.fr.ts"), "utf8");
+    expect(source.replace(SIGNS, "")).not.toMatch(EMOJI);
+  });
+
+  it.each(sourcesIn(join(__dirname, "..")).map((path) => [path.split("components/")[1], path]))(
+    "draws %s without any emoji",
+    (_, path) => {
+      expect(readFileSync(path, "utf8").replace(SIGNS, "")).not.toMatch(EMOJI);
+    },
+  );
 });

@@ -46,7 +46,7 @@ test("the dashboard lists the locks of the next 48 hours with what each event st
     "/admin/competitions/nouvelle",
   );
 
-  const next48h = page.getByRole("region", { name: "⏱️ Prochaines 48 h" });
+  const next48h = page.getByRole("region", { name: "Prochaines 48 h" });
   const ours = next48h.getByRole("listitem").filter({ hasText: name });
   const soon = ours.filter({ hasText: "100 m" });
   const later = ours.filter({ hasText: "200 m" });
