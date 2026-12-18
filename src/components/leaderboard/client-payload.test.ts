@@ -2,7 +2,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import { ClubRanking } from "./club-ranking";
-import { ClubRow } from "./club-row";
+import { ClubList } from "./club-list";
 import { RaceLanes } from "./race-lanes";
 import type { LeaderboardRow } from "./ranking-row";
 import { RankingRace } from "./ranking-race";
@@ -73,7 +73,8 @@ describe("the ranking's client components (#1544)", () => {
         members: rows.map(({ userId, pseudo, points }) => ({ userId, pseudo, points })),
       },
     ];
-    const lines = propsOf(ClubRanking({ clubs, meId: ids[0] }), ClubRow);
+    const [list] = propsOf(ClubRanking({ clubs, meId: ids[0] }), ClubList);
+    const lines = list!.lines as { club: unknown }[];
     expect(lines).toHaveLength(1);
     expect(leaks(lines)).toEqual([]);
     expect(lines[0]!.club).toMatchObject({
