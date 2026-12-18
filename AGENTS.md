@@ -249,6 +249,16 @@ Quand tu tournes là-bas :
   l'écran changé (#1585), et chaque renvoi coûte un passage de Claude. Le test de fumée ne tourne
   qu'après la fusion, en préprod : en v0.47, le nouveau titre de `/connexion` y a annulé un
   déploiement (#1704).
+- Ta migration supprime ou renomme une colonne : cherche-la partout hors migrations
+  (`grep -rn <colonne> supabase/ ci/ scripts/ src/ e2e/ | grep -v supabase/migrations/`) et
+  corrige tous les usages dans la même PR, scripts de données compris. En v0.54.0, #1870 a supprimé
+  `leagues.emoji` alors que `supabase/preprod/demo.sql`, `supabase/preprod/history.sql` et
+  `supabase/dev/demo_state.sql` l'inséraient encore (REX v0.54.0, `docs/rex/v0.54.0.md`).
+- Tu ajoutes un texte dans un bloc commun à toutes les pages (pied de page, en-tête) : cherche
+  dans `e2e/` les `getByText` à regex et les sélecteurs larges que ce texte peut atteindre
+  (`grep -rn "getByText(/" e2e/`), et resserre-les dans la même PR. En v0.54.0, #1868 a ajouté
+  `<span>FRENCH</span>` dans le pied de page : la regex du code de ligue l'a pris pour un code
+  (strict mode violation, REX v0.54.0).
 - Si une décision du propriétaire manque, ne change rien et termine ton message final par une
   ligne `NEEDS-ANSWER: <la question, en français>`.
 - Termine par un résumé court en français : ce qui change, quel test est venu d'abord, ce que
