@@ -40,6 +40,11 @@ const later = [
 
 const inLeagues = { free: false, leagueNames: ["Les Potes"], outside: 0 };
 const noLeague = { free: true, leagueNames: [], outside: 0 };
+const manyLeagues = {
+  free: false,
+  leagueNames: Array.from({ length: 30 }, (_, i) => `Ligue ${i + 1} `.padEnd(40, "x")),
+  outside: 0,
+};
 const view = (toDo: MyFinal[], placed: MyFinal[] = [], scope = inLeagues) =>
   myToPlay(toDo, placed, now, scope);
 
@@ -184,22 +189,26 @@ export const LongText: Story = {
   render: () => (
     <ToPlayList
       now={now}
-      view={view([
-        final(
-          "relais",
-          "Relais 4 x 400 m mixte sur piste couverte",
-          30,
-          null,
-          "Championnats du monde en salle de démonstration",
-        ),
-        final(
-          "lointain",
-          "3 000 m steeple",
-          5 * day,
-          "long",
-          "Grand Prix international de démonstration de Lisbonne",
-        ),
-      ])}
+      view={view(
+        [
+          final(
+            "relais",
+            "Relais 4 x 400 m mixte sur piste couverte",
+            30,
+            null,
+            "Championnats du monde en salle de démonstration",
+          ),
+          final(
+            "lointain",
+            "3 000 m steeple",
+            5 * day,
+            "long",
+            "Grand Prix international de démonstration de Lisbonne",
+          ),
+        ],
+        [],
+        manyLeagues,
+      )}
     />
   ),
   play: async ({ canvasElement }) => {

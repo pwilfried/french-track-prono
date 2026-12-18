@@ -171,3 +171,18 @@ describe("the round waiting text (#1168)", () => {
     expect(gap.missing(missing, sexes)).toBe(text);
   });
 });
+
+describe("league names summary", () => {
+  const names = (n: number) => Array.from({ length: n }, (_, i) => `Ligue ${i + 1}`);
+
+  it.each([
+    [0, ""],
+    [1, "Ligue 1"],
+    [2, "Ligue 1, Ligue 2"],
+    [3, "Ligue 1, Ligue 2 et 1 autre"],
+    [30, "Ligue 1, Ligue 2 et 28 autres"],
+  ])("caps %i leagues to two names and a count", (n, text) => {
+    expect(messages.competitions.countsIn(names(n))).toBe(`Compte dans ${text}.`);
+    expect(messages.myPredictions.toDo.forLeagues(names(n))).toBe(`Pour tes ligues : ${text}`);
+  });
+});
