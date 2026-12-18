@@ -3,7 +3,8 @@ import Link from "next/link";
 import { messages } from "@/app/messages.fr";
 import { MIN_CLUB_PLAYERS, type RankedClub } from "@/domain/club-ranking";
 
-import { ClubRow, type ClubLine, type ClubMember } from "./club-row";
+import { ClubList } from "./club-list";
+import type { ClubLine, ClubMember } from "./club-row";
 import { decimal } from "./decimal";
 
 const text = messages.clubRanking;
@@ -92,18 +93,13 @@ export function ClubRanking({
       {clubs.length === 0 ? (
         <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">{text.empty}</p>
       ) : (
-        <ol
-          aria-label={text.title}
-          className="flex flex-col divide-y divide-border overflow-hidden rounded-card bg-game-card ring-1 ring-game-line"
-        >
-          {clubs.map((club) => (
-            <ClubRow
-              key={club.clubId}
-              club={clubLine(club, meId)}
-              mine={club.clubId === myClub?.id}
-            />
-          ))}
-        </ol>
+        <ClubList
+          lines={clubs.map((club) => ({
+            key: club.clubId,
+            club: clubLine(club, meId),
+            mine: club.clubId === myClub?.id,
+          }))}
+        />
       )}
       <p className="text-xs text-muted-foreground">{text.rule(MIN_CLUB_PLAYERS)}</p>
     </section>
