@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { Check } from "@/components/game/icons";
 import type { ErrorCode } from "@/application/errors";
 import { SubmitButton } from "@/components/account/submit-button";
 import {
@@ -36,7 +37,7 @@ export type SuggestionFormProps = {
 };
 
 /**
- * « 💡 Une idée pour l'app ? » (#1349): the kind, the message (10 to 1 000 characters), the page
+ * « Une idée pour l'app ? » (#1349): the kind, the message (10 to 1 000 characters), the page
  * concerned; then « Merci ! ». « Envoyer une autre idée » starts a fresh form.
  */
 export function SuggestionForm(props: SuggestionFormProps) {
@@ -167,9 +168,7 @@ function Thanks({ another }: { another: () => void }) {
       aria-labelledby="suggestion-thanks"
       className="flex flex-col items-center gap-3 rounded-card border border-border bg-card px-4 py-8 text-center"
     >
-      <span aria-hidden="true" className="text-6xl leading-none">
-        🙌
-      </span>
+      <Check aria-hidden="true" className="size-14 text-primary" />
       <h2
         id="suggestion-thanks"
         className="font-display text-3xl font-extrabold uppercase leading-none"

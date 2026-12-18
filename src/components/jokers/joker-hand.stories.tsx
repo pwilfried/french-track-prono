@@ -12,7 +12,6 @@ const jokers = messages.leagueJokers;
 const played = { emoji: "✓", label: text.played };
 const cards: HandCard[] = PREDICTION_JOKERS.map((id) => ({
   id,
-  emoji: jokers.emoji[id],
   name: jokers.name[id],
 }));
 
@@ -121,14 +120,12 @@ export const LongNames: Story = {
     cards: [
       ...(["captain", "false_start", "extended_bench", "coaching"] as const).map((id) => ({
         id,
-        emoji: "🃏",
         name: messages.managerJokers.name[id],
       })),
       {
         id: "home_advantage",
-        emoji: "🃏",
         name: messages.managerJokers.name.home_advantage,
-        off: { emoji: "🚌", label: messages.managerJokers.away },
+        off: { label: messages.managerJokers.away },
       },
     ],
     placed: "extended_bench",

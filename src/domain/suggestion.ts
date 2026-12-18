@@ -1,7 +1,7 @@
 import { TIME_ZONE } from "./competition";
 
 /**
- * « 💡 Une idée pour l'app ? » (#1349): a player sends an idea, a bug or anything else to the team,
+ * « Une idée pour l'app ? » (#1349): a player sends an idea, a bug or anything else to the team,
  * and follows its status. The text goes to the admins only, never to another player (non-goal 6).
  * Same limits as the database (supabase/migrations/20261206180000_suggestions.sql).
  */

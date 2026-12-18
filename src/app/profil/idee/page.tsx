@@ -19,7 +19,7 @@ const SETTINGS = "/profil/reglages";
 export const metadata: Metadata = { title: text.title };
 
 /**
- * « 💡 Une idée pour l'app ? » (#1349). `depuis` is the page the player came from: « Retour » leads
+ * « Une idée pour l'app ? » (#1349). `depuis` is the page the player came from: « Retour » leads
  * back to it, and it fills « Page concernée » (from the settings, nothing to fill).
  */
 export default async function SuggestionPage({
