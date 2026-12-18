@@ -27,8 +27,8 @@ export type MomentReactionActions = {
 };
 
 /**
- * Under a moment of the feed (#672): the six reactions of the stand (#1728) in round chips,
- * drawn with their counts (tap to react, tap mine again to remove it), « Message » opening the
+ * Under a moment of the feed (#672): the six reactions of the stand (#1728) on two rows of three,
+ * each drawn with its count and its word (tap to react, tap mine again to remove it), « Message » opening the
  * preset messages, then the messages sent with the pseudo and bib of who sent them, each with
  * « Signaler ». No free text (non-goal 6).
  */
@@ -56,35 +56,43 @@ export function MomentReactions({
 
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label={text.group} className="flex flex-wrap gap-1">
-        {reactions.counts.map(({ code, count, mine }) => (
-          <button
-            key={code}
-            type="button"
-            disabled={pending}
-            aria-pressed={mine}
-            aria-label={names.label(names.names[code], count)}
-            onClick={() => run(() => actions.react(leagueId, momentKey, code, !mine))}
-            className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded-full px-1.5 disabled:opacity-60 ${
-              mine
-                ? "bg-game-pick text-game-tab-ink"
-                : "border border-game-edge bg-game-tile text-game-ink"
-            }`}
-          >
-            <ReactionPicto reaction={code} size={22} />
-            {count > 0 && (
-              <span aria-hidden="true" className="font-game text-[15px] font-black tabular-nums">
-                {count}
+      <div role="group" aria-label={text.group} className="flex flex-col gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5">
+          {reactions.counts.map(({ code, count, mine }) => (
+            <button
+              key={code}
+              type="button"
+              disabled={pending}
+              aria-pressed={mine}
+              aria-label={names.label(names.names[code], count)}
+              onClick={() => run(() => actions.react(leagueId, momentKey, code, !mine))}
+              className={`flex min-h-[64px] min-w-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1.5 disabled:opacity-60 ${
+                mine
+                  ? "bg-game-pick text-game-tab-ink"
+                  : "border border-game-edge bg-game-tile text-game-ink"
+              }`}
+            >
+              <span aria-hidden="true" className="flex items-center gap-1">
+                <ReactionPicto reaction={code} size={22} />
+                {count > 0 && (
+                  <span className="font-game text-[15px] font-black tabular-nums">{count}</span>
+                )}
               </span>
-            )}
-          </button>
-        ))}
+              <span
+                aria-hidden="true"
+                className={`text-center text-xs leading-tight ${mine ? "font-extrabold" : "font-semibold"}`}
+              >
+                {names.words[code]}
+              </span>
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           disabled={pending}
           aria-label={text.messageLabel}
           onClick={() => setOpen(true)}
-          className="inline-flex min-h-11 items-center justify-center gap-1 rounded-2xl border border-border bg-background px-2.5 text-sm font-bold disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-1 self-start rounded-2xl border border-border bg-background px-2.5 text-sm font-bold disabled:opacity-60"
         >
           {text.message}
         </button>

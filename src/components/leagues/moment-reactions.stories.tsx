@@ -86,6 +86,8 @@ export const WithReactions: Story = {
     const canvas = within(canvasElement);
     const mine = canvas.getByRole("button", { name: label("Record", 3) });
     await expect(mine).toHaveAttribute("aria-pressed", "true");
+    for (const word of Object.values(messages.reactions.words))
+      await expect(canvas.getByText(word)).toBeVisible();
     await userEvent.click(mine);
     await expect(args.actions.react).toHaveBeenCalledWith(
       "l1",

@@ -20,14 +20,15 @@ const DRAWINGS: Record<Reaction, { line: string; fill?: string }> = {
     line: "M13 2.5v19M3 21.5h18M3.5 13c2.2 0 3.8-1.4 5-3.5l1.8 2.8H13M16 6h4.5M16 9.5h3",
     fill: "M8.5 4.6a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0-3.6z",
   },
-  // The scoreboard that lights up on its post.
+  // The stopwatch of the record, its hand pointing at the time.
   record: {
-    line: "M3 4h18v11H3zM12 15v5.5M8.5 20.5h7",
-    fill: "M6 7.5h2v4.5H6zM9.5 7.5h2v4.5h-2zM14 7.5h4V9h-4zM14 10.5h4V12h-4z",
+    line: "M12 21.5a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM9.5 2h5M12 2v3.5M12 13.5l3.5-3.5M19.5 4.5l1.5-1.5M3 6.5l1.5 1",
+    fill: "M12 12a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z",
   },
-  // A hurdle knocked flat on the track.
+  // A hurdle standing on its feet, its bar falling off.
   hurdle_down: {
-    line: "M2.5 20.5h19M4.5 20.5l3.5-6.5h12l-3.5 6.5M8 14l-2-3.5M20 14l-2-3.5",
+    line: "M5 21.5V13M19 21.5V13M2.5 21.5h5M16.5 21.5h5M5 15h14M4 8.5l15.5 3M8 4.5l1 1.8M13 4l.6 2",
+    fill: "M4 8.5l15.5 3-.6 2.6L3.4 11z",
   },
   // The chequered square of the finish.
   on_the_line: {
