@@ -620,7 +620,7 @@ function scoutOf(p, tag) {
   const l = name(p.league_name);
   const h = clockOf(p.lock_at);
   return {
-    url: `/manager/${p.league_id}/alignement/${p.competition_slug}`,
+    url: `/manager/${p.league_id}/alignement/${encodeURIComponent(p.competition_slug)}`,
     tag,
     variants: [
       text(
@@ -651,7 +651,7 @@ function sabotagedOf(p, tag) {
   const l = name(p.league_name);
   const e = name(labelOf(p.event));
   return {
-    url: `/ligues/${p.league_id}/epreuves/${p.event.slug}`,
+    url: `/ligues/${p.league_id}/epreuves/${encodeURIComponent(p.event.slug)}`,
     tag,
     variants: [
       text(
@@ -954,14 +954,39 @@ export async function sendDue(database, push) {
 }
 
 /**
- * One example of every notification, with invented data (#1016), each with its own tag so that
- * they do not replace one another on the phone.
- * @param {number} now
+ * A real Manager league of the account a test goes to (#1277), so that the links of the Manager
+ * examples open real pages: a head-to-head of the account, a competition and a closed mercato round
+ * of the league, each null when the league has none yet.
+ * @typedef {{ league_id: string, league_name: string, round: number | null,
+ *             home_id: string | null, competition_slug: string | null,
+ *             mercato_round: number | null }} TestLeague
  */
-export function testNotifications(now = Date.now()) {
+
+/**
+ * One example of every notification, with invented data (#1016), each with its own tag so that
+ * they do not replace one another on the phone. The Manager examples link to the account's own
+ * Manager league when given (#1277), to the league's page when it lacks what the link needs, and
+ * to « Manager » without a league: an invented league would open a page not found.
+ * @param {number} now
+ * @param {TestLeague | null} [mine]
+ */
+export function testNotifications(now = Date.now(), mine = null) {
   const inMinutes = (/** @type {number} */ m) => new Date(now + m * 60_000).toISOString();
   const league = { league_id: "demo", league_name: "Les Lièvres" };
-  const duel = { ...league, round: 3, home_id: "demo", opponent: "Gazelle" };
+  const managerLeague = mine
+    ? { league_id: mine.league_id, league_name: mine.league_name }
+    : { ...league };
+  const home = mine ? `/manager/${mine.league_id}` : "/manager";
+  /** @template {{ url: string }} T @param {unknown} ready @param {T} sample @returns {T} */
+  const linked = (ready, sample) => (ready ? sample : { ...sample, url: home });
+  const duel = {
+    ...managerLeague,
+    round: mine?.round ?? 3,
+    home_id: mine?.home_id ?? "demo",
+    opponent: "Gazelle",
+  };
+  const slug = mine?.competition_slug ?? "demo";
+  const revealed = (/** @type {number} */ round) => mine?.mercato_round ?? round;
   const events = [
     { slug: "100m-f", discipline: "100 m", gender: "F", lock_at: inMinutes(45) },
     { slug: "400mh-h", discipline: "400 m haies", gender: "M", lock_at: inMinutes(90) },
@@ -996,29 +1021,51 @@ export function testNotifications(now = Date.now()) {
         payload: { ...recap, ...league, ...p, rank: 4, league_event_slug: "800m-h", league_players: 8 },
       }),
     ),
-    manager("mercato_round", { ...league, round: 2, ends_at: inMinutes(120) }),
-    manager("lineup", {
-      ...league,
-      competition_slug: "demo",
-      competition_name: "Meeting de démo",
-      lock_at: inMinutes(60),
-    }),
-    manager("duel_over", { ...duel, my_score: 42, their_score: 38 }),
-    manager("duel_over", { ...duel, my_score: 38, their_score: 42 }),
-    manager("duel_over", { ...duel, my_score: 40, their_score: 40 }),
-    manager("duel_over", { ...duel, my_score: 18, their_score: 52 }),
-    manager("mercato_reveal", { ...league, round: 2, won: 3, bids: 3, last: false, lost: null }),
-    manager("mercato_reveal", {
-      ...league,
-      round: 3,
-      won: 2,
-      bids: 4,
-      last: false,
-      lost: { pseudo: "Gazelle", athlete: "Athlète Démo", diff: 3 },
-    }),
-    manager("mercato_reveal", { ...league, round: 2, won: 0, bids: 3, last: false, lost: null }),
-    manager("mercato_reveal", { ...league, round: 2, won: 0, bids: 0, last: false, lost: null }),
-    manager("mercato_reveal", { ...league, round: 3, won: 1, bids: 2, last: true, lost: null }),
+    linked(mine, manager("mercato_round", { ...managerLeague, round: 2, ends_at: inMinutes(120) })),
+    linked(
+      mine?.competition_slug,
+      manager("lineup", {
+        ...managerLeague,
+        competition_slug: slug,
+        competition_name: "Meeting de démo",
+        lock_at: inMinutes(60),
+      }),
+    ),
+    ...[
+      [42, 38],
+      [38, 42],
+      [40, 40],
+      [18, 52],
+    ].map(([my, their]) =>
+      linked(mine?.home_id, manager("duel_over", { ...duel, my_score: my, their_score: their })),
+    ),
+    ...[
+      { round: 2, won: 3, bids: 3, last: false, lost: null },
+      {
+        round: 3,
+        won: 2,
+        bids: 4,
+        last: false,
+        lost: { pseudo: "Gazelle", athlete: "Athlète Démo", diff: 3 },
+      },
+      { round: 2, won: 0, bids: 3, last: false, lost: null },
+      { round: 2, won: 0, bids: 0, last: false, lost: null },
+      { round: 3, won: 1, bids: 2, last: true, lost: null },
+    ].map((p) =>
+      linked(
+        mine?.mercato_round,
+        manager("mercato_reveal", { ...managerLeague, ...p, round: revealed(p.round) }),
+      ),
+    ),
+    linked(
+      mine?.competition_slug,
+      manager("scout", {
+        ...managerLeague,
+        pseudo: "Gazelle",
+        competition_slug: slug,
+        lock_at: inMinutes(90),
+      }),
+    ),
     ...trashTalk.map((payload) =>
       notificationOf({ kind: "trash_talk", evening: "demo", payload: { ...league, ...payload } }),
     ),
@@ -1061,9 +1108,10 @@ export function testNotifications(now = Date.now()) {
  * or a result. A device counts as sent when it got them all.
  * @param {{ endpoint: string, p256dh: string, auth: string }[]} devices
  * @param {(device: any, payload: string, options: any) => Promise<unknown>} push
+ * @param {TestLeague | null} [mine] the account's Manager league, for the Manager links (#1277)
  */
-export async function sendTest(devices, push) {
-  const payloads = testNotifications().map((notification) => JSON.stringify(notification));
+export async function sendTest(devices, push, mine = null) {
+  const payloads = testNotifications(Date.now(), mine).map((notification) => JSON.stringify(notification));
   /** @type {string[]} */
   const forgotten = [];
   let sent = 0;

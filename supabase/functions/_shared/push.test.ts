@@ -1,5 +1,13 @@
+import { readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
-import { programNotificationOf, sendDue, sendTest, testNotifications } from "./push.mjs";
+import {
+  notificationOf,
+  programNotificationOf,
+  sendDue,
+  sendTest,
+  testNotifications,
+} from "./push.mjs";
 
 const devices12 = [
   { endpoint: "https://push.example.test/1", p256dh: "k1", auth: "a1" },
@@ -187,9 +195,9 @@ describe("sendTest", () => {
     });
     expect(report).toEqual({ sent: 2, forgotten: [], failed: 0 });
     const first = sent.filter((s) => s.endpoint === devices12[0].endpoint);
-    expect(first).toHaveLength(31);
+    expect(first).toHaveLength(32);
     expect(first.at(-1)!.payload).toMatchObject({ title: "Test réussi", url: "/" });
-    expect(new Set(first.map((s) => s.payload.tag)).size).toBe(31);
+    expect(new Set(first.map((s) => s.payload.tag)).size).toBe(32);
   });
 
   it("lists the devices that unsubscribed and counts the other failures", async () => {
@@ -206,8 +214,88 @@ describe("testNotifications", () => {
   it("gives one example of every case, chambrage and mercato reveal included, each with its own tag", () => {
     const now = new Date("2026-11-16T18:00:00Z").getTime();
     const samples = testNotifications(now);
-    expect(samples).toHaveLength(31);
-    expect(new Set(samples.map((n) => n.tag)).size).toBe(31);
+    expect(samples).toHaveLength(32);
+    expect(new Set(samples.map((n) => n.tag)).size).toBe(32);
     expect(samples.map((n) => `${n.title} | ${n.body}`)).toMatchSnapshot();
+  });
+});
+
+/** Every page of `src/app` as a path pattern: `[id]` one segment, `[[...round]]` any rest. */
+function appRoutes(): RegExp[] {
+  const app = join(process.cwd(), "src", "app");
+  const pages = readdirSync(app, { recursive: true, encoding: "utf8" }).filter(
+    (file) => file === "page.tsx" || file.endsWith(`${sep}page.tsx`),
+  );
+  return pages.map((file) => {
+    const segments = relative(".", file)
+      .split(sep)
+      .slice(0, -1)
+      .filter((segment) => !/^\(.*\)$/.test(segment));
+    const pattern = segments
+      .map((segment) =>
+        segment.startsWith("[[...")
+          ? "(?:/[^/]+)*"
+          : segment.startsWith("[...")
+            ? "(?:/[^/]+)+"
+            : segment.startsWith("[")
+              ? "/[^/]+"
+              : `/${segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+      )
+      .join("");
+    return new RegExp(`^${pattern || "/"}$`);
+  });
+}
+
+describe("notification links", () => {
+  const now = new Date("2026-11-16T18:00:00Z").getTime();
+  const routes = appRoutes();
+  const mine = {
+    league_id: "8a5d7c1e-0000-4000-8000-000000000001",
+    league_name: "Les Lièvres",
+    round: 2,
+    home_id: "8a5d7c1e-0000-4000-8000-000000000002",
+    competition_slug: "meeting été/2026",
+    mercato_round: 1,
+  };
+  const samples = [...testNotifications(now), ...testNotifications(now, mine)];
+
+  it("opens a page of the app for every notification, Manager ones included", () => {
+    expect(routes.length).toBeGreaterThan(10);
+    for (const { url } of samples) {
+      const path = url.split("?")[0];
+      expect(
+        routes.some((route) => route.test(path)),
+        url,
+      ).toBe(true);
+    }
+  });
+
+  it("encodes every segment of a link, the competition of a scout included", () => {
+    for (const { url } of samples) {
+      for (const segment of url.split("?")[0].split("/")) {
+        expect(encodeURIComponent(decodeURIComponent(segment)), url).toBe(segment);
+      }
+    }
+    const scout = notificationOf({
+      kind: "scout",
+      evening: "2026-11-16",
+      ref: "scout",
+      payload: { ...mine, pseudo: "Gazelle", lock_at: "2026-11-16T19:30:00Z" },
+    });
+    expect(scout.url).toBe(`/manager/${mine.league_id}/alignement/meeting%20%C3%A9t%C3%A9%2F2026`);
+  });
+
+  it("links the Manager examples to the account's league, never to an invented one", () => {
+    const manager = (list: { url: string }[]) => list.filter((n) => n.url.startsWith("/manager"));
+    expect(manager(testNotifications(now)).every((n) => n.url === "/manager")).toBe(true);
+    const real = manager(testNotifications(now, mine)).map((n) => n.url);
+    expect(real).toContain(`/manager/${mine.league_id}/catalogue`);
+    expect(real).toContain(`/manager/${mine.league_id}/confrontation/2/${mine.home_id}`);
+    expect(real).toContain(`/manager/${mine.league_id}/tour/1`);
+    const bare = { ...mine, round: null, home_id: null, competition_slug: null, mercato_round: null };
+    const fallback = manager(testNotifications(now, bare)).map((n) => n.url);
+    expect(new Set(fallback)).toEqual(
+      new Set([`/manager/${mine.league_id}/catalogue`, `/manager/${mine.league_id}`]),
+    );
   });
 });

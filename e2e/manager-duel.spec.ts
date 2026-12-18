@@ -197,6 +197,9 @@ test("a participant opens their head-to-head from the matchday and sees both lin
     `/manager/${league}/points/mduel-1-${tag}`,
     `/manager/${league}/mercato`,
     `/manager/${league}/tour/1`,
+    // #1277: a link to a round or a matchday that does not exist stays closed to an outsider.
+    `/manager/${league}/tour/99`,
+    `/manager/${league}/confrontation/99/${playerId}`,
   ]) {
     await outsiderPage.goto(path);
     await expect(outsiderPage.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
@@ -204,6 +207,20 @@ test("a participant opens their head-to-head from the matchday and sees both lin
     await expect(outsiderPage.getByRole("main")).not.toContainText("930");
   }
   await outsiderPage.context().close();
+
+  // #1277: a notification's link to a matchday, a round or a competition that no longer exists
+  // brings the participant back to the league with a word, not to a page not found.
+  for (const path of [
+    `/manager/${league}/confrontation/99/${playerId}`,
+    `/manager/${league}/tour/99`,
+    `/manager/${league}/alignement/gone-${tag}`,
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("status").filter({ hasText: "Cette page n'existe plus" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/manager/${league}\\?introuvable=1$`));
+  }
 
   // Break check v0.52 (#1782): the longest league name and pseudo, and a competition name with
   // no space, still fit the league home on a 390 px phone.

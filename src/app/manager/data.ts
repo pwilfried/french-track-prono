@@ -13,3 +13,12 @@ export async function managerPorts(back: string) {
     managerLeagues: createSupabaseManagerLeagueRepository(await getSessionClient()),
   };
 }
+
+/**
+ * A page of a league that no longer exists, often opened from a notification (#1277): a round not
+ * revealed yet, a matchday or a competition gone. Back to the league with a word, rather than a
+ * page not found. The league page still refuses a player who is not in it.
+ */
+export function backToLeague(id: string): never {
+  redirect(`/manager/${id}?introuvable=1`);
+}
