@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mes pronos, pronos libres hors ligue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.7}
+button:focus-visible,a:focus-visible{outline:3px solid #FFC857;outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+</style>
+</helmet>
+<div style="width: 390px; box-sizing: border-box; background: {{t.bg}}; color: {{t.ink}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 0 0 32px">
+
+  <div role="group" aria-label="Le jeu" style="margin: 12px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: {{t.track}}">
+    <a href="Competitions.dc.html" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 9px; color: {{t.trackInk}}; font-weight: 600; font-size: 14px">Compétitions</a>
+    <a href="#" aria-current="page" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: {{t.pick}}; color: {{t.pickInk}}; font-weight: 800; font-size: 14px">Mes pronos</a>
+  </div>
+
+  <div style="padding: 20px 16px 0">
+    <h1 class="ttl" style="font-size: 40px">Mes pronos</h1>
+  </div>
+
+  <div role="group" aria-label="Mes pronos à afficher" style="margin: 14px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: {{t.track}}">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+      <button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="min-height: 44px; border: 0; border-radius: 9px; background: {{c.bg}}; color: {{c.fg}}; font-weight: {{c.weight}}; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 6px">
+        {{c.label}} <span class="num" style="font-size: 16px; font-weight: 800">{{c.n}}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <section aria-label="{{cardAria}}" style="margin: 16px 16px 0; border-radius: 18px; background: {{t.card}}; box-shadow: inset 0 0 0 1px {{t.edge}}; overflow: hidden">
+    <div style="height: 10px; background: repeating-linear-gradient(90deg, #C24A33 0 46px, #FFFFFF 46px 48px)" aria-hidden="true"></div>
+    <div style="padding: 16px 16px 0">
+      <p style="margin: 0; font-size: 13px; font-weight: 600; color: {{t.soft}}">ce soir à Lisbonne</p>
+      <sc-if value="{{free}}" hint-placeholder-val="{{ true }}">
+        <div>
+          <h2 class="ttl" style="font-size: 36px; margin-top: 6px"><span class="num" style="color: {{t.goldText}}">12</span> finales ouvertes</h2>
+          <p style="margin: 8px 0 0; font-size: 14px; color: {{t.soft}}">Pronos libres : joue celles qui te tentent. Chaque podium compte au classement général.</p>
+        </div>
+      </sc-if>
+      <sc-if value="{{inLeague}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; align-items: center; gap: 14px; margin-top: 6px">
+          <div style="flex: 1; min-width: 0">
+            <h2 class="ttl" style="font-size: 36px"><span class="num" style="color: {{t.goldText}}">9</span> podiums à faire</h2>
+            <p style="margin: 8px 0 0; font-size: 14px; color: {{t.soft}}">Pour tes ligues : Les Potes du 200 et Bureau du 4e étage.</p>
+          </div>
+          <svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="3 podiums posés sur 12" style="flex-shrink: 0">
+            <circle cx="32" cy="32" r="27" fill="none" stroke="{{t.ringTrack}}" stroke-width="7"></circle>
+            <circle cx="32" cy="32" r="27" fill="none" stroke="#FFC857" stroke-width="7" stroke-dasharray="42.4 127.2" stroke-linecap="round" transform="rotate(-90 32 32)"></circle>
+            <text x="32" y="38" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="900" font-size="19" fill="{{t.ink}}">3/12</text>
+          </svg>
+        </div>
+      </sc-if>
+      <p style="margin: 10px 0 0; font-size: 13px; font-weight: 600; color: {{t.soft}}">Première fermeture dans 1 h 18</p>
+    </div>
+
+    <ul style="margin: 12px 0 0; border-top: 1px solid {{t.edge}}">
+      <sc-for list="{{finals}}" as="f" hint-placeholder-count="6">
+        <li style="border-bottom: 1px solid {{t.edge}}">
+          <a href="#" style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 16px">
+            <dc-import name="Animal" kind="{{f.kind}}" size="{{ 36 }}" hint-size="36px,36px"></dc-import>
+            <span style="flex: 1; min-width: 0">
+              <span style="display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.name}}</span>
+              <span style="display: block; font-size: 13px; color: {{t.soft}}">Finale <span class="num" style="font-size: 15px; font-weight: 700">{{f.hour}}</span>, ferme dans {{f.left}}</span>
+            </span>
+            <sc-if value="{{f.placed}}" hint-placeholder-val="{{ false }}">
+              <span style="flex-shrink: 0; font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: {{t.pick}}; color: {{t.pickInk}}">Posé</span>
+            </sc-if>
+          </a>
+        </li>
+      </sc-for>
+    </ul>
+    <div style="padding: 14px 16px 16px">
+      <button type="button" onClick="{{go}}" disabled="{{busy}}" style="width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 800; font-size: 21px; text-transform: uppercase">{{goLabel}}</button>
+    </div>
+  </section>
+
+  <sc-if value="{{inLeague}}" hint-placeholder-val="{{ false }}">
+    <section aria-labelledby="later" style="margin: 22px 16px 0">
+      <h2 id="later" style="margin: 0 0 8px; font-size: 13px; font-weight: 600; color: {{t.soft}}">plus tard dans tes ligues</h2>
+      <ul style="display: flex; flex-direction: column; gap: 8px">
+        <li><a href="#" style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: {{t.card}}; box-shadow: inset 0 0 0 1px {{t.edge}}">
+          <span style="flex: 1"><span style="display: block; font-weight: 700">Lisbonne, jeudi et vendredi</span><span style="display: block; font-size: 13px; color: {{t.soft}}">jeu. 17 – ven. 18 déc.</span></span>
+          <span class="num" style="font-size: 18px; font-weight: 800; color: {{t.goldText}}">14 finales</span></a></li>
+      </ul>
+    </section>
+    <a href="Competitions.dc.html" style="margin: 14px 16px 0; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 12px; border: 1px dashed {{t.edgeStrong}}; font-size: 13px; color: {{t.soft}}">
+      <span style="flex: 1">Hors de tes ligues : 6 finales ouvertes au meeting de Gand, pour le général.</span>
+      <span style="font-weight: 700; color: {{t.link}}">Voir</span>
+    </a>
+  </sc-if>
+
+  <sc-if value="{{free}}" hint-placeholder-val="{{ true }}">
+    <section aria-labelledby="potes" style="margin: 20px 16px 0; border-radius: 18px; background: {{t.tile}}; padding: 16px">
+      <h2 id="potes" class="ttl" style="font-size: 24px">Joue aussi contre tes potes</h2>
+      <p style="margin: 6px 0 0; font-size: 14px; color: {{t.soft}}">Dans une ligue, tes podiums comptent aussi face à eux.</p>
+      <div style="display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap">
+        <a href="#" style="flex: 1 1 140px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: {{t.second}}; color: {{t.secondInk}}; font-weight: 800; font-size: 14px">Créer ma ligue</a>
+        <a href="#" style="flex: 1 1 140px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; box-shadow: inset 0 0 0 1px {{t.edgeStrong}}; font-weight: 700; font-size: 14px; color: {{t.link}}">Ligue publique</a>
+      </div>
+    </section>
+    <a href="Competitions.dc.html" style="margin: 14px 16px 0; min-height: 48px; display: flex; align-items: center; padding: 8px 14px; border-radius: 12px; border: 1px solid {{t.edgeStrong}}; font-weight: 700; font-size: 14px">Voir toutes les finales ouvertes</a>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"ligue":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1230}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { chip: 'todo', busy: false }; }
+  renderVals() {
+    var dark = this.props.dark ?? true;
+    var ligue = this.props.ligue ?? false;
+    var self = this, st = this.state;
+    var t = dark ? {
+      bg: '#052B5C', card: '#0A3A7A', edge: '#1D4A8A', edgeStrong: '#3A679F', ink: '#F8F8F8', soft: '#B7C6E0',
+      tile: '#1F4B85', track: '#041F45', trackInk: '#B7C6E0', pick: '#FFC857', pickInk: '#052B5C', goldText: '#FFC857',
+      link: '#FFC857', ringTrack: '#041F45', second: '#FFFFFF', secondInk: '#052B5C'
+    } : {
+      bg: '#FDFBF5', card: '#FFFFFF', edge: '#E0D9C6', edgeStrong: '#C9C1AA', ink: '#052B5C', soft: '#4A5A78',
+      tile: '#F1EDE1', track: '#D9E4F5', trackInk: '#082E66', pick: '#052B5C', pickInk: '#FFFFFF', goldText: '#6E4A08',
+      link: '#084595', ringTrack: '#F1EDE1', second: '#052B5C', secondInk: '#FFFFFF'
+    };
+    var labels = ligue ? { todo: 'À faire', posed: 'Posés', scored: 'Corrigés' } : { todo: 'Ce soir', posed: 'Posés', scored: 'Corrigés' };
+    var counts = ligue ? { todo: 23, posed: 3, scored: 41 } : { todo: 12, posed: 2, scored: 41 };
+    var chips = ['todo', 'posed', 'scored'].map(function (k) {
+      var on = st.chip === k;
+      return { label: labels[k], n: counts[k], on: on, bg: on ? t.pick : 'transparent', fg: on ? t.pickInk : t.trackInk,
+        weight: on ? 800 : 600, pick: function () { self.setState({ chip: k }); } };
+    });
+    var finals = [
+      { kind: 'impala', name: '60 m haies femmes', hour: '19:05', left: '1 h 18', placed: true },
+      { kind: 'kangourou', name: 'Triple saut hommes', hour: '19:20', left: '1 h 33', placed: ligue },
+      { kind: 'chat', name: 'Saut en hauteur femmes', hour: '19:40', left: '1 h 53', placed: false },
+      { kind: 'lievre', name: '1 500 m femmes', hour: '20:10', left: '2 h 23', placed: false },
+      { kind: 'ours', name: 'Poids hommes', hour: '20:30', left: '2 h 43', placed: true },
+      { kind: 'guepard', name: '60 m hommes', hour: '21:15', left: '3 h 28', placed: false }
+    ];
+    return {
+      t: t, free: !ligue, inLeague: ligue, chips: chips, finals: finals, busy: st.busy,
+      cardAria: ligue ? 'À faire ce soir pour tes ligues' : 'Pronos libres ce soir',
+      goLabel: st.busy ? 'Ouverture en cours…' : (ligue ? 'Faire mes 9 podiums' : 'Choisir mes finales'),
+      go: function () { self.setState({ busy: true }); setTimeout(function () { self.setState({ busy: false }); }, 1200); }
+    };
+  }
+}
+</script>
+</body>
+</html>
