@@ -194,8 +194,8 @@ where pr.user_id = s.user_id and pr.event_id = s.event_id
 
 -- 5. One demo prono league, twelve members, Démo Gazelle owns it, covers the Ultimate Championship.
 with league as (
-  insert into leagues (name, emoji, owner_id, is_public)
-  values ('Démo Prono', '🎯',
+  insert into leagues (name, owner_id, is_public)
+  values ('Démo Prono',
           '00000000-0000-4000-9000-000000000001', true)
   returning id
 )

@@ -293,18 +293,18 @@ select * from demo_account_ids where n in (select n from demo_players);
 -- families (none: every event counts). Démo Joker (24) plays in the first, Démo Direct (23) in the
 -- second, with friends who predicted the ongoing competition.
 create temp table demo_leagues (
-  n int primary key, name text, emoji text, is_public boolean, owner int, players int[],
+  n int primary key, name text, is_public boolean, owner int, players int[],
   competitions int[], families text[]
 ) on commit drop;
 insert into demo_leagues values
-  (1, 'Démo Les Sprinteurs', '🏃', true, 1, array[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 24],
+  (1, 'Démo Les Sprinteurs', true, 1, array[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 24],
    array[1, 2, 3, 5, 6], '{}'),
-  (2, 'Démo Club du jeudi', '🍻', false, 3, array[2, 3, 5, 7, 9, 15, 16, 17, 23], array[2, 3], '{}'),
-  (3, 'Démo Sauts et lancers', '🎯', false, 10,
+  (2, 'Démo Club du jeudi', false, 3, array[2, 3, 5, 7, 9, 15, 16, 17, 23], array[2, 3], '{}'),
+  (3, 'Démo Sauts et lancers', false, 10,
    array[10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], array[1, 2, 4], array['jumps', 'throws']);
 
-insert into leagues (id, name, emoji, owner_id, is_public)
-select ('00000000-0000-4000-9a00-' || lpad(n::text, 12, '0'))::uuid, name, emoji,
+insert into leagues (id, name, owner_id, is_public)
+select ('00000000-0000-4000-9a00-' || lpad(n::text, 12, '0'))::uuid, name,
        ('00000000-0000-4000-9000-' || lpad(owner::text, 12, '0'))::uuid, is_public
 from demo_leagues
 on conflict (id) do nothing;
