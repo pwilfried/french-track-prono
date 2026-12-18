@@ -37,7 +37,7 @@ import {
   loadSeasonCutover,
   playerCompetitions,
 } from "./competition";
-import { loadMyToDo, myPredictionsReader } from "./my-predictions-data";
+import { loadMyScope, myPredictionsReader } from "./my-predictions-data";
 import { gameFunFacts } from "./fun-facts";
 import { loadScale } from "./scale";
 import { getSessionClient, getSessionProfiles } from "./session";
@@ -209,24 +209,26 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
 
   // « À jouer » (#1495): the evening card of « Mes pronos », the same reads and the same
   // calculation; null when nothing is to play or the reads fail (the next action card stays).
-  const [toDo, placedEvenings] = await Promise.all([
-    loadMyToDo(userId),
+  const [scope, placedEvenings] = await Promise.all([
+    loadMyScope(userId),
     safely(async () =>
       getMyPlacedPredictions({ reader: await myPredictionsReader() }).execute({ userId }),
     ),
   ]);
   const toPlay =
-    toDo && placedEvenings
+    scope && placedEvenings
       ? myToPlay(
-          toDo,
+          scope.finals,
           placedEvenings.flatMap((e) => e.lines),
           now,
+          scope,
         )
       : null;
   const evening = toPlay?.evening
     ? {
         evening: toPlay.evening,
         others: toPlay.total - toPlay.evening.finals.filter((f) => !f.placed).length,
+        scope: toPlay,
       }
     : null;
 

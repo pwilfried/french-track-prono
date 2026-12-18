@@ -14,12 +14,20 @@ export function DayProgress({
   posed,
   total,
   points,
+  leagues = "in",
 }: {
   todo: number;
   posed: number;
   total: number;
   points: number;
+  /**
+   * Whether the competition is in one of the player's leagues (#1842): « à faire pour tes
+   * ligues »; outside them (« out »), the same count is « finales ouvertes », nothing to do.
+   */
+  leagues?: "in" | "out";
 }) {
+  const caption = leagues === "in" ? text.leaguesCaption : text.openCaption;
+  const label = leagues === "in" ? text.leaguesLabel(todo) : text.openLabel(todo);
   return (
     <section aria-label={text.label} className="grid grid-cols-3 gap-2">
       <p className={tile}>
@@ -27,9 +35,9 @@ export function DayProgress({
           {todo}
         </span>
         <span aria-hidden="true" className="mt-0.5 block text-xs text-game-ink-soft">
-          {text.todoCaption}
+          {caption}
         </span>
-        <span className="sr-only">{text.todoLabel(todo)}</span>
+        <span className="sr-only">{label}</span>
       </p>
       <p className={tile}>
         <span aria-hidden="true" className="block font-game text-[26px] font-black leading-none">

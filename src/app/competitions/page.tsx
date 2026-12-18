@@ -181,6 +181,11 @@ export default async function CompetitionsPage({
   const filter = chosen ?? (mine && counts.todo > 0 ? "todo" : "all");
   const sessions = eventsBySession(filterEvents(dayEvents, predicted, now, filter));
   const progress = mine ? eventsProgress(events, mine) : null;
+  // Whether this competition is in a league of mine (#1842), from my own leagues only.
+  const leagueNames = leagues
+    .filter((league) => league.competitionSlugs.includes(competition.slug))
+    .map((league) => league.name);
+  const free = leagueNames.length === 0;
 
   return (
     <main id="main" className="flex flex-1 flex-col">
@@ -193,13 +198,31 @@ export default async function CompetitionsPage({
             posed={progress.posed}
             total={progress.total}
             points={progress.points}
+            leagues={free ? "out" : "in"}
           />
         )}
+        {progress &&
+          (free ? (
+            <p className="flex flex-col items-start gap-1 rounded-[14px] bg-game-card p-3 text-sm text-game-ink-soft shadow-[inset_0_0_0_1px_var(--game-edge)]">
+              {text.free.text}
+              <Link
+                href="/ligues/creer"
+                className="inline-flex min-h-11 items-center font-bold text-game-ink underline underline-offset-4"
+              >
+                {text.free.create}
+              </Link>
+            </p>
+          ) : (
+            <p className="px-1 text-sm break-words text-game-ink-soft">
+              {text.countsIn(leagueNames)}
+            </p>
+          ))}
         <EventFilters
           filters={filters}
           selected={filter}
           counts={counts}
           hrefOf={(f) => link({ jour: day, filtre: f })}
+          open={free}
         />
         {loaded === "error" ? (
           <ErrorNotice retryHref="/competitions" />
