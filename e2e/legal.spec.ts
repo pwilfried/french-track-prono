@@ -37,7 +37,7 @@ test("the footer links to FrenchTrack's accounts in a new tab", async ({ page })
     ["Instagram", "https://www.instagram.com/frenchtrack"],
     ["YouTube", "https://www.youtube.com/@French_Track"],
     ["TikTok", "https://www.tiktok.com/@french.track"],
-    ["Le podcast", "https://podcastics.com/podcast/french-track"],
+    ["Écouter le podcast", "https://podcastics.com/podcast/french-track"],
   ]) {
     const link = social.getByRole("link", { name: `${name} (nouvel onglet)` });
     await expect(link).toHaveAttribute("href", href);

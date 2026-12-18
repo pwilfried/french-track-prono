@@ -16,12 +16,12 @@ test("a player sends a suggestion, an admin marks it done with a reply, the play
   // The footer opens the form with the page the player is on.
   await page.goto("/ligues");
   await expect(
-    page.getByRole("contentinfo").getByRole("link", { name: "Une idée ?" }),
+    page.getByRole("contentinfo").getByRole("link", { name: "Une idée pour l'app ? Dis-le-nous" }),
   ).toHaveAttribute("href", "/profil/idee?depuis=%2Fligues");
 
   // Réglages › Appli › « Une idée pour l'app ? ».
   await page.goto("/profil/reglages");
-  await page.getByRole("link", { name: "Une idée pour l'app ?" }).click();
+  await page.getByRole("link", { name: "Une idée pour l'app ?", exact: true }).click();
   await page.waitForURL(/\/profil\/idee$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Une idée pour l'app ?");
   await expect(page.getByRole("link", { name: "Retour aux réglages" })).toBeVisible();

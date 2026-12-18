@@ -21,10 +21,12 @@ test("two friends in the same league see the same ranking", async ({ browser }) 
   await annaPage.getByRole("button", { name: "Créer la ligue" }).click();
   await expect(annaPage.getByText("Ligue créée", { exact: true })).toBeVisible();
   const leagueUrl = annaPage.url().split("?")[0]!;
-  const code = (await annaPage.getByText(/^[A-Z0-9]{3} ?[A-Z0-9]{3}$/).innerText()).replace(
-    /\s/g,
-    "",
-  );
+  const code = (
+    await annaPage
+      .locator("p")
+      .getByText(/^[A-Z0-9]{3} ?[A-Z0-9]{3}$/)
+      .innerText()
+  ).replace(/\s/g, "");
   expect(code).toMatch(/^[A-Z0-9]{6}$/);
 
   // Bob joins with the code, typed in lower case.
@@ -145,10 +147,12 @@ test("joining a league with nothing left to predict is refused (#1202)", async (
   await ownerPage.getByLabel("Nom de la ligue").fill("Déjà Partis E2E");
   await ownerPage.getByRole("button", { name: "Créer la ligue" }).click();
   await expect(ownerPage.getByText("Ligue créée", { exact: true })).toBeVisible();
-  const code = (await ownerPage.getByText(/^[A-Z0-9]{3} ?[A-Z0-9]{3}$/).innerText()).replace(
-    /\s/g,
-    "",
-  );
+  const code = (
+    await ownerPage
+      .locator("p")
+      .getByText(/^[A-Z0-9]{3} ?[A-Z0-9]{3}$/)
+      .innerText()
+  ).replace(/\s/g, "");
 
   // The only event of its competition locks: nothing left to predict.
   sql(`update events set lock_at = now() - interval '1 minute', starts_at = now() - interval '1 minute'
