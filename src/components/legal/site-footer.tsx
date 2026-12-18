@@ -22,16 +22,16 @@ const LEGAL_LINK =
 
 /**
  * The game-style footer (#1847, boards/1847): finish-line checkers, the brand, the podcast
- * button, FrenchTrack's accounts, « Une idée pour l'app ? » (#1349) and the legal links. Night
- * blue in light and dark mode. The accounts are hidden where the page already lists them
+ * button, FrenchTrack's accounts, « Une idée pour l'app ? » (#1349) and the legal links. Light
+ * tokens in light mode, night blue in dark mode (#1880). The accounts are hidden where the page already lists them
  * (`data-social-links="home"`, #711).
  */
 export function SiteFooter() {
   return (
-    <footer className="game-night-tokens mt-auto bg-nuit text-game-ink dark:bg-game-nav">
+    <footer className="mt-auto bg-game-nav text-game-ink">
       <div
         aria-hidden="true"
-        className="h-3 bg-[repeating-conic-gradient(#f8f8f8_0_25%,#041f45_0_50%)] bg-[length:12px_12px]"
+        className="h-3 bg-[repeating-conic-gradient(var(--game-ink)_0_25%,var(--game-nav)_0_50%)] bg-[length:12px_12px]"
       />
       <div className="mx-auto flex max-w-md flex-col gap-5 px-4 pt-6 pb-8">
         <div className="flex items-center gap-3">
@@ -56,7 +56,7 @@ export function SiteFooter() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={text.opensNewTab(text.listenPodcast)}
-              className="flex min-h-[52px] items-center justify-center gap-2.5 rounded-xl bg-white font-extrabold text-nuit"
+              className="flex min-h-[52px] items-center justify-center gap-2.5 rounded-xl bg-game-tab font-extrabold text-game-tab-ink"
             >
               <Mic aria-hidden="true" className="size-5" />
               {text.listenPodcast}
