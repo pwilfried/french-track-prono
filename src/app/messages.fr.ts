@@ -529,7 +529,7 @@ export const messages = {
     myPodium: (names: string[]) => names.join(" · "),
     otherAthlete: "autre",
     /** The winner on the card of a finished event (#800). */
-    winner: (name: string) => `🥇 ${name}`,
+    winner: (name: string) => name,
     perfect: "Podium parfait !",
     notPlayed: "Pas joué",
     /** « 100 m femmes, 20:35 ». */
@@ -2430,7 +2430,7 @@ export const messages = {
       all: "Tous",
       clubs: "Clubs",
     },
-    /** « 🏟️ Une compétition ▾ », the last chip of « Général », and its sheet (#1435). */
+    /** « Une compétition ▾ », the last chip of « Général », and its sheet (#1435). */
     competitionSheet: {
       chip: (name: string | null) => `${name ?? "Une compétition"}`,
       sheetTitle: (count: number) => `Compétitions de la saison, ${count}`,
@@ -3199,17 +3199,6 @@ export const messages = {
       chrono: "Chrono",
       cocorico: "Cocorico",
     },
-    emoji: {
-      double: "🔥",
-      all_or_nothing: "🎰",
-      safety_net: "🛟",
-      spy: "🕵️",
-      outsider: "🦄",
-      sabotage: "💣",
-      mirror: "🪞",
-      chrono: "⏱️",
-      cocorico: "🇫🇷",
-    },
     explain: {
       double: "Les points de l'épreuve × 2. Rien que ça.",
       all_or_nothing: "Podium parfait : points × 3. Sinon, la gamelle : 0.",
@@ -3238,8 +3227,8 @@ export const messages = {
     createEmpty: "Aucun joker dans cette ligue.",
     /** On the event page, in the card of a league. */
     spySpent: "Espion joué : il reste sur cette épreuve.",
-    spyAsk: "🕵️ Tu jettes un œil aux pronos de la ligue ? L'Espion est grillé dès qu'il sort.",
-    spyGo: "👀 Espionner",
+    spyAsk: "Tu jettes un œil aux pronos de la ligue ? L'Espion est grillé dès qu'il sort.",
+    spyGo: "Espionner",
     spyLater: "Pas maintenant",
     spyTitle: (league: string) => `Tendance dans ${league}`,
     /**
@@ -3251,11 +3240,11 @@ export const messages = {
     spyEmpty:
       "Aucun athlète ne se détachait à une place quand tu as joué l'Espion : rien à montrer.",
     /** « Sabotage » (#1247): the panel under the hand, then the card put down. */
-    sabotageAsk: "💣 Qui tu sabotes ? Ses points de l'épreuve seront divisés par 2.",
+    sabotageAsk: "Qui tu sabotes ? Ses points de l'épreuve seront divisés par 2.",
     sabotageDrop: "Laisser tomber",
     sabotageTarget: (pseudo: string) => `Saboter ${pseudo}`,
     sabotagePlaced: (pseudo: string) =>
-      `Les points de ${pseudo} sur cette épreuve seront divisés par 2. Il le saura après le verrou 😈`,
+      `Les points de ${pseudo} sur cette épreuve seront divisés par 2. Il le saura après le verrou`,
     /** « Miroir » (#1247). */
     mirrorPlaced: (leader: string) =>
       `Tu prendras les points de ${leader} sur cette épreuve, + 5. Ton podium ne compte pas.`,
@@ -3263,9 +3252,9 @@ export const messages = {
       "Tu prendras les points du leader au verrou sur cette épreuve, + 5. Ton podium ne compte pas.",
     mirrorTop: "Top 3",
     mirrorTopHelp:
-      "🪞 Le Miroir est fait pour remonter, pas pour creuser l'écart : il se joue hors du top 3.",
+      "Le Miroir est fait pour remonter, pas pour creuser l'écart : il se joue hors du top 3.",
     /** « Chrono » (#1248): the panel under the hand, then the card put down. */
-    chronoAsk: (margin: string) => `⏱️ Le chrono du vainqueur ? (à ±${margin} près)`,
+    chronoAsk: (margin: string) => `Le chrono du vainqueur ? (à ±${margin} près)`,
     chronoLabel: "Marque du vainqueur",
     chronoGo: "Poser",
     chronoPlaced: (mark: string, margin: string) =>
@@ -3299,8 +3288,8 @@ export const messages = {
     cocoricoOff: { national: "National", none: "0 Français" },
     cocoricoOffHelp: {
       national:
-        "🇫🇷 Pas de Cocorico aux championnats nationaux : tout le monde y est français, ce serait un Double déguisé.",
-      none: "🇫🇷 Aucun athlète français engagé dans cette épreuve : pas de Cocorico ici.",
+        "Pas de Cocorico aux championnats nationaux : tout le monde y est français, ce serait un Double déguisé.",
+      none: "Aucun athlète français engagé dans cette épreuve : pas de Cocorico ici.",
     },
     other: "Autre athlète",
     /** Back-office › Jokers. */
@@ -3748,7 +3737,7 @@ export const messages = {
         .join(", "),
     enterEvening: "Saisir la soirée",
     newCompetition: "+ Compétition",
-    next48h: "⏱️ Prochaines 48 h",
+    next48h: "Prochaines 48 h",
     noLock: "Aucun verrou dans les 48 h.",
     when: { tonight: "Ce soir", tomorrow: "Demain" },
     lockIn: (minutes: number) =>
@@ -3924,7 +3913,7 @@ export const messages = {
     },
     unavailable: "Pas chargé pour l'instant : ouvre la page de l'étape.",
     settingsNote:
-      "🔒 Ces champs se bloquent au verrou. Après, seul « Corriger une erreur » les rouvre, avec un motif.",
+      "Ces champs se bloquent au verrou. Après, seul « Corriger une erreur » les rouvre, avec un motif.",
     correct: "Corriger une erreur",
     reason: "Motif",
     reasonHint: "Obligatoire, 200 caractères au plus. Noté dans l'historique.",
@@ -4016,8 +4005,8 @@ export const messages = {
     /** The state of a competition on its card (#1304). */
     state: {
       draft: "✎ Brouillon",
-      live: (day: number) => `🟢 En cours · jour ${day}`,
-      tonight: "🟢 Ce soir",
+      live: (day: number) => `En cours · jour ${day}`,
+      tonight: "Ce soir",
       soon: (days: number) => `J-${days}`,
       past: "Terminée",
     },
@@ -4142,7 +4131,7 @@ export const messages = {
     noAthlete: "Personne n'est engagé : cherche un athlète ci-dessus.",
     athletesList: "Athlètes engagés",
     withdraw: (name: string) => `Retirer ${name} de la compétition`,
-    managerTitle: "🧩 Points Manager",
+    managerTitle: "Points Manager",
     managerAuto: "Auto",
     managerHint:
       "Calculés tout seuls après chaque résultat envoyé : barème World Athletics des titulaires et bonus sportifs de chaque équipe. En secours, relance le même calcul pour toute la compétition.",
@@ -4533,7 +4522,7 @@ export const messages = {
     tonight: "Ce soir",
     lastNight: "Hier soir",
     tomorrow: "Demain",
-    profileLink: "🎯 Voir tous mes pronos",
+    profileLink: "Voir tous mes pronos",
   },
   clubRanking: {
     title: "Classement des clubs",
@@ -4909,19 +4898,19 @@ export const messages = {
     later: "Ton club et tes disciplines : plus tard, depuis ton profil.",
     tickBoth: "Coche les deux cases pour continuer.",
     privacyNote:
-      "🔒 On garde seulement ce qu'il faut pour jouer. Pas de pub, pas de revente de tes données. Tu pourras tout supprimer depuis Réglages › Compte.",
+      "On garde seulement ce qu'il faut pour jouer. Pas de pub, pas de revente de tes données. Tu pourras tout supprimer depuis Réglages › Compte.",
   },
-  /** « 💡 Une idée pour l'app ? », « Mes suggestions » and the « Boîte à idées » (#1349). */
+  /** « Une idée pour l'app ? », « Mes suggestions » and the « Boîte à idées » (#1349). */
   suggestions: {
     title: "Une idée pour l'app ?",
     backToSettings: "Retour aux réglages",
     back: "Retour",
     intro: "Une envie, un bug, un truc qui t'agace : dis-le-nous, on lit tout.",
     kindLegend: "C'est…",
-    kind: { idea: "💡 Idée", bug: "🐞 Bug", other: "💬 Autre" },
+    kind: { idea: "Idée", bug: "Bug", other: "Autre" },
     message: "Ton message",
     placeholder: "Ex. : pouvoir voir les pronos de ma ligue après le verrouillage…",
-    noPersonalData: "⚠️ N'écris pas d'informations personnelles.",
+    noPersonalData: "N'écris pas d'informations personnelles.",
     counter: (n: number, max: number) =>
       `${n.toLocaleString("fr-FR")} / ${max.toLocaleString("fr-FR")}`,
     counterLabel: (left: number) =>
@@ -4930,8 +4919,8 @@ export const messages = {
     pageHint: "Remplie toute seule, tu peux la changer.",
     send: "Envoyer",
     sending: "Envoi en cours…",
-    mine: (n: number) => `📋 Mes suggestions (${n})`,
-    limitReached: "Tu as envoyé 5 suggestions aujourd'hui : reviens demain 🙏",
+    mine: (n: number) => `Mes suggestions (${n})`,
+    limitReached: "Tu as envoyé 5 suggestions aujourd'hui : reviens demain",
     thanks: {
       title: "Merci !",
       text: "On lit tout. Tu suis ton idée dans « Mes suggestions », et on te prévient quand elle est faite.",
@@ -4956,15 +4945,15 @@ export const messages = {
         }).format(at),
       reply: "Réponse de l'équipe FrenchTrack",
       legend: "Les statuts",
-      propose: "💡 Proposer une idée",
+      propose: "Proposer une idée",
       unavailable: "Tes suggestions n'ont pas pu être chargées. Réessaie dans un instant.",
     },
     status: {
-      received: "🆕 Reçue",
-      studying: "👀 À l'étude",
-      planned: "🛠️ Prévue",
-      done: "✅ Faite",
-      declined: "🙅 Pas pour l'instant",
+      received: "Reçue",
+      studying: "À l'étude",
+      planned: "Prévue",
+      done: "Faite",
+      declined: "Pas pour l'instant",
     },
     statusHelp: {
       received: "on l'a bien reçue",
@@ -4975,8 +4964,8 @@ export const messages = {
     },
     /** The entries: Réglages › Appli, the footer, the end of the welcome tour. */
     settingsEntry: "Une idée pour l'app ?",
-    footerEntry: "💡 Une idée ?",
-    tourEntry: "💡 Une idée pour l'app ? Dis-le-nous",
+    footerEntry: "Une idée ?",
+    tourEntry: "Une idée pour l'app ? Dis-le-nous",
   },
   adminSuggestions: {
     title: "Boîte à idées",
@@ -5073,12 +5062,12 @@ export const messages = {
         text === "terms" ? "Pas encore acceptées" : "Pas encore acceptée",
       upToDate: "À jour",
       newVersion: "Nouvelle version",
-      age: "🎂 15 ans ou plus",
+      age: "15 ans ou plus",
       ageValue: "Confirmé à l'inscription",
-      cookiesTitle: "🍪 Cookies",
+      cookiesTitle: "Cookies",
       cookies:
         "Seul le cookie de connexion est utilisé, il est indispensable. Aucune mesure d'audience, aucune pub.",
-      delete: "🗑️ Supprimer mon compte",
+      delete: "Supprimer mon compte",
       unavailable: "Tes consentements n'ont pas pu être chargés. Réessaie dans un instant.",
     },
   },
@@ -5418,9 +5407,8 @@ export const messages = {
   },
   /** The « Tous » view of a revealed event: stats, never the list of podiums (#1155). */
   pointsStats: {
-    leaguesHint:
-      "👥 Les pronos un par un se regardent dans tes ligues : choisis une ligue en haut.",
-    noLeagueHint: "👥 Les pronos un par un se regardent dans une ligue, entre amis.",
+    leaguesHint: "Les pronos un par un se regardent dans tes ligues : choisis une ligue en haut.",
+    noLeagueHint: "Les pronos un par un se regardent dans une ligue, entre amis.",
   },
   /**
    * The six reactions « La tribune » (#1728), on a revealed podium and under a moment of a
@@ -5853,7 +5841,7 @@ export const messages = {
     ADMIN_UNKNOWN: "Cet admin n'est plus dans l'équipe.",
     OWNER_NOT_REMOVABLE: "Le propriétaire ne peut pas être retiré.",
     SUGGESTION_INVALID: "Ton message doit faire entre 10 et 1 000 caractères.",
-    SUGGESTION_LIMIT: "Tu as envoyé 5 suggestions aujourd'hui : reviens demain 🙏",
+    SUGGESTION_LIMIT: "Tu as envoyé 5 suggestions aujourd'hui : reviens demain",
     SUGGESTION_UNKNOWN: "Cette suggestion n'existe plus.",
     SUGGESTIONS_UNAVAILABLE: "La boîte à idées ne répond pas. Réessaie dans un instant.",
     PSEUDO_INVALID:

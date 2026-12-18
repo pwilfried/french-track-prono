@@ -3,6 +3,7 @@ import Link from "next/link";
 import { messages } from "@/app/messages.fr";
 import type { MySuggestion } from "@/application/suggestions";
 import { SUGGESTION_STATUSES } from "@/domain/suggestion";
+import { Bulb } from "@/components/game/icons";
 
 import { SuggestionStatusChip } from "./suggestion-status";
 
@@ -32,9 +33,7 @@ export function SuggestionList({
   if (suggestions.length === 0) {
     return (
       <div className="flex flex-col items-center gap-4 rounded-card border border-border bg-card px-4 py-8 text-center">
-        <span aria-hidden="true" className="text-5xl leading-none">
-          💡
-        </span>
+        <Bulb aria-hidden="true" className="size-12 text-muted-foreground" />
         <p className="text-muted-foreground">{text.list.empty}</p>
         <Link href="/profil/idee" className={PROPOSE}>
           {text.list.propose}

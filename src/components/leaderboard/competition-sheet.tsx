@@ -14,7 +14,7 @@ import { ChevronDown } from "@/components/game/icons";
 export type RankableCompetition = { slug: string; name: string; href: string };
 
 /**
- * « 🏟️ Une compétition ▾ » (#1435): the last chip of « Général », which opens a sheet with the
+ * « Une compétition ▾ » (#1435): the last chip of « Général », which opens a sheet with the
  * competitions of the season, the most recent first. Choosing one shows its ranking, and its name
  * in the chip. Nothing shows when the season has none.
  */

@@ -1,6 +1,7 @@
 "use client";
 
 import { messages } from "@/app/messages.fr";
+import { Lock } from "@/components/game/icons";
 import { countdown, splitDuration, type CountdownLevel } from "@/domain/countdown";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +36,7 @@ export function CountdownBadge({
       : "";
   const label =
     state.phase === "locked"
-      ? `🔒 ${messages.countdown.locked}`
+      ? messages.countdown.locked
       : compact
         ? duration
         : messages.countdown.locksIn(duration);
@@ -52,6 +53,7 @@ export function CountdownBadge({
         levelStyle[level],
       )}
     >
+      {state.phase === "locked" ? <Lock aria-hidden="true" /> : null}
       {label}
     </span>
   );
