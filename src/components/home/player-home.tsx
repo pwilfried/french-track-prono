@@ -1,14 +1,13 @@
 import Link from "next/link";
 
-import type { MyEvening } from "@/application/my-predictions";
+import type { MyEvening, PlayScope } from "@/application/my-predictions";
 import { messages } from "@/app/messages.fr";
 import { myPredictionsHref } from "@/components/my-predictions/href";
-import { EveningCard } from "@/components/my-predictions/to-play";
+import { EveningCard, OutsideLeagues } from "@/components/my-predictions/to-play";
 import type { NextAction } from "@/domain/home";
 
 import { DismissibleHowItWorks } from "./dismissible-how-it-works";
 import { FriendsBlock, type FriendsChallenge, type FriendsLeague } from "./friends-block";
-import { MoreForYou, type LastResult } from "./more-for-you";
 import { NextActionCard, type ActionCompetition } from "./next-action-card";
 
 const text = messages.playerHome;
@@ -25,7 +24,7 @@ export type PlayerHomeProps = {
    * The next evening of « Mes pronos » (#1445), shown as « À jouer » in place of the next action
    * (#1495); `others` counts the open finals outside it. Null: the next action card.
    */
-  evening?: { evening: MyEvening; others: number } | null;
+  evening?: { evening: MyEvening; others: number; scope: PlayScope } | null;
   /** The scale, for « Comment ça marche ». */
   exactPoints: number;
   perfectPoints: number;
@@ -33,9 +32,6 @@ export type PlayerHomeProps = {
   friends: { leagues: FriendsLeague[]; initialId: string | null } | null;
   /** « Battez FrenchTrack » (#674): the open challenge that locks first, else the last one. */
   challenge: FriendsChallenge | null;
-  /** The last event the player scored, with what earned the points. */
-  lastResult: LastResult | null;
-  mercatoOpen: boolean;
   /** « Ma communauté » (#1451): one card. */
   community?: React.ReactNode;
   /** « Le saviez-vous ? » (#766). */
@@ -46,7 +42,7 @@ export type PlayerHomeProps = {
 
 /**
  * The signed-in player's home (#1451): a greeting, then four blocks, « À jouer », « Toi et tes
- * potes », « Le saviez-vous ? » and « Ma communauté », and « Plus pour toi » folded. A new player
+ * potes », « Le saviez-vous ? » and « Ma communauté ». A new player
  * also gets the profile to complete and « Comment ça marche », once. From 1024 px (#990) it splits
  * in two columns in the same order: what to play and the friends on the left, the rest on the
  * right; below, the two columns stack.
@@ -59,7 +55,13 @@ export function PlayerHome(props: PlayerHomeProps) {
         <h1 className="text-lg font-bold text-muted-foreground">{text.hello(pseudo, isNew)}</h1>
         {props.evening ? (
           <div className="flex flex-col gap-2">
-            <EveningCard evening={props.evening.evening} now={now} compact />
+            <EveningCard
+              evening={props.evening.evening}
+              now={now}
+              scope={props.evening.scope}
+              compact
+            />
+            {!props.evening.scope.free && <OutsideLeagues outside={props.evening.scope.outside} />}
             {props.evening.others > 0 ? (
               <Link
                 href={myPredictionsHref("todo")}
@@ -93,7 +95,6 @@ export function PlayerHome(props: PlayerHomeProps) {
       <div className="flex min-w-0 flex-col gap-5">
         {props.funFact}
         {props.community}
-        <MoreForYou lastResult={props.lastResult} mercatoOpen={props.mercatoOpen} />
       </div>
     </div>
   );

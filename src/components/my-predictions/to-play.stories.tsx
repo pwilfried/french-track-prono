@@ -38,7 +38,22 @@ const later = [
   final("oslo-marteau", "Lancer du marteau", 12 * day, "throws", "Oslo Démo"),
 ];
 
-const view = (toDo: MyFinal[], placed: MyFinal[] = []) => myToPlay(toDo, placed, now);
+const inLeagues = { free: false, leagueNames: ["Les Potes"], outside: 0 };
+const noLeague = { free: true, leagueNames: [], outside: 0 };
+const view = (toDo: MyFinal[], placed: MyFinal[] = [], scope = inLeagues) =>
+  myToPlay(toDo, placed, now, scope);
+
+/** Without a league (#1842): open finals, free predictions, no ring, an invitation to a league. */
+export const FreePredictions: Story = {
+  render: () => <ToPlayList now={now} view={view(tonight, [], noLeague)} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: "6 finales ouvertes" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Choisir mes finales" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Créer ma ligue" })).toBeVisible();
+    await expect(canvas.queryByRole("img", { name: /podium/ })).toBeNull();
+  },
+};
 
 /** Nothing placed tonight: the ring at 0/6, « Faire mes 6 podiums » to the first final. */
 export const Tonight: Story = {
