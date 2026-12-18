@@ -8,8 +8,6 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   page,
   browser,
 }) => {
-  // Up to five more minutes when a final of another competition locks first (see below).
-  test.setTimeout(test.info().timeout + 5 * 60_000);
   const tag = `${Date.now() % 1000000}`;
   const competitionName = `Meeting Pronos ${tag}`;
   const competitionSlug = `my-predictions-${tag}`;
@@ -18,10 +16,10 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     sql(`insert into athletes (slug, name, country_code, gender)
          values ('my-predictions-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
   );
-  // A competition of its own: two finals of one evening. « À jouer » puts first the evening of
-  // the open final that locks first, and the reader keeps only the 200 open finals that lock
-  // first: the demo set has finals at fixed evening times (Paris), and the adapter tests leave
-  // open finals locking within the hour, so ours lock before every other open final (see below).
+  // A competition of its own: two finals of one evening, played by a league of the test's own
+  // (below). « À jouer » then holds the finals of the player's leagues only, whatever the other
+  // open finals of the base and the hour of the run (#1815: without a league, it showed the next
+  // evening of the whole base, a demo final locking first at 20:40 Paris).
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('${competitionSlug}', '${competitionName}', current_date, current_date + 1)
     returning id`);
@@ -38,22 +36,31 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   };
   const slug100 = `my-predictions-100-${tag}`;
   const slug200 = `my-predictions-200-${tag}`;
-  // The time left before the earliest other open lock changes with the hour of the run: lock
-  // before it, counted from now (never under 3 minutes, time to place both; never over 30).
-  const otherLock = Number(
-    sql(`select coalesce(floor(extract(epoch from min(lock_at) - now()) / 60), 60)
-         from events where lock_at > now() and competition_id <> '${competition}'`),
-  );
-  const first = Math.max(3, Math.min(30, otherLock - 2));
-  const event100 = final("100 m", slug100, first);
-  final("200 m", slug200, first + 1);
+  // Within the next hour: the reader keeps the 200 open finals that lock first.
+  const event100 = final("100 m", slug100, 20);
+  final("200 m", slug200, 21);
   const name100 = /100\s+m femmes/;
   const name200 = /200\s+m femmes/;
+  // A league counting the test's competition only, which both players join (deleted at the end).
+  let league = "";
+  const joinLeague = (userId: string) =>
+    sql(`insert into league_members (league_id, user_id, role)
+         values ('${league}', '${userId}', 'member')`);
 
   try {
     const player = newPlayer("my-predictions");
     await page.goto("/connexion?next=/mes-pronos");
     await signUp(page, player);
+    const userId = sql(`select id from auth.users where email = '${player.email}'`);
+    league = sql(`with l as (
+        insert into leagues (name, owner_id) values ('Ligue Pronos ${tag}', '${userId}')
+        returning id
+      ), m as (
+        insert into league_members (league_id, user_id, role) select id, '${userId}', 'owner' from l
+      ), c as (
+        insert into league_competitions (league_id, competition_id) select id, '${competition}' from l
+      )
+      select id from l`);
 
     // « Mes pronos » is reached from the rail of the « Compétitions » tab, the dot counting the
     // finals to do within 24 hours.
@@ -62,12 +69,10 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     await rail.getByRole("link", { name: /Mes pronos.*à pronostiquer dans les 24 h/ }).click();
     await page.waitForURL(/\/mes-pronos/);
 
-    // « À jouer » shows the evening that locks first, which can be another competition's (the demo
-    // data has finals tonight): the test only relies on its own lines, present once everything is
-    // unfolded, and starts its chain from the URL « Choisir mes finales » builds (#1445).
+    // « À jouer » holds the finals of the player's league, the test's own (#1738, #1842); the
+    // chain starts from the URL « Choisir mes finales » builds (#1445).
     const chips = page.getByRole("navigation", { name: "Mes pronos à afficher" });
-    // A player without a league sees « Ce soir » in place of « À jouer » (#1842).
-    await chips.getByRole("link", { name: /^Ce soir/ }).click();
+    await chips.getByRole("link", { name: /^À jouer/ }).click();
     await page.waitForURL(/puce=a-jouer/);
     await page.goto("/mes-pronos?puce=a-jouer&tout=1");
     await expect(page.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveCount(1, {
@@ -93,6 +98,12 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
       const save = page.getByRole("button", { name: "Enregistrer mon podium" });
       await save.scrollIntoViewIfNeeded();
       await save.click();
+      // A player in a league is offered to count the podium there; the chain goes on once the
+      // sheet is closed (#1068, #1445).
+      await page
+        .getByRole("dialog", { name: "Ajouter ce prono à mes ligues" })
+        .getByRole("button", { name: "Plus tard" })
+        .click();
       await page.waitForURL(next);
     }
 
@@ -113,7 +124,9 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     try {
       const otherPage = await other.newPage();
       await otherPage.goto("/connexion?next=/mes-pronos");
-      await signUp(otherPage, newPlayer("my-predictions-other"));
+      const otherPlayer = newPlayer("my-predictions-other");
+      await signUp(otherPage, otherPlayer);
+      joinLeague(sql(`select id from auth.users where email = '${otherPlayer.email}'`));
       await otherPage.goto("/mes-pronos?puce=poses");
       await expect(otherPage.getByText("Aucun prono en attente de résultat.")).toBeVisible();
       await otherPage.goto("/mes-pronos?puce=a-jouer&tout=1");
@@ -124,7 +137,6 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     }
 
     // The 100 m locks, its result comes in and the points are computed (as the back-office does).
-    const userId = sql(`select id from auth.users where email = '${player.email}'`);
     sql(`update events set lock_at = now() - interval '1 minute' where id = '${event100}'`);
     sql(`insert into results (event_id, athlete_id, rank) values
       ('${event100}', '${ids[0]}', 1), ('${event100}', '${ids[1]}', 2), ('${event100}', '${ids[2]}', 3)`);
@@ -149,6 +161,7 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     await expect(page.locator("main ul > li").filter({ hasText: name200 })).toBeVisible();
     await expect(page.locator("main ul > li").filter({ hasText: name100 })).toHaveCount(0);
   } finally {
+    if (league) sql(`delete from leagues where id = '${league}'`);
     deleteCompetition(competitionSlug);
     sql(`delete from athletes where slug like 'my-predictions-_-${tag}'`);
   }
