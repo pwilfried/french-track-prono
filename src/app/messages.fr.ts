@@ -93,6 +93,13 @@ const thresholdBelow: Record<ThresholdSense, string> = {
   fewer: "s'il marque moins de",
 };
 
+/** League names for a one-line summary: the first two, then « et N autres ». */
+const shortLeagueNames = (names: string[]) => {
+  if (names.length <= 2) return names.join(", ");
+  const more = names.length - 2;
+  return `${names.slice(0, 2).join(", ")} et ${more} ${more === 1 ? "autre" : "autres"}`;
+};
+
 export const messages = {
   /** The only way to write points (#706). */
   format: { pts, ptsUnit, gain, points },
@@ -618,7 +625,7 @@ export const messages = {
       text: "Pronos libres : ils comptent au classement général. Dans une ligue, ils comptent aussi face à tes potes.",
       create: "Créer ma ligue",
     },
-    countsIn: (names: string[]) => `Compte dans ${names.join(", ")}.`,
+    countsIn: (names: string[]) => `Compte dans ${shortLeagueNames(names)}.`,
     pending: {
       title: "Le programme n'est pas encore publié",
       text: "Les épreuves arrivent dès que l'organisateur publie l'horaire.",
@@ -4499,7 +4506,7 @@ export const messages = {
         "Pronos libres : joue celles qui te tentent. Chaque podium compte au classement général.",
       freePlaced: (n: number) => `${n} ${n <= 1 ? "podium posé" : "podiums posés"}`,
       freeStart: "Choisir mes finales",
-      forLeagues: (names: string[]) => `Pour tes ligues : ${names.join(", ")}`,
+      forLeagues: (names: string[]) => `Pour tes ligues : ${shortLeagueNames(names)}`,
       outside: (n: number) =>
         `Hors de tes ligues : ${n} ${n <= 1 ? "finale ouverte" : "finales ouvertes"}, pour le général`,
       friendsTitle: "Joue aussi contre tes potes",
