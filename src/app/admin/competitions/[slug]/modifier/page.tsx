@@ -3,10 +3,17 @@ import { notFound } from "next/navigation";
 import type { ErrorCode } from "@/application/errors";
 import { UseCaseError } from "@/application/errors";
 import { getCompetitionFile } from "@/application/list-competitions";
-import { createSupabaseCompetitionAdminRepository } from "@/infra";
+import { getCompetitionRaceLevel } from "@/application/race-history";
+import { SubmitButton } from "@/components/account/submit-button";
+import { RACE_LEVELS } from "@/domain/race-history";
+import {
+  createSupabaseCompetitionAdminRepository,
+  createSupabaseRaceHistoryRepository,
+} from "@/infra";
 
 import { messages } from "../../../../messages.fr";
 import { adminOnly } from "../../../guard";
+import { setCompetitionLevelAction } from "../../../meetings/actions";
 import { deleteCompetitionAction, editCompetitionAction } from "../../actions";
 import { ActionNotice, AdminShell } from "../../admin-shell";
 import { CompetitionFields } from "../../competition-fields";
@@ -17,17 +24,23 @@ export default async function EditCompetitionPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ erreur?: string }>;
+  searchParams: Promise<{ erreur?: string; niveau?: string }>;
 }) {
   const { client } = await adminOnly();
   const { slug } = await params;
-  const { erreur } = await searchParams;
+  const { erreur, niveau } = await searchParams;
   const error = erreur && erreur in messages.errors ? messages.errors[erreur as ErrorCode] : null;
   let file;
+  let raceLevel;
   try {
-    file = await getCompetitionFile({
-      competitions: createSupabaseCompetitionAdminRepository(client),
-    }).execute({ slug });
+    [file, raceLevel] = await Promise.all([
+      getCompetitionFile({
+        competitions: createSupabaseCompetitionAdminRepository(client),
+      }).execute({ slug }),
+      getCompetitionRaceLevel({ races: createSupabaseRaceHistoryRepository(client) }).execute({
+        slug,
+      }),
+    ]);
   } catch (e) {
     if (e instanceof UseCaseError) notFound();
     throw e;
@@ -39,7 +52,7 @@ export default async function EditCompetitionPage({
       title={t.editTitle}
       back={{ href: `/admin/competitions/${slug}`, label: file.name }}
     >
-      <ActionNotice saved={false} error={error} />
+      <ActionNotice saved={Boolean(niveau)} error={error} />
       <form action={editCompetitionAction} className="flex flex-col gap-4">
         <input type="hidden" name="slug" value={slug} />
         <CompetitionFields initial={file} />
@@ -67,6 +80,31 @@ export default async function EditCompetitionPage({
         >
           {t.editSubmit}
         </button>
+      </form>
+      <form
+        action={setCompetitionLevelAction}
+        className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+      >
+        <input type="hidden" name="slug" value={slug} />
+        <input type="hidden" name="competitionId" value={raceLevel.competitionId} />
+        <label className="flex flex-col gap-1 font-bold">
+          {messages.adminRaces.competitionLevel}
+          <select
+            name="level"
+            defaultValue={raceLevel.level}
+            className="min-h-11 w-full rounded-xl border-2 border-border bg-background px-2.5 text-base font-normal"
+          >
+            {RACE_LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {messages.adminRaces.levels[level]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-sm text-muted-foreground">{messages.adminRaces.competitionLevelHint}</p>
+        <SubmitButton variant="outline" pendingLabel={messages.adminAthletes.savingProfile}>
+          {messages.adminRaces.saveLevel}
+        </SubmitButton>
       </form>
       <details className="rounded-card border-2 border-dashed border-border p-3.5">
         <summary className="flex min-h-11 cursor-pointer items-center font-bold">

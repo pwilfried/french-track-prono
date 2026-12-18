@@ -196,3 +196,7 @@ export { createInMemoryWelcomeTourRepository } from "./in-memory/welcome-tour-re
 export { createSupabaseWelcomeTourRepository } from "./supabase/welcome-tour-repository";
 export { createInMemoryMyPredictionsStore } from "./in-memory/my-predictions-reader";
 export { createSupabaseMyPredictionsReader } from "./supabase/my-predictions-reader";
+export { createInMemoryRaceHistoryStore } from "./in-memory/race-history-repository";
+export { createSupabaseRaceHistoryRepository } from "./supabase/race-history-repository";
+export { createInMemoryDocumentReader, fakePdf } from "./in-memory/document-reader";
+export { createPdfDocumentReader } from "./pdf/document-reader";

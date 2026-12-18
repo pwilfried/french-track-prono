@@ -101,7 +101,6 @@ export async function setManagerProfileAction(data: FormData) {
     setAthleteManagerProfile({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
       athleteId: formText(data, "athleteId"),
       condition: formText(data, "condition"),
-      presence: formText(data, "presence"),
     }),
   );
 }

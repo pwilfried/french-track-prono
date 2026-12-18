@@ -190,12 +190,6 @@ export function ManagerRulesForm({
           value={rules.pricing.unfitFactor}
           decimal
         />
-        <NumberField
-          label={text.rarelyFactor}
-          name="pricing.rarelyFactor"
-          value={rules.pricing.rarelyFactor}
-          decimal
-        />
       </Section>
 
       <Section title={text.season}>

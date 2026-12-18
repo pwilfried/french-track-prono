@@ -1,0 +1,208 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  eventDiscipline,
+  htmlLines,
+  linkMeetingRows,
+  racesBySeason,
+  readMeetingLines,
+  readPastedMeeting,
+  type CatalogueAthlete,
+  type MeetingRow,
+} from "./race-history";
+
+// Fictional athletes and meetings, in the shape of the real files (#1264): no real file here.
+const catalogue: CatalogueAthlete[] = [
+  {
+    athleteId: "a1",
+    slug: "oblique-sevillane",
+    name: "Oblique Sevillane",
+    countryCode: "JAM",
+    birthDate: "2001-03-16",
+  },
+  {
+    athleteId: "a2",
+    slug: "lea-ecolier",
+    name: "Léa Écolier",
+    countryCode: "FRA",
+    birthDate: null,
+  },
+  {
+    athleteId: "a3",
+    slug: "kim-lee",
+    name: "Kim Lee",
+    countryCode: "KOR",
+    birthDate: "1999-05-01",
+  },
+  {
+    athleteId: "a4",
+    slug: "kim-lee-2",
+    name: "Kim Lee",
+    countryCode: "USA",
+    birthDate: "2002-08-09",
+  },
+];
+
+const row = (name: string, event = "100m Women", birthDate: string | null = null): MeetingRow => ({
+  name,
+  event,
+  birthDate,
+  pb: null,
+  sb: null,
+});
+
+describe("readPastedMeeting", () => {
+  it("reads one athlete per line, the name then the event", () => {
+    expect(
+      readPastedMeeting("Nom;Épreuve\nOblique Sevillane;100 m\nLéa Écolier\t200 m\n\n"),
+    ).toEqual({
+      rows: [
+        { name: "Oblique Sevillane", event: "100 m", birthDate: null, pb: null, sb: null },
+        { name: "Léa Écolier", event: "200 m", birthDate: null, pb: null, sb: null },
+      ],
+    });
+  });
+
+  it("refuses an empty paste and one too long", () => {
+    expect(readPastedMeeting(" \n ")).toEqual({ error: "MEETING_EMPTY" });
+    expect(readPastedMeeting("a\n".repeat(3001))).toEqual({ error: "MEETING_TOO_LONG" });
+    expect(readPastedMeeting("x".repeat(200_001))).toEqual({ error: "MEETING_TOO_LONG" });
+  });
+});
+
+describe("readMeetingLines on a timing PDF", () => {
+  // Lines as the PDF reader gives them: one cell per text item.
+  const startList = [
+    ["Fictive Diamond League 2026"],
+    ["100m Women"],
+    ["Lane", "Bib", "Name", "Nat", "Date of Birth", "PB", "SB"],
+    ["4", "512", "SEVILLANE Oblique", "JAM", "16 MAR 2001", "10.82", "10.95"],
+    ["5", "513", "ECOLIER", "Léa", "FRA", "02 JAN 2000", "11.10", "11.31"],
+    ["4x100m Relay Women"],
+    ["1", "JAM", "Jamaica"],
+    ["SEVILLANE Oblique", "JAM"],
+    ["Long Jump Men"],
+    ["1", "LEE Kim", "KOR", "01 MAY 1999", "8.12", "8.01"],
+  ];
+
+  it("reads the athletes by event, skips the relays, and keeps the date of birth", () => {
+    const rows = readMeetingLines(startList);
+
+    expect(rows.map((r) => [r.name, r.event, r.birthDate])).toEqual([
+      ["SEVILLANE Oblique", "100m Women", "2001-03-16"],
+      ["ECOLIER Léa", "100m Women", "2000-01-02"],
+      ["LEE Kim", "Long Jump Men", "1999-05-01"],
+    ]);
+  });
+
+  it("reads the PB and SB of a start list in the order of the header", () => {
+    const [first] = readMeetingLines(startList);
+
+    expect([first!.pb, first!.sb]).toEqual(["10.82", "10.95"]);
+  });
+
+  it("drops a withdrawal from the results", () => {
+    const rows = readMeetingLines([
+      ["200m Men"],
+      ["1", "LEE Kim", "KOR", "19.95"],
+      ["", "ABSENT Paul", "FRA", "DNS"],
+    ]);
+
+    expect(rows.map((r) => r.name)).toEqual(["LEE Kim"]);
+  });
+});
+
+describe("htmlLines on a saved results page", () => {
+  const page = `<!doctype html><html><head><title>x</title><script>alert("never")</script></head>
+    <body><h2>Women's 100 Metres</h2><table><thead><tr><th>Place</th><th>Name</th><th>DOB</th>
+    <th>Nat</th><th>Mark</th></tr></thead><tbody>
+    <tr><td>1</td><td><a href="/x">Oblique SEVILLANE</a></td><td>16 MAR 2001</td><td>JAM</td><td>10.91</td></tr>
+    <tr><td>DQ</td><td>L&eacute;a &Eacute;COLIER</td><td>&nbsp;</td><td>FRA</td><td>DQ</td></tr>
+    </tbody></table><!-- <tr><td>Hidden NAME</td></tr> --></body></html>`;
+
+  it("gives a line of cells per table row, without scripts nor comments", () => {
+    const lines = htmlLines(page);
+
+    expect(lines).toContainEqual(["Women's 100 Metres"]);
+    expect(lines).toContainEqual(["1", "Oblique SEVILLANE", "16 MAR 2001", "JAM", "10.91"]);
+    expect(lines.flat().join(" ")).not.toMatch(/alert|Hidden/);
+  });
+
+  it("reads the athletes of the page, a disqualified one included", () => {
+    const rows = readMeetingLines(htmlLines(page));
+
+    expect(rows.map((r) => [r.name, r.event, r.birthDate])).toEqual([
+      ["Oblique SEVILLANE", "Women's 100 Metres", "2001-03-16"],
+      ["Léa ÉCOLIER", "Women's 100 Metres", null],
+    ]);
+  });
+});
+
+describe("linkMeetingRows", () => {
+  it("links a name in any word order, without accents nor case", () => {
+    const lines = linkMeetingRows([row("SEVILLANE Oblique"), row("Lea ECOLIER")], catalogue);
+
+    expect(lines.map((l) => l.status === "linked" && l.athlete.athleteId)).toEqual(["a1", "a2"]);
+  });
+
+  it("tells two athletes of the same name apart by the date of birth", () => {
+    const [line] = linkMeetingRows([row("LEE Kim", "Long Jump", "2002-08-09")], catalogue);
+
+    expect(line!.status === "linked" && line!.athlete.athleteId).toBe("a4");
+  });
+
+  it("leaves two athletes of the same name unknown without a date, with both suggested", () => {
+    const [line] = linkMeetingRows([row("LEE Kim")], catalogue);
+
+    expect(line!.status).toBe("unknown");
+    expect(line!.status === "unknown" && line!.suggestions.map((a) => a.athleteId)).toEqual([
+      "a3",
+      "a4",
+    ]);
+  });
+
+  it("lists an unknown name with the close names of the catalogue", () => {
+    const [line] = linkMeetingRows([row("SEVILANE Oblique")], catalogue);
+
+    expect(line!.status === "unknown" && line!.suggestions.map((a) => a.athleteId)).toEqual(["a1"]);
+  });
+
+  it("counts an athlete of several events once, with each event", () => {
+    const lines = linkMeetingRows(
+      [row("SEVILLANE Oblique", "100m Women"), row("Oblique Sevillane", "200m Women")],
+      catalogue,
+    );
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ events: ["100m Women", "200m Women"], lines: 2 });
+  });
+});
+
+describe("eventDiscipline", () => {
+  it("names the discipline of the app an event title reads", () => {
+    expect(eventDiscipline("100m Women")).toBe("100 m");
+    expect(eventDiscipline("Women's 100 Metres Hurdles")).toBe("100 m haies");
+    expect(eventDiscipline("10,000 Metres Men")).toBe("10 000 m");
+    expect(eventDiscipline("3000m Steeplechase")).toBe("3000 m steeple");
+    expect(eventDiscipline("Pole Vault Men")).toBe("Saut à la perche");
+    expect(eventDiscipline("Triple Jump")).toBe("Triple saut");
+    expect(eventDiscipline("4x100m Relay")).toBeNull();
+    expect(eventDiscipline("Mass race")).toBeNull();
+  });
+});
+
+describe("racesBySeason", () => {
+  it("adds the meetings, the game and the correction, by season and level", () => {
+    const [latest, older] = racesBySeason([
+      { season: 2026, level: "diamond_league", history: 3, game: 0, adjustment: 1 },
+      { season: 2026, level: "france_elite", history: 1, game: 0, adjustment: 0 },
+      { season: 2027, level: "championship", history: 0, game: 2, adjustment: -5 },
+    ]);
+
+    expect(latest).toMatchObject({ season: 2027, total: 0 });
+    expect(latest!.byLevel.championship).toEqual({ counted: 2, adjustment: -5, total: 0 });
+    expect(older).toMatchObject({ season: 2026, total: 5 });
+    expect(older!.byLevel.diamond_league).toEqual({ counted: 3, adjustment: 1, total: 4 });
+    expect(older!.byLevel.tour_gold.total).toBe(0);
+  });
+});

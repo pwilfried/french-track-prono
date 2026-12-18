@@ -2913,6 +2913,7 @@ export const messages = {
       lock_event: "Épreuve verrouillée par le résultat",
       reopen_event: "Pronos rouverts",
       set_season_cutover: "Début de saison modifié",
+      set_race_history: "Courses des athlètes",
       review_suggestion: "Suggestion traitée",
       set_joker: "Joker modifié",
       admin_sign_in: "Connexion admin",
@@ -2928,6 +2929,8 @@ export const messages = {
           return "boîte à idées";
         case "set_season_cutover":
           return "début de saison";
+        case "set_race_history":
+          return "meeting passé ou compte de courses";
         case "lock_event":
           return "verrou avancé";
         case "reopen_event":
@@ -3501,7 +3504,6 @@ export const messages = {
     stepPrice: (step: number) => `Palier ${step}, prix en crédits`,
     oldMarkPenalty: "Dégradé d'un RP de plus de 12 mois (0,05 = 5 %)",
     unfitFactor: "Coefficient blessé, incertain ou absent",
-    rarelyFactor: "Coefficient rarement en France",
     season: "Saison",
     competitions: "Compétitions éligibles",
     noCompetition: "Aucune compétition à venir.",
@@ -3562,6 +3564,90 @@ export const messages = {
     saving: "…",
     saved: "✓ Enregistré",
   },
+  /** Races of the athletes (#1264): meetings of the past, counts and corrections. */
+  adminRaces: {
+    title: "Meetings passés",
+    intro:
+      "Un dépôt par meeting : chaque athlète relié compte une course au niveau du meeting. Le fichier est lu puis oublié : seuls les athlètes et leurs épreuves sont gardés.",
+    levels: {
+      diamond_league: "Ligue de diamant",
+      championship: "Grand championnat",
+      france_elite: "France Élite",
+      tour_gold: "Tour Gold",
+      other: "Autre (ne compte pas)",
+    },
+    levelLabel: "Niveau",
+    day: (day: string) =>
+      new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
+    kinds: { results: "Résultats", start_list: "Liste de départ" },
+    kindLabel: "Contenu",
+    name: "Nom du meeting",
+    date: "Date",
+    sources: {
+      pdf: "PDF du chronométreur",
+      html: "Page de résultats enregistrée (.html)",
+      text: "Texte collé",
+    },
+    sourceLabel: "Format",
+    file: "Fichier",
+    fileHint: "5 Mo et 50 pages au plus.",
+    paste: "Une ligne par athlète : nom ; épreuve",
+    pastePlaceholder: "Prénom NOM;100 m",
+    preview: "Voir l'aperçu",
+    previewing: "Lecture en cours…",
+    summary: (linked: number, unknown: number, duplicates: number) =>
+      `${linked} relié${linked > 1 ? "s" : ""} · ${unknown} inconnu${unknown > 1 ? "s" : ""} · ${duplicates} doublon${duplicates > 1 ? "s" : ""}`,
+    report: "Athlètes lus",
+    linkedTo: (name: string) => `Relié à ${name}`,
+    unknown: "Inconnu du catalogue",
+    linkTo: (name: string) => `Relier ${name} à`,
+    ignore: "Ignorer",
+    noEvent: "Épreuve non précisée",
+    duplicate: (lines: number) => `${lines} lignes, une seule course`,
+    save: "Enregistrer le meeting",
+    saving: "Enregistrement en cours…",
+    saved: "Meeting enregistré.",
+    list: "Meetings enregistrés",
+    empty: "Aucun meeting passé : dépose le premier ci-dessus.",
+    newMeeting: "Déposer un meeting",
+    athletes: (n: number) => `${n} athlète${n > 1 ? "s" : ""}`,
+    entries: "Athlètes du meeting",
+    reimport: "Recoller ou corriger",
+    reimportHint: "Nom, date, niveau et liste : la nouvelle liste remplace l'ancienne.",
+    deleteTitle: "Supprimer ce meeting",
+    deleteHint: "Ses courses ne comptent plus. Rien d'autre n'est touché.",
+    deleteSubmit: (name: string) => `Supprimer ${name}`,
+    deleting: "Suppression en cours…",
+    deleted: "Meeting supprimé.",
+    races: "Courses par saison",
+    racesHint:
+      "Meetings passés, puis compétitions du jeu de la saison en cours. Une correction se garde à part.",
+    noRaces: "Aucune course comptée pour l'instant.",
+    season: (name: string) => `Saison ${name}`,
+    raceCount: (n: number) => `${n} course${n > 1 ? "s" : ""}`,
+    adjusted: (delta: number) => `dont correction ${delta > 0 ? "+" : "−"}${Math.abs(delta)}`,
+    correctTitle: "Corriger un compte",
+    correctSeason: "Saison",
+    correctCount: "Courses (0 à 30)",
+    correct: "Corriger le compte",
+    correcting: "Correction en cours…",
+    proposals: "RP et SB lus dans un PDF",
+    proposalsHint: "Rien n'est écrit sans toi : reprends ou ignore chaque valeur.",
+    proposal: (kind: string, discipline: string, mark: string) => `${kind} ${discipline} : ${mark}`,
+    proposalFrom: (meeting: string, current: string | null) =>
+      current ? `Lu à ${meeting}, actuel : ${current}` : `Lu à ${meeting}, aucun actuellement`,
+    take: "Reprendre",
+    refuse: "Ignorer",
+    competitionLevel: "Niveau pour le Manager",
+    competitionLevelHint:
+      "Les engagés de la compétition comptent une course à ce niveau, dans la saison en cours.",
+    saveLevel: "Enregistrer le niveau",
+  },
   adminAthletes: {
     filterDiscipline: "Par discipline",
     filterGender: "Par sexe",
@@ -3582,7 +3668,7 @@ export const messages = {
       old_pb: (mark: string, total: number, percent: number) =>
         `RP de plus de 12 mois (${mark}) dégradé de ${percent} % : ${points(total)} World Athletics.`,
     },
-    suggestedFactors: "État et présence en France compris.",
+    suggestedFactors: "État compris.",
     takeSuggestedPrice: "Reprendre ce prix",
     takeAllPrices: "Reprendre les prix proposés",
     takeAllPricesHint:
@@ -3600,9 +3686,7 @@ export const messages = {
       doubtful: "Blessé ou incertain",
       out: "Saison blanche ou retraite",
     },
-    presence: "Présence en France",
-    presences: { often: "Souvent", sometimes: "Parfois", rarely: "Rarement" },
-    saveProfile: "Enregistrer l'état et la présence",
+    saveProfile: "Enregistrer l'état",
     savingProfile: "Enregistrement…",
     name: "Nom",
     gender: "Catégorie",
@@ -4007,6 +4091,7 @@ export const messages = {
       manager: "Manager",
       trophies: "Récompenses",
       athletes: "Athlètes",
+      meetings: "Meetings passés",
       disciplines: "Disciplines",
       clubs: "Clubs",
       players: "Joueurs",
@@ -4028,6 +4113,7 @@ export const messages = {
       manager: "Les ligues Manager",
       trophies: "Attribuer les statuettes",
       athletes: "Fiches et liens Wikidata",
+      meetings: "Courses des athlètes, saisons passées",
       disciplines: "Les épreuves de l'athlé",
       clubs: "Valider et fusionner",
       players: "Comptes et modération",
@@ -6074,7 +6160,19 @@ export const messages = {
     ATHLETES_UNAVAILABLE: "La fiche athlète n'a pas pu être chargée. Réessaie.",
     ATHLETE_PRICE_INVALID:
       "Le prix est un nombre entier de crédits, au moins 1 (vide pour retirer l'athlète du catalogue).",
-    ATHLETE_PROFILE_INVALID: "Choisis un état et une présence en France dans les listes.",
+    ATHLETE_PROFILE_INVALID: "Choisis un état dans la liste.",
+    MEETING_EMPTY: "Aucun athlète trouvé : vérifie le fichier ou colle une ligne par athlète.",
+    MEETING_TOO_LONG: "Texte trop long : 3 000 lignes au plus.",
+    MEETING_FILE_TOO_BIG: "Fichier trop gros : 5 Mo et 50 pages au plus.",
+    MEETING_FILE_UNREADABLE:
+      "Fichier illisible : dépose le PDF du chronométreur ou la page de résultats enregistrée (.html).",
+    MEETING_INVALID: "Donne un nom (120 caractères au plus), une date et un niveau au meeting.",
+    MEETING_NONE_LINKED: "Aucun athlète relié au catalogue : rien à enregistrer.",
+    MEETING_NOT_FOUND: "Ce meeting n'existe plus.",
+    MEETING_RESULTS_KEPT:
+      "Ce meeting a déjà ses résultats : une liste de départ ne les remplace pas.",
+    RACE_COUNT_INVALID: "Le nombre de courses va de 0 à 30.",
+    RACE_HISTORY_UNAVAILABLE: "Les courses n'ont pas pu être chargées. Réessaie.",
     ATHLETE_WIKIDATA_TAKEN: "Cet élément Wikidata est déjà relié à un autre athlète.",
     ATHLETE_IMPORT_EMPTY: "Rien à importer : colle au moins une ligne d'athlète.",
     ATHLETE_IMPORT_TOO_LONG: "500 athlètes au plus par collage : coupe la liste en plusieurs fois.",

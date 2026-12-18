@@ -17,7 +17,6 @@ athleteAdminRepositoryContract("in-memory fake", async () => {
       records: [],
       managerPrice: null,
       condition: "fit",
-      presence: "sometimes",
       wikidataStatus: "unknown",
       wikidataId: null,
       suggestedDisciplines: [],

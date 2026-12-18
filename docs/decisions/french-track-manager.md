@@ -669,10 +669,29 @@ l'adversaire au verrou. Règles et calcul : `docs/architecture.md`, « Jokers Ma
   et aux enchères. Règle dans `src/domain/manager-price.ts` : meilleure marque des 12 derniers mois
   dans la discipline principale (RP ou MPS daté), sinon le RP dégradé de 5 % ; points des tables
   World Athletics, puis grille (≥ 1 200 → 20, ≥ 1 150 → 12, ≥ 1 100 → 7, ≥ 1 050 → 4, sinon 2) ;
-  état `doubtful` ou `out` × 0,5, présence en France `rarely` × 0,6 ; arrondi, jamais sous 1.
+  état `doubtful` ou `out` × 0,5 ; arrondi, jamais sous 1.
   Sans marque ni table : pas de proposition. La fiche porte l'état (`fit` par défaut, `doubtful`,
-  `out`) et la présence en France (`often`, `sometimes` par défaut, `rarely`), journalisés comme
-  `edit_athlete`. Grille et coefficients : règles Manager du back-office (`pricing`).
+  `out`), journalisé comme `edit_athlete`. Grille et coefficient : règles Manager du back-office
+  (`pricing`). La présence en France (`often` / `sometimes` / `rarely`, × 0,6) a disparu avec
+  #1264 : les comptes de courses la remplacent (ci-dessous).
+- **Courses par athlète** (#1264, décisions de Prince du 29 nov. 2026) : un athlète rapporte à
+  chaque compétition où il court, donc la fréquence compte. Chaque compétition a un niveau de
+  course (`competitions.race_level` : `diamond_league`, `championship` — JO, Mondiaux, Europe,
+  salle comprise —, `france_elite`, `tour_gold`, `other` par défaut, qui ne compte pas), réglable
+  sur sa page de modification. L'admin dépose un meeting passé par dépôt (back-office › Meetings
+  passés) : nom, date, niveau, résultats ou liste de départ, puis le PDF du chronométreur, la page
+  de résultats World Athletics enregistrée (.html) ou un texte collé (nom ; épreuve). Le fichier
+  est lu côté serveur (5 Mo et 50 pages au plus), jamais gardé : seules les présences (athlète,
+  meeting, épreuve) restent (`race_history_meetings`, `race_history_entries`). Les noms sont
+  reliés au catalogue sans accents ni casse, dans les deux ordres, départagés par la date de
+  naissance ; un nom inconnu se relie à la main parmi les noms proches, ou s'ignore ; aucun
+  athlète n'est créé. Plusieurs épreuves d'un meeting = une course ; des résultats remplacent la
+  liste de départ du même meeting (même nom, même jour), jamais l'inverse. Le RP et le SB lus dans
+  un PDF sont proposés sur la fiche (`athlete_record_proposals`), écrits seulement si l'admin les
+  reprend. Comptes par saison du jeu et par niveau (`athlete_race_counts`) : meetings passés, plus
+  les engagés des compétitions du jeu de la saison en cours ; l'admin corrige un compte sur la
+  fiche (0 à 30), l'écart est gardé à part (`athlete_race_adjustments`). Règles de lecture dans
+  `src/domain/race-history.ts`. La fusion de deux athlètes garde les courses du doublon.
 
 ## Réponses du propriétaire (#428, 12 novembre 2026)
 
