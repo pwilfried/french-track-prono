@@ -38,4 +38,17 @@ describe("clubItems", () => {
   it("unfolds everything on demand", () => {
     expect(clubItems(lines(40, 20), true)).toHaveLength(40);
   });
+
+  // Break check of v0.54.1 (#1874): the cut never hides the player's club, whatever its rank.
+  it("never hides the player's club and counts every club left out", () => {
+    for (let n = 1; n <= 60; n++) {
+      for (let mine = 0; mine <= n; mine++) {
+        const items = clubItems(lines(n, mine === 0 ? undefined : mine));
+        const shown = items.filter((i): i is ClubListLine => !("gap" in i));
+        const hidden = items.reduce((sum, i) => sum + ("gap" in i ? i.hidden : 0), 0);
+        expect(shown.length + hidden).toBe(n);
+        if (mine > 0) expect(shown.some((i) => i.mine && i.club.rank === mine)).toBe(true);
+      }
+    }
+  });
 });

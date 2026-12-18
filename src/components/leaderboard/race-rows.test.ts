@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { raceItems } from "./race-rows";
@@ -38,5 +39,32 @@ describe("raceItems", () => {
 
   it("shows everyone on demand", () => {
     expect(raceItems(players(40, 13), true)).toHaveLength(40);
+  });
+
+  // Break check of v0.54.1 (#1874): the cut of the league ranking (#1872) and of the clubs
+  // (#1876) never hides the player's own line, and the gaps count every line left out.
+  it("never hides my own lane and counts every lane it leaves out", () => {
+    fc.assert(
+      fc.property(
+        fc
+          .integer({ min: 1, max: 300 })
+          .chain((n) =>
+            fc.tuple(
+              fc.constant(n),
+              fc.option(fc.integer({ min: 0, max: n - 1 }), { nil: undefined }),
+            ),
+          ),
+        ([n, me]) => {
+          const items = raceItems(players(n, me));
+          const shown = items.filter((i): i is { userId: string; me: boolean } => !("gap" in i));
+          const hidden = items.reduce((sum, i) => sum + ("gap" in i ? i.hidden : 0), 0);
+          expect(shown.length + hidden).toBe(n);
+          if (me !== undefined) expect(shown.some((i) => i.me)).toBe(true);
+          expect(items.at(-1)).not.toHaveProperty("gap");
+          // Never two gap lines in a row.
+          expect(items.some((i, k) => "gap" in i && "gap" in (items[k + 1] ?? {}))).toBe(false);
+        },
+      ),
+    );
   });
 });
