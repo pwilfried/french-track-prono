@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Épreuves de la ligue, résumé</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid #FFC857;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: {{wpx}}; box-sizing: border-box; background: {{t.bg}}; color: {{t.ink}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 20px 16px 32px">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+    <span style="font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: {{t.tile}}">Sauts, Lancers</span>
+    <a href="#" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; font-size: 14px; font-weight: 800; color: {{t.gold}}">Ajouter une famille</a>
+  </div>
+
+  <section aria-labelledby="sum-title" style="margin-top: 12px; padding: 16px; border-radius: 18px; background: {{t.card}}; box-shadow: inset 0 0 0 1px {{t.edge}}">
+    <h2 id="sum-title" class="ttl" style="font-size: 26px">Épreuves de la ligue</h2>
+    <div style="margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+      <div style="border-radius: 12px; background: {{t.tile}}; padding: 10px">
+        <span class="num" style="display: block; font-size: 30px; font-weight: 900; line-height: 1; color: {{t.gold}}">7</span>
+        <span style="display: block; margin-top: 4px; font-size: 12px; color: {{t.soft}}">à jouer</span>
+      </div>
+      <div style="border-radius: 12px; background: {{t.tile}}; padding: 10px">
+        <span class="num" style="display: block; font-size: 30px; font-weight: 900; line-height: 1">12</span>
+        <span style="display: block; margin-top: 4px; font-size: 12px; color: {{t.soft}}">à venir</span>
+      </div>
+      <div style="border-radius: 12px; background: {{t.tile}}; padding: 10px">
+        <span class="num" style="display: block; font-size: 30px; font-weight: 900; line-height: 1">14</span>
+        <span style="display: block; margin-top: 4px; font-size: 12px; color: {{t.soft}}">terminées</span>
+      </div>
+    </div>
+    <a href="#" style="margin-top: 12px; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid {{t.edge}}">
+      <dc-import name="Animal" kind="chat" size="{{ 32 }}" hint-size="32px,32px"></dc-import>
+      <span style="flex: 1; min-width: 0">
+        <span style="display: block; font-size: 12px; font-weight: 700; color: {{t.gold}}">prochaine finale</span>
+        <span style="display: block; font-weight: 700">Saut en hauteur hommes</span>
+        <span style="display: block; font-size: 13px; color: {{t.soft}}">mar. 22 déc., 18 h 30</span>
+      </span>
+      <span style="flex-shrink: 0; font-size: 14px; font-weight: 800; color: {{t.cta}}">Jouer</span>
+    </a>
+    <a href="#" style="margin-top: 4px; min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: {{t.btn}}; color: #FFFFFF; font-weight: 800">Voir les pronos de la ligue</a>
+    <p style="margin: 12px 0 0; font-size: 13px; color: {{t.soft}}">Les 18 autres finales des deux compétitions ne comptent pas ici. Tu peux quand même les pronostiquer.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"w":{"editor":"int","default":390},"$preview":{"width":390,"height":460}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = this.props.dark ?? true;
+    var t = dark ? { bg: '#052B5C', ink: '#F8F8F8', tile: '#1F4B85', gold: '#FFC857', card: '#0A3A7A', edge: '#1D4A8A', soft: '#B7C6E0', cta: '#FF7A6B', btn: '#E03020' }
+      : { bg: '#FDFBF5', ink: '#052B5C', tile: '#F1EDE1', gold: '#6E4A08', card: '#FFFFFF', edge: '#E0D9C6', soft: '#4A5A78', cta: '#B3261A', btn: '#C62A1C' };
+    return { t: t, wpx: (this.props.w ?? 390) + 'px' };
+  }
+}
+</script>
+</body>
+</html>
