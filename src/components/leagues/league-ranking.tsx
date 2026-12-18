@@ -4,6 +4,7 @@ import { PlayerCard } from "@/components/leaderboard/player-card";
 import { PlayerName, RankingItem } from "@/components/leaderboard/player-name";
 import { MEDAL } from "@/components/my-predictions/predict-card";
 import { Bib } from "@/components/game/bib";
+import { LeagueRankingList } from "./league-ranking-list";
 import { cn } from "@/lib/utils";
 
 const text = messages.leagues.page;
@@ -64,75 +65,79 @@ export function LeagueRanking({ rows, meId }: { rows: LeaderboardRow[]; meId: st
   for (const row of rows) sharing.set(row.rank, (sharing.get(row.rank) ?? 0) + 1);
   return (
     <div className="flex flex-col gap-2">
-      <ol aria-label={messages.leaderboard.label} className="flex flex-col">
-        {rows.map((row) => {
+      <LeagueRankingList
+        lines={rows.map((row) => {
           const me = row.userId === meId;
           const tied = (sharing.get(row.rank) ?? 0) > 1;
-          return (
-            <RankingItem
-              key={row.userId}
-              id={me ? "moi" : undefined}
-              current={me}
-              card={
-                <PlayerCard
-                  pseudo={row.pseudo}
-                  bib={row.bib}
-                  club={row.club ?? null}
-                  rank={row.rank}
-                  total={rows.length}
-                />
-              }
-              className={cn(
-                "scroll-mt-24 border-b border-game-edge px-2",
-                me && "rounded-xl border border-game-action bg-game-action/15",
-                row.departure && "text-game-ink-muted",
-              )}
-            >
-              <span
+          return {
+            key: row.userId,
+            me,
+            node: (
+              <RankingItem
+                key={row.userId}
+                id={me ? "moi" : undefined}
+                current={me}
+                card={
+                  <PlayerCard
+                    pseudo={row.pseudo}
+                    bib={row.bib}
+                    club={row.club ?? null}
+                    rank={row.rank}
+                    total={rows.length}
+                  />
+                }
                 className={cn(
-                  "grid size-8 shrink-0 place-items-center rounded-full font-game text-lg font-black tabular-nums",
-                  row.rank <= 3 ? MEDAL[row.rank - 1] : "text-game-ink-soft",
+                  "scroll-mt-24 border-b border-game-edge px-2",
+                  me && "rounded-xl border border-game-action bg-game-action/15",
+                  row.departure && "text-game-ink-muted",
                 )}
               >
-                <span className="sr-only">
-                  {messages.leaderboard.position(row.rank)}
-                  {tied ? ` ${messages.leaderboard.tie}` : ""}
+                <span
+                  className={cn(
+                    "grid size-8 shrink-0 place-items-center rounded-full font-game text-lg font-black tabular-nums",
+                    row.rank <= 3 ? MEDAL[row.rank - 1] : "text-game-ink-soft",
+                  )}
+                >
+                  <span className="sr-only">
+                    {messages.leaderboard.position(row.rank)}
+                    {tied ? ` ${messages.leaderboard.tie}` : ""}
+                  </span>
+                  <span aria-hidden>{row.rank}</span>
                 </span>
-                <span aria-hidden>{row.rank}</span>
-              </span>
-              <Bib number={String(row.bib.number)} band={row.bib.color} size="sm" />
-              <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                <PlayerName pseudo={row.pseudo}>{row.pseudo}</PlayerName>
-                {row.perfectPodiums > 0 ? (
-                  <span className="flex shrink-0 items-center">
-                    <PerfectIcon />
-                    <span className="sr-only">{text.perfectLabel(row.perfectPodiums)}</span>
-                  </span>
-                ) : row.winnersFound > 0 ? (
-                  <span className="flex shrink-0 items-center">
-                    <WinnerIcon />
-                    <span className="sr-only">
-                      {messages.leaderboard.winners(row.winnersFound)}
+                <Bib number={String(row.bib.number)} band={row.bib.color} size="sm" />
+                <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <PlayerName pseudo={row.pseudo}>{row.pseudo}</PlayerName>
+                  {row.perfectPodiums > 0 ? (
+                    <span className="flex shrink-0 items-center">
+                      <PerfectIcon />
+                      <span className="sr-only">{text.perfectLabel(row.perfectPodiums)}</span>
                     </span>
-                  </span>
-                ) : null}
-                {row.departure && (
-                  <span className="shrink-0 text-xs font-semibold">
-                    {messages.leaderboard.departure[row.departure]}
-                  </span>
+                  ) : row.winnersFound > 0 ? (
+                    <span className="flex shrink-0 items-center">
+                      <WinnerIcon />
+                      <span className="sr-only">
+                        {messages.leaderboard.winners(row.winnersFound)}
+                      </span>
+                    </span>
+                  ) : null}
+                  {row.departure && (
+                    <span className="shrink-0 text-xs font-semibold">
+                      {messages.leaderboard.departure[row.departure]}
+                    </span>
+                  )}
+                </span>
+                {moves && row.change !== undefined && row.change !== null && (
+                  <Change change={row.change} />
                 )}
-              </span>
-              {moves && row.change !== undefined && row.change !== null && (
-                <Change change={row.change} />
-              )}
-              <span className="shrink-0 font-game text-2xl font-black tabular-nums">
-                <span aria-hidden>{row.points}</span>
-                <span className="sr-only">{messages.leaderboard.points(row.points)}</span>
-              </span>
-            </RankingItem>
-          );
+                <span className="shrink-0 font-game text-2xl font-black tabular-nums">
+                  <span aria-hidden>{row.points}</span>
+                  <span className="sr-only">{messages.leaderboard.points(row.points)}</span>
+                </span>
+              </RankingItem>
+            ),
+          };
         })}
-      </ol>
+      />
       {(perfect || winner) && (
         <p
           aria-label={text.legendLabel}

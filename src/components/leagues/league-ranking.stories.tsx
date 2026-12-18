@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 import type { LeaderboardRow } from "@/components/leaderboard/ranking-row";
@@ -98,5 +98,23 @@ export const LongText: Story = {
     await expect(
       within(canvasElement).getByText(messages.leaderboard.departure.left),
     ).toBeVisible();
+  },
+};
+
+/** Forty players, I am 12th: the podium, my neighbours and the last; « see all » opens the rest. */
+export const FortyPlayers: Story = {
+  args: {
+    rows: Array.from({ length: 40 }, (_, i) =>
+      row(i === 11 ? "Toi" : `Joueur ${i + 1}`, i + 1, 100 - i),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole("listitem", { hidden: true })).toHaveLength(9);
+    await expect(canvas.getByRole("listitem", { current: true })).toHaveTextContent("Toi");
+    await userEvent.click(canvas.getByRole("button", { name: messages.ranking.race.seeAll(40) }));
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(40);
+    await userEvent.click(canvas.getByRole("button", { name: messages.ranking.race.backToMe }));
+    await expect(canvas.getAllByRole("listitem", { hidden: true })).toHaveLength(9);
   },
 };
