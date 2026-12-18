@@ -141,13 +141,6 @@ test("a new player without a league is asked for a first podium, then for a leag
     "href",
     "/communaute",
   );
-  // The rest folded: the Manager opens in one tap.
-  const more = page.getByRole("region", { name: "Plus pour toi" });
-  await more.getByText("Manager", { exact: true }).click();
-  await expect(more.getByRole("link", { name: "Ouvrir le Manager" })).toHaveAttribute(
-    "href",
-    "/manager",
-  );
   // No podcast card any more: the footer keeps FrenchTrack's accounts and the legal links.
   const footer = page.getByRole("contentinfo");
   await expect(footer.getByRole("link", { name: "Instagram (nouvel onglet)" })).toBeVisible();
@@ -161,6 +154,7 @@ test("a new player without a league is asked for a first podium, then for a leag
   await expect(main).not.toContainText("Prochaines compétitions");
   for (const name of [
     "Dernier résultat",
+    "Plus pour toi",
     "Battez FrenchTrack",
     "Le podcast FrenchTrack",
     "French Track Manager",

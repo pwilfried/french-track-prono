@@ -2,12 +2,10 @@ import { getClubNotices, type ClubNotice } from "@/application/club-notices";
 import { UseCaseError } from "@/application/errors";
 import { getHomeChallenge } from "@/application/frenchtrack";
 import { getFunFacts } from "@/application/fun-facts";
-import { getMyPoints } from "@/application/get-my-points";
 import { getMyPlacedPredictions, myToPlay } from "@/application/my-predictions";
 import { getProfile } from "@/application/get-profile";
 import { listEvents } from "@/application/list-events";
 import { countPredictions, listMyPredictions } from "@/application/list-my-predictions";
-import { isMercatoOpenForMe } from "@/application/manager-bids";
 import { askToCompleteProfile } from "@/application/profile-reminder";
 import { getMyLeagueEvenings } from "@/application/rankings";
 import type { PlayerHomeProps } from "@/components/home/player-home";
@@ -22,10 +20,7 @@ import {
   createSupabaseFunFactRepository,
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueRepository,
-  createSupabaseManagerBids,
-  createSupabaseManagerLeagueRepository,
   createSupabasePlayerDetailsRepository,
-  createSupabasePointsRepository,
   createSupabasePredictionRepository,
   createSupabaseProfileReminderRepository,
 } from "@/infra";
@@ -91,11 +86,9 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
   const [
     events,
     mine,
-    myPoints,
     evenings,
     clubNotices,
     predictionCount,
-    mercatoOpen,
     askProfile,
     scale,
     challenge,
@@ -110,12 +103,6 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
       listMyPredictions({ predictions }).execute({ userId, competitionSlug: competition.slug }),
     ),
     safely(() =>
-      getMyPoints({ points: createSupabasePointsRepository(client) }).execute({
-        userId,
-        competitionSlug: competition.slug,
-      }),
-    ),
-    safely(() =>
       getMyLeagueEvenings({
         ranking,
         leagues: leagueRepository,
@@ -128,12 +115,6 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
         userId,
         competitionSlugs: [...new Set([competition.slug, ...listed])],
       }),
-    ),
-    safely(() =>
-      isMercatoOpenForMe({
-        managerLeagues: createSupabaseManagerLeagueRepository(client),
-        bids: createSupabaseManagerBids(client),
-      }).execute(),
     ),
     safely(() =>
       askToCompleteProfile({
@@ -236,11 +217,6 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
       ? [{ id: league.id, name: league.name, recap, news: eveningNews(recap, day) }]
       : [];
   });
-  const scored = new Map((myPoints?.events ?? []).map((e) => [e.eventId, e]));
-  const last = (events ?? [])
-    .filter((event) => event.status === "finished" && scored.has(event.id))
-    .sort((a, b) => b.startsAt.localeCompare(a.startsAt))[0];
-  const lastPoints = last ? scored.get(last.id)! : null;
 
   return {
     clubNotices: clubNotices ?? [],
@@ -259,16 +235,6 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     competitionSlug:
       (action?.kind === "predict" && slugOf.get(action.final.id)) || competition.slug,
     friends: leagues.length > 0 ? { leagues: friends, initialId: mainLeague(friends) } : null,
-    lastResult:
-      last && lastPoints
-        ? {
-            event: last,
-            points: lastPoints.points,
-            exact: lastPoints.reasons.filter((r) => r.kind === "exact").length,
-            onPodium: lastPoints.reasons.filter((r) => r.kind === "on_podium").length,
-          }
-        : null,
-    mercatoOpen: mercatoOpen ?? false,
     challenge: challenge && {
       slug: challenge.slug,
       discipline: challenge.discipline,
