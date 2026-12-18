@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { leagueEvenings, type CommunityMoment } from "./community";
+import { leagueEvenings, leagueFeedItems, type CommunityMoment } from "./community";
 
 const day = (iso: string) => iso.slice(0, 10);
 const moment = (over: Partial<CommunityMoment> & { key: string }): CommunityMoment => ({
@@ -64,5 +64,42 @@ describe("leagueEvenings", () => {
   it("does not depend on the order of the input", () => {
     const input = [moment({ key: "1" }), seasonEnd("2"), moment({ key: "3", leagueId: "b" })];
     expect(leagueEvenings([...input].reverse(), day)).toEqual(leagueEvenings(input, day));
+  });
+});
+
+describe("leagueFeedItems", () => {
+  const badge = (key: string, over: Partial<CommunityMoment> = {}) =>
+    moment({ key, kind: "badge", ...over });
+
+  it("makes one card of the badges of one day across leagues", () => {
+    const items = leagueFeedItems(
+      [
+        badge("1"),
+        badge("2", { leagueId: "b", leagueName: "Ligue B" }),
+        badge("3", { leagueId: "c", leagueName: "Ligue C" }),
+      ],
+      day,
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ kind: "badges", leagueCount: 3 });
+  });
+
+  it("keeps two days apart and leaves other moments as lines", () => {
+    const items = leagueFeedItems(
+      [badge("1"), badge("2", { happenedAt: "2026-12-01T21:00:00Z" }), moment({ key: "3" })],
+      day,
+    );
+    expect(items.map((i) => i.kind).sort()).toEqual(["badges", "badges", "evening"]);
+  });
+
+  it("folds the badges of a season end under it", () => {
+    const items = leagueFeedItems([seasonEnd("1"), badge("2")], day);
+    expect(items).toHaveLength(1);
+    expect(items[0].kind).toBe("evening");
+  });
+
+  it("does not depend on the order of the input", () => {
+    const input = [badge("1"), badge("2", { leagueId: "b" }), moment({ key: "3" })];
+    expect(leagueFeedItems([...input].reverse(), day)).toEqual(leagueFeedItems(input, day));
   });
 });
