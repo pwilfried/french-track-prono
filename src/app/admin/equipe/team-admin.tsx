@@ -216,7 +216,7 @@ function AddForm({ onCancel, onDone }: { onCancel: () => void; onDone: (pseudo: 
         </span>
       </label>
       <p role="note" className="rounded-xl bg-gold-soft p-3 text-sm font-semibold text-gold-ink">
-        ⚠️ {text.warning}
+        {text.warning}
       </p>
       <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
         <input type="checkbox" name="confirm" value="1" required className="size-5 shrink-0" />

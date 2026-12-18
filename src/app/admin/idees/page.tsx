@@ -91,7 +91,7 @@ function Card({
   );
 }
 
-/** « 📬 Boîte à idées » (#1349): the players' suggestions, filtered by kind and status. */
+/** « Boîte à idées » (#1349): the players' suggestions, filtered by kind and status. */
 export default async function SuggestionInboxPage({
   searchParams,
 }: {

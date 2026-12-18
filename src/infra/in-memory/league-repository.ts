@@ -115,7 +115,6 @@ export function createInMemoryLeagueStore(
           return [...leagues.values()].reverse().map((l) => ({
             id: l.id,
             name: l.name,
-            emoji: "🏆",
             isPublic: l.isPublic,
             owner: profiles.get(l.ownerId)?.pseudo ?? null,
             createdAt: joinedAt.get(`${l.id}:${l.ownerId}`) ?? new Date().toISOString(),

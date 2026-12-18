@@ -8,7 +8,6 @@ import { UseCaseError } from "./errors";
 export type AdminLeague = {
   id: string;
   name: string;
-  emoji: string;
   isPublic: boolean;
   /** The creator's pseudo; null once their account is gone. */
   owner: string | null;

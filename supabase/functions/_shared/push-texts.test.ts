@@ -213,15 +213,13 @@ describe("notification texts (#1093)", () => {
     }
   });
 
-  it("starts every title with two emojis and ends every body with an emoji, then the league", () => {
+  it("writes no emoji, and ends a body with « · » then the league when it has one (#1851)", () => {
     for (const { title, body } of allVariants().flat()) {
-      const [first, second, space] = graphemes(title);
-      expect(isEmoji(first!) && isEmoji(second!) && space === " ", title).toBe(true);
-      const chars = graphemes(body);
-      const last = chars.findLastIndex(isEmoji);
-      const after = chars.slice(last + 1).join("").trim();
-      // The league comes last, maybe shortened; nothing else after the emoji.
-      expect(after === "" || LEAGUE.startsWith(after.replace(/…$/, "")), body).toBe(true);
+      expect(graphemes(title).some(isEmoji), title).toBe(false);
+      expect(graphemes(body).some(isEmoji), body).toBe(false);
+      const [, after] = body.split(" · ");
+      // The league comes last, maybe shortened; nothing else after it.
+      expect(after === undefined || LEAGUE.startsWith(after.replace(/…$/, "")), body).toBe(true);
     }
   });
 
@@ -290,7 +288,7 @@ describe("what each notification says (#1093)", () => {
     expect(notificationOf(due({ no_start_list: true }), now).url).toBe("/admin/100m-f/depart");
     expect(notificationOf(due({ no_odds: true }), now).url).toBe("/admin/100m-f/cotes");
     expect(texts(both)[0]).toBe(
-      "🚨📋 Ni partants ni cotes ! | 100 m F, Meeting de Paris : verrouillage dans 20 h. Liste et cotes à poser 🛠️",
+      "Ni partants ni cotes ! | 100 m F, Meeting de Paris : verrouillage dans 20 h. Liste et cotes à poser",
     );
     for (const t of texts(both)) expect(t).toMatch(/liste.*cotes|partants.*cotes/i);
     for (const t of texts(due({ no_start_list: true }))) {
@@ -321,7 +319,7 @@ describe("what each notification says (#1093)", () => {
     });
     const all = texts(due);
     expect(all[0]).toBe(
-      "💣💥 Boum. T'as été saboté | Quelqu'un a posé une bombe sur ton 100 m F. Points coupés en deux 👀 Les Lièvres",
+      "Boum. T'as été saboté | Quelqu'un a posé une bombe sur ton 100 m F. Points coupés en deux · Les Lièvres",
     );
     for (const t of all) {
       expect(t).toContain("100 m F");
@@ -348,7 +346,7 @@ describe("what each notification says (#1093)", () => {
     });
     const all = texts(due);
     expect(all[0]).toBe(
-      "🔭👀 Y'a un scout dans les tribunes | Gazelle a espionné ton équipe. Brouille les pistes avant 18 h 30 🔭 Les Lièvres",
+      "Y'a un scout dans les tribunes | Gazelle a espionné ton équipe. Brouille les pistes avant 18 h 30 · Les Lièvres",
     );
     for (const t of all) {
       expect(t).toContain("Gazelle");
@@ -415,7 +413,7 @@ describe("what each notification says (#1093)", () => {
     expect(notificationOf(recap({}))).toMatchObject({ url: "/ligues/l1/epreuves/800m-h", tag: "recap-2026-11-11" });
     for (const t of texts(recap({}))) expect(t).toMatch(/\+9 pts.*\| 2e sur 8 ce soir.*Les Lièvres$/);
     for (const t of texts(recap({}))) expect(t).not.toContain("40e");
-    for (const t of texts(recap({ league_rank: 1 }))) expect(t).toMatch(/^👑.*\| 1er sur 8/);
+    for (const t of texts(recap({ league_rank: 1 }))) expect(t).toMatch(/(roi|gagné|à toi).*\| 1er sur 8/);
     for (const t of texts(recap({ league_rank: 6 }))) expect(t).toMatch(/\| 6e sur 8/);
     for (const t of texts(recap({ points: 0, league_rank: 1 }))) expect(t).toMatch(/0 pt.*\| 1er sur 8/);
     expect(notificationOf(recap({ league_event_slug: null })).url).toBe("/ligues/l1");

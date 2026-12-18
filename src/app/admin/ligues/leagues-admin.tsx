@@ -62,12 +62,7 @@ const columns: ListColumn<LeagueRow>[] = [
     key: "name",
     label: text.column.name,
     sort: (a, b) => a.name.localeCompare(b.name, "fr"),
-    cell: (l) => (
-      <span className="inline-flex items-center gap-2 break-words">
-        <span aria-hidden="true">{l.emoji}</span>
-        {l.name}
-      </span>
-    ),
+    cell: (l) => <span className="break-words">{l.name}</span>,
   },
   { key: "kind", label: text.column.kind, cell: kind },
   { key: "owner", label: text.column.owner, cell: (l) => l.owner ?? text.noOwner },

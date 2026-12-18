@@ -12,6 +12,7 @@ import {
 } from "@/application/list-admin-actions";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
+import { Lock } from "@/components/game/icons";
 import { buttonVariants } from "@/components/ui/button";
 import {
   ADMIN_LOG_CATEGORIES,
@@ -246,8 +247,12 @@ export default async function AdminLogPage({ searchParams }: { searchParams: Pro
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="break-words font-bold">
                           {security && (
-                            <span role="img" aria-label={text.security}>
-                              🔒{" "}
+                            <span
+                              role="img"
+                              aria-label={text.security}
+                              className="mr-1 inline-flex align-[-2px]"
+                            >
+                              <Lock />
                             </span>
                           )}
                           {a.undoes && `${text.undoes} · `}

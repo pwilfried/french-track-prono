@@ -70,18 +70,23 @@ describe("the game direction components", () => {
   });
 });
 
-// Every text and component a player sees (#1843): the messages file and src/components, without
-// the back-office, the stories and the tests. ✓ and ✕ are text signs, not emoji; ★ and ✎ are
-// marks of the back-office labels kept in the messages file.
+// Every text and component a player sees (#1843), the back-office too (#1851): the messages file
+// and every source of src/, supabase/functions and the new migrations, without the stories and the
+// tests. ✓ and ✕ are text signs, not emoji; ★ and ✎ are marks of the back-office labels kept in
+// the messages file.
 const SIGNS = /[✓✕★✎]/gu;
+const ROOT = join(__dirname, "../../..");
 
-function sourcesIn(dir: string): string[] {
+function sourcesIn(dir: string, extensions = /\.(tsx?|mjs)$/): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "admin" ? [] : sourcesIn(path);
-    return /\.tsx?$/.test(name) && !/\.(stories|test)\.tsx?$/.test(name) ? [path] : [];
+    if (statSync(path).isDirectory())
+      return name === "__snapshots__" ? [] : sourcesIn(path, extensions);
+    return extensions.test(name) && !/\.(stories|test)\.(tsx?|mjs)$/.test(name) ? [path] : [];
   });
 }
+
+const named = (paths: string[]) => paths.map((path) => [path.slice(ROOT.length + 1), path]);
 
 describe("the screens a player sees (#1843)", () => {
   it("writes every message without any emoji", () => {
@@ -89,10 +94,33 @@ describe("the screens a player sees (#1843)", () => {
     expect(source.replace(SIGNS, "")).not.toMatch(EMOJI);
   });
 
-  it.each(sourcesIn(join(__dirname, "..")).map((path) => [path.split("components/")[1], path]))(
-    "draws %s without any emoji",
+  it.each(named(sourcesIn(join(ROOT, "src"))))("draws %s without any emoji", (_, path) => {
+    expect(readFileSync(path, "utf8").replace(SIGNS, "")).not.toMatch(EMOJI);
+  });
+});
+
+describe("the notifications and the database (#1851)", () => {
+  it.each(named(sourcesIn(join(ROOT, "supabase/functions"))))(
+    "writes %s without any emoji",
     (_, path) => {
       expect(readFileSync(path, "utf8").replace(SIGNS, "")).not.toMatch(EMOJI);
     },
   );
+
+  // The migrations before this one keep their history; every new one is checked.
+  const FIRST = "20261218090000";
+  const migrations = join(ROOT, "supabase/migrations");
+  it.each(
+    named(
+      readdirSync(migrations)
+        .filter((name) => name.endsWith(".sql") && name.slice(0, FIRST.length) >= FIRST)
+        .map((name) => join(migrations, name)),
+    ),
+  )("writes the migration %s without any emoji", (_, path) => {
+    expect(readFileSync(path, "utf8").replace(SIGNS, "")).not.toMatch(EMOJI);
+  });
+
+  it("checks this migration and those after it", () => {
+    expect(readdirSync(migrations).some((name) => name.startsWith(FIRST))).toBe(true);
+  });
 });

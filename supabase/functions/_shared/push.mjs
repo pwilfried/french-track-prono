@@ -13,10 +13,9 @@
 // competition (#659): supabase/migrations/20261113120000_program_alerts.sql.
 // Plain JavaScript with no import, so that Deno and Node both load it.
 //
-// Texts (#1093, « chambrage » tone for every family): a title of at most 35 characters starting
-// with two emojis (the feeling, then the context), carrying the joke or the key fact; a body of at
-// most 80 characters, the useful fact (time left, points, place, score) first, one emoji at its
-// end, then the league name, never first. Three or four variants per case, picked from a hash of
+// Texts (#1093, « chambrage » tone for every family): a title of at most 35 characters, carrying
+// the joke or the key fact; a body of at most 80 characters, the useful fact (time left, points,
+// place, score) first, then « · » and the league name, never first. No emoji (#1851). Three or four variants per case, picked from a hash of
 // the player and what the notification is about, so that the same notification always reads the
 // same. A name too long for the line (pseudo, league, athlete, event…) is shortened with « … ».
 
@@ -142,13 +141,13 @@ function forgottenOf(p, evening, now) {
       url,
       tag,
       variants: [
-        text(title`🚨⏱️ Verrou dans ${d} !`, body`Podium du ${e} vide. Les starters s'impatientent 🧦`),
-        text(title`🔫😱 Faux départ en vue !`, body`Podium du ${e} vide. Verrou dans ${d} ⏳`),
+        text(title`Verrou dans ${d} !`, body`Podium du ${e} vide. Les starters s'impatientent`),
+        text(title`Faux départ en vue !`, body`Podium du ${e} vide. Verrou dans ${d}`),
         text(
-          title`⏳🏃 Plus que ${d} pour ton prono`,
-          body`${e} : les starters sont prêts, toi t'es au vestiaire 🧦`,
+          title`Plus que ${d} pour ton prono`,
+          body`${e} : les starters sont prêts, toi t'es au vestiaire`,
         ),
-        text(title`📢🏟️ Dernier appel : ${d}`, body`${e} en chambre d'appel, ton podium est vide 🫣`),
+        text(title`Dernier appel : ${d}`, body`${e} en chambre d'appel, ton podium est vide`),
       ],
     };
   }
@@ -159,13 +158,13 @@ function forgottenOf(p, evening, now) {
     url,
     tag,
     variants: [
-      text(title`🚨🏃 ${n} podiums vides !`, body`${a}, ${b}${rest}. Premier verrou dans ${d} ⏳`),
-      text(title`🔫😱 ${n} faux départs en vue !`, body`${a}, ${b}${rest}. Verrou dans ${d} ⏳`),
+      text(title`${n} podiums vides !`, body`${a}, ${b}${rest}. Premier verrou dans ${d}`),
+      text(title`${n} faux départs en vue !`, body`${a}, ${b}${rest}. Verrou dans ${d}`),
       text(
-        title`⏳🏟️ Premier verrou dans ${d}`,
-        body`${n} podiums vides : ${a}, ${b}${rest}. Fonce 🏃`,
+        title`Premier verrou dans ${d}`,
+        body`${n} podiums vides : ${a}, ${b}${rest}. Fonce`,
       ),
-      text(title`📢🚨 Chambre d'appel : ${n} podiums`, body`${a}, ${b}${rest}. Premier verrou dans ${d} 🧦`),
+      text(title`Chambre d'appel : ${n} podiums`, body`${a}, ${b}${rest}. Premier verrou dans ${d}`),
     ],
   };
 }
@@ -206,30 +205,30 @@ function leagueRecapOf(p, evening) {
   });
   if (p.points === 0)
     return out([
-      text(title`😬🥶 0 pt. Mordu à la planche`, body`${r} ce soir, ${f}. Revanche demain 🔁 ${l}`),
-      text(title`🫠🔴 0 pt, soirée blanche`, body`${r} ce soir. La ligue t'a vu passer 👀 ${l}`),
-      text(title`🙈🚫 0 pt. Faux départ général`, body`${r} ce soir, ${f}. On remet les blocs 🔁 ${l}`),
-      text(title`🥶⛔ 0 pt. Barre tombée`, body`${r} ce soir. Les copains rigolent déjà 😏 ${l}`),
+      text(title`0 pt. Mordu à la planche`, body`${r} ce soir, ${f}. Revanche demain · ${l}`),
+      text(title`0 pt, soirée blanche`, body`${r} ce soir. La ligue t'a vu passer · ${l}`),
+      text(title`0 pt. Faux départ général`, body`${r} ce soir, ${f}. On remet les blocs · ${l}`),
+      text(title`0 pt. Barre tombée`, body`${r} ce soir. Les copains rigolent déjà · ${l}`),
     ]);
   if (rank === 1)
     return out([
-      text(title`👑🔥 ${plus}, roi de la soirée !`, body`${r} ce soir, ${f}. Tour d'honneur 🏟️ ${l}`),
-      text(title`👑🏁 ${plus}, soirée gagnée !`, body`${r} ce soir. Les autres regardent ton dos 😎 ${l}`),
-      text(title`👑📸 ${plus}, photo-finish gagné`, body`${r} ce soir, ${f}. Champion de la ligue 🏆 ${l}`),
-      text(title`👑🎉 ${plus}, la soirée est à toi`, body`${r} ce soir. Drapeau sur les épaules 🇫🇷 ${l}`),
+      text(title`${plus}, roi de la soirée !`, body`${r} ce soir, ${f}. Tour d'honneur · ${l}`),
+      text(title`${plus}, soirée gagnée !`, body`${r} ce soir. Les autres regardent ton dos · ${l}`),
+      text(title`${plus}, photo-finish gagné`, body`${r} ce soir, ${f}. Champion de la ligue · ${l}`),
+      text(title`${plus}, la soirée est à toi`, body`${r} ce soir. Drapeau sur les épaules · ${l}`),
     ]);
   if (rank <= LEAGUE_PODIUM)
     return out([
-      text(title`🥈💪 ${plus}, sur le podium !`, body`${r} ce soir, ${f}. Le 👑 n'est pas loin 🔥 ${l}`),
-      text(title`🥉🏁 ${plus}, podium ce soir`, body`${r} ce soir. Encore un coup de rein 💨 ${l}`),
-      text(title`📈🥈 ${plus}, dans le top 3`, body`${r} ce soir, ${f}. Le premier n'est pas loin 👀 ${l}`),
-      text(title`🔥🥉 ${plus}, sur la boîte !`, body`${r} ce soir. Vise le 👑 demain 🎯 ${l}`),
+      text(title`${plus}, sur le podium !`, body`${r} ce soir, ${f}. La tête n'est pas loin · ${l}`),
+      text(title`${plus}, podium ce soir`, body`${r} ce soir. Encore un coup de rein · ${l}`),
+      text(title`${plus}, dans le top 3`, body`${r} ce soir, ${f}. Le premier n'est pas loin · ${l}`),
+      text(title`${plus}, sur la boîte !`, body`${r} ce soir. Vise la tête demain · ${l}`),
     ]);
   return out([
-    text(title`🐢📉 ${plus}, loin du podium`, body`${r} ce soir, ${f}. Les copains sont devant 🏃 ${l}`),
-    text(title`😅🏃 ${plus}, hors du podium`, body`${r} ce soir. Accroche-toi au groupe 🐇 ${l}`),
-    text(title`🫣📉 ${plus}, pas ta soirée`, body`${r} ce soir, ${f}. Revanche demain 🔁 ${l}`),
-    text(title`🐌🏁 ${plus}, le podium s'éloigne`, body`${r} ce soir. Le podium t'attend demain 🥉 ${l}`),
+    text(title`${plus}, loin du podium`, body`${r} ce soir, ${f}. Les copains sont devant · ${l}`),
+    text(title`${plus}, hors du podium`, body`${r} ce soir. Accroche-toi au groupe · ${l}`),
+    text(title`${plus}, pas ta soirée`, body`${r} ce soir, ${f}. Revanche demain · ${l}`),
+    text(title`${plus}, le podium s'éloigne`, body`${r} ce soir. Le podium t'attend demain · ${l}`),
   ]);
 }
 
@@ -256,10 +255,10 @@ function recapOf(p, evening) {
       url,
       tag,
       variants: [
-        text(title`👑🔥 ${plus}, t'es en tête !`, body`${placed} Tour d'honneur, drapeau sur les épaules 🇫🇷`),
-        text(title`👑🏁 ${plus}, premier à la corde !`, body`${placed} Les autres regardent ton dos 😎`),
-        text(title`🥇🔥 ${plus}, tête du classement !`, body`${placed} Tour d'honneur mérité 🏟️`),
-        text(title`👑📸 ${plus}, photo-finish gagné !`, body`${placed} SB de la soirée, champion 🏆`),
+        text(title`${plus}, t'es en tête !`, body`${placed} Tour d'honneur, drapeau sur les épaules`),
+        text(title`${plus}, premier à la corde !`, body`${placed} Les autres regardent ton dos`),
+        text(title`${plus}, tête du classement !`, body`${placed} Tour d'honneur mérité`),
+        text(title`${plus}, photo-finish gagné !`, body`${placed} SB de la soirée, champion`),
       ],
     };
   if (p.points > 0)
@@ -267,20 +266,20 @@ function recapOf(p, evening) {
       url,
       tag,
       variants: [
-        text(title`📈💪 ${plus}, SB ce soir !`, body`${placed} Encore un effort pour le podium 🥉`),
-        text(title`🔥🏃 ${plus} dans la musette`, body`${placed} Belle ligne droite ce soir 👏`),
-        text(title`📈⏱️ ${plus}, le chrono progresse`, body`${placed} Le lièvre est devant, accroche-toi 🐇`),
-        text(title`💪🎯 ${plus} ce soir !`, body`${placed} Pas encore un PB, mais ça avance 📈`),
+        text(title`${plus}, SB ce soir !`, body`${placed} Encore un effort pour le podium`),
+        text(title`${plus} dans la musette`, body`${placed} Belle ligne droite ce soir`),
+        text(title`${plus}, le chrono progresse`, body`${placed} Le lièvre est devant, accroche-toi`),
+        text(title`${plus} ce soir !`, body`${placed} Pas encore un PB, mais ça avance`),
       ],
     };
   return {
     url,
     tag,
     variants: [
-      text(title`😬🥶 0 pt. Mordu à la planche`, body`${placed} Trois essais nuls, revanche demain 🔁`),
-      text(title`🫠🔴 0 pt, soirée blanche`, body`${placed} Même le starter t'a oublié 🔁`),
-      text(title`🙈🚫 0 pt. Faux départ général`, body`${placed} On remet les blocs demain 🔁`),
-      text(title`🥶⛔ 0 pt. Barre tombée`, body`${placed} Ça arrive aux meilleurs, revanche demain 🔁`),
+      text(title`0 pt. Mordu à la planche`, body`${placed} Trois essais nuls, revanche demain`),
+      text(title`0 pt, soirée blanche`, body`${placed} Même le starter t'a oublié`),
+      text(title`0 pt. Faux départ général`, body`${placed} On remet les blocs demain`),
+      text(title`0 pt. Barre tombée`, body`${placed} Ça arrive aux meilleurs, revanche demain`),
     ],
   };
 }
@@ -296,10 +295,10 @@ function mercatoRoundOf(p, tag, now) {
     url: `/manager/${p.league_id}/catalogue`,
     tag,
     variants: [
-      text(title`🔨⏳ Mercato : plus que ${d}`, body`Tour ${p.round}. Dernière cloche avant le marteau 🔔 ${l}`),
-      text(title`🔔🔨 Cloche du dernier tour : ${d}`, body`Tour ${p.round}. Pose tes dernières enchères 💸 ${l}`),
-      text(title`⏳💸 ${d} pour tes enchères`, body`Tour ${p.round}. Après, coup de marteau 🔨 ${l}`),
-      text(title`🔨🏃 Mercato : sprint final, ${d}`, body`Tour ${p.round}. Ne te fais pas souffler tes cibles 🎯 ${l}`),
+      text(title`Mercato : plus que ${d}`, body`Tour ${p.round}. Dernière cloche avant le marteau · ${l}`),
+      text(title`Cloche du dernier tour : ${d}`, body`Tour ${p.round}. Pose tes dernières enchères · ${l}`),
+      text(title`${d} pour tes enchères`, body`Tour ${p.round}. Après, coup de marteau · ${l}`),
+      text(title`Mercato : sprint final, ${d}`, body`Tour ${p.round}. Ne te fais pas souffler tes cibles · ${l}`),
     ],
   };
 }
@@ -316,10 +315,10 @@ function lineupOf(p, tag, now) {
     url: `/manager/${p.league_id}/alignement/${encodeURIComponent(p.competition_slug)}`,
     tag,
     variants: [
-      text(title`📋🚫 Pas aligné, verrou dans ${d}`, body`${c} : chambre d'appel, sinon DQ ❌ ${l}`),
-      text(title`📋⏳ Aligne-toi, verrou dans ${d}`, body`${c} : sans alignement, 0 pt 🫥 ${l}`),
-      text(title`🚨📋 Équipe pas alignée : ${d}`, body`${c} : tes athlètes poireautent ❌ ${l}`),
-      text(title`📋🏟️ Verrou dans ${d}, aligne !`, body`${c} : pas aligné, pas de départ 🚫 ${l}`),
+      text(title`Pas aligné, verrou dans ${d}`, body`${c} : chambre d'appel, sinon DQ · ${l}`),
+      text(title`Aligne-toi, verrou dans ${d}`, body`${c} : sans alignement, 0 pt · ${l}`),
+      text(title`Équipe pas alignée : ${d}`, body`${c} : tes athlètes poireautent · ${l}`),
+      text(title`Verrou dans ${d}, aligne !`, body`${c} : pas aligné, pas de départ · ${l}`),
     ],
   };
 }
@@ -347,37 +346,37 @@ function duelOverOf(p, tag) {
   });
   if (p.my_score > p.their_score && rout)
     return out([
-      text(title`🧹😎 Raclée ${score}, ${j}`, body`T'as mis un tour à ${o} 💨 ${l}`),
-      text(title`🚀🏆 Raclée ${score}, ${j}`, body`${o} ramasse encore ses pointes 👟 ${l}`),
-      text(title`🧹🏆 Raclée ${score}, ${j}`, body`${o} t'a vu passer comme une fusée 🚀 ${l}`),
-      text(title`😎💨 Raclée ${score}, ${j}`, body`${o} n'a même pas vu ton dossard 🏃 ${l}`),
+      text(title`Raclée ${score}, ${j}`, body`T'as mis un tour à ${o} · ${l}`),
+      text(title`Raclée ${score}, ${j}`, body`${o} ramasse encore ses pointes · ${l}`),
+      text(title`Raclée ${score}, ${j}`, body`${o} t'a vu passer comme une fusée · ${l}`),
+      text(title`Raclée ${score}, ${j}`, body`${o} n'a même pas vu ton dossard · ${l}`),
     ]);
   if (p.my_score > p.their_score)
     return out([
-      text(title`🏆🎉 Victoire ${score}, ${j}`, body`${o} cherche encore ses pointes 👟 ${l}`),
-      text(title`🏆💪 Victoire ${score}, ${j}`, body`${o} a fini dans ton rétro 🪞 ${l}`),
-      text(title`🥇🎉 Victoire ${score}, ${j}`, body`${o} voit ton dossard s'éloigner 🏃 ${l}`),
-      text(title`🏆😎 Victoire ${score}, ${j}`, body`Tour d'honneur devant ${o} 🏟️ ${l}`),
+      text(title`Victoire ${score}, ${j}`, body`${o} cherche encore ses pointes · ${l}`),
+      text(title`Victoire ${score}, ${j}`, body`${o} a fini dans ton rétro · ${l}`),
+      text(title`Victoire ${score}, ${j}`, body`${o} voit ton dossard s'éloigner · ${l}`),
+      text(title`Victoire ${score}, ${j}`, body`Tour d'honneur devant ${o} · ${l}`),
     ]);
   if (p.my_score < p.their_score && rout)
     return out([
-      text(title`🧹😵 Raclée ${score}, ${j}`, body`${o} t'a pris un tour. Rends tes pointes 👟 ${l}`),
-      text(title`💥🧹 Raclée ${score}, ${j}`, body`${o} t'a laissé sur place 💨 ${l}`),
-      text(title`🧹🥶 Raclée ${score}, ${j}`, body`${o} a fait le tour d'honneur 🏟️ ${l}`),
-      text(title`😵💨 Raclée ${score}, ${j}`, body`${o} t'a pris deux tours 🐢 ${l}`),
+      text(title`Raclée ${score}, ${j}`, body`${o} t'a pris un tour. Rends tes pointes · ${l}`),
+      text(title`Raclée ${score}, ${j}`, body`${o} t'a laissé sur place · ${l}`),
+      text(title`Raclée ${score}, ${j}`, body`${o} a fait le tour d'honneur · ${l}`),
+      text(title`Raclée ${score}, ${j}`, body`${o} t'a pris deux tours · ${l}`),
     ]);
   if (p.my_score < p.their_score)
     return out([
-      text(title`💥😵 Défaite ${score}, ${j}`, body`${o} t'a mis un tour dans la vue 💨 ${l}`),
-      text(title`💥🏃 Défaite ${score}, ${j}`, body`${o} a eu le dernier mot 🔁 ${l}`),
-      text(title`😤📸 Défaite ${score}, ${j}`, body`${o} a gagné au finish 📸 ${l}`),
-      text(title`💥🥈 Défaite ${score}, ${j}`, body`${o} a mieux fini à la corde 🏃 ${l}`),
+      text(title`Défaite ${score}, ${j}`, body`${o} t'a mis un tour dans la vue · ${l}`),
+      text(title`Défaite ${score}, ${j}`, body`${o} a eu le dernier mot · ${l}`),
+      text(title`Défaite ${score}, ${j}`, body`${o} a gagné au finish · ${l}`),
+      text(title`Défaite ${score}, ${j}`, body`${o} a mieux fini à la corde · ${l}`),
     ]);
   return out([
-    text(title`🤝📸 Nul ${score}, ${j}`, body`${o} et toi, même le photo-finish hésite 🔁 ${l}`),
-    text(title`🤝⏱️ Nul ${score}, ${j}`, body`${o} et toi, même chrono au millième ⏱️ ${l}`),
-    text(title`🤝🔁 Nul ${score}, ${j}`, body`Revanche avec ${o} ? 🔁 ${l}`),
-    text(title`📸🤝 Nul ${score}, ${j}`, body`${o} et toi, épaule contre épaule 🤝 ${l}`),
+    text(title`Nul ${score}, ${j}`, body`${o} et toi, même le photo-finish hésite · ${l}`),
+    text(title`Nul ${score}, ${j}`, body`${o} et toi, même chrono au millième · ${l}`),
+    text(title`Nul ${score}, ${j}`, body`Revanche avec ${o} ? · ${l}`),
+    text(title`Nul ${score}, ${j}`, body`${o} et toi, épaule contre épaule · ${l}`),
   ]);
 }
 
@@ -399,48 +398,48 @@ function mercatoRevealOf(p, tag) {
   const stolen = lost
     ? lost.diff > 0
       ? [
-          body`${name(lost.pseudo)} t'a soufflé ${name(lost.athlete)} pour +${lost.diff} cr. 💸 ${l}`,
-          body`${name(lost.athlete)} part chez ${name(lost.pseudo)} (+${lost.diff} cr.). Radin 😤 ${l}`,
-          body`${name(lost.pseudo)} t'a piqué ${name(lost.athlete)} pour +${lost.diff} cr. 🏃 ${l}`,
+          body`${name(lost.pseudo)} t'a soufflé ${name(lost.athlete)} pour +${lost.diff} cr. · ${l}`,
+          body`${name(lost.athlete)} part chez ${name(lost.pseudo)} (+${lost.diff} cr.). Radin · ${l}`,
+          body`${name(lost.pseudo)} t'a piqué ${name(lost.athlete)} pour +${lost.diff} cr. · ${l}`,
         ]
       : [
-          body`${name(lost.pseudo)} t'a soufflé ${name(lost.athlete)} au chrono ⏱️ ${l}`,
-          body`${name(lost.athlete)} part chez ${name(lost.pseudo)}, plus rapide 📸 ${l}`,
-          body`${name(lost.pseudo)} t'a piqué ${name(lost.athlete)} au photo-finish 📸 ${l}`,
+          body`${name(lost.pseudo)} t'a soufflé ${name(lost.athlete)} au chrono · ${l}`,
+          body`${name(lost.athlete)} part chez ${name(lost.pseudo)}, plus rapide · ${l}`,
+          body`${name(lost.pseudo)} t'a piqué ${name(lost.athlete)} au photo-finish · ${l}`,
         ]
     : [];
   if (p.last)
     return out([
-      text(title`🔨🏁 Mercato terminé !`, body`${p.bids ? `${tally} au dernier tour. ` : ""}Place aux alignements 📋 ${l}`),
-      text(title`🏁📋 Mercato bouclé !`, body`${p.bids ? `${tally} au dernier tour. ` : ""}Ton équipe est prête 🏃 ${l}`),
-      text(title`🔨🎬 Rideau sur le mercato !`, body`${p.bids ? `${tally} au dernier tour. ` : ""}Va aligner ton équipe 📋 ${l}`),
+      text(title`Mercato terminé !`, body`${p.bids ? `${tally} au dernier tour. ` : ""}Place aux alignements · ${l}`),
+      text(title`Mercato bouclé !`, body`${p.bids ? `${tally} au dernier tour. ` : ""}Ton équipe est prête · ${l}`),
+      text(title`Rideau sur le mercato !`, body`${p.bids ? `${tally} au dernier tour. ` : ""}Va aligner ton équipe · ${l}`),
     ]);
   if (!p.bids)
     return out([
-      text(title`🔨👀 Tour ${r} révélé`, body`Vu des tribunes : va voir qui a pris qui 🍿 ${l}`),
-      text(title`🔨🍿 Tour ${r} révélé`, body`Zéro enchère. Va voir qui a pris qui 👀 ${l}`),
-      text(title`👀🏟️ Tour ${r} révélé`, body`T'as regardé la course des tribunes 🍿 ${l}`),
+      text(title`Tour ${r} révélé`, body`Vu des tribunes : va voir qui a pris qui · ${l}`),
+      text(title`Tour ${r} révélé`, body`Zéro enchère. Va voir qui a pris qui · ${l}`),
+      text(title`Tour ${r} révélé`, body`T'as regardé la course des tribunes · ${l}`),
     ]);
   if (p.won === p.bids)
     return out([
-      text(title`🔨🤑 Mercato : ${tally} !`, body`Tour ${r} bouclé. T'as tout raflé, carton plein 🎯 ${l}`),
-      text(title`🔨🎯 Mercato : ${tally}, carton !`, body`Tour ${r} : aucune enchère soufflée 😎 ${l}`),
-      text(title`🔨🏆 Mercato : ${tally} !`, body`Tour ${r} : t'as tout raflé, PB de l'enchère 🤑 ${l}`),
+      text(title`Mercato : ${tally} !`, body`Tour ${r} bouclé. T'as tout raflé, carton plein · ${l}`),
+      text(title`Mercato : ${tally}, carton !`, body`Tour ${r} : aucune enchère soufflée · ${l}`),
+      text(title`Mercato : ${tally} !`, body`Tour ${r} : t'as tout raflé, PB de l'enchère · ${l}`),
     ]);
   if (p.won === 0)
     return out([
-      text(title`🔨😭 Mercato : ${tally}`, body`Tour ${r} : tout le monde t'est passé devant 💸 ${l}`),
-      text(title`🔨🥶 Mercato : ${tally}`, body`Tour ${r} : sors le chéquier au prochain 💸 ${l}`),
-      ...(stolen.length ? [] : [text(title`🔨🫠 Mercato : ${tally}`, body`Tour ${r} : t'as lâché le témoin 🏃 ${l}`)]),
-      ...stolen.slice(0, 2).map((b) => text(title`🔨😭 Mercato : ${tally}`, b)),
+      text(title`Mercato : ${tally}`, body`Tour ${r} : tout le monde t'est passé devant · ${l}`),
+      text(title`Mercato : ${tally}`, body`Tour ${r} : sors le chéquier au prochain · ${l}`),
+      ...(stolen.length ? [] : [text(title`Mercato : ${tally}`, body`Tour ${r} : t'as lâché le témoin · ${l}`)]),
+      ...stolen.slice(0, 2).map((b) => text(title`Mercato : ${tally}`, b)),
     ]);
   return out(
     stolen.length
-      ? stolen.map((b, i) => text(i === 1 ? title`🔨😤 Mercato : ${tally}` : title`🔨😏 Mercato : ${tally}`, b))
+      ? stolen.map((b, i) => text(i === 1 ? title`Mercato : ${tally}` : title`Mercato : ${tally}`, b))
       : [
-          text(title`🔨😏 Mercato : ${tally}`, body`Tour ${r} : des athlètes partis ailleurs 💸 ${l}`),
-          text(title`🔨😤 Mercato : ${tally}`, body`Tour ${r} : t'as lâché le témoin en route 🏃 ${l}`),
-          text(title`🔨📸 Mercato : ${tally}`, body`Tour ${r} : quelques photo-finish perdus 📸 ${l}`),
+          text(title`Mercato : ${tally}`, body`Tour ${r} : des athlètes partis ailleurs · ${l}`),
+          text(title`Mercato : ${tally}`, body`Tour ${r} : t'as lâché le témoin en route · ${l}`),
+          text(title`Mercato : ${tally}`, body`Tour ${r} : quelques photo-finish perdus · ${l}`),
         ],
   );
 }
@@ -463,37 +462,37 @@ function trashTalkOf(p, evening) {
   const out = (variants) => ({ url: `/ligues/${p.league_id}`, tag: `trash_talk-${evening}`, variants });
   if (p.trigger === "overtaken")
     return out([
-      text(title`🏃💨 ${o} t'a doublé !`, body`Te voilà ${r}. Tu dormais à la corde ? 😴 ${l}`),
-      text(title`😱🏁 ${o} t'a doublé !`, body`${r} désormais. Pris dans la ligne droite 🫢 ${l}`),
-      text(title`🏃💨 Doublé par ${o} !`, body`${r} désormais. Il reste des tours, relance 🔁 ${l}`),
-      text(title`👀🏃 ${o} te passe devant`, body`${r} désormais. T'as raté la cloche ? 🔔 ${l}`),
+      text(title`${o} t'a doublé !`, body`Te voilà ${r}. Tu dormais à la corde ? · ${l}`),
+      text(title`${o} t'a doublé !`, body`${r} désormais. Pris dans la ligne droite · ${l}`),
+      text(title`Doublé par ${o} !`, body`${r} désormais. Il reste des tours, relance · ${l}`),
+      text(title`${o} te passe devant`, body`${r} désormais. T'as raté la cloche ? · ${l}`),
     ]);
   if (p.trigger === "overtook")
     return out([
-      text(title`😎🏁 T'as doublé ${o} !`, body`${r} désormais. Petit coucou dans le rétro 👋 ${l}`),
-      text(title`🚀😏 ${o} dans ton rétro !`, body`${r} désormais. Doublé à la corde, propre 🏁 ${l}`),
-      text(title`💨😎 T'as doublé ${o} !`, body`${r} désormais. Belle accélération finale 🚀 ${l}`),
-      text(title`😏🏃 ${o} est derrière toi`, body`${r} désormais. Fais coucou dans le rétro 👋 ${l}`),
+      text(title`T'as doublé ${o} !`, body`${r} désormais. Petit coucou dans le rétro · ${l}`),
+      text(title`${o} dans ton rétro !`, body`${r} désormais. Doublé à la corde, propre · ${l}`),
+      text(title`T'as doublé ${o} !`, body`${r} désormais. Belle accélération finale · ${l}`),
+      text(title`${o} est derrière toi`, body`${r} désormais. Fais coucou dans le rétro · ${l}`),
     ]);
   if (p.trigger === "last")
     return out([
-      text(title`🐢🔴 Lanterne rouge`, body`${r}, 0 pt. Même le lièvre t'attend à l'arrivée 🐇 ${l}`),
-      text(title`🐢🔴 Lanterne rouge ce soir`, body`${r}, 0 pt. Va falloir un PB demain 📈 ${l}`),
-      text(title`🔴🥶 0 pt, lanterne rouge`, body`${r}. Les autres ont tous marqué 🙈 ${l}`),
-      text(title`🐌🔴 Lanterne rouge !`, body`${r}, 0 pt. La voiture-balai t'attend 🧹 ${l}`),
+      text(title`Lanterne rouge`, body`${r}, 0 pt. Même le lièvre t'attend à l'arrivée · ${l}`),
+      text(title`Lanterne rouge ce soir`, body`${r}, 0 pt. Va falloir un PB demain · ${l}`),
+      text(title`0 pt, lanterne rouge`, body`${r}. Les autres ont tous marqué · ${l}`),
+      text(title`Lanterne rouge !`, body`${r}, 0 pt. La voiture-balai t'attend · ${l}`),
     ]);
   if (p.trigger === "lone_miss")
     return out([
-      text(title`🙈🎯 T'es le seul à l'avoir raté`, body`${e} : tous l'avaient, sauf toi 🤡 ${l}`),
-      text(title`🙈🎯 Seul à rater le vainqueur`, body`${e} : toi, couloir 9 🤡 ${l}`),
-      text(title`🤡🎯 Tout le monde l'avait…`, body`…sauf toi : ${e}, vainqueur raté 🙈 ${l}`),
-      text(title`🙈🔫 Faux départ en solo`, body`${e} : seul à rater l'or 🤡 ${l}`),
+      text(title`T'es le seul à l'avoir raté`, body`${e} : tous l'avaient, sauf toi · ${l}`),
+      text(title`Seul à rater le vainqueur`, body`${e} : toi, couloir 9 · ${l}`),
+      text(title`Tout le monde l'avait…`, body`…sauf toi : ${e}, vainqueur raté · ${l}`),
+      text(title`Faux départ en solo`, body`${e} : seul à rater l'or · ${l}`),
     ]);
   return out([
-    text(title`🧠🔮 Seul à l'avoir vu venir !`, body`${e} : seul à avoir trouvé l'or 😏 ${l}`),
-    text(title`🔮😏 Seul contre tous, et raison`, body`${e} : vainqueur trouvé 🧠 ${l}`),
-    text(title`🧠🎯 Coup de flair en solo !`, body`${e} : les autres cherchent encore 😏 ${l}`),
-    text(title`🔮🏁 Tu l'avais vu venir !`, body`${e} : seul à avoir l'or 🤓 ${l}`),
+    text(title`Seul à l'avoir vu venir !`, body`${e} : seul à avoir trouvé l'or · ${l}`),
+    text(title`Seul contre tous, et raison`, body`${e} : vainqueur trouvé · ${l}`),
+    text(title`Coup de flair en solo !`, body`${e} : les autres cherchent encore · ${l}`),
+    text(title`Tu l'avais vu venir !`, body`${e} : seul à avoir l'or · ${l}`),
   ]);
 }
 
@@ -504,35 +503,33 @@ function trashTalkOf(p, evening) {
  */
 function momentReactionOf(p) {
   const l = name(p.league_name);
-  /** @param {string} emojis */
-  const head = (emojis) =>
+  const head =
     p.count > 1
-      ? title`${emojis} ${name(p.pseudo)} +${p.count - 1} ont réagi`
-      : title`${emojis} ${name(p.pseudo)} a réagi`;
+      ? title`${name(p.pseudo)} +${p.count - 1} ont réagi`
+      : title`${name(p.pseudo)} a réagi`;
   return {
     url: `/ligues/${p.league_id}?onglet=fil`,
     tag: "moment_reaction",
     variants: [
-      text(head("💬👀"), body`Ton moment met le feu aux tribunes 📣 ${l}`),
-      text(head("📣💬"), body`Les tribunes s'enflamment pour ton moment 🔥 ${l}`),
-      text(head("👀🏟️"), body`Va voir ce qu'ils disent de ton moment 👀 ${l}`),
-      text(head("🔥💬"), body`Ton moment fait parler dans les gradins 📣 ${l}`),
+      text(head, body`Ton moment met le feu aux tribunes · ${l}`),
+      text(head, body`Les tribunes s'enflamment pour ton moment · ${l}`),
+      text(head, body`Va voir ce qu'ils disent de ton moment · ${l}`),
+      text(head, body`Ton moment fait parler dans les gradins · ${l}`),
     ],
   };
 }
 
-/** The animals of the statuettes, their emoji, and the metals (#1134), as on the profile. */
+/** The animals of the statuettes and the metals (#1134), as on the profile. */
 const ANIMALS = {
-  lievre: ["Lièvre", "🐇"],
-  guepard: ["Guépard", "🐆"],
-  impala: ["Impala", "🦌"],
-  kangourou: ["Kangourou", "🦘"],
-  chat: ["Chat", "🐈"],
-  ours: ["Ours", "🐻"],
-  renard: ["Renard", "🦊"],
+  lievre: "Lièvre",
+  guepard: "Guépard",
+  impala: "Impala",
+  kangourou: "Kangourou",
+  chat: "Chat",
+  ours: "Ours",
+  renard: "Renard",
 };
 const METALS = { gold: "d'or", silver: "d'argent", bronze: "de bronze" };
-const MEDALS = { gold: "🥇", silver: "🥈", bronze: "🥉" };
 
 /**
  * A trophy just won (#1134), to its winner: a final podium (predictions or Manager league), a
@@ -546,49 +543,48 @@ const MEDALS = { gold: "🥇", silver: "🥈", bronze: "🥉" };
 function trophyOf(p, tag) {
   const l = name(p.league_name ?? "");
   const metal = p.metal ?? "gold";
-  const m = MEDALS[metal];
   /** @param {Text[]} variants @returns {Variants} */
   const out = (variants) => ({ url: "/profil", tag, variants });
   if (p.trophy === "league" || p.trophy === "manager") {
     const key = /** @type {keyof typeof ANIMALS} */ (p.trophy === "league" ? p.animal : "lievre");
-    const [animal, emoji] = ANIMALS[key] ?? ANIMALS.lievre;
+    const animal = ANIMALS[key] ?? ANIMALS.lievre;
     const statuette = `${animal} ${METALS[metal]}`;
     const place = metal === "gold" ? "1er" : metal === "silver" ? "2e" : "3e";
     const game = p.trophy === "manager" ? "de la saison Manager" : "au classement final";
     return out([
-      text(title`🏆${emoji} ${statuette} !`, body`${place} ${game}, sur le podium ${m} ${l}`),
-      text(title`${m}${emoji} ${statuette} pour toi !`, body`${place} ${game}. Ta statuette t'attend 🏆 ${l}`),
-      text(title`🏆🎉 ${statuette} !`, body`${place} ${game}. Tour d'honneur 🏟️ ${l}`),
+      text(title`${statuette} !`, body`${place} ${game}, sur le podium · ${l}`),
+      text(title`${statuette} pour toi !`, body`${place} ${game}. Ta statuette t'attend · ${l}`),
+      text(title`Statuette ${statuette} !`, body`${place} ${game}. Tour d'honneur · ${l}`),
     ]);
   }
   if (p.trophy === "chrono") {
     const feat = p.points != null ? `${pts(p.points)} en une soirée` : "Ta meilleure soirée";
     return out([
-      text(title`⏱️🔥 Chrono figé !`, body`${feat}, personne n'a fait mieux 🔥 ${l}`),
-      text(title`⏱️😎 Chrono figé pour toi !`, body`${feat} : la meilleure de la saison ⏱️ ${l}`),
-      text(title`🔥⏱️ Soirée de feu !`, body`${feat}, le chrono est figé 🧊 ${l}`),
+      text(title`Chrono figé !`, body`${feat}, personne n'a fait mieux · ${l}`),
+      text(title`Chrono figé pour toi !`, body`${feat} : la meilleure de la saison · ${l}`),
+      text(title`Soirée de feu !`, body`${feat}, le chrono est figé · ${l}`),
     ]);
   }
   if (p.trophy === "record") {
     const feat = p.points != null ? `${pts(p.points)} sur une compétition` : "Record de la ligue";
     return out([
-      text(title`📜🔥 Record de ligue !`, body`${feat}, record battu 📜 ${l}`),
-      text(title`📜😎 Record battu !`, body`${feat} : ton nom est gravé 🪧 ${l}`),
-      text(title`🏆📜 Nouveau record !`, body`${feat}, personne n'a fait mieux 💪 ${l}`),
+      text(title`Record de ligue !`, body`${feat}, record battu · ${l}`),
+      text(title`Record battu !`, body`${feat} : ton nom est gravé · ${l}`),
+      text(title`Nouveau record !`, body`${feat}, personne n'a fait mieux · ${l}`),
     ]);
   }
   if (p.trophy === "general") {
     const place = metal === "gold" ? "1er" : metal === "silver" ? "Top 3" : "Top 10";
     return out([
-      text(title`🌿👑 ${place} de la saison !`, body`Laurier ${METALS[metal]} du classement général ${p.season} ${m}`),
-      text(title`🌿${m} Laurier ${METALS[metal]} !`, body`${place} du classement général ${p.season} 👑`),
-      text(title`👑🎉 Saison ${p.season} bouclée !`, body`${place} du général : un laurier ${METALS[metal]} pour toi 🌿`),
+      text(title`${place} de la saison !`, body`Laurier ${METALS[metal]} du classement général ${p.season}`),
+      text(title`Laurier ${METALS[metal]} !`, body`${place} du classement général ${p.season}`),
+      text(title`Saison ${p.season} bouclée !`, body`${place} du général : un laurier ${METALS[metal]} pour toi`),
     ]);
   }
   return out([
-    text(title`🥇🎙️ Témoin d'or !`, body`Tu as fini une compétition devant FrenchTrack 😎`),
-    text(title`🎙️😎 Témoin d'or pour toi !`, body`FrenchTrack t'a vu passer devant, bien joué 🏃`),
-    text(title`🥇🏃 FrenchTrack battu !`, body`Témoin d'or ${p.season} : devant le compte FrenchTrack 😎`),
+    text(title`Témoin d'or !`, body`Tu as fini une compétition devant FrenchTrack`),
+    text(title`Témoin d'or pour toi !`, body`FrenchTrack t'a vu passer devant, bien joué`),
+    text(title`FrenchTrack battu !`, body`Témoin d'or ${p.season} : devant le compte FrenchTrack`),
   ]);
 }
 
@@ -628,16 +624,16 @@ function scoutOf(p, tag) {
     tag,
     variants: [
       text(
-        title`🔭👀 Y'a un scout dans les tribunes`,
-        body`${o} a espionné ton équipe. Brouille les pistes avant ${h} 🔭 ${l}`,
+        title`Y'a un scout dans les tribunes`,
+        body`${o} a espionné ton équipe. Brouille les pistes avant ${h} · ${l}`,
       ),
       text(
-        title`🕵️🔭 ${o} a espionné ton équipe`,
-        body`Tu as jusqu'à ${h} pour tout changer. Brouille les pistes 🤫 ${l}`,
+        title`${o} a espionné ton équipe`,
+        body`Tu as jusqu'à ${h} pour tout changer. Brouille les pistes · ${l}`,
       ),
       text(
-        title`👀🔭 ${o} mate ta compo`,
-        body`Il a vu ta compo. Change tout avant ${h}, il n'y verra que du feu 🔥 ${l}`,
+        title`${o} mate ta compo`,
+        body`Il a vu ta compo. Change tout avant ${h}, il n'y verra que du feu · ${l}`,
       ),
     ],
   };
@@ -659,16 +655,16 @@ function sabotagedOf(p, tag) {
     tag,
     variants: [
       text(
-        title`💣💥 Boum. T'as été saboté`,
-        body`Quelqu'un a posé une bombe sur ton ${e}. Points coupés en deux 👀 ${l}`,
+        title`Boum. T'as été saboté`,
+        body`Quelqu'un a posé une bombe sur ton ${e}. Points coupés en deux · ${l}`,
       ),
       text(
-        title`💣😱 T'as été saboté !`,
-        body`${e} : tes points coupés en deux. Le nom tombe aux résultats 👀 ${l}`,
+        title`T'as été saboté !`,
+        body`${e} : tes points coupés en deux. Le nom tombe aux résultats · ${l}`,
       ),
       text(
-        title`💣👀 Une bombe sur ton ${e}`,
-        body`Tes points seront coupés en deux. Qui ? Réponse aux résultats 🤫 ${l}`,
+        title`Une bombe sur ton ${e}`,
+        body`Tes points seront coupés en deux. Qui ? Réponse aux résultats · ${l}`,
       ),
     ],
   };
@@ -695,9 +691,9 @@ function adminAlertOf(p, tag, now) {
       url,
       tag,
       variants: [
-        text(title`🚨📋 Ni partants ni cotes !`, body`${e}, ${c} : verrouillage dans ${d}. Liste et cotes à poser 🛠️`),
-        text(title`😬📋 ${e} : rien n'est prêt`, body`${c} : ni liste de départ ni cotes, verrouillage dans ${d} 🛠️`),
-        text(title`⏰📋 ${e} vide`, body`Verrouillage dans ${d} sans liste ni cotes (${c}). Au back-office 🛠️`),
+        text(title`Ni partants ni cotes !`, body`${e}, ${c} : verrouillage dans ${d}. Liste et cotes à poser`),
+        text(title`${e} : rien n'est prêt`, body`${c} : ni liste de départ ni cotes, verrouillage dans ${d}`),
+        text(title`${e} vide`, body`Verrouillage dans ${d} sans liste ni cotes (${c}). Au back-office`),
       ],
     };
   if (p.no_start_list)
@@ -705,18 +701,18 @@ function adminAlertOf(p, tag, now) {
       url,
       tag,
       variants: [
-        text(title`🚨📋 Pas de liste de départ !`, body`${e}, ${c} : verrouillage dans ${d}, personne au départ 🛠️`),
-        text(title`😬📋 ${e} sans partants`, body`${c} : verrouillage dans ${d}. Pose la liste avant les joueurs 🛠️`),
-        text(title`⏰📋 ${e} : départ vide`, body`Verrouillage dans ${d} sans liste de départ (${c}). Au back-office 🛠️`),
+        text(title`Pas de liste de départ !`, body`${e}, ${c} : verrouillage dans ${d}, personne au départ`),
+        text(title`${e} sans partants`, body`${c} : verrouillage dans ${d}. Pose la liste avant les joueurs`),
+        text(title`${e} : départ vide`, body`Verrouillage dans ${d} sans liste de départ (${c}). Au back-office`),
       ],
     };
   return {
     url,
     tag,
     variants: [
-      text(title`🚨🎲 Pas de cotes !`, body`${e}, ${c} : verrouillage dans ${d}, toujours sans cotes 🛠️`),
-      text(title`😬🎲 ${e} sans cotes`, body`${c} : verrouillage dans ${d}. Pose les cotes avant les joueurs 🛠️`),
-      text(title`⏰🎲 ${e} : cotes à poser`, body`Verrouillage dans ${d} sans cotes (${c}). Au back-office 🛠️`),
+      text(title`Pas de cotes !`, body`${e}, ${c} : verrouillage dans ${d}, toujours sans cotes`),
+      text(title`${e} sans cotes`, body`${c} : verrouillage dans ${d}. Pose les cotes avant les joueurs`),
+      text(title`${e} : cotes à poser`, body`Verrouillage dans ${d} sans cotes (${c}). Au back-office`),
     ],
   };
 }
@@ -736,9 +732,9 @@ function communityOf(p, tag) {
       url,
       tag,
       variants: [
-        text(title`🗳️👀 Un sondage t'attend`, body`${t} Ton avis compte 🏃`),
-        text(title`🗳️🏃 Vote pour le sondage !`, body`${t} Deux secondes pour répondre 👀`),
-        text(title`🗳️📣 Le podcast te demande`, body`${t} Réponds avant la clôture 🏃`),
+        text(title`Un sondage t'attend`, body`${t} Ton avis compte`),
+        text(title`Vote pour le sondage !`, body`${t} Deux secondes pour répondre`),
+        text(title`Le podcast te demande`, body`${t} Réponds avant la clôture`),
       ],
     };
   }
@@ -746,9 +742,9 @@ function communityOf(p, tag) {
     url,
     tag,
     variants: [
-      text(title`📢🏃 Du neuf chez FrenchTrack`, body`${t} À lire dans la communauté 👀`),
-      text(title`📢👀 FrenchTrack a du neuf !`, body`${t} Viens voir ça 🏃`),
-      text(title`📢🎙️ Une annonce FrenchTrack`, body`${t} Tout est dans la communauté 👀`),
+      text(title`Du neuf chez FrenchTrack`, body`${t} À lire dans la communauté`),
+      text(title`FrenchTrack a du neuf !`, body`${t} Viens voir ça`),
+      text(title`Une annonce FrenchTrack`, body`${t} Tout est dans la communauté`),
     ],
   };
 }
@@ -767,9 +763,9 @@ function suggestionDoneOf(p, tag) {
     url: p.link || "/profil/suggestions",
     tag,
     variants: [
-      text(title`✅🙌 ${noun} : c'est fait !`, body`« ${e} » est en ligne. Merci 🙌`),
-      text(title`🛠️✅ C'est fait grâce à toi`, body`${noun} « ${e} » est en ligne 💡`),
-      text(title`💡✅ FrenchTrack t'a écouté`, body`« ${e} » : c'est fait. Va voir 👀`),
+      text(title`${noun} : c'est fait !`, body`« ${e} » est en ligne. Merci`),
+      text(title`C'est fait grâce à toi`, body`${noun} « ${e} » est en ligne`),
+      text(title`FrenchTrack t'a écouté`, body`« ${e} » : c'est fait. Va voir`),
     ],
   };
 }
@@ -841,9 +837,9 @@ export function programVariants(due) {
     url: `/competitions?competition=${encodeURIComponent(due.competition_slug)}`,
     tag: `program-${due.competition_slug}`,
     variants: [
-      text(title`📣🏟️ Le programme est là !`, body`${c} : les finales sont là, à toi de poser tes podiums 🎯`),
-      text(title`🔫🏟️ Le starter a parlé !`, body`Programme de ${c} en ligne. Pose tes podiums 🎯`),
-      text(title`📣📅 Programme en ligne !`, body`${c} : chambre d'appel ouverte pour tes podiums 🎯`),
+      text(title`Le programme est là !`, body`${c} : les finales sont là, à toi de poser tes podiums`),
+      text(title`Le starter a parlé !`, body`Programme de ${c} en ligne. Pose tes podiums`),
+      text(title`Programme en ligne !`, body`${c} : chambre d'appel ouverte pour tes podiums`),
     ],
   };
 }
@@ -1051,8 +1047,8 @@ export function testNotifications(now = Date.now()) {
   return [
     ...samples.map((sample, index) => ({ ...sample, tag: `test-${index + 1}` })),
     {
-      title: "🔔✅ Test réussi",
-      body: "Les notifications French Track Prono marchent sur cet appareil 📱",
+      title: "Test réussi",
+      body: "Les notifications French Track Prono marchent sur cet appareil",
       url: "/",
       tag: "test",
     },

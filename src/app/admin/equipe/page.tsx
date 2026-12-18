@@ -50,7 +50,7 @@ export default async function AdminTeamPage({
         }));
 
   return (
-    <AdminShell title={`🔐 ${text.title}`} section="team">
+    <AdminShell title={text.title} section="team">
       <p className="text-sm text-muted-foreground">{text.subtitle}</p>
       {team === "error" ? (
         <ErrorNotice retryHref="/admin/equipe" message={messages.errors.ADMIN_TEAM_UNAVAILABLE} />

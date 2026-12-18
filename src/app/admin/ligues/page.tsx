@@ -59,9 +59,9 @@ const stateLabel = (league: AdminManagerLeague) => {
 };
 
 /**
- * Back-office « Ligues » (#321, #383): two tabs in the URL (#1213). 🎯 Pronos: every league, the
+ * Back-office « Ligues » (#321, #383): two tabs in the URL (#1213). Pronos: every league, the
  * reported ones first; above them, the reported reactions and messages of the feeds (#672).
- * 🏃 Manager: every Manager league with where its mercato or season stands.
+ * Manager: every Manager league with where its mercato or season stands.
  */
 export default async function AdminLeaguesPage({
   searchParams,
