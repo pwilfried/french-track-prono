@@ -4944,7 +4944,7 @@ export const messages = {
     },
     /** The entries: Réglages › Appli, the footer, the end of the welcome tour. */
     settingsEntry: "Une idée pour l'app ?",
-    footerEntry: "Une idée ?",
+    footerEntry: "Une idée pour l'app ? Dis-le-nous",
     tourEntry: "Une idée pour l'app ? Dis-le-nous",
   },
   adminSuggestions: {
@@ -6063,6 +6063,9 @@ export const messages = {
       privacy: "Confidentialité",
       terms: "Conditions d'utilisation",
       contact: "Contact",
+      tagline: "Le podcast d'athlé qui te fait pronostiquer les finales.",
+      listenPodcast: "Écouter le podcast",
+      legalLabel: "Informations légales",
       contactHref: `mailto:${CONTACT_EMAIL}`,
       socialLabel: "FrenchTrack sur les réseaux",
       social: {
