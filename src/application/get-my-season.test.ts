@@ -1,74 +1,76 @@
 import { describe, expect, it } from "vitest";
 
-import type { EventSummary } from "@/domain/event";
-
 import { getMySeason } from "./get-my-season";
-import type { RankingLine } from "./rankings";
+import type { MySeasonData, MySeasonReader } from "./my-season-data";
 
-const event = (id: string, discipline: string, day: number): EventSummary => ({
-  id,
-  slug: id,
-  discipline,
-  gender: "F",
-  startsAt: new Date(Date.UTC(2026, 7, day)).toISOString(),
-  lockAt: new Date(Date.UTC(2026, 7, day)).toISOString(),
-  isFeatured: false,
-  status: "finished",
-  round: "final",
-});
+const day = (d: number) => new Date(Date.UTC(2026, 7, d)).toISOString();
 
-const line = (userId: string, eventId: string, day: number, points: number): RankingLine => ({
-  userId,
-  pseudo: userId,
-  bib: { number: 7, color: "blue" },
-  points,
-  reasons: points >= 12 ? [{ kind: "perfect_podium" }] : [],
-  eventId,
-  eventStartsAt: new Date(Date.UTC(2026, 7, day)).toISOString(),
-});
+const empty: MySeasonData = {
+  rank: null,
+  players: 0,
+  points: 0,
+  lines: [],
+  computedEvents: [],
+  finals: [],
+  predictedEventIds: [],
+  frenchWinnerEventIds: [],
+};
+
+/** A reader that answers the same season and counts how often it is asked. */
+function counting(data: MySeasonData) {
+  const asked: string[][] = [];
+  const reader: MySeasonReader = {
+    async read(_userId, slugs) {
+      asked.push(slugs);
+      return data;
+    },
+  };
+  return { reader, asked };
+}
 
 describe("my season on the profile", () => {
   it("adds up every competition: rank, players, points and the figures", async () => {
-    // given two competitions, a rival ahead and my predictions on both
-    const lines: Record<string, RankingLine[]> = {
-      uc: [line("me", "e1", 1, 12), line("rival", "e1", 1, 20)],
-      fr: [line("me", "e2", 5, 3), line("rival", "e2", 5, 0)],
-    };
-    const events: Record<string, EventSummary[]> = {
-      uc: [event("e1", "100 m", 1)],
-      fr: [event("e2", "Lancer du poids", 5)],
-    };
-    const season = await getMySeason({
-      ranking: { competitionLines: async (slug) => lines[slug] ?? [] },
-      predictions: {
-        find: async () => null,
-        listForCompetition: async (_user, slug) =>
-          (events[slug] ?? []).map((e) => ({
-            userId: "me",
-            eventId: e.id,
-            podium: { first: "a", second: "b", third: "c" },
-          })),
-        save: async () => "saved",
-      },
-      events: {
-        listByCompetition: async (slug) => events[slug] ?? [],
-        findBySlug: async () => null,
-      },
-      disciplines: {
-        list: async () => [
-          { name: "100 m", family: "sprint", unit: "time", lowerIsBetter: true, tolerance: 0.05 },
-          {
-            name: "Lancer du poids",
-            family: "throws",
-            unit: "distance",
-            lowerIsBetter: false,
-            tolerance: 0.2,
-          },
-        ],
-        setTolerance: async () => "saved",
-        create: async () => "created",
-      },
-    }).execute({ userId: "me", competitionSlugs: ["uc", "fr"] });
+    // given two competitions, a rival ahead (20 then 0) and my predictions on both (12 then 3)
+    const { reader } = counting({
+      rank: 2,
+      players: 2,
+      points: 15,
+      lines: [
+        {
+          eventId: "e1",
+          eventStartsAt: day(1),
+          points: 12,
+          reasons: [{ kind: "perfect_podium" }],
+          discipline: "100 m",
+          gender: "F",
+          family: "sprint",
+        },
+        {
+          eventId: "e2",
+          eventStartsAt: day(5),
+          points: 3,
+          reasons: [],
+          discipline: "Lancer du poids",
+          gender: "F",
+          family: "throws",
+        },
+      ],
+      computedEvents: [
+        { eventId: "e1", startsAt: day(1), points: 32 },
+        { eventId: "e2", startsAt: day(5), points: 3 },
+      ],
+      finals: [
+        { eventId: "e1", startsAt: day(1), competitionSlug: "uc" },
+        { eventId: "e2", startsAt: day(5), competitionSlug: "fr" },
+      ],
+      predictedEventIds: ["e1", "e2"],
+      frenchWinnerEventIds: [],
+    });
+    // when my season is read
+    const season = await getMySeason({ season: reader }).execute({
+      userId: "me",
+      competitionSlugs: ["uc", "fr"],
+    });
     // then I am second of two with 15 points, my best shot is the perfect podium of the 100 m
     expect(season).toMatchObject({ rank: 2, players: 2, points: 15 });
     expect(season.stats).toMatchObject({ predictions: 2, perfectPodiums: 1 });
@@ -89,21 +91,24 @@ describe("my season on the profile", () => {
     expect(season.toReach).toEqual({ animal: "ours", points: 9 });
   });
 
+  it("reads the season once, whatever the number of competitions", async () => {
+    // given a season of one competition, then one of twelve
+    const one = counting(empty);
+    const twelve = counting(empty);
+    const slugs = Array.from({ length: 12 }, (_, i) => `c${i}`);
+    // when each is read
+    await getMySeason({ season: one.reader }).execute({ userId: "me", competitionSlugs: ["c0"] });
+    await getMySeason({ season: twelve.reader }).execute({ userId: "me", competitionSlugs: slugs });
+    // then each asks the database once, with every competition of the season
+    expect(one.asked).toEqual([["c0"]]);
+    expect(twelve.asked).toEqual([slugs]);
+  });
+
   it("has no rank before the first point", async () => {
-    const season = await getMySeason({
-      ranking: { competitionLines: async () => [] },
-      predictions: {
-        find: async () => null,
-        listForCompetition: async () => [],
-        save: async () => "saved",
-      },
-      events: { listByCompetition: async () => [], findBySlug: async () => null },
-      disciplines: {
-        list: async () => [],
-        setTolerance: async () => "saved",
-        create: async () => "created",
-      },
-    }).execute({ userId: "me", competitionSlugs: ["uc"] });
+    const season = await getMySeason({ season: counting(empty).reader }).execute({
+      userId: "me",
+      competitionSlugs: ["uc"],
+    });
     expect(season).toMatchObject({ rank: null, players: 0, points: 0, animal: null });
   });
 });

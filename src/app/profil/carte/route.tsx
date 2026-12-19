@@ -3,16 +3,11 @@ import { getMySeason } from "@/application/get-my-season";
 import { getProfile } from "@/application/get-profile";
 import { getPlayerDetails } from "@/application/player-details";
 import { seasonCardOf } from "@/domain/season-card";
-import {
-  createSupabasePlayerDetailsRepository,
-  createSupabasePredictionRepository,
-  createSupabaseProfileRepository,
-} from "@/infra";
+import { createSupabasePlayerDetailsRepository, createSupabaseProfileRepository } from "@/infra";
 
 import { seasonCompetitionSlugs } from "../../competition";
 import { getSessionClient, getVerifiedUser } from "../../session";
-import { publicEventReader, publicDisciplines } from "../../public-data";
-import { playerRanking } from "../../player-ranking";
+import { playerSeason } from "../player-season";
 import { seasonCardImage } from "./season-card-image";
 
 /** « Ma carte de saison » (#388): the signed-in player's season as a story image (1080 × 1920). */
@@ -29,12 +24,7 @@ export async function GET() {
   let card;
   try {
     const [season, details] = await Promise.all([
-      getMySeason({
-        ranking: playerRanking(client),
-        predictions: createSupabasePredictionRepository(client),
-        events: publicEventReader(),
-        disciplines: publicDisciplines(),
-      }).execute({
+      getMySeason({ season: playerSeason(client) }).execute({
         userId: user.userId,
         competitionSlugs: slugs,
       }),

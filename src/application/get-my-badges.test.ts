@@ -1,85 +1,49 @@
 import { describe, expect, it } from "vitest";
 
-import type { EventDetail, EventSummary } from "@/domain/event";
-
 import type { StoredLevels } from "@/domain/badges";
+import type { ScoreReason } from "@/domain/scoring";
 
 import { getMyBadges, markBadgesSeen, type BadgeLevelRepository } from "./get-my-badges";
-import type { EventReader } from "./list-events";
-import type { RankingLine, RankingRepository } from "./rankings";
-import type { Prediction, PredictionRepository } from "./save-prediction";
+import type { MySeasonData, MySeasonReader } from "./my-season-data";
 
-const event = (id: string, startsAt: string): EventSummary => ({
-  id,
-  slug: id,
-  discipline: "100 m",
-  gender: "F",
-  startsAt,
-  lockAt: startsAt,
-  isFeatured: false,
-  status: "finished",
-  round: "final",
-});
-const events = [event("e1", "2026-11-23T19:00:00Z"), event("e2", "2026-11-23T20:00:00Z")];
-const disciplines = {
-  list: async () => [
-    {
-      name: "100 m",
-      family: "sprint" as const,
-      unit: "time" as const,
-      lowerIsBetter: true,
-      tolerance: 0.05,
-    },
-  ],
-};
-const reader: EventReader = {
-  listByCompetition: async () => events,
-  findBySlug: async (_, slug) =>
-    ({
-      ...events.find((e) => e.slug === slug)!,
-      entries: [
-        {
-          athleteId: "fra",
-          slug: "fra",
-          name: "Athlète FRA",
-          countryCode: "FRA",
-          seasonBest: null,
-        },
-        {
-          athleteId: "gbr",
-          slug: "gbr",
-          name: "Athlète GBR",
-          countryCode: "GBR",
-          seasonBest: null,
-        },
-      ],
-      results: [],
-      subDisciplines: [],
-      previousRounds: [],
-    }) as EventDetail,
-};
-const prediction = (eventId: string, first: string): Prediction => ({
-  userId: "me",
+// Two finals the same evening: predicting both makes a full day (Fidèle). The winner found on e1
+// is French, the one on e2 is not (the season reader tells which, #1853).
+const startsAt = { e1: "2026-11-23T19:00:00Z", e2: "2026-11-23T20:00:00Z" };
+const line = (eventId: "e1" | "e2", reasons: ScoreReason[]) => ({
   eventId,
-  podium: { first, second: "x", third: "y" },
-});
-const predictions = (list: Prediction[]): PredictionRepository => ({
-  find: async () => null,
-  listForCompetition: async () => list,
-  save: async () => "saved",
-});
-const line = (eventId: string, reasons: RankingLine["reasons"]): RankingLine => ({
-  userId: "me",
-  pseudo: "Me",
-  bib: { number: 7, color: "blue" },
+  eventStartsAt: startsAt[eventId],
   points: 3,
   reasons,
-  eventId,
-  eventStartsAt: events.find((e) => e.id === eventId)!.startsAt,
+  discipline: "100 m",
+  gender: "F" as const,
+  family: "sprint" as const,
 });
-const ranking = (lines: RankingLine[]): RankingRepository => ({
-  competitionLines: async () => lines,
-});
+const winner = [{ kind: "exact", slot: 1 }] as ScoreReason[];
+
+/** The season the reader answers: my lines, my predictions, the French winners among them. */
+function season(given: Partial<MySeasonData> = {}): MySeasonReader {
+  const lines = given.lines ?? [];
+  return {
+    read: async () => ({
+      rank: lines.length ? 1 : null,
+      players: lines.length ? 1 : 0,
+      points: lines.reduce((sum, l) => sum + l.points, 0),
+      lines,
+      computedEvents: lines.map((l) => ({
+        eventId: l.eventId,
+        startsAt: l.eventStartsAt,
+        points: l.points,
+      })),
+      finals: [
+        { eventId: "e1", startsAt: startsAt.e1, competitionSlug: "c" },
+        { eventId: "e2", startsAt: startsAt.e2, competitionSlug: "c" },
+      ],
+      predictedEventIds: [],
+      frenchWinnerEventIds: [],
+      ...given,
+    }),
+  };
+}
 
 // Application tests do not import the infra layer: a few lines of fake are enough here.
 function levels(start: StoredLevels = {}) {
@@ -109,10 +73,11 @@ const earned = (progress: { badge: string; level: string | null }[]) =>
 describe("getMyBadges", () => {
   it("gives Bleus for a French winner found and Fidèle for a fully predicted day", async () => {
     const { progress } = await getMyBadges({
-      ranking: ranking([line("e1", [{ kind: "exact", slot: 1 }])]),
-      predictions: predictions([prediction("e1", "fra"), prediction("e2", "gbr")]),
-      events: reader,
-      disciplines,
+      season: season({
+        lines: [line("e1", winner)],
+        predictedEventIds: ["e1", "e2"],
+        frenchWinnerEventIds: ["e1"],
+      }),
       levels: levels().repository,
     }).execute({ userId: "me", competitionSlugs: ["c"] });
 
@@ -121,10 +86,7 @@ describe("getMyBadges", () => {
 
   it("gives no Bleus when the winner found is not French", async () => {
     const { progress } = await getMyBadges({
-      ranking: ranking([line("e2", [{ kind: "exact", slot: 1 }])]),
-      predictions: predictions([prediction("e2", "gbr")]),
-      events: reader,
-      disciplines,
+      season: season({ lines: [line("e2", winner)], predictedEventIds: ["e2"] }),
       levels: levels().repository,
     }).execute({ userId: "me", competitionSlugs: ["c"] });
 
@@ -138,12 +100,9 @@ describe("getMyBadges", () => {
   });
 
   it("adds up the season's points of a family over every competition", async () => {
-    // 3 points on e1 in each of the 2 competitions of the season: 6 sprint points.
+    // 3 sprint points on a final of each of the 2 competitions of the season: 6 sprint points.
     const { progress } = await getMyBadges({
-      ranking: ranking([line("e1", [])]),
-      predictions: predictions([]),
-      events: reader,
-      disciplines,
+      season: season({ lines: [line("e1", []), line("e2", [])] }),
       levels: levels().repository,
     }).execute({ userId: "me", competitionSlugs: ["c1", "c2"] });
 
@@ -153,10 +112,11 @@ describe("getMyBadges", () => {
   it("names a new level to celebrate, and celebrates it only once it has been seen", async () => {
     const store = levels({ fidele: "bronze" });
     const ports = {
-      ranking: ranking([line("e1", [{ kind: "exact", slot: 1 }])]),
-      predictions: predictions([prediction("e1", "fra"), prediction("e2", "gbr")]),
-      events: reader,
-      disciplines,
+      season: season({
+        lines: [line("e1", winner)],
+        predictedEventIds: ["e1", "e2"],
+        frenchWinnerEventIds: ["e1"],
+      }),
       levels: store.repository,
     };
     const input = { userId: "me", competitionSlugs: ["c"] };
@@ -178,10 +138,11 @@ describe("getMyBadges", () => {
     // Given a French winner found, nothing told yet,
     const store = levels();
     const ports = {
-      ranking: ranking([line("e1", [{ kind: "exact", slot: 1 }])]),
-      predictions: predictions([prediction("e1", "fra")]),
-      events: reader,
-      disciplines,
+      season: season({
+        lines: [line("e1", winner)],
+        predictedEventIds: ["e1"],
+        frenchWinnerEventIds: ["e1"],
+      }),
       levels: store.repository,
     };
     const input = { userId: "me", competitionSlugs: ["c"] };
@@ -200,14 +161,41 @@ describe("getMyBadges", () => {
 
   it("keeps a level won before, even when the season does not count it yet", async () => {
     const { progress, raised } = await getMyBadges({
-      ranking: ranking([]),
-      predictions: predictions([]),
-      events: reader,
-      disciplines,
+      season: season(),
       levels: levels({ chasseur: "silver" }).repository,
     }).execute({ userId: "me", competitionSlugs: ["c"] });
 
     expect(levelOf(progress, "chasseur")).toBe("silver");
     expect(raised).toEqual([]);
+  });
+
+  it("reads the season once, whatever the number of competitions", async () => {
+    // given a season of twelve competitions
+    let reads = 0;
+    const reader = season();
+    const slugs = Array.from({ length: 12 }, (_, i) => `c${i}`);
+    // when the badges are read
+    await getMyBadges({
+      season: { read: (...args) => (reads++, reader.read(...args)) },
+      levels: levels().repository,
+    }).execute({ userId: "me", competitionSlugs: slugs });
+    // then the season is asked once
+    expect(reads).toBe(1);
+  });
+
+  it("counts the finals of each day apart, heats left out by the reader", async () => {
+    // given two finals on the same evening, in two competitions, both predicted
+    const { progress } = await getMyBadges({
+      season: season({
+        finals: [
+          { eventId: "e1", startsAt: startsAt.e1, competitionSlug: "c1" },
+          { eventId: "e2", startsAt: startsAt.e2, competitionSlug: "c2" },
+        ],
+        predictedEventIds: ["e1", "e2"],
+      }),
+      levels: levels().repository,
+    }).execute({ userId: "me", competitionSlugs: ["c1", "c2"] });
+    // then each competition's day is a full day of its own
+    expect(progress.find((b) => b.badge === "fidele")).toMatchObject({ current: 2 });
   });
 });

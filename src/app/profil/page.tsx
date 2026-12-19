@@ -29,7 +29,6 @@ import {
   createSupabaseClubNoticeRepository,
   createSupabaseManagerHonoursRepository,
   createSupabasePlayerDetailsRepository,
-  createSupabasePredictionRepository,
   createSupabaseTrophyRepository,
 } from "@/infra";
 
@@ -38,9 +37,9 @@ import { messages } from "../messages.fr";
 import { getCurrentUser, getSessionClient, getSessionProfiles } from "../session";
 import { markBadgesSeenAction } from "./badge-actions";
 import { badgePorts } from "./badge-ports";
+import { playerSeason } from "./player-season";
 import { markTrophiesSeenAction } from "./trophy-actions";
-import { publicEventReader, publicDisciplines } from "../public-data";
-import { playerRanking } from "../player-ranking";
+import { publicEventReader } from "../public-data";
 import { readOr } from "../read-or";
 import { ChevronRight, Gear } from "@/components/game/icons";
 import { SECTION_TITLE } from "@/components/game/section-title";
@@ -48,21 +47,16 @@ import { SECTION_TITLE } from "@/components/game/section-title";
 const PROFILE_VIEWS = ["saison", "badges", "vitrine"] as const;
 
 /**
- * The season and the badges over every competition: each read on its own, so one that fails only hides its own block (#763).
+ * The season and the badges over every competition, from one read of the season (#1853); each
+ * use case on its own, so one that fails only hides its own block (#763).
  */
 async function loadSeason(userId: string) {
   const slugs = await seasonCompetitionSlugs();
   const client = await getSessionClient();
-  const events = publicEventReader();
   const [season, badges] = await Promise.all([
     readOr(
       "profile season",
-      getMySeason({
-        ranking: playerRanking(client),
-        predictions: createSupabasePredictionRepository(client),
-        events,
-        disciplines: publicDisciplines(),
-      }).execute({ userId, competitionSlugs: slugs }),
+      getMySeason({ season: playerSeason(client) }).execute({ userId, competitionSlugs: slugs }),
       null,
     ),
     readOr(
