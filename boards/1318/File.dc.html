@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, file à traiter</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; position: relative; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 0">
+    <a href="Main.dc.html" style="min-height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 8px; color: {{c.sub}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Athlètes</a>
+    <span style="padding: 0 8px; font-size: 13px; color: {{c.sub}}">ta place est gardée</span>
+  </div>
+  <div style="padding: 8px 16px 0">
+    <h1 class="ttl" style="font-size: 36px">À traiter</h1>
+    <div style="margin-top: 10px; display: flex; align-items: center; gap: 10px">
+      <div style="flex: 1; height: 8px; border-radius: 4px; background: {{c.track}}; overflow: hidden"><div style="height: 8px; width: {{pct}}; background: #FFC857"></div></div>
+      <span style="font-size: 13px; color: {{c.sub}}"><span class="num" style="font-size: 17px; font-weight: 700; color: {{c.text}}">{{doneN}}</span> sur <span class="num" style="font-size: 17px; font-weight: 700; color: {{c.text}}">66</span></span>
+    </div>
+  </div>
+
+  <sc-if value="{{item}}" hint-placeholder-val="{{ true }}">
+    <section aria-live="polite" style="margin: 16px 16px 0; padding: 16px; border-radius: 16px; background: {{c.card}}">
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: {{item.kindColor}}"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: {{item.kindColor}}"></span>{{item.kind}}</span>
+      <p style="margin: 8px 0 0; font-size: 12px; font-weight: 700; color: {{c.sub}}">{{item.code}}</p>
+      <h2 class="ttl" style="font-size: 30px; margin-top: 2px">{{item.name}}</h2>
+      <p style="margin: 6px 0 0; color: {{c.sub}}; font-size: 14px">{{item.ctx}}</p>
+      <div style="margin-top: 14px; padding: 12px; border-radius: 12px; border: 1px solid {{c.line}}">
+        <p style="margin: 0; font-size: 13px; font-weight: 600; color: {{c.sub}}">{{item.propLabel}}</p>
+        <sc-for list="{{item.lines}}" as="l" hint-placeholder-count="2">
+          <p style="margin: 6px 0 0"><span style="font-weight: 700">{{l.a}}</span> <span style="color: {{c.sub}}; font-size: 14px">{{l.b}}</span></p>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 14px">
+        <sc-for list="{{item.actions}}" as="b" hint-placeholder-count="2">
+          <button type="button" onClick="{{b.go}}" style="min-height: 48px; border-radius: 12px; border: {{b.border}}; background: {{b.bg}}; color: {{b.color}}; font-weight: 700">{{b.label}}</button>
+        </sc-for>
+      </div>
+    </section>
+    <div style="margin: 10px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button type="button" onClick="{{skip}}" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 600">Passer, plus tard</button>
+      <a href="Fiche.dc.html" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; display: flex; align-items: center; justify-content: center; font-weight: 600">Ouvrir la fiche</a>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{finished}}" hint-placeholder-val="{{ false }}">
+    <section style="margin: 16px 16px 0; padding: 20px 16px; border-radius: 16px; background: {{c.card}}; text-align: center">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="{{c.green}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+      <h2 class="ttl" style="font-size: 28px; margin-top: 6px">Tout est traité</h2>
+      <p style="margin: 8px 0 0; color: {{c.sub}}; font-size: 14px">{{endTxt}}</p>
+      <a href="Main.dc.html" style="margin-top: 14px; min-height: 48px; border-radius: 12px; background: #E03020; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700">Retour aux athlètes</a>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{last}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="margin: 12px 16px 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px 0 12px; border-radius: 12px; background: {{c.okBg}}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{c.green}}" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+      <span style="flex: 1; font-size: 14px; font-weight: 600">{{last}}</span>
+      <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 10px; border: 0; background: transparent; font-weight: 700; text-decoration: underline">Annuler</button>
+    </div>
+  </sc-if>
+  <p style="margin: 14px 16px 0; font-size: 13px; color: {{c.sub}}">Ordre de la file : ce qui bloque le jeu d'abord (à relier, sans discipline, doublons), puis les prix, puis les records. Chaque action est notée dans l'Historique.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { order: [0, 1, 2, 3, 4], done: 0, hist: [], last: null }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', track: '#0A3A7A', red: '#FF6B5B', green: '#5FD39A', okBg: 'rgba(95,211,154,.14)', grey: '#B7C6E0' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', track: '#E1E7F0', red: '#C42818', green: '#1E7F4F', okBg: 'rgba(30,127,79,.10)', grey: '#4A5D7E' };
+    var P = { border: '0', bg: '#E03020', color: '#FFFFFF' }, S = { border: '1px solid ' + c.line, bg: 'transparent', color: c.text };
+    var ITEMS = [
+      { kind: 'à relier', kc: c.red, code: 'GBR', name: 'Kofi Mensah-Hart', ctx: '200 m, 14 pronos. Trois éléments Wikidata portent ce nom.', propLabel: 'candidats Wikidata, du plus probable au moins probable', lines: [{ a: '1. Kofi Mensah-Hart', b: 'sprinteur, né en 1999, Royaume-Uni' }, { a: '2. Kofi Mensah-Hart', b: 'footballeur, né en 1987' }, { a: '3. Kofi Mensah', b: 'sprinteur, né en 2001, Ghana' }], acts: [['Relier au 1er', 'Kofi Mensah-Hart relié à Wikidata.', P], ['Relier au 3e', 'Kofi Mensah-Hart relié au 3e candidat.', S], ['Aucun ne correspond', 'Noté : pas d\u2019élément Wikidata.', S]] },
+      { kind: 'sans discipline', kc: c.red, code: 'NGR', name: 'Yanis Okafor', ctx: 'Créé par un import, sans discipline principale : il ne peut pas entrer au catalogue.', propLabel: 'déduit de ses courses en base', lines: [{ a: '400 m haies', b: '3 courses en 2026' }, { a: '400 m', b: '1 course en 2026' }], acts: [['Prendre 400 m haies', '400 m haies ajouté à Yanis Okafor.', P], ['Choisir une autre discipline', 'Discipline choisie.', S]] },
+      { kind: 'doublon possible', kc: '#FFC857', code: 'FRA', name: 'Léna Dubreuil', ctx: 'Deux fiches au même nom, même pays, même discipline (Perche).', propLabel: 'proposition', lines: [{ a: 'Garder la fiche reliée à Wikidata', b: '212 pronos, 3 équipes Manager' }, { a: 'Y reporter la fiche créée à la main', b: '9 pronos' }], acts: [['Fusionner', 'Fiches fusionnées dans Léna Dubreuil.', P], ['Pas un doublon', 'Noté : ces deux fiches ne seront plus proposées.', S]] },
+      { kind: 'sans prix', kc: c.grey, code: 'SWE', name: 'Freya Lindqvist', ctx: 'Perche, au catalogue du Manager mais sans prix. Aucune marque connue cette année.', propLabel: 'proposition', lines: [{ a: '8 cr.', b: 'le prix plancher, faute de marque' }, { a: 'ou Lire World Athletics', b: 'pour trouver une marque et un prix' }], acts: [['Mettre 8 cr.', 'Prix de Freya Lindqvist : 8 cr.', P], ['Lire World Athletics', 'Lecture lancée pour Freya Lindqvist.', S]] },
+      { kind: 'écart de record', kc: '#FFC857', code: 'FRA', name: 'Inès Valadier', ctx: '400 m haies. Record corrigé à la main le 2 déc. (protégé). World Athletics lit une autre valeur.', propLabel: 'les deux valeurs', lines: [{ a: '55"12', b: 'ta correction, Meeting de Rivemont, 4 juin 2026' }, { a: '55"40', b: 'World Athletics, lu le 14 déc.' }], acts: [['Garder 55"12', 'Gardé. Plus d\u2019alerte tant que World Athletics ne change pas.', P], ['Prendre 55"40', 'Record d\u2019Inès Valadier : 55"40.', S]] }
+    ];
+    var cur = s.order.length ? ITEMS[s.order[0]] : null;
+    function act(msg) { self.setState({ order: self.state.order.slice(1), done: self.state.done + 1, hist: self.state.hist.concat([self.state.order[0]]), last: msg }); }
+    var item = cur ? { kind: cur.kind, kindColor: cur.kc, code: cur.code, name: cur.name, ctx: cur.ctx, propLabel: cur.propLabel, lines: cur.lines,
+      actions: cur.acts.map(function (a) { return { label: a[0], border: a[2].border, bg: a[2].bg, color: a[2].color, go: function () { act(a[1]); } }; }) } : null;
+    return { c: c, item: item, finished: !cur, doneN: s.done, pct: Math.round(s.done * 100 / 66) + '%', last: s.last,
+      endTxt: 'Les athlètes passés sont revenus en fin de file : il n\u2019en reste aucun. Le prochain passage de Wikidata est lundi.',
+      skip: function () { var o = self.state.order.slice(1).concat([self.state.order[0]]); self.setState({ order: o, last: null }); },
+      undo: function () { var h = self.state.hist.slice(); var back = h.pop(); self.setState({ order: [back].concat(self.state.order), done: self.state.done - 1, hist: h, last: null }); } };
+  }
+}
+</script>
+</body>
+</html>

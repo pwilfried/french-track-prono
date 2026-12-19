@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, import d'athlètes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1960px; position: relative; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 40px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <div style="padding: 6px 8px 0">
+    <a href="Main.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; color: {{c.sub}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>{{backLabel}}</a>
+  </div>
+  <div style="padding: 6px 16px 0">
+    <h1 class="ttl" style="font-size: 36px">{{title}}</h1>
+    <p style="margin: 6px 0 0; color: {{c.sub}}; font-size: 14px">{{subtitle}}</p>
+  </div>
+
+  <sc-if value="{{paste}}" hint-placeholder-val="{{ false }}">
+    <label style="display: block; margin: 14px 16px 0">
+      <span style="display: block; font-size: 13px; font-weight: 600; color: {{c.sub}}">texte collé (liste de départ ou résultats, tel quel)</span>
+      <textarea readonly="readonly" rows="7" style="margin-top: 6px; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid {{c.line}}; background: {{c.card}}; color: {{c.text}}; font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.5; resize: none">{{pasted}}</textarea>
+    </label>
+    <div style="margin: 8px 16px 0; padding: 12px; border-radius: 12px; border: 1px solid {{c.line}}">
+      <p style="margin: 0; font-size: 14px"><span class="num" style="font-size: 17px; font-weight: 700">34</span> lignes lues : <span class="num" style="font-size: 17px; font-weight: 700">28</span> athlètes, <span class="num" style="font-size: 17px; font-weight: 700">6</span> lignes sautées (titres d'épreuve, séries, en-têtes). Épreuve, sexe et pays sont repris de la liste.</p>
+      <button type="button" aria-expanded="{{showSkipped}}" onClick="{{toggleSkipped}}" style="margin-top: 4px; min-height: 44px; padding: 0; border: 0; background: transparent; font-size: 14px; font-weight: 600; text-decoration: underline">{{skippedLabel}}</button>
+      <sc-if value="{{showSkipped}}" hint-placeholder-val="{{ false }}">
+        <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: {{c.sub}}">
+          <li>110m Hurdles Men</li><li>Heat 1 Start Time: 16:55</li><li>Lane Name Nat DoB PB SB Bib</li><li>Heat 2 Start Time: 17:05</li><li>100m Hurdles Women</li><li>Ranking</li>
+        </ul>
+      </sc-if>
+    </div>
+  </sc-if>
+  <sc-if value="{{meeting}}" hint-placeholder-val="{{ true }}">
+    <div style="margin: 14px 16px 0; padding: 12px; border-radius: 12px; background: {{c.card}}">
+      <p style="margin: 0; font-weight: 700">Meeting de Rivemont, 4 juin 2026</p>
+      <p style="margin: 2px 0 0; font-size: 13px; color: {{c.sub}}">Tour Gold, 6 épreuves, 28 athlètes classés. Compte dans la participation de la saison.</p>
+    </div>
+  </sc-if>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 16px 0">
+    <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1">{{known}}</div><div style="font-size: 13px; color: {{c.sub}}">reconnus, reliés</div></div>
+    <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1; color: {{c.red}}">{{unknownLeft}}</div><div style="font-size: 13px; color: {{c.sub}}">inconnus</div></div>
+    <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1; color: {{c.gold}}">{{checkLeft}}</div><div style="font-size: 13px; color: {{c.sub}}">à vérifier</div></div>
+  </div>
+
+  <sc-if value="{{checkOpen}}" hint-placeholder-val="{{ true }}">
+    <section style="margin: 14px 16px 0; padding: 14px; border-radius: 14px; background: {{c.card}}; border: 1px solid #FFC857">
+      <p style="margin: 0; font-weight: 700">Nom presque reconnu</p>
+      <p style="margin: 4px 0 0; font-size: 14px">« Ines Valadie », FRA, née en 1997, 400 m haies, ressemble à <strong>Inès Valadier</strong> (FRA, née en 1997, 400 m haies, 212 pronos).</p>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px">
+        <button type="button" onClick="{{checkNo}}" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">Non, un autre</button>
+        <button type="button" onClick="{{checkYes}}" style="min-height: 48px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700">Oui, la relier</button>
+      </div>
+    </section>
+  </sc-if>
+  <sc-if value="{{checkMsg}}" hint-placeholder-val="{{ false }}">
+    <p role="status" style="margin: 14px 16px 0; font-size: 14px; font-weight: 600; color: {{c.green}}">{{checkMsg}}</p>
+  </sc-if>
+
+  <section style="margin: 18px 16px 0">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+      <h2 class="ttl" style="font-size: 24px">Inconnus</h2>
+      <sc-if value="{{unknownLeft}}" hint-placeholder-val="{{ true }}">
+        <button type="button" onClick="{{openSheet}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700">Créer les {{unknownLeft}}</button>
+      </sc-if>
+    </div>
+    <label style="margin-top: 8px; display: flex; align-items: center; gap: 10px; min-height: 44px">
+      <input type="checkbox" checked="{{withMarks}}" onChange="{{toggleMarks}}" style="width: 22px; height: 22px; accent-color: #FFC857">
+      <span style="font-size: 14px">Reprendre record et saison lus dans la liste</span>
+    </label>
+    <ul style="list-style: none; margin: 8px 0 0; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+        <li style="border-top: {{r.sep}}; padding: 12px">
+          <div style="display: flex; align-items: flex-start; gap: 10px">
+            <span style="width: 34px; padding-top: 2px; font-size: 12px; font-weight: 700; color: {{c.sub}}">{{r.code}}</span>
+            <span style="flex: 1; min-width: 0">
+              <span style="display: block; font-weight: 700">{{r.name}}</span>
+              <span style="display: block; font-size: 13px; color: {{c.sub}}">{{r.meta}}</span>
+              <span style="display: block; font-size: 13px; color: {{r.markColor}}">{{r.marks}}</span>
+            </span>
+          </div>
+          <sc-if value="{{r.todo}}" hint-placeholder-val="{{ true }}">
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px">
+              <button type="button" onClick="{{r.create}}" style="min-height: 44px; border: 0; border-radius: 10px; background: {{c.onBg}}; color: {{c.onTx}}; font-size: 14px; font-weight: 700">Créer</button>
+              <button type="button" style="min-height: 44px; border-radius: 10px; border: 1px solid {{c.line}}; background: transparent; font-size: 14px; font-weight: 600">Relier à…</button>
+              <button type="button" onClick="{{r.ignore}}" style="min-height: 44px; border-radius: 10px; border: 1px solid {{c.line}}; background: transparent; font-size: 14px; font-weight: 600">Ignorer</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{r.status}}" hint-placeholder-val="{{ false }}">
+            <p style="margin: 8px 0 0 44px; font-size: 13px; font-weight: 600; color: {{r.statusColor}}">{{r.status}}</p>
+          </sc-if>
+        </li>
+      </sc-for>
+    </ul>
+  </section>
+  <sc-if value="{{bulkMsg}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="margin: 12px 16px 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px 0 12px; border-radius: 12px; background: {{c.okBg}}">
+      <span style="flex: 1; font-size: 14px; font-weight: 600">{{bulkMsg}}</span>
+      <button type="button" onClick="{{undoBulk}}" style="min-height: 44px; padding: 0 10px; border: 0; background: transparent; font-weight: 700; text-decoration: underline">Annuler</button>
+    </div>
+  </sc-if>
+  <p style="margin: 14px 16px 0; font-size: 13px; color: {{c.sub}}">Les créés entrent sans prix : la file « À traiter » te proposera leurs prix. Un nom déjà en base (même nom et même date de naissance) n'est jamais recréé.</p>
+  <button type="button" style="margin: 14px 16px 0; width: calc(100% - 32px); min-height: 52px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700">{{finalCta}}</button>
+
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(2,16,36,.6); z-index: 8"></div>
+    <div role="dialog" aria-modal="true" aria-label="Créer les athlètes inconnus" style="position: absolute; left: 0; right: 0; top: 560px; z-index: 9; background: {{c.card}}; border-radius: 20px 20px 0 0; padding: 18px 16px 24px">
+      <div aria-hidden="true" style="width: 40px; height: 4px; border-radius: 2px; background: {{c.line}}; margin: 0 auto 12px"></div>
+      <h2 class="ttl" style="font-size: 28px">Créer {{unknownLeft}} athlètes ?</h2>
+      <p style="margin: 8px 0 0; font-size: 14px; color: {{c.sub}}">{{sheetNames}}</p>
+      <p style="margin: 8px 0 0; font-size: 14px">{{sheetMarks}}</p>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px">
+        <button type="button" onClick="{{closeSheet}}" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">Annuler</button>
+        <button type="button" onClick="{{createAll}}" style="min-height: 48px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700">Créer les {{unknownLeft}}</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"mode":{"editor":"enum","options":["meeting","paste"],"default":"meeting"},"$preview":{"width":390,"height":1960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { st: {}, check: null, withMarks: true, sheet: false, bulk: false, skipped: false }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true, paste = (this.props.mode ?? 'meeting') === 'paste';
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', red: '#FF6B5B', gold: '#FFC857', green: '#5FD39A', okBg: 'rgba(95,211,154,.14)', onBg: '#F8F8F8', onTx: '#052B5C' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', red: '#C42818', gold: '#8A5A00', green: '#1E7F4F', okBg: 'rgba(30,127,79,.10)', onBg: '#052B5C', onTx: '#FFFFFF' };
+    var U = [
+      ['USA', 'Ada Brennan-Cole', 'née en 2002, 100 m haies femmes', '12"61', '12"74'],
+      ['JAM', 'Tavi Robinson-Lyle', 'née en 2003, 100 m haies femmes', '12"70', '12"70'],
+      ['FRA', 'Romane Castagné', 'née en 2004, 100 m haies femmes', '13"02', '13"11'],
+      ['ESP', 'Jonas Herrero Sáez', 'né en 2000, 110 m haies hommes', '13"28', '13"35'],
+      ['KEN', 'Emeka Otieno', 'né en 1998, 110 m haies hommes', '13"41', null],
+      ['BEL', 'Sacha Vermeulen', 'né en 2005, 110 m haies hommes', null, null]
+    ];
+    var st = s.st;
+    function set(i, v) { var o = Object.assign({}, self.state.st); o[i] = v; self.setState({ st: o }); }
+    var left = U.filter(function (u, i) { return !st[i]; });
+    var rows = U.map(function (u, i) {
+      var m = u[3] ? 'record ' + u[3] + (u[4] ? ', saison ' + u[4] : ', pas de saison') : 'aucune marque dans la liste';
+      var stt = st[i] === 'c' ? (s.withMarks && u[3] ? 'Créé avec record et saison, compté dans la course.' : 'Créé, compté dans la course.') : st[i] === 'i' ? 'Ignoré pour cet import.' : null;
+      return { code: u[0], name: u[1], meta: u[2], marks: m + (s.withMarks && u[3] ? ', proposés' : ''), markColor: c.sub, todo: !st[i], status: stt, statusColor: st[i] === 'c' ? c.green : c.sub, sep: i ? c.sep : '0',
+        create: function () { set(i, 'c'); }, ignore: function () { set(i, 'i'); } };
+    });
+    var known = 21 + (s.check === 'yes' ? 1 : 0);
+    var extra = s.check === 'no' ? 1 : 0;
+    return { c: c, paste: paste, meeting: !paste, title: paste ? 'Coller une liste' : 'Importer un meeting', backLabel: 'Athlètes',
+      subtitle: paste ? 'Le même aperçu que l\u2019import de meeting : rien n\u2019est créé avant ta confirmation.' : 'Résultats lus sur la page du meeting. Rien n\u2019est créé avant ta confirmation.',
+      pasted: '110m Hurdles Men\nHeat 1 Start Time: 16:55\nLane Name Nat DoB PB SB Bib\n1 HERRERO SAEZ Jonas ESP 3 MAR 2000 13.28 13.35 412\n2 OTIENO Emeka KEN 1998 13.41 418\n3 VERMEULEN Sacha BEL 12 JAN 2005 431\n4 KERBRAT Malo FRA 9 AUG 1999 13.31 13.38 437\n…',
+      showSkipped: s.skipped, skippedLabel: s.skipped ? 'Masquer les lignes sautées' : 'Voir les 6 lignes sautées', toggleSkipped: function () { self.setState({ skipped: !self.state.skipped }); },
+      known: known, unknownLeft: left.length + extra, checkLeft: s.check ? 0 : 1, checkOpen: !s.check,
+      checkMsg: s.check === 'yes' ? 'Reliée à Inès Valadier : le nom de la liste est gardé comme variante.' : s.check === 'no' ? 'Ajoutée aux inconnus.' : null,
+      checkYes: function () { self.setState({ check: 'yes' }); }, checkNo: function () { self.setState({ check: 'no' }); },
+      withMarks: s.withMarks, toggleMarks: function () { self.setState({ withMarks: !self.state.withMarks }); },
+      rows: rows, sheet: s.sheet, openSheet: function () { self.setState({ sheet: true }); }, closeSheet: function () { self.setState({ sheet: false }); },
+      sheetNames: left.map(function (u) { return u[1]; }).join(', ') + (extra ? ', Ines Valadie' : '') + '.',
+      sheetMarks: s.withMarks ? 'Record et saison lus dans la liste sont repris (tu les as cochés). Les créés entrent sans prix.' : 'Sans record ni saison (case décochée). Les créés entrent sans prix.',
+      createAll: function () { var o = Object.assign({}, self.state.st); U.forEach(function (u, i) { if (!o[i]) o[i] = 'c'; }); self.setState({ st: o, sheet: false, bulk: left.length }); },
+      bulkMsg: s.bulk ? s.bulk + ' athlètes créés.' : null,
+      undoBulk: function () { self.setState({ st: {}, bulk: false }); },
+      finalCta: paste ? 'Terminer' : 'Enregistrer l\u2019import' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, fiche athlète</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1160px; position: relative; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <div style="padding: 6px 8px 0">
+    <a href="Main.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; color: {{c.sub}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Athlètes</a>
+  </div>
+  <div style="padding: 6px 16px 0">
+    <p style="margin: 0; font-size: 13px; font-weight: 700; color: {{c.sub}}">FRA, née en 1997</p>
+    <h1 class="ttl" style="font-size: 40px; margin-top: 4px">Inès Valadier</h1>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px">
+      <span style="padding: 4px 10px; border-radius: 14px; border: 1px solid {{c.line}}; font-size: 13px; font-weight: 600">400 m haies</span>
+      <span style="padding: 4px 10px; border-radius: 14px; border: 1px solid {{c.line}}; font-size: 13px; font-weight: 600">400 m</span>
+      <span style="padding: 4px 10px; border-radius: 14px; border: 1px solid {{c.line}}; font-size: 13px; font-weight: 600">Wikidata et World Athletics reliés</span>
+      <span class="num" style="padding: 2px 10px; border-radius: 14px; background: #FFC857; color: #052B5C; font-size: 16px; font-weight: 700">24 cr.</span>
+    </div>
+  </div>
+  <div role="tablist" aria-label="Parties de la fiche" style="margin: 16px 16px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: {{c.track}}">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+      <button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 44px; border: 0; border-radius: 9px; background: {{t.bg}}; color: {{t.color}}; font-size: 14px; font-weight: {{t.weight}}; padding: 0 2px">{{t.label}}</button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{isPerfs}}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{gapOpen}}" hint-placeholder-val="{{ true }}">
+      <p style="margin: 14px 16px 0; font-size: 14px; font-weight: 600"><span aria-hidden="true" style="display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: #FFC857; margin-right: 6px"></span>1 écart à trancher sur cette fiche</p>
+    </sc-if>
+    <section style="margin: 12px 16px 0; padding: 14px; border-radius: 14px; background: {{c.card}}">
+      <div style="display: flex; align-items: baseline; justify-content: space-between"><h2 class="ttl" style="font-size: 24px">400 m haies</h2><span style="font-size: 13px; color: {{c.sub}}">principale</span></div>
+      <div style="margin-top: 10px; display: flex; align-items: baseline; gap: 10px"><span style="width: 64px; font-size: 13px; font-weight: 600; color: {{c.sub}}">record</span><span class="num" style="font-size: 26px; font-weight: 700">{{rec}}</span><span style="font-size: 13px; color: {{c.sub}}">{{recWhere}}</span></div>
+      <p style="margin: 2px 0 0 74px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: {{c.sub}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>{{recSource}}</p>
+      <sc-if value="{{gapOpen}}" hint-placeholder-val="{{ true }}">
+        <div style="margin-top: 10px; padding: 12px; border-radius: 12px; background: {{c.goldBg}}; border: 1px solid #FFC857">
+          <p style="margin: 0; font-size: 14px">World Athletics dit <span class="num" style="font-size: 18px; font-weight: 700">55"40</span> (lu le 14 déc.), Wikidata <span class="num" style="font-size: 18px; font-weight: 700">55"40</span> aussi.</p>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px">
+            <button type="button" onClick="{{keep}}" style="min-height: 44px; border: 0; border-radius: 10px; background: #E03020; color: #FFFFFF; font-weight: 700">Garder 55"12</button>
+            <button type="button" onClick="{{take}}" style="min-height: 44px; border-radius: 10px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">Prendre 55"40</button>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{gapMsg}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="margin-top: 10px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 10px; border-radius: 10px; background: {{c.okBg}}">
+          <span style="flex: 1; font-size: 13px; font-weight: 600">{{gapMsg}}</span>
+          <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 8px; border: 0; background: transparent; font-weight: 700; text-decoration: underline">Annuler</button>
+        </div>
+      </sc-if>
+      <div style="margin-top: 12px; display: flex; align-items: baseline; gap: 10px"><span style="width: 64px; font-size: 13px; font-weight: 600; color: {{c.sub}}">saison</span><span class="num" style="font-size: 26px; font-weight: 700">55"87</span><span style="font-size: 13px; color: {{c.sub}}">2 mai 2026</span></div>
+      <p style="margin: 2px 0 0 74px; font-size: 13px; color: {{c.sub}}">World Athletics, lu le 14 déc.</p>
+      <button type="button" style="margin-top: 12px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid {{c.line}}; background: transparent; font-weight: 600">Corriger à la main</button>
+    </section>
+    <section style="margin: 12px 16px 0; padding: 14px; border-radius: 14px; background: {{c.card}}">
+      <h2 class="ttl" style="font-size: 24px">400 m</h2>
+      <div style="margin-top: 10px; display: flex; align-items: baseline; gap: 10px"><span style="width: 64px; font-size: 13px; font-weight: 600; color: {{c.sub}}">record</span><span class="num" style="font-size: 26px; font-weight: 700">52"90</span><span style="font-size: 13px; color: {{c.sub}}">18 juil. 2025</span></div>
+      <p style="margin: 2px 0 0 74px; font-size: 13px; color: {{c.sub}}">World Athletics, lu le 14 déc.</p>
+      <div style="margin-top: 12px; display: flex; align-items: baseline; gap: 10px"><span style="width: 64px; font-size: 13px; font-weight: 600; color: {{c.sub}}">saison</span><span style="font-size: 14px; color: {{c.sub}}">pas de course cette saison</span></div>
+      <button type="button" style="margin-top: 12px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid {{c.line}}; background: transparent; font-weight: 600">Corriger à la main</button>
+    </section>
+    <p style="margin: 12px 16px 0; font-size: 13px; color: {{c.sub}}">Ordre des sources : ta correction à la main, puis World Athletics, puis Wikidata. Une correction n'est jamais écrasée ; un écart revient seulement si la valeur lue change encore. Tous les écarts se tranchent aussi d'affilée dans la file « À traiter ».</p>
+  </sc-if>
+
+  <sc-if value="{{isUsage}}" hint-placeholder-val="{{ false }}">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 16px 0">
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1">4</div><div style="font-size: 13px; color: {{c.sub}}">compétitions</div></div>
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1">212</div><div style="font-size: 13px; color: {{c.sub}}">pronos</div></div>
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1">3</div><div style="font-size: 13px; color: {{c.sub}}">équipes Manager</div></div>
+    </div>
+    <button type="button" style="margin: 14px 16px 0; width: calc(100% - 32px); min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">Fusionner avec une autre fiche</button>
+    <button type="button" disabled="disabled" style="margin: 8px 16px 0; width: calc(100% - 32px); min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; color: {{c.sub}}; font-weight: 700; opacity: .7">Supprimer</button>
+    <p style="margin: 8px 16px 0; font-size: 13px; color: {{c.sub}}">Supprimer n'est possible que pour un athlète jamais utilisé.</p>
+  </sc-if>
+  <sc-if value="{{isOther}}" hint-placeholder-val="{{ false }}">
+    <p style="margin: 16px; color: {{c.sub}}">{{otherTxt}}</p>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 1, gap: null }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', track: '#0A3A7A', onBg: '#F8F8F8', onTx: '#052B5C', okBg: 'rgba(95,211,154,.14)', goldBg: 'rgba(255,200,87,.12)' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', track: '#E1E7F0', onBg: '#052B5C', onTx: '#FFFFFF', okBg: 'rgba(30,127,79,.10)', goldBg: 'rgba(255,200,87,.22)' };
+    var tabs = ['Identité', 'Perfs', 'Manager', 'Usage'].map(function (l, i) { var on = s.tab === i; return { label: l, on: on, bg: on ? c.onBg : 'transparent', color: on ? c.onTx : c.sub, weight: on ? 700 : 600, pick: function () { self.setState({ tab: i }); } }; });
+    var took = s.gap === 'take';
+    return { c: c, tabs: tabs, isPerfs: s.tab === 1, isUsage: s.tab === 3, isOther: s.tab === 0 || s.tab === 2,
+      otherTxt: s.tab === 0 ? 'Identité : nom, pays, sexe, année de naissance, liens Wikidata et World Athletics (inchangé).' : 'Manager : prix, prix proposé avec « Reprendre ce prix », état (inchangé).',
+      gapOpen: !s.gap, rec: took ? '55"40' : '55"12', recWhere: took ? '4 juin 2026' : '4 juin 2026, Rivemont',
+      recSource: took ? 'World Athletics, pris le 19 déc.' : 'corrigé à la main le 2 déc., protégé',
+      gapMsg: s.gap === 'keep' ? 'Gardé. Plus d\u2019alerte tant que la valeur lue ne change pas.' : took ? 'Record pris de World Athletics. Ta correction est dans l\u2019Historique.' : null,
+      keep: function () { self.setState({ gap: 'keep' }); }, take: function () { self.setState({ gap: 'take' }); }, undo: function () { self.setState({ gap: null }); } };
+  }
+}
+</script>
+</body>
+</html>

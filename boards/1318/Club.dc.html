@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, fiche club</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1120px; position: relative; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <div style="padding: 6px 8px 0">
+    <a href="#" style="min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; color: {{c.sub}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Clubs</a>
+  </div>
+  <div style="padding: 6px 16px 0">
+    <h1 class="ttl" style="font-size: 40px">AC Rivemont</h1>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px">
+      <span style="padding: 4px 10px; border-radius: 14px; background: {{c.okBg}}; color: {{c.green}}; font-size: 13px; font-weight: 700">validé</span>
+      <span style="padding: 4px 10px; border-radius: 14px; border: 1px solid {{c.line}}; font-size: 13px; font-weight: 600">import FFA</span>
+      <span style="padding: 4px 10px; border-radius: 14px; border: 1px solid {{c.line}}; font-size: 13px; font-weight: 600">Loire-Atlantique (44)</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px">
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1">{{rank}}</div><div style="font-size: 13px; color: {{c.sub}}">au classement</div></div>
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1; color: {{c.gold}}">38,2</div><div style="font-size: 13px; color: {{c.sub}}">pts moyens</div></div>
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1">{{actives}}</div><div style="font-size: 13px; color: {{c.sub}}">actifs sur {{members}}</div></div>
+    </div>
+  </div>
+
+  <sc-if value="{{suggest}}" hint-placeholder-val="{{ true }}">
+    <section style="margin: 14px 16px 0; padding: 14px; border-radius: 14px; background: {{c.card}}; border: 1px solid #FFC857">
+      <p style="margin: 0; font-weight: 700">Un club à valider ressemble à celui-ci</p>
+      <p style="margin: 4px 0 0; font-size: 14px">« A.C. Rivemont », créé par un joueur il y a 2 jours, 1 joueur. Son nom n'est montré qu'à ce joueur tant qu'il n'est pas validé.</p>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px">
+        <button type="button" onClick="{{apart}}" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">Valider à part</button>
+        <button type="button" onClick="{{merge}}" style="min-height: 48px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700">Fusionner ici</button>
+      </div>
+    </section>
+  </sc-if>
+  <sc-if value="{{sugMsg}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="margin: 14px 16px 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px 0 12px; border-radius: 12px; background: {{c.okBg}}">
+      <span style="flex: 1; font-size: 14px; font-weight: 600">{{sugMsg}}</span>
+      <button type="button" onClick="{{undoSug}}" style="min-height: 44px; padding: 0 10px; border: 0; background: transparent; font-weight: 700; text-decoration: underline">Annuler</button>
+    </div>
+  </sc-if>
+
+  <section style="margin: 18px 16px 0">
+    <h2 class="ttl" style="font-size: 24px">Fusions</h2>
+    <ul style="list-style: none; margin: 8px 0 0; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+      <sc-for list="{{fusions}}" as="f" hint-placeholder-count="2">
+        <li style="border-top: {{f.sep}}; padding: 12px; min-height: 44px"><span style="display: block; font-weight: 600">{{f.name}}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{f.meta}}</span></li>
+      </sc-for>
+    </ul>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px">
+      <button type="button" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">Modifier</button>
+      <button type="button" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">Fusionner dans…</button>
+    </div>
+  </section>
+
+  <section style="margin: 18px 16px 0; padding: 14px; border-radius: 14px; background: {{c.card}}">
+    <p style="margin: 0; font-size: 13px; font-weight: 600; color: {{c.sub}}">réglage commun à tous les clubs</p>
+    <h2 class="ttl" style="font-size: 24px; margin-top: 4px">Classement des clubs</h2>
+    <p style="margin: 8px 0 0; font-size: 14px">Joueurs actifs minimum pour être classé</p>
+    <div style="margin-top: 8px; display: flex; align-items: center; gap: 12px">
+      <button type="button" aria-label="Un joueur de moins" onClick="{{minus}}" disabled="{{atMin}}" style="width: 48px; height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-size: 24px; font-weight: 700">−</button>
+      <span class="num" aria-live="polite" style="min-width: 40px; text-align: center; font-size: 34px; font-weight: 700">{{n}}</span>
+      <button type="button" aria-label="Un joueur de plus" onClick="{{plus}}" disabled="{{atMax}}" style="width: 48px; height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-size: 24px; font-weight: 700">+</button>
+      <span style="font-size: 13px; color: {{c.sub}}">de 2 à 10</span>
+    </div>
+    <p style="margin: 12px 0 0; font-size: 14px">Avec <span class="num" style="font-size: 17px; font-weight: 700">{{n}}</span> : <span class="num" style="font-size: 17px; font-weight: 700">{{ranked}}</span> clubs classés sur <span class="num" style="font-size: 17px; font-weight: 700">58</span>{{delta}}. {{selfLine}}</p>
+    <button type="button" onClick="{{save}}" disabled="{{unchanged}}" style="margin-top: 12px; width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: {{saveBg}}; color: {{saveColor}}; font-weight: 700">{{saveLabel}}</button>
+    <p style="margin: 8px 0 0; font-size: 13px; color: {{c.sub}}">Le classement est recalculé tout de suite. Le changement est noté dans l'Historique.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1120}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { n: 3, saved: 3, sug: null }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', gold: '#FFC857', green: '#5FD39A', okBg: 'rgba(95,211,154,.14)', off: 'rgba(255,255,255,.10)' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', gold: '#8A5A00', green: '#1E7F4F', okBg: 'rgba(30,127,79,.10)', off: 'rgba(5,43,92,.08)' };
+    var R = { 2: 52, 3: 41, 4: 33, 5: 27, 6: 20, 7: 16, 8: 11, 9: 8, 10: 5 };
+    var merged = s.sug === 'merge';
+    var actives = merged ? 8 : 7, members = merged ? 10 : 9;
+    var fus = [{ name: 'Rivemont Athlé', meta: 'fusionné le 2 déc., 3 joueurs repris' }];
+    if (merged) fus.unshift({ name: 'A.C. Rivemont', meta: 'fusionné aujourd\u2019hui, 1 joueur repris' });
+    var unchanged = s.n === s.saved, diff = R[s.n] - R[s.saved];
+    return { c: c, rank: '4e', actives: actives, members: members, suggest: !s.sug, sugMsg: merged ? 'Fusionné : son joueur passe à AC Rivemont et en est prévenu.' : s.sug === 'apart' ? 'Validé comme un club à part.' : null,
+      merge: function () { self.setState({ sug: 'merge' }); }, apart: function () { self.setState({ sug: 'apart' }); }, undoSug: function () { self.setState({ sug: null }); },
+      fusions: fus.map(function (f, i) { return { name: f.name, meta: f.meta, sep: i ? c.sep : '0' }; }),
+      n: s.n, ranked: R[s.n], delta: unchanged ? '' : ' (' + (diff > 0 ? '+' : '') + diff + ' par rapport à aujourd\u2019hui)',
+      selfLine: actives >= s.n ? 'AC Rivemont reste classé.' : 'AC Rivemont sortirait du classement.',
+      atMin: s.n <= 2, atMax: s.n >= 10, minus: function () { self.setState({ n: Math.max(2, self.state.n - 1) }); }, plus: function () { self.setState({ n: Math.min(10, self.state.n + 1) }); },
+      unchanged: unchanged, saveBg: unchanged ? c.off : '#E03020', saveColor: unchanged ? c.sub : '#FFFFFF', saveLabel: unchanged ? 'Enregistré : ' + s.saved + ' joueurs' : 'Enregistrer ' + s.n + ' joueurs',
+      save: function () { self.setState({ saved: self.state.n }); } };
+  }
+}
+</script>
+</body>
+</html>
