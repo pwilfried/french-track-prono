@@ -152,3 +152,16 @@ describe("Wikidata adapter", () => {
     expect(read.map((e) => e.id)).toEqual(["Q34"]);
   });
 });
+
+describe("Wikidata time limit", () => {
+  it("stops a request that never answers and throws WIKIDATA_TIMEOUT", async () => {
+    const source = createWikidataSource({
+      timeoutMs: 20,
+      sleep: async () => undefined,
+      fetch: (() => new Promise<Response>(() => undefined)) as typeof fetch,
+    });
+    await expect(source.search("Someone", "fr", 5)).rejects.toMatchObject({
+      code: "WIKIDATA_TIMEOUT",
+    });
+  });
+});

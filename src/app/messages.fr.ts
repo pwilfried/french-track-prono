@@ -6316,6 +6316,8 @@ export const messages = {
     FRENCHTRACK_LOCKED: "L'épreuve est verrouillée : le prono de FrenchTrack ne change plus.",
     FRENCHTRACK_PICK_INVALID: "Choisis trois athlètes différents de la liste de départ.",
     WIKIDATA_UNAVAILABLE: "Wikidata n'a pas répondu. Les fiches gardent leurs dernières valeurs.",
+    WIKIDATA_TIMEOUT:
+      "Wikidata met trop de temps à répondre. Réessaie dans un moment : les fiches gardent leurs dernières valeurs.",
     ODDS_UNAVAILABLE: "Les cotes n'ont pas pu être chargées. Réessaie.",
     COMPETITION_INVALID:
       "Il faut un nom, un type, des dates dans l'ordre, un fuseau horaire valide et un code pays à trois lettres (facultatif).",

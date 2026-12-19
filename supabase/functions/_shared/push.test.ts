@@ -1,7 +1,8 @@
 import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  PUSH_TIMEOUT_MS,
   notificationOf,
   programNotificationOf,
   sendDue,
@@ -146,6 +147,25 @@ describe("push notifications", () => {
       { kind: "forgotten", status: 500, count: 2 },
       { kind: "recap", status: "network", count: 1 },
     ]);
+  });
+
+  it("gives up on a device that never answers and moves on to the next one", async () => {
+    vi.useFakeTimers();
+    try {
+      const database = fakeDatabase([reminder]);
+      const asked: string[] = [];
+      const run = sendDue(database, (device: { endpoint: string }) => {
+        asked.push(device.endpoint);
+        return device.endpoint.endsWith("/1") ? new Promise(() => undefined) : Promise.resolve();
+      });
+      await vi.advanceTimersByTimeAsync(PUSH_TIMEOUT_MS);
+      const report = await run;
+      expect(asked).toHaveLength(2);
+      expect(report.sent).toBe(1);
+      expect(report.failures).toEqual([{ kind: "forgotten", status: "timeout", count: 1 }]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("notifies each subscriber once when the programme of a competition is published", async () => {

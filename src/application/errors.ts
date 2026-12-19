@@ -224,7 +224,8 @@ export type ErrorCode =
   | "FRENCHTRACK_UNAVAILABLE"
   | "FRENCHTRACK_LOCKED"
   | "FRENCHTRACK_PICK_INVALID"
-  | "WIKIDATA_UNAVAILABLE";
+  | "WIKIDATA_UNAVAILABLE"
+  | "WIKIDATA_TIMEOUT";
 
 let reportUnavailable: ((code: ErrorCode) => void) | undefined;
 
