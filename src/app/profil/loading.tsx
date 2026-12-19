@@ -1,27 +1,32 @@
-import { PageSkeleton, SkeletonBlock } from "@/components/shell/page-skeleton";
+import { SkeletonBar, SkeletonBib, SkeletonCard } from "@/components/shell/game-skeleton";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 import { messages } from "../messages.fr";
 
-/** The profile while it loads: the animal and pseudo, the figures, then the badges. */
+/** The profile while it loads (#1855): a big bib, three season figures, a case of dotted badges. */
 export default function Loading() {
   return (
     <PageSkeleton label={messages.loading.profile}>
       <div className="flex items-center gap-3">
-        <SkeletonBlock className="size-16 shrink-0 rounded-full" />
-        <div className="flex flex-1 flex-col gap-2">
-          <SkeletonBlock className="h-6 w-40" />
-          <SkeletonBlock className="h-4 w-24" />
-        </div>
+        <SkeletonBib className="h-16 w-20 rounded-lg" />
+        <span className="flex flex-1 flex-col gap-2">
+          <SkeletonBar className="h-6 w-2/3" />
+          <SkeletonBar className="w-2/5" />
+        </span>
       </div>
-      <SkeletonBlock className="h-24" />
       <div className="grid grid-cols-3 gap-2">
         {Array.from({ length: 3 }, (_, i) => (
-          <SkeletonBlock key={i} className="h-20" />
+          <SkeletonCard key={i} className="h-20" />
         ))}
       </div>
-      {Array.from({ length: 3 }, (_, i) => (
-        <SkeletonBlock key={i} className="h-14" />
-      ))}
+      <div aria-hidden className="grid grid-cols-4 gap-3 rounded-[18px] p-3 ring-1 ring-game-edge">
+        {Array.from({ length: 8 }, (_, i) => (
+          <span
+            key={i}
+            className="skeleton-sweep aspect-square rounded-full border-2 border-dashed border-game-edge-strong"
+          />
+        ))}
+      </div>
     </PageSkeleton>
   );
 }

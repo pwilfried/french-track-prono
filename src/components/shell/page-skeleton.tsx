@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * What a page shows while the server answers (#824): its frame at once, grey blocks where its
- * content will be, and the loading text for screen readers.
+ * What a page shows while the server answers (#824): its frame at once, the drawings of the game
+ * direction where its content will be (`game-skeleton.tsx`, #1855), and the loading text, read once
+ * by screen readers (the drawings are `aria-hidden`).
  */
 export function PageSkeleton({ label, children }: { label: string; children: ReactNode }) {
   return (

@@ -459,3 +459,29 @@ body:has([data-social-links="home"]) [data-social-links="footer"] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Loading skeletons in the game direction (#1855): a glint crosses the empty lanes from left to
+   right, like a runner passing. Still shape when the player asked for less motion. */
+.skeleton-sweep {
+  position: relative;
+  overflow: hidden;
+}
+.skeleton-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0, rgb(255 255 255 / 0.16) 45%, transparent 70%);
+  transform: translateX(-100%);
+  animation: skeleton-run 1.6s ease-in-out infinite;
+}
+@keyframes skeleton-run {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-sweep::after {
+    animation: none;
+    display: none;
+  }
+}
