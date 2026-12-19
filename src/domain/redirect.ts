@@ -47,6 +47,15 @@ export function managerReturnPath(from: string | null | undefined): string | nul
   return /^\/manager\/[^/?#]+\//.test(path) ? path : null;
 }
 
+/**
+ * Where the back link of an athlete's page leads when opened from the Athletes view (#1345): that
+ * list, search and filters included; null for any other page.
+ */
+export function athletesReturnPath(from: string | null | undefined): string | null {
+  const path = safeRedirectPath(from, "");
+  return /^\/athletes(\?|$)/.test(path) ? path : null;
+}
+
 /** The address of an athlete's page opened from the page `from`, so its back link returns there. */
 export function athleteHref(slug: string, from: string): string {
   return `/athletes/${slug}?from=${encodeURIComponent(from)}`;
