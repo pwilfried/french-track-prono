@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "./fixtures";
 
-import { comingCompetition, deleteCompetition } from "./competitions";
+import { competitionEndingTheSeason, deleteCompetition } from "./competitions";
 import { joinLeagueFor, newPlayer, signUp } from "./players";
 
 const isPrefetch = (headers: Record<string, string>) => "next-router-prefetch" in headers;
@@ -43,7 +43,9 @@ test("a tap on a league or a competition shows its skeleton at once, never the p
 }) => {
   const prefetched = trackPrefetches(page);
   const player = newPlayer("skeleton");
-  const competition = comingCompetition(`e2e-skeleton-${Date.now() % 1000000}`);
+  // In today's season: the league page lists only the competitions of the season it shows.
+  const slug = `e2e-skeleton-${Date.now() % 1000000}`;
+  const competition = competitionEndingTheSeason(slug, `Test ${slug}`);
 
   await page.goto("/connexion?next=/ligues");
   await signUp(page, player);
