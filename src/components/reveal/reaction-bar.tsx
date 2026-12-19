@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useOptimistic } from "react";
 import { useFormStatus } from "react-dom";
 
 import { messages } from "@/app/messages.fr";
 import type { ReactState } from "@/app/epreuves/[slug]/react-action";
 import { ReactionPicto } from "@/components/game/reaction-picto";
-import { REACTIONS, type Reaction } from "@/domain/reveal";
+import { REACTIONS, isReaction, withTappedReaction, type Reaction } from "@/domain/reveal";
 
 function ReactionButton({
   reaction,
@@ -76,7 +76,21 @@ export function ReactionBar({
   mine: Reaction | null;
   react: (state: ReactState, data: FormData) => Promise<ReactState>;
 }) {
-  const [state, action] = useActionState<ReactState, FormData>(react, {});
+  const [shown, tap] = useOptimistic({ counts, mine }, (current, tapped: Reaction) =>
+    withTappedReaction(current.counts, current.mine, tapped),
+  );
+  // The reaction shows at once (#1857); a refusal or a network failure puts the screen back
+  // (the optimistic value ends with the action) and shows the error. The buttons wait while
+  // sending (useFormStatus), so a second tap cannot send twice.
+  const [state, action] = useActionState<ReactState, FormData>(async (previous, data) => {
+    const tapped = String(data.get("reaction") ?? "");
+    if (isReaction(tapped)) tap(tapped);
+    try {
+      return await react(previous, data);
+    } catch {
+      return { error: "REACTION_UNAVAILABLE" };
+    }
+  }, {});
   return (
     <form action={action} className="flex flex-col gap-1">
       <input type="hidden" name="slug" value={slug} />
@@ -91,8 +105,8 @@ export function ReactionBar({
           <ReactionButton
             key={reaction}
             reaction={reaction}
-            count={counts[reaction] ?? 0}
-            pressed={mine === reaction}
+            count={shown.counts[reaction] ?? 0}
+            pressed={shown.mine === reaction}
             row={i < 3 ? 0 : 1}
           />
         ))}

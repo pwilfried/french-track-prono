@@ -71,6 +71,51 @@ export const Error: Story = {
   },
 };
 
+/** The tap shows at once, before the server answers; the answer then keeps it (#1857). */
+let releaseBar = () => {};
+export const ShowsAtOnce: Story = {
+  args: {
+    react: fn(
+      () =>
+        new Promise<{ error?: never }>((resolve) => {
+          releaseBar = () => resolve({});
+        }),
+    ),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: text.label("Record", 0) }));
+    const shown = await canvas.findByRole("button", { name: text.label("Record", 1) });
+    await expect(shown).toHaveAttribute("aria-pressed", "true");
+    // Sending: every button waits, a second tap sends nothing.
+    await expect(shown).toBeDisabled();
+    await userEvent.click(shown);
+    await expect(args.react).toHaveBeenCalledTimes(1);
+    releaseBar();
+    await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull());
+  },
+};
+
+/** The network fails: the reaction goes back and the message shows (#1857). */
+export const NetworkFailure: Story = {
+  args: {
+    react: fn(async () => {
+      throw new globalThis.Error("offline");
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: text.label("Record", 0) }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      messages.errors.REACTION_UNAVAILABLE,
+    );
+    await expect(canvas.getByRole("button", { name: text.label("Record", 0) })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  },
+};
+
 /** A long pseudo still names the group. */
 export const LongText: Story = {
   args: { pseudo: "Supercalifragilistique-du-400-mètres-haies" },
