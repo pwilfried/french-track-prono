@@ -95,6 +95,7 @@ const meta = {
   title: "Athletes/AthletesList",
   component: Screen,
   args: { items: list },
+  parameters: { nextjs: { appDirectory: true } },
   decorators: [
     (Story) => (
       <div className="max-w-[390px] bg-game-page py-3 text-game-ink">

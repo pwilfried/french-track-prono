@@ -88,8 +88,8 @@ select results_eq(
 select results_eq(
   $$select name, pb, sb from athlete_list('fictathl', null, null, null, null, false, null, 'pb', 20, 0)$$,
   $$values ('Fictathl Dos'::text, '10.80'::text, '10.99'::text), ('Fictathl Una', '10.95', null),
-           ('Fictathl Cuatro', null, null), ('Fictathl Très', null, null)$$,
-  'by record: the best time first, no mark last');
+           ('Fictathl Très', null, null), ('Fictathl Cuatro', null, null)$$,
+  'by record: the best time first, no mark last (grouped by discipline)');
 select throws_ok(
   $$select * from athlete_list(null, null, null, null, null, false, null, 'age', 20, 0)$$,
   '22023', null, 'an unknown sort is refused');
