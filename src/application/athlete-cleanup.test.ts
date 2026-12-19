@@ -54,6 +54,7 @@ function fakeAthletes(
     setPrice: no,
     participation: no,
     pricingSeason: no,
+    frozen: no,
     applyPrices: no,
     setManagerProfile: no,
     setRecord: no,

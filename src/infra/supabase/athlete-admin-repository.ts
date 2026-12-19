@@ -239,6 +239,13 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
       const row = data as { current_season: number; games_played: number };
       return { currentSeason: row.current_season, gamesPlayed: row.games_played };
     },
+    async frozen() {
+      const { data, error } = await readAll<{ athlete_id: string }>((from, to) =>
+        client.rpc("admin_frozen_manager_athletes").range(from, to),
+      );
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return data.map((r) => r.athlete_id);
+    },
     async applyPrices(prices) {
       const { data, error } = await client
         .rpc("admin_apply_manager_prices", {

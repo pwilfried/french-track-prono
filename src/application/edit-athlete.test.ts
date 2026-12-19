@@ -20,6 +20,9 @@ import {
   athletePriceSuggestion,
   getAthleteFile,
   listAthletes,
+  changedPrices,
+  listManagerPrices,
+  type ManagerPriceRow,
 } from "./list-athletes";
 import { setAthleteRecord } from "./set-athlete-record";
 
@@ -88,6 +91,10 @@ function repository(isAdmin = true) {
       { athleteId: "2", season: 2025, races: 1, scheduled: 16 },
     ],
     pricingSeason: async () => ({ currentSeason: 2026, gamesPlayed: 0 }),
+    frozen: async () => {
+      if (!isAdmin) throw new UseCaseError("NOT_ADMIN");
+      return [];
+    },
     applyPrices: async (prices) => {
       calls.push(["applyPrices", prices]);
       return isAdmin ? { updated: prices.length, frozen: 0 } : "not_admin";
@@ -478,6 +485,120 @@ describe("applySuggestedPrices", () => {
         today: "2026-11-16",
       }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
+  });
+});
+
+describe("listManagerPrices", () => {
+  const pricing = {
+    curve: { a: 2, b: 111.6, cap: 45 },
+    participation: {
+      minFactor: 0.4,
+      maxFactor: 1.2,
+      fullRate: 0.5,
+      unknownFactor: 0.8,
+      lastSeasonWeight: 0.67,
+    },
+    oldMarkPenalty: 0.05,
+    unfitFactor: 0.5,
+  };
+  const hundred: Discipline = { ...sprint, name: "100 m" };
+
+  function catalogue(isAdmin = true) {
+    const { athletes, calls } = repository(isAdmin);
+    const file = {
+      athleteId: "1",
+      slug: "a",
+      name: "Julien Alfred",
+      countryCode: "LCA",
+      gender: "F" as const,
+      disciplines: [{ discipline: "100 m", isPrimary: true }],
+      records: [
+        {
+          discipline: "100 m",
+          kind: "pr" as const,
+          mark: "10.70",
+          date: "2026-07-01",
+          meeting: null,
+        },
+      ],
+      managerPrice: 3,
+      condition: "fit" as const,
+      wikidataStatus: "unknown" as const,
+      wikidataId: null,
+      suggestedDisciplines: [],
+    };
+    athletes.find = async (slug) =>
+      slug === "a" ? file : { ...file, athleteId: "2", slug: "b", records: [], managerPrice: 7 };
+    return { athletes, calls };
+  }
+
+  it("lists each athlete with their current price, the suggested one and whether it is kept", async () => {
+    const { athletes, calls } = catalogue();
+    athletes.frozen = async () => ["1"];
+
+    const rows = await listManagerPrices({ athletes }).execute({
+      disciplines: [hundred],
+      pricing,
+      today: "2026-11-16",
+    });
+
+    expect(rows.map((r) => [r.name, r.current, r.suggestion !== null, r.frozen])).toEqual([
+      ["Julien Alfred", 3, true, true],
+      ["Sha'Carri Richardson", 7, false, false],
+    ]);
+    expect(rows[0]).toMatchObject({ slug: "a", discipline: "100 m", gender: "F" });
+    expect(calls).toEqual([]);
+  });
+
+  it("prices the list as the bulk apply does", async () => {
+    const { athletes, calls } = catalogue();
+    const input = { disciplines: [hundred], pricing, today: "2026-11-16" };
+
+    const rows = await listManagerPrices({ athletes }).execute(input);
+    await applySuggestedPrices({ athletes }).execute(input);
+
+    const [[, prices]] = calls as [[string, { athleteId: string; price: number }[]]];
+    expect(prices).toEqual([{ athleteId: "1", price: rows[0].suggestion!.price }]);
+  });
+
+  it("refuses a non-admin", async () => {
+    const { athletes } = catalogue(false);
+
+    await expect(
+      listManagerPrices({ athletes }).execute({
+        disciplines: [hundred],
+        pricing,
+        today: "2026-11-16",
+      }),
+    ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
+  });
+});
+
+describe("changedPrices", () => {
+  const row = (over: Partial<ManagerPriceRow>): ManagerPriceRow => ({
+    athleteId: "1",
+    slug: "a",
+    name: "A",
+    discipline: "100 m",
+    gender: "F",
+    current: 10,
+    suggestion: null,
+    frozen: false,
+    ...over,
+  });
+  const suggestion = (price: number) =>
+    ({ price }) as unknown as NonNullable<ManagerPriceRow["suggestion"]>;
+
+  it("keeps the athletes whose price would change and who are not kept", () => {
+    const rows = [
+      row({ athleteId: "same", suggestion: suggestion(10) }),
+      row({ athleteId: "up", suggestion: suggestion(12) }),
+      row({ athleteId: "new", current: null, suggestion: suggestion(4) }),
+      row({ athleteId: "kept", suggestion: suggestion(30), frozen: true }),
+      row({ athleteId: "none" }),
+    ];
+
+    expect(changedPrices(rows).map((r) => r.athleteId)).toEqual(["up", "new"]);
   });
 });
 

@@ -223,6 +223,10 @@ export function createInMemoryAthleteAdminStore(
           if (!options.isAdmin) throw new UseCaseError("NOT_ADMIN");
           return manager.season ?? { currentSeason: 2026, gamesPlayed: 0 };
         },
+        async frozen() {
+          if (!options.isAdmin) throw new UseCaseError("NOT_ADMIN");
+          return [...(manager.bought ?? [])];
+        },
         async applyPrices(prices) {
           if (!options.isAdmin) return "not_admin";
           let updated = 0;

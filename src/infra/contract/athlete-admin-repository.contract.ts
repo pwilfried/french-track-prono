@@ -141,13 +141,15 @@ export function athleteAdminRepositoryContract(
       });
     });
 
-    it("reads the participation and the pricing season for an admin (#1265)", async () => {
+    it("reads the participation, the pricing season and the frozen athletes for an admin (#1265)", async () => {
       const w = await world();
       const rows = await w.admin.participation(w.athleteId);
       expect(rows.every((r) => r.athleteId === w.athleteId)).toBe(true);
       const season = await w.admin.pricingSeason();
       expect(Number.isInteger(season.currentSeason)).toBe(true);
       expect(season.gamesPlayed).toBeGreaterThanOrEqual(0);
+      expect(await w.admin.frozen()).not.toContain(w.athleteId);
+      await expect(w.player.frozen()).rejects.toThrow();
     });
 
     it("lets an admin set the condition, not a player", async () => {

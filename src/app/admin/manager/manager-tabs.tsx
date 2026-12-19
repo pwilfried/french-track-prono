@@ -7,12 +7,12 @@ const tab = (on: boolean) =>
     ? "flex min-h-11 items-center justify-center rounded-full bg-brand font-bold text-brand-foreground"
     : "flex min-h-11 items-center justify-center rounded-full font-semibold text-muted-foreground";
 
-/** Manager in the back-office (#1307): its rules, and the points computed for each competition. */
-export function ManagerTabs({ current }: { current: "rules" | "points" }) {
+/** Manager in the back-office (#1307): its rules, the points computed for each competition, and the athletes' prices. */
+export function ManagerTabs({ current }: { current: "rules" | "points" | "prices" }) {
   return (
     <nav
       aria-label={messages.managerRules.tabs}
-      className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1"
+      className="grid grid-cols-3 gap-1 rounded-full bg-muted p-1"
     >
       <Link
         href="/admin/manager"
@@ -27,6 +27,13 @@ export function ManagerTabs({ current }: { current: "rules" | "points" }) {
         className={tab(current === "points")}
       >
         {messages.managerRules.pointsTab}
+      </Link>
+      <Link
+        href="/admin/manager/cotes"
+        aria-current={current === "prices" ? "page" : undefined}
+        className={tab(current === "prices")}
+      >
+        {messages.managerRules.pricesTab}
       </Link>
     </nav>
   );

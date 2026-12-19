@@ -3526,6 +3526,58 @@ export const messages = {
     tabs: "Sections Manager",
     rulesTab: "Règles",
     pointsTab: "Points",
+    pricesTab: "Cotes",
+  },
+  /** Manager › Cotes in the back-office (#1265): the current and suggested price of every athlete. */
+  adminManagerPrices: {
+    title: "Cotes Manager",
+    subtitle: "Admins de l'app seulement",
+    curve: "Courbe de prix",
+    editRules: "Modifier dans les règles",
+    curveA: "Base a",
+    curveB: "Pente b",
+    curveCap: "Plafond",
+    credits: (n: number) => `${n} cr.`,
+    seasons: (last: number, previous: number) =>
+      `Participation : dernière saison pour ${last} %, la précédente pour ${previous} %, jusqu'à 3 compétitions du jeu dans la saison en cours.`,
+    views: "Athlètes affichés",
+    all: "Toutes",
+    changing: "Qui changent",
+    frozen: "Achetées, figées",
+    missing: "Sans marque",
+    current: "actuelle",
+    suggested: "suggérée",
+    none: "aucune",
+    gap: (n: number) => (n > 0 ? `+${n}` : `−${-n}`),
+    keptNote: "dans une ligue en cours, cote gardée",
+    missingNote: "aucune marque : fiche à compléter",
+    level: "Niveau",
+    levelValue: (points: number) => `${points.toLocaleString("fr-FR")} pts`,
+    participation: "Participation",
+    participationValue: (percent: number | null, factor: number) =>
+      percent === null
+        ? `aucune course, × ${decimal(factor)}`
+        : `${percent} %, × ${decimal(factor)}`,
+    openFile: "Ouvrir la fiche",
+    empty: "Aucun athlète dans cette liste.",
+    more: (n: number) => `Voir ${athletesCount(n)} de plus`,
+    apply: (n: number) => `Appliquer les ${n} prix suggérés`,
+    applyOne: "Appliquer le prix suggéré",
+    upToDate: "Toutes les cotes suivent déjà la courbe.",
+    keptHint: (n: number) =>
+      n === 1
+        ? "L'athlète acheté dans une ligue en cours garde sa cote."
+        : `Les ${n} athlètes achetés dans une ligue en cours gardent leur cote.`,
+    confirmTitle: (n: number) => `Appliquer ${n} ${n > 1 ? "cotes" : "cote"} ?`,
+    confirmBody:
+      "Le catalogue de toutes les ligues qui n'ont pas commencé leur mercato prendra ces cotes. Les athlètes déjà achetés ne bougent pas. L'action est notée dans l'Historique.",
+    confirm: "Appliquer",
+    applying: "Application en cours…",
+    applied: (n: number, at: string) =>
+      `${n} ${n > 1 ? "cotes mises" : "cote mise"} à jour à ${new Date(at).toLocaleTimeString(
+        "fr-FR",
+        { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" },
+      )}.`,
   },
   /** Manager › Points in the back-office (#1307): the last computation of each competition. */
   adminManagerPoints: {
@@ -3687,16 +3739,6 @@ export const messages = {
         ? `Aucune course connue : × ${decimal(factor)}.`
         : `Participation ${percent} % (${seasons.join(" et ")}) : × ${decimal(factor)}.`,
     takeSuggestedPrice: "Reprendre ce prix",
-    takeAllPrices: "Appliquer les prix suggérés",
-    takeAllPricesHint:
-      "Applique le prix proposé à tous les athlètes et écrase les prix existants. Un athlète acheté dans une ligue en cours garde le sien, comme ceux sans prix proposé. Une ligne va dans l'Historique.",
-    takeAllPricesConfirm: "Appliquer les prix",
-    takingAllPrices: "Application en cours…",
-    allPricesTaken: (count: number) =>
-      `${count} ${count > 1 ? "cotes mises" : "cote mise"} à jour.`,
-    allPricesFrozen: (count: number) =>
-      `Achetés dans une ligue en cours, prix gardé : ${athletesCount(count)}.`,
-    allPricesSkipped: (count: number) => `Sans prix proposé, prix inchangé (${count}) :`,
     takingSuggestedPrice: "Reprise…",
     noSuggestedPrice:
       "Pas de prix proposé : il faut une marque dans la discipline principale, couverte par les tables World Athletics.",

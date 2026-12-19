@@ -1,9 +1,9 @@
 -- pgTAP (#1265): the participation that prices a Manager athlete, and the suggested prices applied
 -- at once. Only an admin reads the participation or applies the prices; prices are whole and
 -- bounded; an athlete bought in a league still running keeps their price, one bought in a league
--- that is over does not; one line in the Historique. Rolled back at the end.
+-- that is over does not, and the admin reads which are kept; one line in the Historique. Rolled back at the end.
 begin;
-select plan(16);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('cdcdcd20-0000-0000-0000-000000000001', 'admin@example.test'),
@@ -68,6 +68,8 @@ select throws_ok($$select * from admin_manager_pricing_season()$$,
   '42501', null, 'a player cannot read the pricing season');
 select throws_ok($$select * from admin_apply_manager_prices('[{"athlete":"cdcdcd20-0000-0000-0000-0000000000a2","price":40}]')$$,
   '42501', null, 'a player cannot apply the suggested prices');
+select throws_ok($$select * from admin_frozen_manager_athletes()$$,
+  '42501', null, 'a player cannot read the frozen athletes');
 
 -- The admin.
 select set_config('request.jwt.claims',
@@ -94,6 +96,13 @@ select is(
   3, 'every athlete is read at once when none is named');
 select is((select current_season from admin_manager_pricing_season()),
   season_of((now() at time zone 'Europe/Paris')::date), 'the pricing reads the current season');
+
+select results_eq(
+  $$select athlete_id from admin_frozen_manager_athletes()
+    where athlete_id in ('cdcdcd20-0000-0000-0000-0000000000a1', 'cdcdcd20-0000-0000-0000-0000000000a2',
+                         'cdcdcd20-0000-0000-0000-0000000000a3')$$,
+  $$values ('cdcdcd20-0000-0000-0000-0000000000a1'::uuid)$$,
+  'only the athlete bought in a league still running is frozen');
 
 select throws_ok($$select * from admin_apply_manager_prices('[{"athlete":"cdcdcd20-0000-0000-0000-0000000000a2","price":0}]')$$,
   '22023', null, 'a price of 0 is refused');

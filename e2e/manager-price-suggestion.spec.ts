@@ -50,3 +50,61 @@ test("the admin sees a suggested Manager price on the athlete page and takes it"
     sql(`delete from athletes where slug = '${slug}'`);
   }
 });
+
+test("the admin reads every Manager price on the Cotes screen, with its detail", async ({
+  page,
+}) => {
+  sql(`delete from athletes where slug like 'cote-ecran-e2e-%'`);
+  const tag = `${Date.now() % 1000000}`;
+  const slug = `cote-ecran-e2e-${tag}`;
+  const name = `Cote Écran ${tag}`;
+  sql(
+    `insert into athletes (slug, name, country_code, gender) values ('${slug}', '${name}', 'FRA', 'F')`,
+  );
+  sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
+       select id, '100 m', true from athletes where slug = '${slug}'`);
+  sql(`insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, record_date)
+       select id, '100 m', 'sb', '10.95', 10.95, current_date - 30 from athletes where slug = '${slug}'`);
+  const admin = newPlayer("cotes");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
+
+  try {
+    await page.goto("/admin/manager");
+    await page
+      .getByRole("navigation", { name: "Sections Manager" })
+      .getByRole("link", { name: "Cotes" })
+      .click();
+    await expect(page.getByRole("heading", { name: "Cotes Manager" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Courbe de prix" })).toContainText("Plafond");
+
+    // Without a price yet, the athlete is among those that change; every one is shown at once.
+    await page.goto("/admin/manager/cotes?vue=changent&n=20000");
+    const views = page.getByRole("navigation", { name: "Athlètes affichés" });
+    await expect(views.getByRole("link", { name: /^Qui changent/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    const row = page.getByRole("listitem").filter({ hasText: name });
+    await row.getByText(name).click();
+    await expect(row.getByText("Niveau")).toBeVisible();
+    await expect(row.getByText(/^aucune course, × 0,8$/)).toBeVisible();
+
+    // The bulk apply asks first; cancelled, nothing changes (other tests share the database).
+    await page
+      .getByRole("button", { name: /^Appliquer (les \d+ prix suggérés|le prix suggéré)$/ })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Les athlètes déjà achetés ne bougent pas.");
+    await dialog.getByRole("button", { name: "Annuler" }).click();
+    await expect(dialog).toBeHidden();
+    expect(
+      sql(`select coalesce(manager_price::text, 'none') from athletes where slug = '${slug}'`),
+    ).toBe("none");
+  } finally {
+    sql(`delete from athletes where slug = '${slug}'`);
+  }
+});
