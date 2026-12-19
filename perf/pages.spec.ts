@@ -113,14 +113,19 @@ function activePlayerSql(email: string) {
   return `begin;
 alter table predictions disable trigger trg_prediction_lock;
 create temp table active_picks on commit drop as
-select distinct on (pr.event_id) u.id as user_id, pr.event_id, pr.competition_id, pr.p1, pr.p2, pr.p3,
-       se.points, se.detail
-from auth.users u, predictions pr
-join events e on e.id = pr.event_id and e.status = 'finished'
+select u.id as user_id, pr.event_id, pr.competition_id, pr.p1, pr.p2, pr.p3, se.points, se.detail
+from auth.users u
+cross join (select id from events where status = 'finished') e
+cross join lateral (
+  select x.* from predictions x
+  where x.event_id = e.id and x.p1 is not null and x.p2 is not null and x.p3 is not null
+    and x.m1 is null
+    and exists (select 1 from score_events s where s.user_id = x.user_id and s.event_id = x.event_id
+                and s.source = 'prediction')
+  order by x.id limit 1
+) pr
 join score_events se on se.user_id = pr.user_id and se.event_id = pr.event_id and se.source = 'prediction'
-where u.email = '${email}' and pr.p1 is not null and pr.p2 is not null and pr.p3 is not null
-  and pr.m1 is null
-order by pr.event_id, pr.id;
+where u.email = '${email}';
 insert into predictions (user_id, event_id, competition_id, p1, p2, p3, points_awarded)
 select user_id, event_id, competition_id, p1, p2, p3, points from active_picks;
 insert into score_events (user_id, event_id, competition_id, source, points, reason, detail)
