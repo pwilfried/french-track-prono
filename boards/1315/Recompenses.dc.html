@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, récompenses</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1660px; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <div style="padding: 6px 8px 0">
+    <button type="button" style="min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>Menu
+    </button>
+  </div>
+  <div style="padding: 10px 16px 0">
+    <h1 class="ttl" style="font-size: 40px">Récompenses</h1>
+    <p style="margin: 6px 0 0; color: {{c.sub}}; font-size: 14px">Trophées, badges et Témoin d'or, saison 2026-27.</p>
+  </div>
+  <div role="tablist" style="margin: 14px 16px 0; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: {{c.card}}">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+      <button type="button" role="tab" aria-selected="{{ t.on }}" onclick="{{ t.pick }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: {{ t.bg }}; color: {{ t.color }}; font-weight: 700; font-size: 14px">{{ t.label }}</button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{ show.trophies }}" hint-placeholder-val="{{ true }}">
+    <div style="margin: 16px 16px 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: {{c.card}}">
+      <span style="flex: none; width: 10px; height: 10px; border-radius: 5px; background: {{c.ok}}"></span>
+      <span style="flex: 1; font-size: 14px"><strong>Attribution automatique ce matin à 4 h</strong><span style="display: block; font-size: 13px; color: {{c.sub}}">12 trophées donnés, aucun en double.</span></span>
+      <button type="button" style="flex: none; min-height: 44px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 10px; background: transparent; font-size: 14px; font-weight: 600">Relancer</button>
+    </div>
+
+    <sc-if value="{{ flagOpen }}" hint-placeholder-val="{{ true }}">
+      <section style="margin: 12px 16px 0; padding: 14px; border-radius: 16px; background: {{c.card}}; border: 1px solid #E03020">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: {{c.red}}">podium à vérifier</p>
+        <p style="margin: 4px 0 0; font-weight: 700">Max_tartan13, 1er des Foulées du jeudi</p>
+        <p style="margin: 4px 0 0; font-size: 13px; color: {{c.sub}}">Lui et 2 autres comptes de la ligue ont posé les mêmes podiums, à la même minute, sur 9 finales sur 9. Ces 3 comptes ont été créés le même jour.</p>
+        <div style="margin-top: 10px; display: flex; gap: 8px">
+          <a href="Exclure.dc.html" style="flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700">Voir et exclure</a>
+          <button type="button" onclick="{{ dismiss }}" style="min-height: 48px; padding: 0 14px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 700">Rien à reprocher</button>
+        </div>
+      </section>
+    </sc-if>
+    <sc-if value="{{ flagDone }}" hint-placeholder-val="{{ false }}">
+      <div style="margin: 12px 16px 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: {{c.card}}">
+        <span style="flex: 1; font-size: 14px">Podium gardé tel quel. Noté dans l'Historique.</span>
+        <button type="button" onclick="{{ undo }}" style="min-height: 44px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 10px; background: transparent; font-weight: 700">Annuler</button>
+      </div>
+    </sc-if>
+
+    <p style="margin: 20px 16px 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">palmarès</p>
+    <div class="chips" style="margin: 0 16px; display: flex; gap: 8px; overflow-x: auto">
+      <sc-for list="{{ filters }}" as="f" hint-placeholder-count="4">
+        <button type="button" onclick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px; border: {{ f.border }}; background: {{ f.bg }}; color: {{ f.color }}; font-weight: 600; white-space: nowrap">{{ f.label }}</button>
+      </sc-for>
+    </div>
+    <ul style="list-style: none; margin: 10px 16px 0; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+      <sc-for list="{{ podium }}" as="p" hint-placeholder-count="6">
+        <li style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: {{ p.sep }}">
+          <span class="num" style="flex: none; width: 30px; height: 30px; border-radius: 15px; background: {{ p.medal }}; color: #052B5C; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ p.rank }}</span>
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{ p.name }}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{ p.what }}</span></span>
+          <a href="Exclure.dc.html" style="flex: none; min-height: 44px; padding: 0 10px; display: flex; align-items: center; border-radius: 10px; font-size: 14px; font-weight: 600; color: {{c.sub}}">Exclure</a>
+        </li>
+      </sc-for>
+    </ul>
+
+    <p style="margin: 20px 16px 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">les trophées et leur règle</p>
+    <ul style="list-style: none; margin: 0 16px; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+      <sc-for list="{{ kinds }}" as="k" hint-placeholder-count="6">
+        <li style="min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: {{ k.sep }}">
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{ k.name }}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{ k.rule }}</span></span>
+          <span class="num" style="font-size: 17px; font-weight: 700; color: {{c.gold}}">{{ k.n }}</span>
+        </li>
+      </sc-for>
+    </ul>
+  </sc-if>
+
+  <sc-if value="{{ show.badges }}" hint-placeholder-val="{{ false }}">
+    <p style="margin: 16px 16px 8px; font-size: 13px; color: {{c.sub}}">Part des joueurs actifs qui ont chaque niveau. Un badge que presque personne n'a est sans doute trop dur.</p>
+    <ul style="list-style: none; margin: 0 16px; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+      <sc-for list="{{ badges }}" as="b" hint-placeholder-count="8">
+        <li style="padding: 10px 12px; border-top: {{ b.sep }}">
+          <div style="display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; font-weight: 600">{{ b.name }}</span><span style="font-size: 12px; color: {{ b.warnColor }}">{{ b.warn }}</span></div>
+          <span style="display: block; font-size: 12px; color: {{c.sub}}">{{ b.counts }}</span>
+          <div style="margin-top: 6px; display: flex; gap: 12px; font-size: 13px; color: {{c.sub}}">
+            <span><span class="num" style="font-size: 16px; font-weight: 700; color: {{ c.bronze }}">{{ b.bronze }}</span> bronze</span>
+            <span><span class="num" style="font-size: 16px; font-weight: 700; color: {{c.silver}}">{{ b.silver }}</span> argent</span>
+            <span><span class="num" style="font-size: 16px; font-weight: 700; color: {{c.gold}}">{{ b.gold }}</span> or</span>
+          </div>
+        </li>
+      </sc-for>
+    </ul>
+  </sc-if>
+
+  <sc-if value="{{ show.witness }}" hint-placeholder-val="{{ false }}">
+    <section style="margin: 16px 16px 0; padding: 14px; border-radius: 16px; background: #0A3A7A; color: #F8F8F8; border: 1px solid #FFC857">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; color: #FFC857">compte de référence</p>
+      <p class="ttl" style="margin-top: 6px; font-size: 28px">{{ witness }}</p>
+      <p style="margin: 6px 0 0; font-size: 14px; color: #B7C6E0">Les joueurs qui finissent une compétition devant ce compte gagnent le Témoin d'or. 214 cette saison.</p>
+    </section>
+    <p style="margin: 18px 16px 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">changer de compte, parmi les comptes de l'équipe</p>
+    <ul style="list-style: none; margin: 0 16px; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+      <sc-for list="{{ accounts }}" as="a" hint-placeholder-count="3">
+        <li style="border-top: {{ a.sep }}">
+          <button type="button" onclick="{{ a.pick }}" aria-pressed="{{ a.on }}" style="width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 0; background: transparent; text-align: left">
+            <span style="flex: none; width: 20px; height: 20px; border-radius: 10px; box-sizing: border-box; border: {{ a.dot }}"></span>
+            <span style="flex: 1"><span style="display: block; font-weight: 600">{{ a.name }}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{ a.meta }}</span></span>
+          </button>
+        </li>
+      </sc-for>
+    </ul>
+    <p style="margin: 10px 16px 0; font-size: 13px; color: {{c.sub}}">En cours de saison, le changement attend la saison suivante, sauf « Corriger une erreur » : les Témoins d'or déjà gagnés restent.</p>
+    <button type="button" style="margin: 12px 16px 0; width: calc(100% - 32px); min-height: 52px; border: 0; border-radius: 12px; background: {{ wBg }}; color: {{ wColor }}; font-weight: 700">{{ wLabel }}</button>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"tab":{"editor":"enum","options":["trophies","badges","witness"],"default":"trophies"},"$preview":{"width":390,"height":1660}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: p.tab || 'trophies', f: 0, flag: 'open', acc: 0 }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', field: '#041F45', gold: '#FFC857', red: '#FF6B5B', off: 'rgba(255,255,255,.25)', goldBg: 'rgba(255,200,87,.14)', tabOn: '#F8F8F8', tabOnText: '#052B5C', bronze: '#C98A4B' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', field: '#FFFFFF', gold: '#8A5A00', red: '#C42818', off: 'rgba(5,43,92,.12)', goldBg: '#FFF4D6', tabOn: '#052B5C', tabOnText: '#FFFFFF', bronze: '#8A5A2B' };
+    c.ok = dark ? '#5FD39A' : '#177A4B'; c.silver = dark ? '#D5DEEA' : '#5B6B82';
+    function chip(on) { return { bg: on ? '#FFC857' : 'transparent', color: on ? '#052B5C' : c.text, border: on ? '1px solid #FFC857' : '1px solid ' + c.line, on: on ? 'true' : 'false' }; }
+    var T = [['trophies', 'Trophées'], ['badges', 'Badges'], ['witness', 'Témoin d\'or']];
+    var tabs = T.map(function (t) { var on = s.tab === t[0]; return { label: t[1], on: on ? 'true' : 'false', bg: on ? c.tabOn : 'transparent', color: on ? c.tabOnText : c.sub, pick: function () { self.setState({ tab: t[0] }); } }; });
+    var F = ['Toutes', 'Classement général', 'Ligues de pronos', 'Ligues Manager'];
+    var filters = F.map(function (l, i) { var o = chip(s.f === i); o.label = l; o.pick = function () { self.setState({ f: i }); }; return o; });
+    var MED = ['#FFC857', '#D5DEEA', '#C98A4B'];
+    var P = [[1, 'Lola_sprint', 'Classement général, saison 2025-26', 1], [1, 'Max_tartan13', 'Champion des Foulées du jeudi', 2], [2, 'Nina_haies4', '2e des Foulées du jeudi', 2], [3, 'Tom_podium5', '3e des Foulées du jeudi', 2], [1, 'Hugo_relais11', 'Champion de Demi-fond pour tous', 2], [1, 'Jade_foulée', 'Champion Manager des Lièvres', 3], [2, 'Zoé_chrono', 'Classement général, saison 2025-26', 1]];
+    var podium = P.filter(function (p) { return s.f === 0 || p[3] === s.f; }).map(function (p, k) { return { rank: p[0], name: p[1], what: p[2], medal: MED[p[0] - 1], sep: k ? c.sep : '0' }; });
+    var K = [['Laurier', 'Top 10 du classement général', '10'], ['Ligue', 'Podium d\'une ligue de pronos', '126'], ['Lièvre', 'Podium d\'une ligue Manager', '42'], ['Chrono figé', 'Meilleure soirée d\'une ligue', '61'], ['Record de ligue', 'Record de points d\'une ligue battu', '18'], ['Témoin d\'or', 'Compétition finie devant le compte FrenchTrack', '214']];
+    var kinds = K.map(function (k, i) { return { name: k[0], rule: k[1], n: k[2], sep: i ? c.sep : '0' }; });
+    var B = [['Nostradamus', 'Podiums parfaits', '38 %', '9 %', '0,4 %', 'or presque introuvable'], ['Chasseur', 'Vainqueurs trouvés', '71 %', '33 %', '8 %', ''], ['Flair', 'Coups de flair', '24 %', '6 %', '1 %', ''], ['Série', 'Épreuves de suite avec des points', '55 %', '21 %', '4 %', ''], ['Bleus', 'Vainqueurs français trouvés', '47 %', '15 %', '3 %', ''], ['Fidèle', 'Journées pronostiquées en entier', '62 %', '28 %', '11 %', ''], ['Foudre', 'Sprint', '66 %', '30 %', '7 %', ''], ['Touche-à-tout', 'Épreuves combinées', '3 %', '0,2 %', '0 %', 'personne en or']];
+    var badges = B.map(function (b, i) { return { name: b[0], counts: b[1], bronze: b[2], silver: b[3], gold: b[4], warn: b[5], warnColor: c.gold, sep: i ? c.sep : '0' }; });
+    var A = [['FrenchTrack', 'compte de l\'équipe, en place depuis la saison 2025-26'], ['FrenchTrack_podcast', 'compte de l\'équipe'], ['FrenchTrack_test', 'compte de démo : jamais compté']];
+    var accounts = A.map(function (a, i) { var on = s.acc === i; return { name: a[0], meta: a[1], on: on ? 'true' : 'false', dot: on ? '6px solid #FFC857' : '2px solid ' + c.line, sep: i ? c.sep : '0', pick: function () { if (i < 2) self.setState({ acc: i }); } }; });
+    return { c: c, tabs: tabs, show: { trophies: s.tab === 'trophies', badges: s.tab === 'badges', witness: s.tab === 'witness' },
+      flagOpen: s.flag === 'open', flagDone: s.flag === 'kept', dismiss: function () { self.setState({ flag: 'kept' }); }, undo: function () { self.setState({ flag: 'open' }); },
+      filters: filters, podium: podium, kinds: kinds, badges: badges, accounts: accounts, witness: A[0][0],
+      wBg: s.acc ? '#E03020' : c.off, wColor: s.acc ? '#FFFFFF' : c.text, wLabel: s.acc ? 'Prendre ' + A[s.acc][0] + ' la saison prochaine' : 'Choisis un autre compte' };
+  }
+}
+</script>
+</body>
+</html>
