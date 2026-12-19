@@ -118,7 +118,7 @@ export const Default: Story = {
     const rows = canvas.getAllByRole("link", { name: /cote \d+ crédits/ });
     await expect(rows).toHaveLength(3);
     await expect(rows[0]).toHaveAccessibleName(
-      "FRA, Léa Fictive, 400 m haies femmes, cote 24 crédits, participation toutes compétitions 55 % en 2025-26",
+      "FRA, Léa Fictive, 400\u00a0m haies femmes, cote 24 crédits, participation toutes compétitions 55 % en 2025-26",
     );
     await expect(rows[0]).toHaveTextContent("Régulière");
     await expect(rows[1]).toHaveTextContent("pas encore");

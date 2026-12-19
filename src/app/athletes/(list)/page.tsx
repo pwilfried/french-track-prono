@@ -20,9 +20,9 @@ import { athleteHref } from "@/domain/redirect";
 import { seasonName } from "@/domain/season";
 import { createPublicSupabaseClient, createSupabaseAthleteDirectory } from "@/infra";
 
-import { messages } from "../messages.fr";
-import { loadMyToDo, railDot } from "../my-predictions-data";
-import { getCurrentUser } from "../session";
+import { messages } from "../../messages.fr";
+import { loadMyToDo, railDot } from "../../my-predictions-data";
+import { getCurrentUser } from "../../session";
 
 const text = messages.athletes;
 
