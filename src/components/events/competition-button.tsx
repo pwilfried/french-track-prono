@@ -74,7 +74,7 @@ export function CompetitionButtonSkeleton() {
   return (
     <span
       aria-hidden="true"
-      className="block h-[84px] animate-pulse rounded-[18px] bg-game-card motion-reduce:animate-none"
+      className="skeleton-sweep block h-[84px] rounded-[18px] bg-game-card"
     />
   );
 }

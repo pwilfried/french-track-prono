@@ -192,7 +192,7 @@ export function LeagueCardSkeleton() {
   return (
     <div
       aria-hidden
-      className="flex min-h-24 items-center gap-3 rounded-[20px] bg-game-card p-3.5 ring-1 ring-game-edge motion-safe:animate-pulse"
+      className="flex min-h-24 items-center gap-3 rounded-[20px] bg-game-card p-3.5 ring-1 ring-game-edge skeleton-sweep"
     >
       <span className="flex flex-1 flex-col gap-2">
         <span className="h-4 w-2/3 rounded bg-game-tile" />
