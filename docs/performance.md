@@ -58,6 +58,9 @@ du projet préprod (« speed measurement bypass » : user agent contient le jeto
 y compris les protections du système) le laisse passer. Le jeton n'est pas un secret : il ne vaut que
 pour la préprod, qui ne contient que des données de démo. À retirer quand les mesures sont finies.
 
+Si le point de contrôle réapparaît malgré la règle (Vercel le sert aussi à une rafale de visites
+venues d'une seule machine), la visite attend une minute et recommence, 5 essais au plus.
+
 **Sinon, le secret de contournement de Vercel est indispensable** : sans lui, Vercel répond à un
 navigateur sans écran par sa page « Vercel Security Checkpoint » (403), puis bloque aussi `curl`
 au bout de quelques requêtes. Le script s'arrête alors avec ce message au lieu de mesurer la page

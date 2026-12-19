@@ -100,7 +100,7 @@ async function mainPages(browser: Browser, state: BrowserContextOptions["storage
   const context = await browser.newContext({ storageState: state });
   const page = await context.newPage();
   const firstLink = async (path: string, pattern: RegExp) => {
-    await reachedTheApp(page, await page.goto(path));
+    await goToTheApp(page, path);
     const hrefs = await page
       .locator("a[href]")
       .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
@@ -125,14 +125,24 @@ async function mainPages(browser: Browser, state: BrowserContextOptions["storage
 }
 
 /**
- * Vercel answers an unknown headless browser with its « Security Checkpoint » (403): measuring
- * that page would time Vercel, not the app. VERCEL_AUTOMATION_BYPASS_SECRET gets through it.
+ * Vercel answers a burst of visits from one machine with its « Security Checkpoint » (403):
+ * measuring that page would time Vercel, not the app. The firewall rule on the pre-production
+ * project (docs/performance.md) or VERCEL_AUTOMATION_BYPASS_SECRET keeps it away; if it still shows
+ * up, the visit waits a minute and starts again, and the run stops after 5 tries.
  */
-async function reachedTheApp(page: Page, response: Response | null) {
-  if (response?.status() === 403 || (await page.title()) === "Vercel Security Checkpoint") {
-    throw new Error(
-      "Vercel Security Checkpoint: set VERCEL_AUTOMATION_BYPASS_SECRET (docs/performance.md)",
-    );
+async function goToTheApp(page: Page, path: string) {
+  for (let attempt = 1; ; attempt++) {
+    const response = await page.goto(path, { waitUntil: "load", timeout: 120_000 });
+    const blocked =
+      response?.status() === 403 || (await page.title()) === "Vercel Security Checkpoint";
+    if (!blocked) return;
+    if (attempt === 5) {
+      throw new Error(
+        "Vercel Security Checkpoint: add the firewall rule or VERCEL_AUTOMATION_BYPASS_SECRET (docs/performance.md)",
+      );
+    }
+    console.warn(`Vercel Security Checkpoint on ${path} (try ${attempt}/5): waiting a minute`);
+    await new Promise((resolve) => setTimeout(resolve, 60_000));
   }
 }
 
@@ -173,7 +183,7 @@ async function visits(
       }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-hydrated"] });
     });
     const start = new Date().toISOString();
-    await reachedTheApp(page, await page.goto(path, { waitUntil: "load", timeout: 120_000 }));
+    await goToTheApp(page, path);
     await page
       .waitForFunction(() => document.documentElement.dataset.hydrated === "1", undefined, {
         timeout: 60_000,
