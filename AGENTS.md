@@ -166,6 +166,11 @@ Le joueur est un fan d'athlé sur son téléphone. Chaque écran se comprend san
    la sélection active se voit bien en clair comme en sombre.
 7. **Tout tient à 320–390 px** : aucun libellé ne déborde ; la police à chasse fixe est réservée
    aux chiffres.
+8. **Peu de puces, listes courtes** (décision du propriétaire du 19 déc. 2026) : 3 ou 4 puces de
+   filtre visibles au plus, sans défilement horizontal ; au-delà, un seul bouton « Filtres » (feuille)
+   ou un sélecteur. Trop de puces rendent l'écran illisible. Une longue liste se coupe (premiers
+   éléments, puis « Voir plus » ou pagination), jamais un défilement sans fin. Vaut aussi pour le
+   back-office, et même quand la maquette validée montre plus de puces : la règle prime.
 
 ## i18n
 
