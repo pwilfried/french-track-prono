@@ -54,8 +54,25 @@ async function main() {
       process.exitCode = 1;
       return;
     }
-    const report = await sendTest(devices, (device, payload, options) =>
-      webpush.sendNotification(device, payload, options),
+    // #1277: the Manager examples open the account's latest Manager league, not an invented one.
+    const [mine = null] = await query(
+      `select l.id as league_id, l.name as league_name, f.round, f.home_id,
+         (select c.slug from manager_matchdays md join competitions c on c.id = md.competition_id
+           where md.league_id = l.id order by md.round limit 1) as competition_slug,
+         (select max(r.round) from manager_rounds r where r.league_id = l.id) as mercato_round
+       from manager_members m
+       join auth.users u on u.id = m.user_id
+       join manager_leagues l on l.id = m.league_id
+       left join lateral (select x.round, x.home_id from manager_fixtures x
+                          where x.league_id = l.id and m.user_id in (x.home_id, x.away_id)
+                          order by x.round limit 1) f on true
+       where lower(u.email) = ${email}
+       order by m.joined_at desc limit 1`,
+    );
+    const report = await sendTest(
+      devices,
+      (device, payload, options) => webpush.sendNotification(device, payload, options),
+      mine,
     );
     console.log(
       `Test : ${report.sent} notification(s) envoyée(s) sur ${devices.length} appareil(s), ${report.forgotten.length} appareil(s) désabonné(s).`,

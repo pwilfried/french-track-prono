@@ -704,6 +704,9 @@ export const messages = {
     title: "French Track Manager",
     slogan: "Recrute tes athlètes. Construis ton équipe. Domine la saison.",
     back: "French Track Manager",
+    /** A page of the league opened from an old link, a notification often (#1277). */
+    pageGone:
+      "Cette page n'existe plus (tour, journée ou compétition changés). Te voici sur ta ligue.",
     mine: "Mes ligues Manager",
     create: "Créer une ligue Manager",
     createTitle: "Créer une ligue Manager",

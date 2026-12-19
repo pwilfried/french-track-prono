@@ -17,7 +17,7 @@ import {
 
 import { messages } from "../../../../messages.fr";
 import { getSessionClient } from "../../../../session";
-import { managerPorts } from "../../../data";
+import { backToLeague, managerPorts } from "../../../data";
 import { JokerPanel } from "./joker-panel";
 import { LineupForm } from "./lineup-form";
 
@@ -47,7 +47,8 @@ export default async function LineupPage({
     }).execute({ leagueId: id, slug, now: new Date().toISOString() });
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
-    if (error.code === "LEAGUE_NOT_FOUND" || error.code === "COMPETITION_NOT_FOUND") notFound();
+    if (error.code === "LEAGUE_NOT_FOUND") notFound();
+    if (error.code === "COMPETITION_NOT_FOUND") backToLeague(id);
     lineup = "error";
   }
   // The jokers of the matchday (#1091): the lineup stays usable when they cannot be read.
