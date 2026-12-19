@@ -6,14 +6,10 @@ import {
   type BadgeProgress,
   type StoredLevels,
 } from "@/domain/badges";
-import type { DisciplineFamily } from "@/domain/discipline";
 import { groupEventsByDay } from "@/domain/event-list";
 import { badgeMoments, type BadgeMoment } from "@/domain/manager-moments";
 
-import type { DisciplineRepository } from "./disciplines";
-import type { EventReader } from "./list-events";
-import type { RankingRepository } from "./rankings";
-import type { PredictionRepository } from "./save-prediction";
+import type { MySeasonData, MySeasonReader } from "./my-season-data";
 
 /**
  * Port: the badge levels a player has won and been shown (#821). Real adapter = Supabase, fake =
@@ -32,10 +28,7 @@ export interface BadgeLevelRepository {
 }
 
 type Ports = {
-  ranking: RankingRepository;
-  predictions: PredictionRepository;
-  events: EventReader;
-  disciplines: Pick<DisciplineRepository, "list">;
+  season: MySeasonReader;
   levels: BadgeLevelRepository;
 };
 
@@ -47,60 +40,34 @@ export type MyBadges = {
   raised: { badge: Badge; level: BadgeLevel }[];
 };
 
-/** Where the player stands on each badge over the season (rules in src/domain/badges.ts). */
+/** The finals of each competition grouped by day: heats never count for « every event of a day ». */
+function finalDays(finals: MySeasonData["finals"]): string[][] {
+  const byCompetition = new Map<string, MySeasonData["finals"]>();
+  for (const f of finals)
+    byCompetition.set(f.competitionSlug, [...(byCompetition.get(f.competitionSlug) ?? []), f]);
+  return [...byCompetition.values()].flatMap((list) =>
+    groupEventsByDay([...list].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))).map(
+      (d) => d.events.map((e) => e.eventId),
+    ),
+  );
+}
+
+/**
+ * Where the player stands on each badge over the season (rules in src/domain/badges.ts), read in
+ * one call whatever the number of competitions (#1853).
+ */
 async function readBadges(ports: Ports, input: Input): Promise<MyBadges> {
-  const slugs = input.competitionSlugs;
-  const [lines, predictions, events, disciplines, stored] = await Promise.all([
-    Promise.all(slugs.map((s) => ports.ranking.competitionLines(s))),
-    Promise.all(slugs.map((s) => ports.predictions.listForCompetition(input.userId, s))),
-    Promise.all(slugs.map((s) => ports.events.listByCompetition(s))),
-    ports.disciplines.list(),
+  const [data, stored] = await Promise.all([
+    ports.season.read(input.userId, input.competitionSlugs),
     ports.levels.levels(input.userId),
   ]);
-  const all = lines.flat();
-  const myPredictions = predictions.flat();
-  const myLines = all.filter((l) => l.userId === input.userId);
-  const computed = new Map(
-    all.filter((l) => l.eventId !== "").map((l) => [l.eventId, l.eventStartsAt]),
-  );
-  const familyOf = new Map<string, DisciplineFamily>(disciplines.map((d) => [d.name, d.family]));
-  const eventOf = new Map(
-    events.flatMap((list, i) => list.map((e) => [e.id, { ...e, competitionSlug: slugs[i] }])),
-  );
-
-  // A French winner found: read the start list of the few events where the winner was right.
-  const pickOf = new Map(myPredictions.map((p) => [p.eventId, p.podium.first]));
-  const won = myLines.filter((l) => l.reasons.some((r) => r.kind === "exact" && r.slot === 1));
-  const french = await Promise.all(
-    won.map(async (l) => {
-      const event = eventOf.get(l.eventId);
-      const detail = event
-        ? await ports.events.findBySlug(event.competitionSlug, event.slug)
-        : null;
-      const pick = detail?.entries.find((e) => e.athleteId === pickOf.get(l.eventId));
-      return pick?.countryCode === "FRA" ? l.eventId : null;
-    }),
-  );
-
-  // Players predict finals only: heats never count for the "every event of a day" badge.
-  const days = events.flatMap((list) =>
-    groupEventsByDay(
-      list
-        .filter((e) => e.round === "final")
-        .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
-    ).map((d) => d.events.map((e) => e.id)),
-  );
-
   const progress = badgeProgress(
     {
-      myLines: myLines.map((l) => {
-        const event = eventOf.get(l.eventId);
-        return { ...l, family: event ? (familyOf.get(event.discipline) ?? null) : null };
-      }),
-      computedEvents: [...computed].map(([eventId, startsAt]) => ({ eventId, startsAt })),
-      frenchWinnerEvents: new Set(french.filter((id): id is string => id !== null)),
-      days,
-      predictedEventIds: new Set(myPredictions.map((p) => p.eventId)),
+      myLines: data.lines,
+      computedEvents: data.computedEvents.map(({ eventId, startsAt }) => ({ eventId, startsAt })),
+      frenchWinnerEvents: new Set(data.frenchWinnerEventIds),
+      days: finalDays(data.finals),
+      predictedEventIds: new Set(data.predictedEventIds),
     },
     stored,
   );
