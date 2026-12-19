@@ -58,6 +58,12 @@ du projet préprod (« speed measurement bypass » : user agent contient le jeto
 y compris les protections du système) le laisse passer. Le jeton n'est pas un secret : il ne vaut que
 pour la préprod, qui ne contient que des données de démo. À retirer quand les mesures sont finies.
 
+Vercel coupe aussi une machine qui visite sans arrêt pendant environ cinq minutes (constaté le
+19 déc. : il bloque alors même la page d'une ligue, pendant au moins quatre minutes de suite). La
+mesure se fait donc par lots de quatre ou cinq pages : l'entrée `pages` du workflow (ou
+`PERF_ONLY="Accueil,Profil"`) en donne la liste, un passage par lot, et le tableau se recompose des
+résumés.
+
 Si le point de contrôle réapparaît malgré la règle (Vercel le sert aussi à une rafale de visites
 venues d'une seule machine), la visite attend une minute et recommence, 5 essais au plus.
 
