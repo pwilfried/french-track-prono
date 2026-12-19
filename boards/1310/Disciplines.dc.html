@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, disciplines</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1680px; position: relative; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <div style="padding: 6px 8px 0">
+    <button type="button" style="min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>Menu
+    </button>
+  </div>
+  <div style="padding: 10px 16px 0">
+    <h1 class="ttl" style="font-size: 40px">Disciplines</h1>
+    <p style="margin: 6px 0 0; color: {{c.sub}}; font-size: 14px">Tolérance du prono, marge du joker Chrono et marques plausibles.</p>
+  </div>
+  <sc-if value="{{ tip }}" hint-placeholder-val="{{ true }}">
+    <a href="#" onclick="{{ open400 }}" style="margin: 14px 16px 0; display: block; padding: 14px; border-radius: 16px; background: {{c.card}}; border: 1px solid #FFC857">
+      <span style="display: block; font-size: 13px; font-weight: 700; color: {{c.gold}}">à regarder</span>
+      <span style="display: block; margin-top: 4px; font-weight: 700">400 m haies : 6 marques saisies hors des bornes ce mois-ci</span>
+      <span style="display: block; margin-top: 2px; font-size: 13px; color: {{c.sub}}">Toutes vraies d'après les résultats officiels : la borne haute est sans doute trop basse.</span>
+    </a>
+  </sc-if>
+  <sc-for list="{{ fams }}" as="f" hint-placeholder-count="4">
+    <p style="margin: 20px 16px 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">{{ f.name }}</p>
+    <ul style="list-style: none; margin: 0 16px; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+      <sc-for list="{{ f.rows }}" as="d" hint-placeholder-count="3">
+        <li style="border-top: {{ d.sep }}">
+          <a href="#" onclick="{{ d.open }}" style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 12px">
+            <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{ d.name }}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{ d.meta }}</span></span>
+            <span style="font-size: 13px; font-weight: 600; color: {{ d.flagColor }}">{{ d.flag }}</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+          </a>
+        </li>
+      </sc-for>
+    </ul>
+  </sc-for>
+
+  <sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(2,14,32,.6)"></div>
+    <section role="dialog" aria-label="{{ d.name }}" style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 28px; border-radius: 20px 20px 0 0; background: {{c.page}}; border-top: 1px solid {{c.line}}">
+      <div style="width: 40px; height: 4px; border-radius: 2px; background: {{c.line}}; margin: 0 auto 12px"></div>
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <h2 class="ttl" style="font-size: 30px">{{ d.name }}</h2>
+        <button type="button" onclick="{{ close }}" aria-label="Fermer" style="width: 44px; height: 44px; border: 0; background: transparent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <p style="margin: 2px 0 0; font-size: 13px; color: {{c.sub}}">{{ d.fam }}, utilisée par {{ d.uses }} épreuves : pas de suppression. Le nom change partout.</p>
+      <sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top: 14px; padding: 14px; border-radius: 14px; background: {{c.card}}">
+          <p style="margin: 0; font-weight: 700">Enregistré. Les bornes comptent tout de suite, la tolérance et la marge au Meeting de Rivemont.</p>
+          <button type="button" onclick="{{ undo }}" style="margin-top: 10px; min-height: 44px; padding: 0 16px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 700">Annuler</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ editing }}" hint-placeholder-val="{{ true }}">
+        <label style="display: block; margin-top: 14px"><span style="font-size: 13px; font-weight: 600; color: {{c.sub}}">nom</span>
+          <input value="{{ d.name }}" maxlength="40" style="margin-top: 6px; width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 12px; background: {{c.field}}; font-size: 16px"></label>
+        <div style="margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <div style="padding: 10px; border-radius: 12px; background: {{c.card}}"><span style="display: block; font-size: 12px; color: {{c.sub}}">tolérance du prono</span><span class="num" style="font-size: 22px; font-weight: 700">±{{ d.tol }}</span></div>
+          <div style="padding: 10px; border-radius: 12px; background: {{c.card}}"><span style="display: block; font-size: 12px; color: {{c.sub}}">marge du joker Chrono</span><span class="num" style="font-size: 22px; font-weight: 700">±{{ d.chrono }}</span></div>
+        </div>
+        <button type="button" role="checkbox" aria-checked="{{ allAria }}" onclick="{{ toggleAll }}" style="margin-top: 8px; width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; text-align: left; font-size: 14px">
+          <span style="flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid {{ boxBorder }}; background: {{ boxBg }}; display: flex; align-items: center; justify-content: center; "><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{ tickColor }}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"></path></svg></span>
+          <span>Même tolérance et même marge pour toute la famille {{ d.fam }} ({{ d.famN }} disciplines)</span>
+        </button>
+        <p style="margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: {{c.sub}}">marques plausibles</p>
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span class="num" style="flex: 1; min-height: 48px; display: flex; align-items: center; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 12px; background: {{c.field}}; font-size: 20px">{{ lo }}</span>
+          <span style="color: {{c.sub}}">à</span>
+          <span class="num" style="flex: 1; min-height: 48px; display: flex; align-items: center; padding: 0 12px; border: 1px solid {{ hiBorder }}; border-radius: 12px; background: {{c.field}}; font-size: 20px; color: {{ hiColor }}">{{ hi }}</span>
+        </div>
+        <sc-if value="{{ suggest }}" hint-placeholder-val="{{ true }}">
+          <div style="margin-top: 8px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: {{c.goldBg}}">
+            <span style="flex: 1; font-size: 13px">{{ d.sugText }}</span>
+            <button type="button" onclick="{{ take }}" style="flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #FFC857; color: #052B5C; font-weight: 700">Prendre</button>
+          </div>
+        </sc-if>
+        <button type="button" onclick="{{ save }}" style="margin-top: 14px; width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700; font-size: 16px">Enregistrer</button>
+      </sc-if>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"start":{"editor":"enum","options":["list","sheet"],"default":"list"},"$preview":{"width":390,"height":1680}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: p.start === 'sheet' ? '400 m haies' : null, took: false, all: false, saved: false }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', field: '#041F45', gold: '#FFC857', red: '#FF6B5B', off: 'rgba(255,255,255,.25)', goldBg: 'rgba(255,200,87,.14)', tabOn: '#F8F8F8', tabOnText: '#052B5C' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', field: '#FFFFFF', gold: '#8A5A00', red: '#C42818', off: 'rgba(5,43,92,.12)', goldBg: '#FFF4D6', tabOn: '#052B5C', tabOnText: '#FFFFFF' };
+    var F = [
+      ['Sprint', [['100 m', '0,05 s', '0,10 s', '9,40 s', '12,50 s', 61], ['200 m', '0,08 s', '0,10 s', '19,00 s', '25,00 s', 44], ['400 m', '0,15 s', '0,10 s', '43,00 s', '56,00 s', 38]]],
+      ['Haies', [['110 m haies', '0,05 s', '0,10 s', '12,80 s', '16,00 s', 29], ['400 m haies', '0,20 s', '0,10 s', '45,90 s', '56,00 s', 31, '47,00 s à 1 min 02 s']]],
+      ['Demi-fond et fond', [['800 m', '0,50 s', '1 s', '1 min 40 s', '2 min 20 s', 40], ['5 000 m', '3 s', '3 s', '12 min 30 s', '17 min', 17]]],
+      ['Sauts horizontaux', [['Longueur', '5 cm', '5 cm', '6,00 m', '9,00 m', 27], ['Triple saut', '5 cm', '5 cm', '13,00 m', '18,50 m', 18]]],
+      ['Sauts verticaux', [['Hauteur', '2 cm', '5 cm', '1,70 m', '2,45 m', 21], ['Perche', '5 cm', '5 cm', '4,00 m', '6,30 m', 22]]],
+      ['Lancers', [['Poids', '10 cm', '30 cm', '14,00 m', '24,00 m', 19]]]
+    ];
+    var fams = F.map(function (f) { return { name: f[0].toLowerCase(), rows: f[1].map(function (d, i) {
+      var flag = d[6] && !s.took ? 'à regarder' : '';
+      return { name: d[0], meta: 'tolérance ±' + d[1] + ', Chrono ±' + d[2] + ', ' + d[3] + ' à ' + (d[6] && s.took ? '1 min 02 s' : d[4]), sep: i ? c.sep : '0', flag: flag, flagColor: c.gold,
+        open: function (ev) { if (ev) ev.preventDefault(); self.setState({ open: d[0], saved: false }); } }; }) }; });
+    var cur = null, famName = '', famN = 0;
+    F.forEach(function (f) { f[1].forEach(function (d) { if (d[0] === s.open) { cur = d; famName = f[0]; famN = f[1].length; } }); });
+    var d = cur ? { name: cur[0], fam: famName, famN: famN, tol: cur[1], chrono: cur[2], uses: cur[5], sugText: 'Proposé d\'après les 1 280 marques en base, les 6 hors bornes comprises : 47,00 s à 1 min 02 s.' } : {};
+    var sug = cur && cur[6] && !s.took;
+    return { c: c, fams: fams, sheet: !!cur, d: d, tip: !s.took,
+      open400: function (ev) { if (ev) ev.preventDefault(); self.setState({ open: '400 m haies', saved: false }); },
+      close: function () { self.setState({ open: null }); },
+      lo: cur ? (cur[6] && s.took ? '47,00 s' : cur[3]) : '', hi: cur ? (cur[6] && s.took ? '1 min 02 s' : cur[4]) : '',
+      hiBorder: sug ? c.gold : c.line, hiColor: sug ? c.gold : c.text, suggest: !!sug,
+      take: function () { self.setState({ took: true }); },
+      allAria: s.all ? 'true' : 'false', boxBorder: s.all ? '#FFC857' : c.line, boxBg: s.all ? '#FFC857' : 'transparent', tickColor: s.all ? '#052B5C' : 'transparent',
+      toggleAll: function () { self.setState({ all: !s.all }); },
+      saved: s.saved, editing: !s.saved, save: function () { self.setState({ saved: true }); }, undo: function () { self.setState({ saved: false }); } };
+  }
+}
+</script>
+</body>
+</html>

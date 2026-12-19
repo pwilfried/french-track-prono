@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, barème</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1700px; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <div style="padding: 6px 8px 0">
+    <button type="button" style="min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>Menu
+    </button>
+  </div>
+  <div style="padding: 10px 16px 0">
+    <h1 class="ttl" style="font-size: 40px">Barème</h1>
+    <p style="margin: 6px 0 0; color: {{c.sub}}; font-size: 14px">Les points de chaque prono. Un changement s'applique à la compétition suivante.</p>
+  </div>
+
+  <section style="margin: 16px 16px 0; padding: 16px; border-radius: 16px; background: #0A3A7A; color: #F8F8F8; border: 1px solid rgba(255,255,255,.12)">
+    <p style="margin: 0; font-size: 13px; font-weight: 700; color: #FFC857">simulateur</p>
+    <p style="margin: 6px 0 0; font-weight: 600">{{ ex.label }}</p>
+    <div style="margin-top: 12px; display: flex; align-items: baseline; gap: 16px">
+      <span style="font-size: 14px; color: #B7C6E0">avant <span class="num" style="font-size: 26px; font-weight: 700; color: #F8F8F8">{{ ex.before }}</span> pts</span>
+      <span style="font-size: 14px; color: #B7C6E0">après <span class="num" style="font-size: 40px; font-weight: 700; color: #FFC857">{{ ex.after }}</span> pts</span>
+    </div>
+    <p style="margin: 8px 0 0; font-size: 13px; color: #B7C6E0">{{ ex.season }}</p>
+    <button type="button" onclick="{{ nextEx }}" style="margin-top: 12px; min-height: 44px; padding: 0 14px; border: 1px solid rgba(255,255,255,.3); border-radius: 12px; background: transparent; color: #F8F8F8; font-weight: 700">Changer l'exemple</button>
+  </section>
+
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+    <p style="margin: 20px 16px 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">{{ g.name }}</p>
+    <ul style="list-style: none; margin: 0 16px; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+      <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3">
+        <li style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: {{ r.sep }}; background: {{ r.bg }}">
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600; font-size: 14px">{{ r.label }}</span><span style="display: block; font-size: 12px; color: {{ r.hintColor }}">{{ r.hint }}</span></span>
+          <button type="button" onclick="{{ r.dec }}" aria-label="Moins" style="flex: none; width: 44px; height: 44px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-size: 20px; font-weight: 700">−</button>
+          <span class="num" style="flex: none; min-width: 48px; text-align: center; font-size: 22px; font-weight: 700; color: {{ r.valColor }}">{{ r.shown }}</span>
+          <button type="button" onclick="{{ r.inc }}" aria-label="Plus" style="flex: none; width: 44px; height: 44px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-size: 20px; font-weight: 700">+</button>
+        </li>
+      </sc-for>
+    </ul>
+  </sc-for>
+
+  <div style="margin: 20px 16px 0; padding: 12px; border-radius: 16px; background: {{c.card}}; display: flex; align-items: center; gap: 12px; border: 1px solid {{c.line}}">
+    <span style="flex: 1; font-size: 14px"><span class="num" style="font-size: 20px; font-weight: 700; color: {{c.gold}}">{{ nChanges }}</span> {{ changesWord }}</span>
+    <button type="button" onclick="{{ reset }}" style="min-height: 48px; padding: 0 12px; border: 0; background: transparent; color: {{c.sub}}; font-weight: 600">Tout remettre</button>
+    <a href="BaremeRevue.dc.html" style="min-height: 48px; padding: 0 16px; display: flex; align-items: center; border-radius: 12px; background: {{ reviewBg }}; color: {{ reviewColor }}; font-weight: 700">Vérifier</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1700}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { v: { perfectPodium: 4, flairBonus: 3 }, ex: 0 }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', field: '#041F45', gold: '#FFC857', red: '#FF6B5B', off: 'rgba(255,255,255,.25)', goldBg: 'rgba(255,200,87,.14)', tabOn: '#F8F8F8', tabOnText: '#052B5C' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', field: '#FFFFFF', gold: '#8A5A00', red: '#C42818', off: 'rgba(5,43,92,.12)', goldBg: '#FFF4D6', tabOn: '#052B5C', tabOnText: '#FFFFFF' };
+    var D = { exactSlot: 3, wrongPlace: 1, perfectPodium: 3, flairBonus: 2, flairThreshold: 15, flairMinPlayers: 10, oddsExact: 3, oddsOneOff: 2, oddsTwoOff: 1, markExact: 5, markNear: 2 };
+    var DEF = [
+      ['Podium', [['exactSlot', 'Bon athlète à la bonne place', 0, 10, 1, ' pts'], ['wrongPlace', 'Sur le podium, mauvaise place', 0, 5, 1, ' pts'], ['perfectPodium', 'Bonus podium parfait', 0, 20, 1, ' pts']]],
+      ['Coup de flair', [['flairBonus', 'Bonus coup de flair', 0, 10, 1, ' pts'], ['flairThreshold', 'Vainqueur choisi par moins de', 5, 50, 5, ' %'], ['flairMinPlayers', 'Pronos minimum sur l\'épreuve', 3, 100, 1, '']]],
+      ['Cotes', [['oddsExact', 'Cote multipliée, bonne place', 0, 5, 1, ''], ['oddsOneOff', 'Cote multipliée, une place d\'écart', 0, 5, 1, ''], ['oddsTwoOff', 'Cote multipliée, deux places d\'écart', 0, 5, 1, '']]],
+      ['Perfs', [['markExact', 'Perf dans la tolérance', 0, 10, 1, ' pts'], ['markNear', 'Perf dans le double de la tolérance', 0, 10, 1, ' pts']]]
+    ];
+    function val(k) { return s.v[k] != null ? s.v[k] : D[k]; }
+    function pts(r) {
+      return [r.exactSlot * 3 + r.perfectPodium + r.flairBonus + r.oddsExact * 10,
+              r.exactSlot * 2 + r.wrongPlace + r.oddsExact * 10 + r.oddsOneOff * 8,
+              r.wrongPlace + r.markExact + r.oddsTwoOff * 3];
+    }
+    var cur = {}; Object.keys(D).forEach(function (k) { cur[k] = val(k); });
+    var EX = ['Podium parfait sur un 100 m, cotes 2, 3 et 5, coup de flair', 'Deux bien placés, un à une place d\'écart, cotes 4, 6 et 8', 'Un seul sur le podium à deux places d\'écart (cote 3), perf dans la tolérance'];
+    var SEASON = ['Sur la saison passée : moyenne d\'une finale +0,4 pt, 3 joueurs du top 10 changent de place.', 'Ce cas n\'est pas touché par tes changements.', 'Ce cas n\'est pas touché par tes changements.'];
+    var b = pts(D)[s.ex], a = pts(cur)[s.ex];
+    var n = 0;
+    var groups = DEF.map(function (g) {
+      return { name: g[0].toLowerCase(), rows: g[1].map(function (d, i) {
+        var k = d[0], v = val(k), ch = v !== D[k]; if (ch) n++;
+        function set(x) { var nv = Object.assign({}, s.v); x = Math.max(d[2], Math.min(d[3], x)); if (x === D[k]) delete nv[k]; else nv[k] = x; self.setState({ v: nv }); }
+        return { label: d[1], shown: (k.indexOf('odds') === 0 ? '×' : '') + v + d[5].replace(' pts', ''), sep: i ? c.sep : '0', bg: ch ? c.goldBg : 'transparent', valColor: ch ? c.gold : c.text,
+          hint: ch ? 'avant ' + D[k] + d[5] + (v === 0 ? ', coupé' : '') : d[2] + ' à ' + d[3] + d[5], hintColor: ch ? c.gold : c.sub,
+          dec: function () { set(v - d[4]); }, inc: function () { set(v + d[4]); } };
+      }) };
+    });
+    return { c: c, groups: groups, ex: { label: EX[s.ex], before: b, after: a, season: n ? SEASON[s.ex] : 'Change une valeur pour voir l\'effet.' },
+      nextEx: function () { self.setState({ ex: (s.ex + 1) % 3 }); }, reset: function () { self.setState({ v: {} }); },
+      nChanges: n, changesWord: n > 1 ? 'changements à vérifier' : n === 1 ? 'changement à vérifier' : 'aucun changement',
+      reviewBg: n ? '#E03020' : c.off, reviewColor: n ? '#FFFFFF' : c.text };
+  }
+}
+</script>
+</body>
+</html>

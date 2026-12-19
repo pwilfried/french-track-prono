@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, jokers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1380px; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <div style="padding: 6px 8px 0">
+    <button type="button" style="min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>Menu
+    </button>
+  </div>
+  <div style="padding: 10px 16px 0">
+    <h1 class="ttl" style="font-size: 40px">Jokers</h1>
+    <p style="margin: 6px 0 0; color: {{c.sub}}; font-size: 14px">Saison 2026-27. Une valeur changée s'applique à la compétition suivante.</p>
+  </div>
+  <div role="tablist" style="margin: 14px 16px 0; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: {{c.card}}">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="2">
+      <button type="button" role="tab" aria-selected="{{ t.on }}" onclick="{{ t.pick }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: {{ t.bg }}; color: {{ t.color }}; font-weight: 700">{{ t.label }} <span class="num" style="font-size: 17px">{{ t.n }}</span></button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{ tip }}" hint-placeholder-val="{{ true }}">
+    <section style="margin: 16px 16px 0; padding: 14px; border-radius: 16px; background: {{c.card}}; border: 1px solid #FFC857">
+      <sc-if value="{{ tipDone }}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; font-weight: 700">Ajoutés aux 14 ligues. Leurs autres réglages n'ont pas bougé.</p>
+        <button type="button" onclick="{{ undoTip }}" style="margin-top: 10px; min-height: 44px; padding: 0 16px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 700">Annuler</button>
+      </sc-if>
+      <sc-if value="{{ tipOpen }}" hint-placeholder-val="{{ true }}">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: {{c.gold}}">à faire</p>
+        <p style="margin: 4px 0 0; font-weight: 700">14 ligues créées avant Chrono et Cocorico ne les ont pas.</p>
+        <p style="margin: 4px 0 0; font-size: 13px; color: {{c.sub}}">Leurs joueurs voient ces jokers ailleurs sans pouvoir les jouer.</p>
+        <button type="button" onclick="{{ doTip }}" style="margin-top: 10px; width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700">Les ajouter aux 14 ligues</button>
+      </sc-if>
+    </section>
+  </sc-if>
+
+  <div style="margin: 16px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <sc-for list="{{ cards }}" as="j" hint-placeholder-count="8">
+      <a href="Joker.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; background: {{c.card}}; border: {{ j.border }}">
+        <div style="display: flex; gap: 10px; align-items: flex-start">
+          <span style="flex: none; width: 52px; border-radius: 8px; background: #FDFBF5; overflow: hidden; display: flex; flex-direction: column; align-items: center; box-shadow: 0 1px 0 rgba(0,0,0,.25); opacity: {{ j.opacity }}">
+            <span style="width: 100%; height: 14px; background: #E03020"></span>
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#052B5C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin: 6px 0 8px"><path d="{{ j.art }}"></path></svg>
+          </span>
+          <span style="flex: 1; min-width: 0">
+            <span style="display: block; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 900; font-size: 18px; text-transform: uppercase; line-height: 1">{{ j.name }}</span>
+            <span style="display: block; margin-top: 4px; font-size: 12px; color: {{ j.stateColor }}">{{ j.state }}</span>
+          </span>
+        </div>
+        <span style="font-size: 13px; color: {{c.sub}}"><span class="num" style="font-size: 17px; font-weight: 700; color: {{c.text}}">{{ j.played }}</span> joués, <span class="num" style="font-size: 17px; font-weight: 700; color: {{c.text}}">{{ j.avg }}</span> pts</span>
+        <span style="align-self: flex-start; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 700; background: {{ j.rateBg }}; color: {{ j.rateColor }}">{{ j.rate }}</span>
+      </a>
+    </sc-for>
+  </div>
+  <p style="margin: 12px 16px 0; font-size: 13px; color: {{c.sub}}">Pts : points ajoutés en moyenne quand il est joué. Stats calculées en base.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1380}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0, tip: false }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', field: '#041F45', gold: '#FFC857', red: '#FF6B5B', off: 'rgba(255,255,255,.25)', goldBg: 'rgba(255,200,87,.14)', tabOn: '#F8F8F8', tabOnText: '#052B5C' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', field: '#FFFFFF', gold: '#8A5A00', red: '#C42818', off: 'rgba(5,43,92,.12)', goldBg: '#FFF4D6', tabOn: '#052B5C', tabOnText: '#FFFFFF' };
+    var ART = {
+      watch: 'M12 8v5l3 2M9 2h6M12 4v0M5 13a7 7 0 1 0 14 0a7 7 0 1 0-14 0',
+      hurdle: 'M4 20V8M20 20V8M4 9h16M4 12h16',
+      baton: 'M5 19L19 5M7 21l-4-4M21 7l-4-4',
+      block: 'M3 19h18M6 19l3-6h4l-2 6M13 19l3-8h3l-1 8',
+      javelin: 'M3 21L21 3M17 3h4v4',
+      medal: 'M8 2l4 7l4-7M7 15a5 5 0 1 0 10 0a5 5 0 1 0-10 0',
+      flag: 'M5 21V4M5 4h7l1 2h6v8h-7l-1-2H5',
+      spike: 'M3 16c4 0 6-6 10-6c3 0 5 3 8 3v4H3zM6 20v-3M10 20v-3M14 20v-3M18 20v-3',
+      eye: 'M2 12s4-7 10-7s10 7 10 7s-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+      net: 'M3 6h18M3 12h18M3 18h18M7 4v16M12 4v16M17 4v16',
+      bomb: 'M10 21a7 7 0 1 0 0-14a7 7 0 1 0 0 14zM14 7l3-3M18 2v2M20 4h2',
+      mirror: 'M12 3a6 8 0 1 0 0 16a6 8 0 1 0 0-16zM12 19v3M9 22h6'
+    };
+    var P = [['Double', 'medal', '1 204', '+11,2', '61 % gagnants', 1], ['Tout ou rien', 'hurdle', '388', '+4,1', '22 % gagnants', 2], ['Filet', 'net', '642', '+3,8', '48 % gagnants', 1], ['Espion', 'eye', '57', '0', 'joué dans 4 % des ligues', 3],
+             ['Outsider', 'javelin', '301', '+2,6', '31 % gagnants', 1], ['Sabotage', 'bomb', '512', '−6,4', 'chez la cible', 1], ['Miroir', 'mirror', '233', '+5,0', '74 % gagnants', 1], ['Chrono', 'watch', '96', '+15', '18 % gagnants', 4], ['Cocorico', 'flag', '74', '+7,9', '44 % gagnants', 4]];
+    var M = [['Capitaine', 'medal', '2 410', '+9,6', '58 % gagnants', 1], ['Faux départ', 'block', '880', '+3,2', '41 % gagnants', 1], ['Banc élargi', 'spike', '515', '+2,1', '36 % gagnants', 1], ['Coaching', 'watch', '604', '+4,4', '52 % gagnants', 1],
+             ['Avantage terrain', 'flag', '377', '+5,8', '47 % gagnants', 1], ['Record perso', 'hurdle', '212', '+6,1', '29 % gagnants', 2], ['Scout', 'eye', '420', '0', 'sans effet sur les points', 1], ['Transfert express', 'baton', '298', '0', 'sans effet sur les points', 1]];
+    var L = s.tab === 0 ? P : M;
+    var cards = L.map(function (j) {
+      var k = j[5];
+      return { name: j[0], art: ART[j[1]], played: j[2], avg: j[3], rate: j[4],
+        state: k === 4 ? (s.tip ? 'actif dans 214 ligues' : 'actif dans 200 ligues, 14 sans') : 'actif dans 214 ligues', stateColor: k === 4 && !s.tip ? c.gold : c.sub,
+        rateBg: k === 3 || k === 2 ? c.goldBg : 'transparent', rateColor: k === 3 || k === 2 ? c.gold : c.sub,
+        border: k === 3 ? '1px solid ' + c.gold : '1px solid transparent', opacity: '1' };
+    });
+    var tabs = [['Pronos', 9], ['Manager', 8]].map(function (t, i) { var on = s.tab === i; return { label: t[0], n: t[1], on: on ? 'true' : 'false', bg: on ? c.tabOn : 'transparent', color: on ? c.tabOnText : c.sub, pick: function () { self.setState({ tab: i }); } }; });
+    return { c: c, tabs: tabs, cards: cards, tip: s.tab === 0, tipDone: s.tip, tipOpen: !s.tip,
+      doTip: function () { self.setState({ tip: true }); }, undoTip: function () { self.setState({ tip: false }); } };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, vérifier le barème</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1180px; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <a href="Bareme.dc.html" style="margin: 8px 8px 0; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-weight: 600; color: {{c.sub}}">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Barème
+  </a>
+  <div style="padding: 4px 16px 0">
+    <h1 class="ttl" style="font-size: 36px">2 changements</h1>
+  </div>
+
+  <sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}">
+    <section style="margin: 16px; padding: 16px; border-radius: 16px; background: {{c.card}}">
+      <p style="margin: 0; font-weight: 700">{{ savedText }}</p>
+      <p style="margin: 4px 0 0; font-size: 14px; color: {{c.sub}}">Avant et après notés dans l'Historique.</p>
+      <button type="button" onclick="{{ undo }}" style="margin-top: 12px; min-height: 44px; padding: 0 16px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 700">Annuler</button>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ editing }}" hint-placeholder-val="{{ true }}">
+  <div style="padding: 0 16px">
+    <ul style="list-style: none; margin: 16px 0 0; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+      <li style="min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 8px 12px"><span style="flex: 1; font-weight: 600">Bonus podium parfait</span><span class="num" style="font-size: 20px; color: {{c.sub}}">3</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span class="num" style="font-size: 22px; font-weight: 700; color: {{c.gold}}">4</span></li>
+      <li style="min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: {{c.sep}}"><span style="flex: 1; font-weight: 600">Bonus coup de flair</span><span class="num" style="font-size: 20px; color: {{c.sub}}">2</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span class="num" style="font-size: 22px; font-weight: 700; color: {{c.gold}}">3</span></li>
+    </ul>
+
+    <p style="margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">rejoué sur la dernière compétition, Championnats de France en salle</p>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <div style="padding: 12px 10px; border-radius: 14px; background: {{c.card}}"><span class="num" style="display: block; font-size: 24px; font-weight: 700">412</span><span style="font-size: 12px; color: {{c.sub}}">pronos touchés sur 2 380</span></div>
+      <div style="padding: 12px 10px; border-radius: 14px; background: {{c.card}}"><span class="num" style="display: block; font-size: 24px; font-weight: 700; color: {{c.gold}}">+0,4</span><span style="font-size: 12px; color: {{c.sub}}">pt en moyenne par finale</span></div>
+      <div style="padding: 12px 10px; border-radius: 14px; background: {{c.card}}"><span class="num" style="display: block; font-size: 24px; font-weight: 700">3</span><span style="font-size: 12px; color: {{c.sub}}">places changent dans le top 10</span></div>
+    </div>
+    <p style="margin: 8px 0 0; font-size: 13px; color: {{c.sub}}">Simulation seulement : aucun point déjà donné ne bouge.</p>
+
+    <p style="margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">à partir de quand</p>
+    <sc-for list="{{ whens }}" as="w" hint-placeholder-count="2">
+      <button type="button" onclick="{{ w.pick }}" aria-pressed="{{ w.on }}" style="width: 100%; margin-bottom: 8px; display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 14px; border: {{ w.border }}; background: {{c.card}}; text-align: left">
+        <span style="flex: none; margin-top: 2px; width: 20px; height: 20px; border-radius: 10px; box-sizing: border-box; border: {{ w.dot }}"></span>
+        <span style="flex: 1"><span style="display: block; font-weight: 700">{{ w.title }}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{ w.hint }}</span></span>
+      </button>
+    </sc-for>
+
+    <button type="button" role="switch" aria-checked="{{ notifyAria }}" onclick="{{ toggle }}" style="margin-top: 6px; width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; border-radius: 14px; background: {{c.card}}; text-align: left">
+      <span style="flex: 1"><span style="display: block; font-weight: 700">Prévenir les joueurs</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{ notifyHint }}</span></span>
+      <span style="flex: none; width: 48px; height: 28px; border-radius: 14px; background: {{ swBg }}; position: relative"><span style="position: absolute; top: 3px; left: {{ swLeft }}; width: 22px; height: 22px; border-radius: 11px; background: #FFFFFF"></span></span>
+    </button>
+
+    <button type="button" onclick="{{ save }}" style="margin-top: 18px; width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700; font-size: 16px">{{ saveLabel }}</button>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { w: 0, notify: true, saved: false }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', field: '#041F45', gold: '#FFC857', red: '#FF6B5B', off: 'rgba(255,255,255,.25)', goldBg: 'rgba(255,200,87,.14)', tabOn: '#F8F8F8', tabOnText: '#052B5C' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', field: '#FFFFFF', gold: '#8A5A00', red: '#C42818', off: 'rgba(5,43,92,.12)', goldBg: '#FFF4D6', tabOn: '#052B5C', tabOnText: '#FFFFFF' };
+    var W = [['À la prochaine compétition', 'Meeting de Rivemont, samedi 9 janvier. Les compétitions en cours gardent l\'ancien barème.'],
+             ['Corriger une erreur', 'Championnats de France en salle, en cours : tous ses points sont recalculés. Annonce obligatoire.']];
+    var whens = W.map(function (w, i) { var on = s.w === i; return { title: w[0], hint: w[1], on: on ? 'true' : 'false', border: on ? '2px solid #FFC857' : '1px solid ' + c.line, dot: on ? '6px solid #FFC857' : '2px solid ' + c.line, pick: function () { self.setState({ w: i, notify: i === 1 ? true : s.notify }); } }; });
+    var notify = s.w === 1 || s.notify;
+    return { c: c, whens: whens, saved: s.saved, editing: !s.saved,
+      notifyAria: notify ? 'true' : 'false', swBg: notify ? '#E03020' : c.sub, swLeft: notify ? '23px' : '3px',
+      notifyHint: s.w === 1 ? 'Obligatoire pour une correction : l\'annonce est prête, tu peux la relire.' : notify ? 'Annonce prête : « Le barème change au Meeting de Rivemont : podium parfait 4 pts, coup de flair 3 pts. »' : 'Pas d\'annonce. Les règles du jeu affichent quand même le nouveau barème.',
+      toggle: function () { if (s.w !== 1) self.setState({ notify: !s.notify }); },
+      saveLabel: s.w === 0 ? 'Enregistrer pour le 9 janvier' : 'Corriger et recalculer',
+      save: function () { self.setState({ saved: true }); },
+      savedText: s.w === 0 ? 'Le barème change au Meeting de Rivemont, samedi 9 janvier.' : 'Recalcul des Championnats de France en salle lancé.',
+      undo: function () { self.setState({ saved: false }); } };
+  }
+}
+</script>
+</body>
+</html>
