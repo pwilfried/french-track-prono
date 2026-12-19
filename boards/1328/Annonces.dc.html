@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, annonces</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1500px; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <div style="padding: 6px 8px 0">
+    <button type="button" style="min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>Menu
+    </button>
+  </div>
+  <div style="padding: 10px 16px 0">
+    <h1 class="ttl" style="font-size: 40px">Annonces</h1>
+    <p style="margin: 6px 0 0; color: {{c.sub}}; font-size: 14px">Ce que les joueurs voient en haut de l'accueil.</p>
+  </div>
+  <div role="tablist" style="margin: 14px 16px 0; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: {{c.card}}">
+    <a href="#" role="tab" aria-selected="true" style="flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: {{c.tabOn}}; color: {{c.tabOnText}}; font-weight: 700">Annonces</a>
+    <a href="#" role="tab" aria-selected="false" style="flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: {{c.sub}}; font-weight: 600">Sondages</a>
+    <a href="Push.dc.html" role="tab" aria-selected="false" style="flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: {{c.sub}}; font-weight: 600">Push</a>
+  </div>
+
+  <p style="margin: 20px 16px 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">prêtes à publier, remplies pour toi</p>
+  <sc-for list="{{ ready }}" as="r">
+    <section style="margin: 0 16px 10px; padding: 14px; border-radius: 16px; background: {{c.card}}; border: {{ r.border }}">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+        <span style="padding: 3px 10px; border-radius: 12px; background: {{ r.tagBg }}; color: {{ r.tagColor }}; font-size: 13px; font-weight: 700">{{ r.kind }}</span>
+        <span style="font-size: 13px; color: {{c.sub}}">{{ r.source }}</span>
+      </div>
+      <sc-if value="{{ r.done }}">
+        <p style="margin: 10px 0 0; font-weight: 600">{{ r.doneText }}</p>
+        <button type="button" onclick="{{ r.undo }}" style="margin-top: 8px; min-height: 44px; padding: 0 16px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 700">Annuler</button>
+      </sc-if>
+      <sc-if value="{{ !r.done }}">
+        <h2 style="margin: 10px 0 0; font-size: 17px; font-weight: 700">{{ r.title }}</h2>
+        <p style="margin: 4px 0 0; font-size: 14px; color: {{c.sub}}">{{ r.sub }}</p>
+        <p style="margin: 8px 0 0; font-size: 13px; color: {{c.sub}}">{{ r.plan }}</p>
+        <div style="margin-top: 12px; display: flex; gap: 8px">
+          <button type="button" onclick="{{ r.go }}" style="flex: 1; min-height: 48px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700">{{ r.goLabel }}</button>
+          <a href="{{ r.edit }}" style="min-height: 48px; padding: 0 16px; display: flex; align-items: center; border: 1px solid {{c.line}}; border-radius: 12px; font-weight: 700">Modifier</a>
+        </div>
+      </sc-if>
+    </section>
+  </sc-for>
+  <a href="Nouvelle.dc.html" style="margin: 4px 16px 0; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px dashed {{c.line}}; border-radius: 12px; font-weight: 700">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Écrire une annonce
+  </a>
+
+  <p style="margin: 22px 16px 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">programmées</p>
+  <ul style="list-style: none; margin: 0 16px; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+    <sc-for list="{{ planned }}" as="p">
+      <li style="min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: {{ p.sep }}">
+        <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{ p.title }}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{ p.when }}</span></span>
+        <span style="font-size: 13px; color: {{c.sub}}">{{ p.notify }}</span>
+      </li>
+    </sc-for>
+  </ul>
+
+  <p style="margin: 22px 16px 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">en ligne</p>
+  <ul style="list-style: none; margin: 0 16px; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+    <sc-for list="{{ live }}" as="l">
+      <li style="padding: 12px; border-top: {{ l.sep }}">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{ l.title }}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{ l.since }}</span></span>
+          <button type="button" style="min-height: 44px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 10px; background: transparent; font-size: 14px; font-weight: 600">Retirer</button>
+        </div>
+        <div style="margin-top: 8px; display: flex; gap: 18px; font-size: 13px; color: {{c.sub}}">
+          <span><span class="num" style="font-size: 18px; font-weight: 700; color: {{c.text}}">{{ l.views }}</span> vues</span>
+          <span><span class="num" style="font-size: 18px; font-weight: 700; color: {{c.text}}">{{ l.clicks }}</span> clics</span>
+          <span><span class="num" style="font-size: 18px; font-weight: 700; color: {{c.gold}}">{{ l.rate }}</span> ouvrent</span>
+        </div>
+      </li>
+    </sc-for>
+  </ul>
+  <p style="margin: 10px 16px 0; font-size: 13px; color: {{c.sub}}">Vues et clics comptés en base, en tout : aucun cookie, rien sur qui a cliqué.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { done: {} }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', gold: '#FFC857', tabOn: '#F8F8F8', tabOnText: '#052B5C' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', gold: '#8A5A00', tabOn: '#052B5C', tabOnText: '#FFFFFF' };
+    var R = [
+      { kind: 'Nouvel épisode', source: 'flux du podcast, il y a 20 min', title: 'Épisode 112 : le retour de la saison en salle', sub: 'Écouter l\'épisode, sur podcast.example.test', plan: 'Proposée pour ce soir 19 h, heure où les annonces sont le plus ouvertes. Avec notification FrenchTrack.', goLabel: 'Programmer 19 h', doneText: 'Programmée ce soir 19 h, avec notification.', gold: true },
+      { kind: 'Compétition ouverte', source: 'pronos ouverts ce matin', title: 'Meeting de Rivemont : 9 finales à pronostiquer', sub: 'Voir les finales, page de l\'app', plan: 'Publiée maintenant, retirée toute seule à la fin de la compétition.', goLabel: 'Publier', doneText: 'En ligne jusqu\'à la fin de la compétition.' }
+    ];
+    var ready = R.map(function (r, i) {
+      return { kind: r.kind, source: r.source, title: r.title, sub: r.sub, plan: r.plan, goLabel: r.goLabel, doneText: r.doneText, done: !!s.done[i], edit: 'NouvelleEpisode.dc.html',
+        tagBg: r.gold ? '#FFC857' : 'transparent', tagColor: r.gold ? '#052B5C' : c.text, border: r.gold ? '1px solid #FFC857' : '1px solid ' + c.line,
+        go: function () { var d = Object.assign({}, s.done); d[i] = true; self.setState({ done: d }); },
+        undo: function () { var d = Object.assign({}, s.done); delete d[i]; self.setState({ done: d }); } };
+    });
+    var planned = [
+      { title: 'Programme de janvier publié', when: 'lundi 4 janv. 7 h, retirée après 7 jours', notify: 'sans notif.' },
+      { title: 'Ligue des auditeurs : la saison repart', when: 'samedi 9 janv. 12 h, retirée après 3 jours', notify: 'avec notif.' }
+    ].map(function (p, k) { p.sep = k ? c.sep : '0'; return p; });
+    var live = [
+      { title: 'Épisode 111 : les relais en question', since: 'depuis 5 jours, retrait dans 2 jours', views: '1 812', clicks: '264', rate: '15 %' },
+      { title: 'Championnats de France en salle : pronos ouverts', since: 'depuis 2 jours, jusqu\'à la fin de la compétition', views: '940', clicks: '311', rate: '33 %' }
+    ].map(function (l, k) { l.sep = k ? c.sep : '0'; return l; });
+    return { c: c, ready: ready, planned: planned, live: live };
+  }
+}
+</script>
+</body>
+</html>

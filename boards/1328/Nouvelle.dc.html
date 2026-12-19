@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, nouvelle annonce</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1420px; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <a href="Annonces.dc.html" style="margin: 8px 8px 0; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-weight: 600; color: {{c.sub}}">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Annonces
+  </a>
+  <div style="padding: 4px 16px 0">
+    <p style="margin: 0; font-size: 13px; font-weight: 600; color: {{c.sub}}">{{ kicker }}</p>
+    <h1 class="ttl" style="font-size: 36px; margin-top: 4px">{{ heading }}</h1>
+  </div>
+
+  <sc-if value="{{ sent }}">
+    <section style="margin: 16px; padding: 16px; border-radius: 16px; background: {{c.card}}">
+      <p style="margin: 0; font-weight: 700">{{ sentText }}</p>
+      <p style="margin: 4px 0 0; font-size: 14px; color: {{c.sub}}">Notée dans l'Historique.</p>
+      <button type="button" onclick="{{ undo }}" style="margin-top: 12px; min-height: 44px; padding: 0 16px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 700">Annuler</button>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ !sent }}">
+  <div style="padding: 0 16px">
+    <p style="margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">type</p>
+    <div class="chips" style="display: flex; gap: 8px; overflow-x: auto">
+      <sc-for list="{{ kinds }}" as="k">
+        <button type="button" onclick="{{ k.pick }}" aria-pressed="{{ k.on }}" style="flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px; border: {{ k.border }}; background: {{ k.bg }}; color: {{ k.color }}; font-weight: 600; white-space: nowrap">{{ k.label }}</button>
+      </sc-for>
+    </div>
+
+    <label style="display: block; margin-top: 16px">
+      <span style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: {{c.sub}}"><span>titre</span><span class="num" style="font-size: 15px; color: {{ titleCountColor }}">{{ titleCount }}</span></span>
+      <input value="{{ title }}" oninput="{{ onTitle }}" maxlength="60" style="margin-top: 6px; width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 12px; background: {{c.field}}; font-size: 16px">
+    </label>
+    <label style="display: block; margin-top: 12px">
+      <span style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: {{c.sub}}"><span>sous-titre, facultatif</span><span class="num" style="font-size: 15px">{{ subCount }}</span></span>
+      <input value="{{ sub }}" oninput="{{ onSub }}" maxlength="120" style="margin-top: 6px; width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 12px; background: {{c.field}}; font-size: 16px">
+    </label>
+    <label style="display: block; margin-top: 12px">
+      <span style="font-size: 13px; font-weight: 600; color: {{c.sub}}">lien : adresse https, ou page de l'app</span>
+      <input value="{{ link }}" oninput="{{ onLink }}" maxlength="300" inputmode="url" style="margin-top: 6px; width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 12px; border: 1px solid {{ linkBorder }}; border-radius: 12px; background: {{c.field}}; font-size: 16px">
+    </label>
+    <p style="margin: 6px 0 0; font-size: 13px; color: {{ linkHintColor }}">{{ linkHint }}</p>
+
+    <p style="margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">ce que voient les joueurs, en haut de l'accueil</p>
+    <div style="padding: 16px; border-radius: 16px; background: #0A3A7A; color: #F8F8F8; border: 1px solid rgba(255,255,255,.12)">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; color: #FFC857">{{ kindLabel }}</p>
+      <p class="ttl" style="margin-top: 6px; font-size: 24px">{{ previewTitle }}</p>
+      <sc-if value="{{ sub }}"><p style="margin: 6px 0 0; font-size: 14px; color: #B7C6E0">{{ sub }}</p></sc-if>
+      <p style="margin: 10px 0 0; font-size: 14px; font-weight: 700">{{ cta }} <span style="font-weight: 500; color: #B7C6E0">{{ domain }}</span></p>
+    </div>
+
+    <p style="margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">publier</p>
+    <div class="chips" style="display: flex; gap: 8px; overflow-x: auto">
+      <sc-for list="{{ whens }}" as="w">
+        <button type="button" onclick="{{ w.pick }}" aria-pressed="{{ w.on }}" style="flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px; border: {{ w.border }}; background: {{ w.bg }}; color: {{ w.color }}; font-weight: 600; white-space: nowrap">{{ w.label }}</button>
+      </sc-for>
+    </div>
+    <p style="margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">retirer</p>
+    <div class="chips" style="display: flex; gap: 8px; overflow-x: auto">
+      <sc-for list="{{ ends }}" as="w">
+        <button type="button" onclick="{{ w.pick }}" aria-pressed="{{ w.on }}" style="flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px; border: {{ w.border }}; background: {{ w.bg }}; color: {{ w.color }}; font-weight: 600; white-space: nowrap">{{ w.label }}</button>
+      </sc-for>
+    </div>
+
+    <button type="button" role="switch" aria-checked="{{ notify }}" onclick="{{ toggle }}" style="margin-top: 18px; width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; border-radius: 14px; background: {{c.card}}; text-align: left">
+      <span style="flex: 1"><span style="display: block; font-weight: 700">Prévenir les joueurs</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{ notifyHint }}</span></span>
+      <span style="flex: none; width: 48px; height: 28px; border-radius: 14px; background: {{ swBg }}; position: relative"><span style="position: absolute; top: 3px; left: {{ swLeft }}; width: 22px; height: 22px; border-radius: 11px; background: #FFFFFF"></span></span>
+    </button>
+
+    <button type="button" onclick="{{ send }}" aria-disabled="{{ blockedAria }}" style="margin-top: 18px; width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: {{ sendBg }}; color: {{ sendColor }}; font-weight: 700; font-size: 16px">{{ sendLabel }}</button>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"mode":{"editor":"enum","options":["episode","blank"],"default":"blank"},"$preview":{"width":390,"height":1420}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    var ep = p.mode === 'episode';
+    this.state = ep
+      ? { k: 0, title: 'Épisode 112 : le retour de la saison en salle', sub: 'Entretien avec une sprinteuse du club, et vos questions.', link: 'https://podcast.example.test/112', w: 1, e: 1, notify: true, sent: false }
+      : { k: 2, title: 'Programme de janv', sub: '', link: 'http://', w: 2, e: 1, notify: false, sent: false };
+  }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true, ep = this.props.mode === 'episode';
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', field: '#041F45', gold: '#FFC857', red: '#FF6B5B', off: 'rgba(255,255,255,.25)' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', field: '#FFFFFF', gold: '#8A5A00', red: '#C42818', off: 'rgba(5,43,92,.12)' };
+    function chip(on) { return { bg: on ? '#FFC857' : 'transparent', color: on ? '#052B5C' : c.text, border: on ? '1px solid #FFC857' : '1px solid ' + c.line, on: on ? 'true' : 'false' }; }
+    var K = ['Nouvel épisode', 'Compétition ouverte', 'Programme publié'];
+    var kinds = K.map(function (l, i) { var o = chip(s.k === i); o.label = l; o.pick = function () { self.setState({ k: i }); }; return o; });
+    var W = ['Maintenant', 'Ce soir 19 h', 'Demain 7 h', 'Autre date'];
+    var whens = W.map(function (l, i) { var o = chip(s.w === i); o.label = l; o.pick = function () { self.setState({ w: i }); }; return o; });
+    var E = s.k === 1 ? ['Après 3 jours', 'À la fin de la compétition', 'Après 7 jours'] : ['Après 3 jours', 'Après 7 jours', 'À la main'];
+    var ends = E.map(function (l, i) { var o = chip(s.e === i); o.label = l; o.pick = function () { self.setState({ e: i }); }; return o; });
+    var link = (s.link || '').trim(), domain = '', linkOk = false, hint;
+    if (!link) hint = s.k === 0 ? 'Un épisode a toujours son lien d\'écoute.' : 'Sans lien, la carte ne mène nulle part.';
+    else if (link.charAt(0) === '/') { linkOk = true; domain = 'page de l\'app'; hint = 'Page de l\'app : ' + link; }
+    else if (/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(link)) { linkOk = true; domain = link.replace(/^https:\/\//i, '').split('/')[0].toLowerCase(); hint = 'Domaine affiché aux joueurs : ' + domain; }
+    else hint = 'Adresse https seulement, ou une page de l\'app qui commence par « / ».';
+    var bad = link && !linkOk;
+    var titleLen = (s.title || '').length, okTitle = titleLen > 0 && titleLen <= 60;
+    var blocked = !okTitle || bad || (s.k === 0 && !linkOk);
+    var whenTxt = ['maintenant', 'ce soir 19 h', 'demain 7 h', 'à la date choisie'][s.w];
+    var sendLabel = blocked ? (bad ? 'Corrige le lien pour continuer' : 'Écris un titre pour continuer') : s.w === 0 ? 'Publier maintenant' : 'Programmer ' + whenTxt;
+    return { c: c, kicker: ep ? 'remplie depuis le flux du podcast' : 'nouvelle annonce', heading: ep ? 'Annonce prête' : 'Écrire une annonce',
+      kinds: kinds, whens: whens, ends: ends, title: s.title, sub: s.sub, link: s.link,
+      onTitle: function (ev) { self.setState({ title: ev.target.value }); }, onSub: function (ev) { self.setState({ sub: ev.target.value }); }, onLink: function (ev) { self.setState({ link: ev.target.value }); },
+      titleCount: titleLen + ' / 60', titleCountColor: titleLen > 50 ? c.gold : c.sub, subCount: (s.sub || '').length + ' / 120',
+      linkHint: hint, linkHintColor: bad ? c.red : c.sub, linkBorder: bad ? c.red : c.line,
+      kindLabel: K[s.k], previewTitle: s.title || 'Ton titre ici', cta: s.k === 0 ? 'Écouter l\'épisode' : 'Voir', domain: domain,
+      notify: s.notify ? 'true' : 'false', swBg: s.notify ? '#E03020' : c.sub, swLeft: s.notify ? '23px' : '3px',
+      notifyHint: s.notify ? 'Environ 812 joueurs ont FrenchTrack activé. Rien pendant leurs heures calmes : ils la reçoivent à la fin.' : 'Une notification FrenchTrack en plus de la carte. Au plus une par jour.',
+      toggle: function () { self.setState({ notify: !s.notify }); },
+      blocked: blocked, blockedAria: blocked ? 'true' : 'false', sendBg: blocked ? c.off : '#E03020', sendColor: blocked ? c.text : '#FFFFFF', sendLabel: sendLabel,
+      send: function () { if (!blocked) self.setState({ sent: true }); }, sent: s.sent,
+      sentText: (s.w === 0 ? 'En ligne' : 'Programmée ' + whenTxt) + (s.notify ? ', avec notification.' : ', sans notification.'),
+      undo: function () { self.setState({ sent: false }); } };
+  }
+}
+</script>
+</body>
+</html>
