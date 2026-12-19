@@ -35,6 +35,7 @@ export default async function AdminAthletesPage({
     erreur?: string;
     enregistre?: string;
     prix?: string;
+    figes?: string;
     sans?: string;
     supprime?: string;
   }>;
@@ -52,6 +53,8 @@ export default async function AdminAthletesPage({
       ? messages.errors[search.erreur as ErrorCode]
       : null;
   const taken = search.prix && /^\d{1,5}$/.test(search.prix) ? Number(search.prix) : null;
+  const frozen =
+    taken !== null && search.figes && /^\d{1,5}$/.test(search.figes) ? Number(search.figes) : 0;
   const skippedNames = taken === null || !search.sans ? [] : search.sans.split("|").slice(0, 200);
   let page: Awaited<ReturnType<ReturnType<typeof searchAthletesPage>["execute"]>> | "error";
   let countries: string[] = [];
@@ -105,6 +108,7 @@ export default async function AdminAthletesPage({
       {taken !== null && (
         <div role="status" className="rounded-2xl bg-muted px-3.5 py-3 text-sm">
           <p className="font-semibold">{messages.adminAthletes.allPricesTaken(taken)}</p>
+          {frozen > 0 && <p className="mt-1">{messages.adminAthletes.allPricesFrozen(frozen)}</p>}
           {skippedNames.length > 0 && (
             <>
               <p className="mt-1">{messages.adminAthletes.allPricesSkipped(skippedNames.length)}</p>

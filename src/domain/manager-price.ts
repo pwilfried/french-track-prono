@@ -6,10 +6,26 @@ import { worldAthleticsPoints } from "./world-athletics-points";
 export type AthleteCondition = "fit" | "doubtful" | "out";
 export const ATHLETE_CONDITIONS: AthleteCondition[] = ["fit", "doubtful", "out"];
 
-/** How the back-office suggests a Manager price (part of the Manager rules, #1028). */
+/**
+ * How the back-office suggests a Manager price (part of the Manager rules, #1028, #1265):
+ * the curve of the level times the factor of the participation.
+ */
 export type ManagerPricing = {
-  /** From the most points down: the price of the first step the mark reaches. */
-  grid: { minPoints: number; price: number }[];
+  /** price = a × e^((points − 1000) / b), never above `cap`. */
+  curve: { a: number; b: number; cap: number };
+  /**
+   * The factor of the participation (races ÷ classed competitions where the event was on the
+   * programme): from `minFactor` near 0 % up to `maxFactor` at `fullRate` and above;
+   * `unknownFactor` when no race is known. Before the current season counts, the last season
+   * weighs `lastSeasonWeight`, the one before the rest.
+   */
+  participation: {
+    minFactor: number;
+    maxFactor: number;
+    fullRate: number;
+    unknownFactor: number;
+    lastSeasonWeight: number;
+  };
   /** Share taken off a personal best older than 12 months (0.05: a time × 1.05, a length × 0.95). */
   oldMarkPenalty: number;
   /** Price factor of a doubtful athlete or one out for the season. */
@@ -24,8 +40,31 @@ export type PriceInput = {
   /** The PB and SB of the main discipline. */
   records: { kind: "pr" | "sb"; mark: string; date: string | null }[];
   condition: AthleteCondition;
+  participation: Participation;
   /** YYYY-MM-DD. */
   today: string;
+};
+
+/** The classed competitions of a season where the athlete's event was on the programme, and how many they ran. */
+export type SeasonParticipation = { season: number; races: number; scheduled: number };
+
+export type Participation = {
+  /** The seasons known, in any order. */
+  seasons: SeasonParticipation[];
+  currentSeason: number;
+  /** Classed competitions of the game already over in the current season. */
+  gamesPlayed: number;
+};
+
+/** The current season counts once the game has played this many classed competitions in it. */
+export const GAMES_BEFORE_CURRENT_SEASON = 3;
+
+export type ParticipationDetail = {
+  /** 0 to 1; null when no race is known (a new athlete). */
+  rate: number | null;
+  factor: number;
+  /** The seasons the rate is read from, latest first. */
+  seasons: number[];
 };
 
 export type PriceSuggestion = {
@@ -36,7 +75,46 @@ export type PriceSuggestion = {
   points: number;
   /** A mark of the last 12 months, or an older personal best degraded. */
   basis: "recent" | "old_pb";
+  /** The price of the level alone, before the participation and the condition. */
+  levelPrice: number;
+  participation: ParticipationDetail;
 };
+
+/** The price of a level: a × e^((points − 1000) / b), capped; not rounded. */
+export const curvePrice = (points: number, curve: ManagerPricing["curve"]) =>
+  Math.min(curve.cap, curve.a * Math.exp((points - 1000) / curve.b));
+
+const rateOf = (s: SeasonParticipation) => Math.min(1, Math.max(0, s.races) / s.scheduled);
+
+/**
+ * The factor of an athlete's participation (#1265): the current season once the game has played
+ * 3 classed competitions in it, else the two seasons before it, weighted (or the one known).
+ * A season is known when its event was on the programme; no race known is a new athlete.
+ */
+export function participationFactor(
+  participation: Participation,
+  settings: ManagerPricing["participation"],
+): ParticipationDetail {
+  const { currentSeason } = participation;
+  const known = (season: number) =>
+    participation.seasons.find((s) => s.season === season && s.scheduled > 0) ?? null;
+  const used = (
+    participation.gamesPlayed >= GAMES_BEFORE_CURRENT_SEASON
+      ? [known(currentSeason)]
+      : [known(currentSeason - 1), known(currentSeason - 2)]
+  ).filter((s): s is SeasonParticipation => s !== null);
+  if (used.reduce((sum, s) => sum + Math.max(0, s.races), 0) === 0) {
+    return { rate: null, factor: settings.unknownFactor, seasons: [] };
+  }
+  const rate =
+    used.length === 2
+      ? settings.lastSeasonWeight * rateOf(used[0]) +
+        (1 - settings.lastSeasonWeight) * rateOf(used[1])
+      : rateOf(used[0]);
+  const reach = Math.min(rate, settings.fullRate) / settings.fullRate;
+  const factor = settings.minFactor + (settings.maxFactor - settings.minFactor) * reach;
+  return { rate, factor, seasons: used.map((s) => s.season) };
+}
 
 /** A mark made worse by `penalty` (0.05: a time × 1.05, a length × 0.95), for an old PB. */
 export const degradeMark = (
@@ -49,10 +127,10 @@ export const degradeMark = (
 const yearBefore = (day: string) => `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
 
 /**
- * The price the back-office suggests for an athlete (#1028): the best mark of the last 12 months
- * in the main discipline, else the PB degraded, turned into World Athletics points, then into a
- * price by the grid; halved for a doubtful athlete, rounded,
- * never under 1. Null without a mark or a scoring table: the admin prices the athlete alone.
+ * The price the back-office suggests for an athlete (#1028, #1265): the best mark of the last
+ * 12 months in the main discipline, else the PB degraded, turned into World Athletics points, then
+ * into a price by the curve; × the factor of the participation, halved for a doubtful athlete,
+ * rounded, never under 1. Null without a mark or a scoring table: the admin prices the athlete alone.
  */
 export function suggestManagerPrice(
   athlete: PriceInput,
@@ -67,7 +145,7 @@ export function suggestManagerPrice(
   });
 
   const since = yearBefore(athlete.today);
-  let best: Omit<PriceSuggestion, "price"> | null = null;
+  let best: Pick<PriceSuggestion, "mark" | "points" | "basis"> | null = null;
   for (const record of parsed) {
     if (!record.date || record.date <= since) continue;
     const scored = points(record.value);
@@ -83,29 +161,33 @@ export function suggestManagerPrice(
     best = { mark: pb.mark, points: scored, basis: "old_pb" };
   }
 
-  const reached = best.points;
-  const step = pricing.grid.find((s) => reached >= s.minPoints);
-  if (!step) return null;
-  let price = step.price;
+  const levelPrice = curvePrice(best.points, pricing.curve);
+  const participation = participationFactor(athlete.participation, pricing.participation);
+  let price = levelPrice * participation.factor;
   if (athlete.condition !== "fit") price *= pricing.unfitFactor;
-  return { ...best, price: Math.max(1, Math.round(price)) };
+  return { ...best, levelPrice, participation, price: Math.max(1, Math.round(price)) };
 }
 
 const isFactor = (n: number) => Number.isFinite(n) && n > 0 && n <= 1;
+const isPositive = (n: number) => Number.isFinite(n) && n > 0;
+const isShare = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
 
-/** A pricing the admin can save: steps from the most points down, whole prices, sane factors. */
+/** A pricing the admin can save: a growing capped curve, sane factors and weights. */
 export function isValidManagerPricing(pricing: ManagerPricing): boolean {
-  const { grid } = pricing;
+  const { curve, participation: p } = pricing;
   return (
-    grid.length > 0 &&
-    grid.every(
-      (s, i) =>
-        Number.isFinite(s.minPoints) &&
-        s.minPoints >= 0 &&
-        Number.isInteger(s.price) &&
-        s.price > 0 &&
-        (i === 0 || s.minPoints < grid[i - 1].minPoints),
-    ) &&
+    isPositive(curve.a) &&
+    isPositive(curve.b) &&
+    Number.isInteger(curve.cap) &&
+    curve.cap > 0 &&
+    isPositive(p.minFactor) &&
+    Number.isFinite(p.maxFactor) &&
+    p.maxFactor >= p.minFactor &&
+    p.maxFactor <= 5 &&
+    isPositive(p.unknownFactor) &&
+    p.unknownFactor <= 5 &&
+    isFactor(p.fullRate) &&
+    isShare(p.lastSeasonWeight) &&
     Number.isFinite(pricing.oldMarkPenalty) &&
     pricing.oldMarkPenalty >= 0 &&
     pricing.oldMarkPenalty < 1 &&

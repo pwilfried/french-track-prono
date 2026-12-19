@@ -26,10 +26,14 @@ managerRuleRepositoryContract("in-memory fake", async () => {
           world_record: 25,
         },
         pricing: {
-          grid: [
-            { minPoints: 1200, price: 20 },
-            { minPoints: 0, price: 2 },
-          ],
+          curve: { a: 2, b: 111.6, cap: 45 },
+          participation: {
+            minFactor: 0.4,
+            maxFactor: 1.2,
+            fullRate: 0.5,
+            unknownFactor: 0.8,
+            lastSeasonWeight: 0.67,
+          },
           oldMarkPenalty: 0.05,
           unfitFactor: 0.5,
         },

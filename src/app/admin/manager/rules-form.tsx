@@ -152,32 +152,53 @@ export function ManagerRulesForm({
 
       <Section title={text.pricing}>
         <p className="text-sm text-muted-foreground">{text.pricingHint}</p>
-        {rules.pricing.grid.map((step, i) => (
-          <div key={i} className="flex items-center justify-between gap-2 text-sm font-semibold">
-            <label className="flex items-center gap-2">
-              {text.fromPoints}
-              <input
-                name={`pricing.grid.${i}.minPoints`}
-                aria-label={text.stepPoints(i + 1)}
-                defaultValue={String(step.minPoints)}
-                inputMode="numeric"
-                required
-                className={`${small} w-20`}
-              />
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                name={`pricing.grid.${i}.price`}
-                aria-label={text.stepPrice(i + 1)}
-                defaultValue={String(step.price)}
-                inputMode="numeric"
-                required
-                className={small}
-              />
-              {text.credits}
-            </label>
-          </div>
-        ))}
+        <NumberField
+          label={text.curveA}
+          name="pricing.curve.a"
+          value={rules.pricing.curve.a}
+          decimal
+        />
+        <NumberField
+          label={text.curveB}
+          name="pricing.curve.b"
+          value={rules.pricing.curve.b}
+          decimal
+        />
+        <NumberField
+          label={text.curveCap}
+          name="pricing.curve.cap"
+          value={rules.pricing.curve.cap}
+        />
+        <NumberField
+          label={text.minFactor}
+          name="pricing.participation.minFactor"
+          value={rules.pricing.participation.minFactor}
+          decimal
+        />
+        <NumberField
+          label={text.maxFactor}
+          name="pricing.participation.maxFactor"
+          value={rules.pricing.participation.maxFactor}
+          decimal
+        />
+        <NumberField
+          label={text.fullRate}
+          name="pricing.participation.fullRate"
+          value={rules.pricing.participation.fullRate}
+          decimal
+        />
+        <NumberField
+          label={text.unknownFactor}
+          name="pricing.participation.unknownFactor"
+          value={rules.pricing.participation.unknownFactor}
+          decimal
+        />
+        <NumberField
+          label={text.lastSeasonWeight}
+          name="pricing.participation.lastSeasonWeight"
+          value={rules.pricing.participation.lastSeasonWeight}
+          decimal
+        />
         <NumberField
           label={text.oldMarkPenalty}
           name="pricing.oldMarkPenalty"

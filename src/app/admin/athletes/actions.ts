@@ -184,7 +184,10 @@ export async function createAthleteAction(data: FormData) {
   redirect(target);
 }
 
-/** Applies the suggested price to every athlete, then comes back to the list with the count. */
+/**
+ * Applies the suggested price to every athlete (#1265), except those bought in a league still
+ * running, then comes back to the list with the counts.
+ */
 export async function applySuggestedPricesAction() {
   const { client } = await adminOnly();
   let target: string;
@@ -193,10 +196,10 @@ export async function applySuggestedPricesAction() {
       listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
       getManagerRules({ rules: createSupabaseManagerRuleRepository(client) }).execute(),
     ]);
-    const { updated, skipped } = await applySuggestedPrices({
+    const { updated, frozen, skipped } = await applySuggestedPrices({
       athletes: createSupabaseAthleteAdminRepository(client),
     }).execute({ disciplines, pricing: rules.rules.pricing, today: currentDay() });
-    target = `/admin/athletes?prix=${updated}&sans=${encodeURIComponent(skipped.join("|").slice(0, 1500))}`;
+    target = `/admin/athletes?prix=${updated}&figes=${frozen}&sans=${encodeURIComponent(skipped.join("|").slice(0, 1500))}`;
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     target = `/admin/athletes?erreur=${error.code}`;

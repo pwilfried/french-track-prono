@@ -216,6 +216,40 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
 
     setPrice: (athleteId, price) =>
       call("admin_set_athlete_price", { p_athlete: athleteId, p_price: price }),
+    async participation(athleteId) {
+      const { data, error } = await readAll<{
+        athlete_id: string;
+        season: number;
+        races: number;
+        scheduled: number;
+      }>((from, to) =>
+        client.rpc("admin_athlete_participation", { p_athlete: athleteId }).range(from, to),
+      );
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return data.map((r) => ({
+        athleteId: r.athlete_id,
+        season: r.season,
+        races: r.races,
+        scheduled: r.scheduled,
+      }));
+    },
+    async pricingSeason() {
+      const { data, error } = await client.rpc("admin_manager_pricing_season").single();
+      if (error || !data) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      const row = data as { current_season: number; games_played: number };
+      return { currentSeason: row.current_season, gamesPlayed: row.games_played };
+    },
+    async applyPrices(prices) {
+      const { data, error } = await client
+        .rpc("admin_apply_manager_prices", {
+          p_prices: prices.map((p) => ({ athlete: p.athleteId, price: p.price })),
+        })
+        .single();
+      if (error?.code === "42501") return "not_admin";
+      if (error || !data) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      const row = data as { updated: number; frozen: number };
+      return { updated: row.updated, frozen: row.frozen };
+    },
     setManagerProfile: (athleteId, profile) =>
       call("admin_set_athlete_manager_profile", {
         p_athlete: athleteId,

@@ -27,10 +27,14 @@ const rules: ManagerRules = {
     world_record: 25,
   },
   pricing: {
-    grid: [
-      { minPoints: 1200, price: 20 },
-      { minPoints: 0, price: 2 },
-    ],
+    curve: { a: 2, b: 111.6, cap: 45 },
+    participation: {
+      minFactor: 0.4,
+      maxFactor: 1.2,
+      fullRate: 0.5,
+      unknownFactor: 0.8,
+      lastSeasonWeight: 0.67,
+    },
     oldMarkPenalty: 0.05,
     unfitFactor: 0.5,
   },
@@ -98,7 +102,10 @@ describe("isPlayableManagerRules", () => {
       { ...rules, rounds: { firstHours: 0, longRounds: 2, nextHours: 24 } },
     ],
     ["a negative bonus", { ...rules, bonuses: { ...rules.bonuses, world_record: -1 } }],
-    ["a price grid without a step", { ...rules, pricing: { ...rules.pricing, grid: [] } }],
+    [
+      "a price curve without a cap",
+      { ...rules, pricing: { ...rules.pricing, curve: { a: 2, b: 111.6, cap: 0 } } },
+    ],
   ])("refuses %s", (_, changed) => {
     expect(isPlayableManagerRules(changed)).toBe(false);
   });

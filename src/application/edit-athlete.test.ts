@@ -83,6 +83,15 @@ function repository(isAdmin = true) {
     removeDiscipline: (...args) => write("removeDiscipline", ...args),
     setRecord: (...args) => write("setRecord", ...args),
     setPrice: (...args) => write("setPrice", ...args),
+    participation: async () => [
+      { athleteId: "1", season: 2025, races: 6, scheduled: 16 },
+      { athleteId: "2", season: 2025, races: 1, scheduled: 16 },
+    ],
+    pricingSeason: async () => ({ currentSeason: 2026, gamesPlayed: 0 }),
+    applyPrices: async (prices) => {
+      calls.push(["applyPrices", prices]);
+      return isAdmin ? { updated: prices.length, frozen: 0 } : "not_admin";
+    },
     setManagerProfile: (...args) => write("setManagerProfile", ...args),
     listToReview: async () => [],
     linkWikidata: async (...args) => {
@@ -339,33 +348,59 @@ describe("athletePriceSuggestion", () => {
     suggestedDisciplines: [],
   };
   const pricing = {
-    grid: [
-      { minPoints: 1200, price: 20 },
-      { minPoints: 0, price: 2 },
-    ],
+    curve: { a: 2, b: 111.6, cap: 45 },
+    participation: {
+      minFactor: 0.4,
+      maxFactor: 1.2,
+      fullRate: 0.5,
+      unknownFactor: 0.8,
+      lastSeasonWeight: 0.67,
+    },
     oldMarkPenalty: 0.05,
     unfitFactor: 0.5,
+  };
+  // 6 of 16 classed competitions: a factor of 1, the price of the level alone.
+  const participation = {
+    seasons: [{ season: 2025, races: 6, scheduled: 16 }],
+    currentSeason: 2026,
+    gamesPlayed: 0,
   };
 
   it("prices an athlete on their main discipline, whatever price the admin typed", () => {
     expect(
-      athletePriceSuggestion({ file, disciplines: [sprint], pricing, today: "2026-11-16" }),
+      athletePriceSuggestion({
+        file,
+        disciplines: [sprint],
+        pricing,
+        participation,
+        today: "2026-11-16",
+      }),
     ).toMatchObject({ price: 20, mark: "21.80", basis: "recent" });
   });
 
   it("suggests nothing when the main discipline is unknown", () => {
     expect(
-      athletePriceSuggestion({ file, disciplines: [], pricing, today: "2026-11-16" }),
+      athletePriceSuggestion({
+        file,
+        disciplines: [],
+        pricing,
+        participation,
+        today: "2026-11-16",
+      }),
     ).toBeNull();
   });
 });
 
 describe("applySuggestedPrices", () => {
   const pricing = {
-    grid: [
-      { minPoints: 1200, price: 20 },
-      { minPoints: 0, price: 2 },
-    ],
+    curve: { a: 2, b: 111.6, cap: 45 },
+    participation: {
+      minFactor: 0.4,
+      maxFactor: 1.2,
+      fullRate: 0.5,
+      unknownFactor: 0.8,
+      lastSeasonWeight: 0.67,
+    },
     oldMarkPenalty: 0.05,
     unfitFactor: 0.5,
   };
@@ -400,7 +435,7 @@ describe("applySuggestedPrices", () => {
     return { athletes, calls };
   }
 
-  it("overwrites existing prices and leaves an athlete without a suggestion unchanged", async () => {
+  it("applies every suggested price at once and names the athletes without one", async () => {
     const { athletes, calls } = catalogue();
 
     const result = await applySuggestedPrices({ athletes }).execute({
@@ -409,9 +444,28 @@ describe("applySuggestedPrices", () => {
       today: "2026-11-16",
     });
 
-    expect(result.updated).toBe(1);
-    expect(result.skipped).toEqual(["Sha'Carri Richardson"]);
-    expect(calls).toEqual([["setPrice", "1", expect.any(Number)]]);
+    expect(result).toEqual({ updated: 1, frozen: 0, skipped: ["Sha'Carri Richardson"] });
+    expect(calls).toEqual([["applyPrices", [{ athleteId: "1", price: expect.any(Number) }]]]);
+  });
+
+  it("prices each athlete on their own participation", async () => {
+    const { athletes, calls } = catalogue();
+    const often = athletes.find;
+    athletes.find = async (slug) => ({
+      ...(await often("a"))!,
+      athleteId: slug === "a" ? "1" : "2",
+      slug,
+    });
+
+    await applySuggestedPrices({ athletes }).execute({
+      disciplines: [hundred],
+      pricing,
+      today: "2026-11-16",
+    });
+
+    const [[, prices]] = calls as [[string, { athleteId: string; price: number }[]]];
+    const priceOf = (id: string) => prices.find((p) => p.athleteId === id)!.price;
+    expect(priceOf("2")).toBeLessThan(priceOf("1"));
   });
 
   it("refuses a non-admin", async () => {
