@@ -5,7 +5,6 @@ import { UseCaseError } from "./errors";
 import type { LeagueMember, LeagueRepository } from "./leagues";
 import {
   getGeneralRanking,
-  getClubRanking,
   getLeagueRanking,
   getLeagueStanding,
   getMyEventStandings,
@@ -770,33 +769,6 @@ describe("a league counts only the events locked after its competition entered i
     });
     // then only the event locked after 18:00 counts for « euro », every event for « old »
     expect(result.map((r) => [r.pseudo, r.points])).toEqual([["ANA", 8]]);
-  });
-});
-
-describe("getClubRanking", () => {
-  const inClub = (userId: string, points: number, clubId: string | null): RankingLine => ({
-    ...line(userId, points),
-    ...(clubId ? { clubId, club: `Club ${clubId}` } : {}),
-  });
-
-  it("adds up each player's points over the competitions, then averages them per club", async () => {
-    const result = await getClubRanking({
-      ranking: ranking([], {
-        c1: [inClub("a", 10, "x"), inClub("b", 4, "x"), inClub("c", 1, "x"), inClub("d", 9, null)],
-        c2: [inClub("a", 5, "x"), inClub("e", 50, "y")],
-      }),
-    }).execute({ competitionSlugs: ["c1", "c2"] });
-
-    // Club x: (15 + 4 + 1) / 3; club y has a single player and is not ranked.
-    expect(result.map((c) => [c.clubId, c.name, c.players, c.average, c.rank])).toEqual([
-      ["x", "Club x", 3, 6.7, 1],
-    ]);
-    // Its players, best first, with their points (#1132).
-    expect(result[0]!.members.map((m) => [m.pseudo, m.points])).toEqual([
-      ["A", 15],
-      ["B", 4],
-      ["C", 1],
-    ]);
   });
 });
 

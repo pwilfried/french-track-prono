@@ -226,7 +226,7 @@ test("a visitor sees the general ranking alone, and signs in to play", async ({ 
   const ranking = page.getByRole("list", { name: "Podium" });
   await expect(ranking.getByText(shown.pseudo)).toBeVisible();
   await expect(page.getByText(blocked.pseudo)).toHaveCount(0);
-  // Read through public_ranking_lines: the page holds no player's id, not even in its data (#1357).
+  // Read through ranking_page: the page holds no player's id, not even in its data (#1357, #1854).
   const ids = sql(`select string_agg(id::text, ' ') from profiles
     where pseudo in ('${shown.pseudo}', '${blocked.pseudo}')`).split(" ");
   expect(ids).toHaveLength(2);
@@ -238,4 +238,61 @@ test("a visitor sees the general ranking alone, and signs in to play", async ({ 
 
   sql(`delete from competitions where slug = '${tag}'`);
   sql(`delete from auth.users where email in ('${shown.email}', '${blocked.email}')`);
+});
+
+test("a long general ranking shows one page, my line wherever I stand, and « Voir plus »", async ({
+  page,
+}) => {
+  // A competition of its own: its ranking counts only the players of this test.
+  const n = Date.now() % 1000000;
+  const tag = `e2e-pages-${n}`;
+  sql(`with c as (
+      insert into competitions (slug, name, starts_on, ends_on)
+      values ('${tag}', 'Test pages ${tag}', current_date - 1, current_date + 1)
+      returning id
+    )
+    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+    select id, '${tag}-100m', '100 m', 'F', now() - interval '1 hour', now() - interval '2 hours'
+    from c`);
+  // 55 fictional players with more points than me, from 99 down to 45: more than one page.
+  const pseudo = (i: number) => `Pg${n}x${i}`;
+  sql(`with s as (select i, gen_random_uuid() as id from generate_series(1, 55) i),
+    u as (insert into auth.users (id, email) select id, '${tag}-' || i || '@example.test' from s),
+    p as (insert into profiles (id, pseudo, age_confirmed_at) select id, 'Pg${n}x' || i, now() from s)
+    insert into score_events (user_id, competition_id, event_id, source, points, reason)
+    select s.id, e.competition_id, e.id, 'prediction', 100 - s.i, 'prediction'
+    from s, events e where e.slug = '${tag}-100m'`);
+  const player = newPlayer("pages");
+  try {
+    await page.goto("/connexion?next=/classement");
+    await signUp(page, player);
+    await page.waitForURL(/\/classement$/);
+    sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+      select u.id, e.competition_id, e.id, 'prediction', 1, 'prediction'
+      from auth.users u, events e where u.email = '${player.email}' and e.slug = '${tag}-100m'`);
+
+    await page.goto(`/classement?vue=general&competition=${tag}`);
+    // My line is in the list, below the first page, with my place.
+    const list = page.getByRole("list", { name: "Classement" });
+    const mine = list.getByRole("listitem").filter({ hasText: player.pseudo });
+    await expect(mine).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/(?<!\d)1\spt/);
+    // The first page leaves the players further down for « Voir plus ».
+    await expect(list.getByText(pseudo(10), { exact: true })).toBeVisible();
+    await expect(page.getByText(pseudo(51), { exact: true })).toHaveCount(0);
+    const pages = page.getByRole("navigation", { name: "Pages du classement" });
+    await expect(pages.getByRole("link", { name: "Précédents" })).toHaveCount(0);
+    await pages.getByRole("link", { name: "Voir plus" }).click();
+
+    // The next page: the players after the first page, my line still there, no podium.
+    await expect(page).toHaveURL(/page=2/);
+    await expect(list.getByText(pseudo(51), { exact: true })).toBeVisible();
+    await expect(page.getByText(pseudo(10), { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Podium" })).toHaveCount(0);
+    await expect(mine).toHaveAttribute("aria-current", "true");
+    await expect(pages.getByRole("link", { name: "Précédents" })).toBeVisible();
+  } finally {
+    sql(`delete from competitions where slug = '${tag}'`);
+    sql(`delete from auth.users where email like '${tag}-%@example.test'`);
+  }
 });

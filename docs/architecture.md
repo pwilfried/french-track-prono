@@ -188,11 +188,17 @@ Conséquences :
   session de l'admin (`profiles.is_admin`, posé en SQL seulement) : pas de clé `service_role` dans
   l'application.
 - Les joueurs ne peuvent pas écrire dans `score_events` (policy `admin_write` réservée à l'admin).
-- Un visiteur (`anon`, #573) lit le classement général par `public_ranking_lines(slug)` seulement
-  (`security definer`, au plus 20 000 lignes) : pseudo, dossard, club validé, points, épreuve, jamais
-  d'identifiant de joueur ni de joueur bloqué (#1357). Il ne lit ni `score_events` ni `profiles`,
-  qui portent les identifiants des comptes ; il n'écrit rien. Dans ces lignes, `userId` vaut le
-  pseudo (unique, casse comprise). Les pages d'un joueur connecté lisent les lignes avec sa session
+- Les classements général, de famille et des clubs (`/classement`) sont additionnés par la base
+  (#1854) : `ranking_page(compétitions, précédentes, famille, décalage, limite)` rend une ligne par
+  joueur déjà classée (R9, ex æquo listés par pseudo), une page à la fois (50, au plus 100), plus la
+  ligne du lecteur (`is_me`), ses deux voisins de chaque côté et ce qu'il faut à « Ta place » ;
+  `club_ranking(compétitions, minimum)` rend une ligne par club. Avant, l'app additionnait une ligne
+  par joueur et par finale, coupée sans rien dire à 20 000 lignes (visiteur) ou 1 000 (`max_rows`).
+  Ces deux fonctions (`security definer`) ne rendent jamais d'identifiant de joueur ni de joueur
+  bloqué (#1357) ; un visiteur (`anon`, #573) n'a qu'elles : il ne lit ni `score_events` ni
+  `profiles`, qui portent les identifiants des comptes, et n'écrit rien. Dans les lignes rendues,
+  `userId` vaut le pseudo (unique, casse comprise), et l'identifiant du lecteur sur sa propre ligne.
+  Les ligues et « Ce soir » lisent encore les lignes de score avec la session du joueur
   (`playerRanking`, `src/app/player-ranking.ts`), gardées le temps du rendu seulement.
 - Un joueur connecté (#912) lit des autres profils seulement `id`, `pseudo`, `bib_number`,
   `bib_color`, `club_id` et `created_at` (droits colonne par colonne). Son propre profil entier
@@ -421,7 +427,7 @@ reste est relu à chaque page, comme avant.
   | Épreuves d'une compétition (`EventReader.listByCompetition` : horaires, verrouillage, tours, statut) | `events` | accueil, compétitions, épreuve, profil, mes points, ligues |
   | Disciplines (`DisciplineRepository.list`) | `disciplines` | règles, profil, ligues |
   | Barème (`loadScale`) | `scale` | accueil, règles |
-  | Lignes de score d'une compétition (`RankingRepository.competitionLines` par `public_ranking_lines`, #824, #1357) : pseudo, dossard, club, points, sans identifiant de joueur ; les mêmes pour tous les visiteurs (#573) | `rankings` | classement général d'un visiteur |
+  | Pages des classements général et des clubs (`RankingPageRepository` par `ranking_page` et `club_ranking`, #824, #1357, #1854) : pseudo, dossard, club, points, rang, sans identifiant de joueur ; les mêmes pour tous les visiteurs (#573) | `rankings` | classement général d'un visiteur |
 
 - Durée : 120 s (`PUBLIC_CACHE_SECONDS`) ; une invalidation manquée se répare d'elle-même dans ce
   délai. Au sein d'un rendu, une même lecture demandée deux fois (deux ligues sur une même
@@ -453,8 +459,8 @@ reste est relu à chaque page, comme avant.
   verrouillage), les pronos, les points du joueur, les ligues et leurs membres, le profil, le
   Manager, et tout ce qui dépend du joueur. Le refus d'un prono après le verrouillage reste décidé
   par la base. Le back-office lit la base directement (les trophées de fin de saison comptent sur
-  les lignes fraîches). Le classement gardé est celui du visiteur (`public_ranking_lines`, sans
-  identifiant, #1357) ; un joueur connecté lit le sien avec sa session, sans cache partagé. Un test vérifie que `public-data.ts` ne bâtit ses lectures que sur le client
+  les lignes fraîches). Le classement gardé est celui du visiteur (`ranking_page`, sans
+  identifiant, #1357, #1854) ; un joueur connecté lit le sien avec sa session, sans cache partagé. Un test vérifie que `public-data.ts` ne bâtit ses lectures que sur le client
   anonyme et ne lit ni cookie, ni session, ni joueur (`src/app/public-cache.test.ts`).
 - Par requête (#824) : `getSessionClient`, `getCurrentUser` et le profil du joueur
   (`getSessionProfiles`) sont lus une fois par rendu (React `cache`) ; l'en-tête et la page ne

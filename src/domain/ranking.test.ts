@@ -2,7 +2,6 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
-  aroundMe,
   eveningRecap,
   lastEvening,
   linesOfDay,
@@ -10,6 +9,7 @@ import {
   movesSinceCompetitions,
   movesSinceYesterday,
   placeOf,
+  withGaps,
   previousCompetitionSlugs,
   rankPlayers,
   rankingCompetitions,
@@ -458,97 +458,6 @@ describe("eveningRecap (#1450)", () => {
   });
 });
 
-describe("aroundMe", () => {
-  const ranked = (n: number) =>
-    rankPlayers(
-      Array.from({ length: n }, (_, i) => player(`P${String(i + 1).padStart(2, "0")}`, 100 - i)),
-    );
-  const shape = (items: ("gap" | { rank: number })[]) =>
-    items.map((item) => (item === "gap" ? "···" : item.rank));
-
-  it("shows the first ten, a gap, then the player and two neighbours on each side", () => {
-    expect(shape(aroundMe(ranked(30), "p20"))).toEqual([
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9,
-      10,
-      "···",
-      18,
-      19,
-      20,
-      21,
-      22,
-    ]);
-  });
-
-  it("shows only the first ten when the player is among them, far from the eleventh", () => {
-    expect(shape(aroundMe(ranked(30), "p04"))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  });
-
-  it("joins the neighbours to the first ten without a gap when they touch", () => {
-    expect(shape(aroundMe(ranked(30), "p10"))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(shape(aroundMe(ranked(30), "p13"))).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
-    ]);
-  });
-
-  it("shows the two players above the last one, and nobody below", () => {
-    expect(shape(aroundMe(ranked(30), "p30"))).toEqual([
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9,
-      10,
-      "···",
-      28,
-      29,
-      30,
-    ]);
-  });
-
-  it("takes tied players around the player in the order of the list", () => {
-    const rows = rankPlayers([
-      ...Array.from({ length: 12 }, (_, i) => player(`T${String(i + 1).padStart(2, "0")}`, 99 - i)),
-      player("Ana", 5),
-      player("Bob", 5),
-      player("Cid", 5),
-      player("Dan", 1),
-    ]);
-
-    const items = aroundMe(rows, "bob");
-
-    expect(items.slice(10).map((i) => (i === "gap" ? "···" : `${i.userId}:${i.rank}`))).toEqual([
-      "···",
-      "t12:12",
-      "ana:13",
-      "bob:13",
-      "cid:13",
-      "dan:16",
-    ]);
-  });
-
-  it("shows the first ten only when the player is not ranked", () => {
-    expect(shape(aroundMe(ranked(30), "nobody"))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(shape(aroundMe(ranked(30), undefined))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  });
-
-  it("shows everyone in a short ranking", () => {
-    expect(shape(aroundMe(ranked(5), "p05"))).toEqual([1, 2, 3, 4, 5]);
-    expect(aroundMe([], "p01")).toEqual([]);
-  });
-});
-
 describe("previousCompetitionSlugs", () => {
   const competition = (slug: string, endsOn: string) => ({ slug, endsOn });
 
@@ -691,6 +600,38 @@ describe("placeOf", () => {
 
     expect(placeOf(rows, "dan")?.change).toBe(-2);
     expect(placeOf(rows, "ana")?.change).toBeNull();
+  });
+
+  it("reads a page of a long ranking: the player ahead and the players counted (#1854)", () => {
+    // Only the rows around Dan were read, out of 400 players.
+    const page = [ranked[2]!, ranked[3]!];
+
+    expect(placeOf(page, "dan", 400)).toMatchObject({
+      rank: 4,
+      ahead: { pseudo: "Cleo", rank: 2, gap: 18 },
+      topPercent: 1,
+    });
+  });
+});
+
+describe("withGaps (#1854)", () => {
+  const at = (line: number) => ({ line });
+
+  it("tells how many players lie between two rows that do not follow each other", () => {
+    expect(withGaps([at(1), at(2), at(3), at(48), at(49), at(50)])).toEqual([
+      at(1),
+      at(2),
+      at(3),
+      { gap: 44 },
+      at(48),
+      at(49),
+      at(50),
+    ]);
+  });
+
+  it("adds no gap to rows that follow each other, nor before the first", () => {
+    expect(withGaps([at(51), at(52)])).toEqual([at(51), at(52)]);
+    expect(withGaps([])).toEqual([]);
   });
 });
 

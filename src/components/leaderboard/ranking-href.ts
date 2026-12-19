@@ -9,16 +9,23 @@ export const ALL_PLAYERS = "tous";
 
 /**
  * The address of a view of the ranking, with its league, competition or family of the band (#1342)
- * when there is one.
+ * when there is one, and its page past the first (#1854).
  */
 export function rankingHref(
   view: RankingView,
-  extra: { ligue?: string; competition?: string; clubs?: boolean; famille?: Animal } = {},
+  extra: {
+    ligue?: string;
+    competition?: string;
+    clubs?: boolean;
+    famille?: Animal;
+    page?: number;
+  } = {},
 ) {
   const query = new URLSearchParams({ vue: view });
   if (extra.ligue) query.set("ligue", extra.ligue);
   if (extra.competition) query.set("competition", extra.competition);
   if (extra.clubs) query.set("clubs", "1");
   if (extra.famille) query.set("famille", extra.famille);
+  if (extra.page && extra.page > 1) query.set("page", String(extra.page));
   return `/classement?${query}`;
 }

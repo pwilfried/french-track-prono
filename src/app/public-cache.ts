@@ -1,13 +1,13 @@
 import type { CompetitionAdminRepository } from "@/application/create-competition";
 import type { DisciplineRepository } from "@/application/disciplines";
 import type { EventReader } from "@/application/list-events";
-import type { RankingRepository } from "@/application/rankings";
+import type { RankingPageQuery, RankingPageRepository } from "@/application/ranking-page";
 import type { ScoringRuleRepository } from "@/application/scoring-rules";
 
 /**
  * The public data kept across requests (#693): it changes rarely and is the same for everyone.
- * The score lines of the rankings are public too (#573, #824): read without a session, they hold
- * the public face of each player (pseudo, bib, club) and nothing of the one reading them.
+ * The rankings are public too (#573, #824, #1854): read without a session, they hold the public
+ * face of each player (pseudo, bib, club, points) and nothing of the one reading them.
  * Personal data (predictions, leagues, profile, Manager) is never cached here.
  */
 export type PublicTag = "competitions" | "events" | "disciplines" | "scale" | "rankings";
@@ -90,13 +90,20 @@ export function cachedScale(repository: ScoringRuleRepository, memo: Memo): Scor
 }
 
 /**
- * The score lines of a competition from the cache (#824), shared by the general, league and club
- * rankings. Keyed on the competition only: the reader must be the anonymous one.
+ * The general and club rankings from the cache (#824), added up by the database a page at a time
+ * (#1854). Keyed on the query only: the reader must be the anonymous one, who has no line of their
+ * own.
  */
-export function cachedRanking(repository: RankingRepository, memo: Memo): RankingRepository {
+export function cachedRankingPages(
+  repository: RankingPageRepository,
+  memo: Memo,
+): RankingPageRepository {
   return {
-    competitionLines: memo((slug: string) => repository.competitionLines(slug), "ranking-lines", [
-      "rankings",
-    ]),
+    page: memo((query: RankingPageQuery) => repository.page(query), "ranking-page", ["rankings"]),
+    clubs: memo(
+      (query: { competitionSlugs: string[]; minPlayers: number }) => repository.clubs(query),
+      "club-ranking",
+      ["rankings"],
+    ),
   };
 }

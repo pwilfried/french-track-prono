@@ -79,8 +79,8 @@ export const WithChanges: Story = {
   },
 };
 
-// 30 invented players, for the « autour de moi » cut (#551).
-const many: LeaderboardRow[] = rankPlayers(
+// 30 invented players, for a page of a long ranking (#1854).
+const many: (LeaderboardRow & { line: number })[] = rankPlayers(
   Array.from({ length: 30 }, (_, i) => ({
     userId: `p${i + 1}`,
     pseudo: `Démo ${i + 1}`,
@@ -88,18 +88,18 @@ const many: LeaderboardRow[] = rankPlayers(
     perfectPodiums: 0,
     winnersFound: 0,
   })),
-).map((p, i) => ({ ...p, bib: bibs[i % bibs.length]! }));
+).map((p, i) => ({ ...p, bib: bibs[i % bibs.length]!, line: i + 1 }));
 
-/** A long ranking: the first ten, « N joueurs », then me and two neighbours on each side. */
-export const AroundMe: Story = {
-  args: { rows: many, meId: "p20", aroundMe: true },
+/** A page of a long ranking: the first ten, « N joueurs », then me and two neighbours on each side. */
+export const APage: Story = {
+  args: { rows: [...many.slice(0, 10), ...many.slice(17, 22)], total: 30, meId: "p20" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const items = canvas.getAllByRole("listitem");
     await expect(items).toHaveLength(15);
     await expect(items[12]).toHaveAttribute("aria-current", "true");
     await expect(items[12]).toHaveAttribute("id", "moi");
-    await expect(canvas.getByText(/^\d+ joueurs$/)).toBeInTheDocument();
+    await expect(canvas.getByText("7 joueurs")).toBeInTheDocument();
     await expect(canvas.queryByText("Démo 15")).toBeNull();
   },
 };
