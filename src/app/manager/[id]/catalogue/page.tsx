@@ -527,14 +527,16 @@ export default async function CataloguePage({
           />
         ) : (
           <>
-            <p role="status" className="text-sm font-semibold text-muted-foreground">
-              {text.found(view.total)}
-            </p>
-            {readIn !== null && game && (
-              <p className="text-sm text-muted-foreground">
-                {text.participationSeason(season, seasonName(game.currentSeason))}
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <p role="status" className="text-sm font-semibold text-muted-foreground">
+                {text.found(view.total)}
               </p>
-            )}
+              {readIn !== null && game && (
+                <p className="text-sm text-muted-foreground">
+                  {text.participationSeason(season, seasonName(game.currentSeason))}
+                </p>
+              )}
+            </div>
             {view.total === 0 ? (
               <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
                 {filtered ? text.empty : text.emptyCatalogue}

@@ -48,9 +48,9 @@ export function CatalogueFilters({
       {disciplines.chips.length > 0 && (
         <Chips label={disciplines.label} chips={disciplines.chips} />
       )}
-      <Chips label={participation.label} chips={participation.chips} />
       <div className="flex gap-4 overflow-x-auto">
         <Chips label={sexes.label} chips={sexes.chips} />
+        <Chips label={participation.label} chips={participation.chips} />
         <Chips label={toggles.label} chips={toggles.chips} />
       </div>
       {clear && (
