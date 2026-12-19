@@ -64,6 +64,15 @@ mesure se fait donc par lots de quatre ou cinq pages : l'entrée `pages` du work
 `PERF_ONLY="Accueil,Profil"`) en donne la liste, un passage par lot, et le tableau se recompose des
 résumés.
 
+**Charge de volume (19 déc. 2026, accord de Prince)** : le joueur mesuré est neuf, sans prono, dans
+une ligue de 15 ; ce n'est pas ce que vivra le lancement. Les scripts `volume-charge.sql` et
+`volume-retrait.sql` (dossier `preprod/` des fichiers du projet, pas dans le dépôt) ajoutent 5 000
+joueurs fictifs (`vol-NNNNN@example.test`, pseudos « Volume N ») qui jouent environ 20 % des
+épreuves terminées avec un podium copié d'un prono existant (mêmes points), et une ligue publique
+« Ligue volume » qui les contient tous : environ 85 000 pronos et autant de lignes de points en
+plus (+90 Mo). Avec `active` = 1 (variable `PERF_ACTIVE`), le joueur mesuré a joué toutes les
+épreuves terminées et rejoint la Ligue volume.
+
 Si le point de contrôle réapparaît malgré la règle (Vercel le sert aussi à une rafale de visites
 venues d'une seule machine), la visite attend une minute et recommence, 5 essais au plus.
 

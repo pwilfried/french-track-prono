@@ -53,6 +53,7 @@ test("measures the speed of the main pages", async ({ browser, page }) => {
       // The public cache is left as it is: the run measures pre-production as players find it.
       { keepCache: true },
     );
+    if (process.env.PERF_ACTIVE) sql(activePlayerSql(player.email), { keepCache: true });
   } else {
     console.warn("No SUPABASE_SERVICE_ROLE_KEY: visitor pages only, no request count.");
   }
@@ -101,6 +102,35 @@ test("measures the speed of the main pages", async ({ browser, page }) => {
       sql(`delete from auth.users where email = '${player.email}'`, { keepCache: true });
   }
 });
+
+/**
+ * PERF_ACTIVE=1: the player has played every finished event (a podium copied from an existing
+ * scored prediction, with its points) and joined the big « Ligue volume » when it exists
+ * (docs/performance.md, volume load). Without it, Profil and Mes pronos are measured for a new
+ * player, at their best. The lock trigger is off for this one statement only: the events are over.
+ */
+function activePlayerSql(email: string) {
+  return `begin;
+alter table predictions disable trigger trg_prediction_lock;
+create temp table active_picks on commit drop as
+select distinct on (pr.event_id) u.id as user_id, pr.event_id, pr.competition_id, pr.p1, pr.p2, pr.p3,
+       se.points, se.detail
+from auth.users u, predictions pr
+join events e on e.id = pr.event_id and e.status = 'finished'
+join score_events se on se.user_id = pr.user_id and se.event_id = pr.event_id and se.source = 'prediction'
+where u.email = '${email}' and pr.p1 is not null and pr.p2 is not null and pr.p3 is not null
+  and pr.m1 is null
+order by pr.event_id, pr.id;
+insert into predictions (user_id, event_id, competition_id, p1, p2, p3, points_awarded)
+select user_id, event_id, competition_id, p1, p2, p3, points from active_picks;
+insert into score_events (user_id, event_id, competition_id, source, points, reason, detail)
+select user_id, event_id, competition_id, 'prediction', points, 'prediction', detail from active_picks;
+insert into league_members (league_id, user_id)
+select l.id, u.id from leagues l, auth.users u
+where l.name = 'Ligue volume' and u.email = '${email}' on conflict do nothing;
+alter table predictions enable trigger trg_prediction_lock;
+commit;`;
+}
 
 /** The pages of the issue; the event and the league are found in the app itself. */
 async function mainPages(browser: Browser, state: BrowserContextOptions["storageState"]) {
