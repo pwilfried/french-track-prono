@@ -10,7 +10,7 @@ import type {
 import { UseCaseError } from "@/application/errors";
 import type { RecordKind } from "@/domain/athlete";
 import type { EventGender } from "@/domain/event";
-import type { AthleteCondition, FrancePresence } from "@/domain/manager-price";
+import type { AthleteCondition } from "@/domain/manager-price";
 
 import { readAll } from "./read-all";
 
@@ -115,14 +115,13 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
       const { data, error } = await client
         .from("athletes")
         .select(
-          "id, slug, name, country_code, gender, manager_price, manager_condition, france_presence, wikidata_id, wikidata_status, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, source)",
+          "id, slug, name, country_code, gender, manager_price, manager_condition, wikidata_id, wikidata_status, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, source)",
         )
         .eq("slug", slug)
         .maybeSingle<
           AthleteRow & {
             manager_price: number | null;
             manager_condition: AthleteCondition;
-            france_presence: FrancePresence;
             wikidata_id: string | null;
             wikidata_status: WikidataStatus;
             athlete_disciplines: { discipline: string; is_primary: boolean }[];
@@ -153,7 +152,6 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         })),
         managerPrice: data.manager_price,
         condition: data.manager_condition,
-        presence: data.france_presence,
         wikidataStatus: data.wikidata_status,
         wikidataId: data.wikidata_id,
         // Only for an athlete with no discipline yet: the ones Wikidata gave a PB in.
@@ -222,7 +220,6 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
       call("admin_set_athlete_manager_profile", {
         p_athlete: athleteId,
         p_condition: profile.condition,
-        p_presence: profile.presence,
       }),
 
     async importMany(drafts) {

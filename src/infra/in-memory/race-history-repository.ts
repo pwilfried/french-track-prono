@@ -1,0 +1,193 @@
+import type {
+  RaceHistoryRepository,
+  RaceMeetingSave,
+  RaceMeetingSummary,
+  RecordProposal,
+} from "@/application/race-history";
+import type {
+  CatalogueAthlete,
+  CountedLevel,
+  RaceCountRow,
+  RaceLevel,
+} from "@/domain/race-history";
+import { DEFAULT_CUTOVER, seasonOf } from "@/domain/season";
+
+export type RaceHistoryFixture = {
+  admins?: string[];
+  athletes?: CatalogueAthlete[];
+  /** Competitions of the game: their level, last day and the athletes entered. */
+  competitions?: {
+    competitionId: string;
+    /** The competitionId when left out. */
+    slug?: string;
+    level: RaceLevel;
+    endsOn: string;
+    athleteIds: string[];
+  }[];
+  /** Known disciplines: a proposal in another one is skipped, as in the database. */
+  disciplines?: string[];
+  /** Today, YYYY-MM-DD (Paris): the competitions of the game count for its season only. */
+  today?: string;
+};
+
+/**
+ * Test double of the RaceHistoryRepository port, with the rules of the database
+ * (20261218190000_athlete_race_counts.sql): only an admin writes, results replace a start list of
+ * the same meeting (same name, any case, same day) but not the other way round, a meeting counts
+ * once per athlete, unknown athletes are skipped, a correction is kept apart.
+ */
+export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {}) {
+  const athletes = fixture.athletes ?? [];
+  const competitions = structuredClone(fixture.competitions ?? []);
+  const disciplines = new Set(fixture.disciplines ?? ["100 m", "200 m", "400 m"]);
+  const today = fixture.today ?? "2027-03-01";
+  const meetings = new Map<
+    string,
+    RaceMeetingSummary & { entries: { athleteId: string; event: string }[] }
+  >();
+  const adjustments = new Map<string, number>();
+  const proposals = new Map<string, RecordProposal & { athleteId: string; meetingId: string }>();
+  let next = 1;
+
+  const counted = (athleteId: string): RaceCountRow[] => {
+    const rows = new Map<string, RaceCountRow>();
+    const row = (season: number, level: CountedLevel) => {
+      const key = `${season}|${level}`;
+      if (!rows.has(key)) rows.set(key, { season, level, history: 0, game: 0, adjustment: 0 });
+      return rows.get(key)!;
+    };
+    for (const m of meetings.values()) {
+      if (m.level === "other" || !m.entries.some((e) => e.athleteId === athleteId)) continue;
+      row(seasonOf(m.heldOn, DEFAULT_CUTOVER), m.level).history += 1;
+    }
+    const current = seasonOf(today, DEFAULT_CUTOVER);
+    for (const c of competitions) {
+      const season = seasonOf(c.endsOn, DEFAULT_CUTOVER);
+      if (c.level === "other" || season !== current || !c.athleteIds.includes(athleteId)) continue;
+      row(season, c.level).game += 1;
+    }
+    for (const [key, delta] of adjustments) {
+      const [id, season, level] = key.split("|");
+      if (id === athleteId) row(Number(season), level as CountedLevel).adjustment = delta;
+    }
+    return [...rows.values()];
+  };
+
+  return {
+    session(userId: string | null): RaceHistoryRepository {
+      const isAdmin = () => userId !== null && (fixture.admins ?? []).includes(userId);
+      return {
+        async catalogue() {
+          return structuredClone(athletes);
+        },
+        async saveMeeting(input: RaceMeetingSave) {
+          if (!isAdmin()) return "not_admin";
+          const same = input.meetingId
+            ? meetings.get(input.meetingId)
+            : [...meetings.values()].find(
+                (m) =>
+                  m.name.toLowerCase() === input.name.toLowerCase() && m.heldOn === input.heldOn,
+              );
+          if (input.meetingId && !same) return "unknown";
+          if (same?.kind === "results" && input.kind === "start_list") return "results_kept";
+          const meetingId = same?.meetingId ?? `meeting-${next++}`;
+          const known = new Set(athletes.map((a) => a.athleteId));
+          const entries = input.entries.filter(
+            (e, i, all) =>
+              known.has(e.athleteId) &&
+              all.findIndex((o) => o.athleteId === e.athleteId && o.event === e.event) === i,
+          );
+          meetings.set(meetingId, {
+            meetingId,
+            name: input.name,
+            heldOn: input.heldOn,
+            level: input.level,
+            kind: input.kind,
+            entries,
+          });
+          for (const [key, p] of proposals) if (p.meetingId === meetingId) proposals.delete(key);
+          for (const r of input.records) {
+            if (!known.has(r.athleteId) || !disciplines.has(r.discipline)) continue;
+            proposals.set(`${r.athleteId}|${r.discipline}|${r.kind}`, {
+              athleteId: r.athleteId,
+              discipline: r.discipline,
+              kind: r.kind,
+              mark: r.mark,
+              meetingId,
+              meetingName: input.name,
+            });
+          }
+          return { meetingId };
+        },
+        async listMeetings() {
+          if (!isAdmin()) return [];
+          return [...meetings.values()].map((m) => ({
+            meetingId: m.meetingId,
+            name: m.name,
+            heldOn: m.heldOn,
+            level: m.level,
+            kind: m.kind,
+          }));
+        },
+        async findMeeting(meetingId) {
+          const meeting = meetings.get(meetingId);
+          if (!isAdmin() || !meeting) return null;
+          return {
+            ...meeting,
+            entries: meeting.entries.map((e) => {
+              const athlete = athletes.find((a) => a.athleteId === e.athleteId)!;
+              return { ...e, slug: athlete.slug, name: athlete.name };
+            }),
+          };
+        },
+        async deleteMeeting(meetingId) {
+          if (!isAdmin()) return "not_admin";
+          if (!meetings.delete(meetingId)) return "unknown";
+          for (const [key, p] of proposals) if (p.meetingId === meetingId) proposals.delete(key);
+          return "saved";
+        },
+        async counts(athleteId) {
+          return counted(athleteId);
+        },
+        async setCount(athleteId, season, level, count) {
+          if (!isAdmin()) return "not_admin";
+          const row = counted(athleteId).find((r) => r.season === season && r.level === level);
+          const delta = count - (row ? row.history + row.game : 0);
+          const key = `${athleteId}|${season}|${level}`;
+          if (delta === 0) adjustments.delete(key);
+          else adjustments.set(key, delta);
+          return "saved";
+        },
+        async proposals(athleteId) {
+          if (!isAdmin()) return [];
+          return [...proposals.values()]
+            .filter((p) => p.athleteId === athleteId)
+            .map(({ discipline, kind, mark, meetingName }) => ({
+              discipline,
+              kind,
+              mark,
+              meetingName,
+            }));
+        },
+        async dismissProposal(athleteId, discipline, kind) {
+          if (!isAdmin()) return "not_admin";
+          proposals.delete(`${athleteId}|${discipline}|${kind}`);
+          return "saved";
+        },
+        async competitionLevel(slug) {
+          const competition = competitions.find((c) => (c.slug ?? c.competitionId) === slug);
+          return competition
+            ? { competitionId: competition.competitionId, level: competition.level }
+            : null;
+        },
+        async setCompetitionLevel(competitionId, level) {
+          if (!isAdmin()) return "not_admin";
+          const competition = competitions.find((c) => c.competitionId === competitionId);
+          if (!competition) return "unknown";
+          competition.level = level;
+          return "saved";
+        },
+      };
+    },
+  };
+}

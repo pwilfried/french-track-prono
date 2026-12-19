@@ -7,7 +7,7 @@ import { athletePriceSuggestion, getAthleteFile } from "@/application/list-athle
 import { getManagerRules } from "@/application/manager-rules";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
-import { ATHLETE_CONDITIONS, FRANCE_PRESENCES } from "@/domain/manager-price";
+import { ATHLETE_CONDITIONS } from "@/domain/manager-price";
 import {
   createSupabaseAthleteAdminRepository,
   createSupabaseDisciplineRepository,
@@ -28,6 +28,7 @@ import {
 } from "../actions";
 import { wikidataUrl } from "../to-link";
 import { AthleteCleanup } from "./cleanup";
+import { AthleteRaces } from "./races";
 
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-2.5 text-base";
 const button = "min-h-11 rounded-full px-4 text-sm font-bold";
@@ -241,8 +242,7 @@ export default async function AdminAthletePage({
                       loaded.suggestion.points,
                       loaded.penalty,
                     )}{" "}
-                    {(loaded.file.condition !== "fit" || loaded.file.presence === "rarely") &&
-                      messages.adminAthletes.suggestedFactors}
+                    {loaded.file.condition !== "fit" && messages.adminAthletes.suggestedFactors}
                   </p>
                   {loaded.suggestion.price !== loaded.file.managerPrice && (
                     <SubmitButton
@@ -261,33 +261,23 @@ export default async function AdminAthletePage({
               <form action={setManagerProfileAction} className="flex flex-col gap-2">
                 <input type="hidden" name="slug" value={slug} />
                 <input type="hidden" name="athleteId" value={loaded.file.athleteId} />
-                <div className="flex gap-3">
-                  <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-                    {messages.adminAthletes.condition}
-                    <select name="condition" defaultValue={loaded.file.condition} className={field}>
-                      {ATHLETE_CONDITIONS.map((c) => (
-                        <option key={c} value={c}>
-                          {messages.adminAthletes.conditions[c]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-                    {messages.adminAthletes.presence}
-                    <select name="presence" defaultValue={loaded.file.presence} className={field}>
-                      {FRANCE_PRESENCES.map((p) => (
-                        <option key={p} value={p}>
-                          {messages.adminAthletes.presences[p]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
+                <label className="flex flex-col gap-1 text-sm font-semibold">
+                  {messages.adminAthletes.condition}
+                  <select name="condition" defaultValue={loaded.file.condition} className={field}>
+                    {ATHLETE_CONDITIONS.map((c) => (
+                      <option key={c} value={c}>
+                        {messages.adminAthletes.conditions[c]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <SubmitButton variant="outline" pendingLabel={messages.adminAthletes.savingProfile}>
                   {messages.adminAthletes.saveProfile}
                 </SubmitButton>
               </form>
             </section>
+
+            <AthleteRaces client={client} file={loaded.file} slug={slug} />
 
             <section aria-labelledby="disciplines-title" className="flex flex-col gap-3">
               <h2 id="disciplines-title" className="text-sm font-boldr text-muted-foreground">

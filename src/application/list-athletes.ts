@@ -76,7 +76,6 @@ export function athletePriceSuggestion(input: {
           : [],
       ),
       condition: file.condition,
-      presence: file.presence,
       today: input.today,
     },
     input.pricing,

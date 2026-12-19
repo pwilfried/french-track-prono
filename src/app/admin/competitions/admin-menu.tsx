@@ -38,6 +38,7 @@ const GROUPS: { key: keyof typeof text.groups | null; items: [string, AdminSecti
     key: "data",
     items: [
       ["/admin/athletes", "athletes"],
+      ["/admin/meetings", "meetings"],
       ["/admin/disciplines", "disciplines"],
       ["/admin/clubs", "clubs"],
     ],

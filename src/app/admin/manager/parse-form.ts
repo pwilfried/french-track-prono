@@ -49,7 +49,6 @@ export function parseManagerRulesForm(data: FormData): ManagerRuleSet {
       })),
       oldMarkPenalty: num(data, "pricing.oldMarkPenalty"),
       unfitFactor: num(data, "pricing.unfitFactor"),
-      rarelyFactor: num(data, "pricing.rarelyFactor"),
     },
   };
   return {

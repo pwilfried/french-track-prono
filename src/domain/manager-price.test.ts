@@ -18,7 +18,6 @@ const pricing: ManagerPricing = {
   ],
   oldMarkPenalty: 0.05,
   unfitFactor: 0.5,
-  rarelyFactor: 0.6,
 };
 
 const sprint: Discipline = {
@@ -41,7 +40,6 @@ const athlete = (input: Partial<PriceInput>): PriceInput => ({
   discipline: sprint,
   records: [],
   condition: "fit",
-  presence: "sometimes",
   today: "2026-11-16",
   ...input,
 });
@@ -113,17 +111,12 @@ describe("suggestManagerPrice", () => {
     expect(suggestion?.price).toBe(10);
   });
 
-  it("multiplies by 0.6 the price of an athlete rarely seen in France", () => {
-    const suggestion = suggestManagerPrice(
-      athlete({ presence: "rarely", records: [{ kind: "pr", mark: "9.90", date: "2026-07-01" }] }),
-      pricing,
-    );
-    expect(suggestion?.price).toBe(12);
-  });
-
   it("rounds to the nearest whole credit", () => {
     const suggestion = suggestManagerPrice(
-      athlete({ presence: "rarely", records: [{ kind: "pr", mark: "10.20", date: "2026-07-01" }] }),
+      athlete({
+        condition: "doubtful",
+        records: [{ kind: "pr", mark: "10.20", date: "2026-07-01" }],
+      }),
       pricing,
     );
     expect(suggestion?.price).toBe(4);
@@ -133,7 +126,6 @@ describe("suggestManagerPrice", () => {
     const suggestion = suggestManagerPrice(
       athlete({
         condition: "out",
-        presence: "rarely",
         records: [{ kind: "pr", mark: "11.50", date: "2026-07-01" }],
       }),
       { ...pricing, grid: [{ minPoints: 0, price: 1 }] },
@@ -186,7 +178,7 @@ describe("isValidManagerPricing", () => {
     ["a price with cents", { grid: [{ minPoints: 0, price: 2.5 }] }],
     ["a penalty of 100 %", { oldMarkPenalty: 1 }],
     ["a factor of 0", { unfitFactor: 0 }],
-    ["a factor above 1", { rarelyFactor: 1.2 }],
+    ["a factor above 1", { unfitFactor: 1.2 }],
   ])("refuses %s", (_, change) => {
     expect(isValidManagerPricing({ ...pricing, ...change })).toBe(false);
   });

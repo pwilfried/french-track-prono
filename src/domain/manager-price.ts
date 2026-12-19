@@ -6,10 +6,6 @@ import { worldAthleticsPoints } from "./world-athletics-points";
 export type AthleteCondition = "fit" | "doubtful" | "out";
 export const ATHLETE_CONDITIONS: AthleteCondition[] = ["fit", "doubtful", "out"];
 
-/** How often an athlete runs in French competitions (#1028): sometimes by default. */
-export type FrancePresence = "often" | "sometimes" | "rarely";
-export const FRANCE_PRESENCES: FrancePresence[] = ["often", "sometimes", "rarely"];
-
 /** How the back-office suggests a Manager price (part of the Manager rules, #1028). */
 export type ManagerPricing = {
   /** From the most points down: the price of the first step the mark reaches. */
@@ -18,8 +14,6 @@ export type ManagerPricing = {
   oldMarkPenalty: number;
   /** Price factor of a doubtful athlete or one out for the season. */
   unfitFactor: number;
-  /** Price factor of an athlete rarely seen in France. */
-  rarelyFactor: number;
 };
 
 /** What the suggestion reads from the athlete page. */
@@ -30,7 +24,6 @@ export type PriceInput = {
   /** The PB and SB of the main discipline. */
   records: { kind: "pr" | "sb"; mark: string; date: string | null }[];
   condition: AthleteCondition;
-  presence: FrancePresence;
   /** YYYY-MM-DD. */
   today: string;
 };
@@ -58,7 +51,7 @@ const yearBefore = (day: string) => `${Number(day.slice(0, 4)) - 1}${day.slice(4
 /**
  * The price the back-office suggests for an athlete (#1028): the best mark of the last 12 months
  * in the main discipline, else the PB degraded, turned into World Athletics points, then into a
- * price by the grid; halved for a doubtful athlete, × the « rarely in France » factor, rounded,
+ * price by the grid; halved for a doubtful athlete, rounded,
  * never under 1. Null without a mark or a scoring table: the admin prices the athlete alone.
  */
 export function suggestManagerPrice(
@@ -95,7 +88,6 @@ export function suggestManagerPrice(
   if (!step) return null;
   let price = step.price;
   if (athlete.condition !== "fit") price *= pricing.unfitFactor;
-  if (athlete.presence === "rarely") price *= pricing.rarelyFactor;
   return { ...best, price: Math.max(1, Math.round(price)) };
 }
 
@@ -117,7 +109,6 @@ export function isValidManagerPricing(pricing: ManagerPricing): boolean {
     Number.isFinite(pricing.oldMarkPenalty) &&
     pricing.oldMarkPenalty >= 0 &&
     pricing.oldMarkPenalty < 1 &&
-    isFactor(pricing.unfitFactor) &&
-    isFactor(pricing.rarelyFactor)
+    isFactor(pricing.unfitFactor)
   );
 }

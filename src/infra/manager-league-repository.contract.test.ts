@@ -36,7 +36,6 @@ managerLeagueRepositoryContract("in-memory fake", async () => {
           ],
           oldMarkPenalty: 0.05,
           unfitFactor: 0.5,
-          rarelyFactor: 0.6,
         },
       },
       competitionSlugs: [],

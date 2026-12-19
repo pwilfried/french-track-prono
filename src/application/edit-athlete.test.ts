@@ -69,7 +69,6 @@ function repository(isAdmin = true) {
             records: [],
             managerPrice: null,
             condition: "fit",
-            presence: "sometimes",
             wikidataStatus: "unknown" as const,
             wikidataId: null,
             suggestedDisciplines: [],
@@ -280,28 +279,19 @@ describe("setAthletePrice", () => {
 });
 
 describe("setAthleteManagerProfile", () => {
-  it("sets the condition and the presence in France picked in the lists", async () => {
+  it("sets the condition picked in the list", async () => {
     const { athletes, calls } = repository();
 
-    await setAthleteManagerProfile({ athletes }).execute({
-      athleteId: "1",
-      condition: "doubtful",
-      presence: "rarely",
-    });
+    await setAthleteManagerProfile({ athletes }).execute({ athleteId: "1", condition: "doubtful" });
 
-    expect(calls).toEqual([
-      ["setManagerProfile", "1", { condition: "doubtful", presence: "rarely" }],
-    ]);
+    expect(calls).toEqual([["setManagerProfile", "1", { condition: "doubtful" }]]);
   });
 
-  it.each([
-    ["tired", "often"],
-    ["fit", "never"],
-  ])("refuses %s / %s with ATHLETE_PROFILE_INVALID", async (condition, presence) => {
+  it.each([["tired"], [""]])("refuses %j with ATHLETE_PROFILE_INVALID", async (condition) => {
     const { athletes, calls } = repository();
 
     await expect(
-      setAthleteManagerProfile({ athletes }).execute({ athleteId: "1", condition, presence }),
+      setAthleteManagerProfile({ athletes }).execute({ athleteId: "1", condition }),
     ).rejects.toEqual(new UseCaseError("ATHLETE_PROFILE_INVALID"));
     expect(calls).toEqual([]);
   });
@@ -310,11 +300,7 @@ describe("setAthleteManagerProfile", () => {
     const { athletes } = repository(false);
 
     await expect(
-      setAthleteManagerProfile({ athletes }).execute({
-        athleteId: "1",
-        condition: "out",
-        presence: "often",
-      }),
+      setAthleteManagerProfile({ athletes }).execute({ athleteId: "1", condition: "out" }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
   });
 });
@@ -348,7 +334,6 @@ describe("athletePriceSuggestion", () => {
     ],
     managerPrice: 3,
     condition: "fit" as const,
-    presence: "sometimes" as const,
     wikidataStatus: "unknown" as const,
     wikidataId: null,
     suggestedDisciplines: [],
@@ -360,7 +345,6 @@ describe("athletePriceSuggestion", () => {
     ],
     oldMarkPenalty: 0.05,
     unfitFactor: 0.5,
-    rarelyFactor: 0.6,
   };
 
   it("prices an athlete on their main discipline, whatever price the admin typed", () => {
@@ -384,7 +368,6 @@ describe("applySuggestedPrices", () => {
     ],
     oldMarkPenalty: 0.05,
     unfitFactor: 0.5,
-    rarelyFactor: 0.6,
   };
   const hundred: Discipline = { ...sprint, name: "100 m" };
 
@@ -408,7 +391,6 @@ describe("applySuggestedPrices", () => {
       ],
       managerPrice: 3,
       condition: "fit" as const,
-      presence: "often" as const,
       wikidataStatus: "unknown" as const,
       wikidataId: null,
       suggestedDisciplines: [],

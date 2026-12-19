@@ -1,12 +1,7 @@
 import type { AthleteRecord } from "@/domain/athlete";
 import type { AthleteDraft } from "@/domain/athlete-import";
 import type { EventGender } from "@/domain/event";
-import {
-  ATHLETE_CONDITIONS,
-  FRANCE_PRESENCES,
-  type AthleteCondition,
-  type FrancePresence,
-} from "@/domain/manager-price";
+import { ATHLETE_CONDITIONS, type AthleteCondition } from "@/domain/manager-price";
 import { athleteSlug } from "@/domain/start-list-import";
 
 import { UseCaseError } from "./errors";
@@ -51,7 +46,6 @@ export type AthleteFile = AthleteSummary & {
   managerPrice: number | null;
   /** What the suggested Manager price reads besides the marks (#1028). */
   condition: AthleteCondition;
-  presence: FrancePresence;
   /** The link to Wikidata: the item (`Q…`) only when `wikidataStatus` is "linked". */
   wikidataStatus: WikidataStatus;
   wikidataId: string | null;
@@ -106,10 +100,7 @@ export interface AthleteAdminRepository {
   setDiscipline(athleteId: string, discipline: string, isPrimary: boolean): Write;
   removeDiscipline(athleteId: string, discipline: string): Write;
   setPrice(athleteId: string, price: number | null): Write;
-  setManagerProfile(
-    athleteId: string,
-    profile: { condition: AthleteCondition; presence: FrancePresence },
-  ): Write;
+  setManagerProfile(athleteId: string, profile: { condition: AthleteCondition }): Write;
   /** Sets a PR or SB; a null mark removes it. */
   setRecord(
     athleteId: string,
@@ -228,14 +219,13 @@ export function setAthletePrice(ports: { athletes: AthleteAdminRepository }) {
   };
 }
 
-/** The admin sets how fit an athlete is and how often they run in France (#1028). */
+/** The admin sets how fit an athlete is (#1028). */
 export function setAthleteManagerProfile(ports: { athletes: AthleteAdminRepository }) {
   return {
-    async execute(input: { athleteId: string; condition: string; presence: string }) {
+    async execute(input: { athleteId: string; condition: string }) {
       const condition = ATHLETE_CONDITIONS.find((c) => c === input.condition);
-      const presence = FRANCE_PRESENCES.find((p) => p === input.presence);
-      if (!condition || !presence) throw new UseCaseError("ATHLETE_PROFILE_INVALID");
-      await allowed(ports.athletes.setManagerProfile(input.athleteId, { condition, presence }));
+      if (!condition) throw new UseCaseError("ATHLETE_PROFILE_INVALID");
+      await allowed(ports.athletes.setManagerProfile(input.athleteId, { condition }));
     },
   };
 }

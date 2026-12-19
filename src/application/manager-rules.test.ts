@@ -29,7 +29,6 @@ const rules: ManagerRules = {
     ],
     oldMarkPenalty: 0.05,
     unfitFactor: 0.5,
-    rarelyFactor: 0.6,
   },
 };
 
