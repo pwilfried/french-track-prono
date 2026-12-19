@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
@@ -9,6 +9,7 @@ import { ReactionPicto } from "@/components/game/reaction-picto";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
   PRESET_MESSAGES,
+  withMomentReaction,
   type MomentReactions as Reactions,
   type PresetMessage,
 } from "@/domain/moment-reactions";
@@ -47,10 +48,28 @@ export function MomentReactions({
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ error?: ErrorCode; sent?: boolean }>({});
 
-  const run = (work: () => Promise<Result>, sent = false) =>
+  // A reaction shows at once (#1857) and goes back when the action ends with an error; the buttons
+  // wait while sending, so a second tap cannot send twice. Messages and reports wait for the server.
+  const [counts, tap] = useOptimistic(
+    reactions.counts,
+    (current, change: { code: string; on: boolean }) =>
+      withMomentReaction(current, change.code, change.on),
+  );
+
+  const run = (
+    work: () => Promise<Result>,
+    sent = false,
+    optimistic?: { code: string; on: boolean },
+  ) =>
     start(async () => {
       setFeedback({});
-      const result = await work();
+      if (optimistic) tap(optimistic);
+      let result: Result;
+      try {
+        result = await work();
+      } catch {
+        result = { error: "REACTION_UNAVAILABLE" };
+      }
       setFeedback(result.error ? { error: result.error } : { sent });
     });
 
@@ -58,14 +77,19 @@ export function MomentReactions({
     <div className="flex flex-col gap-2">
       <div role="group" aria-label={text.group} className="flex flex-col gap-1.5">
         <div className="grid grid-cols-3 gap-1.5">
-          {reactions.counts.map(({ code, count, mine }) => (
+          {counts.map(({ code, count, mine }) => (
             <button
               key={code}
               type="button"
               disabled={pending}
               aria-pressed={mine}
               aria-label={names.label(names.names[code], count)}
-              onClick={() => run(() => actions.react(leagueId, momentKey, code, !mine))}
+              onClick={() =>
+                run(() => actions.react(leagueId, momentKey, code, !mine), false, {
+                  code,
+                  on: !mine,
+                })
+              }
               className={`flex min-h-[64px] min-w-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1.5 disabled:opacity-60 ${
                 mine
                   ? "bg-game-pick text-game-tab-ink"

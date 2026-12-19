@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   isPresetMessage,
   momentReactions,
+  NO_REACTIONS,
+  withMomentReaction,
   PRESET_MESSAGES,
   type MomentResponse,
 } from "./moment-reactions";
@@ -92,5 +94,20 @@ describe("moment reactions: what a moment shows", () => {
         expect(counts([...responses].reverse())).toEqual(counts(responses));
       }),
     );
+  });
+});
+
+describe("withMomentReaction", () => {
+  const counts = NO_REACTIONS.counts.map((c) =>
+    c.code === "clap" ? { ...c, count: 2, mine: true } : c,
+  );
+  it("adds mine to the tapped reaction", () => {
+    const next = withMomentReaction(counts, "record", true);
+    expect(next.find((c) => c.code === "record")).toEqual({ code: "record", count: 1, mine: true });
+  });
+  it("removes mine and never goes below zero", () => {
+    const next = withMomentReaction(counts, "clap", false);
+    expect(next.find((c) => c.code === "clap")).toEqual({ code: "clap", count: 1, mine: false });
+    expect(withMomentReaction(NO_REACTIONS.counts, "clap", false)).toEqual(NO_REACTIONS.counts);
   });
 });

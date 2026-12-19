@@ -90,3 +90,16 @@ export function momentReactions(responses: MomentResponse[]): Record<string, Mom
   }
   return shown;
 }
+
+/** The counts a moment shows the instant a player taps (#1857), before the server answers. */
+export function withMomentReaction(
+  counts: MomentReactions["counts"],
+  code: string,
+  on: boolean,
+): MomentReactions["counts"] {
+  return counts.map((c) =>
+    c.code === code && c.mine !== on
+      ? { ...c, mine: on, count: Math.max(0, c.count + (on ? 1 : -1)) }
+      : c,
+  );
+}

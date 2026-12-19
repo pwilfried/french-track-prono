@@ -149,6 +149,57 @@ export const Error: Story = {
   },
 };
 
+/** The tap shows at once, count and pressed, while the server still works (#1857). */
+let releaseMoment = () => {};
+export const ShowsAtOnce: Story = {
+  args: {
+    actions: {
+      react: fn(
+        () =>
+          new Promise<{ error?: never }>((resolve) => {
+            releaseMoment = () => resolve({});
+          }),
+      ),
+      send: done(),
+      report: done(),
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: label("Record", 0) }));
+    const shown = await canvas.findByRole("button", { name: label("Record", 1) });
+    await expect(shown).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(shown);
+    await expect(args.actions.react).toHaveBeenCalledTimes(1);
+    releaseMoment();
+    await waitFor(() => expect(canvas.queryByText(text.pending)).toBeNull());
+  },
+};
+
+/** The network fails: the reaction goes back and the message shows (#1857). */
+export const NetworkFailure: Story = {
+  args: {
+    actions: {
+      react: fn(async () => {
+        throw new globalThis.Error("offline");
+      }),
+      send: done(),
+      report: done(),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: label("Record", 0) }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      messages.errors.REACTION_UNAVAILABLE,
+    );
+    await expect(canvas.getByRole("button", { name: label("Record", 0) })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  },
+};
+
 /** Long pseudos and big counts still fit at 320 px. */
 export const LongText: Story = {
   args: {
