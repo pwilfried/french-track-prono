@@ -47,7 +47,8 @@ export async function requestsIn(
     iso_timestamp_end: window.end,
   });
   try {
-    const body = (await management(`/analytics/endpoints/logs.all?${params}`)) as {
+    // Supabase removed logs.all (410 since Dec. 2026, #1945): same query on the logs endpoint.
+    const body = (await management(`/analytics/endpoints/logs?${params}`)) as {
       result?: { path: string; n: number }[];
       error?: unknown;
     };
