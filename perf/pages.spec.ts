@@ -29,6 +29,13 @@ const SLOW_PHONE = {
 const MANAGER_DEMO_LEAGUE = "/manager/00000000-0000-4000-9b00-000000000001";
 const LEAGUE_NAME = "Démo Les Sprinteurs";
 
+// PERF_ONLY="Accueil,Profil": measure only these pages. Vercel stops a machine that keeps
+// visiting for about five minutes, so the run is cut into batches of four or five pages.
+const only = (process.env.PERF_ONLY ?? "")
+  .split(",")
+  .map((name) => name.trim())
+  .filter(Boolean);
+
 const withPlayer = Boolean(
   process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_ACCESS_TOKEN,
 );
@@ -121,7 +128,9 @@ async function mainPages(browser: Browser, state: BrowserContextOptions["storage
     { name: "Communauté", path: "/communaute" },
     { name: "Manager", path: "/manager" },
     { name: "Une ligue Manager", path: MANAGER_DEMO_LEAGUE },
-  ].filter((p): p is { name: string; path: string } => p.path !== null);
+  ]
+    .filter((p): p is { name: string; path: string } => p.path !== null)
+    .filter((p) => only.length === 0 || only.includes(p.name));
 }
 
 /**

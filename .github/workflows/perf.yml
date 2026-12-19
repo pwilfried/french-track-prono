@@ -1,6 +1,12 @@
 # #1852: speed of the main pages on pre-production (docs/performance.md). By hand only.
 name: Pre-production speed
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Pages to measure, separated by commas (empty: all). Vercel stops a run after about 5 minutes, so measure 4 or 5 pages at a time."
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -9,6 +15,7 @@ jobs:
     environment: preprod
     timeout-minutes: 45
     env:
+      PERF_ONLY: ${{ inputs.pages }}
       E2E_BASE_URL: https://french-track-preprod.vercel.app
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
