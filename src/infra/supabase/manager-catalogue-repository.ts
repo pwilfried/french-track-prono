@@ -16,6 +16,8 @@ type Row = {
   sb: string | null;
   price: number;
   available: boolean;
+  races: number;
+  scheduled: number;
 };
 
 /** The player's session: manager_catalogue answers the participants of the league only. */
@@ -37,6 +39,8 @@ export function createSupabaseManagerCatalogue(client: SupabaseClient): ManagerC
         sb: row.sb,
         price: row.price,
         available: row.available,
+        races: row.races,
+        scheduled: row.scheduled,
       }));
     },
   };

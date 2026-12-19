@@ -26,6 +26,7 @@ export function AthleteRow({
   href,
   level = null,
   season,
+  taken = false,
 }: {
   athlete: AthleteListItem;
   href: string;
@@ -33,6 +34,8 @@ export function AthleteRow({
   level?: CountedLevel | null;
   /** « 2025-26 »: the season the participation is read in. */
   season: string;
+  /** Already in a team of the league (mercato catalogue): « Recruté » replaces the price. */
+  taken?: boolean;
 }) {
   const { name, countryCode, gender, pb, sb, price } = athlete;
   const rate = participationRate(athlete.races, athlete.scheduled);
@@ -50,7 +53,10 @@ export function AthleteRow({
         level: level ? `en ${levelWord}` : "toutes compétitions",
         season,
       })}
-      className="flex min-h-[84px] items-center gap-3 border-t border-game-line px-4 py-3 text-game-ink"
+      className={cn(
+        "flex min-h-[84px] items-center gap-3 border-t border-game-line px-4 py-3 text-game-ink",
+        taken && "opacity-60",
+      )}
     >
       <Singlet country={countryCode} size={40} />
       <span className="min-w-0 flex-1">
@@ -84,7 +90,7 @@ export function AthleteRow({
       </span>
       <span className="flex max-w-[104px] shrink-0 flex-col items-end gap-1.5 text-right">
         <span className="flex h-[30px] min-w-14 items-center justify-center rounded-full bg-game-gold px-2 font-game text-lg font-extrabold text-game-night tabular-nums">
-          {text.price(price)}
+          {taken ? messages.catalogue.taken : text.price(price)}
         </span>
         <span
           className={cn(

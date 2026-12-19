@@ -17,6 +17,8 @@ const athlete = (name: string, sex: "F" | "M" = "F"): CatalogueAthlete => ({
   sb: null,
   price: 10,
   available: true,
+  races: 0,
+  scheduled: 0,
 });
 
 const noFilter = {
@@ -24,6 +26,7 @@ const noFilter = {
   family: null,
   discipline: null,
   availableOnly: false,
+  participation: null,
   maxPrice: null,
   onlyIds: null,
 };

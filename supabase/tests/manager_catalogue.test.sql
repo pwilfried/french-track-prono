@@ -1,7 +1,7 @@
 -- pgTAP: the admin prices athletes (#421); a league's participants read its catalogue, an
 -- outsider does not. Rolled back at the end.
 begin;
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email) values
   ('aeaeae00-0000-0000-0000-000000000001', 'admin@example.test'),
@@ -61,6 +61,10 @@ select is((select price from manager_catalogue((select id from t_league))
 select is((select pb from manager_catalogue((select id from t_league))
            where athlete_id = 'aeaeae00-0000-0000-0000-0000000000a1'), '11.02',
   'and its PB in its main discipline');
+select ok((select races is not null and scheduled is not null
+           from manager_catalogue((select id from t_league))
+           where athlete_id = 'aeaeae00-0000-0000-0000-0000000000a1'),
+  'and its races and classed competitions of the reference season, never null (#1266)');
 select is((select count(*)::int from manager_catalogue((select id from t_league))
            where athlete_id = 'aeaeae00-0000-0000-0000-0000000000a2'), 0,
   'an athlete without a price is not in the catalogue');

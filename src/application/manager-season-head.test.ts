@@ -50,6 +50,8 @@ const athlete = (id: string, family: CatalogueAthlete["family"]): CatalogueAthle
   sb: null,
   price: 5,
   available: false,
+  races: 0,
+  scheduled: 0,
 });
 
 /**

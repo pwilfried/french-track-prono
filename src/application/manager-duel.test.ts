@@ -44,6 +44,8 @@ const athlete = (athleteId: string, family: CatalogueAthlete["family"]): Catalog
   sb: null,
   price: 10,
   available: false,
+  races: 0,
+  scheduled: 0,
 });
 
 /**

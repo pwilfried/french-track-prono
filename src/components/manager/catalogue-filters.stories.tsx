@@ -24,6 +24,10 @@ const base = {
   },
   disciplines: { label: "Épreuve", chips: [] as FilterChip[] },
   sexes: { label: "Sexe", chips: [chip("F"), chip("H")] },
+  participation: {
+    label: "Participation",
+    chips: [chip("Tous", true), chip("Réguliers"), chip("Courent rarement")],
+  },
   toggles: {
     label: "Autres filtres",
     chips: [chip("Dans mon budget"), chip("Disponibles", true), chip("Mes enchères")],

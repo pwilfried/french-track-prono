@@ -133,6 +133,8 @@ function world(lineup: ScoringLineup = starters("a1", "a2")) {
             sb: null,
             price: 10,
             available: false,
+            races: 0,
+            scheduled: 0,
           }))
         : "not_member",
   };

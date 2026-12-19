@@ -25,6 +25,8 @@ export function managerCatalogueContract(
         expect(athletes.find((a) => a.athleteId === w.athleteId)).toMatchObject({
           price: 17,
           available: true,
+          races: 0,
+          scheduled: 0,
         });
         expect(athletes.every((a) => a.price > 0 && a.family !== "relay")).toBe(true);
         expect(await w.outsider.list(w.leagueId)).toBe("not_member");
