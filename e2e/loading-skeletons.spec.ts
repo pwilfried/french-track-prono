@@ -6,16 +6,33 @@ import { joinLeagueFor, newPlayer, signUp } from "./players";
 const isPrefetch = (headers: Record<string, string>) => "next-router-prefetch" in headers;
 
 /**
- * Records the paths whose prefetch the browser has had answered: a tap before that waits for the
- * server without a skeleton, which is not the case under test (#1856).
+ * Waits until every prefetch request of a path has finished: a tap before that waits for the
+ * server without a skeleton, which is not the case under test (#1856). A route is prefetched in
+ * several requests (route tree, then its segments, the loading one included), so the first answer
+ * is not enough: on a loaded runner the tap could beat the loading segment.
  */
 function trackPrefetches(page: Page) {
-  const done: string[] = [];
-  page.on("response", (response) => {
-    if (isPrefetch(response.request().headers())) done.push(new URL(response.url()).pathname);
+  const pending = new Map<string, number>();
+  const finished = new Map<string, number>();
+  const pathOf = (url: string) => new URL(url).pathname;
+  const settle = (request: { url(): string; headers(): Record<string, string> }) => {
+    if (!isPrefetch(request.headers())) return;
+    const path = pathOf(request.url());
+    pending.set(path, (pending.get(path) ?? 1) - 1);
+    finished.set(path, (finished.get(path) ?? 0) + 1);
+  };
+  page.on("request", (request) => {
+    if (!isPrefetch(request.headers())) return;
+    const path = pathOf(request.url());
+    pending.set(path, (pending.get(path) ?? 0) + 1);
   });
+  page.on("requestfinished", settle);
+  page.on("requestfailed", settle);
   return async (pathname: string) => {
-    await expect.poll(() => done.some((path) => path.startsWith(pathname))).toBe(true);
+    const settled = () => (finished.get(pathname) ?? 0) > 0 && (pending.get(pathname) ?? 0) <= 0;
+    // Twice in a row, a moment apart: a segment request can start right after the route tree.
+    await expect.poll(settled).toBe(true);
+    await expect.poll(settled, { intervals: [250, 250] }).toBe(true);
   };
 }
 
