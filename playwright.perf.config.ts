@@ -15,6 +15,10 @@ if (!/^https?:\/\/(localhost|[^/]*preprod[^/]*)(:\d+)?(\/|$)/.test(baseURL)) {
   throw new Error(`refusing to measure ${baseURL}: pre-production only (#1852)`);
 }
 
+// Vercel's bot checkpoint stops the GitHub runners. A firewall rule on the pre-production project
+// (user agent contains this token, action Bypass) lets the measurement through (docs/performance.md).
+const PERF_USER_AGENT_TOKEN = "FTP-Perf-bf3a9c1e";
+
 const bypassState = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
   ? join(tmpdir(), "french-track-perf-vercel-bypass.json")
   : undefined;
@@ -26,5 +30,10 @@ export default defineConfig({
   timeout: 45 * 60_000,
   globalSetup: ["./e2e/vercel-bypass.ts"],
   reporter: "list",
-  use: { baseURL, ...devices["Pixel 7"], storageState: bypassState },
+  use: {
+    baseURL,
+    ...devices["Pixel 7"],
+    userAgent: `${devices["Pixel 7"].userAgent} ${PERF_USER_AGENT_TOKEN}`,
+    storageState: bypassState,
+  },
 });

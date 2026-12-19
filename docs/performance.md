@@ -51,7 +51,14 @@ Le résultat s'écrit dans `perf-results/<date>.md` (à recopier ci-dessous) et 
 (ignorés par Git). Compter environ 15 minutes. `PERF_VISITS=5` augmente le nombre de visites.
 Sans `SUPABASE_SERVICE_ROLE_KEY`, seules les pages visiteur sont mesurées, sans compte de requêtes.
 
-**Le secret de contournement de Vercel est indispensable** : sans lui, Vercel répond à un
+**Règle pare-feu de la préprod (19 déc. 2026)** : la préprod n'a pas de protection de déploiement,
+donc pas de secret de contournement ; le filtre anti-bots de Vercel bloque pourtant les machines de
+GitHub. Le script ajoute donc le jeton `FTP-Perf-bf3a9c1e` à son user agent, et une règle du pare-feu
+du projet préprod (« speed measurement bypass » : user agent contient le jeton, action Bypass,
+y compris les protections du système) le laisse passer. Le jeton n'est pas un secret : il ne vaut que
+pour la préprod, qui ne contient que des données de démo. À retirer quand les mesures sont finies.
+
+**Sinon, le secret de contournement de Vercel est indispensable** : sans lui, Vercel répond à un
 navigateur sans écran par sa page « Vercel Security Checkpoint » (403), puis bloque aussi `curl`
 au bout de quelques requêtes. Le script s'arrête alors avec ce message au lieu de mesurer la page
 de Vercel.
