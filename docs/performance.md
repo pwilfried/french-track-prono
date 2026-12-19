@@ -78,38 +78,41 @@ lancé à la main seulement). Le tableau sort dans le résumé du passage et dan
 
 ## Mesures
 
-### 19 déc. 2026 : pas de mesure exploitable
+### 19 déc. 2026 : première mesure complète
 
-Tentée depuis le runner de l'agent, qui n'a aucun secret de préprod : pas de joueur possible, et
-Vercel a servi sa page « Security Checkpoint » au navigateur, puis à `curl`. Les temps obtenus
-(environ 110 ms) sont ceux de cette page de Vercel, pas de l'app : ils ne sont pas recopiés ici.
-Le tableau attend le premier passage avec les secrets.
+Passage par lots de 1 à 4 pages (Vercel coupe une machine après environ cinq minutes de visites,
+voir plus haut), sur la préprod, joueur neuf sans pronos, médiane de 3 visites, en ms. Les temps
+sont ceux du jeu de démo (une ligue de 15 joueurs) : un classement général de milliers de joueurs
+sera plus lent, ce que ce passage ne montre pas.
 
 | Page | TTFB | Contenu | Interactive | TTFB lent | Contenu lent | Interactive lent | Requêtes |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Accueil | | | | | | | |
-| Compétitions | | | | | | | |
-| Épreuve | | | | | | | |
-| Ligues | | | | | | | |
-| Une ligue | | | | | | | |
-| Classement | | | | | | | |
-| Mes pronos | | | | | | | |
-| Profil | | | | | | | |
-| Communauté | | | | | | | |
-| Manager | | | | | | | |
-| Une ligue Manager | | | | | | | |
+| Accueil | 68 | 1848 | 949 | 200 | 1984 | 1910 | n/d |
+| Compétitions | 68 | 1224 | 994 | 199 | 1436 | 1898 | n/d |
+| Épreuve | 67 | 1396 | 963 | 197 | 1524 | 1754 | n/d |
+| Ligues | 67 | 1028 | 1103 | 198 | 1456 | 1929 | n/d |
+| Une ligue | 85 | 1100 | 797 | 208 | 1712 | 1757 | n/d |
+| Classement | 41 | 1240 | 993 | 180 | 1568 | 1955 | n/d |
+| Mes pronos | 88 | 1112 | 914 | 210 | 952 | 1767 | n/d |
+| Profil | 84 | 4812 | 1828 | 208 | 10576 | 4400 | n/d |
+| Communauté | 49 | 1292 | 1076 | 186 | 1552 | 2019 | n/d |
+| Manager | 48 | 1480 | 1259 | 185 | 1424 | 1878 | n/d |
+| Une ligue Manager | 106 | 1404 | 1140 | 224 | 1700 | 1576 | n/d |
 
-Les trois pages les plus lentes et les requêtes à corriger : à écrire après ce passage (le
-rapport du script les nomme).
+Les requêtes par page ne sont pas comptées : le script lit le journal de la passerelle Supabase par
+un point d'accès que Supabase a supprimé (réponse 410, remplacé par
+`/v1/projects/{ref}/analytics/endpoints/logs`). Les conseillers de la base ont répondu : seulement
+des clés étrangères sans index (niveau INFO, par exemple `athlete_record_proposals`).
 
-## Décision (provisoire, à confirmer par la mesure)
+**Les plus lentes** : Profil, de loin (contenu à 4,8 s, 10,6 s sur téléphone lent, alors que le
+joueur n'a aucun prono : un joueur actif sera plus lent). Toutes les autres pages affichent leur
+contenu en 1,0 à 1,5 s (1,4 à 2,0 s sur téléphone lent).
 
-Tant que la mesure manque, rien n'est corrigé « au jugé » au-delà de ce que le code montre déjà :
+## Décision (19 déc. 2026, après la mesure)
 
-- **Gardées dans v0.56, sans attendre** : #1853 (Profil : six lectures par compétition, page déjà
-  repérée par #763 et #966) et #1854 (Classement général : coupure silencieuse au-delà de
-  20 000 lignes, un défaut de justesse autant que de vitesse).
-- **Attendent le tableau** : #1859 (index demandés par le rapport des requêtes lentes) et #1860
-  (les deux pages les plus lentes restantes). Elles prennent les noms donnés par le premier
-  passage du script ; si aucune autre page ne dépasse nettement les autres sur téléphone lent,
-  #1860 se ferme sans correction.
+- **Gardées, sans attendre** : #1853 (Profil : la seule page qui sort de la mesure) et #1854
+  (Classement général : coupure silencieuse au-delà de 20 000 lignes, une question de justesse).
+- **#1860 (les deux pages les plus lentes restantes) : fermée sans correction.** Aucune autre page
+  ne dépasse nettement les autres (1,0 à 1,5 s) : la règle écrite plus haut s'applique.
+- **#1859 (index)** : attend que le script compte les requêtes (issue ouverte), pour que les index
+  suivent ce que la base reçoit vraiment, pas les seules clés étrangères de niveau INFO.
