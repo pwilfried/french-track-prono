@@ -682,10 +682,13 @@ l'adversaire au verrou. Règles et calcul : `docs/architecture.md`, « Jokers Ma
   l'état (`fit` par défaut, `doubtful`, `out`), journalisé comme `edit_athlete`, et le détail du
   calcul (niveau sur la courbe, participation et coefficient). Courbe, coefficients et poids :
   règles Manager du back-office (`pricing.curve`, `pricing.participation`), validés (a > 0, b > 0,
-  plafond entier > 0). « Appliquer les prix suggérés » (Athlètes du back-office, admins seulement,
-  `admin_apply_manager_prices`) écrit tous les prix en une fois, sauf ceux des athlètes achetés
-  dans une ligue en cours (une de ses compétitions n'est pas finie, ou elle n'en a pas encore), et
-  laisse une ligne `apply_manager_prices` dans l'Historique.
+  plafond entier > 0). L'écran Manager › Cotes du back-office (admins seulement) montre la courbe, puis chaque
+  athlète : cote actuelle, suggérée, écart et détail (Niveau, Participation), avec les puces
+  Toutes, Qui changent, Achetées figées et Sans marque (fiche à compléter). Son bouton
+  « Appliquer les n prix suggérés » (confirmation, `admin_apply_manager_prices`) écrit tous les
+  prix en une fois, sauf ceux des athlètes achetés dans une ligue en cours (une de ses compétitions
+  n'est pas finie, ou elle n'en a pas encore : `private.frozen_manager_athletes`, lue aussi par
+  `admin_frozen_manager_athletes`), et laisse une ligne `apply_manager_prices` dans l'Historique.
 - **Courses par athlète** (#1264, décisions de Prince du 29 nov. 2026) : un athlète rapporte à
   chaque compétition où il court, donc la fréquence compte. Chaque compétition a un niveau de
   course (`competitions.race_level` : `diamond_league`, `championship` — JO, Mondiaux, Europe,

@@ -4,7 +4,6 @@ import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { listAthletesToReview } from "@/application/edit-athlete";
 import { listAthleteCountries, searchAthletesPage } from "@/application/list-athletes";
-import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
 import { ChipStatus } from "@/components/ui/chip-status";
 import { CountryFlag } from "@/components/athletes/country-flag";
@@ -15,7 +14,7 @@ import { createSupabaseAthleteAdminRepository, createSupabaseDisciplineRepositor
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
-import { applySuggestedPricesAction, createAthleteAction } from "./actions";
+import { createAthleteAction } from "./actions";
 import { PasteAthletes } from "./paste-athletes";
 import { AthletesToLink } from "./to-link";
 
@@ -34,9 +33,6 @@ export default async function AdminAthletesPage({
     pays?: string;
     erreur?: string;
     enregistre?: string;
-    prix?: string;
-    figes?: string;
-    sans?: string;
     supprime?: string;
   }>;
 }) {
@@ -52,10 +48,6 @@ export default async function AdminAthletesPage({
     search.erreur && search.erreur in messages.errors
       ? messages.errors[search.erreur as ErrorCode]
       : null;
-  const taken = search.prix && /^\d{1,5}$/.test(search.prix) ? Number(search.prix) : null;
-  const frozen =
-    taken !== null && search.figes && /^\d{1,5}$/.test(search.figes) ? Number(search.figes) : 0;
-  const skippedNames = taken === null || !search.sans ? [] : search.sans.split("|").slice(0, 200);
   let page: Awaited<ReturnType<ReturnType<typeof searchAthletesPage>["execute"]>> | "error";
   let countries: string[] = [];
   let toLink: Awaited<ReturnType<ReturnType<typeof listAthletesToReview>["execute"]>> = [];
@@ -105,34 +97,6 @@ export default async function AdminAthletesPage({
         </p>
       )}
       <AthletesToLink athletes={toLink} />
-      {taken !== null && (
-        <div role="status" className="rounded-2xl bg-muted px-3.5 py-3 text-sm">
-          <p className="font-semibold">{messages.adminAthletes.allPricesTaken(taken)}</p>
-          {frozen > 0 && <p className="mt-1">{messages.adminAthletes.allPricesFrozen(frozen)}</p>}
-          {skippedNames.length > 0 && (
-            <>
-              <p className="mt-1">{messages.adminAthletes.allPricesSkipped(skippedNames.length)}</p>
-              <p className="break-words text-muted-foreground">{skippedNames.join(", ")}</p>
-            </>
-          )}
-        </div>
-      )}
-      <details className="rounded-card border border-border bg-card p-3.5">
-        <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-          {messages.adminAthletes.takeAllPrices}
-        </summary>
-        <form action={applySuggestedPricesAction} className="mt-2 flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
-            {messages.adminAthletes.takeAllPricesHint}
-          </p>
-          <SubmitButton
-            pendingLabel={messages.adminAthletes.takingAllPrices}
-            className="min-h-11 rounded-full bg-primary px-4 font-bold text-primary-foreground"
-          >
-            {messages.adminAthletes.takeAllPricesConfirm}
-          </SubmitButton>
-        </form>
-      </details>
       <details className="rounded-card border border-border bg-card p-3.5">
         <summary className="flex min-h-11 cursor-pointer items-center font-bold">
           {messages.adminAthletes.paste.title}

@@ -112,6 +112,81 @@ export function athletePriceSuggestion(input: {
   );
 }
 
+type PricingInput = { disciplines: Discipline[]; pricing: ManagerPricing; today: string };
+
+/** One athlete on the back-office screen of the Manager prices (#1265). */
+export type ManagerPriceRow = {
+  athleteId: string;
+  slug: string;
+  name: string;
+  /** The main discipline; null when the athlete has none. */
+  discipline: string | null;
+  gender: AthleteListItem["gender"];
+  /** The price in the catalogue; null keeps them out of it. */
+  current: number | null;
+  /** Null when there is nothing to price them on (no mark): the admin completes the page. */
+  suggestion: PriceSuggestion | null;
+  /** Bought in a Manager league still running: the bulk apply keeps their price. */
+  frozen: boolean;
+};
+
+const FILES_AT_ONCE = 20;
+
+/** Every athlete by name, priced on their own page and participation (#1265). */
+async function priceEveryAthlete(
+  athletes: AthleteAdminRepository,
+  input: PricingInput,
+  frozen: string[],
+): Promise<ManagerPriceRow[]> {
+  const [items, rows, season] = await Promise.all([
+    listAthletes({ athletes }).execute(),
+    athletes.participation(null),
+    athletes.pricingSeason(),
+  ]);
+  const kept = new Set(frozen);
+  const files: (AthleteFile | null)[] = [];
+  // A few pages at a time: the screen reads every athlete without waiting for each in turn.
+  for (let i = 0; i < items.length; i += FILES_AT_ONCE) {
+    files.push(
+      ...(await Promise.all(
+        items.slice(i, i + FILES_AT_ONCE).map((item) => athletes.find(item.slug)),
+      )),
+    );
+  }
+  const priced: ManagerPriceRow[] = [];
+  for (const [index, item] of items.entries()) {
+    const file = files[index];
+    const participation = participationOf(
+      rows.filter((r) => r.athleteId === item.athleteId),
+      season,
+    );
+    priced.push({
+      athleteId: item.athleteId,
+      slug: item.slug,
+      name: item.name,
+      discipline: item.mainDiscipline,
+      gender: item.gender,
+      current: file?.managerPrice ?? item.managerPrice,
+      suggestion: file ? athletePriceSuggestion({ file, participation, ...input }) : null,
+      frozen: kept.has(item.athleteId),
+    });
+  }
+  return priced;
+}
+
+/** The Manager prices of every athlete, current and suggested, for the admin (#1265). */
+export function listManagerPrices(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: PricingInput): Promise<ManagerPriceRow[]> {
+      return priceEveryAthlete(ports.athletes, input, await ports.athletes.frozen());
+    },
+  };
+}
+
+/** The athletes the bulk apply would change: a suggestion other than their price, not kept. */
+export const changedPrices = (rows: ManagerPriceRow[]) =>
+  rows.filter((r) => !r.frozen && r.suggestion !== null && r.suggestion.price !== r.current);
+
 /**
  * The admin applies the suggested Manager price to every athlete at once (#1265). It overwrites
  * existing prices, except for an athlete bought in a league still running (counted in `frozen`);
@@ -119,28 +194,15 @@ export function athletePriceSuggestion(input: {
  */
 export function applySuggestedPrices(ports: { athletes: AthleteAdminRepository }) {
   return {
-    async execute(input: {
-      disciplines: Discipline[];
-      pricing: ManagerPricing;
-      today: string;
-    }): Promise<{ updated: number; frozen: number; skipped: string[] }> {
-      const [items, rows, season] = await Promise.all([
-        listAthletes(ports).execute(),
-        ports.athletes.participation(null),
-        ports.athletes.pricingSeason(),
-      ]);
-      const prices: { athleteId: string; price: number }[] = [];
-      const skipped: string[] = [];
-      for (const item of items) {
-        const file = await ports.athletes.find(item.slug);
-        const participation = participationOf(
-          rows.filter((r) => r.athleteId === item.athleteId),
-          season,
-        );
-        const suggestion = file ? athletePriceSuggestion({ file, participation, ...input }) : null;
-        if (!file || !suggestion) skipped.push(item.name);
-        else prices.push({ athleteId: file.athleteId, price: suggestion.price });
-      }
+    async execute(
+      input: PricingInput,
+    ): Promise<{ updated: number; frozen: number; skipped: string[] }> {
+      // The database keeps the frozen athletes itself: they are sent like the others.
+      const rows = await priceEveryAthlete(ports.athletes, input, []);
+      const prices = rows.flatMap((r) =>
+        r.suggestion ? [{ athleteId: r.athleteId, price: r.suggestion.price }] : [],
+      );
+      const skipped = rows.filter((r) => !r.suggestion).map((r) => r.name);
       const applied = await ports.athletes.applyPrices(prices);
       if (applied === "not_admin") throw new UseCaseError("NOT_ADMIN");
       return { ...applied, skipped };

@@ -114,6 +114,8 @@ export interface AthleteAdminRepository {
   participation(athleteId: string | null): Promise<AthleteSeasonParticipation[]>;
   /** The current season and the classed competitions of the game already over in it (#1265). */
   pricingSeason(): Promise<{ currentSeason: number; gamesPlayed: number }>;
+  /** The athletes bought in a Manager league still running: they keep their price (#1265). */
+  frozen(): Promise<string[]>;
   /** Sets many Manager prices at once; an athlete bought in a league still running keeps theirs. */
   applyPrices(
     prices: { athleteId: string; price: number }[],
