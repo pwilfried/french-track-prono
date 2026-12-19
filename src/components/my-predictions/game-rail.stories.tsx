@@ -48,6 +48,27 @@ export const Mine: Story = {
   },
 };
 
+/** On « Athlètes » (#1345): the third view, every link 44 px high on 390 px. */
+export const Athletes: Story = {
+  args: { selected: "athletes", toDo: 2, game: true },
+  decorators: [
+    (Story) => (
+      <div className="max-w-[390px] bg-game-page p-4">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const current = canvas.getByRole("link", { current: "page" });
+    await expect(current).toHaveTextContent("Athlètes");
+    await expect(current).toHaveAttribute("href", "/athletes");
+    for (const link of canvas.getAllByRole("link")) {
+      await expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    }
+  },
+};
+
 /** Empty: nothing to do, no dot. */
 export const NothingToDo: Story = {
   args: { toDo: 0 },

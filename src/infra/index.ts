@@ -100,6 +100,8 @@ export { createInMemoryErrorCounter } from "./in-memory/error-counter";
 export { createSentryErrorCounter } from "./sentry/error-counter";
 export { createInMemoryAthleteReader } from "./in-memory/athlete-reader";
 export { createSupabaseAthleteReader } from "./supabase/athlete-reader";
+export { createInMemoryAthleteDirectory } from "./in-memory/athlete-directory";
+export { createSupabaseAthleteDirectory } from "./supabase/athlete-directory";
 export { createInMemoryDisciplineStore } from "./in-memory/discipline-repository";
 export { createSupabaseDisciplineRepository } from "./supabase/discipline-repository";
 export { createInMemoryAthleteAdminStore } from "./in-memory/athlete-admin-repository";

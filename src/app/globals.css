@@ -107,6 +107,8 @@
   --game-gold-stroke: #b07800;
   --game-win-text: #0f6e42;
   --game-alert-text: #c42818;
+  /* An athlete who runs little (#1345): copper text, AA on page, card and tile. */
+  --game-copper-text: #8a4b12;
   --game-medal-gold-ink: #b07800;
   --game-medal-silver-ink: #7d848f;
   --game-medal-bronze-ink: #a0603a;
@@ -165,6 +167,7 @@
     --game-gold-stroke: #ffc857;
     --game-win-text: #2bb673;
     --game-alert-text: #ff8a7d;
+    --game-copper-text: #ffb38a;
     --game-medal-gold-ink: #e9b949;
     --game-medal-silver-ink: #c9cdd3;
     --game-medal-bronze-ink: #b9774a;
@@ -201,6 +204,7 @@
   --game-gold-stroke: #ffc857;
   --game-win-text: #2bb673;
   --game-alert-text: #ff8a7d;
+  --game-copper-text: #ffb38a;
   --game-medal-gold-ink: #e9b949;
   --game-medal-silver-ink: #c9cdd3;
   --game-medal-bronze-ink: #b9774a;
@@ -331,6 +335,7 @@
   --color-game-gold-stroke: var(--game-gold-stroke);
   --color-game-win-text: var(--game-win-text);
   --color-game-alert-text: var(--game-alert-text);
+  --color-game-copper-text: var(--game-copper-text);
   --color-game-medal-gold-ink: var(--game-medal-gold-ink);
   --color-game-medal-silver-ink: var(--game-medal-silver-ink);
   --color-game-medal-bronze-ink: var(--game-medal-bronze-ink);

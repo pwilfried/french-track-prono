@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
+import type { AthleteSeasons } from "@/application/browse-athletes";
 import type { AthleteSheet, SheetRecord } from "@/domain/athlete";
+import { participationBySeason } from "@/domain/athlete-list";
 
 import { AthleteSheetView } from "./athlete-sheet";
-
-const wikidataRecord = (r: SheetRecord): SheetRecord => ({ ...r, source: "wikidata" });
 
 const record = (
   discipline: string,
@@ -26,18 +26,44 @@ const sheet: AthleteSheet = {
   disciplines: ["100 m"],
   managerPrice: 18,
   records: [
-    record("100 m", "pr", "10.95", "2025-07-14", "Meeting de démo"),
-    record("100 m", "sb", "11.02", "2026-06-20", "Championnats de démo"),
+    { ...record("100 m", "pr", "10.95", "2025-07-14", "Paris"), source: "wikidata" },
+    record("100 m", "sb", "11.02", "2026-06-20", "Rome", false),
   ],
+};
+
+const participation: AthleteSeasons = {
+  seasons: participationBySeason(
+    [
+      { season: 2025, level: "diamond_league", races: 5, scheduled: 14 },
+      { season: 2025, level: "championship", races: 1, scheduled: 2 },
+      { season: 2026, level: "diamond_league", races: 6, scheduled: 15 },
+      { season: 2026, level: "championship", races: 2, scheduled: 2 },
+      { season: 2026, level: "tour_gold", races: 3, scheduled: 4 },
+      { season: 2026, level: "france_elite", races: 1, scheduled: 1 },
+      { season: 2027, level: "diamond_league", races: 1, scheduled: 1 },
+    ],
+    [2025, 2026, 2027],
+  ),
+  currentSeason: 2027,
+  gamesPlayed: 1,
+  referenceSeason: 2026,
 };
 
 const meta = {
   title: "Athletes/AthleteSheet",
   component: AthleteSheetView,
-  args: { sheet, season: 2026, retryHref: "/athletes/lea-fictive" },
+  args: {
+    sheet,
+    season: 2026,
+    back: { href: "/epreuves/f-100m#podium", to: "podium" },
+    families: { "100 m": "sprint", "200 m": "sprint", "400 m": "sprint" },
+    level: "high",
+    participation,
+    retryHref: "/athletes/lea-fictive",
+  },
   decorators: [
     (Story) => (
-      <div className="max-w-md bg-background p-4">
+      <div className="max-w-[390px] bg-game-page text-game-ink">
         <Story />
       </div>
     ),
@@ -47,122 +73,88 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Header with initials, the Manager price and the block of the main discipline. */
+/** Complete: singlet, price, Record and Saison tiles, participation by season, price factors. */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent("Léa Fictive");
-    await expect(canvas.getByText("LF")).toBeVisible();
-    const key = canvas.getByRole("region", { name: "Chiffres clés" });
-    await expect(within(key).getByText("18 cr.")).toBeVisible();
-    // Each record shows once, in its discipline block (#938).
-    await expect(canvas.getAllByText("10.95")).toHaveLength(1);
-    await expect(canvas.getByText("Source : World Athletics")).toBeVisible();
-    await expect(canvas.queryByText("? : marque à vérifier")).toBeNull();
+    await expect(canvasElement.querySelector("svg[data-country='FRA']")).not.toBeNull();
+    await expect(canvas.getByText("Cote Manager : 18 crédits")).toBeInTheDocument();
+    await expect(canvas.getByText("10.95")).toBeVisible();
+    await expect(canvas.getByText("Source : Wikidata")).toBeVisible();
+    // A mark to check says so in words, a tap explains (no more red « ? »).
+    await expect(canvas.queryByText("?")).toBeNull();
+    await userEvent.click(canvas.getByText("à vérifier"));
+    await expect(canvas.getByText(/pas encore contrôlé/)).toBeVisible();
+    // The reference season is open; « Régulière » from 50 %.
+    await expect(canvas.getByRole("tab", { selected: true })).toHaveTextContent("2025-26");
+    await expect(canvas.getByText("Régulière")).toBeVisible();
+    await expect(canvas.getByText("6 sur 15")).toBeVisible();
+    await expect(canvas.getByText("Haut")).toBeVisible();
+    await expect(canvas.getByText("55 % en 2025-26")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Retour à mon podium" })).toHaveAttribute(
+      "href",
+      "/epreuves/f-100m#podium",
+    );
+    await expect(canvas.queryByText(/naissance|\d+ ans\b/)).toBeNull();
   },
 };
 
-/** Several disciplines: the main one first, then the others. */
+/** The season tabs: the current season says how many games count. */
+export const CurrentSeason: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const tab = canvas.getByRole("tab", { name: "2026-27" });
+    await userEvent.click(tab);
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expect(canvas.getByText(/Saison en cours : 1 compétition jouée/)).toBeVisible();
+  },
+};
+
+/** Several disciplines: the main one in the tiles, the others in quieter lines. */
 export const SeveralDisciplines: Story = {
   args: {
+    back: { href: "/athletes?tri=nom", to: "athletes" },
     sheet: {
       ...sheet,
-      disciplines: ["200 m", "100 m", "Relais 4 × 100 m"],
+      disciplines: ["100 m", "200 m", "400 m"],
       records: [
         ...sheet.records,
-        record("200 m", "pr", "22.30", "2024-08-02"),
-        record("200 m", "sb", "22.41", "2026-07-10"),
-        record("400 m", "pr", "51.20", "2023-05-01", null),
+        record("200 m", "pr", "22.30", "2024-08-02", "Lyon"),
+        record("200 m", "sb", "22.41", "2026-07-10", "Marseille"),
+        record("400 m", "pr", "51.20", "2023-05-01", null, false),
       ],
     },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const blocks = canvas.getAllByRole("heading", { level: 3 });
-    await expect(blocks.map((b) => b.textContent)).toEqual(["200 m", "100 m", "400 m"]);
+    const others = canvas.getByRole("region", { name: "Ses autres épreuves" });
+    await expect(within(others).getAllByRole("listitem")).toHaveLength(2);
+    await expect(within(others).getByText("Lyon, 2024")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Retour aux athlètes" })).toHaveAttribute(
+      "href",
+      "/athletes?tri=nom",
+    );
   },
 };
 
-/** The PB comes from Wikidata: the mention shows, with the Wikipedia link (#1197). */
-export const WikidataPersonalBest: Story = {
-  args: {
-    sheet: {
-      ...sheet,
-      wikipediaUrl: "https://fr.wikipedia.org/wiki/L%C3%A9a_Fictive",
-      records: [wikidataRecord(sheet.records[0]!), sheet.records[1]!],
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("Source : Wikidata")).toBeVisible();
-    const link = canvas.getByRole("link", { name: /Wikipédia/ });
-    await expect(link).toHaveAttribute("href", "https://fr.wikipedia.org/wiki/L%C3%A9a_Fictive");
-    await expect(link).toHaveAttribute("rel", "noopener");
-    await expect(canvas.queryByText(/naissance|ans$/)).toBeNull();
-  },
-};
-
-/** Our own result beats Wikidata: no Wikidata mention, and no link when the athlete has none. */
-export const ResultsPersonalBestBetter: Story = {
-  args: {
-    sheet: {
-      ...sheet,
-      wikipediaUrl: null,
-      records: [{ ...sheet.records[0]!, source: "results" }, sheet.records[1]!],
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.queryByText("Source : Wikidata")).toBeNull();
-    await expect(canvas.queryByRole("link", { name: /Wikipédia/ })).toBeNull();
-  },
-};
-
-/** A mark not verified yet carries « ? » and the legend shows. */
-export const Unverified: Story = {
-  args: {
-    sheet: {
-      ...sheet,
-      records: [
-        record("100 m", "pr", "10.95", "2025-07-14", "Meeting de démo", false),
-        sheet.records[1]!,
-      ],
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("? : marque à vérifier")).toBeVisible();
-    await expect(canvas.getAllByText("(marque à vérifier)", { exact: false }).length).toBe(1);
-  },
-};
-
-/** A personal best set this season: one mark, one « ? », one legend (#938). */
-export const PersonalBestThisSeason: Story = {
-  args: {
-    sheet: {
-      ...sheet,
-      records: [
-        record("100 m", "pr", "10.95", "2026-07-14", "Meeting de démo", false),
-        record("100 m", "sb", "10.95", "2026-07-14", "Meeting de démo", false),
-      ],
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getAllByText("10.95")).toHaveLength(1);
-    await expect(canvas.getAllByText("?")).toHaveLength(1);
-    await expect(canvas.getAllByText("? : marque à vérifier")).toHaveLength(1);
-    await expect(canvas.queryByText("Saison 2026")).toBeNull();
-  },
-};
-
-/** No record yet: the page says so; no Manager price, no key figure. */
+/** Empty: no mark nor race known; the price tiles say « Inconnu ». */
 export const Empty: Story = {
-  args: { sheet: { ...sheet, managerPrice: null, records: [] } },
+  args: {
+    sheet: { ...sheet, managerPrice: 6, records: [] },
+    level: "unknown",
+    participation: { ...participation, seasons: participationBySeason([], [2025, 2026, 2027]) },
+    back: { href: "/manager/l1/catalogue", to: "mercato" },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Pas encore de record enregistré.")).toBeVisible();
-    await expect(canvas.queryByRole("region", { name: "Chiffres clés" })).toBeNull();
+    await expect(canvas.getByText("Aucune marque enregistrée")).toBeVisible();
+    await expect(
+      canvas.getByText(/Aucune course connue sur les trois dernières saisons/),
+    ).toBeVisible();
+    await expect(canvas.getByText("Inconnu")).toBeVisible();
+    await expect(canvas.getByText("aucune course connue")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Retour au mercato" })).toBeVisible();
   },
 };
 
@@ -178,17 +170,22 @@ export const Loading: Story = {
 export const Error: Story = {
   args: { sheet: undefined, status: "error" },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole("alert")).toHaveTextContent("fiche athlète");
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("alert")).toHaveTextContent("Fiche indisponible");
+    await expect(canvas.getByRole("link", { name: "Réessayer" })).toHaveAttribute(
+      "href",
+      "/athletes/lea-fictive",
+    );
   },
 };
 
-/** A long name, long disciplines and a long meeting wrap instead of overflowing. */
+/** A long name and a long meeting wrap instead of overflowing at 390 px. */
 export const LongText: Story = {
   args: {
     sheet: {
       ...sheet,
-      name: "Marie-Josée Fictive-Démonstration de la Grande Piste",
-      disciplines: ["3000 m steeple", "Semi-marathon"],
+      name: "Vandenbroucke-Kerguelen de la Grande Piste",
+      disciplines: ["3000 m steeple"],
       records: [
         record(
           "3000 m steeple",

@@ -48,7 +48,7 @@ describe("the colour tokens of the game direction", () => {
     expect(token("cream")).toBe("#FDFBF5");
   });
 
-  it.each(["ink", "ink-soft", "ink-muted", "gold-text", "alert-text"])(
+  it.each(["ink", "ink-soft", "ink-muted", "gold-text", "alert-text", "copper-text"])(
     "keeps the %s text AA on the night, card and nav backgrounds",
     (ink) => {
       for (const background of BACKGROUNDS) {

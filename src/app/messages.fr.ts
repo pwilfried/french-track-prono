@@ -3032,26 +3032,143 @@ export const messages = {
     retry: "Réessayer",
     prediction: "Pas de réseau : ton podium n'est pas enregistré. Réessaie une fois connecté.",
   },
+  /** The Athletes view of the « Compétitions » tab (#1345). No emoji, no « · ». */
+  athletes: {
+    title: "Athlètes",
+    searchLabel: "Chercher un athlète",
+    sortLabel: "Trier par",
+    sorts: {
+      price: "Cote Manager",
+      pb: "Record",
+      sb: "Meilleure marque de la saison",
+      participation: "Participation",
+      name: "Nom",
+    },
+    filters: "Filtres",
+    filtersCount: (n: number) => `Filtres, ${n} ${n > 1 ? "actifs" : "actif"}`,
+    clearFilters: "Tout retirer",
+    groups: {
+      family: "Famille",
+      sex: "Sexe",
+      country: "Pays",
+      level: (season: string) => `Niveau couru en ${season}`,
+      more: "Plus",
+    },
+    sexes: { F: "Femmes", M: "Hommes" },
+    countries: { france: "France", others: "Autres pays" },
+    regular: "Participation de 50 % ou plus",
+    cheap: "Cote de 10 cr. ou moins",
+    seeAthletes: "Voir les athlètes",
+    countWord: (n: number) => (n > 1 ? "athlètes" : "athlète"),
+    reference: (season: string) => `saison de référence ${season}`,
+    more: (n: number) => `Voir ${n} athlètes de plus`,
+    emptyTitle: "Personne à ce nom",
+    empty: (query: string, filtered: boolean) =>
+      query
+        ? `Aucun athlète ne correspond à « ${query} »${filtered ? " avec ces filtres" : ""}. Vérifie l'orthographe.`
+        : "Aucun athlète ne correspond à ces filtres.",
+    emptyNoQueryTitle: "Personne avec ces filtres",
+    clearSearch: "Effacer la recherche",
+    removeFilters: "Retirer les filtres",
+    unavailable:
+      "La liste des athlètes n'est pas disponible pour le moment. Réessaie dans un instant.",
+    loading: "Chargement des athlètes…",
+  },
+  /** One athlete of a list (the Athletes view, later the mercato, #1266). */
+  athleteRow: {
+    record: "record",
+    season: "saison",
+    notYet: "pas encore",
+    price: (n: number) => `${n}\u00a0cr.`,
+    rate: (n: number) => `${n}\u00a0%`,
+    rateOf: {
+      all: "participation",
+      diamond_league: "Ligue de diamant",
+      championship: "Championnats",
+      tour_gold: "Tour Gold",
+      france_elite: "France Élite",
+    },
+    noRate: "participation inconnue",
+    regular: (sex: "F" | "M" | "X") => (sex === "F" ? "Régulière" : "Régulier"),
+    label: (input: {
+      country: string;
+      name: string;
+      event: string;
+      price: number;
+      rate: number | null;
+      level: string;
+      season: string;
+    }) =>
+      `${input.country}, ${input.name}, ${input.event}, cote ${input.price} crédits, ${
+        input.rate === null
+          ? "participation inconnue"
+          : `participation ${input.level} ${input.rate} % en ${input.season}`
+      }`,
+  },
   athlete: {
     pr: "PB",
     sb: "SB",
-    disciplines: "Disciplines",
-    keyFigures: "Chiffres clés",
-    managerPrice: "Cote Manager",
-    records: "Records",
-    pbLong: "Record personnel",
-    sbLong: (season: number) => `Saison ${season}`,
-    main: "Principale",
-    noRecord: "Pas encore de record enregistré.",
-    unverified: "?",
-    unverifiedLabel: "marque à vérifier",
-    unverifiedLegend: "? : marque à vérifier",
-    source: "Source : World Athletics",
-    sourceWikidata: "Source : Wikidata",
-    wikipedia: "Wikipédia",
-    wikipediaLabel: (name: string) => `Wikipédia : ${name} (nouvel onglet)`,
     profileOf: (name: string) => `Fiche de ${name}`,
-    back: "Retour",
+    /** The back link says where it leads (#679, #699, mockup of 19 Dec. 2026). */
+    backTo: {
+      podium: { label: "Mon podium", aria: "Retour à mon podium" },
+      mercato: { label: "Mercato", aria: "Retour au mercato" },
+      athletes: { label: "Athlètes", aria: "Retour aux athlètes" },
+      competitions: { label: "Compétitions", aria: "Retour aux compétitions" },
+    },
+    hero: "Athlète",
+    priceUnit: "cr.",
+    priceCaption: "cote Manager",
+    priceLabel: (n: number) => `Cote Manager : ${n} crédits`,
+    record: "Record",
+    season: (season: string) => `Saison ${season}`,
+    notYet: "pas encore",
+    noRecord: "Aucune marque enregistrée",
+    noSeason: "Pas encore couru cette saison",
+    toCheck: "à vérifier",
+    toCheckHelp: "L'équipe n'a pas encore contrôlé cette marque. Elle peut changer.",
+    sources: {
+      wikidata: "Source : Wikidata",
+      admin: "Source : saisie de l'équipe",
+      results: "Source : résultats du jeu",
+    },
+    others: "Ses autres épreuves",
+    participation: "Sa participation",
+    seasonTabs: "Saison",
+    levels: {
+      diamond_league: "Ligue de diamant",
+      championship: "Championnats",
+      tour_gold: "Tour Gold",
+      france_elite: "France Élite",
+    },
+    ofTotal: (n: number, of: number) => `${n} sur ${of}`,
+    allCompetitions: "Toutes compétitions",
+    races: (n: number, of: number) => `${n} ${n > 1 ? "courses" : "course"} sur ${of}`,
+    explain: (event: string) =>
+      `Ses courses divisées par les compétitions de chaque type où le ${event} était au programme.`,
+    currentNote: (n: number) =>
+      `Saison en cours : ${n} ${n > 1 ? "compétitions jouées" : "compétition jouée"}. Les pourcentages comptent pour la cote à partir de 3.`,
+    seasonEmpty: "Aucune compétition classée connue sur cette saison.",
+    noRaces:
+      "Aucune course connue sur les trois dernières saisons. Les courses s'ajoutent dès qu'un résultat est saisi.",
+    price: "Sa cote Manager",
+    priceExplain:
+      "Elle tient compte de son niveau, de sa participation aux courses de la saison. Elle change seulement quand l'équipe met les cotes à jour.",
+    factors: { level: "Niveau", participation: "Participation" },
+    levelWord: {
+      top: "Très haut",
+      high: "Haut",
+      good: "Bon",
+      fair: "Correct",
+      unknown: "Inconnu",
+    },
+    participationIn: (rate: number, season: string) => `${rate} % en ${season}`,
+    noParticipation: "aucune course connue",
+    wikipedia: "Sa page Wikipédia",
+    wikipediaLabel: (name: string) => `Wikipédia : ${name} (nouvel onglet)`,
+    unavailableTitle: "Fiche indisponible",
+    unavailable: "La fiche athlète n'a pas pu être chargée. Réessaie.",
+    retry: "Réessayer",
     loading: "Chargement de la fiche…",
   },
   rounds: {
@@ -4631,7 +4748,7 @@ export const messages = {
   myPredictions: {
     title: "Mes pronos",
     railLabel: "Le jeu",
-    rail: { competitions: "Compétitions", mine: "Mes pronos" },
+    rail: { competitions: "Compétitions", mine: "Mes pronos", athletes: "Athlètes" },
     /** The red dot on « Mes pronos », for a screen reader: the finals locking within 24 hours. */
     toDoCount: (n: number) => `${n} ${n <= 1 ? "finale" : "finales"} à pronostiquer dans les 24 h`,
     chipsLabel: "Mes pronos à afficher",

@@ -6,12 +6,13 @@ import { cn } from "@/lib/utils";
 
 const text = messages.myPredictions;
 
-export type GameView = "competitions" | "mine";
+export type GameView = "competitions" | "mine" | "athletes";
 
 /**
- * The rail at the top of the « Compétitions » tab (#1347): « Compétitions · Mes pronos », the
- * finals to predict within 24 hours counted in a red dot on « Mes pronos » (#1445). Plain links,
- * so the pages stay server components; the bottom bar keeps « Compétitions » active on both.
+ * The rail at the top of the « Compétitions » tab (#1347, #1345): « Compétitions, Mes pronos,
+ * Athlètes », the finals to predict within 24 hours counted in a red dot on « Mes pronos »
+ * (#1445). Plain links, so the pages stay server components; the bottom bar keeps
+ * « Compétitions » active on the three.
  * `game` draws it on the night of the game direction (« Mes pronos »).
  */
 export function GameRail({
@@ -29,13 +30,14 @@ export function GameRail({
   const views: { id: GameView; href: string; label: string }[] = [
     { id: "competitions", href: competitionsHref, label: text.rail.competitions },
     { id: "mine", href: "/mes-pronos", label: text.rail.mine },
+    { id: "athletes", href: "/athletes", label: text.rail.athletes },
   ];
   return (
     <nav aria-label={text.railLabel}>
       <ul
         className={cn(
           game ? "grid gap-1 rounded-xl bg-game-card p-1" : segmentedTrack,
-          "grid-cols-2",
+          "grid-cols-3",
         )}
       >
         {views.map((view) => {

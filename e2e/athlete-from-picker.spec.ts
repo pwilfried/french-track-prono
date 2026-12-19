@@ -32,11 +32,26 @@ test("a player opens an athlete's page from the podium picker and keeps the podi
   await expect(podium).toBeVisible();
   await expect(runnerUp).toBeVisible();
 
-  // The back link of the athlete's page leads back to the podium being built, in view.
-  await page.getByRole("link", { name: `Fiche de ${third}` }).click();
-  await expect(page).toHaveURL(/\/athletes\//);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(third);
-  await page.getByRole("link", { name: "‹ Mon podium" }).click();
+  // The page of the game direction (#1345) shows the singlet, the price and the record; its back
+  // link leads back to the podium being built, in view. The price is the test's own, put back.
+  const price = sql(
+    `select coalesce(manager_price::text, 'null') from athletes where name = '${third.replaceAll("'", "''")}' limit 1`,
+  );
+  sql(`update athletes set manager_price = 17 where name = '${third.replaceAll("'", "''")}'`);
+  try {
+    await page.getByRole("link", { name: `Fiche de ${third}` }).click();
+    await expect(page).toHaveURL(/\/athletes\//);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(third);
+    const main = page.locator("main");
+    await expect(main.locator("svg[data-country]").first()).toBeVisible();
+    await expect(main.getByText("Cote Manager : 17 crédits")).toBeAttached();
+    await expect(main.getByText("Record", { exact: true })).toBeVisible();
+  } finally {
+    sql(
+      `update athletes set manager_price = ${price} where name = '${third.replaceAll("'", "''")}'`,
+    );
+  }
+  await page.getByRole("link", { name: "Retour à mon podium" }).click();
   await expect(page).toHaveURL(new RegExp(`/epreuves/${slug}(#podium)?$`));
   await expect(podium).toBeInViewport();
   await expect(runnerUp).toBeVisible();
@@ -53,7 +68,7 @@ test("a player opens an athlete's page from the podium picker and keeps the podi
 test("an athlete's page opened from elsewhere goes back to the competitions", async ({ page }) => {
   for (const from of ["https://evil.test/epreuves/x", "/competitions", "//evil.test"]) {
     await page.goto(`/athletes/sha-carri-richardson?from=${encodeURIComponent(from)}`);
-    await expect(page.getByRole("link", { name: "‹ Compétitions" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Retour aux compétitions" })).toHaveAttribute(
       "href",
       "/competitions",
     );

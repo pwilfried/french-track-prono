@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   athleteHref,
+  athletesReturnPath,
   eventReturnPath,
   eventSlugOfPath,
   managerReturnPath,
@@ -124,6 +125,22 @@ describe("managerReturnPath", () => {
   ])("refuses %j", (input) => {
     expect(managerReturnPath(input)).toBeNull();
   });
+});
+
+describe("athletesReturnPath", () => {
+  it("keeps the Athletes view with its filters", () => {
+    expect(athletesReturnPath("/athletes")).toBe("/athletes");
+    expect(athletesReturnPath("/athletes?famille=chat&tri=nom")).toBe(
+      "/athletes?famille=chat&tri=nom",
+    );
+  });
+
+  it.each([null, "/athletes/sha-carri-richardson", "/athletesx", "//evil.test/athletes"])(
+    "refuses %j",
+    (input) => {
+      expect(athletesReturnPath(input)).toBeNull();
+    },
+  );
 });
 
 describe("athleteHref", () => {

@@ -72,7 +72,7 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
     `update profiles set is_admin = false where id = (select id from auth.users where email = '${player.email}')`,
   );
   await page.goto(`/athletes/${slug}`);
-  const records = page.getByRole("region", { name: "Records" });
+  const records = page.locator("main");
   await expect(records).toContainText("200 m");
   await expect(records).toContainText("22.10");
   await expect(records).toContainText("22.45");
