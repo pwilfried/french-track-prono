@@ -83,7 +83,8 @@ test("the admin recomputes the Manager points and the participant reads them, su
   // Before the computation: nothing to show yet.
   await page.goto(`/manager/${league}/alignement/${slug}`);
   await page.getByRole("link", { name: "Mes points" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(meeting);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mes points");
+  await expect(page.getByRole("main").getByText(meeting, { exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
     "Les points de cette compétition ne sont pas encore calculés.",
   );

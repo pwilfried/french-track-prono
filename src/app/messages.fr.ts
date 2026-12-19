@@ -149,6 +149,13 @@ export const messages = {
     manager: "Chargement du Manager…",
     event: "Chargement de l'épreuve…",
     profile: "Chargement du profil…",
+    league: "Chargement de la ligue…",
+    leagueEvent: "Chargement de l'épreuve de la ligue…",
+    competition: "Chargement de la compétition…",
+    athlete: "Chargement de la fiche athlète…",
+    myPoints: "Chargement de tes points…",
+    managerTeam: "Chargement de l'équipe…",
+    managerList: "Chargement de la page Manager…",
   },
   home: {
     current: "Compétition en cours",
