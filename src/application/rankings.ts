@@ -1,5 +1,4 @@
 import { DEFAULT_BIB, type Bib } from "@/domain/bib";
-import { rankClubs, type RankedClub } from "@/domain/club-ranking";
 import type { DisciplineFamily } from "@/domain/discipline";
 import { countsForMember, countsSinceEntry, type MembershipPeriods } from "@/domain/league";
 import { countsForFamilies, type LeagueFamilyRule } from "@/domain/league-families";
@@ -260,44 +259,6 @@ const noLeagues: Pick<LeagueRepository, "members"> = { members: async () => null
 
 /** A player of a club, with their points (#1132). */
 export type ClubPlayer = { userId: string; pseudo: string; points: number };
-
-/**
- * Clubs ranked on the average points of their players over the competitions given (#386), each
- * with its players, best first, then by pseudo (#1132).
- */
-export function getClubRanking(ports: { ranking: RankingRepository }) {
-  return {
-    async execute(input: {
-      competitionSlugs: string[];
-    }): Promise<RankedClub<ClubPlayer & { clubId: string | null; club: string | null }>[]> {
-      const lines = await linesOf(ports.ranking, input.competitionSlugs);
-      const players = new Map<
-        string,
-        ClubPlayer & { clubId: string | null; club: string | null }
-      >();
-      for (const l of lines) {
-        const p = players.get(l.userId) ?? {
-          userId: l.userId,
-          pseudo: l.pseudo,
-          points: 0,
-          clubId: null,
-          club: null,
-        };
-        p.points += l.points;
-        if (l.clubId) {
-          p.clubId = l.clubId;
-          p.club = l.club ?? null;
-        }
-        players.set(l.userId, p);
-      }
-      return rankClubs(
-        [...players.values()].sort((a, b) =>
-          a.pseudo.localeCompare(b.pseudo, "fr", { sensitivity: "base" }),
-        ),
-      );
-    },
-  };
-}
 
 /**
  * The members of a league, ranked on the league's competitions (their points add up) and, for a

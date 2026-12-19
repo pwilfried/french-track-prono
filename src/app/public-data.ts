@@ -7,7 +7,7 @@ import {
   createSupabaseCompetitionAdminRepository,
   createSupabaseDisciplineRepository,
   createSupabaseEventReader,
-  createSupabasePublicRankingRepository,
+  createSupabaseRankingPageRepository,
   createSupabaseScoringRuleRepository,
 } from "@/infra";
 
@@ -15,7 +15,7 @@ import {
   cachedCompetitions,
   cachedDisciplines,
   cachedEventReader,
-  cachedRanking,
+  cachedRankingPages,
   cachedScale,
   PUBLIC_CACHE_SECONDS,
   STALE_AFTER,
@@ -62,12 +62,12 @@ export const publicScale = () =>
   cachedScale(createSupabaseScoringRuleRepository(createPublicSupabaseClient()), memo);
 
 /**
- * The score lines of the general ranking a visitor sees, cached (#824). Read without a session,
- * through `public_ranking_lines`: each player is known by their pseudo, never by their id (#1357).
- * A signed-in player's pages read them with their session (player-ranking.ts).
+ * The general and club rankings a visitor sees, cached (#824): read without a session, through
+ * ranking_page and club_ranking, which never give a player's id (#1357, #1854). A signed-in
+ * player's pages read them with their session, to find their own line.
  */
-export const publicRanking = () =>
-  cachedRanking(createSupabasePublicRankingRepository(createPublicSupabaseClient()), memo);
+export const publicRankingPages = () =>
+  cachedRankingPages(createSupabaseRankingPageRepository(createPublicSupabaseClient()), memo);
 
 /**
  * After a change (Server Actions only): the matching cached reads expire at once, the next page

@@ -2,13 +2,18 @@ import Link from "next/link";
 
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError } from "@/application/errors";
-import { countFamilyPlayers, getFamilyRanking } from "@/application/family-ranking";
+import { countFamilyPlayers } from "@/application/family-ranking";
 import type { League } from "@/application/leagues";
 import { listEvents } from "@/application/list-events";
 import { getPlayerDetails } from "@/application/player-details";
 import {
-  getClubRanking,
-  getGeneralRanking,
+  getClubStandings,
+  getFamilyRankingPage,
+  getGeneralRankingPage,
+  RANKING_PAGE_SIZE,
+  type GeneralRankingPage,
+} from "@/application/ranking-page";
+import {
   getLeagueRanking,
   getMyLeaguePlaces,
   getTonightRanking,
@@ -29,6 +34,7 @@ import {
   rankingHref,
   type RankingView,
 } from "@/components/leaderboard/ranking-href";
+import { RankingPages } from "@/components/leaderboard/ranking-pages";
 import { RankingRace } from "@/components/leaderboard/ranking-race";
 import { LeagueSelector } from "@/components/leaderboard/league-selector";
 import { ScopeChips, type ScopeChip } from "@/components/leaderboard/scope-chips";
@@ -49,6 +55,7 @@ import {
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueRepository,
   createSupabasePlayerDetailsRepository,
+  createSupabaseRankingPageRepository,
 } from "@/infra";
 
 import {
@@ -63,7 +70,7 @@ import { messages } from "../messages.fr";
 import { paramText } from "../search-params";
 import { readOr } from "../read-or";
 import { getCurrentUser, getSessionClient } from "../session";
-import { publicEventReader, publicRanking } from "../public-data";
+import { publicEventReader, publicRankingPages } from "../public-data";
 import { playerRanking } from "../player-ranking";
 
 /**
@@ -72,7 +79,7 @@ import { playerRanking } from "../player-ranking";
  * leagues or for all, or of the last evening on a day without finals, #1132; hidden before the
  * first competition) and « Général » (the whole athletics season, #1225, one competition with ?competition=, or the
  * clubs with ?clubs=1, #1132, or the players of a family of the band who agreed with ?famille=, #1342),
- * cut around the player. One scope button opens the sheet; « Ta place » heads the list.
+ * a page at a time (?page=, #1854) with the player's own line. One scope button opens the sheet; « Ta place » heads the list.
  * A visitor sees « Général » alone, with a link to sign in (#573). Alone in a league, the player
  * is asked to invite friends instead of seeing a ranking of one (#710).
  */
@@ -85,6 +92,7 @@ export default async function RankingPage({
     competition?: string | string[];
     clubs?: string | string[];
     famille?: string | string[];
+    page?: string | string[];
   }>;
 }) {
   const query = await searchParams;
@@ -131,7 +139,12 @@ export default async function RankingPage({
   const today = currentCompetitionDay();
   const day = currentDay();
   const client = await getSessionClient();
-  const ranking = user ? playerRanking(client) : publicRanking();
+  // A visitor sees « Général » alone: the score lines of the leagues and « Ce soir » are a player's.
+  const ranking = playerRanking(client);
+  // The general, family and club rankings come added up, a page at a time (#1854): a visitor's
+  // from the shared cache, a player's with their session, to find their own line.
+  const pages = user ? createSupabaseRankingPageRepository(client) : publicRankingPages();
+  const pageAsked = Number(paramText(query.page) ?? "1");
   const leagueRanking = getLeagueRanking({
     ranking,
     leagues: createSupabaseLeagueRepository(client),
@@ -212,13 +225,15 @@ export default async function RankingPage({
       return { day: today, rows: "error" as const, finalsToday };
     }
   };
-  const readRows = async (): Promise<RankingRow[] | "error" | null> => {
+  const readRows = async (): Promise<GeneralRankingPage | "error" | null> => {
     try {
       if (view === "general" && !clubs && !famille) {
         const slugs = chosen ? [chosen.slug] : ofSeason.map((c) => c.slug);
-        return await getGeneralRanking({ ranking }).execute({
+        return await getGeneralRankingPage({ pages }).execute({
           competitionSlugs: slugs,
           previousSlugs: previousOf(slugs),
+          page: pageAsked,
+          userId: user?.userId,
         });
       }
       return null;
@@ -231,8 +246,9 @@ export default async function RankingPage({
   const readClubs = async () => {
     if (!clubs) return null;
     try {
-      return await getClubRanking({ ranking }).execute({
+      return await getClubStandings({ pages }).execute({
         competitionSlugs: ofSeason.map((c) => c.slug),
+        userId: user?.userId,
       });
     } catch (error) {
       if (!(error instanceof UseCaseError)) throw error;
@@ -273,10 +289,12 @@ export default async function RankingPage({
     if (!famille) return null;
     const slugs = ofSeason.map((c) => c.slug);
     try {
-      return await getFamilyRanking({ ranking, families }).execute({
+      return await getFamilyRankingPage({ pages, families }).execute({
         animal: famille,
         competitionSlugs: slugs,
         previousSlugs: previousOf(slugs),
+        page: pageAsked,
+        userId: user?.userId,
       });
     } catch (error) {
       if (!(error instanceof UseCaseError)) throw error;
@@ -296,16 +314,21 @@ export default async function RankingPage({
       readPlaces(),
     ]);
   const myClub = clubs && user ? (mine?.club ?? null) : undefined;
-  const otherRows: RankingRow[] | "error" | null = famille
-    ? family === "error"
-      ? "error"
-      : (family?.rows ?? null)
-    : generalRows;
+  // The page of « Général » or of a family shown (#1854).
+  const general: GeneralRankingPage | null = famille
+    ? family && family !== "error"
+      ? family.ranking
+      : null
+    : generalRows === "error"
+      ? null
+      : generalRows;
+  const otherRows: RankingRow[] | "error" | null =
+    (famille ? family : generalRows) === "error" ? "error" : (general?.rows ?? null);
   const rows: RankingRow[] | "error" | null =
     view === "ligue" ? leagueRows : tonight ? tonight.rows : otherRows;
   const meId = user?.userId;
   const me = Array.isArray(rows) ? rows.find((p) => p.userId === meId) : undefined;
-  const place = Array.isArray(rows) && !start ? placeOf(rows, meId) : null;
+  const place = Array.isArray(rows) && !start ? placeOf(rows, meId, general?.players) : null;
   const text = messages.ranking;
   // A day without finals: the evening shown is an earlier one, or none yet (#1132).
   const evening = tonight?.day ?? null;
@@ -313,7 +336,7 @@ export default async function RankingPage({
   const noFinal = evening !== null && evening !== today;
   const noEvening = evening === today && Array.isArray(rows) && rows.length === 0;
   const seasonLabel = text.scope.season(seasonName(season));
-  const players = Array.isArray(rows) ? rows.length : null;
+  const players = general ? general.players : Array.isArray(rows) ? rows.length : null;
   const familyText = messages.familyRanking;
   const familyName = (animal: Animal) =>
     familyText.name(messages.band.animals[animal], messages.band.families[animal]);
@@ -397,8 +420,12 @@ export default async function RankingPage({
         href: rankingHref("general", { famille: animal }),
       }))
     : [];
-  // The podium takes the first three with points; the list goes on after them.
-  const podiumCount = Array.isArray(rows) ? rows.slice(0, 3).filter((r) => r.points > 0).length : 0;
+  // The podium takes the first three with points, on the first page; the list goes on after them.
+  const firstPage = !general || general.page === 1;
+  const podiumCount =
+    Array.isArray(rows) && firstPage ? rows.slice(0, 3).filter((r) => r.points > 0).length : 0;
+  const pageHref = (page: number) =>
+    rankingHref("general", { competition: chosen?.slug, famille: famille ?? undefined, page });
 
   return (
     <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
@@ -518,7 +545,7 @@ export default async function RankingPage({
             />
           ) : rows === "error" ? (
             <ErrorNotice retryHref={here} message={messages.errors.RANKING_UNAVAILABLE} />
-          ) : famille && family && family !== "error" && family.rows === null ? (
+          ) : famille && family && family !== "error" && family.ranking === null ? (
             // Too few players agreed in the family: no ranking yet, bring the club in (#1342).
             <FamilyNotEnough animal={famille} players={family.players} />
           ) : rows === null ? null : start ? (
@@ -549,14 +576,23 @@ export default async function RankingPage({
               )}
               {view === "general" ? (
                 <>
-                  <Podium rows={rows} meId={meId} />
+                  {firstPage && <Podium rows={rows} meId={meId} />}
                   <Leaderboard
-                    rows={rows}
+                    rows={general?.listed ?? rows}
                     meId={meId}
                     retryHref={here}
-                    aroundMe
+                    total={general?.players}
                     skip={podiumCount}
                   />
+                  {general && general.pages > 1 && (
+                    <RankingPages
+                      page={general.page}
+                      pages={general.pages}
+                      players={general.players}
+                      size={RANKING_PAGE_SIZE}
+                      hrefOf={pageHref}
+                    />
+                  )}
                 </>
               ) : (
                 // « Ligues » and « Ce soir »: the race on the tartan (#1488).

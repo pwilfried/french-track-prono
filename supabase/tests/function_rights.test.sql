@@ -75,8 +75,9 @@ select set_eq(
     'club_search_key(text)',
     -- The word rule of search_clubs (#479), run with the visitor's rights too.
     'club_key_matches(text,text)',
-    -- The general ranking a visitor sees (#573), without any player id (#1357).
-    'public_ranking_lines(text)',
+    -- The general and club rankings a visitor sees (#573, #1854), without any player id (#1357).
+    'ranking_page(text[],text[],text,integer,integer)',
+    'club_ranking(text[],integer)',
     -- The Athletes view and the athlete page (#1345): the columns shown only.
     'athlete_list(text,text[],text,boolean,text,boolean,integer,text,integer,integer)',
     'athlete_participation(uuid)',

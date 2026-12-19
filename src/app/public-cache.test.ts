@@ -4,13 +4,14 @@ import { describe, expect, it } from "vitest";
 
 import type { EventReader } from "@/application/list-events";
 import { listEvents } from "@/application/list-events";
-import { getGeneralRanking, type RankingLine } from "@/application/rankings";
+import { getGeneralRankingPage, type RankingPageRepository } from "@/application/ranking-page";
+import type { RankingLine } from "@/application/rankings";
 import type { EventDetail } from "@/domain/event";
-import { createInMemoryRankingRepository } from "@/infra";
+import { createInMemoryRankingPageRepository } from "@/infra";
 
 import {
   cachedEventReader,
-  cachedRanking,
+  cachedRankingPages,
   PUBLIC_TAGS,
   STALE_AFTER,
   type Memo,
@@ -154,40 +155,41 @@ const line = (userId: string, pseudo: string, points: number): RankingLine => ({
 });
 
 describe("cached rankings", () => {
-  it("reads the score lines of a competition once for every player while the cache is fresh", async () => {
+  it("reads a page of the ranking once for every visitor while the cache is fresh", async () => {
     let reads = 0;
-    const db = createInMemoryRankingRepository({ "uc-2026": [line("ana", "Ana", 24)] });
-    const counted = {
-      competitionLines: (slug: string) => ((reads += 1), db.competitionLines(slug)),
+    const db = createInMemoryRankingPageRepository({ "uc-2026": [line("ana", "Ana", 24)] });
+    const counted: RankingPageRepository = {
+      ...db,
+      page: (query) => ((reads += 1), db.page(query)),
     };
     const cache = fakeCache();
 
-    // Given Ana opens the ranking, when Bob opens it too
+    // Given a visitor opens the ranking, when another one opens it too
     const general = () =>
-      getGeneralRanking({ ranking: cachedRanking(counted, cache.memo) }).execute({
+      getGeneralRankingPage({ pages: cachedRankingPages(counted, cache.memo) }).execute({
         competitionSlugs: ["uc-2026"],
       });
     await general();
-    const [first] = await general();
+    const { rows } = await general();
 
     // Then the database was read once, and both see Ana first
     expect(reads).toBe(1);
-    expect(first?.pseudo).toBe("Ana");
+    expect(rows[0]?.pseudo).toBe("Ana");
   });
 
   it("shows the new points on the next page load once the points are computed", async () => {
     const lines: Record<string, RankingLine[]> = { "uc-2026": [line("ana", "Ana", 3)] };
-    const reader = { competitionLines: async (slug: string) => lines[slug] ?? [] };
     const cache = fakeCache();
-    const ranked = cachedRanking(reader, cache.memo);
-    await ranked.competitionLines("uc-2026");
+    const ranked = cachedRankingPages(createInMemoryRankingPageRepository(lines), cache.memo);
+    const query = { competitionSlugs: ["uc-2026"], offset: 0, limit: 50 };
+    await ranked.page(query);
 
     // When the admin computes the points of a final
     lines["uc-2026"] = [line("ana", "Ana", 27)];
     cache.invalidate("result");
 
     // Then the ranking shows them
-    expect((await ranked.competitionLines("uc-2026"))[0]?.points).toBe(27);
+    expect((await ranked.page(query)).lines[0]?.points).toBe(27);
   });
 });
 
@@ -218,7 +220,7 @@ describe("no player data in the shared cache", () => {
       expect(source).not.toContain(forbidden);
   });
 
-  it("keys a cached ranking on the competition only, so two players share one entry", async () => {
+  it("keys a cached ranking on the query only, so two visitors share one entry", async () => {
     const keys: string[] = [];
     const memo: Memo =
       (read, key) =>
@@ -226,10 +228,11 @@ describe("no player data in the shared cache", () => {
         keys.push(JSON.stringify([key, ...args]));
         return read(...args);
       };
-    const ranked = cachedRanking(createInMemoryRankingRepository({}), memo);
+    const ranked = cachedRankingPages(createInMemoryRankingPageRepository({}), memo);
+    const query = { competitionSlugs: ["uc-2026"], offset: 0, limit: 50 };
 
-    await ranked.competitionLines("uc-2026");
+    await ranked.page(query);
 
-    expect(keys).toEqual([JSON.stringify(["ranking-lines", "uc-2026"])]);
+    expect(keys).toEqual([JSON.stringify(["ranking-page", query])]);
   });
 });

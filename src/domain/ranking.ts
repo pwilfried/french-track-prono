@@ -152,10 +152,14 @@ export type Place = {
   topPercent: number;
 };
 
-/** The « Ta place » card of a player (#661); null when they are not ranked or have no points. */
+/**
+ * The « Ta place » card of a player (#661); null when they are not ranked or have no points.
+ * `players`: how many are ranked, when `rows` is only a page around the player (#1854).
+ */
 export function placeOf(
   rows: (RankedPlayer & { change?: number | null })[],
   userId: string | undefined,
+  players = rows.length,
 ): Place | null {
   const index = rows.findIndex((r) => r.userId === userId);
   const me = rows[index];
@@ -171,7 +175,7 @@ export function placeOf(
     change: me.change ?? null,
     lead: ahead ? null : behind ? me.points - behind.points : 0,
     ahead: ahead ? { pseudo: ahead.pseudo, rank: ahead.rank, gap: ahead.points - me.points } : null,
-    topPercent: Math.max(1, Math.ceil((me.rank / rows.length) * 100)),
+    topPercent: Math.max(1, Math.ceil((me.rank / players) * 100)),
   };
 }
 
@@ -286,27 +290,15 @@ export function eveningRecap(
   };
 }
 
-/** Players shown at the top of a long ranking, and on each side of the player (#551). */
-const TOP = 10;
-const NEIGHBOURS = 2;
-
 /**
- * A long ranking cut around the player (#551): the first ten, then « gap » where rows are left
- * out, then the player with two neighbours on each side. Neighbours are taken in the order of the
- * list, tied players included. Only the first ten when the player is not ranked.
+ * A page of a ranking with its gaps (#1854): the rows read, by their place in the list, and
+ * between two rows that do not follow each other, how many players lie there.
  */
-export function aroundMe<T extends { userId: string }>(
-  rows: T[],
-  meId: string | undefined,
-): (T | "gap")[] {
-  const me = rows.findIndex((r) => r.userId === meId);
-  const shown = rows.map(
-    (_, i) => i < TOP || (me >= 0 && i >= me - NEIGHBOURS && i <= me + NEIGHBOURS),
-  );
-  const items: (T | "gap")[] = [];
+export function withGaps<T extends { line: number }>(rows: T[]): (T | { gap: number })[] {
+  const items: (T | { gap: number })[] = [];
   rows.forEach((row, i) => {
-    if (!shown[i]) return;
-    if (i > 0 && !shown[i - 1]) items.push("gap");
+    const before = rows[i - 1];
+    if (before && row.line > before.line + 1) items.push({ gap: row.line - before.line - 1 });
     items.push(row);
   });
   return items;

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
 import { buttonVariants } from "@/components/ui/button";
-import { aroundMe } from "@/domain/ranking";
+import { withGaps } from "@/domain/ranking";
 
 import { RankingRow, type LeaderboardRow } from "./ranking-row";
 
@@ -10,23 +10,24 @@ export type { LeaderboardRow } from "./ranking-row";
 
 /**
  * A ranking (league or general): position, bib, pseudo, move, points. Tied players share the
- * position and are marked "ex æquo"; the signed-in player's row is highlighted. `aroundMe` cuts a
- * long ranking to the first ten, « N joueurs », then the player and two neighbours on each side (#551).
+ * position and are marked "ex æquo"; the signed-in player's row is highlighted. A page of a long
+ * ranking gives each row its `line` (#1854): « N joueurs » stands where rows were not read.
  */
 export function Leaderboard({
   rows,
   meId,
   status = "ready",
   retryHref = "",
-  aroundMe: cut = false,
+  total,
   skip = 0,
   lantern = false,
 }: {
-  rows: LeaderboardRow[];
+  rows: (LeaderboardRow & { line?: number })[];
   meId?: string;
   status?: "ready" | "loading" | "error";
   retryHref?: string;
-  aroundMe?: boolean;
+  /** Every player ranked, when the rows are a page of the ranking (#1854). */
+  total?: number;
   /** Rows already shown on the podium: the list starts after them (#1131). */
   skip?: number;
   /** Mark the last row « Lanterne rouge » (a league). */
@@ -65,18 +66,12 @@ export function Leaderboard({
   const sharing = new Map<number, number>();
   for (const row of rows) sharing.set(row.rank, (sharing.get(row.rank) ?? 0) + 1);
   const listed = rows.slice(skip);
-  const items = cut ? aroundMe(listed, meId) : listed;
+  const items = listed.every((r) => r.line !== undefined)
+    ? withGaps(listed as (LeaderboardRow & { line: number })[])
+    : listed;
   const last = rows.length > 1 ? rows.at(-1) : undefined;
 
   if (listed.length === 0) return null;
-
-  // « 36 players »: the rows the cut left out between two shown ones.
-  const hiddenAt = (index: number) => {
-    const before = items[index - 1];
-    const after = items[index + 1];
-    if (!before || !after || before === "gap" || after === "gap") return 0;
-    return listed.indexOf(after) - listed.indexOf(before) - 1;
-  };
 
   const gone = rows.some((r) => r.departure);
   return (
@@ -93,13 +88,14 @@ export function Leaderboard({
           {messages.leaderboard.pointsColumn}
         </li>
         {items.map((row, index) =>
-          row === "gap" ? (
+          // « 36 joueurs »: the players between two rows read.
+          "gap" in row ? (
             <li
               key={`gap-${index}`}
               aria-hidden
               className="py-1 text-center text-xs font-bold text-muted-foreground"
             >
-              {messages.ranking.gap(hiddenAt(index))}
+              {messages.ranking.gap(row.gap)}
             </li>
           ) : (
             <RankingRow
@@ -107,7 +103,7 @@ export function Leaderboard({
               row={row}
               me={row.userId === meId}
               tied={(sharing.get(row.rank) ?? 0) > 1}
-              total={rows.length}
+              total={total ?? rows.length}
               lantern={lantern && row === last && !row.departure}
             />
           ),

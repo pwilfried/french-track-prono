@@ -283,8 +283,10 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
 - **Leaderboard** et **RankingRow** (#551, #661) : place, dossard, pseudo, ▲ n vert / ▼ n rouge
   (« – » sinon ; lu « gagne n places »), points (chiffre seul sous l'en-tête « Pts », lu « 12 points ») ; dans l'onglet Classement, l'évolution compare au
   classement d'avant la dernière compétition terminée de la portée, ailleurs à la veille ; ex æquo signalés, ma ligne surlignée (cible `#moi` du lien « Autour de
-  moi »), raison du départage sous le pseudo, pas de badge de série. Un classement long montre les
-  10 premiers, « · · · N joueurs · · · », puis le joueur et deux voisins de chaque côté.
+  moi »), raison du départage sous le pseudo, pas de badge de série. Le classement général se lit
+  par pages de 50 (#1854) : la page, « · · · N joueurs · · · », puis le joueur et deux voisins de
+  chaque côté ; sous la liste, « Précédents » et « Voir plus » autour de « 1–50 sur 1 000 »
+  (**RankingPages**). Le podium n'est que sur la première page.
 - **Podium** (#551, #1131, #1488, direction « Jeu ») : les trois premiers sur des marches 2-1-3 de
   hauteurs différentes (cerclées or, argent, bronze), dossard, pseudo et points, sans emoji ; la marche du joueur est entourée ; lu
   dans l'ordre 1-2-3 ; absent tant que personne n'a de points. La liste commence au 4e.

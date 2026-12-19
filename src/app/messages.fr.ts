@@ -2575,6 +2575,14 @@ export const messages = {
     challenge: "Battez FrenchTrack",
     challengeHint: "Qui bat FrenchTrack le plus souvent ?",
     gap: (hidden: number) => playersCount(hidden),
+    /** The pages of a long general ranking (#1854). */
+    pages: {
+      label: "Pages du classement",
+      previous: "Précédents",
+      next: "Voir plus",
+      range: (from: number, to: number, players: number) =>
+        `${from.toLocaleString("fr-FR")}–${to.toLocaleString("fr-FR")} sur ${players.toLocaleString("fr-FR")}`,
+    },
     lantern: "Lanterne rouge",
     notRanked: "Tu n'as pas encore de points : fais tes pronos pour entrer au classement.",
     tonightEmpty:
