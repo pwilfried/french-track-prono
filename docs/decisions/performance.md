@@ -69,3 +69,6 @@ SQL qui regroupent les lectures (Ligue, Accueil, saison du profil), rendu en deu
 Revue des doublons : rien à fusionner ni à retirer. À mesurer : pages lentes en préprod, avant /
 après, puis Sentry quand la prod aura du trafic ; sinon rouvrir les pistes écartées ci-dessus.
 
+
+Mesure page par page (TTFB, contenu, téléphone lent, requêtes Supabase) : `docs/performance.md`
+(spike #1852).
