@@ -27,14 +27,14 @@ import {
   loadMyLeaguesState,
   playerCompetitions,
   type ShownCompetition,
-} from "../competition";
-import { loadFamilies, loadMyEventStates } from "../event-cards";
-import { messages } from "../messages.fr";
-import { loadMyToDo, railDot } from "../my-predictions-data";
-import { paramText } from "../search-params";
-import { getCurrentUser, getSessionClient } from "../session";
-import { ProgramAlertButton } from "./program-alert-button";
-import { publicEventReader } from "../public-data";
+} from "../../competition";
+import { loadFamilies, loadMyEventStates } from "../../event-cards";
+import { messages } from "../../messages.fr";
+import { loadMyToDo, railDot } from "../../my-predictions-data";
+import { paramText } from "../../search-params";
+import { getCurrentUser, getSessionClient } from "../../session";
+import { ProgramAlertButton } from "../program-alert-button";
+import { publicEventReader } from "../../public-data";
 
 const text = messages.competitions;
 const filterList: EventFilter[] = ["todo", "posed", "done", "all"];
