@@ -25,6 +25,7 @@ test("a visitor opens an athlete from an event, reads their records and comes ba
 });
 
 test("an unknown athlete gives the not-found page", async ({ page }) => {
-  const response = await page.goto("/athletes/no-such-athlete");
-  expect(response?.status()).toBe(404);
+  // The loading skeleton streams first, so the status is already 200 (#1856): check the page.
+  await page.goto("/athletes/no-such-athlete");
+  await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
 });
