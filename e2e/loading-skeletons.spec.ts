@@ -65,6 +65,9 @@ test("a tap on a league or a competition shows its skeleton at once, never the p
   await expect(leagueLink).toBeHidden();
   releaseLeague();
   await expect(page).toHaveURL(new RegExp(`${leaguePath}$`));
+  // The competition has a final to predict, so the league opens on « Pronos »: the list of its
+  // competitions is on the « Classement » tab.
+  await page.goto(`${leaguePath}?onglet=classement`);
   const competitionLink = page.getByRole("link", { name: `Test ${competition}` });
   await expect(competitionLink).toBeVisible();
 
