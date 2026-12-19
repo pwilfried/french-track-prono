@@ -8,7 +8,7 @@
  * Sends one event to the Sentry project of `dsn`. Without a DSN (or with a malformed one) it sends
  * nothing; it never throws, so a Sentry outage cannot break the sending of notifications.
  * @param {string} dsn `https://<key>@<host>/<project>`, the secret SENTRY_DSN of the function.
- * @param {{ error: unknown } | { failures: { kind: string, status: number | "network", count: number }[] }} problem
+ * @param {{ error: unknown } | { failures: { kind: string, status: number | "network" | "timeout", count: number }[] }} problem
  * @param {(url: string, init: RequestInit) => Promise<Response>} [send]
  * @returns {Promise<boolean>} whether Sentry accepted the event.
  */

@@ -15,10 +15,18 @@ export const WIKIDATA_MAXLAG = 5;
 /** Tries of a request turned down for lag (or 429, 503) before giving up: about 2.5 min at most. */
 export const WIKIDATA_TRIES = 6;
 
+/**
+ * Longest wait for one Wikidata request. The API answers in well under a second, a heavy
+ * wbgetentities batch of 50 items in a few; 15 s leaves room for a slow server while a hanging
+ * one cannot hold the back-office page until the platform kills it.
+ */
+export const WIKIDATA_TIMEOUT_MS = 15_000;
+
 export type WikidataHttp = {
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  timeoutMs?: number;
 };
 
 type Answer = {
@@ -27,6 +35,7 @@ type Answer = {
   entities?: Record<string, WikidataEntity & { missing?: string }>;
 };
 
+const timedOut = () => new UseCaseError("WIKIDATA_TIMEOUT", { cause: "no answer in time" });
 const unavailable = (cause: string) => new UseCaseError("WIKIDATA_UNAVAILABLE", { cause });
 
 /** The message of a failed fetch, with its low-level cause (DNS, TLS, reset…) when there is one. */
@@ -49,6 +58,7 @@ export function createWikidataSource(http: WikidataHttp = {}): WikidataSource {
   const send = http.fetch ?? fetch;
   const sleep = http.sleep ?? wait;
   const now = http.now ?? Date.now;
+  const timeoutMs = http.timeoutMs ?? WIKIDATA_TIMEOUT_MS;
   let queue: Promise<unknown> = Promise.resolve();
   let lastSent = -Infinity;
 
@@ -66,11 +76,20 @@ export function createWikidataSource(http: WikidataHttp = {}): WikidataSource {
       if (pause > 0) await sleep(pause);
       lastSent = now();
       let response: Response;
+      const signal = AbortSignal.timeout(timeoutMs);
       try {
-        response = await send(url, {
-          headers: { "User-Agent": WIKIDATA_USER_AGENT, "Api-User-Agent": WIKIDATA_USER_AGENT },
-        });
+        // The race also ends a fetch that ignores the signal.
+        response = await Promise.race([
+          send(url, {
+            headers: { "User-Agent": WIKIDATA_USER_AGENT, "Api-User-Agent": WIKIDATA_USER_AGENT },
+            signal,
+          }),
+          new Promise<never>((_, reject) =>
+            signal.addEventListener("abort", () => reject(signal.reason), { once: true }),
+          ),
+        ]);
       } catch (error) {
+        if (signal.aborted) throw timedOut();
         throw unavailable(`network: ${networkMessage(error)}`);
       }
       let answer: Answer | null = null;
@@ -78,6 +97,7 @@ export function createWikidataSource(http: WikidataHttp = {}): WikidataSource {
         try {
           answer = (await response.json()) as Answer;
         } catch {
+          if (signal.aborted) throw timedOut();
           throw unavailable(`HTTP ${response.status}, not JSON`);
         }
       }
