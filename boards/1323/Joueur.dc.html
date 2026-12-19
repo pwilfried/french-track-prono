@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, fiche joueur</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1200px; position: relative; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <div style="padding: 6px 8px 0">
+    <a href="Main.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; color: {{c.sub}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Joueurs</a>
+  </div>
+  <div style="padding: 6px 16px 0">
+    <p style="margin: 0; font-size: 13px; color: {{c.sub}}">inscrit le 2 nov., AC Rivemont, actif hier</p>
+    <h1 class="ttl" style="font-size: 38px; margin-top: 4px">Tom_chrono9</h1>
+    <sc-if value="{{suspended}}" hint-placeholder-val="{{ false }}">
+      <p style="margin: 8px 0 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 14px; border: 1px solid {{c.line}}; font-size: 13px; font-weight: 700">suspendu jusqu'au {{until}}</p>
+    </sc-if>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px">
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1; color: {{c.gold}}">412</div><div style="font-size: 13px; color: {{c.sub}}">pts</div></div>
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1">87e</div><div style="font-size: 13px; color: {{c.sub}}">général</div></div>
+      <div style="background: {{c.card}}; border-radius: 12px; padding: 10px 12px"><div class="num" style="font-size: 28px; font-weight: 700; line-height: 1">64</div><div style="font-size: 13px; color: {{c.sub}}">pronos</div></div>
+    </div>
+  </div>
+  <div role="tablist" aria-label="Parties de la fiche" style="margin: 16px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: {{c.track}}">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+      <button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 44px; border: 0; border-radius: 9px; background: {{t.bg}}; color: {{t.color}}; font-size: 14px; font-weight: {{t.weight}}; display: flex; align-items: center; justify-content: center; gap: 6px">{{t.label}}<sc-if value="{{t.n}}" hint-placeholder-val="{{ false }}"><span class="num" style="min-width: 20px; height: 20px; border-radius: 10px; background: #E03020; color: #FFFFFF; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">{{t.n}}</span></sc-if></button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{isAct}}" hint-placeholder-val="{{ false }}">
+    <section style="margin: 14px 16px 0">
+      <p style="margin: 0 0 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">ses ligues</p>
+      <ul style="list-style: none; margin: 0; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+        <li style="padding: 12px; min-height: 44px; box-sizing: border-box"><span style="font-weight: 600">Les Foulées du jeudi</span><span style="display: block; font-size: 13px; color: {{c.sub}}">4e sur 11, admin de la ligue</span></li>
+        <li style="padding: 12px; border-top: {{c.sep}}"><span style="font-weight: 600">Stade Vallon</span><span style="display: block; font-size: 13px; color: {{c.sub}}">12e sur 30</span></li>
+        <li style="padding: 12px; border-top: {{c.sep}}"><span style="font-weight: 600">Manager : Ligue du mardi</span><span style="display: block; font-size: 13px; color: {{c.sub}}">2e sur 8, 9 athlètes</span></li>
+      </ul>
+      <p style="margin: 14px 0 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">derniers pronos</p>
+      <ul style="list-style: none; margin: 0; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+        <li style="padding: 12px; display: flex; justify-content: space-between; gap: 10px"><span>100 m hommes, Rivemont</span><span class="num" style="font-size: 18px; font-weight: 700; color: {{c.green}}">+14</span></li>
+        <li style="padding: 12px; border-top: {{c.sep}}; display: flex; justify-content: space-between; gap: 10px"><span>Perche femmes, Rivemont</span><span class="num" style="font-size: 18px; font-weight: 700">0</span></li>
+      </ul>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{isSup}}" hint-placeholder-val="{{ false }}">
+    <section style="margin: 14px 16px 0; padding: 14px; border-radius: 14px; background: {{c.card}}">
+      <p style="margin: 0; font-size: 14px"><span style="color: {{c.sub}}">dernière connexion</span> hier à 21:40, téléphone</p>
+      <p style="margin: 6px 0 0; font-size: 14px"><span style="color: {{c.sub}}">connexion</span> lien par e-mail, adresse confirmée</p>
+      <p style="margin: 6px 0 0; font-size: 14px"><span style="color: {{c.sub}}">notifications</span> activées (soirées, ligues), coupées (FrenchTrack)</p>
+      <p style="margin: 6px 0 0; font-size: 14px"><span style="color: {{c.sub}}">compte</span> réel, pas de démo</p>
+    </section>
+    <section style="margin: 12px 16px 0; padding: 14px; border-radius: 14px; background: {{c.card}}">
+      <h2 class="ttl" style="font-size: 22px">Demande de données (RGPD)</h2>
+      <p style="margin: 6px 0 0; font-size: 14px; color: {{c.sub}}">Un fichier lisible avec tout ce qui le concerne, rien sur les autres joueurs. Généré à la demande, téléchargé une fois, jamais gardé. Délai légal : un mois.</p>
+      <sc-if value="{{notExported}}" hint-placeholder-val="{{ true }}">
+        <button type="button" onClick="{{exportIt}}" style="margin-top: 12px; width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700">Exporter ses données</button>
+      </sc-if>
+      <sc-if value="{{exported}}" hint-placeholder-val="{{ false }}">
+        <p role="status" style="margin: 12px 0 0; font-size: 14px; font-weight: 600; color: {{c.green}}">Fichier téléchargé (tom_chrono9-donnees.json). Noté dans l'Historique.</p>
+        <p style="margin: 12px 0 0; font-size: 13px; font-weight: 600; color: {{c.sub}}">réponse type, à envoyer avec le fichier</p>
+        <p style="margin: 6px 0 0; padding: 12px; border-radius: 12px; border: 1px solid {{c.line}}; font-size: 14px; white-space: pre-line">{{answer}}</p>
+        <button type="button" onClick="{{copy}}" style="margin-top: 10px; width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">{{copyLabel}}</button>
+      </sc-if>
+    </section>
+    <section style="margin: 12px 16px 0; padding: 14px; border-radius: 14px; border: 1px solid {{c.line}}">
+      <h2 class="ttl" style="font-size: 22px">Compte volé ?</h2>
+      <p style="margin: 6px 0 0; font-size: 14px; color: {{c.sub}}">Déconnecte-le de tous ses appareils. Il se reconnecte avec un nouveau lien envoyé à son adresse.</p>
+      <button type="button" onClick="{{signOut}}" style="margin-top: 10px; width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">{{signOutLabel}}</button>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{isMod}}" hint-placeholder-val="{{ true }}">
+    <section style="margin: 14px 16px 0">
+      <p style="margin: 0 0 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">signalements et sanctions</p>
+      <ul style="list-style: none; margin: 0; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+        <li style="padding: 12px"><span style="font-weight: 600">Message signalé par 2 joueurs</span><span style="display: block; font-size: 13px; color: {{c.sub}}">« Arrête de copier mes pronos, tricheur… », hier à 22:14, masqué</span></li>
+        <sc-if value="{{suspended}}" hint-placeholder-val="{{ false }}"><li style="padding: 12px; border-top: {{c.sep}}"><span style="font-weight: 600">Suspendu {{durLabel}}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">aujourd'hui, motif : {{motif}}</span></li></sc-if>
+      </ul>
+    </section>
+    <div style="margin: 12px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button type="button" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">Renommer</button>
+      <sc-if value="{{notSuspended}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{openSheet}}" style="min-height: 48px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700">Suspendre</button></sc-if>
+      <sc-if value="{{suspended}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{lift}}" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">Lever la suspension</button></sc-if>
+      <button type="button" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">Exclure d'un classement</button>
+      <button type="button" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; color: {{c.red}}; font-weight: 700">Supprimer le compte</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(2,16,36,.6); z-index: 8"></div>
+    <div role="dialog" aria-modal="true" aria-label="Suspendre Tom_chrono9" style="position: absolute; left: 0; right: 0; top: 300px; z-index: 9; background: {{c.card}}; border-radius: 20px 20px 0 0; padding: 18px 16px 28px">
+      <div aria-hidden="true" style="width: 40px; height: 4px; border-radius: 2px; background: {{c.line}}; margin: 0 auto 12px"></div>
+      <h2 class="ttl" style="font-size: 28px">Suspendre Tom_chrono9</h2>
+      <p style="margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: {{c.sub}}">durée</p>
+      <div role="radiogroup" aria-label="Durée" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: {{c.page}}">
+        <sc-for list="{{durs}}" as="d" hint-placeholder-count="3">
+          <button type="button" role="radio" aria-checked="{{d.on}}" onClick="{{d.pick}}" style="min-height: 44px; border: 0; border-radius: 9px; background: {{d.bg}}; color: {{d.color}}; font-weight: 700">{{d.label}}</button>
+        </sc-for>
+      </div>
+      <p style="margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: {{c.sub}}">motif (le joueur le voit, l'Historique le garde)</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <sc-for list="{{motifs}}" as="m" hint-placeholder-count="4">
+          <button type="button" onClick="{{m.pick}}" style="min-height: 40px; padding: 0 12px; border-radius: 20px; border: {{m.border}}; background: {{m.bg}}; color: {{m.color}}; font-size: 14px; font-weight: 600">{{m.label}}</button>
+        </sc-for>
+      </div>
+      <div style="margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid {{c.line}}">
+        <p style="margin: 0; font-size: 13px; font-weight: 600; color: {{c.sub}}">ce qu'il verra en se connectant</p>
+        <p style="margin: 6px 0 0; font-size: 14px">{{preview}}</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px">
+        <button type="button" onClick="{{closeSheet}}" style="min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 700">Annuler</button>
+        <button type="button" onClick="{{confirm}}" style="min-height: 48px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700">Suspendre {{durShort}}</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"tab":{"editor":"enum","options":["act","sup","mod"],"default":"mod"},"$preview":{"width":390,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: null, sheet: false, dur: 0, motif: 0, susp: false, exported: false, copied: false, out: false }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true, tab = s.tab || this.props.tab || 'mod';
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', track: '#0A3A7A', onBg: '#F8F8F8', onTx: '#052B5C', red: '#FF6B5B', gold: '#FFC857', green: '#5FD39A' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', track: '#E1E7F0', onBg: '#052B5C', onTx: '#FFFFFF', red: '#C42818', gold: '#8A5A00', green: '#1E7F4F' };
+    var tabs = [['act', 'Activité', 0], ['sup', 'Support', 0], ['mod', 'Modération', 1]].map(function (t) { var on = tab === t[0]; return { label: t[1], n: t[2] || null, on: on, bg: on ? c.onBg : 'transparent', color: on ? c.onTx : c.sub, weight: on ? 700 : 600, pick: function () { self.setState({ tab: t[0] }); } }; });
+    var D = [['7 jours', '7 j', '26 déc.'], ['30 jours', '30 j', '18 janv.'], ['Définitif', 'définitivement', null]];
+    var M = ['Propos insultants dans un fil', 'Pseudo trompeur', 'Publicité ou lien douteux', 'Triche'];
+    var d = D[s.dur], m = M[s.motif];
+    var durs = D.map(function (x, i) { var on = s.dur === i; return { label: x[0], on: on, bg: on ? c.onBg : 'transparent', color: on ? c.onTx : c.sub, pick: function () { self.setState({ dur: i }); } }; });
+    var motifs = M.map(function (x, i) { var on = s.motif === i; return { label: x, bg: on ? '#FFC857' : 'transparent', color: on ? '#052B5C' : c.text, border: on ? '1px solid #FFC857' : '1px solid ' + c.line, pick: function () { self.setState({ motif: i }); } }; });
+    return { c: c, tabs: tabs, isAct: tab === 'act', isSup: tab === 'sup', isMod: tab === 'mod',
+      suspended: s.susp, notSuspended: !s.susp, until: d[2] || 'nouvel ordre', durLabel: s.dur === 2 ? 'définitivement' : d[0], motif: m,
+      sheet: s.sheet, openSheet: function () { self.setState({ sheet: true }); }, closeSheet: function () { self.setState({ sheet: false }); },
+      confirm: function () { self.setState({ sheet: false, susp: true }); }, lift: function () { self.setState({ susp: false }); },
+      durs: durs, motifs: motifs, durShort: d[1],
+      preview: d[2] ? 'Ton compte est suspendu jusqu\u2019au ' + d[2] + '. Motif : ' + m + '. Tu ne peux plus pronostiquer ni écrire dans les fils ; tes points restent.' : 'Ton compte est suspendu définitivement. Motif : ' + m + '. Tes points restent dans les classements passés.',
+      notExported: !s.exported, exported: s.exported, exportIt: function () { self.setState({ exported: true }); },
+      answer: 'Bonjour,\nVoici la copie de vos données personnelles enregistrées par French Track Prono, en pièce jointe (fichier JSON lisible). Pour toute question ou pour les faire effacer, répondez à ce message.\nL\u2019équipe French Track Prono',
+      copyLabel: s.copied ? 'Copié' : 'Copier la réponse', copy: function () { self.setState({ copied: true }); },
+      signOutLabel: s.out ? 'Déconnecté de tous ses appareils' : 'Déconnecter partout', signOut: function () { self.setState({ out: true }); } };
+  }
+}
+</script>
+</body>
+</html>

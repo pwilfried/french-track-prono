@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, joueurs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button,input{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+.chips::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1520px; position: relative; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; padding-bottom: 32px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+  <div style="padding: 6px 8px 0">
+    <button type="button" style="min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>Menu
+    </button>
+  </div>
+  <div style="padding: 10px 16px 0">
+    <h1 class="ttl" style="font-size: 40px">Joueurs</h1>
+    <p style="margin: 6px 0 0; color: {{c.sub}}; font-size: 14px"><span class="num" style="font-size: 17px; font-weight: 700; color: {{c.text}}">1 240</span> inscrits, <span class="num" style="font-size: 17px; font-weight: 700; color: {{c.text}}">412</span> actifs cette semaine</p>
+  </div>
+
+  <a href="Signalements.dc.html" style="margin: 14px 16px 0; display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: {{c.card}}">
+    <span class="num" style="flex: none; min-width: 30px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 15px; background: #E03020; color: #FFFFFF; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span>
+    <span style="flex: 1; min-width: 0">
+      <span style="display: block; font-weight: 700">Signalements à traiter</span>
+      <span style="display: block; font-size: 13px; color: {{c.sub}}">À la suite : le message, son auteur, et les sanctions en un tap.</span>
+    </span>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: {{c.sub}}"><path d="M9 6l6 6-6 6"></path></svg>
+  </a>
+
+  <label style="margin: 16px 16px 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid {{c.line}}">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color: {{c.sub}}"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"></path></svg>
+    <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Chercher un joueur</span>
+    <input type="search" value="{{q}}" onInput="{{onQ}}" placeholder="Pseudo, ou e-mail complet" style="flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 16px; color: {{c.text}}">
+  </label>
+  <div style="margin: 8px 16px 0; display: flex; gap: 8px; flex-wrap: wrap">
+    <button type="button" onClick="{{tryPseudo}}" style="min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px dashed {{c.line}}; background: transparent; font-size: 13px; color: {{c.sub}}">essayer « sprint »</button>
+    <button type="button" onClick="{{tryMail}}" style="min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px dashed {{c.line}}; background: transparent; font-size: 13px; color: {{c.sub}}">essayer un e-mail</button>
+  </div>
+  <sc-if value="{{mailMode}}" hint-placeholder-val="{{ false }}">
+    <p style="margin: 10px 16px 0; display: flex; gap: 8px; font-size: 13px; color: {{c.sub}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"></path></svg><span>Recherche par e-mail exact : seule une adresse complète trouve un compte, l'adresse ne s'affiche jamais, et la recherche est notée dans l'Historique.</span></p>
+  </sc-if>
+
+  <sc-if value="{{showChips}}" hint-placeholder-val="{{ true }}">
+    <nav aria-label="Filtres" class="chips" style="display: flex; gap: 8px; overflow-x: auto; padding: 14px 16px 2px; scrollbar-width: none">
+      <sc-for list="{{chips}}" as="f" hint-placeholder-count="5">
+        <a href="#" aria-current="{{f.cur}}" onClick="{{f.pick}}" style="flex: none; min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 22px; box-sizing: border-box; background: {{f.bg}}; color: {{f.color}}; border: {{f.border}}; font-size: 14px; font-weight: 600; white-space: nowrap">{{f.label}}<span class="num" style="font-size: 17px; font-weight: 700">{{f.n}}</span></a>
+      </sc-for>
+    </nav>
+  </sc-if>
+
+  <p style="margin: 16px 16px 8px; font-size: 13px; font-weight: 600; color: {{c.sub}}">{{listLabel}}</p>
+  <ul style="list-style: none; margin: 0 16px; padding: 0; background: {{c.card}}; border-radius: 14px; overflow: hidden">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+      <li style="border-top: {{r.sep}}">
+        <a href="Joueur.dc.html" style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 12px">
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span><span style="display: block; font-size: 13px; color: {{c.sub}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.meta}}</span></span>
+          <sc-if value="{{r.pts}}" hint-placeholder-val="{{ true }}"><span class="num" style="font-size: 18px; font-weight: 700; color: {{c.gold}}">{{r.pts}}<span style="font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; color: {{c.sub}}"> pts</span></span></sc-if>
+          <sc-if value="{{r.tag}}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: {{r.tagColor}}; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: {{r.tagColor}}"></span>{{r.tag}}</span></sc-if>
+        </a>
+      </li>
+    </sc-for>
+  </ul>
+  <sc-if value="{{noMatch}}" hint-placeholder-val="{{ false }}">
+    <p style="margin: 0 16px; padding: 14px; border-radius: 14px; background: {{c.card}}; color: {{c.sub}}">{{noMatch}}</p>
+  </sc-if>
+  <sc-if value="{{moreN}}" hint-placeholder-val="{{ true }}">
+    <button type="button" style="margin: 10px 16px 0; width: calc(100% - 32px); min-height: 48px; border-radius: 12px; border: 1px solid {{c.line}}; background: transparent; font-weight: 600">Voir 30 de plus</button>
+    <p style="margin: 6px 16px 0; font-size: 13px; color: {{c.sub}}">La liste est lue page par page en base : jamais tous les joueurs d'un coup.</p>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1520}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: '', f: 0 }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', red: '#FF6B5B', gold: '#FFC857', grey: '#B7C6E0' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', red: '#C42818', gold: '#8A5A00', grey: '#4A5D7E' };
+    var A = ['sprint', 'perche', 'haies', 'relais', 'chrono', 'tartan', 'starter', 'dossard', 'foulée', 'podium', 'virage', 'témoin'];
+    var B = ['Lola', 'Max', 'Nina', 'Tom', 'Zoé', 'Léo', 'Inès', 'Sam', 'Jade', 'Hugo'];
+    var CLUBS = ['AC Rivemont', 'Stade Vallon', 'EA Pointe-Bleue', 'Sans club', 'US Lacs', 'AS Brume'];
+    var all = [];
+    for (var i = 0; i < 60; i++) {
+      var p = { name: B[i % 10] + '_' + A[(i * 7) % 12] + (i % 4 ? i + 2 : ''), meta: CLUBS[i % 6] + ', inscrit le ' + (1 + i % 28) + ' nov.', pts: 40 + (i * 37) % 900 };
+      p.rep = i === 5 || i === 17 || i === 33; p.sus = i === 21; p.fresh = i % 9 === 0; p.idle = i % 7 === 3; p.none = i % 11 === 4;
+      all.push(p);
+    }
+    var defs = [['Tous', function () { return true; }, 1240], ['Signalés', function (p) { return p.rep; }, 3], ['Suspendus', function (p) { return p.sus; }, 1], ['Nouveaux', function (p) { return p.fresh; }, 38], ['Inactifs 30 j', function (p) { return p.idle; }, 164], ['Sans prono', function (p) { return p.none; }, 71]];
+    var q = (s.q || '').trim().toLowerCase(), mail = q.indexOf('@') >= 0;
+    var list, noMatch = null;
+    if (mail) {
+      var exact = q === 'lola.dumas@example.test';
+      list = exact ? [all[0]] : [];
+      noMatch = exact ? null : 'Aucun compte avec cette adresse exacte. Une adresse incomplète ne trouve rien, exprès.';
+    } else {
+      list = all.filter(defs[s.f][1]).filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) >= 0; });
+      if (!list.length) noMatch = 'Aucun pseudo ne contient « ' + s.q + ' ».';
+    }
+    var rows = list.slice(0, 12).map(function (p, k) {
+      var tag = p.sus ? 'suspendu 7 j' : p.rep ? 'signalé' : null;
+      return { name: p.name, meta: p.meta, pts: tag ? null : p.pts, tag: tag, tagColor: p.sus ? c.grey : c.red, sep: k ? c.sep : '0' };
+    });
+    var chips = defs.map(function (d, i) { var on = s.f === i; return { label: d[0], n: d[2], cur: on ? 'page' : null, bg: on ? '#FFC857' : 'transparent', color: on ? '#052B5C' : c.text, border: on ? '1px solid #FFC857' : '1px solid ' + c.line, pick: function (ev) { if (ev) ev.preventDefault(); self.setState({ f: i }); } }; });
+    return { c: c, q: s.q, onQ: function (ev) { self.setState({ q: ev.target.value }); }, mailMode: mail, showChips: !mail, chips: chips,
+      tryPseudo: function () { self.setState({ q: 'sprint' }); }, tryMail: function () { self.setState({ q: 'lola.dumas@example.test' }); },
+      listLabel: mail ? 'compte trouvé par e-mail exact' : q ? 'pseudos qui contiennent « ' + s.q + ' »' : defs[s.f][0].toLowerCase() + ', du plus récent au plus ancien',
+      rows: rows, noMatch: noMatch, moreN: !mail && !q && s.f === 0 ? 1 : null };
+  }
+}
+</script>
+</body>
+</html>
