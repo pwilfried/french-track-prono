@@ -95,10 +95,7 @@ export function DayBarSkeleton({ days = 4 }: { days?: number }) {
   return (
     <div className="flex gap-1.5" aria-hidden="true">
       {Array.from({ length: days }, (_, i) => (
-        <span
-          key={i}
-          className="size-14 animate-pulse rounded-[14px] bg-game-card motion-reduce:animate-none"
-        />
+        <span key={i} className="size-14 skeleton-sweep rounded-[14px] bg-game-card" />
       ))}
     </div>
   );
