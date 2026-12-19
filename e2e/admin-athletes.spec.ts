@@ -14,7 +14,10 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
   const slug = `inventee-e2e-${tag}`;
   const player = newPlayer("athletes");
   await page.goto("/epreuves/f-100m");
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await page
+    .locator('main:not([aria-busy="true"])')
+    .getByRole("link", { name: "Se connecter", exact: true })
+    .click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   sql(
@@ -53,26 +56,31 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
 
   await page.getByLabel("Ajouter une discipline").selectOption("200 m");
   await page.getByRole("button", { name: "Ajouter", exact: true }).click();
-  await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
+  await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toHaveText(
+    "Enregistré.",
+  );
 
   // A mark that is not a time is refused with a clear message.
   await page.getByLabel("PB au 200 m").fill("2m10");
   await page.getByRole("button", { name: "Enregistrer PB et SB du 200 m" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText(
+  await expect(page.locator('main:not([aria-busy="true"])').getByRole("alert")).toContainText(
     "ne correspond pas à la discipline",
   );
 
   await page.getByLabel("PB au 200 m").fill("22.10");
   await page.getByLabel("SB au 200 m").fill("22.45");
   await page.getByRole("button", { name: "Enregistrer PB et SB du 200 m" }).click();
-  await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
+  await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toHaveText(
+    "Enregistré.",
+  );
 
   // Back to a player to look at the public pages as they see them.
   sql(
     `update profiles set is_admin = false where id = (select id from auth.users where email = '${player.email}')`,
   );
   await page.goto(`/athletes/${slug}`);
-  const records = page.locator("main");
+  // The loading skeleton (`aria-busy`) can still sit next to the streamed page for a moment (#871).
+  const records = page.locator('main:not([aria-busy="true"])');
   await expect(records).toContainText("200 m");
   await expect(records).toContainText("22.10");
   await expect(records).toContainText("22.45");
@@ -112,7 +120,10 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
     }
     const player = newPlayer("wikidata");
     await page.goto("/epreuves/f-100m");
-    await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+    await page
+      .locator('main:not([aria-busy="true"])')
+      .getByRole("link", { name: "Se connecter", exact: true })
+      .click();
     await signUp(page, player);
     await page.waitForURL(/\/epreuves\/f-100m$/);
     sql(
@@ -131,7 +142,9 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
 
     // One is linked to her item…
     await toLink.getByRole("button", { name: new RegExp(`C'est lui.*${linked.name}`) }).click();
-    await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
+    await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toHaveText(
+      "Enregistré.",
+    );
     await expect(toLink.getByRole("article", { name: linked.name })).toHaveCount(0);
     await page.goto(`/admin/athletes/${linked.slug}`);
     await expect(page.getByRole("link", { name: new RegExp(item) })).toHaveAttribute(
@@ -169,7 +182,10 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
     values ('${kept.slug}', '${kept.name}', 'FRA', 'F')`);
   const player = newPlayer("paste");
   await page.goto("/epreuves/f-100m");
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await page
+    .locator('main:not([aria-busy="true"])')
+    .getByRole("link", { name: "Se connecter", exact: true })
+    .click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   sql(
@@ -209,7 +225,9 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
   ).toBeVisible();
   await page.getByRole("button", { name: "Fusionner", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/athletes/${kept.slug}\\?fusionne=1$`));
-  await expect(page.locator("main").getByRole("status")).toHaveText("Athlètes fusionnés.");
+  await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toHaveText(
+    "Athlètes fusionnés.",
+  );
   await expect(page.getByLabel("PB au 100 m")).toHaveValue("11.30");
   expect(sql(`select count(*) from athletes where slug = 'collee-doublon-${tag}'`).trim()).toBe(
     "0",
