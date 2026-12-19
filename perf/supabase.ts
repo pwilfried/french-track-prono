@@ -38,16 +38,18 @@ export async function requestsIn(
   window: Window,
 ): Promise<{ count: number; paths: { path: string; n: number }[] } | null> {
   if (!canReadProject()) return null;
-  const query = `select r.path as path, count(*) as n
-    from edge_logs cross join unnest(metadata) as m cross join unnest(m.request) as r
-    group by path order by n desc`;
+  // ClickHouse SQL of the logs endpoint (#1945): one `logs` table filtered by source, request
+  // fields flattened in log_attributes. The sandbox refuses table functions (unnest) and count(*).
+  const query = `select log_attributes['request.path'] as path, count() as n
+    from logs where source = 'edge_logs'
+    group by path order by n desc limit 1000`;
   const params = new URLSearchParams({
     sql: query,
     iso_timestamp_start: window.start,
     iso_timestamp_end: window.end,
   });
   try {
-    // Supabase removed logs.all (410 since Dec. 2026, #1945): same query on the logs endpoint.
+    // Supabase removed logs.all (410 since Dec. 2026, #1945).
     const body = (await management(`/analytics/endpoints/logs?${params}`)) as {
       result?: { path: string; n: number }[];
       error?: unknown;

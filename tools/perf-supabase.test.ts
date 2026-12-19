@@ -41,7 +41,15 @@ describe("perf Supabase log read", () => {
     expect(parsed.pathname).toBe(`/v1/projects/${PREPROD_PROJECT_REF}/analytics/endpoints/logs`);
     expect(parsed.searchParams.get("iso_timestamp_start")).toBe(window.start);
     expect(parsed.searchParams.get("iso_timestamp_end")).toBe(window.end);
-    expect(parsed.searchParams.get("sql")).toMatch(/^select\b[\s\S]*\bfrom edge_logs\b/);
+    // ClickHouse logs (#1945): one `logs` table filtered by source, request fields flattened in
+    // log_attributes; the sandbox refuses table functions (unnest, arrayJoin joins) and count(*).
+    const query = parsed.searchParams.get("sql") ?? "";
+    expect(query).toMatch(/\bfrom logs\b/);
+    expect(query).toMatch(/\bsource = 'edge_logs'/);
+    expect(query).toContain("log_attributes['request.path']");
+    expect(query).toMatch(/\bcount\(\)/);
+    expect(query).toMatch(/\blimit \d+\s*$/);
+    expect(query).not.toMatch(/unnest|cross join|count\(\*\)|select \*/i);
     expect(init.method ?? "GET").toBe("GET");
   });
 
