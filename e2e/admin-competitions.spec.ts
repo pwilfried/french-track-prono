@@ -7,6 +7,8 @@ import { newPlayer, signUp } from "./players";
 test("an admin creates a French competition, an event and its entered athletes, used by the start list", async ({
   page,
 }) => {
+  // Long path (sign-up, event, entries, copy): it hit the 120 s limit on the slower preprod (#1929).
+  test.slow();
   const tag = `${Date.now() % 1000000}`;
   const name = `Test Élite ${tag}`;
   const slug = `test-elite-${tag}-2099`;
