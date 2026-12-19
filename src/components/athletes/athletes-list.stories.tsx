@@ -122,7 +122,7 @@ export const Default: Story = {
     );
     await expect(rows[0]).toHaveTextContent("Régulière");
     await expect(rows[1]).toHaveTextContent("pas encore");
-    await expect(within(rows[1]).getByText("13 %").parentElement!.className).toContain("copper");
+    await expect(within(rows[1]).getByText("13 %").parentElement!.className).toContain("copper");
     await expect(rows[2]).toHaveTextContent("participation inconnue");
     for (const row of rows) {
       await expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
