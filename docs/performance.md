@@ -123,5 +123,34 @@ contenu en 1,0 à 1,5 s (1,4 à 2,0 s sur téléphone lent).
   (Classement général : coupure silencieuse au-delà de 20 000 lignes, une question de justesse).
 - **#1860 (les deux pages les plus lentes restantes) : fermée sans correction.** Aucune autre page
   ne dépasse nettement les autres (1,0 à 1,5 s) : la règle écrite plus haut s'applique.
-- **#1859 (index)** : attend que le script compte les requêtes (issue ouverte), pour que les index
-  suivent ce que la base reçoit vraiment, pas les seules clés étrangères de niveau INFO.
+- **#1859 (index)** : faite d'après les requêtes les plus coûteuses de la préprod chargée, sans
+  attendre le compte des requêtes par page (voir « Index et requêtes » plus bas).
+
+## Index et requêtes (#1859, 19 déc. 2026)
+
+Source : le passage du 19 déc. sur la préprod chargée (5 300 joueurs, run 50539180202) ; le compte
+des requêtes par page n'y était pas encore lu (#1945), mais les conseillers et les 15 requêtes les
+plus coûteuses (`pg_stat_statements`) l'étaient. Chaque changement est mesuré par `explain analyze`
+sur la base locale : jeu de démo et année d'histoire (`supabase/preprod/demo.sql`, `history.sql`),
+plus 5 000 joueurs fictifs (script local, hors dépôt, comme la charge de volume de la préprod :
+environ 73 000 pronos et autant de lignes de points). Le détail est dans la migration
+`20261219150000_slow_query_indexes.sql`.
+
+| Requête | Préprod (moyenne) | Avant | Après | Changement |
+|---|---:|---:|---:|---|
+| `private.reminder_due()`, soir de récap (4 834 joueurs avec un appareil) | 342 ms | 19,2 s | 0,47 s | classements calculés une fois par compétition et par ligue, plus une fois par joueur |
+| Journal d'admin (`admin_actions` par date, 50 lignes sur 30 000) | 404 ms | 263 ms | 0,9 ms | index `admin_actions (at desc)`, politique `(select is_admin())` |
+| Points d'une compétition (`score_events`, 12 224 lignes, en joueur) | 132 ms | 250 ms | 148 ms | politiques `read_all` et `admin_write` : `auth.uid()` et `is_admin()` évalués une fois |
+| Suppression d'une compétition (cascade `score_events` par épreuve) | jusqu'à 1,5 s | 47 ms | 1,5 ms | index complet `score_events (event_id)` à la place de l'index partiel |
+
+Restent signalés par les conseillers, sans changement ici :
+
+- **Index inutilisés** (listés, pas supprimés sans le propriétaire) : `manager_rounds_closed_at_idx`,
+  `trophy_news_created_at_idx`, `manager_joker_plays_played_at_idx`,
+  `program_alerts_competition_id_idx`. Les trois premiers servent aux tâches `pg_cron` qui sortent
+  tout de suite quand il n'y a rien à faire (#1410) : « inutilisé » peut venir d'une préprod sans
+  manche ni trophée récents.
+- **Clés étrangères sans index** (niveau INFO) : aucune n'apparaît dans une requête lente ; un index
+  sur `predictions (competition_id)` ne gagne que 5 ms sur la suppression d'une compétition.
+- **`auth_rls_initplan`** sur une quarantaine d'autres politiques : seules celles de `score_events`
+  et `admin_actions` sont dans une requête lente mesurée.
