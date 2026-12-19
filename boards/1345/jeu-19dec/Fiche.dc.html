@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche athlète refaite au style Jeu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+</style>
+</helmet>
+<div style="width: 390px; min-height: {{minH}}; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 0 0 104px; overflow: hidden">
+
+  <section aria-label="Athlète" style="position: relative; height: 176px; background: repeating-linear-gradient(180deg, #C24A33 0 40px, #FFFFFF 40px 42px); border-bottom: 3px solid #A83C28">
+    <div aria-hidden="true" style="position: absolute; right: 0; top: 0; bottom: 0; width: 18px; background: conic-gradient(#111214 25%, #FFFFFF 0 50%, #111214 0 75%, #FFFFFF 0) 0 0 / 18px 18px"></div>
+    <a href="#" aria-label="{{back.aria}}" style="position: absolute; left: 8px; top: 8px; min-width: 44px; height: 44px; box-sizing: border-box; padding: 0 {{back.pad}} 0 10px; border-radius: 22px; background: rgba(5,43,92,.78); color: #FFFFFF; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span>{{back.label}}</span></a>
+    <sc-if value="{{ok}}" hint-placeholder-val="{{ true }}">
+      <div style="position: absolute; left: 50%; top: 40px; transform: translateX(-50%)"><dc-import name="Singlet" c1="{{a.c1}}" c2="{{a.c2}}" c3="{{a.c3}}" pattern="{{a.pattern}}" bib="{{a.bib}}" size="{{ 112 }}" hint-size="112px,119px"></dc-import></div>
+    </sc-if>
+  </section>
+
+  <sc-if value="{{err}}" hint-placeholder-val="{{ false }}">
+    <section role="alert" style="margin: 24px 16px 0; border-radius: 14px; background: {{t.card}}; border: {{t.cardB}}; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+      <dc-import name="Animal" kind="ours" size="{{ 72 }}" hint-size="72px,72px"></dc-import>
+      <h1 class="ttl" style="font-size: 28px">Fiche indisponible</h1>
+      <p style="margin: 0; font-size: 15px; color: {{t.sub}}">La fiche athlète n'a pas pu être chargée. Réessaie.</p>
+      <button type="button" style="align-self: stretch; height: 48px; border-radius: 12px; border: {{t.tagB}}; font-weight: 700; text-align: center">Réessayer</button>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ok}}" hint-placeholder-val="{{ true }}">
+    <header style="padding: 14px 16px 0; display: flex; gap: 12px; align-items: flex-start">
+      <div style="flex: 1; min-width: 0">
+        <h1 class="ttl" style="font-size: 40px; overflow-wrap: break-word">{{a.name}}</h1>
+        <p style="margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: {{t.sub}}"><span class="num" style="font-size: 16px; font-weight: 800; color: {{t.soft}}">{{a.code}}</span>{{countryComma}}<span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap"><dc-import name="Animal" kind="{{a.animal}}" size="{{ 22 }}" hint-size="22px,22px"></dc-import>{{a.event}}</span></p>
+      </div>
+      <div style="flex-shrink: 0; text-align: center">
+        <span class="num" style="display: block; min-width: 76px; padding: 4px 10px; box-sizing: border-box; border-radius: 14px; background: #FFC857; color: #052B5C; font-size: 32px; font-weight: 900; line-height: 1.05">{{a.price}}<span style="font-size: 18px"> cr.</span></span>
+        <span style="display: block; margin-top: 4px; font-size: 12px; color: {{t.soft}}">cote Manager</span>
+      </div>
+    </header>
+
+    <div style="margin: 16px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{tiles}}" as="m" hint-placeholder-count="2">
+        <div style="border-radius: 12px; background: {{t.card}}; border: {{t.cardB}}; padding: 10px 12px; display: flex; flex-direction: column">
+          <span style="font-size: 13px; color: {{t.soft}}">{{m.title}}</span>
+          <sc-if value="{{m.has}}" hint-placeholder-val="{{ true }}">
+            <span class="num" style="font-size: 34px; font-weight: 900; line-height: 1">{{m.mark}}</span>
+            <sc-if value="{{m.check}}" hint-placeholder-val="{{ false }}">
+              <button type="button" aria-expanded="{{m.open}}" onClick="{{m.toggle}}" style="min-height: 44px; margin: -6px 0 -8px; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: {{t.warn}}"><span style="border-bottom: 1px dashed currentColor">à vérifier</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{m.chev}}"></path></svg></button>
+              <sc-if value="{{m.open}}" hint-placeholder-val="{{ false }}">
+                <span style="font-size: 12px; color: {{t.sub}}; margin-bottom: 2px">L'équipe n'a pas encore contrôlé cette marque. Elle peut changer.</span>
+              </sc-if>
+            </sc-if>
+            <span style="margin-top: 4px; font-size: 12px; color: {{t.sub}}">{{m.where}}</span>
+            <span style="font-size: 12px; color: {{t.sub}}">{{m.when}}</span>
+            <sc-if value="{{m.form}}" hint-placeholder-val="{{ false }}"><span style="margin-top: 4px; font-size: 12px; font-weight: 700">{{m.form}}</span></sc-if>
+            <sc-if value="{{m.src}}" hint-placeholder-val="{{ false }}"><span style="margin-top: 4px; font-size: 12px; color: {{t.soft}}">{{m.src}}</span></sc-if>
+          </sc-if>
+          <sc-if value="{{m.none}}" hint-placeholder-val="{{ false }}">
+            <span class="num" style="font-size: 26px; font-weight: 800; line-height: 1.2; color: {{t.soft}}">pas encore</span>
+            <span style="margin-top: 2px; font-size: 12px; color: {{t.sub}}">{{m.empty}}</span>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{hasOthers}}" hint-placeholder-val="{{ true }}">
+      <section aria-labelledby="o-title" style="margin: 12px 16px 0">
+        <h2 id="o-title" style="margin: 0 0 2px; font-size: 13px; font-weight: 700; color: {{t.soft}}">Ses autres épreuves</h2>
+        <ul style="list-style: none; margin: 0; padding: 0">
+          <sc-for list="{{others}}" as="o" hint-placeholder-count="2">
+            <li style="display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px; gap: 8px; align-items: start; padding: 8px 0; border-top: {{t.sep}}">
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; min-height: 36px"><dc-import name="Animal" kind="{{o.animal}}" size="{{ 22 }}" hint-size="22px,22px"></dc-import>{{o.event}}</span>
+              <span style="display: flex; flex-direction: column"><span style="font-size: 11px; color: {{t.soft}}">record</span><span class="num" style="font-size: 18px; font-weight: 800; line-height: 1.1; color: {{o.recC}}">{{o.rec}}</span><span style="font-size: 11px; color: {{t.sub}}">{{o.recNote}}</span></span>
+              <span style="display: flex; flex-direction: column"><span style="font-size: 11px; color: {{t.soft}}">saison</span><span class="num" style="font-size: 18px; font-weight: 800; line-height: 1.1; color: {{o.sbC}}">{{o.sb}}</span><span style="font-size: 11px; color: {{t.sub}}">{{o.sbNote}}</span></span>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+    </sc-if>
+
+    <section aria-labelledby="c-title" style="margin: 12px 16px 0; border-radius: 14px; background: {{t.card}}; border: {{t.cardB}}; padding: 14px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <h2 id="c-title" class="ttl" style="font-size: 24px; flex: 1">Sa participation</h2>
+        <sc-if value="{{a.regular}}" hint-placeholder-val="{{ true }}"><span style="height: 28px; padding: 0 10px; border-radius: 14px; border: {{t.tagB}}; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center">{{a.regular}}</span></sc-if>
+      </div>
+      <sc-if value="{{raced}}" hint-placeholder-val="{{ true }}">
+        <div role="tablist" aria-label="Saison" style="margin-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: {{t.tile}}">
+          <sc-for list="{{seasons}}" as="se" hint-placeholder-count="3">
+            <button type="button" role="tab" aria-selected="{{se.on}}" onClick="{{se.pick}}" style="height: 40px; border-radius: 9px; text-align: center; font-size: 14px; font-weight: {{se.fw}}; background: {{se.bg}}; color: {{se.fg}}"><span class="num" style="font-size: 16px">{{se.label}}</span></button>
+          </sc-for>
+        </div>
+        <sc-if value="{{cur.note}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 8px 0 0; font-size: 13px; color: {{t.warn}}; font-weight: 600">{{cur.note}}</p>
+        </sc-if>
+        <ul style="list-style: none; margin: 8px 0 0; padding: 0">
+          <sc-for list="{{cur.rows}}" as="l" hint-placeholder-count="4">
+            <li style="display: grid; grid-template-columns: 118px minmax(0, 1fr) 76px; align-items: center; gap: 10px; min-height: 44px">
+              <span style="font-size: 14px; font-weight: 600">{{l.label}}</span>
+              <span aria-hidden="true" style="height: 8px; border-radius: 4px; background: {{t.track}}; overflow: hidden"><span style="display: block; height: 100%; width: {{l.w}}; border-radius: 4px; background: {{t.bar}}"></span></span>
+              <span style="text-align: right; display: flex; flex-direction: column; line-height: 1.1"><span class="num" style="font-size: 19px; font-weight: 900">{{l.pct}}</span><span style="font-size: 11px; color: {{t.soft}}">{{l.n}} sur {{l.of}}</span></span>
+            </li>
+          </sc-for>
+        </ul>
+        <div style="margin-top: 8px; padding-top: 10px; border-top: {{t.sep}}">
+          <p style="margin: 0; font-size: 14px; font-weight: 700">Toutes compétitions <span class="num" style="font-size: 22px; font-weight: 900; margin-left: 4px">{{cur.pct}}</span><span style="font-weight: 500; color: {{t.soft}}">, {{cur.of}}</span></p>
+          <p style="margin: 4px 0 0; font-size: 13px; color: {{t.soft}}">Ses courses divisées par les compétitions de chaque type où le {{a.event}} était au programme.</p>
+        </div>
+      </sc-if>
+      <sc-if value="{{notRaced}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 8px 0 0; font-size: 14px; color: {{t.sub}}">Aucune course connue sur les trois dernières saisons. Les courses s'ajoutent dès qu'un résultat est saisi.</p>
+      </sc-if>
+    </section>
+
+    <section aria-labelledby="p-title" style="margin: 12px 16px 0; border-radius: 14px; background: {{t.card}}; border: {{t.cardB}}; padding: 14px">
+      <h2 id="p-title" class="ttl" style="font-size: 24px">Sa cote Manager</h2>
+      <p style="margin: 6px 0 0; font-size: 14px; color: {{t.sub}}">Elle tient compte de son niveau, de sa participation aux courses de la saison. Elle change seulement quand l'équipe met les cotes à jour.</p>
+      <ul style="list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{factors}}" as="f" hint-placeholder-count="2">
+          <li style="border-radius: 10px; background: {{t.tile}}; padding: 8px"><span style="display: block; font-size: 12px; color: {{t.soft}}">{{f.k}}</span><span style="font-size: 14px; font-weight: 700">{{f.v}}</span></li>
+        </sc-for>
+      </ul>
+    </section>
+
+    <sc-if value="{{showNext}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="n-title" style="margin: 12px 16px 0; border-radius: 14px; background: {{t.card}}; border: {{t.cardB}}; padding: 14px">
+        <h2 id="n-title" class="ttl" style="font-size: 24px">Sa prochaine finale</h2>
+        <p style="margin: 6px 0 0; font-size: 14px">{{a.event}}, vendredi <span class="num" style="font-size: 17px; font-weight: 700">21:12</span></p>
+        <p style="margin: 2px 0 0; font-size: 13px; color: {{t.soft}}">Ton prono ferme dans <span class="num" style="font-size: 15px; font-weight: 700; color: {{t.tx}}">2 j 6 h</span></p>
+        <a href="#" style="margin-top: 12px; height: 48px; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #9E1F14">Faire mon podium</a>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{a.wiki}}" hint-placeholder-val="{{ true }}">
+      <a href="#" aria-label="Wikipédia : {{a.name}} (nouvel onglet)" style="margin: 8px 16px 0; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; text-decoration: underline; color: {{t.link}}">Sa page Wikipédia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
+    </sc-if>
+  </sc-if>
+
+  <div style="position: absolute; left: 0; bottom: 0"><dc-import name="Barre" theme="{{theme}}" actif="{{tab}}" hint-size="390px,80px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["nuit","clair"],"default":"nuit"},"cas":{"editor":"enum","options":["complet","sansMarque","nomLong","erreur"],"default":"complet"},"depuis":{"editor":"enum","options":["podium","athletes","mercato"],"default":"podium"},"$preview":{"width":390,"height":1480}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: null, season: '2025-26' }; }
+  renderVals() {
+    var self = this;
+    var theme = this.props.theme ?? 'nuit', clair = theme === 'clair';
+    var cas = this.props.cas ?? 'complet', from = this.props.depuis ?? 'podium';
+    var t = clair
+      ? { bg: '#FDFBF5', card: '#FFFFFF', cardB: '1px solid #E0D9C6', tile: '#F1EDE1', tx: '#052B5C', sub: '#22375A', soft: '#4A5A78', sep: '1px solid #E0D9C6', track: '#E7E1D2', bar: '#084595', tagB: '1px solid #052B5C', warn: '#8A4B12', segOn: '#052B5C', segOnTx: '#FFFFFF', link: '#084595' }
+      : { bg: '#052B5C', card: '#0A3A7A', cardB: '0', tile: '#041F45', tx: '#F8F8F8', sub: '#DCE5F3', soft: '#B7C6E0', sep: '1px solid rgba(255,255,255,.14)', track: '#041F45', bar: '#FFFFFF', tagB: '1px solid #F8F8F8', warn: '#FFC98A', segOn: '#FFFFFF', segOnTx: '#052B5C', link: '#FFFFFF' };
+    var backs = {
+      podium: { label: 'Mon podium', aria: 'Retour à mon podium', pad: '14px' },
+      athletes: { label: '', aria: 'Retour aux athlètes', pad: '10px' },
+      mercato: { label: 'Mercato', aria: 'Retour au mercato', pad: '14px' }
+    };
+    var people = {
+      complet: { name: 'Lemaréchal', code: 'FRA', country: 'France', c1: '#0055A4', c2: '#FFFFFF', c3: '#EF4135', pattern: 'band', bib: '214', animal: 'impala', event: '400 m haies hommes', price: 24, regular: 'Régulier', part: '63 %', partOf: '12 courses sur 19', wiki: true },
+      sansMarque: { name: 'Okafor', code: 'NGR', country: 'Nigeria', c1: '#008751', c2: '#FFFFFF', c3: '#008751', pattern: 'side', bib: '87', animal: 'kangourou', event: 'triple saut femmes', price: 6, regular: '', part: '', partOf: '', wiki: false },
+      nomLong: { name: 'Vandenbroucke-Kerguelen', code: 'BEL', country: 'Belgique', c1: '#111214', c2: '#FDDA24', c3: '#EF3340', pattern: 'diag', bib: '1503', animal: 'lievre', event: '3 000 m steeple femmes', price: 11, regular: '', part: '25 %', partOf: '3 courses sur 12', wiki: true },
+      erreur: { name: '', code: '', country: '', c1: '#0055A4', c2: '#FFFFFF', c3: '#EF4135', pattern: 'plain', bib: '', animal: 'ours', event: '', price: 0, regular: '', part: '', partOf: '', wiki: false }
+    };
+    var a = people[cas] || people.complet;
+    var open = this.state.open;
+    function tile(id, title, d) {
+      if (!d) return { title: title, has: false, none: true, empty: id === 'pb' ? 'Aucune marque enregistrée' : 'Pas encore couru cette saison', check: false, open: false };
+      var isOpen = open === id;
+      return { title: title, has: true, none: false, mark: d.mark, where: d.where, when: d.when, src: d.src || '', form: d.form || '', check: !!d.check, open: isOpen,
+        chev: isOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', toggle: function () { self.setState({ open: isOpen ? null : id }); } };
+    }
+    var marks = {
+      complet: [{ mark: '46,29', where: 'Paris', when: '8 juin 2025', src: 'Source : Wikidata' }, { mark: '46,51', where: 'Rome', when: '4 juin 2026', check: true }],
+      sansMarque: [null, null],
+      nomLong: [{ mark: '9:12,40', where: 'Bruxelles', when: '30 août 2024', src: 'Source : saisie de l\u2019équipe' }, { mark: '9:31,07', where: 'Oslo', when: '11 juin 2026' }],
+      erreur: [null, null]
+    }[cas] || [null, null];
+    var others = cas === 'complet' ? [
+      { animal: 'guepard', event: '400 m', rec: '45,80', recNote: 'Lyon, 2024', sb: 'pas encore', sbNote: '' },
+      { animal: 'guepard', event: '200 m', rec: '20,95', recNote: 'à vérifier', sb: '21,10', sbNote: 'Marseille, 2026' }
+    ].map(function (o) { return Object.assign(o, { recC: t.tx, sbC: o.sb === 'pas encore' ? t.soft : t.tx }); }) : (cas === 'nomLong' ? [
+      { animal: 'lievre', event: '5 000 m', rec: '15:48,22', recNote: 'Heusden, 2025', sb: 'pas encore', sbNote: '' }
+    ].map(function (o) { return Object.assign(o, { recC: t.tx, sbC: t.soft }); }) : []);
+    var SEASONS = {
+      complet: { '2024-25': [['Ligue de diamant', 5, 14], ['Championnats', 1, 2], ['Tour Gold', 2, 4], ['France Élite', 1, 1]],
+                 '2025-26': [['Ligue de diamant', 6, 15], ['Championnats', 2, 2], ['Tour Gold', 3, 4], ['France Élite', 1, 1]],
+                 '2026-27': [['Ligue de diamant', 1, 1], ['Tour Gold', 0, 1]] },
+      nomLong: { '2024-25': [['Ligue de diamant', 3, 8], ['Championnats', 1, 1], ['Tour Gold', 1, 2]],
+                 '2025-26': [['Ligue de diamant', 2, 8], ['Championnats', 1, 2], ['Tour Gold', 0, 2]],
+                 '2026-27': [['Ligue de diamant', 0, 1]] }
+    };
+    var bySeason = SEASONS[cas];
+    var sel = this.state.season;
+    function pc(n, m) { return Math.round(n / m * 100) + '\u00a0%'; }
+    var lv = bySeason ? bySeason[sel] : [];
+    var tn = lv.reduce(function (x, l) { return x + l[1]; }, 0), tm = lv.reduce(function (x, l) { return x + l[2]; }, 0);
+    var cur = { rows: lv.map(function (l) { return { label: l[0], n: l[1], of: l[2], pct: pc(l[1], l[2]), w: Math.round(l[1] / l[2] * 100) + '%' }; }),
+      pct: tm ? pc(tn, tm) : '', of: tn + (tn > 1 ? ' courses' : ' course') + ' sur ' + tm,
+      note: sel === '2026-27' ? 'Saison en cours : ' + tm + ' compétitions jouées. Les pourcentages comptent pour la cote à partir de 3.' : '' };
+    var seasons = ['2024-25', '2025-26', '2026-27'].map(function (k) { var on = k === sel;
+      return { label: k, on: on, fw: on ? 800 : 600, bg: on ? t.segOn : 'transparent', fg: on ? t.segOnTx : t.soft, pick: function () { self.setState({ season: k }); } }; });
+    var factors = {
+      complet: [['Niveau', 'Très haut'], ['Participation', '55 % en 2025-26']],
+      sansMarque: [['Niveau', 'Inconnu'], ['Participation', 'aucune course connue']],
+      nomLong: [['Niveau', 'Haut'], ['Participation', '25 % en 2025-26']]
+    }[cas] || [];
+    var ok = cas !== 'erreur';
+    var heights = { complet: 1480, sansMarque: 900, nomLong: 1500, erreur: 844 };
+    return {
+      t: t, theme: theme, a: a, ok: ok, err: !ok, countryComma: a.country + ',', tab: from === 'mercato' ? 'Manager' : from === 'athletes' ? 'Athlètes' : 'Compétitions',
+      back: ok ? backs[from] : backs.athletes,
+      minH: (heights[cas] || 1560) + 'px',
+      tiles: [tile('pb', 'Record', marks[0]), tile('sb', 'Saison 2026-27', marks[1])],
+      others: others, hasOthers: others.length > 0,
+      cur: cur, seasons: seasons,
+      raced: !!bySeason, notRaced: !bySeason,
+      factors: factors.map(function (f) { return { k: f[0], v: f[1] }; }),
+      showNext: ok && from !== 'podium' && cas !== 'sansMarque'
+    };
+  }
+}
+</script>
+</body>
+</html>

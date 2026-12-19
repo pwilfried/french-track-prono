@@ -15,3 +15,5 @@ Direction « Jeu » (12 déc.) en nuit, règle du clair de `boards/1546` en clai
 
 ## Lire un `.dc.html`
 Trous `{{ … }}` remplis par `renderVals()`, `<sc-for>` répète, `<sc-if>` affiche selon une condition, `<dc-import name="…">` insère un composant (`Animal` = dessins de Ma bande, `Singlet` = débardeur aux couleurs du pays, `Barre` = barre du bas). Captures à 390 px, rendu du visualiseur de maquettes.
+
+> **19 déc. 2026 : la version à suivre est dans `jeu-19dec/`** (voir son README). Elle remplace `jeu/` là où elles diffèrent.

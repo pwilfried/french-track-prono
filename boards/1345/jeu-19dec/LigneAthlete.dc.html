@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ligne d'athlète (liste Athlètes et mercato)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{font:inherit;color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 100%; box-sizing: border-box; border-top: {{t.sep}}; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <a href="Fiche.dc.html" aria-label="{{a.aria}}" style="min-height: 84px; padding: 12px 16px; display: flex; align-items: center; gap: 12px">
+    <dc-import name="Singlet" c1="{{a.k1}}" c2="{{a.k2}}" c3="{{a.k3}}" pattern="{{a.pat}}" bib="" size="{{ 40 }}" hint-size="40px,43px"></dc-import>
+    <span style="flex: 1; min-width: 0">
+      <span class="num" style="display: block; font-size: 20px; font-weight: 800; text-transform: uppercase; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: {{t.soft}}; margin-right: 4px">{{a.c}}</span>{{a.name}}</span>
+      <span style="display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 13px; color: {{t.sub}}"><dc-import name="Animal" kind="{{a.kind}}" size="{{ 18 }}" hint-size="18px,18px"></dc-import>{{a.event}}</span>
+      <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; font-size: 12px; color: {{t.soft}}">
+        <span>record <span class="num" style="font-size: 15px; font-weight: 700; color: {{t.tx}}">{{a.pb}}</span></span>
+        <span>saison <span class="num" style="font-size: 15px; font-weight: 700; color: {{t.tx}}">{{a.sbTx}}</span></span>
+        <sc-if value="{{a.regTx}}" hint-placeholder-val="{{ false }}"><span style="height: 22px; padding: 0 8px; border-radius: 11px; border: {{t.tagB}}; color: {{t.tx}}; font-weight: 700; display: inline-flex; align-items: center">{{a.regTx}}</span></sc-if>
+      </span>
+    </span>
+    <span style="flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 104px; text-align: right">
+      <span class="num" style="min-width: 56px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 15px; background: #FFC857; color: #052B5C; font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{a.priceTx}}</span>
+      <span style="font-size: 11px; font-weight: 600; line-height: 1.2; color: {{rc}}"><span class="num" style="font-size: 15px; font-weight: 800">{{a.pctTx}}</span> {{a.pctLabel}}</span>
+    </span>
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["nuit","clair"],"default":"nuit"},"a":{"editor":null},"$preview":{"width":390,"height":120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var clair = (this.props.theme ?? 'nuit') === 'clair';
+    var t = clair
+      ? { bg: '#FDFBF5', tx: '#052B5C', sub: '#22375A', soft: '#4A5A78', sep: '1px solid #E0D9C6', rare: '#A0603A', tagB: '1px solid #052B5C' }
+      : { bg: '#052B5C', tx: '#F8F8F8', sub: '#DCE5F3', soft: '#B7C6E0', sep: '1px solid rgba(255,255,255,.08)', rare: '#FFB38A', tagB: '1px solid #F8F8F8' };
+    var a = this.props.a ?? { c: 'FRA', name: 'Lemaréchal', kind: 'impala', event: '400 m haies hommes', pb: '46,29', sbTx: '46,51', priceTx: '24\u00a0cr.', pctTx: '55\u00a0%', pctLabel: 'participation', regTx: 'Régulier', rare: false, k1: '#0055A4', k2: '#FFFFFF', k3: '#EF4135', pat: 'band', aria: 'Lemaréchal' };
+    return { t: t, a: a, rc: a.rare ? t.rare : t.soft };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mercato, courses de la saison</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1240px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 8px 0 96px; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 0 8px">
+    <a href="#" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="flex: 1; min-width: 0">
+      <h1 class="ttl" style="font-size: 34px">Mercato</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; color: {{t.soft}}">Bureau Athlé, clôture lundi <span class="num" style="font-size: 15px; font-weight: 700; color: {{t.tx}}">20:00</span></p>
+    </div>
+    <a href="#" style="min-height: 44px; padding: 0 8px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; color: {{t.link}}">Mes enchères</a>
+  </header>
+  <p style="margin: 12px 16px 0; padding: 10px 12px; border-radius: 12px; background: {{t.card}}; border: {{t.cardB}}; font-size: 13px; color: {{t.sub}}">Participation comptée sur la saison 2025-26 : la saison 2026-27 n'a pas encore 3 compétitions du jeu.</p>
+
+  <div role="group" aria-label="Montrer" style="scrollbar-width: none; display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 2px">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+      <button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="flex-shrink: 0; height: 44px; padding: 0 14px; border-radius: 22px; border: {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 14px; font-weight: 700; white-space: nowrap">{{c.label}}</button>
+    </sc-for>
+  </div>
+
+  <div role="group" aria-label="Trier" style="scrollbar-width: none; display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px 2px">
+    <sc-for list="{{sorts}}" as="c" hint-placeholder-count="4">
+      <button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="flex-shrink: 0; height: 44px; padding: 0 14px; border-radius: 22px; border: {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 14px; font-weight: 700; white-space: nowrap">{{c.label}}</button>
+    </sc-for>
+  </div>
+
+  <ul style="list-style: none; margin: 8px 0 0; padding: 0">
+    <sc-for list="{{rows}}" as="a" hint-placeholder-count="9">
+      <li><dc-import name="LigneAthlete" a="{{a}}" theme="{{theme}}" hint-size="390px,96px"></dc-import></li>
+    </sc-for>
+  </ul>
+  <div style="position: absolute; left: 0; bottom: 0"><dc-import name="Barre" theme="{{theme}}" actif="Manager" hint-size="390px,80px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["nuit","clair"],"default":"nuit"},"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { show: 'all', sort: 'price' }; }
+  renderVals() {
+    var self = this, s = this.state, theme = this.props.theme ?? 'nuit', clair = theme === 'clair';
+    var t = clair
+      ? { bg: '#FDFBF5', card: '#FFFFFF', cardB: '1px solid #E0D9C6', tx: '#052B5C', sub: '#22375A', soft: '#4A5A78', sep: '1px solid #E0D9C6', chipB: '1px solid #C9C1AA', link: '#084595', rare: '#A0603A', tagB: '1px solid #052B5C' }
+      : { bg: '#052B5C', card: '#0A3A7A', cardB: '0', tx: '#F8F8F8', sub: '#DCE5F3', soft: '#B7C6E0', sep: '1px solid rgba(255,255,255,.08)', chipB: '1px solid rgba(255,255,255,.22)', link: '#FFC857', rare: '#FFB38A', tagB: '1px solid #F8F8F8' };
+    var kits = { FRA: ['#0055A4', '#FFFFFF', '#EF4135', 'band'], KEN: ['#BB0000', '#111214', '#006600', 'band'], JAM: ['#111214', '#FED100', '#009B3A', 'diag'], SWE: ['#006AA7', '#FECC00', '#006AA7', 'band'], USA: ['#0A3161', '#FFFFFF', '#B31942', 'band'], NOR: ['#BA0C2F', '#FFFFFF', '#00205B', 'band'], ITA: ['#0064AA', '#FFFFFF', '#0064AA', 'band'], GER: ['#111214', '#DD0000', '#FFCE00', 'band'], GBR: ['#012169', '#FFFFFF', '#C8102E', 'diag'] };
+    // nom : [toutes, Ligue de diamant, Championnats, Tour Gold, France Élite], participation 2025-26 en %
+    var L = [
+      ['USA', 'Bramwell', 'guepard', '100 m hommes', '9,79', '9,84', 34, [85, 93, 100, 50, 0]],
+      ['SWE', 'Lindqvist', 'chat', 'Perche hommes', '6,26', '6,21', 33, [75, 80, 100, 67, 0]],
+      ['KEN', 'Wanjiru', 'lievre', '1500 m femmes', '3:49,10', '3:51,80', 27, [68, 73, 100, 40, 0]],
+      ['FRA', 'Lemaréchal', 'impala', '400 m haies hommes', '46,29', '46,51', 24, [55, 40, 100, 75, 100]],
+      ['NOR', 'Haugland', 'lievre', '1500 m hommes', '3:26,73', '3:29,60', 22, [17, 13, 50, 0, 0]],
+      ['JAM', 'Ashcombe', 'guepard', '100 m femmes', '10,71', '10,78', 29, [70, 87, 50, 50, 0]],
+      ['GER', 'Hoffmeister', 'ours', 'Javelot hommes', '90,12', '86,05', 11, [55, 64, 50, 40, 0]],
+      ['GBR', 'Ashworth', 'guepard', '200 m hommes', '19,95', '20,31', 7, [12, 7, 50, 0, 0]],
+      ['ITA', 'Benedetti', 'chat', 'Hauteur femmes', '2,03', null, 9, [8, 9, 0, 0, 0]]
+    ];
+    var li = 0, label = 'participation';
+    var defs = [['all', 'Tous'], ['reg', 'Réguliers'], ['rare', 'Courent rarement']];
+    var chips = defs.map(function (d) { var on = s.show === d[0]; return { label: d[1], on: on, bg: on ? '#FFC857' : 'transparent', fg: on ? '#052B5C' : t.tx, border: on ? '1px solid #FFC857' : t.chipB, pick: function () { self.setState({ show: d[0] }); } }; });
+    var sdefs = [['price', 'Prix \u2193'], ['priceUp', 'Prix \u2191'], ['name', 'Nom'], ['part', 'Participation']];
+    var sorts = sdefs.map(function (d) { var on = s.sort === d[0]; return { label: d[1], on: on, bg: on ? '#FFC857' : 'transparent', fg: on ? '#052B5C' : t.tx, border: on ? '1px solid #FFC857' : t.chipB, pick: function () { self.setState({ sort: d[0] }); } }; });
+    var rows = L.map(function (a) {
+      var k = kits[a[0]], all = a[7][0], n = a[7][li];
+      var o = { c: a[0], name: a[1], kind: a[2], event: a[3], pb: a[4], sbTx: a[5] || 'pas encore', price: a[6], pct: n, k1: k[0], k2: k[1], k3: k[2], pat: k[3] };
+      o.pctTx = n + '\u00a0%'; o.pctLabel = label; o.rare = n < 25;
+      o.regTx = all >= 50 ? (/femmes$/.test(a[3]) ? 'Régulière' : 'Régulier') : '';
+      o.priceTx = o.price + '\u00a0cr.';
+      o.aria = a[1] + ', ' + a[3] + ', cote ' + a[6] + ' crédits, participation ' + n + ' % en 2025-26';
+      return o;
+    }).filter(function (a) { return s.show === 'all' || (s.show === 'reg' ? !!a.regTx : a.rare); });
+    rows.sort(function (x, y) { return s.sort === 'name' ? x.name.localeCompare(y.name) : s.sort === 'priceUp' ? x.price - y.price : s.sort === 'part' ? y.pct - x.pct : y.price - x.price; });
+    return { t: t, theme: theme, chips: chips, sorts: sorts, rows: rows };
+  }
+}
+</script>
+</body>
+</html>
