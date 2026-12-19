@@ -3,7 +3,7 @@
 -- participation by race level of the reference season and by season on the page; the private rule
 -- stays out of reach of the API. Rolled back at the end.
 begin;
-select plan(22);
+select plan(31);
 
 -- Four sprinters of the 100 m (« Fictathl » isolates them from the seed) and one without a price.
 insert into athletes (id, slug, name, country_code, gender, manager_price, birth_date) values
@@ -99,6 +99,31 @@ select throws_ok(
 select throws_ok(
   $$select * from athlete_list(repeat('a', 41), null, null, null, null, false, null, 'name', 20, 0)$$,
   '22023', null, 'a search of more than 40 characters is refused');
+-- Break check v0.55 (#1496): a visitor calling the API directly.
+select throws_ok(
+  $$select * from athlete_list(null, null, null, null, null, false, null, 'name', 20, -1)$$,
+  '22023', null, 'a negative offset is refused');
+select throws_ok(
+  $$select * from athlete_list(null, null, null, null, 'other', false, null, 'name', 20, 0)$$,
+  '22023', null, 'the level other, which does not count, is refused');
+select throws_ok(
+  $$select * from athlete_list(null, null, 'X', null, null, false, null, 'name', 20, 0)$$,
+  '22023', null, 'an unknown sex is refused');
+select throws_ok(
+  $$select * from athlete_list(null, null, null, null, null, false, 0, 'name', 20, 0)$$,
+  '22023', null, 'a price filter out of 1 to 10 000 is refused');
+select throws_ok(
+  $$select * from athlete_list(null, array_fill('sprint'::text, array[10]), null, null, null, false, null, 'name', 20, 0)$$,
+  '22023', null, 'more than 9 families are refused');
+select is(
+  (select count(*)::int from athlete_list('fictathl%', null, null, null, null, false, null, 'name', 20, 0)),
+  0, 'a search with % is read literally, not as a pattern');
+select is((select count(*)::int from athlete_participation(null)), 0,
+  'the participation of every athlete at once is out of reach');
+select throws_ok($$select * from athlete_race_counts('dede1345-0000-0000-0000-0000000000a1')$$,
+  '42501', null, 'a visitor cannot read the race counts with the corrections');
+select throws_ok($$select * from race_history_entries$$,
+  '42501', null, 'a visitor cannot read the meetings of the past');
 
 select results_eq(
   $$select race_level, races, scheduled from athlete_participation('dede1345-0000-0000-0000-0000000000a2')
