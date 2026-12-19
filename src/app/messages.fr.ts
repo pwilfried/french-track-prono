@@ -149,6 +149,13 @@ export const messages = {
     manager: "Chargement du Manager…",
     event: "Chargement de l'épreuve…",
     profile: "Chargement du profil…",
+    league: "Chargement de la ligue…",
+    leagueEvent: "Chargement de l'épreuve de la ligue…",
+    competition: "Chargement de la compétition…",
+    athlete: "Chargement de la fiche athlète…",
+    myPoints: "Chargement de tes points…",
+    managerTeam: "Chargement de l'équipe…",
+    managerList: "Chargement de la page Manager…",
   },
   home: {
     current: "Compétition en cours",
@@ -6254,6 +6261,7 @@ export const messages = {
     REACTION_NOT_ALLOWED: "Tu peux réagir aux pronos des autres une fois l’épreuve verrouillée.",
     MOMENT_REACTION_REFUSED: "Seuls les membres de la ligue réagissent à ses moments.",
     REACTION_UNKNOWN: "Cette réaction n’est plus là.",
+    REACTION_UNAVAILABLE: "Ta réaction n’a pas pu être envoyée. Réessaie.",
     REPORT_LIMIT:
       "Tu as déjà envoyé 20 signalements en 24 heures : l’équipe les examine. Réessaie demain.",
     REVEAL_UNAVAILABLE:
@@ -6316,6 +6324,8 @@ export const messages = {
     FRENCHTRACK_LOCKED: "L'épreuve est verrouillée : le prono de FrenchTrack ne change plus.",
     FRENCHTRACK_PICK_INVALID: "Choisis trois athlètes différents de la liste de départ.",
     WIKIDATA_UNAVAILABLE: "Wikidata n'a pas répondu. Les fiches gardent leurs dernières valeurs.",
+    WIKIDATA_TIMEOUT:
+      "Wikidata met trop de temps à répondre. Réessaie dans un moment : les fiches gardent leurs dernières valeurs.",
     ODDS_UNAVAILABLE: "Les cotes n'ont pas pu être chargées. Réessaie.",
     COMPETITION_INVALID:
       "Il faut un nom, un type, des dates dans l'ordre, un fuseau horaire valide et un code pays à trois lettres (facultatif).",

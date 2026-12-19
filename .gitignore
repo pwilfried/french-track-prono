@@ -35,3 +35,6 @@ storybook-static/
 # Playwright
 /playwright-report/
 /test-results/
+
+# Mesures de vitesse (#1852, docs/performance.md)
+/perf-results/

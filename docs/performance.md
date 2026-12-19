@@ -1,0 +1,127 @@
+# Vitesse des pages en préprod (spike #1852)
+
+Pourquoi : le propriétaire ne veut pas d'une app qui paraît lente au lancement (fév.–mars 2027).
+Chaque correction de vitesse de v0.56 part d'une mesure, pas d'une supposition. Suite du spike
+#966 (`docs/decisions/performance.md`), qui avait décidé sur la lecture du code.
+
+## Ce que mesure le script
+
+`playwright.perf.config.ts` et `perf/pages.spec.ts`, lancés à la main, jamais dans la CI d'une PR,
+jamais contre la prod (la configuration refuse toute adresse qui n'est ni `localhost` ni une
+adresse de préprod).
+
+- **Pages** : Accueil, Compétitions, une épreuve (la première de `/competitions`), Ligues, une
+  ligue (« Démo Les Sprinteurs », 15 joueurs du jeu de démo), Classement, Mes pronos, Profil,
+  Communauté, Manager et une ligue Manager (« Démo Manager »).
+- **Joueur** : créé par le script (`e2e-perf-…@example.test`, comme les tests e2e), ajouté à la
+  ligue de démo, supprimé à la fin ; un passage raté est nettoyé par le passage e2e suivant
+  (`ci/preprod/cleanup-e2e.sql`). Aucune donnée réelle. Le joueur n'a pas de pronos : Mes pronos et
+  Profil sont mesurés pour un nouveau joueur, donc au mieux.
+- **Temps** (médiane de 3 visites, après une visite d'échauffement non comptée ; chaque visite
+  ouvre un navigateur neuf, cache vide, comme une première visite) :
+  - TTFB : temps de réponse du serveur (`responseStart` de la navigation) ;
+  - Contenu : affichage du contenu principal (Largest Contentful Paint) ;
+  - Interactive : la page répond aux gestes (marqueur `data-hydrated` posé par le layout racine).
+- **Deux connexions** : normale, puis téléphone lent (Pixel 7, processeur ralenti 4×, réseau
+  « Fast 4G » de Chrome : 150 ms de latence, 9 Mbit/s en descente, 1,5 Mbit/s en montée).
+- **Requêtes Supabase par page** : lues dans le journal de la passerelle du projet de préprod
+  (`edge_logs`, API de gestion Supabase), par fenêtre de visite, avec les chemins les plus appelés :
+  une page n+1 y montre la même table appelée en boucle. Requêtes du serveur et du navigateur
+  comprises ; une lecture servie par le cache public de l'app ne compte pas (c'est voulu : on
+  mesure ce que la base reçoit vraiment).
+- **Base** : conseillers de performance Supabase (lecture seule) et les 15 requêtes qui coûtent
+  le plus (`pg_stat_statements`).
+
+Aucun outil de mesure d'audience ni de suivi des vrais joueurs (règle du consentement, #1341) : le
+script ne tourne que sur la machine qui le lance.
+
+## Relancer la mesure
+
+Variables (celles de l'environnement GitHub `preprod`, déjà utilisées par `preprod-e2e.yml`) :
+`E2E_BASE_URL` (par défaut https://french-track-preprod.vercel.app), `NEXT_PUBLIC_SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` (refusé s'il n'est pas
+celui de la préprod) et `VERCEL_AUTOMATION_BYPASS_SECRET`.
+
+```sh
+npx playwright install chromium
+npx playwright test -c playwright.perf.config.ts
+```
+
+Le résultat s'écrit dans `perf-results/<date>.md` (à recopier ci-dessous) et `perf-results/<date>.json`
+(ignorés par Git). Compter environ 15 minutes. `PERF_VISITS=5` augmente le nombre de visites.
+Sans `SUPABASE_SERVICE_ROLE_KEY`, seules les pages visiteur sont mesurées, sans compte de requêtes.
+
+**Règle pare-feu de la préprod (19 déc. 2026)** : la préprod n'a pas de protection de déploiement,
+donc pas de secret de contournement ; le filtre anti-bots de Vercel bloque pourtant les machines de
+GitHub. Le script ajoute donc le jeton `FTP-Perf-bf3a9c1e` à son user agent, et une règle du pare-feu
+du projet préprod (« speed measurement bypass » : user agent contient le jeton, action Bypass,
+y compris les protections du système) le laisse passer. Le jeton n'est pas un secret : il ne vaut que
+pour la préprod, qui ne contient que des données de démo. À retirer quand les mesures sont finies.
+
+Vercel coupe aussi une machine qui visite sans arrêt pendant environ cinq minutes (constaté le
+19 déc. : il bloque alors même la page d'une ligue, pendant au moins quatre minutes de suite). La
+mesure se fait donc par lots de quatre ou cinq pages : l'entrée `pages` du workflow (ou
+`PERF_ONLY="Accueil,Profil"`) en donne la liste, un passage par lot, et le tableau se recompose des
+résumés.
+
+**Charge de volume (19 déc. 2026, accord de Prince)** : le joueur mesuré est neuf, sans prono, dans
+une ligue de 15 ; ce n'est pas ce que vivra le lancement. Les scripts `volume-charge.sql` et
+`volume-retrait.sql` (dossier `preprod/` des fichiers du projet, pas dans le dépôt) ajoutent 5 000
+joueurs fictifs (`vol-NNNNN@example.test`, pseudos « Volume N ») qui jouent environ 20 % des
+épreuves terminées avec un podium copié d'un prono existant (mêmes points), et une ligue publique
+« Ligue volume » qui les contient tous : environ 85 000 pronos et autant de lignes de points en
+plus (+90 Mo). Avec `active` = 1 (variable `PERF_ACTIVE`), le joueur mesuré a joué toutes les
+épreuves terminées et rejoint la Ligue volume.
+
+Si le point de contrôle réapparaît malgré la règle (Vercel le sert aussi à une rafale de visites
+venues d'une seule machine), la visite attend une minute et recommence, 5 essais au plus.
+
+**Sinon, le secret de contournement de Vercel est indispensable** : sans lui, Vercel répond à un
+navigateur sans écran par sa page « Vercel Security Checkpoint » (403), puis bloque aussi `curl`
+au bout de quelques requêtes. Le script s'arrête alors avec ce message au lieu de mesurer la page
+de Vercel.
+
+Depuis l'onglet Actions : workflow « Pre-production speed » (`.github/workflows/perf.yml`,
+lancé à la main seulement). Le tableau sort dans le résumé du passage et dans l'artefact
+`perf-results`.
+
+## Mesures
+
+### 19 déc. 2026 : première mesure complète
+
+Passage par lots de 1 à 4 pages (Vercel coupe une machine après environ cinq minutes de visites,
+voir plus haut), sur la préprod, joueur neuf sans pronos, médiane de 3 visites, en ms. Les temps
+sont ceux du jeu de démo (une ligue de 15 joueurs) : un classement général de milliers de joueurs
+sera plus lent, ce que ce passage ne montre pas.
+
+| Page | TTFB | Contenu | Interactive | TTFB lent | Contenu lent | Interactive lent | Requêtes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Accueil | 68 | 1848 | 949 | 200 | 1984 | 1910 | n/d |
+| Compétitions | 68 | 1224 | 994 | 199 | 1436 | 1898 | n/d |
+| Épreuve | 67 | 1396 | 963 | 197 | 1524 | 1754 | n/d |
+| Ligues | 67 | 1028 | 1103 | 198 | 1456 | 1929 | n/d |
+| Une ligue | 85 | 1100 | 797 | 208 | 1712 | 1757 | n/d |
+| Classement | 41 | 1240 | 993 | 180 | 1568 | 1955 | n/d |
+| Mes pronos | 88 | 1112 | 914 | 210 | 952 | 1767 | n/d |
+| Profil | 84 | 4812 | 1828 | 208 | 10576 | 4400 | n/d |
+| Communauté | 49 | 1292 | 1076 | 186 | 1552 | 2019 | n/d |
+| Manager | 48 | 1480 | 1259 | 185 | 1424 | 1878 | n/d |
+| Une ligue Manager | 106 | 1404 | 1140 | 224 | 1700 | 1576 | n/d |
+
+Les requêtes par page ne sont pas comptées : le script lit le journal de la passerelle Supabase par
+un point d'accès que Supabase a supprimé (réponse 410, remplacé par
+`/v1/projects/{ref}/analytics/endpoints/logs`). Les conseillers de la base ont répondu : seulement
+des clés étrangères sans index (niveau INFO, par exemple `athlete_record_proposals`).
+
+**Les plus lentes** : Profil, de loin (contenu à 4,8 s, 10,6 s sur téléphone lent, alors que le
+joueur n'a aucun prono : un joueur actif sera plus lent). Toutes les autres pages affichent leur
+contenu en 1,0 à 1,5 s (1,4 à 2,0 s sur téléphone lent).
+
+## Décision (19 déc. 2026, après la mesure)
+
+- **Gardées, sans attendre** : #1853 (Profil : la seule page qui sort de la mesure) et #1854
+  (Classement général : coupure silencieuse au-delà de 20 000 lignes, une question de justesse).
+- **#1860 (les deux pages les plus lentes restantes) : fermée sans correction.** Aucune autre page
+  ne dépasse nettement les autres (1,0 à 1,5 s) : la règle écrite plus haut s'applique.
+- **#1859 (index)** : attend que le script compte les requêtes (issue ouverte), pour que les index
+  suivent ce que la base reçoit vraiment, pas les seules clés étrangères de niveau INFO.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { REACTIONS, isReaction, reactionCounts } from "./reveal";
+import { REACTIONS, isReaction, reactionCounts, withTappedReaction } from "./reveal";
 
 describe("isReaction", () => {
   it("knows the six athletics moments of the stand, in their order, nothing else", () => {
@@ -26,5 +26,26 @@ describe("reactionCounts", () => {
       { reaction: "record", count: 1 },
       { reaction: "hurdle_down", count: 2 },
     ]);
+  });
+});
+
+describe("withTappedReaction", () => {
+  it("adds the tapped reaction and marks it mine", () => {
+    expect(withTappedReaction({ clap: 1 }, null, "record")).toEqual({
+      counts: { clap: 1, record: 1 },
+      mine: "record",
+    });
+  });
+  it("moves my reaction to the tapped one", () => {
+    expect(withTappedReaction({ clap: 2, record: 1 }, "clap", "record")).toEqual({
+      counts: { clap: 1, record: 2 },
+      mine: "record",
+    });
+  });
+  it("removes mine when tapped again", () => {
+    expect(withTappedReaction({ clap: 1 }, "clap", "clap")).toEqual({
+      counts: { clap: 0 },
+      mine: null,
+    });
   });
 });

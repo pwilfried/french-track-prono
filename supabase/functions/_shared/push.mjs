@@ -875,27 +875,50 @@ export function programNotificationOf(due) {
 
 
 /**
+ * Longest wait for one device. A push service answers in a second or two; 10 s leaves room for a
+ * slow one, while a hanging one costs at most this much of the minute the run has (a device that
+ * does not answer is counted as failed and the run moves on to the next one).
+ */
+export const PUSH_TIMEOUT_MS = 10_000;
+
+/**
  * Sends one notification to one device: "sent"; "gone" when the device unsubscribed (404, 410);
- * otherwise the failed HTTP status, or "network", logged.
+ * otherwise the failed HTTP status, "timeout" (no answer after PUSH_TIMEOUT_MS) or "network", logged.
  * @param {(device: any, payload: string, options: any) => Promise<unknown>} push
  * @param {{ endpoint: string, p256dh: string, auth: string }} device
  * @param {string} payload
  * @param {number} ttl in seconds
- * @returns {Promise<"sent" | "gone" | number | "network">}
+ * @returns {Promise<"sent" | "gone" | number | "network" | "timeout">}
  */
 async function sendOne(push, device, payload, ttl) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
   try {
-    await push(
-      { endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
-      payload,
-      { TTL: ttl, urgency: "high" },
-    );
+    // web-push's own `timeout` option stops the request; the race also covers a push that
+    // never settles (a fake, or a socket the runtime keeps open).
+    const timedOut = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Object.assign(new Error("push timeout"), { timedOut: true })), PUSH_TIMEOUT_MS);
+    });
+    await Promise.race([
+      push(
+        { endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
+        payload,
+        { TTL: ttl, urgency: "high", timeout: PUSH_TIMEOUT_MS },
+      ),
+      timedOut,
+    ]);
     return "sent";
   } catch (error) {
+    if (/** @type {{ timedOut?: boolean }} */ (error)?.timedOut) {
+      console.error("push failed (timeout)");
+      return "timeout";
+    }
     const { statusCode, body } = /** @type {{ statusCode?: number, body?: string }} */ (error);
     if (statusCode === 404 || statusCode === 410) return "gone";
     console.error(`push failed (${statusCode ?? "network"}): ${body ?? error}`);
     return statusCode ?? "network";
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -915,7 +938,7 @@ export async function sendDue(database, push) {
   /** @type {string[]} */
   const forgotten = [];
   /** Failed sends by kind and HTTP status (#527), in the order first met. */
-  /** @type {Map<string, { kind: string, status: number | "network", count: number }>} */
+  /** @type {Map<string, { kind: string, status: number | "network" | "timeout", count: number }>} */
   const failures = new Map();
   let failed = 0;
 

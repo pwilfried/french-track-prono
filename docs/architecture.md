@@ -333,7 +333,14 @@ rappelle que les pronos se dévoilent au verrouillage, et la base ne laisse lire
 prono. Sous le podium d'un autre joueur : six réactions fixes, des moments de meeting dessinés au
 trait (« La tribune », #1728 : `clap`, `false_start`, `photo_finish`, `record`, `hurdle_down`,
 `on_the_line`, `REACTIONS` dans `src/domain/reveal.ts`, pas de texte libre), une par joueur et par prono, qu'on retire en la touchant à nouveau ; pas de réaction sur
-son propre prono (décisions du propriétaire, issue #16). Le badge « Coup de flair » est lu dans les points
+son propre prono (décisions du propriétaire, issue #16).
+**Réaction affichée tout de suite (#1857).** Une réaction (sous un podium révélé ou un moment de
+ligue) s'affiche et change son compteur avant la réponse du serveur (`useOptimistic`,
+`withTappedReaction`, `withMomentReaction`) ; les boutons attendent l'envoi, donc pas de double
+envoi. Si le serveur refuse ou si le réseau tombe (`REACTION_UNAVAILABLE`), l'écran revient et le
+message s'affiche à l'endroit du joueur. **Seules les réactions** vont plus vite que le serveur :
+pronos, podiums, jokers et tout ce qui a une heure limite attendent sa réponse (le joueur ne doit
+jamais croire un podium enregistré après le verrouillage). Le badge « Coup de flair » est lu dans les points
 calculés (`score_events`, raison `flair`) : il suit toujours le barème de la base. Depuis #1155,
 l'onglet « Tous les joueurs » ne liste plus aucun podium : seulement des stats (le consensus, puis,
 une fois le résultat publié, la répartition des points, la moyenne, mon rang parmi tous et les
