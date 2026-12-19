@@ -23,6 +23,8 @@ const athlete = (name: string, change: Partial<CatalogueAthlete> = {}): Catalogu
   sb: "11.20",
   price: 10,
   available: true,
+  races: 0,
+  scheduled: 0,
   ...change,
 });
 
@@ -34,6 +36,8 @@ const catalogue = [
     family: "hurdles",
     discipline: "110 m haies",
     available: false,
+    races: 0,
+    scheduled: 0,
   }),
 ];
 
@@ -50,6 +54,7 @@ const none: CatalogueFilter = {
   family: null,
   discipline: null,
   availableOnly: false,
+  participation: null,
   maxPrice: null,
   onlyIds: null,
 };
@@ -107,6 +112,32 @@ describe("the catalogue sort and the new filters (#1087)", () => {
       "Cléo",
       "Dan",
     ]);
+  });
+
+  it("sorts by participation, highest first, no rate last (#1266)", () => {
+    const runs = [
+      athlete("Bea", { price: 20, races: 2, scheduled: 10 }),
+      athlete("Ada", { price: 20, races: 8, scheduled: 10 }),
+      athlete("Cléo", { price: 35 }),
+    ];
+    expect(runs.sort(compareCatalogue("participation")).map((a) => a.name)).toEqual([
+      "Ada",
+      "Bea",
+      "Cléo",
+    ]);
+  });
+
+  it("keeps the regulars (50 % or more) or those who run rarely (under 25 %) (#1266)", () => {
+    const runs = [
+      athlete("Half", { races: 5, scheduled: 10 }),
+      athlete("Rare", { races: 2, scheduled: 10 }),
+      athlete("Quarter", { races: 25, scheduled: 100 }),
+      athlete("Unknown"),
+    ];
+    const kept = (participation: "regular" | "rare") =>
+      runs.filter((a) => inCatalogueFilter(a, { ...none, participation })).map((a) => a.name);
+    expect(kept("regular")).toEqual(["Half"]);
+    expect(kept("rare")).toEqual(["Rare"]);
   });
 
   it("lists the disciplines of a family once each", () => {

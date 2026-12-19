@@ -8,7 +8,7 @@ import type { ManagerCatalogueRepository } from "./manager-catalogue";
 import type { ManagerLeagueRepository } from "./manager-leagues";
 
 /** An athlete of the player's team, with the price they paid for them. */
-export type TeamAthlete = Omit<CatalogueAthlete, "price" | "available"> & {
+export type TeamAthlete = Omit<CatalogueAthlete, "price" | "available" | "races" | "scheduled"> & {
   paid: number;
 };
 

@@ -20,6 +20,8 @@ managerCatalogueContract("in-memory fake", async () => {
         sb: null,
         price: 17,
         available: true,
+        races: 0,
+        scheduled: 0,
       },
     ],
     { l1: ["u1"] },

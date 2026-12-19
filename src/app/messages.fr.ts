@@ -928,7 +928,19 @@ export const messages = {
     bidsOnly: "Mes enchères",
     clearFilters: "Effacer les filtres",
     sortLabel: "Trier",
-    sorts: { price_desc: "Prix ↓", price_asc: "Prix ↑", name: "Nom" },
+    sorts: {
+      price_desc: "Prix ↓",
+      price_asc: "Prix ↑",
+      participation: "Participation",
+      name: "Nom",
+    },
+    participationLabel: "Participation",
+    participationFilters: { all: "Tous", regular: "Réguliers", rare: "Courent rarement" },
+    /** Under the title: the season the participation is read in (#1266). */
+    participationSeason: (season: string, current: string) =>
+      season === current
+        ? `Participation comptée sur la saison ${season}.`
+        : `Participation comptée sur la saison ${season} : la saison ${current} n'a pas encore 3 compétitions du jeu.`,
     familyLabel: "Famille",
     families: { sprint: "Sprint", distance: "Demi-fond/fond", jumps: "Sauts", throws: "Lancers" },
     disciplineLabel: "Épreuve",

@@ -26,6 +26,8 @@ const athlete = (athleteId: string, name: string, price: number): CatalogueAthle
   sb: null,
   price,
   available: true,
+  races: 0,
+  scheduled: 0,
 });
 
 const catalogue: ManagerCatalogueRepository = {

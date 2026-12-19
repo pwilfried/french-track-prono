@@ -20,16 +20,23 @@ import { FirstMercatoGate } from "@/components/manager/first-mercato";
 import { MercatoBanner } from "@/components/manager/mercato-banner";
 import { buildSentence, TeamBuildCard } from "@/components/manager/team-build-card";
 import { buttonVariants } from "@/components/ui/button";
+import { referenceSeason } from "@/domain/athlete-list";
 import { SEARCH_MAX_LENGTH } from "@/domain/list-view";
+import { GAMES_BEFORE_CURRENT_SEASON } from "@/domain/manager-price";
+import { seasonName } from "@/domain/season";
 import {
   CATALOGUE_SORTS,
   DEFAULT_CATALOGUE_SORT,
+  PARTICIPATION_FILTERS,
   type CatalogueSort,
+  type ParticipationFilter,
 } from "@/domain/manager-catalogue";
 import { teamBuild } from "@/domain/manager-build";
 import { athleteHref } from "@/domain/redirect";
 import { MANAGER_FAMILIES, MANAGER_SEXES, type ManagerSex } from "@/domain/manager-rules";
 import {
+  createPublicSupabaseClient,
+  createSupabaseAthleteDirectory,
   createSupabaseManagerBids,
   createSupabaseManagerCatalogue,
   createSupabaseManagerDrafts,
@@ -52,6 +59,7 @@ type Params = {
   sexe?: string;
   famille?: string;
   libres?: string;
+  participation?: string;
   tri?: string;
   epreuve?: string;
   budget?: string;
@@ -114,6 +122,7 @@ export default async function CataloguePage({
   const family = MANAGER_FAMILIES.find((f) => f === search.famille) ?? null;
   // Available athletes show by default; « libres=0 » shows the taken ones too (#1087).
   const availableOnly = search.libres !== "0";
+  const participation = PARTICIPATION_FILTERS.find((p) => p === search.participation) ?? null;
   const sort = CATALOGUE_SORTS.find((t) => t === search.tri) ?? DEFAULT_CATALOGUE_SORT;
   const discipline = family ? (search.epreuve?.slice(0, 60) ?? null) : null;
   const inBudget = search.budget === "1";
@@ -127,7 +136,7 @@ export default async function CataloguePage({
     .catch(caught);
   const validated = search.brouillon === "valide";
   const setAside = validated ? setAsideOf(search.ecartes) : [];
-  const [view, reveals, league, team, draft, named] = await Promise.all([
+  const [view, reveals, league, team, draft, named, game] = await Promise.all([
     browseManagerCatalogue({ catalogue })
       .execute({
         leagueId: id,
@@ -137,6 +146,7 @@ export default async function CataloguePage({
           family,
           discipline,
           availableOnly,
+          participation,
           maxPrice: inBudget && mine !== "error" ? mine.available : null,
           onlyIds: myBids && mine !== "error" ? new Set(mine.bids.map((b) => b.athleteId)) : null,
         },
@@ -161,7 +171,15 @@ export default async function CataloguePage({
       .catch(caught),
     // The names of the lines set aside at the validation of the draft.
     setAside.length > 0 ? catalogue.list(id).catch(() => []) : [],
+    // The season the participation is read in (#1266).
+    createSupabaseAthleteDirectory(createPublicSupabaseClient())
+      .gameSeason()
+      .catch(() => null),
   ]);
+  const readIn = game
+    ? referenceSeason(game.currentSeason, game.gamesPlayed, GAMES_BEFORE_CURRENT_SEASON)
+    : null;
+  const season = readIn === null ? "" : seasonName(readIn);
   // The player's bids of the last closed round, « gagnée » or « perdue » (#1606).
   const lastClosed = reveals !== "error" ? reveals.rounds.at(-1) : undefined;
   const lastRound =
@@ -233,6 +251,7 @@ export default async function CataloguePage({
     family: (typeof MANAGER_FAMILIES)[number] | null;
     discipline: string | null;
     availableOnly: boolean;
+    participation: ParticipationFilter | null;
     inBudget: boolean;
     myBids: boolean;
     sort: CatalogueSort;
@@ -245,6 +264,7 @@ export default async function CataloguePage({
       family,
       discipline,
       availableOnly,
+      participation,
       inBudget,
       myBids,
       sort,
@@ -259,6 +279,7 @@ export default async function CataloguePage({
       ...(next.family && { famille: next.family }),
       ...(next.family && next.discipline && { epreuve: next.discipline }),
       ...(!next.availableOnly && { libres: "0" }),
+      ...(next.participation && { participation: next.participation }),
       ...(next.inBudget && { budget: "1" }),
       ...(next.myBids && { encheres: "1" }),
       ...(next.sort !== DEFAULT_CATALOGUE_SORT && { tri: next.sort }),
@@ -268,7 +289,7 @@ export default async function CataloguePage({
   };
   const pageHref = (page: number) => href({ page });
   const filtered = Boolean(
-    query || sex || family || discipline || !availableOnly || inBudget || myBids,
+    query || sex || family || discipline || !availableOnly || participation || inBudget || myBids,
   );
 
   return (
@@ -390,6 +411,7 @@ export default async function CataloguePage({
           {family && <input type="hidden" name="famille" value={family} />}
           {discipline && <input type="hidden" name="epreuve" value={discipline} />}
           {!availableOnly && <input type="hidden" name="libres" value="0" />}
+          {participation && <input type="hidden" name="participation" value={participation} />}
           {inBudget && <input type="hidden" name="budget" value="1" />}
           {myBids && <input type="hidden" name="encheres" value="1" />}
           {sort !== DEFAULT_CATALOGUE_SORT && <input type="hidden" name="tri" value={sort} />}
@@ -440,6 +462,23 @@ export default async function CataloguePage({
               href: href({ sex: sex === s ? null : s }),
             })),
           }}
+          participation={{
+            label: text.participationLabel,
+            chips: [
+              {
+                key: "all",
+                name: text.participationFilters.all,
+                active: participation === null,
+                href: href({ participation: null }),
+              },
+              ...PARTICIPATION_FILTERS.map((p) => ({
+                key: p,
+                name: text.participationFilters[p],
+                active: participation === p,
+                href: href({ participation: participation === p ? null : p }),
+              })),
+            ],
+          }}
           toggles={{
             label: text.filters,
             chips: [
@@ -488,9 +527,16 @@ export default async function CataloguePage({
           />
         ) : (
           <>
-            <p role="status" className="text-sm font-semibold text-muted-foreground">
-              {text.found(view.total)}
-            </p>
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <p role="status" className="text-sm font-semibold text-muted-foreground">
+                {text.found(view.total)}
+              </p>
+              {readIn !== null && game && (
+                <p className="text-sm text-muted-foreground">
+                  {text.participationSeason(season, seasonName(game.currentSeason))}
+                </p>
+              )}
+            </div>
             {view.total === 0 ? (
               <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">
                 {filtered ? text.empty : text.emptyCatalogue}
@@ -502,6 +548,7 @@ export default async function CataloguePage({
                     <CatalogueCard
                       athlete={athlete}
                       href={athleteHref(athlete.slug, pageHref(view.page))}
+                      season={season}
                     >
                       {drafted && mine !== "error" && athlete.available && (
                         <BidForm

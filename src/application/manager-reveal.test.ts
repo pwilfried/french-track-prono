@@ -28,6 +28,8 @@ const athlete = (athleteId: string, name: string): CatalogueAthlete => ({
   sb: null,
   price: 10,
   available: true,
+  races: 0,
+  scheduled: 0,
 });
 
 const catalogue: ManagerCatalogueRepository = {

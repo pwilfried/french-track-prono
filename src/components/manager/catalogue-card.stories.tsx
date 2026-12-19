@@ -23,7 +23,11 @@ const meta = {
       sb: "11.18",
       price: 12,
       available: true,
+      races: 0,
+      scheduled: 0,
     },
+    href: "/athletes/athlete-fictive",
+    season: "2025-26",
   },
   decorators: [
     (Story) => (
@@ -41,11 +45,11 @@ type Story = StoryObj<typeof meta>;
 export const Available: Story = {
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("article", { name: "Léa Fictive" });
-    await expect(within(card).getByText(text.priceLabel(12))).toBeInTheDocument();
     await expect(card).toHaveTextContent("12 cr.");
-    await expect(card).toHaveTextContent("100 m F");
-    await expect(card).toHaveTextContent("PB11.02");
-    await expect(card).toHaveTextContent("SB11.18");
+    await expect(card).toHaveTextContent("100 m");
+    await expect(card).toHaveTextContent("record 11.02");
+    await expect(card).toHaveTextContent("saison 11.18");
+    await expect(card).toHaveTextContent("participation inconnue");
     await expect(card).not.toHaveTextContent("Libre");
   },
 };
@@ -55,8 +59,28 @@ export const SeasonBestIsPb: Story = {
   args: { athlete: { ...meta.args.athlete, sb: "11.02" } },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("article");
-    await expect(card).toHaveTextContent("PB11.02");
-    await expect(card).toHaveTextContent("SB11.02");
+    await expect(card).toHaveTextContent("record 11.02");
+    await expect(card).toHaveTextContent("saison 11.02");
+  },
+};
+
+/** Half of the races of the season or more: the « Régulière » tag and the rate (#1266). */
+export const Regular: Story = {
+  args: { athlete: { ...meta.args.athlete, races: 6, scheduled: 10 } },
+  play: async ({ canvasElement }) => {
+    const card = within(canvasElement).getByRole("article");
+    await expect(card).toHaveTextContent("Régulière");
+    await expect(card).toHaveTextContent("60 % participation");
+  },
+};
+
+/** Under a quarter: no tag, the rate in copper. */
+export const RunsRarely: Story = {
+  args: { athlete: { ...meta.args.athlete, races: 1, scheduled: 10 } },
+  play: async ({ canvasElement }) => {
+    const card = within(canvasElement).getByRole("article");
+    await expect(card).not.toHaveTextContent("Régulière");
+    await expect(card).toHaveTextContent("10 % participation");
   },
 };
 
@@ -94,8 +118,8 @@ export const LongNameNoRecords: Story = {
   },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("article");
-    await expect(card).toHaveTextContent("PBpas de marque");
-    await expect(card).toHaveTextContent("SBpas de marque");
+    await expect(card).toHaveTextContent("record pas encore");
+    await expect(card).toHaveTextContent("saison pas encore");
     await expect(card).toHaveTextContent("125 cr.");
   },
 };

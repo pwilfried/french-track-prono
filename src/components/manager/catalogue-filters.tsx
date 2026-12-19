@@ -26,6 +26,7 @@ export function CatalogueFilters({
   families,
   disciplines,
   sexes,
+  participation,
   toggles,
   clear,
 }: {
@@ -34,6 +35,8 @@ export function CatalogueFilters({
   /** Empty until a family is chosen. */
   disciplines: { label: string; chips: FilterChip[] };
   sexes: { label: string; chips: FilterChip[] };
+  /** « Tous / Réguliers / Courent rarement » (#1266). */
+  participation: { label: string; chips: FilterChip[] };
   toggles: { label: string; chips: FilterChip[] };
   /** Shown while a filter is active. */
   clear: { name: string; href: string } | null;
@@ -47,6 +50,7 @@ export function CatalogueFilters({
       )}
       <div className="flex gap-4 overflow-x-auto">
         <Chips label={sexes.label} chips={sexes.chips} />
+        <Chips label={participation.label} chips={participation.chips} />
         <Chips label={toggles.label} chips={toggles.chips} />
       </div>
       {clear && (
