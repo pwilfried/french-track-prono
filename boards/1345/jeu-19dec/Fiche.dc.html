@@ -216,7 +216,7 @@ class Component extends DCLogic {
     var ok = cas !== 'erreur';
     var heights = { complet: 1480, sansMarque: 900, nomLong: 1500, erreur: 844 };
     return {
-      t: t, theme: theme, a: a, ok: ok, err: !ok, countryComma: a.country + ',', tab: from === 'mercato' ? 'Manager' : from === 'athletes' ? 'Athlètes' : 'Compétitions',
+      t: t, theme: theme, a: a, ok: ok, err: !ok, countryComma: a.country + ',', tab: from === 'mercato' ? 'Manager' : 'Compétitions',
       back: ok ? backs[from] : backs.athletes,
       minH: (heights[cas] || 1560) + 'px',
       tiles: [tile('pb', 'Record', marks[0]), tile('sb', 'Saison 2026-27', marks[1])],

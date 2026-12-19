@@ -20,9 +20,15 @@ button{cursor:pointer}
 </helmet>
 <div style="width: 390px; min-height: 1640px; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 12px 0 96px; overflow: hidden">
   <header style="padding: 0 16px">
-    <h1 class="ttl" style="font-size: 38px">Athlètes</h1>
+    <h1 class="ttl" style="font-size: 38px">Compétitions</h1>
   </header>
 
+
+  <div role="tablist" aria-label="Vue" style="margin: 12px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: {{t.track}}">
+    <a href="#" role="tab" aria-selected="false" style="height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: {{t.soft}}">Compétitions</a>
+    <a href="#" role="tab" aria-selected="false" style="height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; color: {{t.soft}}">Mes pronos <span class="num" style="min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #E03020; color: #FFFFFF; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center">4</span></a>
+    <a href="#" role="tab" aria-selected="true" style="height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; background: {{t.segOn}}; color: {{t.segOnTx}}">Athlètes</a>
+  </div>
 
   <div style="margin: 14px 16px 0; position: relative">
     <label for="q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Chercher un athlète</label>
@@ -66,7 +72,7 @@ button{cursor:pointer}
     <button type="button" style="margin: 12px 16px 0; width: calc(100% - 32px); height: 48px; border-radius: 12px; border: {{t.chipB}}; background: transparent; font-weight: 700">Voir 20 athlètes de plus</button>
   </sc-if>
 
-  <div style="position: absolute; left: 0; bottom: 0"><dc-import name="Barre" theme="{{theme}}" actif="Athlètes" hint-size="390px,80px"></dc-import></div>
+  <div style="position: absolute; left: 0; bottom: 0"><dc-import name="Barre" theme="{{theme}}" actif="Compétitions" hint-size="390px,80px"></dc-import></div>
 
   <sc-if value="{{s.sheet}}" hint-placeholder-val="{{ false }}">
     <div style="position: absolute; inset: 0; background: {{t.veil}}" onClick="{{closeSheet}}"></div>
