@@ -3,11 +3,16 @@ import { notFound } from "next/navigation";
 
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
-import { athletePriceSuggestion, getAthleteFile } from "@/application/list-athletes";
+import {
+  athletePriceSuggestion,
+  getAthleteFile,
+  getAthleteParticipation,
+} from "@/application/list-athletes";
 import { getManagerRules } from "@/application/manager-rules";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
 import { ATHLETE_CONDITIONS } from "@/domain/manager-price";
+import { seasonName } from "@/domain/season";
 import {
   createSupabaseAthleteAdminRepository,
   createSupabaseDisciplineRepository,
@@ -44,8 +49,14 @@ async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>[
         .catch(() => null),
     ]);
     const pricing = rules?.rules.pricing;
+    // Without the participation, the suggestion reads the athlete as new (no race known).
+    const participation = await getAthleteParticipation({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    })
+      .execute({ athleteId: file.athleteId })
+      .catch(() => ({ seasons: [], currentSeason: 0, gamesPlayed: 0 }));
     const suggestion = pricing
-      ? athletePriceSuggestion({ file, disciplines, pricing, today: currentDay() })
+      ? athletePriceSuggestion({ file, disciplines, pricing, participation, today: currentDay() })
       : null;
     const penalty = pricing ? Math.round(pricing.oldMarkPenalty * 100) : 0;
     return { file, disciplines, suggestion, penalty };
@@ -243,6 +254,18 @@ export default async function AdminAthletePage({
                       loaded.penalty,
                     )}{" "}
                     {loaded.file.condition !== "fit" && messages.adminAthletes.suggestedFactors}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {messages.adminAthletes.suggestedLevel(
+                      Math.round(loaded.suggestion.levelPrice * 10) / 10,
+                    )}{" "}
+                    {messages.adminAthletes.suggestedParticipation(
+                      loaded.suggestion.participation.rate === null
+                        ? null
+                        : Math.round(loaded.suggestion.participation.rate * 100),
+                      loaded.suggestion.participation.seasons.map(seasonName),
+                      Math.round(loaded.suggestion.participation.factor * 100) / 100,
+                    )}
                   </p>
                   {loaded.suggestion.price !== loaded.file.managerPrice && (
                     <SubmitButton

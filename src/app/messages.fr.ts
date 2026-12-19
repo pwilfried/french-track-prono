@@ -21,6 +21,8 @@ const pointsWord = (n: number) => (Math.abs(n) <= 1 ? "point" : "points");
 const points = (n: number) => `${n} ${pointsWord(n)}`;
 const eventsCount = (n: number) => `${n} ${n <= 1 ? "épreuve" : "épreuves"}`;
 const credits = (n: number) => `${n} ${n <= 1 ? "crédit" : "crédits"}`;
+/** A number with a decimal comma, as French writes it. */
+const decimal = (n: number) => String(n).replace(".", ",");
 const athletesCount = (n: number) => `${n} ${n <= 1 ? "athlète" : "athlètes"}`;
 const teamsCount = (n: number) => `${n} ${n <= 1 ? "équipe" : "équipes"}`;
 /** « sam. 11 juil. à 21:05 », Paris time: when the Manager scores were last computed (#1307). */
@@ -2917,6 +2919,7 @@ export const messages = {
       reopen_event: "Pronos rouverts",
       set_season_cutover: "Début de saison modifié",
       set_race_history: "Courses des athlètes",
+      apply_manager_prices: "Prix Manager appliqués",
       review_suggestion: "Suggestion traitée",
       set_joker: "Joker modifié",
       admin_sign_in: "Connexion admin",
@@ -2957,6 +2960,8 @@ export const messages = {
           return "compétition";
         case "set_odds":
           return `${n} cotes`;
+        case "apply_manager_prices":
+          return `${n} prix Manager`;
         case "run_scoring":
         case "run_manager_scoring":
           return playersCount(n);
@@ -3500,11 +3505,15 @@ export const messages = {
     },
     pricing: "Prix proposé des athlètes",
     pricingHint:
-      "Le back-office propose un prix depuis la fiche : points World Athletics de la meilleure marque des 12 derniers mois (sinon le RP dégradé), puis cette grille. L'admin garde le dernier mot.",
-    fromPoints: "Dès",
-    credits: "crédits",
-    stepPoints: (step: number) => `Palier ${step}, points minimum`,
-    stepPrice: (step: number) => `Palier ${step}, prix en crédits`,
+      "Prix = courbe du niveau × participation, arrondi, jamais sous 1. Niveau : points World Athletics de la meilleure marque des 12 derniers mois (sinon le RP dégradé). Participation : courses ÷ compétitions classées où l'épreuve était au programme. L'admin garde le dernier mot.",
+    curveA: "Courbe : prix à 1 000 points (a)",
+    curveB: "Courbe : pente (b, en points)",
+    curveCap: "Courbe : plafond en crédits",
+    minFactor: "Participation proche de 0 % : coefficient",
+    maxFactor: "Participation haute : coefficient",
+    fullRate: "Participation haute dès (0,5 = 50 %)",
+    unknownFactor: "Aucune course connue : coefficient",
+    lastSeasonWeight: "Poids de la dernière saison (0,67 = 2/3)",
     oldMarkPenalty: "Dégradé d'un RP de plus de 12 mois (0,05 = 5 %)",
     unfitFactor: "Coefficient blessé, incertain ou absent",
     season: "Saison",
@@ -3672,13 +3681,21 @@ export const messages = {
         `RP de plus de 12 mois (${mark}) dégradé de ${percent} % : ${points(total)} World Athletics.`,
     },
     suggestedFactors: "État compris.",
+    suggestedLevel: (price: number) => `Niveau : ${decimal(price)} cr. sur la courbe.`,
+    suggestedParticipation: (percent: number | null, seasons: string[], factor: number) =>
+      percent === null
+        ? `Aucune course connue : × ${decimal(factor)}.`
+        : `Participation ${percent} % (${seasons.join(" et ")}) : × ${decimal(factor)}.`,
     takeSuggestedPrice: "Reprendre ce prix",
-    takeAllPrices: "Reprendre les prix proposés",
+    takeAllPrices: "Appliquer les prix suggérés",
     takeAllPricesHint:
-      "Applique le prix proposé à tous les athlètes et écrase les prix existants. Ceux sans prix proposé gardent le leur.",
-    takeAllPricesConfirm: "Écraser tous les prix",
-    takingAllPrices: "Reprise en cours…",
-    allPricesTaken: (count: number) => `Prix repris pour ${count} athlète${count > 1 ? "s" : ""}.`,
+      "Applique le prix proposé à tous les athlètes et écrase les prix existants. Un athlète acheté dans une ligue en cours garde le sien, comme ceux sans prix proposé. Une ligne va dans l'Historique.",
+    takeAllPricesConfirm: "Appliquer les prix",
+    takingAllPrices: "Application en cours…",
+    allPricesTaken: (count: number) =>
+      `${count} ${count > 1 ? "cotes mises" : "cote mise"} à jour.`,
+    allPricesFrozen: (count: number) =>
+      `Achetés dans une ligue en cours, prix gardé : ${athletesCount(count)}.`,
     allPricesSkipped: (count: number) => `Sans prix proposé, prix inchangé (${count}) :`,
     takingSuggestedPrice: "Reprise…",
     noSuggestedPrice:

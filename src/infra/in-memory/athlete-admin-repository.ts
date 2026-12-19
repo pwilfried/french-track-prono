@@ -1,11 +1,13 @@
 import type {
   AthleteAdminRepository,
+  AthleteSeasonParticipation,
   AthleteFile,
   AthleteMergeConflict,
   AthleteUse,
   WikidataCandidate,
 } from "@/application/edit-athlete";
 
+import { UseCaseError } from "@/application/errors";
 import { filterAthletes, searchAthletes } from "@/domain/start-list";
 
 /** Test double of the AthleteAdminRepository port: one store, a session per player. */
@@ -18,6 +20,15 @@ export function createInMemoryAthleteAdminStore(
    * events and leagues they are in (two athletes in the same one cannot be merged).
    */
   usage: Record<string, { uses: AthleteUse[]; places: AthleteMergeConflict[] }> = {},
+  /**
+   * What prices a Manager athlete (#1265): the participation by season, the pricing season, and
+   * the athletes bought in a league still running (their price is kept).
+   */
+  manager: {
+    participation?: AthleteSeasonParticipation[];
+    season?: { currentSeason: number; gamesPlayed: number };
+    bought?: string[];
+  } = {},
 ) {
   const waiting = { ...candidates };
   const used = structuredClone(usage);
@@ -202,6 +213,31 @@ export function createInMemoryAthleteAdminStore(
         },
         update: (id, fields) => guard(() => Object.assign(byId(id), fields)),
         setPrice: (id, price) => guard(() => (byId(id).managerPrice = price)),
+        async participation(athleteId) {
+          if (!options.isAdmin) throw new UseCaseError("NOT_ADMIN");
+          return (manager.participation ?? []).filter(
+            (r) => athleteId === null || r.athleteId === athleteId,
+          );
+        },
+        async pricingSeason() {
+          if (!options.isAdmin) throw new UseCaseError("NOT_ADMIN");
+          return manager.season ?? { currentSeason: 2026, gamesPlayed: 0 };
+        },
+        async applyPrices(prices) {
+          if (!options.isAdmin) return "not_admin";
+          let updated = 0;
+          let frozen = 0;
+          for (const { athleteId, price } of prices) {
+            const athlete = byId(athleteId);
+            if (athlete.managerPrice === price) continue;
+            if (manager.bought?.includes(athleteId)) frozen += 1;
+            else {
+              athlete.managerPrice = price;
+              updated += 1;
+            }
+          }
+          return { updated, frozen };
+        },
         setManagerProfile: (id, profile) => guard(() => Object.assign(byId(id), profile)),
         setDiscipline: (id, discipline, isPrimary) =>
           guard(() => {

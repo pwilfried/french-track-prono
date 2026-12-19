@@ -9,13 +9,6 @@ const num = (data: FormData, name: string) => {
   return text === "" ? NaN : Number(text);
 };
 
-/** How many steps of the price grid the form holds. */
-const gridSteps = (data: FormData) => {
-  let steps = 0;
-  while (data.has(`pricing.grid.${steps}.price`)) steps++;
-  return steps;
-};
-
 /** The rules form of the back-office, field by field; the use case checks the values. */
 export function parseManagerRulesForm(data: FormData): ManagerRuleSet {
   const rules: ManagerRules = {
@@ -43,10 +36,18 @@ export function parseManagerRulesForm(data: FormData): ManagerRuleSet {
       MANAGER_BONUSES.map((b) => [b, num(data, `bonus.${b}`)]),
     ) as ManagerRules["bonuses"],
     pricing: {
-      grid: Array.from({ length: gridSteps(data) }, (_, i) => ({
-        minPoints: num(data, `pricing.grid.${i}.minPoints`),
-        price: num(data, `pricing.grid.${i}.price`),
-      })),
+      curve: {
+        a: num(data, "pricing.curve.a"),
+        b: num(data, "pricing.curve.b"),
+        cap: num(data, "pricing.curve.cap"),
+      },
+      participation: {
+        minFactor: num(data, "pricing.participation.minFactor"),
+        maxFactor: num(data, "pricing.participation.maxFactor"),
+        fullRate: num(data, "pricing.participation.fullRate"),
+        unknownFactor: num(data, "pricing.participation.unknownFactor"),
+        lastSeasonWeight: num(data, "pricing.participation.lastSeasonWeight"),
+      },
       oldMarkPenalty: num(data, "pricing.oldMarkPenalty"),
       unfitFactor: num(data, "pricing.unfitFactor"),
     },

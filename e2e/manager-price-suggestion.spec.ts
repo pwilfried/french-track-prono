@@ -29,6 +29,9 @@ test("the admin sees a suggested Manager price on the athlete page and takes it"
     await page.goto(`/admin/athletes/${slug}`);
     const fitPrice = await page.getByText(/^Prix proposé : \d+$/).textContent();
     await expect(page.getByText(/Meilleure marque des 12 derniers mois : 10\.95/)).toBeVisible();
+    // The detail of the price (#1265): the level on the curve, and no race known for a new athlete.
+    await expect(page.getByText(/^Niveau : [\d,]+ cr\. sur la courbe\./)).toBeVisible();
+    await expect(page.getByText(/Aucune course connue : × 0,8\./)).toBeVisible();
 
     // Injured: the suggestion changes, the typed price does not.
     await page.getByLabel("État").selectOption("doubtful");

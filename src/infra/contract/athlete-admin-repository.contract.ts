@@ -127,6 +127,29 @@ export function athleteAdminRepositoryContract(
       expect((await w.admin.find(w.slug))?.managerPrice).toBeNull();
     });
 
+    it("lets an admin apply many Manager prices at once, not a player (#1265)", async () => {
+      const w = await world();
+      expect(await w.player.applyPrices([{ athleteId: w.athleteId, price: 9 }])).toBe("not_admin");
+      expect(await w.admin.applyPrices([{ athleteId: w.athleteId, price: 9 }])).toEqual({
+        updated: 1,
+        frozen: 0,
+      });
+      expect((await w.admin.find(w.slug))?.managerPrice).toBe(9);
+      expect(await w.admin.applyPrices([{ athleteId: w.athleteId, price: 9 }])).toEqual({
+        updated: 0,
+        frozen: 0,
+      });
+    });
+
+    it("reads the participation and the pricing season for an admin (#1265)", async () => {
+      const w = await world();
+      const rows = await w.admin.participation(w.athleteId);
+      expect(rows.every((r) => r.athleteId === w.athleteId)).toBe(true);
+      const season = await w.admin.pricingSeason();
+      expect(Number.isInteger(season.currentSeason)).toBe(true);
+      expect(season.gamesPlayed).toBeGreaterThanOrEqual(0);
+    });
+
     it("lets an admin set the condition, not a player", async () => {
       const w = await world();
 

@@ -664,16 +664,28 @@ l'adversaire au verrou. Règles et calcul : `docs/architecture.md`, « Jokers Ma
 - **Prix de référence** : fixé à la main par l'admin, attribut de l'athlète (back-office ›
   Athlètes › fiche, « Prix French Track Manager »). Un athlète sans prix n'est pas dans le
   catalogue. Le prix servira aussi au futur onglet athlète (#443).
-- **Prix proposé** (#1028, décision du 16 nov. 2026, #1017) : la fiche montre un prix calculé,
-  que l'admin reprend (« Reprendre ce prix ») ou corrige ; seul le prix saisi compte au catalogue
-  et aux enchères. Règle dans `src/domain/manager-price.ts` : meilleure marque des 12 derniers mois
-  dans la discipline principale (RP ou MPS daté), sinon le RP dégradé de 5 % ; points des tables
-  World Athletics, puis grille (≥ 1 200 → 20, ≥ 1 150 → 12, ≥ 1 100 → 7, ≥ 1 050 → 4, sinon 2) ;
-  état `doubtful` ou `out` × 0,5 ; arrondi, jamais sous 1.
-  Sans marque ni table : pas de proposition. La fiche porte l'état (`fit` par défaut, `doubtful`,
-  `out`), journalisé comme `edit_athlete`. Grille et coefficient : règles Manager du back-office
-  (`pricing`). La présence en France (`often` / `sometimes` / `rarely`, × 0,6) a disparu avec
-  #1264 : les comptes de courses la remplacent (ci-dessous).
+- **Prix proposé** (#1028, #1265, décisions de Prince du 29 nov. et du 19 déc. 2026) : la fiche
+  montre un prix calculé, que l'admin reprend (« Reprendre ce prix ») ou corrige ; seul le prix
+  saisi compte au catalogue et aux enchères. Règle dans `src/domain/manager-price.ts` :
+  prix = courbe(niveau) × participation, × 0,5 pour un état `doubtful` ou `out`, arrondi, jamais
+  sous 1. **Niveau** : meilleure marque des 12 derniers mois dans la discipline principale (RP ou
+  MPS daté), sinon le RP dégradé de 5 %, en points World Athletics ; courbe continue
+  `a × e^((points − 1000) / b)` plafonnée (départ : a = 2, b = 111,6, plafond 45 : 1 100 pts ≈ 5,
+  1 200 ≈ 12, 1 285 ≈ 26, 1 322 ≈ 36). **Participation** : courses (#1264, niveaux ≠ `other`) ÷
+  compétitions classées de la saison où l'épreuve de l'athlète était au programme (un meeting
+  passé l'a au programme quand un athlète de même discipline principale et de même sexe y a couru ;
+  une compétition du jeu de la saison en cours, quand elle a l'épreuve). Saison lue : la saison en
+  cours dès 3 compétitions classées du jeu terminées ; avant, la dernière saison × 0,67 et la
+  précédente × 0,33 (une seule connue : elle seule). Coefficient de × 0,4 près de 0 % à × 1,2 dès
+  50 % ; aucune course connue (athlète nouveau) : × 0,8. La forme (SB proche du RP) n'entre pas dans
+  le prix (décision du 19 déc. 2026). Sans marque ni table : pas de proposition. La fiche porte
+  l'état (`fit` par défaut, `doubtful`, `out`), journalisé comme `edit_athlete`, et le détail du
+  calcul (niveau sur la courbe, participation et coefficient). Courbe, coefficients et poids :
+  règles Manager du back-office (`pricing.curve`, `pricing.participation`), validés (a > 0, b > 0,
+  plafond entier > 0). « Appliquer les prix suggérés » (Athlètes du back-office, admins seulement,
+  `admin_apply_manager_prices`) écrit tous les prix en une fois, sauf ceux des athlètes achetés
+  dans une ligue en cours (une de ses compétitions n'est pas finie, ou elle n'en a pas encore), et
+  laisse une ligne `apply_manager_prices` dans l'Historique.
 - **Courses par athlète** (#1264, décisions de Prince du 29 nov. 2026) : un athlète rapporte à
   chaque compétition où il court, donc la fréquence compte. Chaque compétition a un niveau de
   course (`competitions.race_level` : `diamond_league`, `championship` — JO, Mondiaux, Europe,

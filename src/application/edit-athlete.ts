@@ -1,7 +1,11 @@
 import type { AthleteRecord } from "@/domain/athlete";
 import type { AthleteDraft } from "@/domain/athlete-import";
 import type { EventGender } from "@/domain/event";
-import { ATHLETE_CONDITIONS, type AthleteCondition } from "@/domain/manager-price";
+import {
+  ATHLETE_CONDITIONS,
+  type AthleteCondition,
+  type SeasonParticipation,
+} from "@/domain/manager-price";
 import { athleteSlug } from "@/domain/start-list-import";
 
 import { UseCaseError } from "./errors";
@@ -64,6 +68,9 @@ export type AthleteSearch = {
 
 type Write = Promise<"saved" | "not_admin">;
 
+/** One season of an athlete's participation (#1265). */
+export type AthleteSeasonParticipation = SeasonParticipation & { athleteId: string };
+
 /** What keeps an athlete from being deleted (#1214). */
 export type AthleteUse = "entries" | "performances" | "predictions" | "manager";
 
@@ -100,6 +107,17 @@ export interface AthleteAdminRepository {
   setDiscipline(athleteId: string, discipline: string, isPrimary: boolean): Write;
   removeDiscipline(athleteId: string, discipline: string): Write;
   setPrice(athleteId: string, price: number | null): Write;
+  /**
+   * The races and the classed competitions where the main event was on the programme, by season
+   * (#1265): one athlete, or every athlete when null.
+   */
+  participation(athleteId: string | null): Promise<AthleteSeasonParticipation[]>;
+  /** The current season and the classed competitions of the game already over in it (#1265). */
+  pricingSeason(): Promise<{ currentSeason: number; gamesPlayed: number }>;
+  /** Sets many Manager prices at once; an athlete bought in a league still running keeps theirs. */
+  applyPrices(
+    prices: { athleteId: string; price: number }[],
+  ): Promise<{ updated: number; frozen: number } | "not_admin">;
   setManagerProfile(athleteId: string, profile: { condition: AthleteCondition }): Write;
   /** Sets a PR or SB; a null mark removes it. */
   setRecord(

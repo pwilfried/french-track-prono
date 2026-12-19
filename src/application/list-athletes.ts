@@ -2,11 +2,13 @@ import type { Discipline } from "@/domain/discipline";
 import {
   suggestManagerPrice,
   type ManagerPricing,
+  type Participation,
   type PriceSuggestion,
 } from "@/domain/manager-price";
 
 import type {
   AthleteAdminRepository,
+  AthleteSeasonParticipation,
   AthleteFile,
   AthleteListItem,
   AthleteSearch,
@@ -53,14 +55,41 @@ export function getAthleteFile(ports: { athletes: AthleteAdminRepository }) {
   };
 }
 
+/** An athlete's participation as the price reads it, from the rows of the database (#1265). */
+const participationOf = (
+  rows: AthleteSeasonParticipation[],
+  season: { currentSeason: number; gamesPlayed: number },
+): Participation => ({
+  seasons: rows.map(({ season, races, scheduled }) => ({ season, races, scheduled })),
+  ...season,
+});
+
+/** The participation of one athlete, for the detail of their suggested price (#1265). */
+export function getAthleteParticipation(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string }): Promise<Participation> {
+      const [rows, season] = await Promise.all([
+        ports.athletes.participation(input.athleteId),
+        ports.athletes.pricingSeason(),
+      ]);
+      return participationOf(
+        rows.filter((r) => r.athleteId === input.athleteId),
+        season,
+      );
+    },
+  };
+}
+
 /**
- * The Manager price the back-office suggests for an athlete (#1028), from the PB and SB of their
- * main discipline; null when there is nothing to price them on. The admin keeps their own price.
+ * The Manager price the back-office suggests for an athlete (#1028, #1265), from the PB and SB of
+ * their main discipline and their participation; null when there is nothing to price them on.
+ * The admin keeps their own price.
  */
 export function athletePriceSuggestion(input: {
   file: AthleteFile;
   disciplines: Discipline[];
   pricing: ManagerPricing;
+  participation: Participation;
   today: string;
 }): PriceSuggestion | null {
   const { file } = input;
@@ -76,6 +105,7 @@ export function athletePriceSuggestion(input: {
           : [],
       ),
       condition: file.condition,
+      participation: input.participation,
       today: input.today,
     },
     input.pricing,
@@ -83,8 +113,9 @@ export function athletePriceSuggestion(input: {
 }
 
 /**
- * The admin applies the suggested Manager price to every athlete at once. It overwrites existing
- * prices; an athlete without a suggestion keeps theirs and is named in `skipped`.
+ * The admin applies the suggested Manager price to every athlete at once (#1265). It overwrites
+ * existing prices, except for an athlete bought in a league still running (counted in `frozen`);
+ * an athlete without a suggestion keeps theirs and is named in `skipped`.
  */
 export function applySuggestedPrices(ports: { athletes: AthleteAdminRepository }) {
   return {
@@ -92,22 +123,27 @@ export function applySuggestedPrices(ports: { athletes: AthleteAdminRepository }
       disciplines: Discipline[];
       pricing: ManagerPricing;
       today: string;
-    }): Promise<{ updated: number; skipped: string[] }> {
-      let updated = 0;
+    }): Promise<{ updated: number; frozen: number; skipped: string[] }> {
+      const [items, rows, season] = await Promise.all([
+        listAthletes(ports).execute(),
+        ports.athletes.participation(null),
+        ports.athletes.pricingSeason(),
+      ]);
+      const prices: { athleteId: string; price: number }[] = [];
       const skipped: string[] = [];
-      for (const item of await listAthletes(ports).execute()) {
+      for (const item of items) {
         const file = await ports.athletes.find(item.slug);
-        const suggestion = file ? athletePriceSuggestion({ file, ...input }) : null;
-        if (!file || !suggestion) {
-          skipped.push(item.name);
-          continue;
-        }
-        if ((await ports.athletes.setPrice(file.athleteId, suggestion.price)) === "not_admin") {
-          throw new UseCaseError("NOT_ADMIN");
-        }
-        updated += 1;
+        const participation = participationOf(
+          rows.filter((r) => r.athleteId === item.athleteId),
+          season,
+        );
+        const suggestion = file ? athletePriceSuggestion({ file, participation, ...input }) : null;
+        if (!file || !suggestion) skipped.push(item.name);
+        else prices.push({ athleteId: file.athleteId, price: suggestion.price });
       }
-      return { updated, skipped };
+      const applied = await ports.athletes.applyPrices(prices);
+      if (applied === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      return { ...applied, skipped };
     },
   };
 }

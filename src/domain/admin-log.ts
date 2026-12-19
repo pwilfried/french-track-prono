@@ -27,6 +27,7 @@ const CATEGORY = {
   set_joker: "settings",
   set_season_cutover: "settings",
   set_race_history: "settings",
+  apply_manager_prices: "settings",
   create_discipline: "settings",
   edit_athlete: "settings",
   edit_competition: "settings",
