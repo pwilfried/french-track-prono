@@ -4,6 +4,7 @@ import {
   type DisciplineProposal,
 } from "@/domain/athlete-discipline-deduction";
 import type { AthleteAdminRepository, AthleteQuality } from "./edit-athlete";
+import { safeWikidataLinks, type SafeLink } from "@/domain/wikidata-safe-link";
 import { UseCaseError } from "./errors";
 
 type Ports = { athletes: AthleteAdminRepository };
@@ -85,6 +86,45 @@ export function undoDeducedDisciplines(ports: Ports) {
       const outcome = await ports.athletes.undoDeducedDisciplines(input.batch);
       if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
       if (outcome === "busy") throw new UseCaseError("ATHLETE_DEDUCE_BUSY");
+      return outcome;
+    },
+  };
+}
+
+/** The links that need no choice (#2009); nothing is written. */
+export function proposeSafeWikidataLinks(ports: Ports) {
+  return {
+    async execute(): Promise<SafeLink[]> {
+      return safeWikidataLinks(await ports.athletes.listToReview());
+    },
+  };
+}
+
+/**
+ * "Relier les n liens sûrs": the links are worked out again here, never taken from the caller.
+ * The batch is what "Annuler" takes back.
+ */
+export function linkSafeWikidata(ports: Ports) {
+  return {
+    async execute(): Promise<{ batch: string | null; applied: number }> {
+      const links = await proposeSafeWikidataLinks(ports).execute();
+      if (links.length === 0) return { batch: null, applied: 0 };
+      const outcome = await ports.athletes.linkSafeWikidata(links);
+      if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (outcome === "busy") throw new UseCaseError("ATHLETE_LINK_BUSY");
+      if (outcome === "too_many") throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return outcome;
+    },
+  };
+}
+
+/** "Annuler" after the safe links. */
+export function undoSafeWikidataLinks(ports: Ports) {
+  return {
+    async execute(input: { batch: string }): Promise<number> {
+      const outcome = await ports.athletes.undoSafeWikidata(input.batch);
+      if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (outcome === "busy") throw new UseCaseError("ATHLETE_LINK_BUSY");
       return outcome;
     },
   };
