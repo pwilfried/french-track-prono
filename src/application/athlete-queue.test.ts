@@ -19,6 +19,7 @@ function queueOf(options: {
   noDiscipline?: AthleteListItem[];
   noPrice?: AthleteListItem[];
   evidence?: { athleteId: string; event: string; races: number }[];
+  files?: AthleteListItem[];
 }) {
   const by = {
     no_discipline: options.noDiscipline ?? [],
@@ -38,6 +39,10 @@ function queueOf(options: {
     listToReview: async () => options.toLink ?? [],
     nextDuplicate: async () => null,
     openRecordGaps: async () => [],
+    find: async (slug: string) => {
+      const a = (options.files ?? options.noPrice ?? []).find((x) => x.slug === slug);
+      return a ? { ...a, disciplines: [{ discipline: "100 m", isPrimary: true }] } : null;
+    },
     disciplineEvidence: async () => options.evidence ?? [],
     searchByQuality: async (kind: keyof typeof by, limit: number) => ({
       items: by[kind].slice(0, limit),
@@ -80,6 +85,20 @@ describe("the athlete work queue", () => {
     expect((await queue.execute({ passed: ["no_price:a"] })).card?.key).toBe("no_price:b");
     const all = await queue.execute({ passed: ["no_price:b", "no_price:a"] });
     expect(all).toMatchObject({ onlyPassed: true, card: { key: "no_price:b" } });
+  });
+
+  it("opens on the athlete asked for, then goes on with the others", async () => {
+    const queue = queueOf({ noPrice: [item("a", "A"), item("b", "B")] });
+    const focused = await queue.execute({ passed: [], focus: "b" });
+    expect(focused.card?.key).toBe("no_price:b");
+    expect(focused.remaining).toBe(2);
+    expect((await queue.execute({ passed: [], focus: "unknown" })).card?.key).toBe("no_price:a");
+  });
+
+  it("ignores the athlete asked for once the price is set", async () => {
+    const priced = { ...item("b", "B"), managerPrice: 12 };
+    const queue = queueOf({ noPrice: [item("a", "A")], files: [priced] });
+    expect((await queue.execute({ passed: [], focus: "b" })).card?.key).toBe("no_price:a");
   });
 
   it("says the queue is empty when nothing is left", async () => {

@@ -333,6 +333,7 @@ export default async function AthleteQueuePage({
   searchParams: Promise<{
     fait?: string;
     passes?: string;
+    athlete?: string;
     ok?: string;
     annuler?: string;
     erreur?: string;
@@ -351,7 +352,7 @@ export default async function AthleteQueuePage({
     queue = await readAthleteQueue({
       athletes: createSupabaseAthleteAdminRepository(client),
       disciplines: createSupabaseDisciplineRepository(client),
-    }).execute({ passed });
+    }).execute({ passed, focus: search.athlete });
   } catch (e) {
     if (!(e instanceof UseCaseError)) throw e;
     queue = "error";

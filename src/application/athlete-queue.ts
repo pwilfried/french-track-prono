@@ -60,9 +60,15 @@ const summary = (a: AthleteListItem): AthleteSummary => ({
  */
 export function readAthleteQueue(ports: Ports) {
   return {
-    async execute(input: { passed: string[] }): Promise<AthleteQueue> {
+    async execute(input: { passed: string[]; focus?: string }): Promise<AthleteQueue> {
       const passed = input.passed.slice(0, MAX_PASSED);
       const limit = passed.length + 1;
+      // « ?athlete=<slug> » opens the queue on that athlete's price card, if it is still to do.
+      const focused = input.focus ? await ports.athletes.find(input.focus.slice(0, 200)) : null;
+      const focusCard: QueueCard[] =
+        focused && focused.managerPrice === null && focused.disciplines.length > 0
+          ? [{ kind: "no_price", key: `no_price:${focused.athleteId}`, athlete: focused }]
+          : [];
       const [counts, review, duplicate, gaps, deduced, noDiscipline, noPrice, noRecord] =
         await Promise.all([
           ports.athletes.qualityCounts(),
@@ -117,7 +123,10 @@ export function readAthleteQueue(ports: Ports) {
         })),
       ];
 
-      const fresh = cards.filter((c) => !passed.includes(c.key));
+      const fresh = [
+        ...focusCard,
+        ...cards.filter((c) => !passed.includes(c.key) && c.key !== focusCard[0]?.key),
+      ];
       const behind = passed.flatMap((key) => cards.filter((c) => c.key === key));
       const remaining =
         counts.to_link +

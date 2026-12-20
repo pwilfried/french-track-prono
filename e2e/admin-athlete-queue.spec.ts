@@ -31,25 +31,17 @@ test("an admin treats two athlete cards in a row, then undoes the last one", asy
   const card = page.getByRole("region").filter({ has: page.getByText("sans prix") });
 
   try {
-    await page.goto("/admin/athletes/a-traiter");
-    // The shared database holds other cards: pass them until the first of ours comes.
-    // The page remembers the cards passed in its address: wait for it to grow after each click,
-    // so that the next look is at the new card and not at the one just passed.
-    const passedCount = (url: URL) =>
-      (url.searchParams.get("passes") ?? "").split(",").filter(Boolean).length;
-    for (let i = 0; i < 38; i++) {
-      await expect(page.getByRole("button", { name: "Passer, plus tard" })).toBeVisible();
-      if (await card.getByText(names[0]!).isVisible()) break;
-      await page.getByRole("button", { name: "Passer, plus tard" }).click();
-      await page.waitForURL((url) => passedCount(url) === i + 1);
-    }
+    // The queue opens on our own card: the shared database holds other cards before ours.
+    const open = (i: number) => page.goto(`/admin/athletes/a-traiter?athlete=file-e2e-${tag}-${i}`);
+    await open(0);
     await expect(card.getByText(names[0]!)).toBeVisible();
-
     await card.getByRole("button", { name: /^Mettre \d+ cr\./ }).click();
     await expect(page.getByRole("status")).toContainText("Prix enregistré.");
-    await expect(card.getByText(names[1]!)).toBeVisible();
+    await expect(card.getByText(names[0]!)).toBeHidden();
     expect(priceOf(0)).not.toBe("");
 
+    await open(1);
+    await expect(card.getByText(names[1]!)).toBeVisible();
     await card.getByRole("button", { name: /^Mettre \d+ cr\./ }).click();
     await expect(page.getByRole("status")).toContainText("Prix enregistré.");
     expect(priceOf(1)).not.toBe("");
