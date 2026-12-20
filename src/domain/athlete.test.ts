@@ -11,6 +11,24 @@ const record = (
 ): SheetRecord => ({ discipline, kind, mark, date, meeting: null, verified });
 
 describe("disciplineRecords", () => {
+  it("keeps the indoor marks apart from the outdoor ones (#1968)", () => {
+    const [block] = disciplineRecords(
+      {
+        disciplines: ["60 m"],
+        records: [
+          record("60 m", "pr", "7.10", "2026-02-01"),
+          { ...record("60 m", "pr", "7.20", "2026-02-02"), surface: "indoor" },
+          { ...record("60 m", "sb", "7.25", "2026-02-02"), surface: "indoor" },
+        ],
+      },
+      2026,
+    );
+    expect(block.pb?.mark).toBe("7.10");
+    expect(block.indoorPb?.mark).toBe("7.20");
+    expect(block.indoorSb?.mark).toBe("7.25");
+    expect(block.sb).toBeNull();
+  });
+
   it("puts the PB and the SB of the current season of a discipline together", () => {
     const blocks = disciplineRecords(
       {
@@ -29,6 +47,8 @@ describe("disciplineRecords", () => {
         main: true,
         pb: expect.objectContaining({ mark: "10.58" }),
         sb: expect.objectContaining({ mark: "10.62" }),
+        indoorPb: null,
+        indoorSb: null,
       },
     ]);
   });
@@ -116,6 +136,8 @@ describe("disciplineRecords", () => {
         main: true,
         pb: expect.objectContaining({ mark: "10.95" }),
         sb: null,
+        indoorPb: null,
+        indoorSb: null,
       },
     ]);
   });

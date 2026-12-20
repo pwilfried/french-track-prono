@@ -22,6 +22,7 @@ type AthleteRow = {
     meeting_name: string | null;
     verified: boolean;
     source: SheetRecord["source"];
+    surface: "outdoor" | "indoor";
   }[];
 };
 
@@ -43,11 +44,9 @@ export function createSupabaseAthleteReader(client: SupabaseClient): AthleteRead
       const found = await client
         .from("athletes")
         .select(
-          "id, slug, name, country_code, gender, manager_price, wikipedia_url, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, verified, source)",
+          "id, slug, name, country_code, gender, manager_price, wikipedia_url, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, verified, source, surface)",
         )
         .eq("slug", slug)
-        // The indoor records come to the page with #1968.
-        .eq("athlete_records.surface", "outdoor")
         .maybeSingle<AthleteRow>();
       if (found.error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
       if (!found.data) return null;
@@ -76,6 +75,7 @@ export function createSupabaseAthleteReader(client: SupabaseClient): AthleteRead
             meeting: r.meeting_name,
             verified: r.verified,
             source: r.source,
+            surface: r.surface,
           }),
         ),
       };

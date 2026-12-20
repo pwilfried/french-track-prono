@@ -20,6 +20,8 @@ export type SheetRecord = AthleteRecord & {
    * « world_athletics » (#1392) mark is credited.
    */
   source?: "admin" | "results" | "wikidata" | "world_athletics" | null;
+  /** Outdoor or indoor (#1968); absent means outdoor. */
+  surface?: "outdoor" | "indoor";
 };
 
 /** Everything the athlete page shows: records only, no results (owner's decision, #679). */
@@ -43,9 +45,17 @@ export type DisciplineRecords = {
   discipline: string;
   /** The athlete's main discipline. */
   main: boolean;
+  /** Outdoor PB and SB. */
   pb: SheetRecord | null;
   sb: SheetRecord | null;
+  /** Indoor PB and SB (#1968). */
+  indoorPb: SheetRecord | null;
+  indoorSb: SheetRecord | null;
 };
+
+/** An SB equal to the PB is the same mark: it is not repeated (#938). */
+const sbOf = (pb: SheetRecord | null, sb: SheetRecord | null) =>
+  sb && pb && sb.mark === pb.mark ? null : sb;
 
 /**
  * The blocks of the athlete page (#679): one per discipline with a PB or an SB of `season` (an SB
@@ -66,9 +76,13 @@ export function disciplineRecords(
       main: sheet.disciplines[0] === record.discipline,
       pb: null,
       sb: null,
+      indoorPb: null,
+      indoorSb: null,
       latest: "",
     };
-    block[record.kind === "pr" ? "pb" : "sb"] = record;
+    const indoor = record.surface === "indoor";
+    const key = record.kind === "pr" ? "pb" : "sb";
+    block[indoor ? (key === "pb" ? "indoorPb" : "indoorSb") : key] = record;
     if ((record.date ?? "") > block.latest) block.latest = record.date ?? "";
     blocks.set(record.discipline, block);
   }
@@ -83,10 +97,12 @@ export function disciplineRecords(
         b.latest.localeCompare(a.latest) ||
         a.discipline.localeCompare(b.discipline),
     )
-    .map(({ discipline, main, pb, sb }) => ({
+    .map(({ discipline, main, pb, sb, indoorPb, indoorSb }) => ({
       discipline,
       main,
       pb,
-      sb: sb && pb && sb.mark === pb.mark ? null : sb,
+      sb: sbOf(pb, sb),
+      indoorPb,
+      indoorSb: sbOf(indoorPb, indoorSb),
     }));
 }
