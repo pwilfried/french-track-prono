@@ -1,0 +1,146 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-20T08:30:00Z"
+ },
+ "title": "Maquette 1963 saison sur tous les classements",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 1180,
+   "title": "1. Général, nuit"
+  },
+  "Clair.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 1180,
+   "title": "2. Général, clair"
+  },
+  "FeuilleNuit.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. Choisir la saison, nuit"
+  },
+  "FeuilleClair.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4. Choisir la saison, clair"
+  },
+  "PasJoue.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 390,
+   "h": 1060,
+   "title": "5. Général, saison sans moi (clair)"
+  },
+  "LigueNuit.dc.html": {
+   "x": 470,
+   "y": 1300,
+   "w": 390,
+   "h": 980,
+   "title": "6. Ligue, saison avec points (nuit)"
+  },
+  "LigueSansPoints.dc.html": {
+   "x": 940,
+   "y": 1300,
+   "w": 390,
+   "h": 700,
+   "title": "7. Ligue, saison sans point (clair)"
+  },
+  "ProfilClair.dc.html": {
+   "x": 1410,
+   "y": 1300,
+   "w": 390,
+   "h": 780,
+   "title": "8. Profil (clair)"
+  },
+  "Entete.dc.html": {
+   "x": 0,
+   "y": 3400,
+   "w": 390,
+   "h": 64,
+   "title": "Composant : en-tête"
+  },
+  "BarreBas.dc.html": {
+   "x": 470,
+   "y": 3400,
+   "w": 390,
+   "h": 80,
+   "title": "Composant : barre du bas"
+  },
+  "Animal.dc.html": {
+   "x": 940,
+   "y": 3400,
+   "w": 64,
+   "h": 64,
+   "title": "Composant : animal"
+  },
+  "FeuilleLigue.dc.html": {
+   "x": 0,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "9. Saison d'une ligue, sans cumul (nuit)"
+  },
+  "FeuilleProfil.dc.html": {
+   "x": 470,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "10. Saison du Profil, avec cumul (clair)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Clair.dc.html",
+  "FeuilleNuit.dc.html",
+  "FeuilleClair.dc.html",
+  "PasJoue.dc.html",
+  "LigueNuit.dc.html",
+  "LigueSansPoints.dc.html",
+  "ProfilClair.dc.html",
+  "FeuilleLigue.dc.html",
+  "FeuilleProfil.dc.html",
+  "Entete.dc.html",
+  "BarreBas.dc.html",
+  "Animal.dc.html"
+ ],
+ "notes": {
+  "titre": {
+   "x": 0,
+   "y": -300,
+   "text": "#1963 Une saison visible et modifiable sur tous les classements",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "regles": {
+   "x": 1880,
+   "y": 0,
+   "w": 440,
+   "text": "Ce qui change :\n- Un seul sélecteur « Saison 2026-27 », même place et même nom partout : sous le titre (Général, Profil), sous les onglets (Ligue).\n- Un tap ouvre une feuille : une ligne par saison, avec mon rang et mes points. Un tap choisit et ferme. Pas de puces en plus.\n- Dernière ligne « Toutes les saisons » : le cumul, sans remise à zéro. Sur le Général et le Profil seulement, pas dans une ligue (une ligue se joue saison par saison).\n- Dans une ligue, la feuille dit : « Les points d'une saison viennent des compétitions qui s'y jouent. »\n- La saison choisie reste dans l'adresse du lien : on partage la saison, pas seulement la page.\n- Une saison sans point ne montre jamais une liste de 0. Elle le dit et propose la saison qui en a (« Voir la saison 2026-27 »).\n- Une ligue ou un joueur qui n'a des points que dans une saison s'ouvre sur celle-là.\n- Une seule saison : le nom reste affiché, sans flèche ni tap.\n\nHors champ : Ce soir et la page d'une compétition (une saison par définition), le Manager (ses propres saisons).",
+   "size": "m",
+   "fill": "orange"
+  },
+  "puces": {
+   "x": 1880,
+   "y": 900,
+   "w": 440,
+   "text": "Pour l’agent : la ligne de filtres du Général montre ici Tous, Guépards, Clubs et un bouton Filtres, comme la règle du 19 déc. (3 ou 4 puces au plus). La maquette du 13 déc. en montrait 5. Hors périmètre de #1963, mais l'agent appliquera la règle.\n\nProfil : le sélecteur (cumul compris) change les points, le rang et l'onglet Saison. Badges et Vitrine ne dépendent pas de la saison.\n\nDonnées inventées (saison 2026-27 en cours, 2025-26 et 2024-25 terminées).",
+   "size": "s",
+   "fill": "blue"
+  }
+ },
+ "designSystems": []
+}

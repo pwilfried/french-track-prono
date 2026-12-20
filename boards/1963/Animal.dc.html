@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Animal de famille</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 64 64" role="img" aria-label="Guépard, sprint" style="display: block; flex-shrink: 0">
+  <circle cx="32" cy="32" r="31" fill="{{ disc }}"></circle>
+  <g>
+    <circle cx="19" cy="24" r="5.5" fill="#F2B33D"></circle><circle cx="45" cy="24" r="5.5" fill="#F2B33D"></circle>
+    <circle cx="19" cy="24" r="2.5" fill="#052B5C"></circle><circle cx="45" cy="24" r="2.5" fill="#052B5C"></circle>
+    <circle cx="32" cy="38" r="16" fill="#F2B33D"></circle>
+    <ellipse cx="32" cy="46" rx="8" ry="5.5" fill="#FFF3D6"></ellipse>
+    <path d="M25 38 q-1 6 2 11 M39 38 q1 6 -2 11" stroke="#052B5C" stroke-width="1.6" fill="none" stroke-linecap="round"></path>
+    <circle cx="22" cy="29" r="1.3" fill="#052B5C"></circle><circle cx="28" cy="26" r="1.3" fill="#052B5C"></circle><circle cx="36" cy="26" r="1.3" fill="#052B5C"></circle><circle cx="42" cy="29" r="1.3" fill="#052B5C"></circle>
+    <circle cx="26" cy="35" r="2.4" fill="#052B5C"></circle><circle cx="38" cy="35" r="2.4" fill="#052B5C"></circle>
+    <path d="M29.5 43 h5 l-2.5 3 z" fill="#052B5C"></path>
+  </g>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"size":{"editor":"int","default":64},"disc":{"editor":null},"$preview":{"width":64,"height":64}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { size: this.props.size ?? 64, disc: this.props.disc ?? '#084595' };
+  }
+}
+</script>
+</body>
+</html>
