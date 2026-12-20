@@ -487,7 +487,10 @@ renvoie une fois, après 200 ms, une requête GET ou HEAD dont `fetch` a levé u
 d'erreur. Chaque nouvelle tentative est journalisée (réussie ou non).
 
 **Navigation instantanée (#824).** Chaque onglet de la barre du bas et la page d'une épreuve ont
-un `loading.tsx` (squelette, `PageSkeleton` de `src/components/shell/page-skeleton.tsx`) ; celui
+un `loading.tsx` (squelette, `PageSkeleton` de `src/components/shell/page-skeleton.tsx`) ; la ligue,
+l'épreuve d'une ligue, la compétition, l'athlète, Mes points et les pages du Manager en ont un aussi
+(#1933). Les squelettes des onglets sont dessinés dans la direction « Jeu » (`game-skeleton.tsx`,
+#1855) ; ceux de #1933 gardent des blocs gris (`SkeletonBlock`) et attendent leur redessin (#1969) ; celui
 de l'accueil vit dans le groupe `src/app/(accueil)/`, pas à la racine : un squelette racine
 envelopperait toutes les pages, et une page introuvable répondrait 200 au lieu de 404. Le routeur du navigateur garde une page
 visitée 30 s (`experimental.staleTimes.dynamic`, `next.config.ts`) : revenir sur un onglet ne

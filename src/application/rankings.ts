@@ -142,8 +142,9 @@ export async function linesOf(
 }
 
 /**
- * All the players who scored in the competitions given, their points added up: every competition
- * for the general ranking (decision of 8 Nov 2026), one for the page of a competition.
+ * All the players who scored in the competitions given, their points added up, for the page of a
+ * competition. The general ranking no longer comes through here: the database adds it up and
+ * `ranking-page.ts` reads it a page at a time (#1854).
  */
 export function getGeneralRanking(ports: { ranking: RankingRepository }) {
   return {
