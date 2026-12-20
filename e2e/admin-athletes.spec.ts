@@ -242,3 +242,71 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
 
   sql(`delete from athletes where slug like 'collee-%-${tag}'`);
 });
+
+test("an admin settles the gap between a manual PB and Wikidata: takes it, undoes it, keeps it (#1319)", async ({
+  page,
+}) => {
+  // A failed run leaves its athlete behind (pre-production is never reset, #819).
+  sql(`delete from athletes where slug like 'ecart-e2e-%'`);
+  const tag = `${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
+  const athlete = { name: `Écart E2E ${tag}`, slug: `ecart-e2e-${tag}` };
+  // A PB typed by the admin, and the different value the weekly script read on Wikidata.
+  sql(`insert into athletes (slug, name, country_code, gender)
+    values ('${athlete.slug}', '${athlete.name}', 'FRA', 'F')`);
+  sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
+    select id, '400 m', true from athletes where slug = '${athlete.slug}'`);
+  sql(`insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, record_date, verified, source)
+    select id, '400 m', 'pr', '55.12', 55.12, date '2026-06-04', true, 'admin'
+    from athletes where slug = '${athlete.slug}'`);
+  sql(`insert into athlete_record_gaps (athlete_id, discipline, kind, source, mark, mark_value, record_date)
+    select id, '400 m', 'pr', 'wikidata', '55.40', 55.40, date '2026-07-01'
+    from athletes where slug = '${athlete.slug}'`);
+  try {
+    const player = newPlayer("gaps");
+    await page.goto("/epreuves/f-100m");
+    await page
+      .locator('main:not([aria-busy="true"])')
+      .getByRole("link", { name: "Se connecter", exact: true })
+      .click();
+    await signUp(page, player);
+    await page.waitForURL(/\/epreuves\/f-100m$/);
+    sql(
+      `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+    );
+    await passSecondFactor(page);
+
+    // The dashboard lists the gap to settle.
+    await page.goto("/admin/tableau-de-bord");
+    await expect(
+      page
+        .getByRole("region", { name: /À faire/ })
+        .getByRole("link", { name: /entre une correction et Wikidata à trancher/ }),
+    ).toBeVisible();
+
+    await page.goto(`/admin/athletes/${athlete.slug}`);
+    const main = page.locator('main:not([aria-busy="true"])');
+    await expect(main.getByText("1 écart à trancher sur cette fiche")).toBeVisible();
+    await expect(main.getByText(/^Wikidata dit 55\.40 \(lu le /)).toBeVisible();
+    await expect(main.getByText("Corrigé à la main, protégé")).toBeVisible();
+
+    // The admin takes the value read…
+    await main.getByRole("button", { name: "Prendre 55.40" }).click();
+    await expect(main.getByRole("status")).toContainText("Valeur prise de Wikidata.");
+    await expect(page.getByLabel("PB au 400 m")).toHaveValue("55.40");
+
+    // …undoes it: the manual PB is back, the gap is open again…
+    await main.getByRole("status").getByRole("button", { name: "Annuler" }).click();
+    await expect(main.getByRole("status")).toHaveText(
+      "Choix annulé : l'écart est de nouveau à trancher.",
+    );
+    await expect(page.getByLabel("PB au 400 m")).toHaveValue("55.12");
+
+    // …then keeps it: no more alert on the file.
+    await main.getByRole("button", { name: "Garder 55.12" }).click();
+    await expect(main.getByRole("status")).toContainText("Gardé.");
+    await expect(main.getByText("1 écart à trancher sur cette fiche")).toHaveCount(0);
+    await expect(page.getByLabel("PB au 400 m")).toHaveValue("55.12");
+  } finally {
+    sql(`delete from athletes where slug = '${athlete.slug}'`);
+  }
+});

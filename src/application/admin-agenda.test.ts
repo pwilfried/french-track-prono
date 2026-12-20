@@ -5,7 +5,7 @@ import { DEFAULT_CUTOVER } from "@/domain/season";
 import type { Round } from "@/domain/rounds";
 
 import { getAdminAgenda, type AdminAgendaPorts } from "./admin-agenda";
-import type { WikidataReview } from "./edit-athlete";
+import type { OpenRecordGap, WikidataReview } from "./edit-athlete";
 import type { ChallengeSummary } from "./frenchtrack";
 import type { BacklogEvent, UpcomingEvent } from "./result-backlog";
 
@@ -55,6 +55,8 @@ type World = {
   odds?: string[];
   challenged?: string[];
   toLink?: number;
+  /** The athletes (slugs) with a record gap to settle. */
+  gaps?: string[];
   clubs?: number;
   reportedLeagues?: number;
 };
@@ -80,6 +82,8 @@ function ports(world: World = {}): AdminAgendaPorts {
     athletes: {
       listToReview: async () =>
         Array.from({ length: world.toLink ?? 0 }, () => ({}) as WikidataReview),
+      openRecordGaps: async () =>
+        (world.gaps ?? []).map((slug) => ({ slug, name: slug }) as OpenRecordGap),
     },
     clubs: {
       list: async () =>
@@ -303,6 +307,38 @@ describe("admin agenda", () => {
 
     // then
     expect(agenda.next48h).toBeNull();
+    expect(agenda.todo.map((l) => l.kind)).toEqual(["clubs"]);
+    expect(agenda.partial).toBe(true);
+  });
+
+  it("lists the record gaps to settle and opens the first athlete's file (#1319)", async () => {
+    // given two athletes whose manual record differs from what Wikidata read
+    const p = ports({ gaps: ["zoe-fictive", "ada-fictive"] });
+
+    // when the admin opens the dashboard
+    const agenda = await run(p);
+
+    // then
+    expect(agenda.todo).toEqual([
+      { kind: "recordGaps", level: "todo", count: 2, target: "ada-fictive" },
+    ]);
+    expect(agenda.partial).toBe(false);
+  });
+
+  it("counts the list as partial when the record gaps cannot be read", async () => {
+    // given the gaps cannot be read
+    const p = ports({ clubs: 1 });
+    p.athletes = {
+      ...p.athletes,
+      openRecordGaps: async () => {
+        throw new Error("down");
+      },
+    };
+
+    // when the admin opens the dashboard
+    const agenda = await run(p);
+
+    // then
     expect(agenda.todo.map((l) => l.kind)).toEqual(["clubs"]);
     expect(agenda.partial).toBe(true);
   });

@@ -8,6 +8,7 @@ import {
   getAthleteFile,
   getAthleteParticipation,
 } from "@/application/list-athletes";
+import { listRecordGaps, type RecordGap } from "@/application/edit-athlete";
 import { getManagerRules } from "@/application/manager-rules";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
@@ -34,6 +35,7 @@ import {
 import { wikidataUrl } from "../to-link";
 import { AthleteCleanup } from "./cleanup";
 import { AthleteRaces } from "./races";
+import { RecordGapBox, RecordSourceLine } from "./record-gap";
 
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-2.5 text-base";
 const button = "min-h-11 rounded-full px-4 text-sm font-bold";
@@ -59,7 +61,13 @@ async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>[
       ? athletePriceSuggestion({ file, disciplines, pricing, participation, today: currentDay() })
       : null;
     const penalty = pricing ? Math.round(pricing.oldMarkPenalty * 100) : 0;
-    return { file, disciplines, suggestion, penalty };
+    // Without the gaps (#1319), the page still works: it only shows none.
+    const gaps: RecordGap[] = await listRecordGaps({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    })
+      .execute({ athleteId: file.athleteId })
+      .catch(() => []);
+    return { file, disciplines, suggestion, penalty, gaps };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "ATHLETE_NOT_FOUND") notFound();
@@ -80,11 +88,22 @@ export default async function AdminAthletePage({
     fusion?: string;
     garder?: string;
     fusionne?: string;
+    ecart?: string;
+    discipline?: string;
+    kind?: string;
   }>;
 }) {
   const { client } = await adminOnly();
   const { slug } = await params;
-  const { enregistre, erreur, fusion, garder, fusionne } = await searchParams;
+  const { enregistre, erreur, fusion, garder, fusionne, ecart, discipline, kind } =
+    await searchParams;
+  // The gap the admin just settled, for its message and « Annuler » (#1319).
+  const settled = (gap: RecordGap) =>
+    !erreur && gap.discipline === discipline && gap.kind === kind
+      ? ecart === "keep" || ecart === "take" || ecart === "reopen"
+        ? ecart
+        : null
+      : null;
   const error = erreur && erreur in messages.errors ? messages.errors[erreur as ErrorCode] : null;
   const loaded = await load(slug, client);
 
@@ -114,6 +133,13 @@ export default async function AdminAthletePage({
                 className="rounded-2xl bg-muted px-3.5 py-3 text-sm font-semibold text-accent-text"
               >
                 {error}
+              </p>
+            )}
+            {loaded.gaps.some((g) => g.settled === null) && (
+              <p className="flex items-center gap-2 rounded-2xl border-2 border-game-gold-stroke bg-game-gold/15 px-3.5 py-3 text-sm font-semibold">
+                {messages.adminAthletes.recordGap.count(
+                  loaded.gaps.filter((g) => g.settled === null).length,
+                )}
               </p>
             )}
             {(enregistre || fusionne) && !error && (
@@ -306,6 +332,9 @@ export default async function AdminAthletePage({
               <h2 id="disciplines-title" className="text-sm font-boldr text-muted-foreground">
                 {messages.adminAthletes.disciplines}
               </h2>
+              <p className="text-xs text-muted-foreground">
+                {messages.adminAthletes.recordsLegend}
+              </p>
               {loaded.file.disciplines.length === 0 && (
                 <p className="rounded-card bg-muted p-4 text-sm">
                   {messages.adminAthletes.noDiscipline}
@@ -370,34 +399,49 @@ export default async function AdminAthletePage({
                         </button>
                       </form>
                     </div>
+                    {loaded.gaps
+                      .filter((g) => g.discipline === d.discipline)
+                      .map((gap) => (
+                        <RecordGapBox
+                          key={gap.kind}
+                          slug={slug}
+                          athleteId={loaded.file.athleteId}
+                          gap={gap}
+                          current={record(gap.kind)?.mark ?? null}
+                          justSettled={settled(gap)}
+                        />
+                      ))}
                     <form action={setRecordAction} className="flex flex-col gap-2">
                       <input type="hidden" name="slug" value={slug} />
                       <input type="hidden" name="athleteId" value={loaded.file.athleteId} />
                       <input type="hidden" name="discipline" value={d.discipline} />
                       {(["pr", "sb"] as const).map((kind) => (
-                        <div key={kind} className="flex gap-2">
-                          <label className="flex flex-1 flex-col gap-1 text-xs font-semibold">
-                            {messages.athlete[kind]}
-                            <input
-                              name={`${kind}Mark`}
-                              aria-label={messages.adminAthletes.mark(
-                                messages.athlete[kind],
-                                d.discipline,
-                              )}
-                              defaultValue={record(kind)?.mark ?? ""}
-                              inputMode="decimal"
-                              className={`${field} font-mono`}
-                            />
-                          </label>
-                          <label className="flex w-40 flex-col gap-1 text-xs font-semibold">
-                            {messages.adminAthletes.date}
-                            <input
-                              type="date"
-                              name={`${kind}Date`}
-                              defaultValue={record(kind)?.date ?? ""}
-                              className={field}
-                            />
-                          </label>
+                        <div key={kind} className="flex flex-col gap-1">
+                          <div className="flex gap-2">
+                            <label className="flex flex-1 flex-col gap-1 text-xs font-semibold">
+                              {messages.athlete[kind]}
+                              <input
+                                name={`${kind}Mark`}
+                                aria-label={messages.adminAthletes.mark(
+                                  messages.athlete[kind],
+                                  d.discipline,
+                                )}
+                                defaultValue={record(kind)?.mark ?? ""}
+                                inputMode="decimal"
+                                className={`${field} font-mono`}
+                              />
+                            </label>
+                            <label className="flex w-40 flex-col gap-1 text-xs font-semibold">
+                              {messages.adminAthletes.date}
+                              <input
+                                type="date"
+                                name={`${kind}Date`}
+                                defaultValue={record(kind)?.date ?? ""}
+                                className={field}
+                              />
+                            </label>
+                          </div>
+                          <RecordSourceLine record={record(kind)} />
                         </div>
                       ))}
                       <button
@@ -410,6 +454,11 @@ export default async function AdminAthletePage({
                   </div>
                 );
               })}
+              {loaded.file.records.some((r) => r.source) && (
+                <p className="text-xs text-muted-foreground">
+                  {messages.adminAthletes.recordGap.order}
+                </p>
+              )}
               <form action={editDisciplineAction} className="flex items-end gap-2">
                 <input type="hidden" name="slug" value={slug} />
                 <input type="hidden" name="athleteId" value={loaded.file.athleteId} />

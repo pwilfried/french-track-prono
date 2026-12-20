@@ -38,6 +38,7 @@ function todoHref({ kind, target }: TodoLine): string {
     challenges: target ? `/admin/${target}/frenchtrack` : "/admin",
     reports: "/admin/ligues",
     athletes: "/admin/athletes#to-link-title",
+    recordGaps: target ? `/admin/athletes/${target}#disciplines-title` : "/admin/athletes",
     clubs: "/admin/clubs",
     ideas: "/admin/idees?statut=received",
   };

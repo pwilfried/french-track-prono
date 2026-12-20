@@ -27,6 +27,17 @@ athleteAdminRepositoryContract("in-memory fake", async () => {
     slug: "inventee",
     admin: store.session({ isAdmin: true }),
     player: store.session({ isAdmin: false }),
+    addRecordGap: async (gap) =>
+      store.addRecordGap("a1", {
+        discipline: gap.discipline,
+        kind: "pr",
+        source: "wikidata",
+        mark: gap.mark,
+        date: gap.date,
+        meeting: null,
+        readAt: "2026-12-14T03:00:00.000Z",
+        settled: null,
+      }),
   };
 });
 
@@ -46,6 +57,11 @@ if (url && key) {
       slug,
       admin: createSupabaseAthleteAdminRepository(admin.client),
       player: createSupabaseAthleteAdminRepository(player.client),
+      addRecordGap: async (gap) => {
+        sql(`insert into athlete_record_gaps
+          (athlete_id, discipline, kind, source, mark, mark_value, record_date)
+          values ('${athleteId}', '${gap.discipline}', 'pr', 'wikidata', '${gap.mark}', ${gap.value}, '${gap.date}')`);
+      },
     };
   });
 } else {

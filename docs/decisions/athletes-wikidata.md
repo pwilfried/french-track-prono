@@ -147,6 +147,14 @@ Ce sont des lignes de `athlete_records` avec `verified = false`, mises à jour j
 3. ~~Le reste est supprimé.~~ **Décision du propriétaire, 23 nov. 2026 : les marques non
    vérifiées sont conservées** (`source` nulle) et mises à jour par Wikidata quand il a un PB ;
    rien n'est supprimé.
+4. **Décision du propriétaire, 29 nov. 2026 (#1319)** : un record saisi à la main
+   (`verified = true`, `source = 'admin'`) n'est jamais écrasé. Quand Wikidata (puis World
+   Athletics, #1392) lit une autre valeur, l'écart est gardé dans `athlete_record_gaps` (lu par
+   l'admin seul) : cadre or sur la fiche admin (« Garder » / « Prendre », puis « Annuler ») et
+   ligne « À faire » au tableau de bord. « Garder » coupe l'alerte tant que la valeur lue ne change
+   pas ; « Prendre » remet la valeur lue, non vérifiée, qui suit de nouveau sa source ; la même
+   valeur lue, ou saisie à la main, efface l'écart (`admin_settle_record_gap`,
+   `20261220150000_athlete_record_gaps.sql`).
 
 ## 9. Réalisation proposée (étape 2, une PR chacune)
 

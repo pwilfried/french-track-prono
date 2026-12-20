@@ -3936,6 +3936,31 @@ export const messages = {
     mark: (kind: string, discipline: string) => `${kind} au ${discipline}`,
     date: "Date",
     saveRecords: (discipline: string) => `Enregistrer PB et SB du ${discipline}`,
+    /** Where a record comes from (#1319); the manual one is protected from the sources. */
+    recordSource: {
+      admin: "Corrigé à la main, protégé",
+      results: "D'après nos résultats",
+      wikidata: "Wikidata",
+      world_athletics: "World Athletics",
+    },
+    recordsLegend: "PB : record perso. SB : meilleure marque de la saison.",
+    /** A value read by a source, different from a manual record (#1319). */
+    recordGap: {
+      count: (n: number) => `${n} ${n === 1 ? "écart" : "écarts"} à trancher sur cette fiche`,
+      source: { wikidata: "Wikidata", world_athletics: "World Athletics" },
+      says: (source: string, mark: string, day: string) => `${source} dit ${mark} (lu le ${day}).`,
+      keep: (mark: string) => `Garder ${mark}`,
+      take: (mark: string) => `Prendre ${mark}`,
+      keeping: "Enregistrement en cours…",
+      taking: "Remplacement en cours…",
+      kept: "Gardé. Plus d'alerte tant que la valeur lue ne change pas.",
+      taken: (source: string) => `Valeur prise de ${source}. « Annuler » remet ta correction.`,
+      reopened: "Choix annulé : l'écart est de nouveau à trancher.",
+      undo: "Annuler",
+      undoing: "Annulation en cours…",
+      order:
+        "Ordre des sources : ta correction à la main, puis World Athletics, puis Wikidata. Une correction n'est jamais écrasée ; un écart revient seulement si la valeur lue change encore.",
+    },
     addDiscipline: "Ajouter une discipline",
     choose: "Choisir…",
     create: "Nouvel athlète",
@@ -4131,6 +4156,8 @@ export const messages = {
         `${n} ${n === 1 ? "défi" : "défis"} « Battez FrenchTrack » à poser`,
       reports: (n: number) => `${n} ${n === 1 ? "signalement" : "signalements"} à traiter`,
       athletes: (n: number) => `${n} ${n === 1 ? "athlète" : "athlètes"} à relier à Wikidata`,
+      recordGaps: (n: number) =>
+        `${n} ${n === 1 ? "écart" : "écarts"} entre une correction et Wikidata à trancher`,
       clubs: (n: number) => `${n} ${n === 1 ? "club" : "clubs"} à valider`,
       ideas: (n: number) => `${n} ${n === 1 ? "idée reçue" : "idées reçues"}`,
     },
@@ -6415,6 +6442,7 @@ export const messages = {
     RACE_COUNT_INVALID: "Le nombre de courses va de 0 à 30.",
     RACE_HISTORY_UNAVAILABLE: "Les courses n'ont pas pu être chargées. Réessaie.",
     ATHLETE_WIKIDATA_TAKEN: "Cet élément Wikidata est déjà relié à un autre athlète.",
+    RECORD_GAP_NOT_FOUND: "Cet écart est déjà tranché. Recharge la fiche.",
     ATHLETE_IMPORT_EMPTY: "Rien à importer : colle au moins une ligne d'athlète.",
     ATHLETE_IMPORT_TOO_LONG: "500 athlètes au plus par collage : coupe la liste en plusieurs fois.",
     ATHLETE_IMPORT_NOTHING: "Aucune ligne à créer : coche au moins un athlète.",

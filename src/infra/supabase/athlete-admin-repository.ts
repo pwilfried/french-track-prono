@@ -6,6 +6,8 @@ import type {
   AthleteQuality,
   AthleteSummary,
   AthleteUse,
+  RecordGap,
+  RecordSource,
   WikidataStatus,
 } from "@/application/edit-athlete";
 import { UseCaseError } from "@/application/errors";
@@ -16,6 +18,32 @@ import type { AthleteCondition } from "@/domain/manager-price";
 import { readAll } from "./read-all";
 
 type AthleteRow = { id: string; slug: string; name: string; country_code: string; gender: EventGender };
+
+type GapRow = {
+  athlete_id: string;
+  discipline: string;
+  kind: "pr" | "sb";
+  source: RecordGap["source"];
+  mark: string;
+  record_date: string | null;
+  meeting_name: string | null;
+  read_at: string;
+  settled: RecordGap["settled"];
+};
+
+const GAP_COLUMNS =
+  "athlete_id, discipline, kind, source, mark, record_date, meeting_name, read_at, settled";
+
+const gap = (row: GapRow): RecordGap => ({
+  discipline: row.discipline,
+  kind: row.kind,
+  source: row.source,
+  mark: row.mark,
+  date: row.record_date,
+  meeting: row.meeting_name,
+  readAt: row.read_at,
+  settled: row.settled,
+});
 
 const summary = (row: AthleteRow): AthleteSummary => ({
   athleteId: row.id,
@@ -191,7 +219,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
       const { data, error } = await client
         .from("athletes")
         .select(
-          "id, slug, name, country_code, gender, manager_price, manager_condition, wikidata_id, wikidata_status, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, source)",
+          "id, slug, name, country_code, gender, manager_price, manager_condition, wikidata_id, wikidata_status, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, source, verified)",
         )
         .eq("slug", slug)
         .maybeSingle<
@@ -207,7 +235,8 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
               mark: string;
               record_date: string | null;
               meeting_name: string | null;
-              source: string | null;
+              source: RecordSource | null;
+              verified: boolean;
             }[];
           }
         >();
@@ -225,6 +254,8 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
           mark: r.mark,
           date: r.record_date,
           meeting: r.meeting_name,
+          source: r.source,
+          verified: r.verified,
         })),
         managerPrice: data.manager_price,
         condition: data.manager_condition,
@@ -275,6 +306,53 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
           countryCode: c.country_code?.trim() || null,
         })),
       }));
+    },
+    async recordGaps(athleteId) {
+      const { data, error } = await client
+        .from("athlete_record_gaps")
+        .select(GAP_COLUMNS)
+        .eq("athlete_id", athleteId)
+        .returns<GapRow[]>();
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return (data ?? []).map(gap);
+    },
+    async openRecordGaps() {
+      const { data, error } = await readAll((from, to) =>
+        client
+          .from("athlete_record_gaps")
+          .select(GAP_COLUMNS)
+          .is("settled", null)
+          .order("athlete_id")
+          .order("discipline")
+          .order("kind")
+          .range(from, to)
+          .returns<GapRow[]>(),
+      );
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      if (data.length === 0) return [];
+      const ids = [...new Set(data.map((row) => row.athlete_id))];
+      const athletes = await client
+        .from("athletes")
+        .select("id, slug, name, country_code, gender")
+        .in("id", ids)
+        .returns<AthleteRow[]>();
+      if (athletes.error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      const byId = new Map((athletes.data ?? []).map((row) => [row.id, summary(row)]));
+      return data.flatMap((row) => {
+        const athlete = byId.get(row.athlete_id);
+        return athlete ? [{ ...gap(row), ...athlete }] : [];
+      });
+    },
+    async settleRecordGap(athleteId, which, choice) {
+      const { data, error } = await client.rpc("admin_settle_record_gap", {
+        p_athlete: athleteId,
+        p_discipline: which.discipline,
+        p_kind: which.kind,
+        p_choice: choice,
+      });
+      if (error?.code === "42501") return "not_admin";
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return data === true ? "saved" : "unknown";
     },
     async linkWikidata(athleteId, wikidataId) {
       const { error } = await client.rpc("admin_link_athlete_wikidata", {
