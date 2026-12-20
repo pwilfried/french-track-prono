@@ -25,7 +25,7 @@ type Row = {
   };
 };
 
-/** Score lines as a signed-in player reads them, with the players' ids; a visitor reads them through public-ranking-repository.ts (#1357). */
+/** Score lines as a signed-in player reads them, with the players' ids; the general ranking pages are read by ranking-page-repository.ts (#1357, #1854). */
 export function createSupabaseRankingRepository(client: SupabaseClient): RankingRepository {
   return {
     async competitionLines(competitionSlug) {
