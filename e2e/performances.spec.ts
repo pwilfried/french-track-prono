@@ -92,7 +92,7 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   // finishes 4th.
   await card(alpha).getByLabel("Place").fill("1");
   await card(alpha).getByLabel("Marque").fill("10,9");
-  await card(alpha).getByText("RP", { exact: true }).click();
+  await card(alpha).getByText("PB", { exact: true }).click();
   await card(bravo).getByLabel("Place").fill("2");
   await card(charlie).getByLabel("Place").fill("3");
   await card(delta).getByLabel("Place").fill("4");

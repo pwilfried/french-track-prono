@@ -12,7 +12,7 @@ test("a visitor opens an athlete from an event, reads their records and comes ba
   // her a personal best in the 100 m, in the Record tile.
   const main = page.locator("main");
   await expect(main.locator("svg[data-country='USA']").first()).toBeVisible();
-  await expect(main.getByText("Record", { exact: true })).toBeVisible();
+  await expect(main.getByText("PB", { exact: true })).toBeVisible();
   await expect(main).toContainText(/\d+\.\d{2}/);
   await expect(main.getByRole("heading", { name: "Sa participation" })).toBeVisible();
   await expect(page.getByText("Dernières épreuves")).toHaveCount(0);

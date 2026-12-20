@@ -113,18 +113,21 @@ function Listing({
           }
         />
       ) : (
-        <ul>
-          {page.items.map((athlete) => (
-            <li key={athlete.athleteId}>
-              <AthleteRow
-                athlete={athlete}
-                href={athleteHref(athlete.slug, here)}
-                level={filters.level}
-                season={season}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="px-4 pb-1 text-[13px] text-game-ink-soft">{messages.markLegend}</p>
+          <ul>
+            {page.items.map((athlete) => (
+              <li key={athlete.athleteId}>
+                <AthleteRow
+                  athlete={athlete}
+                  href={athleteHref(athlete.slug, here)}
+                  level={filters.level}
+                  season={season}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {page.more && filters.page < MAX_ATHLETES_PAGE && (
         <div className="px-4">
