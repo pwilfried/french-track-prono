@@ -37,7 +37,7 @@ export type RaceHistoryFixture = {
  * once per athlete, unknown athletes are skipped, a correction is kept apart.
  */
 export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {}) {
-  const athletes = fixture.athletes ?? [];
+  const athletes = [...(fixture.athletes ?? [])];
   const competitions = structuredClone(fixture.competitions ?? []);
   const disciplines = new Set(fixture.disciplines ?? ["100 m", "200 m", "400 m"]);
   const today = fixture.today ?? "2027-03-01";
@@ -79,6 +79,44 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
       return {
         async catalogue() {
           return structuredClone(athletes);
+        },
+        async createAthletes(list) {
+          if (!isAdmin()) return "not_admin";
+          if (list.length < 1 || list.length > 100) return "invalid";
+          const key = (name: string) =>
+            name
+              .normalize("NFD")
+              .replace(/\p{M}/gu, "")
+              .toLowerCase()
+              .replace(/[^a-z0-9]/g, "");
+          const made: { index: number; athleteId: string; slug: string }[] = [];
+          const staged: CatalogueAthlete[] = [];
+          for (const a of list) {
+            if (!/^[A-Z]{3}$/.test(a.countryCode) || a.name.length < 2 || a.name.length > 120) {
+              return "invalid";
+            }
+            const twin = [...athletes, ...staged].some(
+              (o) =>
+                key(o.name) === key(a.name) &&
+                (!o.birthDate || !a.birthDate || o.birthDate === a.birthDate),
+            );
+            if (twin) return "duplicate";
+            let slug = a.slug;
+            for (let n = 2; [...athletes, ...staged].some((o) => o.slug === slug); n++) {
+              slug = `${a.slug}-${n}`;
+            }
+            const athleteId = `athlete-new-${athletes.length + staged.length + 1}`;
+            staged.push({
+              athleteId,
+              slug,
+              name: a.name,
+              countryCode: a.countryCode,
+              birthDate: a.birthDate,
+            });
+            made.push({ index: a.index, athleteId, slug });
+          }
+          athletes.push(...staged);
+          return made;
         },
         async saveMeeting(input: RaceMeetingSave) {
           if (!isAdmin()) return "not_admin";

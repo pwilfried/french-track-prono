@@ -67,3 +67,39 @@ test("the admin drops a meeting of the past and sees the race on the athlete pag
     sql(`delete from athletes where slug = '${slug}'`);
   }
 });
+
+test("the admin creates an unknown athlete from the preview of a meeting", async ({ page }) => {
+  sql(`delete from race_history_meetings where name like 'Meeting créé e2e %'`);
+  sql(`delete from athletes where name like 'Creee Zzinventee%'`);
+  const tag = `${Date.now() % 1000000}`;
+  const letters = tag.replace(/\d/g, (d) => "abcdefghij"[Number(d)]!);
+  const name = `Creee Zzinventee${letters}`;
+  const meeting = `Meeting créé e2e ${tag}`;
+  const admin = newPlayer("creation");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
+
+  try {
+    await page.goto("/admin/meetings");
+    const upload = page.getByRole("region", { name: "Déposer un meeting" });
+    await upload.getByLabel("Nom du meeting").fill(meeting);
+    await upload.getByLabel("Date", { exact: true }).fill("2025-06-01");
+    await upload.getByLabel("Format").selectOption("text");
+    await upload.getByLabel("Une ligne par athlète : nom ; épreuve").fill(`${name};100m Women;FRA`);
+    await upload.getByRole("button", { name: "Voir l'aperçu" }).click();
+
+    // Nothing is created by the preview.
+    expect(sql(`select count(*) from athletes where name = '${name}'`)).toBe("0");
+    await upload.getByRole("button", { name: `Créer ${name}` }).click();
+    await expect(upload.getByText("Créé, compté dans la course")).toBeVisible();
+    await upload.getByRole("button", { name: "Enregistrer le meeting" }).click();
+    await expect(page).toHaveURL(/\/admin\/meetings\/[0-9a-f-]+\?enregistre=1$/);
+    expect(sql(`select count(*) from athletes where name = '${name}'`)).toBe("1");
+  } finally {
+    sql(`delete from race_history_meetings where name = '${meeting}'`);
+    sql(`delete from athletes where name = '${name}'`);
+  }
+});

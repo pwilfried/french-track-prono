@@ -16,6 +16,7 @@ import {
   type RaceLevel,
 } from "@/domain/race-history";
 
+import { CreateAllUnknown, CreateOne } from "../unknown-athletes";
 import { previewMeetingAction, saveMeetingAction } from "./actions";
 
 const text = messages.adminRaces;
@@ -43,6 +44,7 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
   const [source, setSource] = useState<Source>("pdf");
   const [lines, setLines] = useState<MeetingLine[] | null>(null);
   const [links, setLinks] = useState<Record<number, string>>({});
+  const [creates, setCreates] = useState<number[]>([]);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [reading, startRead] = useTransition();
   const [saving, startSave] = useTransition();
@@ -50,6 +52,7 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
   const reset = () => {
     setLines(null);
     setLinks({});
+    setCreates([]);
   };
   const read = () =>
     startRead(async () => {
@@ -63,12 +66,14 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
       setError(null);
       setLines(outcome.lines);
       setLinks({});
+      setCreates([]);
     });
   const save = () =>
     startSave(async () => {
       if (!form.current) return;
       const data = new FormData(form.current);
       data.set("links", JSON.stringify(links));
+      data.set("creates", JSON.stringify(creates));
       const outcome = await saveMeetingAction(data);
       if ("error" in outcome) {
         setError(outcome.error);
@@ -190,6 +195,12 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
           <p className="rounded-2xl bg-muted px-3.5 py-3 text-sm font-semibold">
             {text.summary(linked, unknown, duplicates)}
           </p>
+          <CreateAllUnknown
+            lines={lines}
+            selected={creates}
+            onChange={setCreates}
+            disabled={saving || reading}
+          />
           <ol aria-label={text.report} className="flex flex-col gap-2">
             {lines.map((line, i) => (
               <li key={i} className="flex flex-col gap-1.5 rounded-card border border-border p-3">
@@ -202,28 +213,39 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
                   <span className="text-sm text-success-text">
                     {text.linkedTo(line.athlete.name)}
                   </span>
+                ) : creates.includes(i) ? (
+                  <CreateOne line={line} index={i} selected={creates} onChange={setCreates} />
                 ) : (
-                  <label className="flex flex-col gap-1 text-sm">
-                    <span className="font-semibold text-accent-text">
-                      {text.unknown} · {text.linkTo(line.name)}
-                    </span>
-                    <select
-                      value={links[i] ?? ""}
-                      onChange={(e) => {
-                        e.stopPropagation();
-                        setLinks({ ...links, [i]: e.target.value });
-                      }}
-                      className={field}
-                    >
-                      <option value="">{text.ignore}</option>
-                      {line.suggestions.map((a) => (
-                        <option key={a.athleteId} value={a.athleteId}>
-                          {a.name} · {a.countryCode}
-                          {a.birthDate ? ` · ${a.birthDate}` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <>
+                    <CreateOne
+                      line={line}
+                      index={i}
+                      selected={creates}
+                      onChange={setCreates}
+                      disabled={saving || reading}
+                    />
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="font-semibold text-accent-text">
+                        {text.unknown} · {text.linkTo(line.name)}
+                      </span>
+                      <select
+                        value={links[i] ?? ""}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          setLinks({ ...links, [i]: e.target.value });
+                        }}
+                        className={field}
+                      >
+                        <option value="">{text.ignore}</option>
+                        {line.suggestions.map((a) => (
+                          <option key={a.athleteId} value={a.athleteId}>
+                            {a.name} · {a.countryCode}
+                            {a.birthDate ? ` · ${a.birthDate}` : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
                 )}
               </li>
             ))}

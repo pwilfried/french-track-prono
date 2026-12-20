@@ -5,6 +5,8 @@ import {
   isCountedLevel,
   isRaceLevel,
   linkMeetingRows,
+  MAX_CREATED_ATHLETES,
+  newAthleteOf,
   MAX_FILE_BYTES,
   MAX_MEETING_NAME,
   MAX_PDF_PAGES,
@@ -22,6 +24,8 @@ import {
   type RaceLevel,
   type SeasonRaces,
 } from "@/domain/race-history";
+
+import { athleteSlug } from "@/domain/start-list-import";
 
 import { setAthleteRecord } from "./set-athlete-record";
 import type { AthleteAdminRepository } from "./edit-athlete";
@@ -62,6 +66,17 @@ export type RaceMeetingSave = {
   records: { athleteId: string; discipline: string; kind: "pr" | "sb"; mark: string }[];
 };
 
+/** An unknown athlete to create from an import line (#1914). */
+export type AthleteToCreate = {
+  /** The line of the report it comes from. */
+  index: number;
+  name: string;
+  countryCode: string;
+  gender: "F" | "M";
+  birthDate: string | null;
+  slug: string;
+};
+
 type Write = Promise<"saved" | "not_admin">;
 
 /**
@@ -71,6 +86,15 @@ type Write = Promise<"saved" | "not_admin">;
 export interface RaceHistoryRepository {
   /** Every athlete, to link the names of a file. */
   catalogue(): Promise<CatalogueAthlete[]>;
+  /**
+   * Creates the athletes, all or none, without a price: "duplicate" when one is already in the
+   * catalogue, "invalid" when a field is out of bounds. Only an admin of the app.
+   */
+  createAthletes(
+    athletes: AthleteToCreate[],
+  ): Promise<
+    { index: number; athleteId: string; slug: string }[] | "not_admin" | "duplicate" | "invalid"
+  >;
   /** "results_kept": a start list cannot replace the results of the same meeting. */
   saveMeeting(
     meeting: RaceMeetingSave,
@@ -140,6 +164,32 @@ type ImportPorts = { races: RaceHistoryRepository; documents: DocumentReader };
 export type ManualLinks = Record<number, string>;
 
 /**
+ * The unknown lines the admin confirmed to create (#1914): their numbers in the report. Never
+ * more than MAX_CREATED_ATHLETES, never a line the report did not mark as unknown.
+ */
+async function createConfirmed(
+  ports: ImportPorts,
+  lines: MeetingLine[],
+  indexes: number[],
+): Promise<Map<number, string>> {
+  const chosen = [...new Set(indexes)];
+  if (chosen.length === 0) return new Map();
+  if (chosen.length > MAX_CREATED_ATHLETES) throw new UseCaseError("MEETING_CREATE_INVALID");
+  const toCreate = chosen.map((index): AthleteToCreate => {
+    const line = lines[index];
+    const fields = line ? newAthleteOf(line) : "incomplete";
+    if (typeof fields === "string") throw new UseCaseError("MEETING_CREATE_INVALID");
+    return { index, ...fields, slug: athleteSlug(fields.name) };
+  });
+  const created = await ports.races.createAthletes(toCreate);
+  if (created === "not_admin") throw new UseCaseError("NOT_ADMIN");
+  if (created === "duplicate" || created === "invalid") {
+    throw new UseCaseError("MEETING_CREATE_INVALID");
+  }
+  return new Map(created.map((c) => [c.index, c.athleteId]));
+}
+
+/**
  * Reads the source and links its names to the catalogue: the report before saving (linked,
  * unknown with suggestions, duplicates counted once).
  */
@@ -182,12 +232,17 @@ export function saveRaceMeeting(ports: ImportPorts) {
       kind: string;
       source: MeetingSource;
       links: ManualLinks;
+      /** Unknown lines to create as athletes, confirmed by the admin (#1914). */
+      creates?: number[];
     }): Promise<string> {
       const header = meetingHeader(input);
       const rows = await readSource(input.source, ports.documents);
       const lines = linkMeetingRows(rows, await ports.races.catalogue());
+      const created = await createConfirmed(ports, lines, input.creates ?? []);
       const kept = lines.flatMap((line, i): { line: MeetingLine; athleteId: string }[] => {
         if (line.status === "linked") return [{ line, athleteId: line.athlete.athleteId }];
+        const madeId = created.get(i);
+        if (madeId) return [{ line, athleteId: madeId }];
         const chosen = line.suggestions.find((a) => a.athleteId === input.links[i]);
         return chosen ? [{ line, athleteId: chosen.athleteId }] : [];
       });

@@ -3834,6 +3834,22 @@ export const messages = {
     unknown: "Inconnu du catalogue",
     linkTo: (name: string) => `Relier ${name} à`,
     ignore: "Ignorer",
+    createAll: (n: number) => `Créer les ${n}`,
+    createAllTitle: (n: number) => `Créer ${n} athlète${n > 1 ? "s" : ""} ?`,
+    createAllHint:
+      "Ils seront créés quand tu enregistreras le meeting, sans prix : la file « À traiter » les propose ensuite.",
+    createAllConfirm: "Oui, les créer",
+    createAllCancel: "Pas maintenant",
+    create: "Créer",
+    createLine: (name: string) => `Créer ${name}`,
+    created: "Créé, compté dans la course",
+    createdCount: (n: number) => `${n} athlète${n > 1 ? "s" : ""} à créer`,
+    undoCreate: "Annuler",
+    undoCreateLine: (name: string) => `Annuler la création de ${name}`,
+    cannotCreate: {
+      duplicate: "Un athlète de ce nom existe déjà : relie-le ci-dessous.",
+      incomplete: "Pays ou sexe absent de la liste : ajoute-le à la main.",
+    },
     noEvent: "Épreuve non précisée",
     duplicate: (lines: number) => `${lines} lignes, une seule course`,
     save: "Enregistrer le meeting",
@@ -6563,6 +6579,8 @@ export const messages = {
     MEETING_FILE_UNREADABLE:
       "Fichier illisible : dépose le PDF du chronométreur ou la page de résultats enregistrée (.html).",
     MEETING_INVALID: "Donne un nom (120 caractères au plus), une date et un niveau au meeting.",
+    MEETING_CREATE_INVALID:
+      "Création refusée : un nom est déjà au catalogue, ou le pays ou le sexe manque dans la liste.",
     MEETING_NONE_LINKED: "Aucun athlète relié au catalogue : rien à enregistrer.",
     MEETING_NOT_FOUND: "Ce meeting n'existe plus.",
     MEETING_RESULTS_KEPT:

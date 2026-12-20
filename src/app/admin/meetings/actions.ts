@@ -83,6 +83,15 @@ export async function saveMeetingAction(data: FormData): Promise<Outcome<{ meeti
     } catch {
       links = {};
     }
+    let creates: number[] = [];
+    try {
+      const parsed: unknown = JSON.parse(formText(data, "creates") || "[]");
+      if (Array.isArray(parsed)) {
+        creates = parsed.filter((n): n is number => Number.isInteger(n) && n >= 0).slice(0, 101);
+      }
+    } catch {
+      creates = [];
+    }
     const meetingId = await saveRaceMeeting(p).execute({
       meetingId: formText(data, "meetingId") || null,
       name: formText(data, "name"),
@@ -91,6 +100,7 @@ export async function saveMeetingAction(data: FormData): Promise<Outcome<{ meeti
       kind: formText(data, "kind"),
       source: await sourceOf(data),
       links,
+      creates,
     });
     return { meetingId };
   });
