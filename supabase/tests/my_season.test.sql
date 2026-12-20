@@ -1,9 +1,10 @@
 -- pgTAP: the season of the profile in one call (#1853). A visitor cannot call it; a player reads
 -- their own lines and predictions only, never another player's podium, even before the lock; a
--- blocked player stays out of the ranking as through the score lines.
+-- blocked player stays out of the ranking as through the score lines, but sees themself (the rule
+-- is a join on profiles since #1997: my_season is security definer).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(14);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('5ea50000-0000-0000-0000-000000000001', 'anna-season@example.test'),
@@ -111,6 +112,12 @@ select is((select jsonb_agg(f ->> 'eventId') from jsonb_array_elements(both_seas
 
 select is((select my_season(array['test-season-two']) -> 'rank'), 'null'::jsonb,
   'a player without any line in those competitions has no rank');
+
+-- The blocked player still counts for themself, as the row security of score_events says.
+select act_as('5ea50000-0000-0000-0000-000000000003');
+select is((select (both_seasons() ->> 'players')::int), 3,
+  'a blocked player sees themself in their own ranking');
+select is((select (both_seasons() ->> 'points')::int), 20, 'and their own points');
 
 select * from finish();
 rollback;
