@@ -67,8 +67,8 @@ export function sqlStatementCount(): number {
 /**
  * Runs SQL on the test database (local, or pre-production: see onPreprod) and returns the first
  * column of the first row. `keepCache`: the app's cache of public data is left as is (a test that shows the cache at work).
- * `idempotent`: running the statement twice leaves the same data (a `delete`), so on pre-production a
- * hang is sent again like a read, instead of failing the test (#1999).
+ * `idempotent`: the write changes nothing the second time (a `delete … where slug = …`), so on
+ * pre-production it is sent again after a timeout like a read (#2003).
  */
 export function sql(
   statement: string,
