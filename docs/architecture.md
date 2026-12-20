@@ -827,7 +827,15 @@ vérifié. Lecture de Wikidata (#1192) : port `WikidataSource` (fake en mémoire
 élément `src/domain/wikidata-athlete.ts` (table des disciplines Wikidata → les nôtres). Mise à
 jour hebdomadaire (#1193) : cas d'usage `updateFromWikidata`, port `WikidataAthleteStore` (fake
 en mémoire, adaptateur Supabase sur les fonctions `admin_wikidata_save_*`), script
-`scripts/wikidata/update.mjs`, workflow « Wikidata » (`docs/SETUP.md`, « Import Wikidata »). Back-office
+`scripts/wikidata/update.mjs`, workflow « Wikidata » (`docs/SETUP.md`, « Import Wikidata »). PB et
+SB de World Athletics (#1392, `docs/decisions/athletes-world-athletics.md`) : `athlete_records` et
+`athlete_record_gaps` ont une `surface` (`outdoor` par défaut, `indoor`) dans leur clé ; la page
+publique d'un athlète est lue par `src/domain/world-athletics.ts`, port `WorldAthleticsSource`
+(fake ; adaptateur `src/infra/world-athletics/` : une requête toutes les 2 s, `robots.txt`, arrêt
+sur 429/403), cas d'usage `updateFromWorldAthletics`, port `WorldAthleticsAthleteStore` (fonctions
+`admin_wa_save_*`, `service_role` seul), script `scripts/world-athletics/update.mjs`, workflow
+« World Athletics » à la main (`docs/SETUP.md`). World Athletics passe avant Wikidata ; le reste de
+l'app lit les records plein air. Back-office
 (#1196, liste « À relier » de `/admin/athletes`) et fiche athlète (#1197, PB « Source : Wikidata »,
 lien Wikipédia ; la date de naissance n'est jamais affichée) sont construits.
 

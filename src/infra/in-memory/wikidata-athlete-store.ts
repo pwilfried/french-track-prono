@@ -50,7 +50,8 @@ const LOWER_IS_BETTER = new Set(
  * Test double of the WikidataAthleteStore port, with the rules of the admin_wikidata_save_*
  * functions: a link only on an unknown or to_review athlete, identity and records only on the
  * item the athlete is linked to, a PR from Wikidata never over a verified one: a different value
- * is kept as a gap (#1319), a kept one opens again only when the value read changes.
+ * is kept as a gap (#1319), a kept one opens again only when the value read changes; never over a
+ * World Athletics one (#1392).
  */
 export function createInMemoryWikidataAthleteStore(seed: {
   athletes: (Pick<WikidataAthleteRow, "athleteId" | "name" | "countryCode" | "gender"> &
@@ -161,6 +162,8 @@ export function createInMemoryWikidataAthleteStore(seed: {
         }
         return false;
       }
+      // World Athletics first (#1392): Wikidata only fills what it has not.
+      if (row.source === "world_athletics") return false;
       const better = LOWER_IS_BETTER.has(row.discipline)
         ? record.value < row.value
         : record.value > row.value;

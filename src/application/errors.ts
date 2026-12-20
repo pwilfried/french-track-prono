@@ -227,7 +227,9 @@ export type ErrorCode =
   | "FRENCHTRACK_LOCKED"
   | "FRENCHTRACK_PICK_INVALID"
   | "WIKIDATA_UNAVAILABLE"
-  | "WIKIDATA_TIMEOUT";
+  | "WIKIDATA_TIMEOUT"
+  | "WORLD_ATHLETICS_UNAVAILABLE"
+  | "WORLD_ATHLETICS_UNREADABLE";
 
 let reportUnavailable: ((code: ErrorCode) => void) | undefined;
 

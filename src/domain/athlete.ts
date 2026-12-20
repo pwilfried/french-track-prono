@@ -15,8 +15,11 @@ export type AthleteRecord = {
 /** A record as the athlete page shows it: an unverified mark carries « ? » (#679). */
 export type SheetRecord = AthleteRecord & {
   verified: boolean;
-  /** Where the mark comes from; absent or null when unknown. A « wikidata » PB is credited (#1197). */
-  source?: "admin" | "results" | "wikidata" | null;
+  /**
+   * Where the mark comes from; absent or null when unknown. A « wikidata » (#1197) or
+   * « world_athletics » (#1392) mark is credited.
+   */
+  source?: "admin" | "results" | "wikidata" | "world_athletics" | null;
 };
 
 /** Everything the athlete page shows: records only, no results (owner's decision, #679). */

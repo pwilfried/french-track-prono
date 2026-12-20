@@ -27,6 +27,10 @@ Pourquoi : chaque lecture coûte sur la limite hebdomadaire du plan Claude (#101
 - Les erreurs sont des codes énumérés, jamais des phrases ; les textes français vivent dans le
   fichier de messages de l'interface.
 - Pas d'argent, pas de photos d'athlètes, pas de chat libre (voir non-objectifs).
+- World Athletics : seul `scripts/world-athletics/` lit les pages publiques des athlètes de
+  worldathletics.org (accord écrit de World Athletics, gardé par le propriétaire hors du dépôt,
+  #1392), à la main depuis l'onglet Actions, une requête toutes les 2 s. Rien d'autre ne lit le
+  site (`docs/decisions/athletes-world-athletics.md`).
 - Cookies : l'app n'utilise que le cookie de session (strictement nécessaire), donc pas de
   bannière. Tout outil de mesure d'audience ou de publicité passe d'abord par une bannière de
   consentement (#1341).
