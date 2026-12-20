@@ -331,7 +331,15 @@ export function athleteAdminRepositoryContract(
         ]),
       );
       expect(file?.records).toEqual([
-        { discipline: "100 m", kind: "pr", mark: "11.20", date: null, meeting: null },
+        {
+          discipline: "100 m",
+          kind: "pr",
+          mark: "11.20",
+          date: null,
+          meeting: null,
+          source: "admin",
+          verified: false,
+        },
       ]);
     });
 

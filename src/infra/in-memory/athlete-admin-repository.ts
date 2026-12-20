@@ -214,6 +214,8 @@ export function createInMemoryAthleteAdminStore(
                 mark: r.mark,
                 date: null,
                 meeting: null,
+                source: "admin",
+                verified: false,
               })),
               managerPrice: null,
               condition: "fit",
