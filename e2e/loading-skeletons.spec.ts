@@ -1,38 +1,113 @@
+import type { Locator } from "@playwright/test";
+
 import { expect, test, type Page } from "./fixtures";
 
 import { competitionEndingTheSeason, deleteCompetition } from "./competitions";
 import { joinLeagueFor, newPlayer, signUp } from "./players";
 
-const isPrefetch = (headers: Record<string, string>) => "next-router-prefetch" in headers;
+/**
+ * What a request of the router is, from its headers. Next prefetches a route in two phases, for
+ * every link on screen: first the route trees (`next-router-segment-prefetch: /_tree`) of all the
+ * links, then their segments. Without Partial Prerendering, the segments up to the loading
+ * boundary come in one more request (`next-router-prefetch: 1`, no segment header): only then is
+ * the skeleton in the router's cache (#1971).
+ */
+function kindOf(headers: Record<string, string>) {
+  const segment = headers["next-router-segment-prefetch"];
+  if (segment === "/_tree") return "prefetch:tree";
+  if (segment) return `prefetch:segment ${segment}`;
+  if ("next-router-prefetch" in headers) return "prefetch:loading-boundary";
+  if ("rsc" in headers) return "navigation";
+  return "document";
+}
+
+type Seen = {
+  order: number;
+  at: number;
+  path: string;
+  url: string;
+  kind: string;
+  headers: string;
+  outcome: string;
+};
 
 /**
- * Waits until every prefetch request of a path has finished: a tap before that waits for the
- * server without a skeleton, which is not the case under test (#1856). A route is prefetched in
- * several requests (route tree, then its segments, the loading one included), so the first answer
- * is not enough: on a loaded runner the tap could beat the loading segment.
+ * Notes every request of the app's pages (route tree, segments, navigation), in order. The test
+ * waits on it for the prefetch of a link, and prints it when a step fails: the CI log is read from
+ * the phone, where the `trace.zip` cannot be opened (#1971).
  */
-function trackPrefetches(page: Page) {
-  const pending = new Map<string, number>();
-  const finished = new Map<string, number>();
-  const pathOf = (url: string) => new URL(url).pathname;
-  const settle = (request: { url(): string; headers(): Record<string, string> }) => {
-    if (!isPrefetch(request.headers())) return;
-    const path = pathOf(request.url());
-    pending.set(path, (pending.get(path) ?? 1) - 1);
-    finished.set(path, (finished.get(path) ?? 0) + 1);
-  };
+function watchRouter(page: Page) {
+  const seen: Seen[] = [];
+  const start = Date.now();
+  const byRequest = new Map<object, Seen>();
+  const notes: string[] = [];
+  const note = (text: string) => notes.push(`+${Date.now() - start} ms ${text}`);
+
   page.on("request", (request) => {
-    if (!isPrefetch(request.headers())) return;
-    const path = pathOf(request.url());
-    pending.set(path, (pending.get(path) ?? 0) + 1);
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/_next/") || request.resourceType() === "image") return;
+    const headers = request.headers();
+    if (!("rsc" in headers) && request.resourceType() !== "document") return;
+    const entry: Seen = {
+      order: seen.length + 1,
+      at: Date.now() - start,
+      path: url.pathname,
+      url: url.pathname + url.search,
+      kind: kindOf(headers),
+      headers: Object.entries(headers)
+        .filter(([name]) => name.startsWith("next-router-") || name === "next-url")
+        .map(([name, value]) => `${name}=${value.length > 80 ? `${value.slice(0, 80)}…` : value}`)
+        .join(" "),
+      outcome: "pending",
+    };
+    seen.push(entry);
+    byRequest.set(request, entry);
   });
-  page.on("requestfinished", settle);
-  page.on("requestfailed", settle);
-  return async (pathname: string) => {
-    const settled = () => (finished.get(pathname) ?? 0) > 0 && (pending.get(pathname) ?? 0) <= 0;
-    // Twice in a row, a moment apart: a segment request can start right after the route tree.
-    await expect.poll(settled).toBe(true);
-    await expect.poll(settled, { intervals: [250, 250] }).toBe(true);
+  page.on("requestfinished", async (request) => {
+    const entry = byRequest.get(request);
+    if (!entry) return;
+    const response = await request.response().catch(() => null);
+    entry.outcome = `${response?.status() ?? "?"} at +${Date.now() - start} ms`;
+  });
+  page.on("requestfailed", (request) => {
+    const entry = byRequest.get(request);
+    if (entry)
+      entry.outcome = `failed (${request.failure()?.errorText}) at +${Date.now() - start} ms`;
+  });
+
+  const prefetchesOf = (path: string) =>
+    seen.filter((entry) => entry.path === path && entry.kind.startsWith("prefetch:"));
+
+  return {
+    note,
+    /**
+     * Waits until the skeleton of a path is in the router's cache: a prefetch of its segments (not
+     * only its route tree) has come back, and none of its prefetches is still on its way. A tap
+     * before that waits for the server's answer, which the test holds back: no skeleton, whatever
+     * the app does (#1971).
+     */
+    async prefetched(path: string) {
+      await expect
+        .poll(() => {
+          const prefetches = prefetchesOf(path);
+          const segments = prefetches.filter((entry) => entry.kind !== "prefetch:tree");
+          return (
+            segments.some((entry) => /^2\d\d /.test(entry.outcome)) &&
+            prefetches.every((entry) => entry.outcome !== "pending")
+          );
+        })
+        .toBe(true);
+      note(`prefetched ${path}`);
+    },
+    report(path: string) {
+      const lines = seen
+        .filter((entry) => entry.path === path)
+        .map(
+          (entry) =>
+            `  #${entry.order} +${entry.at} ms ${entry.kind} ${entry.url} → ${entry.outcome}\n      ${entry.headers}`,
+        );
+      return [`Requests of ${path}:`, ...lines, "Steps:", ...notes.map((n) => `  ${n}`)].join("\n");
+    },
   };
 }
 
@@ -41,13 +116,14 @@ function trackPrefetches(page: Page) {
  * is called, so the test sees the page the player sees during the wait, without guessing a
  * duration (#1856).
  */
-async function holdAnswerOf(page: Page, pathname: string) {
+async function holdAnswerOf(page: Page, pathname: string, note: (text: string) => void) {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => (release = resolve));
   await page.route(
     (url) => url.pathname === pathname,
     async (route) => {
-      if (isPrefetch(route.request().headers())) return route.continue();
+      if ("next-router-prefetch" in route.request().headers()) return route.continue();
+      note(`navigation to ${pathname} held`);
       await gate;
       await route.continue();
     },
@@ -55,10 +131,43 @@ async function holdAnswerOf(page: Page, pathname: string) {
   return release;
 }
 
+/**
+ * Taps a link and expects the skeleton at once, in place of the page the link was on. On failure,
+ * prints what the router fetched for the path and what the page showed (#1971).
+ */
+async function tapShowsSkeleton(
+  page: Page,
+  router: ReturnType<typeof watchRouter>,
+  link: Locator,
+  path: string,
+  status: string,
+) {
+  const release = await holdAnswerOf(page, path, router.note);
+  router.note(`tap on ${path}`);
+  await link.click();
+  try {
+    await expect(page.locator("main[aria-busy]").getByRole("status")).toHaveText(status);
+    await expect(link).toBeHidden();
+  } catch (error) {
+    console.log(
+      [
+        `#1971: no skeleton after the tap on ${path}`,
+        `URL: ${page.url()}`,
+        `main[aria-busy]: ${await page.locator("main[aria-busy]").count()}, link shown: ${await link.isVisible()}`,
+        `main: ${(await page.locator("main").allInnerTexts()).join(" | ").replace(/\s+/g, " ").slice(0, 200) || "(none)"}`,
+        router.report(path),
+      ].join("\n"),
+    );
+    throw error;
+  } finally {
+    release();
+  }
+}
+
 test("a tap on a league or a competition shows its skeleton at once, never the previous page", async ({
   page,
 }) => {
-  const prefetched = trackPrefetches(page);
+  const router = watchRouter(page);
   const player = newPlayer("skeleton");
   // In today's season: the league page lists only the competitions of the season it shows.
   const slug = `e2e-skeleton-${Date.now() % 1000000}`;
@@ -73,14 +182,8 @@ test("a tap on a league or a competition shows its skeleton at once, never the p
   // The league: the list is replaced by the skeleton, then by the league.
   const leagueLink = page.getByRole("link", { name: /Ligue E2E/ });
   const leaguePath = (await leagueLink.getAttribute("href"))!;
-  await prefetched(leaguePath);
-  const releaseLeague = await holdAnswerOf(page, leaguePath);
-  await leagueLink.click();
-  await expect(page.locator("main[aria-busy]").getByRole("status")).toHaveText(
-    "Chargement de la ligue…",
-  );
-  await expect(leagueLink).toBeHidden();
-  releaseLeague();
+  await router.prefetched(leaguePath);
+  await tapShowsSkeleton(page, router, leagueLink, leaguePath, "Chargement de la ligue…");
   await expect(page).toHaveURL(new RegExp(`${leaguePath}$`));
   // The competition has a final to predict, so the league opens on « Pronos »: the list of its
   // competitions is on the « Classement » tab.
@@ -90,14 +193,14 @@ test("a tap on a league or a competition shows its skeleton at once, never the p
 
   // The competition: the league is replaced by the skeleton, then by the competition.
   const competitionPath = `/competitions/${competition}`;
-  await prefetched(competitionPath);
-  const releaseCompetition = await holdAnswerOf(page, competitionPath);
-  await competitionLink.click();
-  await expect(page.locator("main[aria-busy]").getByRole("status")).toHaveText(
+  await router.prefetched(competitionPath);
+  await tapShowsSkeleton(
+    page,
+    router,
+    competitionLink,
+    competitionPath,
     "Chargement de la compétition…",
   );
-  await expect(competitionLink).toBeHidden();
-  releaseCompetition();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Test ${competition}`);
 
   deleteCompetition(competition);
