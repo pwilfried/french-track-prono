@@ -95,6 +95,8 @@ export function createInMemoryAthleteAdminStore(
     discipline: a.disciplines[0]?.discipline ?? null,
     fromWikidata: a.wikidataStatus === "linked",
     entries: used[a.athleteId]?.places.filter((p) => p.kind === "event").length ?? 0,
+    // The fake only knows whether a prediction names the athlete.
+    predictions: used[a.athleteId]?.uses.includes("predictions") ? 1 : 0,
   });
   const qualityIds = (kind: AthleteQuality): Set<string> => {
     const test: Record<

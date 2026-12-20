@@ -17,7 +17,7 @@ function Side({ side }: { side: DuplicateSide }) {
       </p>
       <p className="text-sm text-muted-foreground">
         {side.countryCode}, {side.discipline ?? text.noDiscipline}, {text.entries(side.entries)},{" "}
-        {side.fromWikidata ? text.wikidata : text.byHand}
+        {text.predictions(side.predictions)}, {side.fromWikidata ? text.wikidata : text.byHand}
       </p>
     </li>
   );
