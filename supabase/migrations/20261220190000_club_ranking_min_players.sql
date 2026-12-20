@@ -19,7 +19,11 @@ alter table admin_actions add constraint admin_actions_action_check
                     'edit_competition', 'set_odds', 'set_rule', 'moderate_league',
                     'moderate_player', 'create_discipline', 'moderate_club', 'set_manager_rules',
                     'set_performances', 'run_manager_scoring', 'lock_event', 'reopen_event',
-                    'set_season_cutover', 'set_club_min_players'));
+                    'set_season_cutover', 'review_suggestion', 'set_joker', 'publish_competition',
+                    'set_race_history', 'apply_manager_prices', 'set_club_min_players',
+                    -- Security events.
+                    'admin_sign_in', 'add_admin', 'remove_admin', 'search_email',
+                    'export_personal_data'));
 
 -- Sets the minimum (admins of the app only), from 2 to 10: otherwise 22023, nothing changes.
 -- The admin log keeps the value before and after.
