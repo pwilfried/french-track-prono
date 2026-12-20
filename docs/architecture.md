@@ -835,7 +835,9 @@ publique d'un athlète est lue par `src/domain/world-athletics.ts`, port `WorldA
 sur 429/403), cas d'usage `updateFromWorldAthletics`, port `WorldAthleticsAthleteStore` (fonctions
 `admin_wa_save_*`, `service_role` seul), script `scripts/world-athletics/update.mjs`, workflow
 « World Athletics » à la main (`docs/SETUP.md`). World Athletics passe avant Wikidata ; le reste de
-l'app lit les records plein air. Back-office
+l'app lit les records plein air. L'admin tranche les liens World Athletics dans
+`/admin/athletes` (liste « À relier à World Athletics ») et sur la fiche admin (adresse collée,
+lien défait, « Pas de fiche World Athletics » : le script ne relit plus l'athlète). Back-office
 (#1196, liste « À relier » de `/admin/athletes`) et fiche athlète (#1197, PB « Source : Wikidata »,
 lien Wikipédia ; la date de naissance n'est jamais affichée) sont construits.
 

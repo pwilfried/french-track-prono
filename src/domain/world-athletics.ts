@@ -253,13 +253,31 @@ export function readWorldAthleticsPage(html: string): WorldAthleticsPage | null 
   };
 }
 
+/** The number at the end of the address of an athlete page on worldathletics.org. */
+export const WORLD_ATHLETICS_ID = /^[1-9][0-9]{0,11}$/;
+
+/**
+ * The page id the admin typed: the number alone, or the address of the page
+ * (`…/athletes/france/firstname-lastname-14000001`, `…/athletes/_-14000001/bests`); null when
+ * neither.
+ */
+export function worldAthleticsIdOf(typed: string): string | null {
+  const text = typed.trim();
+  if (WORLD_ATHLETICS_ID.test(text)) return text;
+  const fromAddress =
+    /worldathletics\.org\/(?:[a-z]{2}\/)?athletes\/(?:[^/?#\s]+\/)?[^/?#\s]*-([1-9][0-9]{0,11})(?:[/?#]|$)/i.exec(
+      text,
+    );
+  return fromAddress ? fromAddress[1] : null;
+}
+
 /** The World Athletics ids of a Wikidata item (P1146), old IAAF ones included, page order. */
 export function worldAthleticsIdsOf(entity: WikidataEntity): string[] {
   const ids: string[] = [];
   for (const statement of entity.claims?.P1146 ?? []) {
     if (statement.rank === "deprecated") continue;
     const value = statement.mainsnak?.datavalue?.value;
-    if (typeof value === "string" && /^[1-9]\d{0,11}$/.test(value) && !ids.includes(value)) {
+    if (typeof value === "string" && WORLD_ATHLETICS_ID.test(value) && !ids.includes(value)) {
       ids.push(value);
     }
   }

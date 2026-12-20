@@ -10,6 +10,7 @@ import type {
   RecordGap,
   WikidataCandidate,
 } from "@/application/edit-athlete";
+import type { WorldAthleticsCandidate } from "@/application/world-athletics-update";
 
 import { UseCaseError } from "@/application/errors";
 import { athleteNameKey } from "@/domain/athlete-name-key";
@@ -54,6 +55,8 @@ export function createInMemoryAthleteAdminStore(
     list.map((gap) => ({ athleteId, gap: { ...gap }, previous: null as FileRecord | null })),
   );
   const waiting = { ...candidates };
+  // As athlete_world_athletics_candidates: the pages of the athletes "to_review" (#1392).
+  const pages: Record<string, WorldAthleticsCandidate[]> = {};
   const used = structuredClone(usage);
   const placesOf = (id: string) => used[id]?.places ?? [];
   const conflicts = (fromId: string, intoId: string) =>
@@ -121,6 +124,11 @@ export function createInMemoryAthleteAdminStore(
     }));
   return {
     /** What the Wikidata script leaves: a value read, different from a manual record. */
+    /** What the World Athletics script leaves: a page to choose for an athlete (#1392). */
+    proposeWorldAthleticsPage(athleteId: string, page: WorldAthleticsCandidate) {
+      byId(athleteId).worldAthleticsStatus = "to_review";
+      (pages[athleteId] ??= []).push({ ...page });
+    },
     addRecordGap(athleteId: string, gap: RecordGap) {
       gapRows.push({ athleteId, gap: { ...gap }, previous: null });
     },
@@ -257,6 +265,8 @@ export function createInMemoryAthleteAdminStore(
             condition: "fit",
             wikidataStatus: "unknown",
             wikidataId: null,
+            worldAthleticsStatus: "unknown",
+            worldAthleticsId: null,
             suggestedDisciplines: [],
           });
           return { athleteId, slug };
@@ -337,6 +347,38 @@ export function createInMemoryAthleteAdminStore(
             Object.assign(byId(id), { wikidataStatus: "absent", wikidataId: null });
             delete waiting[id];
           }),
+        async listWorldAthleticsToReview() {
+          if (!options.isAdmin) return [];
+          return stored
+            .filter((a) => a.worldAthleticsStatus === "to_review")
+            .map(({ athleteId, slug, name, countryCode, gender }) => ({
+              athleteId,
+              slug,
+              name,
+              countryCode,
+              gender,
+              candidates: (pages[athleteId] ?? []).map((p) => ({ ...p })),
+            }));
+        },
+        async linkWorldAthletics(id, worldAthleticsId) {
+          if (!options.isAdmin) return "not_admin";
+          if (stored.some((a) => a.athleteId !== id && a.worldAthleticsId === worldAthleticsId)) {
+            return "taken";
+          }
+          Object.assign(byId(id), { worldAthleticsStatus: "linked", worldAthleticsId });
+          delete pages[id];
+          return "saved";
+        },
+        unlinkWorldAthletics: (id) =>
+          guard(() => {
+            Object.assign(byId(id), { worldAthleticsStatus: "unknown", worldAthleticsId: null });
+            delete pages[id];
+          }),
+        markAbsentFromWorldAthletics: (id) =>
+          guard(() => {
+            Object.assign(byId(id), { worldAthleticsStatus: "absent", worldAthleticsId: null });
+            delete pages[id];
+          }),
         async importMany(drafts) {
           if (!options.isAdmin) return "not_admin";
           for (const draft of drafts) {
@@ -362,6 +404,8 @@ export function createInMemoryAthleteAdminStore(
               condition: "fit",
               wikidataStatus: "unknown",
               wikidataId: null,
+              worldAthleticsStatus: "unknown",
+              worldAthleticsId: null,
               suggestedDisciplines: [],
             });
           }
@@ -403,6 +447,13 @@ export function createInMemoryAthleteAdminStore(
           }
           if (!into.wikidataId && from.wikidataId) {
             Object.assign(into, { wikidataId: from.wikidataId, wikidataStatus: "linked" });
+          }
+          // As private.merge_athlete: the page of World Athletics goes with the athlete kept.
+          if (!into.worldAthleticsId && from.worldAthleticsId) {
+            Object.assign(into, {
+              worldAthleticsId: from.worldAthleticsId,
+              worldAthleticsStatus: "linked",
+            });
           }
           into.managerPrice ??= from.managerPrice;
           used[intoId] = {

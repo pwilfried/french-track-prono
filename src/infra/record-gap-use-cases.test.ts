@@ -56,6 +56,8 @@ function world() {
         condition: "fit",
         wikidataStatus: "linked",
         wikidataId: "Q300",
+        worldAthleticsStatus: "unknown",
+        worldAthleticsId: null,
         suggestedDisciplines: [],
       },
     ],

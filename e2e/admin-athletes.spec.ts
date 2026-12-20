@@ -132,7 +132,8 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
     await passSecondFactor(page);
 
     await page.goto("/admin/athletes");
-    const toLink = page.getByRole("region", { name: /À relier/ });
+    // « À relier à World Athletics » is another region (#1392).
+    const toLink = page.getByRole("region", { name: /^À relier \d/ });
     await expect(toLink.getByRole("article", { name: linked.name })).toContainText(
       "Né(e) le 02/03/1995",
     );
@@ -166,6 +167,101 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
     await page.goto(`/admin/athletes/${absent.slug}`);
     await expect(page.getByText("Pas dans Wikidata")).toBeVisible();
     sql(`delete from athletes where slug like 'wikidata-e2e-%'`);
+  } finally {
+    park(parked, "to_review");
+  }
+});
+
+test("an admin links an athlete to World Athletics, undoes it, pastes the address of the page, and one with no page leaves the list (#1392)", async ({
+  page,
+}) => {
+  sql(`delete from athletes where slug like 'wa-e2e-%'`);
+  // Athletes already to review would push these out of the list (20 shown): parked meanwhile.
+  const parked = sql(
+    `select string_agg(id::text, ',') from athletes where world_athletics_status = 'to_review'`,
+  ).trim();
+  const park = (ids: string, status: string) =>
+    ids
+      ? sql(
+          `update athletes set world_athletics_status = '${status}' where id in ('${ids.split(",").join("','")}')`,
+        )
+      : "";
+  park(parked, "unknown");
+  try {
+    const tag = `${Date.now() % 1000000}`;
+    const pageId = String(900000000000 + (Date.now() % 90000000000));
+    const otherId = String(800000000000 + (Date.now() % 90000000000));
+    const linked = { name: `Reliée WA E2E ${tag}`, slug: `wa-e2e-a-${tag}`, id: pageId };
+    const absent = { name: `Sans fiche WA E2E ${tag}`, slug: `wa-e2e-b-${tag}`, id: otherId };
+    for (const a of [linked, absent]) {
+      sql(`insert into athletes (slug, name, country_code, gender, world_athletics_status)
+      values ('${a.slug}', '${a.name}', 'FRA', 'F', 'to_review')`);
+      sql(`insert into athlete_world_athletics_candidates (athlete_id, world_athletics_id, name, country_code)
+      select id, '${a.id}', '${a.name}', 'BEL' from athletes where slug = '${a.slug}'`);
+    }
+    const player = newPlayer("worldathletics");
+    await page.goto("/epreuves/f-100m");
+    await page
+      .locator('main:not([aria-busy="true"])')
+      .getByRole("link", { name: "Se connecter", exact: true })
+      .click();
+    await signUp(page, player);
+    await page.waitForURL(/\/epreuves\/f-100m$/);
+    sql(
+      `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+    );
+    await passSecondFactor(page);
+
+    await page.goto("/admin/athletes");
+    const toLink = page.getByRole("region", { name: /^À relier à World Athletics/ });
+    await expect(toLink.getByRole("article", { name: linked.name })).toContainText("BEL");
+    await expect(
+      toLink.getByRole("link", {
+        name: `Voir la fiche World Athletics de ${linked.name} (nouvel onglet)`,
+      }),
+    ).toHaveAttribute("target", "_blank");
+
+    // One is linked to the page proposed…
+    await toLink
+      .getByRole("button", { name: `Relier ${linked.name} à la fiche ${linked.id}` })
+      .click();
+    await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toHaveText(
+      "Enregistré.",
+    );
+    await expect(toLink.getByRole("article", { name: linked.name })).toHaveCount(0);
+    await page.goto(`/admin/athletes/${linked.slug}`);
+    const box = page.getByRole("region", { name: "World Athletics", exact: true });
+    await expect(box.getByRole("link", { name: /Voir la fiche World Athletics/ })).toHaveAttribute(
+      "href",
+      `https://www.worldathletics.org/en/athletes/_-${linked.id}/bests`,
+    );
+
+    // …the link is undone…
+    await box.getByRole("button", { name: "Défaire le lien" }).click();
+    await expect(box.getByText("Pas encore lue")).toBeVisible();
+
+    // …and set again from the address of the page, pasted.
+    await box
+      .getByLabel("Adresse de la fiche ou numéro")
+      .fill(`https://worldathletics.org/athletes/france/reliee-wa-e2e-${linked.id}`);
+    await box.getByRole("button", { name: "Relier", exact: true }).click();
+    await expect(box.getByText("Fiche reliée")).toBeVisible();
+
+    // The other has no page: she leaves the list.
+    await page.goto("/admin/athletes");
+    await toLink
+      .getByRole("button", {
+        name: `Aucune fiche World Athletics ne correspond à ${absent.name}`,
+      })
+      .click();
+    await expect(toLink.getByRole("article", { name: absent.name })).toHaveCount(0);
+    await page.goto(`/admin/athletes/${absent.slug}`);
+    await expect(
+      page
+        .getByRole("region", { name: "World Athletics", exact: true })
+        .getByText("Pas de fiche World Athletics"),
+    ).toBeVisible();
+    sql(`delete from athletes where slug like 'wa-e2e-%'`);
   } finally {
     park(parked, "to_review");
   }

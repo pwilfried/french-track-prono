@@ -9,6 +9,9 @@ import {
   linkAthleteToWikidata,
   listAthletesToReview,
   markAthleteAbsentFromWikidata,
+  linkAthleteToWorldAthletics,
+  unlinkAthleteFromWorldAthletics,
+  markAthleteAbsentFromWorldAthletics,
   setAthleteManagerProfile,
   setAthletePrice,
   unlinkAthleteFromWikidata,
@@ -85,6 +88,8 @@ function repository(isAdmin = true) {
             condition: "fit",
             wikidataStatus: "unknown" as const,
             wikidataId: null,
+            worldAthleticsStatus: "unknown" as const,
+            worldAthleticsId: null,
             suggestedDisciplines: [],
           }
         : null,
@@ -121,6 +126,13 @@ function repository(isAdmin = true) {
     },
     unlinkWikidata: (...args) => write("unlinkWikidata", ...args),
     markAbsentFromWikidata: (...args) => write("markAbsentFromWikidata", ...args),
+    listWorldAthleticsToReview: async () => [],
+    linkWorldAthletics: async (...args) => {
+      calls.push(["linkWorldAthletics", ...args]);
+      return isAdmin ? ("saved" as const) : ("not_admin" as const);
+    },
+    unlinkWorldAthletics: (...args) => write("unlinkWorldAthletics", ...args),
+    markAbsentFromWorldAthletics: (...args) => write("markAbsentFromWorldAthletics", ...args),
     importMany: async () => 0,
     uses: async () => [],
     remove: (...args) => write("remove", ...args),
@@ -366,6 +378,8 @@ describe("athletePriceSuggestion", () => {
     condition: "fit" as const,
     wikidataStatus: "unknown" as const,
     wikidataId: null,
+    worldAthleticsStatus: "unknown" as const,
+    worldAthleticsId: null,
     suggestedDisciplines: [],
   };
   const pricing = {
@@ -449,6 +463,8 @@ describe("applySuggestedPrices", () => {
       condition: "fit" as const,
       wikidataStatus: "unknown" as const,
       wikidataId: null,
+      worldAthleticsStatus: "unknown" as const,
+      worldAthleticsId: null,
       suggestedDisciplines: [],
     };
     athletes.find = async (slug) =>
@@ -539,6 +555,8 @@ describe("listManagerPrices", () => {
       condition: "fit" as const,
       wikidataStatus: "unknown" as const,
       wikidataId: null,
+      worldAthleticsStatus: "unknown" as const,
+      worldAthleticsId: null,
       suggestedDisciplines: [],
     };
     athletes.find = async (slug) =>
@@ -672,5 +690,61 @@ describe("linking athletes to Wikidata", () => {
       "Anne",
       "Zoé",
     ]);
+  });
+});
+
+describe("linking athletes to World Athletics", () => {
+  it("links an athlete to the page typed, as a number or as its address, undoes it and marks them absent", async () => {
+    const { athletes, calls } = repository();
+
+    await linkAthleteToWorldAthletics({ athletes }).execute({
+      athleteId: "1",
+      worldAthleticsId: "14000001",
+    });
+    await linkAthleteToWorldAthletics({ athletes }).execute({
+      athleteId: "1",
+      worldAthleticsId: "https://worldathletics.org/athletes/france/ines-fictive-14000002",
+    });
+    await unlinkAthleteFromWorldAthletics({ athletes }).execute({ athleteId: "1" });
+    await markAthleteAbsentFromWorldAthletics({ athletes }).execute({ athleteId: "1" });
+
+    expect(calls).toEqual([
+      ["linkWorldAthletics", "1", "14000001"],
+      ["linkWorldAthletics", "1", "14000002"],
+      ["unlinkWorldAthletics", "1"],
+      ["markAbsentFromWorldAthletics", "1"],
+    ]);
+  });
+
+  it("refuses what is neither a page number nor the address of a page", async () => {
+    const { athletes, calls } = repository();
+
+    await expect(
+      linkAthleteToWorldAthletics({ athletes }).execute({
+        athleteId: "1",
+        worldAthleticsId: "Q42",
+      }),
+    ).rejects.toEqual(new UseCaseError("ATHLETE_WORLD_ATHLETICS_ID_INVALID"));
+    expect(calls).toEqual([]);
+  });
+
+  it("refuses every change from a player", async () => {
+    const { athletes } = repository(false);
+
+    await expect(
+      linkAthleteToWorldAthletics({ athletes }).execute({ athleteId: "1", worldAthleticsId: "1" }),
+    ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
+    await expect(
+      markAthleteAbsentFromWorldAthletics({ athletes }).execute({ athleteId: "1" }),
+    ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
+  });
+
+  it("says when the page is already linked to another athlete", async () => {
+    const { athletes } = repository();
+    athletes.linkWorldAthletics = async () => "taken";
+
+    await expect(
+      linkAthleteToWorldAthletics({ athletes }).execute({ athleteId: "1", worldAthleticsId: "1" }),
+    ).rejects.toEqual(new UseCaseError("ATHLETE_WORLD_ATHLETICS_TAKEN"));
   });
 });

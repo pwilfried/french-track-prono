@@ -4003,6 +4003,30 @@ export const messages = {
     wikidataToReviewHint: "Choisis l'élément dans la liste « À relier » des athlètes.",
     unlink: "Défaire le lien",
     unlinking: "Suppression du lien…",
+    worldAthletics: {
+      title: "World Athletics",
+      toLink: "À relier à World Athletics",
+      toLinkHint:
+        "Le script a trouvé une fiche World Athletics, mais le nom, le pays ou la discipline ne concordent pas. Ouvre-la, puis relie la bonne, ou dis qu'aucune ne correspond.",
+      open: "Voir la fiche",
+      openLabel: (name: string) => `Voir la fiche World Athletics de ${name} (nouvel onglet)`,
+      link: "Relier",
+      linkLabel: (page: string, athlete: string) => `Relier ${athlete} à la fiche ${page}`,
+      none: "Aucune ne correspond",
+      noneLabel: (athlete: string) => `Aucune fiche World Athletics ne correspond à ${athlete}`,
+      status: {
+        linked: "Fiche reliée",
+        to_review: "Fiche à choisir",
+        absent: "Pas de fiche World Athletics",
+        unknown: "Pas encore lue",
+      },
+      toReviewHint: "Choisis la fiche dans la liste « À relier à World Athletics » des athlètes.",
+      idLabel: "Adresse de la fiche ou numéro",
+      idHint:
+        "Colle l'adresse de sa fiche sur worldathletics.org. Ses PB et SB arrivent au prochain passage du script.",
+      save: "Relier",
+      absent: "Pas de fiche World Athletics",
+    },
     suggestedDisciplines: "Disciplines vues sur Wikidata",
     suggestedDisciplinesHint: "L'athlète n'a aucune discipline : tu peux reprendre celles-ci.",
     takeDiscipline: (discipline: string) => `Ajouter ${discipline}`,
@@ -6460,6 +6484,10 @@ export const messages = {
     RACE_COUNT_INVALID: "Le nombre de courses va de 0 à 30.",
     RACE_HISTORY_UNAVAILABLE: "Les courses n'ont pas pu être chargées. Réessaie.",
     ATHLETE_WIKIDATA_TAKEN: "Cet élément Wikidata est déjà relié à un autre athlète.",
+    ATHLETE_WORLD_ATHLETICS_TAKEN:
+      "Cette fiche World Athletics est déjà reliée à un autre athlète.",
+    ATHLETE_WORLD_ATHLETICS_ID_INVALID:
+      "Colle l'adresse de la fiche World Athletics de l'athlète, ou le numéro à la fin de cette adresse.",
     RECORD_GAP_NOT_FOUND: "Cet écart est déjà tranché. Recharge la fiche.",
     ATHLETE_IMPORT_EMPTY: "Rien à importer : colle au moins une ligne d'athlète.",
     ATHLETE_IMPORT_TOO_LONG: "500 athlètes au plus par collage : coupe la liste en plusieurs fois.",

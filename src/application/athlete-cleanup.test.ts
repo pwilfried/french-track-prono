@@ -72,6 +72,10 @@ function fakeAthletes(
     linkWikidata: no,
     unlinkWikidata: no,
     markAbsentFromWikidata: no,
+    listWorldAthleticsToReview: no,
+    linkWorldAthletics: no,
+    unlinkWorldAthletics: no,
+    markAbsentFromWorldAthletics: no,
     importMany: async (drafts) => {
       if (options.isAdmin === false) return "not_admin";
       imported.push(drafts);
