@@ -33,10 +33,15 @@ test("an admin treats two athlete cards in a row, then undoes the last one", asy
   try {
     await page.goto("/admin/athletes/a-traiter");
     // The shared database holds other cards: pass them until the first of ours comes.
-    for (let i = 0; i < 30; i++) {
+    // The page remembers the cards passed in its address: wait for it to grow after each click,
+    // so that the next look is at the new card and not at the one just passed.
+    const passedCount = (url: URL) =>
+      (url.searchParams.get("passes") ?? "").split(",").filter(Boolean).length;
+    for (let i = 0; i < 38; i++) {
+      await expect(page.getByRole("button", { name: "Passer, plus tard" })).toBeVisible();
       if (await card.getByText(names[0]!).isVisible()) break;
       await page.getByRole("button", { name: "Passer, plus tard" }).click();
-      await expect(page.getByRole("button", { name: "Passer, plus tard" })).toBeVisible();
+      await page.waitForURL((url) => passedCount(url) === i + 1);
     }
     await expect(card.getByText(names[0]!)).toBeVisible();
 
