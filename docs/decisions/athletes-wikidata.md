@@ -128,8 +128,8 @@ n'est enregistrée que si l'admin a créé une discipline du même nom (« 60 m 
   ceux marqués « pas dans Wikidata » ne sont plus cherchés.
 - Règles d'usage de Wikidata : `User-Agent` qui nomme le projet et donne un contact (le dépôt),
   requêtes en série, une par seconde au plus, paramètre `maxlag=5` (on attend et on réessaie quand
-  les serveurs sont chargés : 9 essais, attente d'au moins `Retry-After` et qui double à chaque
-  essai, 5 s puis 10 s… soit 21 minutes en tout avant d'abandonner, #1391). On n'utilise pas le service SPARQL : l'API suffit.
+  les serveurs sont chargés : 6 essais, une attente plafonnée à 120 s par essai et 300 s par appel, #1975 ; au-delà,
+  on abandonne l'appel, #1391). On n'utilise pas le service SPARQL : l'API suffit.
 - Échec (réseau, format inconnu) : on garde les dernières valeurs et le workflow échoue en rouge,
   sans rien effacer. Quand l'échec vient de l'indisponibilité de Wikidata (`WIKIDATA_UNAVAILABLE`),
   le script reprend une fois, 90 minutes plus tard (`scripts/wikidata/retry.ts`) ; le délai du

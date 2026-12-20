@@ -78,22 +78,30 @@ describe("Wikidata adapter", () => {
   });
 
   it("gives up with WIKIDATA_UNAVAILABLE when the lag lasts", async () => {
-    const { http } = fakeWikidata(Array.from({ length: 9 }, () => lagged));
+    const { http } = fakeWikidata(Array.from({ length: 6 }, () => lagged));
     await expect(createWikidataSource(http).search("A", "en", 10)).rejects.toMatchObject({
       code: "WIKIDATA_UNAVAILABLE",
     });
   });
 
-  it("waits at least 15 minutes in all before giving up on a lag, and grows past Retry-After", async () => {
-    const { http, calls, sleeps } = fakeWikidata(Array.from({ length: 9 }, () => lagged));
+  it("gives up at once on a Retry-After of an hour, without sleeping it", async () => {
+    const hour = json({}, { status: 429, headers: { "Retry-After": "3600" } });
+    const { http, calls, sleeps } = fakeWikidata([hour, hour]);
+    await expect(createWikidataSource(http).search("A", "en", 10)).rejects.toMatchObject({
+      code: "WIKIDATA_UNAVAILABLE",
+      cause: "HTTP 429, Retry-After 3600, after 1 tries, wait too long, gave up",
+    });
+    expect(calls).toHaveLength(1);
+    expect(Math.max(0, ...sleeps)).toBeLessThan(3_600_000);
+  });
+
+  it("stops waiting once the waits of one call pass the budget", async () => {
+    const minute = json({}, { status: 429, headers: { "Retry-After": "100" } });
+    const { http, calls } = fakeWikidata(Array.from({ length: 6 }, () => minute));
     await expect(createWikidataSource(http).search("A", "en", 10)).rejects.toMatchObject({
       code: "WIKIDATA_UNAVAILABLE",
     });
-    expect(calls).toHaveLength(9);
-    const waits = sleeps.filter((ms) => ms >= 5000);
-    expect(waits.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(15 * 60 * 1000);
-    expect(waits).toEqual([...waits].sort((a, b) => a - b));
-    expect(new Set(waits).size).toBe(waits.length);
+    expect(calls).toHaveLength(4);
   });
 
   it("throws WIKIDATA_UNAVAILABLE on a network error or an error answer", async () => {
@@ -113,7 +121,7 @@ describe("Wikidata adapter", () => {
 
   it("keeps the cause of WIKIDATA_UNAVAILABLE: status, API error code, Retry-After or network message", async () => {
     const cause = async (answer: () => Response) => {
-      const { http } = fakeWikidata(Array.from({ length: 9 }, () => answer));
+      const { http } = fakeWikidata(Array.from({ length: 6 }, () => answer));
       const error = await createWikidataSource(http)
         .search("A", "en", 10)
         .catch((e: unknown) => e);
@@ -121,11 +129,11 @@ describe("Wikidata adapter", () => {
     };
     expect(await cause(json("Forbidden", { status: 403 }))).toBe("HTTP 403");
     expect(await cause(json({}, { status: 429, headers: { "Retry-After": "2" } }))).toBe(
-      "HTTP 429, Retry-After 2, after 9 tries",
+      "HTTP 429, Retry-After 2, after 6 tries",
     );
-    expect(await cause(lagged)).toBe("HTTP 200, API error maxlag, Retry-After 7, after 9 tries");
+    expect(await cause(lagged)).toBe("HTTP 200, API error maxlag, Retry-After 7, after 6 tries");
     expect(await cause(json({ error: { code: "cirrussearch-too-busy-error", info: "…" } }))).toBe(
-      "HTTP 200, API error cirrussearch-too-busy-error, after 9 tries",
+      "HTTP 200, API error cirrussearch-too-busy-error, after 6 tries",
     );
     expect(await cause(json({ error: { code: "missingparam", info: "…" } }))).toBe(
       "HTTP 200, API error missingparam",
