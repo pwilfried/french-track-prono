@@ -1,7 +1,7 @@
 -- pgTAP: "Prendre les n disciplines déduites" (#1318): rights, exact matching, bounded batch,
 -- double send, undo.
 begin;
-select plan(14);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('d1d1d1d1-0000-0000-0000-000000000001', 'deduced-admin@example.test'),
