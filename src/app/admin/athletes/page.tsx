@@ -118,6 +118,8 @@ export default async function AdminAthletesPage({
   }
   const deducedAthletes = new Set(deduced.map((p) => p.athleteId)).size;
   const added = Number(search.ajoutees);
+  // The same counters as the chips, plus the gaps between a record and a source.
+  const queueTotal = health ? Object.values(health.counts).reduce((sum, n) => sum + n, 0) : 0;
   const shown = page === "error" ? [] : page.items;
   const total = page === "error" ? 0 : page.total;
 
@@ -204,6 +206,20 @@ export default async function AdminAthletesPage({
             }))}
             hrefOf={(id) => (id === quality ? "/admin/athletes" : `/admin/athletes?qualite=${id}`)}
           />
+        </section>
+      )}
+      {queueTotal > 0 && (
+        <section
+          aria-label={messages.adminAthletes.queue.title}
+          className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+        >
+          <p className="text-sm text-muted-foreground">{messages.adminAthletes.queue.entryHint}</p>
+          <Link
+            href="/admin/athletes/a-traiter"
+            className="flex min-h-11 items-center justify-center rounded-full bg-primary px-4 font-bold text-primary-foreground"
+          >
+            {messages.adminAthletes.queue.entry(queueTotal)}
+          </Link>
         </section>
       )}
       {quality === "no_discipline" && deducedAthletes > 0 && (
