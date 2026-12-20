@@ -1,4 +1,5 @@
 import type { AthleteRecord } from "@/domain/athlete";
+import type { DisciplineProposal, RaceEvidence } from "@/domain/athlete-discipline-deduction";
 import type { AthleteDraft } from "@/domain/athlete-import";
 import type { EventGender } from "@/domain/event";
 import {
@@ -157,6 +158,21 @@ export interface AthleteAdminRepository {
   nextDuplicate(): Promise<AthleteDuplicate | null>;
   /** Remembers the two athletes are not the same person; `undo` takes it back. */
   markNotDuplicate(aId: string, bId: string, undo?: boolean): Write;
+  /**
+   * The race history events of athletes without a discipline that look like a discipline name:
+   * at most `limit` athletes (#1318). The rule that decides is `deduceDisciplines`.
+   */
+  disciplineEvidence(limit: number): Promise<RaceEvidence[]>;
+  /**
+   * Writes the proposed disciplines, only to athletes who have none and only when the race history
+   * shows them by their exact name (checked again here). `batch` is null when nothing was written.
+   * Refused when more than MAX_DEDUCED_ATHLETES athletes are sent or another action is running.
+   */
+  applyDeducedDisciplines(
+    proposals: DisciplineProposal[],
+  ): Promise<{ batch: string | null; applied: number } | "not_admin" | "busy" | "too_many">;
+  /** Takes a batch back, once; returns how many athletes lost the disciplines it gave them. */
+  undoDeducedDisciplines(batch: string): Promise<number | "not_admin" | "busy">;
   /** One athlete with disciplines and records; null if unknown. */
   find(slug: string): Promise<AthleteFile | null>;
   update(
