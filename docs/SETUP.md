@@ -448,8 +448,8 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   `french-track-preprod` (équipe `frenchtrackprono`), environnement GitHub `preprod`. Aucun
   secret ni aucune donnée de prod : la base de préprod ne contient que des données fictives.
 - **Déploiement continu** : chaque fusion dans `main` lance « Pre-production »
-  (`.github/workflows/preprod.yml`) : migrations sur la base de préprod (`supabase db push`), puis
-  les notifications push (#1150, plus bas), puis `supabase/seed.sql` et le jeu de démo `supabase/preprod/demo.sql` (idempotents, voir plus bas),
+  (`.github/workflows/preprod.yml`) : migrations sur la base de préprod (`supabase db push` par `ci/preprod/db-push.sh` : un seul nouvel essai après 2 min sur une erreur de connexion, jamais sur une erreur de migration, #1993), puis
+  les notifications push (#1150, plus bas), puis `supabase/seed.sql` et le jeu de démo `supabase/preprod/demo.sql` (idempotents, voir plus bas ; rechargés seulement s'ils ont changé, #1993),
   puis build et déploiement Vercel, puis test de fumée sur
   l'adresse de préprod. Une migration qui échoue arrête tout : le site de préprod n'est pas
   déployé, la prod n'est jamais touchée. À la main : Actions → « Pre-production » → Run workflow
@@ -479,7 +479,14 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   (ligne à ajouter au job base de données de `ci.yml`, après `supabase start`).
 - **Jeu de démo** (#694) : `supabase/preprod/demo.sql`, versionné dans le dépôt, entièrement
   inventé, sans aucune lecture de la prod. `preprod.yml` le charge juste après
-  `seed.sql` à chaque déploiement (`ci/preprod/load-sql.sh supabase/seed.sql supabase/preprod/demo.sql`, #743). Il contient :
+  `seed.sql` (`ci/preprod/load-sql.sh supabase/seed.sql supabase/preprod/demo.sql`, #743), mais seulement
+  s'il a changé (#1993, décision du propriétaire du 20 déc. 2026 : chaque rechargement vidait le budget
+  d'E/S disque de la base gratuite) : `ci/preprod/demo-changed.sh` compare le commit déployé à celui du
+  dernier run « Pre-production » réussi sur `main` (les passes e2e ne comptent pas), sur `supabase/seed.sql`,
+  `supabase/preprod/`, `supabase/migrations/`, `ci/e2e-history-on` et les scripts de chargement
+  (`ci/preprod/load-sql.sh`, `owner.sh`, `owner.sql`). Rien de changé : l'étape est sautée, avec une ligne
+  dans le journal. Au moindre doute (GitHub muet, aucun déploiement trouvé, commit introuvable) et à
+  chaque lancement à la main : rechargement. Il contient :
   - 6 compétitions, « démo » dans le nom : une terminée avec résultats (Diamond League, il y a
     10 jours), une en cours (championnat international : les épreuves d'hier ont leurs résultats),
     quatre à venir (championnats de France, un meeting en salle, deux Diamond League) ;
@@ -523,9 +530,14 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   `ci/preprod/critical-specs.txt` (décision du 14 déc. 2026, #1591 ; toute la suite tourne déjà dans
   la CI de chaque PR ; `full=true` relance toute la suite en préprod). Plus de passage quotidien
   depuis le 22 nov. 2026 (décision du propriétaire). **Passe hebdomadaire** (#1592) :
-  `preprod-weekly.yml` rejoue toute la suite le dimanche vers 3 h (heure de Paris), en trois lots
-  séparés de 10 min pour ménager le budget d'E/S disque de la base gratuite ; dans le groupe
-  `preprod` (jamais pendant une passe de release ni un déploiement) ; un échec ouvre une issue
+  `preprod-weekly.yml` rejoue toute la suite le dimanche vers 2 h (heure de Paris, 01 h 17 UTC), en
+  quatre lots séparés de 20 min pour ménager le budget d'E/S disque de la base gratuite
+  (`docs/e2e-preprod-cost.md`) ; dans le groupe `preprod` (jamais pendant une passe de release ni un
+  déploiement). Elle ne retient jamais une version (#1993) : avant chaque lot, et chaque minute de la
+  pause, `ci/preprod/weekly-gate.sh` l'arrête (run vert, sans tester, une ligne dans le journal) si
+  elle tourne hors de 01 h-05 h UTC (GitHub retarde les tâches programmées ; un lancement à la main
+  passe à toute heure) ou si un run de `preprod.yml` (déploiement, passe de release) attend : le lot
+  en cours finit, le suivant ne part pas. Un échec ouvre une issue
   « Préprod (passe hebdomadaire) » **sans milestone** : elle ne retient aucun tag. Une issue d'échec
   ne se ferme « de nouveau vert » que si tous ses tests ont tourné dans la passe et sont verts. **Passage partiel** (décision du 6 déc. 2026, #1396) : après un passage complet rouge,
   si tous les fichiers changés depuis son commit sont sous `e2e/` (`ci/agents/e2e-rerun-mode.sh`),
