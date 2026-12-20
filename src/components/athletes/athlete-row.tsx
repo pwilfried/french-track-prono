@@ -52,6 +52,8 @@ export function AthleteRow({
         rate,
         level: level ? `en ${levelWord}` : "toutes compétitions",
         season,
+        pb,
+        sb,
       })}
       className={cn(
         "flex min-h-[84px] items-center gap-3 border-t border-game-line px-4 py-3 text-game-ink",
@@ -70,13 +72,13 @@ export function AthleteRow({
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-game-ink-soft">
           <span>
-            {text.record}{" "}
+            <span aria-hidden="true">{text.pb}</span>{" "}
             <span className="font-game text-[15px] font-bold text-game-ink tabular-nums">
               {pb ?? text.notYet}
             </span>
           </span>
           <span>
-            {text.season}{" "}
+            <span aria-hidden="true">{text.sb}</span>{" "}
             <span className="font-game text-[15px] font-bold text-game-ink tabular-nums">
               {sb ?? text.notYet}
             </span>

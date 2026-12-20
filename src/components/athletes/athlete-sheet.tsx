@@ -219,7 +219,7 @@ export function AthleteSheetView({
 
       <div className="grid grid-cols-2 gap-2 px-4">
         <MarkTile title={text.record} record={mainBlock?.pb ?? null} empty={text.noRecord} />
-        <MarkTile title={text.season(String(season))} record={seasonBest} empty={text.noSeason} />
+        <MarkTile title={text.season} record={seasonBest} empty={text.noSeason} />
       </div>
 
       {others.length > 0 && (
@@ -239,8 +239,8 @@ export function AthleteSheetView({
                 </span>
                 {(
                   [
-                    [messages.athleteRow.record, block.pb],
-                    [messages.athleteRow.season, block.sb],
+                    [messages.athleteRow.pb, block.pb],
+                    [messages.athleteRow.sb, block.sb],
                   ] as const
                 ).map(([title, record]) => (
                   <span key={title} className="flex items-baseline gap-1">

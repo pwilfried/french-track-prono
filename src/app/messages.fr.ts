@@ -56,13 +56,13 @@ const forfeitWhy = (status: string | null) =>
     dnf: "n'a pas terminé (DNF)",
     dq: "a été disqualifié·e (DQ)",
   })[status ?? ""] ?? "n'a pas de marque";
-/** A bonus of the Manager on its golden tag: « Or +10 », « RP +5 » (#1036). */
+/** A bonus of the Manager on its golden tag: « Or +10 », « PB +5 » (#1036). */
 const BONUS_TAGS = {
   first: "Or",
   second: "Argent",
   third: "Bronze",
-  personal_best: "RP",
-  season_best: "MPS",
+  personal_best: "PB",
+  season_best: "SB",
   national_record: "RN",
   area_record: "RC",
   world_record: "RM",
@@ -837,8 +837,8 @@ export const messages = {
       first: "1re place en finale",
       second: "2e place en finale",
       third: "3e place en finale",
-      personal_best: "Record personnel (RP)",
-      season_best: "Meilleure perf. de la saison (MPS)",
+      personal_best: "Record perso (PB)",
+      season_best: "Meilleure marque de la saison (SB)",
       national_record: "Record national (RN)",
       area_record: "Record continental (RC)",
       world_record: "Record du monde (RM)",
@@ -1392,7 +1392,7 @@ export const messages = {
       `${starters} ${starters > 1 ? "titulaires" : "titulaire"}, ${substitutes} ${substitutes > 1 ? "remplaçants" : "remplaçant"}, ${tactical} ${tactical > 1 ? "remplacements tactiques" : "remplacement tactique"}`,
     starterTitle: (family: string) => `Titulaire, ${family}`,
     records: (pb: string | null, sb: string | null) =>
-      [pb && `RP ${pb}`, sb && `MPS ${sb}`].filter(Boolean).join(", "),
+      [pb && `PB ${pb}`, sb && `SB ${sb}`].filter(Boolean).join(", "),
     discipline: "Discipline qui compte",
     onlyDiscipline: (discipline: string) =>
       /^\d/.test(discipline)
@@ -2688,7 +2688,7 @@ export const messages = {
     count: (n: number, max: number) => `${n} / ${max}`,
     empty: "Personne au départ pour l'instant : cherche un athlète ci-dessous.",
     seasonBest: (name: string) => `Meilleure marque de la saison de ${name}`,
-    seasonBestPlaceholder: "MPS",
+    seasonBestPlaceholder: "SB",
     remove: (name: string) => `Retirer ${name}`,
     add: "Ajouter un athlète",
     search: "Rechercher un athlète",
@@ -2738,10 +2738,10 @@ export const messages = {
     place: "Place",
     mark: "Marque",
     records: (name: string) => `Records de ${name}`,
-    recordShort: { pb: "RP", sb: "MPS", nr: "RN", ar: "RC", wr: "RM" },
+    recordShort: { pb: "PB", sb: "SB", nr: "RN", ar: "RC", wr: "RM" },
     recordName: {
-      pb: "Record personnel",
-      sb: "Meilleure performance de la saison",
+      pb: "Record perso",
+      sb: "Meilleure marque de la saison",
       nr: "Record national",
       ar: "Record continental",
       wr: "Record du monde",
@@ -3066,8 +3066,8 @@ export const messages = {
     sortLabel: "Trier par",
     sorts: {
       price: "Cote Manager",
-      pb: "Record",
-      sb: "Meilleure marque de la saison",
+      pb: "PB",
+      sb: "SB",
       participation: "Participation",
       name: "Nom",
     },
@@ -3101,10 +3101,14 @@ export const messages = {
       "La liste des athlètes n'est pas disponible pour le moment. Réessaie dans un instant.",
     loading: "Chargement des athlètes…",
   },
+  /** One legend for PB and SB, shown once per screen where they first appear (#1972). */
+  markLegend: "PB : record perso. SB : meilleure marque de la saison.",
   /** One athlete of a list (the Athletes view, later the mercato, #1266). */
   athleteRow: {
-    record: "record",
-    season: "saison",
+    pb: "PB",
+    sb: "SB",
+    pbAria: (mark: string) => `record perso ${mark}`,
+    sbAria: (mark: string) => `meilleure marque de la saison ${mark}`,
     notYet: "pas encore",
     price: (n: number) => `${n}\u00a0cr.`,
     rate: (n: number) => `${n}\u00a0%`,
@@ -3125,8 +3129,12 @@ export const messages = {
       rate: number | null;
       level: string;
       season: string;
+      pb: string | null;
+      sb: string | null;
     }) =>
-      `${input.country}, ${input.name}, ${input.event}, cote ${input.price} crédits, ${
+      `${input.country}, ${input.name}, ${input.event}, ${
+        input.pb ? `record perso ${input.pb}, ` : ""
+      }${input.sb ? `meilleure marque de la saison ${input.sb}, ` : ""}cote ${input.price} crédits, ${
         input.rate === null
           ? "participation inconnue"
           : `participation ${input.level} ${input.rate} % en ${input.season}`
@@ -3147,8 +3155,8 @@ export const messages = {
     priceUnit: "cr.",
     priceCaption: "cote Manager",
     priceLabel: (n: number) => `Cote Manager : ${n} crédits`,
-    record: "Record",
-    season: (season: string) => `Saison ${season}`,
+    record: "PB",
+    season: "SB",
     notYet: "pas encore",
     noRecord: "Aucune marque enregistrée",
     noSeason: "Pas encore couru cette saison",
@@ -3649,7 +3657,7 @@ export const messages = {
     },
     pricing: "Prix proposé des athlètes",
     pricingHint:
-      "Prix = courbe du niveau × participation, arrondi, jamais sous 1. Niveau : points World Athletics de la meilleure marque des 12 derniers mois (sinon le RP dégradé). Participation : courses ÷ compétitions classées où l'épreuve était au programme. L'admin garde le dernier mot.",
+      "Prix = courbe du niveau × participation, arrondi, jamais sous 1. Niveau : points World Athletics de la meilleure marque des 12 derniers mois (sinon le PB dégradé). Participation : courses ÷ compétitions classées où l'épreuve était au programme. L'admin garde le dernier mot.",
     curveA: "Courbe : prix à 1 000 points (a)",
     curveB: "Courbe : pente (b, en points)",
     curveCap: "Courbe : plafond en crédits",
@@ -3658,7 +3666,7 @@ export const messages = {
     fullRate: "Participation haute dès (0,5 = 50 %)",
     unknownFactor: "Aucune course connue : coefficient",
     lastSeasonWeight: "Poids de la dernière saison (0,67 = 2/3)",
-    oldMarkPenalty: "Dégradé d'un RP de plus de 12 mois (0,05 = 5 %)",
+    oldMarkPenalty: "Dégradé d'un PB de plus de 12 mois (0,05 = 5 %)",
     unfitFactor: "Coefficient blessé, incertain ou absent",
     season: "Saison",
     competitions: "Compétitions éligibles",
@@ -3844,7 +3852,7 @@ export const messages = {
     correctCount: "Courses (0 à 30)",
     correct: "Corriger le compte",
     correcting: "Correction en cours…",
-    proposals: "RP et SB lus dans un PDF",
+    proposals: "PB et SB lus dans un PDF",
     proposalsHint: "Rien n'est écrit sans toi : reprends ou ignore chaque valeur.",
     proposal: (kind: string, discipline: string, mark: string) => `${kind} ${discipline} : ${mark}`,
     proposalFrom: (meeting: string, current: string | null) =>
@@ -3898,7 +3906,7 @@ export const messages = {
       recent: (mark: string, total: number) =>
         `Meilleure marque des 12 derniers mois : ${mark}, ${points(total)} World Athletics.`,
       old_pb: (mark: string, total: number, percent: number) =>
-        `RP de plus de 12 mois (${mark}) dégradé de ${percent} % : ${points(total)} World Athletics.`,
+        `PB de plus de 12 mois (${mark}) dégradé de ${percent} % : ${points(total)} World Athletics.`,
     },
     suggestedFactors: "État compris.",
     suggestedLevel: (price: number) => `Niveau : ${decimal(price)} cr. sur la courbe.`,
