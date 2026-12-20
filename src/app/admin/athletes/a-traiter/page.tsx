@@ -307,7 +307,7 @@ async function Card({
 
   return (
     <>
-      <section aria-live="polite" className="mt-4 rounded-card bg-card p-4">
+      <section aria-label={who.name} aria-live="polite" className="mt-4 rounded-card bg-card p-4">
         <p className="text-sm font-bold text-accent-text">{text.kind[card.kind]}</p>
         <Who {...who} />
         <p className="mt-1.5 text-sm text-muted-foreground">{context}</p>

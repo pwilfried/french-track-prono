@@ -28,21 +28,28 @@ test("an admin treats two athlete cards in a row, then undoes the last one", asy
 
   const priceOf = (i: number) =>
     sql(`select manager_price from athletes where slug = 'file-e2e-${tag}-${i}'`).trim();
-  const card = page.getByRole("region").filter({ has: page.getByText("sans prix") });
+  // The card is a named region (its name is the athlete's), so it is found by name.
+  const card = (i: number) => page.getByRole("region", { name: names[i]! });
 
   try {
     // The queue opens on our own card: the shared database holds other cards before ours.
     const open = (i: number) => page.goto(`/admin/athletes/a-traiter?athlete=file-e2e-${tag}-${i}`);
     await open(0);
-    await expect(card.getByText(names[0]!)).toBeVisible();
-    await card.getByRole("button", { name: /^Mettre \d+ cr\./ }).click();
+    // Proves the page is the queue (not the login or 2FA page) before looking for the card.
+    await expect(page.getByRole("progressbar")).toBeVisible();
+    await expect(card(0)).toBeVisible();
+    await card(0)
+      .getByRole("button", { name: /^Mettre \d+ cr\./ })
+      .click();
     await expect(page.getByRole("status")).toContainText("Prix enregistré.");
-    await expect(card.getByText(names[0]!)).toBeHidden();
+    await expect(card(0)).toBeHidden();
     expect(priceOf(0)).not.toBe("");
 
     await open(1);
-    await expect(card.getByText(names[1]!)).toBeVisible();
-    await card.getByRole("button", { name: /^Mettre \d+ cr\./ }).click();
+    await expect(card(1)).toBeVisible();
+    await card(1)
+      .getByRole("button", { name: /^Mettre \d+ cr\./ })
+      .click();
     await expect(page.getByRole("status")).toContainText("Prix enregistré.");
     expect(priceOf(1)).not.toBe("");
 
