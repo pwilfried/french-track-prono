@@ -15,6 +15,8 @@ export type AthleteAdminWorld = {
     value: number;
     date: string;
   }): Promise<void>;
+  /** Leaves a page World Athletics proposes for the athlete, as the script would (#1392). */
+  proposeWorldAthleticsPage(page: { worldAthleticsId: string; name: string }): Promise<void>;
 };
 
 /** Contract of the AthleteAdminRepository port, run against the in-memory fake AND Supabase. */
@@ -187,6 +189,8 @@ export function athleteAdminRepositoryContract(
       expect(await w.admin.find(w.slug)).toMatchObject({
         wikidataStatus: "unknown",
         wikidataId: null,
+        worldAthleticsStatus: "unknown",
+        worldAthleticsId: null,
         suggestedDisciplines: [],
       });
 
@@ -199,10 +203,42 @@ export function athleteAdminRepositoryContract(
       expect(await w.admin.find(w.slug)).toMatchObject({
         wikidataStatus: "unknown",
         wikidataId: null,
+        worldAthleticsStatus: "unknown",
+        worldAthleticsId: null,
       });
       expect(await w.admin.markAbsentFromWikidata(w.athleteId)).toBe("saved");
       expect(await w.admin.find(w.slug)).toMatchObject({ wikidataStatus: "absent" });
       expect((await w.admin.listToReview()).map((a) => a.athleteId)).not.toContain(w.athleteId);
+    });
+
+    it("lets an admin link an athlete to World Athletics, undo it and mark them absent, not a player", async () => {
+      const w = await world();
+      const page = String(900000000000 + Math.floor(Math.random() * 99999999999));
+      await w.proposeWorldAthleticsPage({ worldAthleticsId: page, name: "Inventée" });
+
+      expect(await w.player.linkWorldAthletics(w.athleteId, page)).toBe("not_admin");
+      expect(await w.player.unlinkWorldAthletics(w.athleteId)).toBe("not_admin");
+      expect(await w.player.markAbsentFromWorldAthletics(w.athleteId)).toBe("not_admin");
+      expect(await w.admin.find(w.slug)).toMatchObject({ worldAthleticsStatus: "to_review" });
+      expect(
+        (await w.admin.listWorldAthleticsToReview()).find((a) => a.athleteId === w.athleteId),
+      ).toMatchObject({ slug: w.slug, candidates: [{ worldAthleticsId: page, name: "Inventée" }] });
+
+      expect(await w.admin.linkWorldAthletics(w.athleteId, page)).toBe("saved");
+      expect(await w.admin.find(w.slug)).toMatchObject({
+        worldAthleticsStatus: "linked",
+        worldAthleticsId: page,
+      });
+      expect((await w.admin.listWorldAthleticsToReview()).map((a) => a.athleteId)).not.toContain(
+        w.athleteId,
+      );
+      expect(await w.admin.unlinkWorldAthletics(w.athleteId)).toBe("saved");
+      expect(await w.admin.find(w.slug)).toMatchObject({
+        worldAthleticsStatus: "unknown",
+        worldAthleticsId: null,
+      });
+      expect(await w.admin.markAbsentFromWorldAthletics(w.athleteId)).toBe("saved");
+      expect(await w.admin.find(w.slug)).toMatchObject({ worldAthleticsStatus: "absent" });
     });
 
     it("lets an admin keep, take and undo a gap between a manual PR and Wikidata, not a player (#1319)", async () => {

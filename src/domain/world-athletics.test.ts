@@ -4,6 +4,7 @@ import {
   isSureWorldAthleticsMatch,
   readWorldAthleticsPage,
   worldAthleticsDiscipline,
+  worldAthleticsIdOf,
   worldAthleticsIdsOf,
 } from "./world-athletics";
 import { WORLD_ATHLETICS_PAGE } from "./world-athletics-page.fixture";
@@ -235,5 +236,28 @@ describe("isSureWorldAthleticsMatch", () => {
     expect(isSureWorldAthleticsMatch({ ...ours, countryCode: "BEL" }, read)).toBe(false);
     expect(isSureWorldAthleticsMatch({ ...ours, disciplines: ["Javelot"] }, read)).toBe(false);
     expect(isSureWorldAthleticsMatch({ ...ours, disciplines: [] }, read)).toBe(false);
+  });
+});
+
+describe("worldAthleticsIdOf", () => {
+  it("reads the page id typed alone", () => {
+    expect(worldAthleticsIdOf(" 14000001 ")).toBe("14000001");
+  });
+
+  it("reads the page id at the end of the address of a page", () => {
+    expect(
+      worldAthleticsIdOf("https://worldathletics.org/athletes/france/ines-fictive-14000001"),
+    ).toBe("14000001");
+    expect(
+      worldAthleticsIdOf("https://www.worldathletics.org/en/athletes/_-14000001/bests?x=1"),
+    ).toBe("14000001");
+  });
+
+  it("refuses anything else", () => {
+    expect(worldAthleticsIdOf("")).toBeNull();
+    expect(worldAthleticsIdOf("abc")).toBeNull();
+    expect(worldAthleticsIdOf("012345")).toBeNull();
+    expect(worldAthleticsIdOf("1234567890123")).toBeNull();
+    expect(worldAthleticsIdOf("https://example.test/athletes/x-14000001")).toBeNull();
   });
 });

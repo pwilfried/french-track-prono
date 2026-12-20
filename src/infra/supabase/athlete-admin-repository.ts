@@ -11,6 +11,7 @@ import type {
   WikidataStatus,
 } from "@/application/edit-athlete";
 import { UseCaseError } from "@/application/errors";
+import type { WorldAthleticsStatus } from "@/application/world-athletics-update";
 import type { RecordKind } from "@/domain/athlete";
 import type { EventGender } from "@/domain/event";
 import type { AthleteCondition } from "@/domain/manager-price";
@@ -254,7 +255,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
       const { data, error } = await client
         .from("athletes")
         .select(
-          "id, slug, name, country_code, gender, manager_price, manager_condition, wikidata_id, wikidata_status, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, source, verified)",
+          "id, slug, name, country_code, gender, manager_price, manager_condition, wikidata_id, wikidata_status, world_athletics_id, world_athletics_status, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, source, verified)",
         )
         .eq("slug", slug)
         // The admin types outdoor records (indoor ones: #1968).
@@ -265,6 +266,8 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
             manager_condition: AthleteCondition;
             wikidata_id: string | null;
             wikidata_status: WikidataStatus;
+            world_athletics_id: string | null;
+            world_athletics_status: WorldAthleticsStatus;
             athlete_disciplines: { discipline: string; is_primary: boolean }[];
             athlete_records: {
               discipline: string;
@@ -298,6 +301,8 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         condition: data.manager_condition,
         wikidataStatus: data.wikidata_status,
         wikidataId: data.wikidata_id,
+        worldAthleticsStatus: data.world_athletics_status,
+        worldAthleticsId: data.world_athletics_id,
         // Only for an athlete with no discipline yet: the ones Wikidata gave a PB in.
         suggestedDisciplines:
           data.athlete_disciplines.length > 0
@@ -394,6 +399,50 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
       if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
       return data === true ? "saved" : "unknown";
     },
+    async listWorldAthleticsToReview() {
+      const { data, error } = await readAll((from, to) =>
+        client
+          .from("athletes")
+          .select(
+            "id, slug, name, country_code, gender, athlete_world_athletics_candidates(world_athletics_id, name, country_code)",
+          )
+          .eq("world_athletics_status", "to_review")
+          .order("id")
+          .range(from, to)
+          .returns<
+            (AthleteRow & {
+              athlete_world_athletics_candidates: {
+                world_athletics_id: string;
+                name: string;
+                country_code: string | null;
+              }[];
+            })[]
+          >(),
+      );
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return data.map((row) => ({
+        ...summary(row),
+        candidates: row.athlete_world_athletics_candidates.map((c) => ({
+          worldAthleticsId: c.world_athletics_id,
+          name: c.name,
+          countryCode: c.country_code?.trim() ?? "",
+        })),
+      }));
+    },
+    async linkWorldAthletics(athleteId, worldAthleticsId) {
+      const { error } = await client.rpc("admin_link_athlete_world_athletics", {
+        p_athlete: athleteId,
+        p_world_athletics_id: worldAthleticsId,
+      });
+      if (!error) return "saved";
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "23505") return "taken";
+      throw new UseCaseError("ATHLETES_UNAVAILABLE");
+    },
+    unlinkWorldAthletics: (athleteId) =>
+      call("admin_unlink_athlete_world_athletics", { p_athlete: athleteId }),
+    markAbsentFromWorldAthletics: (athleteId) =>
+      call("admin_mark_athlete_absent_from_world_athletics", { p_athlete: athleteId }),
     async linkWikidata(athleteId, wikidataId) {
       const { error } = await client.rpc("admin_link_athlete_wikidata", {
         p_athlete: athleteId,

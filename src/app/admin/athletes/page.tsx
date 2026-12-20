@@ -7,7 +7,10 @@ import {
   proposeDeducedDisciplines,
   readAthleteQuality,
 } from "@/application/athlete-quality";
-import { listAthletesToReview } from "@/application/edit-athlete";
+import {
+  listAthletesToReview,
+  listAthletesToReviewOnWorldAthletics,
+} from "@/application/edit-athlete";
 import { listAthleteCountries, searchAthletesPage } from "@/application/list-athletes";
 import { ErrorNotice } from "@/components/error-notice";
 import { FilterChips } from "@/components/ui/filter-chips";
@@ -29,6 +32,7 @@ import {
 import { DeducedCard } from "./deduced-card";
 import { PasteAthletes } from "./paste-athletes";
 import { AthletesToLink } from "./to-link";
+import { AthletesToLinkOnWorldAthletics } from "./to-link-world-athletics";
 
 /** Athletes listed at once: the search and the paging happen in the database. */
 const ATHLETES_SHOWN = 50;
@@ -70,10 +74,13 @@ export default async function AdminAthletesPage({
   let page: Awaited<ReturnType<ReturnType<typeof searchAthletesPage>["execute"]>> | "error";
   let countries: string[] = [];
   let toLink: Awaited<ReturnType<ReturnType<typeof listAthletesToReview>["execute"]>> = [];
+  let toLinkOnWorldAthletics: Awaited<
+    ReturnType<ReturnType<typeof listAthletesToReviewOnWorldAthletics>["execute"]>
+  > = [];
   let disciplines: Discipline[] = [];
   let health: Awaited<ReturnType<ReturnType<typeof readAthleteQuality>["execute"]>> | null = null;
   try {
-    [page, countries, disciplines, toLink, health] = await Promise.all([
+    [page, countries, disciplines, toLink, health, toLinkOnWorldAthletics] = await Promise.all([
       quality
         ? listAthletesByQuality({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(
             {
@@ -90,6 +97,9 @@ export default async function AdminAthletesPage({
       listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
       listAthletesToReview({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
       readAthleteQuality({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
+      listAthletesToReviewOnWorldAthletics({
+        athletes: createSupabaseAthleteAdminRepository(client),
+      }).execute(),
     ]);
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
@@ -219,6 +229,7 @@ export default async function AdminAthletesPage({
         <DuplicateCard duplicate={health.duplicate} />
       )}
       <AthletesToLink athletes={toLink} />
+      <AthletesToLinkOnWorldAthletics athletes={toLinkOnWorldAthletics} />
       <details className="rounded-card border border-border bg-card p-3.5">
         <summary className="flex min-h-11 cursor-pointer items-center font-bold">
           {messages.adminAthletes.paste.title}

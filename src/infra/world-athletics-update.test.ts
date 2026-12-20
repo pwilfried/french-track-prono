@@ -159,6 +159,22 @@ describe("updateFromWorldAthletics", () => {
     expect(given.athletes.athlete("ines").status).toBe("to_review");
   });
 
+  it("never reads an athlete the admin marked absent from World Athletics", async () => {
+    // Given Inès, marked absent by the admin, whose Wikidata item still names a page
+    const given = run({
+      pages: [page()],
+      items: [item("Q101", "14000001")],
+      athletes: [{ ...ines, status: "absent" }],
+    });
+
+    const summary = await given.execute();
+
+    // Then her page is not read, and she stays absent
+    expect(given.worldAthletics.reads()).toEqual([]);
+    expect(summary).toMatchObject({ read: 0, linked: 0, toReview: 0, withoutPage: 0 });
+    expect(given.athletes.athlete("ines").status).toBe("absent");
+  });
+
   it("reads a linked athlete again, and writes no SB of a season that is not the current one", async () => {
     // Given Inès, linked, whose page shows her 2025 season (none yet in 2026)
     const given = run({

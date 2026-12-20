@@ -224,6 +224,8 @@ describe("the PB and SB read in a PDF", () => {
         condition: "fit",
         wikidataStatus: "unknown",
         wikidataId: null,
+        worldAthleticsStatus: "unknown",
+        worldAthleticsId: null,
         suggestedDisciplines: [],
       },
     ]);

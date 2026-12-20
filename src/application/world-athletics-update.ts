@@ -20,7 +20,8 @@ export interface WorldAthleticsSource {
   readPage(id: string): Promise<WorldAthleticsPage | null>;
 }
 
-export type WorldAthleticsStatus = "unknown" | "linked" | "to_review";
+/** "absent": the admin said the athlete has no page; never read again. */
+export type WorldAthleticsStatus = "unknown" | "linked" | "to_review" | "absent";
 
 /** An individual athlete (no relay team), as the run sees them. */
 export type WorldAthleticsAthleteRow = {
@@ -150,7 +151,7 @@ export function updateFromWorldAthletics(ports: {
 
       const athletes = await ports.athletes.listAthletes();
       const linked = athletes.filter((a) => a.status === "linked" && a.worldAthleticsId);
-      const unlinked = athletes.filter((a) => !linked.includes(a));
+      const unlinked = athletes.filter((a) => a.status === "unknown" || a.status === "to_review");
 
       // The linked athletes first: a Wikidata failure, later, keeps what they gave.
       for (const athlete of linked) {
