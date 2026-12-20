@@ -3,7 +3,7 @@
 -- line always comes; no line holds a player's id (#1357); the club ranking comes added up too.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(26);
+select plan(29);
 
 -- Two competitions of their own: 25 events in the first, 1 in the second. 900 fictional players
 -- with a line on each event of the first: 22 500 lines, more than the 20 000 cut of before.
@@ -95,6 +95,16 @@ select is(
 select is(
   (select array_agg(line_no order by line_no) from ranking_page(array['ranking-page-test'], null, null, 50, 3)),
   array[51, 52, 53], 'a page starts after the offset');
+-- Pages out of bounds, called straight through the API (break-check v0.56, #1861).
+select is(
+  (select array_agg(line_no order by line_no) from ranking_page(array['ranking-page-test'], null, null, -500, 3)),
+  array[1, 2, 3], 'a negative offset reads the first page');
+select is(
+  (select count(*)::int from ranking_page(array['ranking-page-test'], null, null, 0, -5)), 0,
+  'a negative page size reads no line');
+select is(
+  (select count(*)::int from ranking_page(array['ranking-page-test'], null, null, 2147483547, 100)), 0,
+  'an offset at the edge of the integers reads nothing, without an error');
 select is(
   (select bool_or(is_me) from ranking_page(array['ranking-page-test'])), false,
   'a visitor has no line of their own');
