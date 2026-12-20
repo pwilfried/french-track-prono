@@ -1,6 +1,7 @@
 // What we take from the Wikidata item of an athlete (docs/decisions/athletes-wikidata.md,
 // section 5, #1192): birth date, Wikipedia link, disciplines, best personal record per
-// discipline. No medals, no photo, no World Athletics id.
+// discipline. No medals, no photo; the World Athletics id (P1146) is read apart, by
+// src/domain/world-athletics.ts (#1392).
 
 import type { MarkUnit } from "./discipline";
 import { itemIds, snakItemId, type WikidataEntity, type WikidataSnak } from "./wikidata-match";

@@ -3164,6 +3164,7 @@ export const messages = {
     toCheckHelp: "L'équipe n'a pas encore contrôlé cette marque. Elle peut changer.",
     sources: {
       wikidata: "Source : Wikidata",
+      world_athletics: "Source : World Athletics",
       admin: "Source : saisie de l'équipe",
       results: "Source : résultats du jeu",
     },
@@ -6406,6 +6407,10 @@ export const messages = {
     WIKIDATA_UNAVAILABLE: "Wikidata n'a pas répondu. Les fiches gardent leurs dernières valeurs.",
     WIKIDATA_TIMEOUT:
       "Wikidata met trop de temps à répondre. Réessaie dans un moment : les fiches gardent leurs dernières valeurs.",
+    WORLD_ATHLETICS_UNAVAILABLE:
+      "World Athletics n'a pas répondu ou a refusé la lecture. Les fiches gardent leurs dernières valeurs.",
+    WORLD_ATHLETICS_UNREADABLE:
+      "Les pages de World Athletics ont changé : rien n'a été écrit. Les fiches gardent leurs dernières valeurs.",
     ODDS_UNAVAILABLE: "Les cotes n'ont pas pu être chargées. Réessaie.",
     COMPETITION_INVALID:
       "Il faut un nom, un type, des dates dans l'ordre, un fuseau horaire valide et un code pays à trois lettres (facultatif).",

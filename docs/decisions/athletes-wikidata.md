@@ -87,9 +87,13 @@ concorde pas (voir les pièges).
 | Disciplines (`P2416`) | oui, comme suggestion à l'admin quand l'athlète n'en a pas | non directement |
 | Record personnel (`P2415`) | oui, le meilleur par discipline, avec sa date et son lieu | PB de la fiche, « Source : Wikidata » |
 | Lien Wikipédia (`frwiki`, sinon `enwiki`) | oui | lien sortant « Wikipédia » |
-| Identifiant World Athletics (`P1146`) | non (on ne lit rien chez World Athletics) | non |
+| Identifiant World Athletics (`P1146`) | oui depuis #1392 : il propose la page World Athletics de l'athlète (`docs/decisions/athletes-world-athletics.md`) | non |
 | Médailles (`P1344`) | **non** : 27 % de couverture, des palmarès tronqués | non |
 | Photo (`P18`) | **non** (non-objectif 7) | non |
+
+Depuis #1392, World Athletics passe avant Wikidata : un PB lu sur World Athletics n'est jamais
+remplacé par Wikidata, qui ne remplit que ce que World Athletics n'a pas
+(`docs/decisions/athletes-world-athletics.md`).
 
 Règle du PB de la fiche : la meilleure marque entre le PB tiré de nos résultats (ou saisi par
 l'admin, `verified`) et celui de Wikidata. Un PB de Wikidata est rangé avec `kind = 'pr'` et une

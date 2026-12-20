@@ -12,17 +12,17 @@ insert into profiles (id, pseudo, age_confirmed_at, is_admin) values
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"ffffffff-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
-select throws_ok($$select create_discipline('60 m haies', 'hurdles', 'time', true, 0.05)$$,
+select throws_ok($$select create_discipline('80 m haies', 'hurdles', 'time', true, 0.05)$$,
   '42501', null, 'a player cannot create a discipline');
 
 select set_config('request.jwt.claims',
   '{"sub":"ffffffff-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
-select lives_ok($$select create_discipline('  60 m   haies ', 'hurdles', 'time', true, 0.05)$$,
+select lives_ok($$select create_discipline('  80 m   haies ', 'hurdles', 'time', true, 0.05)$$,
   'the admin creates a discipline');
-select is((select family from disciplines where name = '60 m haies'), 'hurdles', 'it is stored, name tidied');
-select throws_ok($$select create_discipline('60 M HAIES', 'hurdles', 'time', true, 0.05)$$,
+select is((select family from disciplines where name = '80 m haies'), 'hurdles', 'it is stored, name tidied');
+select throws_ok($$select create_discipline('80 M HAIES', 'hurdles', 'time', true, 0.05)$$,
   '23505', null, 'a name already used is refused');
-select throws_ok($$select create_discipline('Mile', 'middle', 'time', true, 0)$$,
+select throws_ok($$select create_discipline('600 m', 'middle', 'time', true, 0)$$,
   '23514', null, 'the tolerance must be above zero');
 select is((select count(*)::int from admin_actions where action = 'create_discipline'), 1,
   'the creation is logged');

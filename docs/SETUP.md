@@ -909,6 +909,94 @@ jobs:
       - run: node scripts/wikidata/update.mjs
 ```
 
+## Import World Athletics
+
+Le workflow « World Athletics » (`.github/workflows/world-athletics.yml`, script
+`scripts/world-athletics/update.mjs`, #1392) remplit le PB et la SB de chaque discipline, en salle
+et en plein air, depuis les pages publiques des athlètes de worldathletics.org (accord écrit de
+World Athletics, gardé par le propriétaire hors du dépôt ; règles :
+`docs/decisions/athletes-world-athletics.md`). **À ajouter à la main** dans `.github/workflows/`
+(l'app GitHub des agents ne peut pas pousser de workflow) : le contenu est donné plus bas. Pas de
+planification : un premier remplissage, puis à la main quand on veut.
+
+**Lancement** : Actions → « World Athletics » → Run workflow, `target` = production ou preprod.
+En local, contre une base : `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/world-athletics/update.mjs`.
+
+**Secrets** : les mêmes que pour Wikidata (`SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PROJECT_REF`,
+environnements « production » et « preprod ») ; rien de nouveau.
+
+**Ce que fait un passage** (cas d'usage `updateFromWorldAthletics`,
+`src/application/world-athletics-update.ts`) :
+
+- athlètes reliés (`world_athletics_id`) d'abord : leur page `…/athletes/_-<id>/bests` relue,
+  chaque PB et la SB de l'année en cours écrits, salle et plein air à part ;
+- autres athlètes : l'identifiant World Athletics de leur élément Wikidata (`P1146`) propose leur
+  page ; même nom, même pays et une discipline en commun : lien posé seul ; sinon l'athlète part à
+  l'admin (`world_athletics_status = 'to_review'`, page(s) dans
+  `athlete_world_athletics_candidates`). Sans élément Wikidata ni identifiant, rien n'est lu (la
+  recherche du site est interdite par son `robots.txt`) ;
+- une requête toutes les 2 s au plus, `User-Agent` qui nomme le projet avec son adresse de contact,
+  `robots.txt` lu en premier ; un refus (429, 403), une autre erreur, ou 10 pages de suite sans
+  athlète (le site a changé) arrêtent le passage en rouge, sans rien effacer ;
+- résumé en fin de passage (aussi dans le résumé du run) : fiches lues, reliés tout seuls, liens à
+  valider, sans fiche connue, fiches disparues, PB et SB écrits.
+
+Contenu du workflow :
+
+```yaml
+name: World Athletics
+
+# #1392: fills the PB and SB of every discipline, indoor and outdoor, from the public athlete pages
+# of World Athletics (written agreement of the owner, kept outside the repository;
+# docs/decisions/athletes-world-athletics.md): scripts/world-athletics/update.mjs. Only the
+# athletes already in base; linked ones read again, the others linked through the World Athletics
+# id of their Wikidata item (sure link saved on its own, else sent to the admin). By hand only,
+# from the Actions tab, in production or in pre-production. One request every 2 s at most: a
+# refusal (429, 403) or any other failure erases nothing and turns the run red.
+# Secrets of each environment ("production", "preprod"): SUPABASE_SERVICE_ROLE_KEY and
+# SUPABASE_PROJECT_REF, as for the Wikidata workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Site
+        type: choice
+        options: [production, preprod]
+        default: production
+
+permissions:
+  contents: read
+
+jobs:
+  world-athletics:
+    name: Fill the PB and SB from World Athletics (${{ inputs.target }})
+    runs-on: ubuntu-latest
+    # 2 s a page: about 10 minutes for 300 linked athletes, up to three pages each for the others.
+    timeout-minutes: 240
+    environment: ${{ inputs.target }}
+    concurrency:
+      group: world-athletics-${{ inputs.target }}
+    env:
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - name: Check the secrets
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$SUPABASE_PROJECT_REF" ]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY or SUPABASE_PROJECT_REF is missing in this environment (docs/SETUP.md)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Read World Athletics
+        run: node scripts/world-athletics/update.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash -o pipefail {0}
+```
+
 ## 5. Sécurité : à ne jamais committer
 
 - `.env.local` et tout fichier contenant des clés (déjà dans `.gitignore`)

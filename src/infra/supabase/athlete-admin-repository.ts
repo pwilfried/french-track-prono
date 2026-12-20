@@ -257,6 +257,8 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
           "id, slug, name, country_code, gender, manager_price, manager_condition, wikidata_id, wikidata_status, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, source, verified)",
         )
         .eq("slug", slug)
+        // The admin types outdoor records (indoor ones: #1968).
+        .eq("athlete_records.surface", "outdoor")
         .maybeSingle<
           AthleteRow & {
             manager_price: number | null;
@@ -347,6 +349,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         .from("athlete_record_gaps")
         .select(GAP_COLUMNS)
         .eq("athlete_id", athleteId)
+        .eq("surface", "outdoor")
         .returns<GapRow[]>();
       if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
       return (data ?? []).map(gap);
@@ -357,6 +360,8 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
           .from("athlete_record_gaps")
           .select(GAP_COLUMNS)
           .is("settled", null)
+          // A gap is settled on an outdoor record (admin_settle_record_gap).
+          .eq("surface", "outdoor")
           .order("athlete_id")
           .order("discipline")
           .order("kind")
