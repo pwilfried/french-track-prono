@@ -9,6 +9,7 @@ import {
   mergeAthlete,
   previewAthleteImport,
 } from "@/application/athlete-cleanup";
+import { reviewDuplicate } from "@/application/athlete-quality";
 import { listDisciplines } from "@/application/disciplines";
 import {
   createAthlete,
@@ -294,6 +295,27 @@ export async function deleteAthleteAction(data: FormData) {
     target = `/admin/athletes/${slug}?erreur=${error.code}`;
   }
   revalidatePath(`/athletes/${slug}`);
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+/** "Pas un doublon" (or its undo): the pair is not offered again; back to the list. */
+export async function reviewDuplicateAction(data: FormData) {
+  const { client } = await adminOnly();
+  const aId = formText(data, "aId");
+  const bId = formText(data, "bId");
+  const undo = formText(data, "undo") === "1";
+  let target = undo ? "/admin/athletes" : `/admin/athletes?pasdoublon=${aId}_${bId}`;
+  try {
+    await reviewDuplicate({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
+      aId,
+      bId,
+      undo,
+    });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes?erreur=${error.code}`;
+  }
   revalidatePath("/admin/athletes");
   redirect(target);
 }

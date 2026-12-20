@@ -2,9 +2,11 @@ import Link from "next/link";
 
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
+import { listAthletesByQuality, readAthleteQuality } from "@/application/athlete-quality";
 import { listAthletesToReview } from "@/application/edit-athlete";
 import { listAthleteCountries, searchAthletesPage } from "@/application/list-athletes";
 import { ErrorNotice } from "@/components/error-notice";
+import { FilterChips } from "@/components/ui/filter-chips";
 import { ChipStatus } from "@/components/ui/chip-status";
 import { CountryFlag } from "@/components/athletes/country-flag";
 import { missesCatalogueForMainDiscipline } from "@/domain/manager-catalogue";
@@ -14,7 +16,8 @@ import { createSupabaseAthleteAdminRepository, createSupabaseDisciplineRepositor
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
-import { createAthleteAction } from "./actions";
+import { DuplicateCard } from "./duplicate-card";
+import { createAthleteAction, reviewDuplicateAction } from "./actions";
 import { PasteAthletes } from "./paste-athletes";
 import { AthletesToLink } from "./to-link";
 
@@ -34,6 +37,8 @@ export default async function AdminAthletesPage({
     erreur?: string;
     enregistre?: string;
     supprime?: string;
+    qualite?: string;
+    pasdoublon?: string;
   }>;
 }) {
   const { client } = await adminOnly();
@@ -44,6 +49,8 @@ export default async function AdminAthletesPage({
     gender: search.sexe === "F" || search.sexe === "M" ? search.sexe : undefined,
     country: search.pays?.slice(0, 3) || undefined,
   };
+  const qualityKinds = ["to_link", "duplicates", "no_discipline", "no_price", "no_record"] as const;
+  const quality = qualityKinds.find((k) => k === search.qualite);
   const error =
     search.erreur && search.erreur in messages.errors
       ? messages.errors[search.erreur as ErrorCode]
@@ -52,16 +59,25 @@ export default async function AdminAthletesPage({
   let countries: string[] = [];
   let toLink: Awaited<ReturnType<ReturnType<typeof listAthletesToReview>["execute"]>> = [];
   let disciplines: Discipline[] = [];
+  let health: Awaited<ReturnType<ReturnType<typeof readAthleteQuality>["execute"]>> | null = null;
   try {
-    [page, countries, disciplines, toLink] = await Promise.all([
-      searchAthletesPage({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
-        query: q,
-        ...filter,
-        limit: ATHLETES_SHOWN,
-      }),
+    [page, countries, disciplines, toLink, health] = await Promise.all([
+      quality
+        ? listAthletesByQuality({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(
+            {
+              kind: quality,
+              limit: ATHLETES_SHOWN,
+            },
+          )
+        : searchAthletesPage({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
+            query: q,
+            ...filter,
+            limit: ATHLETES_SHOWN,
+          }),
       listAthleteCountries({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
       listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
       listAthletesToReview({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
+      readAthleteQuality({ athletes: createSupabaseAthleteAdminRepository(client) }).execute(),
     ]);
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
@@ -95,6 +111,39 @@ export default async function AdminAthletesPage({
         >
           {messages.adminAthletes.deletion.deleted}
         </p>
+      )}
+      {search.pasdoublon && !error && (
+        <form
+          action={reviewDuplicateAction}
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          <span>{messages.adminAthletes.duplicate.marked}</span>
+          <input type="hidden" name="undo" value="1" />
+          <input type="hidden" name="aId" value={search.pasdoublon.split("_")[0] ?? ""} />
+          <input type="hidden" name="bId" value={search.pasdoublon.split("_")[1] ?? ""} />
+          <button type="submit" className="min-h-11 shrink-0 px-2 underline">
+            {messages.adminAthletes.duplicate.undo}
+          </button>
+        </form>
+      )}
+      {health && (
+        <section aria-label={messages.adminAthletes.quality.title} className="flex flex-col gap-2">
+          <h2 className="font-bold">{messages.adminAthletes.quality.title}</h2>
+          <FilterChips
+            label={messages.adminAthletes.quality.title}
+            selected={quality ?? ""}
+            chips={qualityKinds.map((k) => ({
+              id: k,
+              label: messages.adminAthletes.quality[k],
+              count: health.counts[k],
+            }))}
+            hrefOf={(id) => (id === quality ? "/admin/athletes" : `/admin/athletes?qualite=${id}`)}
+          />
+        </section>
+      )}
+      {health?.duplicate && (!quality || quality === "duplicates") && (
+        <DuplicateCard duplicate={health.duplicate} />
       )}
       <AthletesToLink athletes={toLink} />
       <details className="rounded-card border border-border bg-card p-3.5">

@@ -99,6 +99,31 @@ export type AthleteSearch = {
 
 type Write = Promise<"saved" | "not_admin">;
 
+/** The data quality counters of the athlete list (#1318); each one filters the list. */
+export type AthleteQuality = "to_link" | "duplicates" | "no_discipline" | "no_price" | "no_record";
+
+/** One side of a possible duplicate. */
+export type DuplicateSide = {
+  athleteId: string;
+  slug: string;
+  name: string;
+  countryCode: string;
+  discipline: string | null;
+  /** Linked to Wikidata (otherwise created by hand). */
+  fromWikidata: boolean;
+  /** Start lists the athlete is on: the more used one is kept by a merge. */
+  entries: number;
+};
+
+/** A possible duplicate: the two files, why, and how many are left to review. */
+export type AthleteDuplicate = {
+  remaining: number;
+  /** Same name to the letter (country or discipline differ), or only to an accent or a case. */
+  sameSpelling: boolean;
+  a: DuplicateSide;
+  b: DuplicateSide;
+};
+
 /** One season of an athlete's participation (#1265). */
 export type AthleteSeasonParticipation = SeasonParticipation & { athleteId: string };
 
@@ -121,6 +146,17 @@ export interface AthleteAdminRepository {
   search(input: AthleteSearch): Promise<{ items: AthleteListItem[]; total: number }>;
   /** The countries of the athletes, each once, sorted. */
   countries(): Promise<string[]>;
+  /** How many athletes each data quality counter holds (#1318). */
+  qualityCounts(): Promise<Record<AthleteQuality, number>>;
+  /** The first `limit` athletes behind a counter, by name, and how many there are in all. */
+  searchByQuality(
+    kind: AthleteQuality,
+    limit: number,
+  ): Promise<{ items: AthleteListItem[]; total: number }>;
+  /** The first possible duplicate not yet reviewed; null when none is left. */
+  nextDuplicate(): Promise<AthleteDuplicate | null>;
+  /** Remembers the two athletes are not the same person; `undo` takes it back. */
+  markNotDuplicate(aId: string, bId: string, undo?: boolean): Write;
   /** One athlete with disciplines and records; null if unknown. */
   find(slug: string): Promise<AthleteFile | null>;
   update(

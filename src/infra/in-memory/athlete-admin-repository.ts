@@ -3,6 +3,8 @@ import type {
   AthleteSeasonParticipation,
   AthleteFile,
   AthleteMergeConflict,
+  AthleteQuality,
+  AthleteDuplicate,
   AthleteUse,
   FileRecord,
   RecordGap,
@@ -10,6 +12,7 @@ import type {
 } from "@/application/edit-athlete";
 
 import { UseCaseError } from "@/application/errors";
+import { athleteNameKey } from "@/domain/athlete-name-key";
 import { filterAthletes, searchAthletes } from "@/domain/start-list";
 
 /** Test double of the AthleteAdminRepository port: one store, a session per player. */
@@ -55,6 +58,44 @@ export function createInMemoryAthleteAdminStore(
     if (!found) throw new Error(`unknown athlete ${id}`);
     return found;
   };
+  const notDuplicates = new Set<string>();
+  const pairKey = (x: string, y: string) => [x, y].sort().join("|");
+  const duplicatePairs = () =>
+    stored.flatMap((x, i) =>
+      stored
+        .slice(i + 1)
+        .filter(
+          (y) =>
+            x.gender === y.gender &&
+            athleteNameKey(x.name) === athleteNameKey(y.name) &&
+            !notDuplicates.has(pairKey(x.athleteId, y.athleteId)),
+        )
+        .map((y) => [x, y] as const),
+    );
+  const side = (a: (typeof stored)[number]) => ({
+    athleteId: a.athleteId,
+    slug: a.slug,
+    name: a.name,
+    countryCode: a.countryCode,
+    discipline: a.disciplines[0]?.discipline ?? null,
+    fromWikidata: a.wikidataStatus === "linked",
+    entries: used[a.athleteId]?.places.filter((p) => p.kind === "event").length ?? 0,
+  });
+  const qualityIds = (kind: AthleteQuality): Set<string> => {
+    const test: Record<
+      Exclude<AthleteQuality, "duplicates">,
+      (a: (typeof stored)[number]) => boolean
+    > = {
+      to_link: (a) => a.wikidataStatus === "to_review",
+      no_discipline: (a) => a.disciplines.length === 0,
+      no_price: (a) => a.managerPrice === null,
+      no_record: (a) => !a.records.some((r) => r.kind === "pr"),
+    };
+    if (kind === "duplicates") {
+      return new Set(duplicatePairs().flatMap(([x, y]) => [x.athleteId, y.athleteId]));
+    }
+    return new Set(stored.filter(test[kind]).map((a) => a.athleteId));
+  };
   const items = () =>
     stored.map(({ athleteId, slug, name, countryCode, gender, disciplines, managerPrice }) => ({
       athleteId,
@@ -91,6 +132,45 @@ export function createInMemoryAthleteAdminStore(
             input.query,
           );
           return { items: matching.slice(0, input.limit), total: matching.length };
+        },
+        async qualityCounts() {
+          const kinds = [
+            "to_link",
+            "duplicates",
+            "no_discipline",
+            "no_price",
+            "no_record",
+          ] as const;
+          return Object.fromEntries(
+            kinds.map((k) => [
+              k,
+              k === "duplicates" ? duplicatePairs().length : qualityIds(k).size,
+            ]),
+          ) as Record<AthleteQuality, number>;
+        },
+        async searchByQuality(kind, limit) {
+          const ids = qualityIds(kind);
+          const all = items()
+            .filter((a) => ids.has(a.athleteId))
+            .sort((a, b) => a.name.localeCompare(b.name));
+          return { items: all.slice(0, limit), total: all.length };
+        },
+        async nextDuplicate(): Promise<AthleteDuplicate | null> {
+          const pairs = duplicatePairs().sort(([a], [b]) => a.name.localeCompare(b.name));
+          const first = pairs[0];
+          if (!first) return null;
+          return {
+            remaining: pairs.length,
+            sameSpelling: first[0].name === first[1].name,
+            a: side(first[0]),
+            b: side(first[1]),
+          };
+        },
+        async markNotDuplicate(aId, bId, undo = false) {
+          if (!options.isAdmin) return "not_admin";
+          if (undo) notDuplicates.delete(pairKey(aId, bId));
+          else notDuplicates.add(pairKey(aId, bId));
+          return "saved";
         },
         async countries() {
           return [...new Set(stored.map((a) => a.countryCode.trim()))].sort();

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   AthleteAdminRepository,
   AthleteMergeConflict,
+  AthleteQuality,
   AthleteSummary,
   AthleteUse,
   RecordGap,
@@ -132,6 +133,81 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         total: Number(hits[0]!.total),
       };
     },
+
+    async qualityCounts() {
+      const { data, error } = await client.rpc("admin_athlete_quality_counts");
+      const row = (data as Record<string, number>[] | null)?.[0];
+      if (error?.code === "42501") throw new UseCaseError("NOT_ADMIN");
+      if (error || !row) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return {
+        to_link: row.to_link!,
+        duplicates: row.duplicates!,
+        no_discipline: row.no_discipline!,
+        no_price: row.no_price!,
+        no_record: row.no_record!,
+      } satisfies Record<AthleteQuality, number>;
+    },
+
+    async searchByQuality(kind, limit) {
+      const { data: found, error } = await client
+        .rpc("admin_athletes_by_quality", { p_kind: kind, p_limit: limit })
+        .select("athlete_id, total");
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      const hits = (found ?? []) as unknown as { athlete_id: string; total: number }[];
+      if (hits.length === 0) return { items: [], total: 0 };
+      const { data, error: readError } = await client
+        .from("athletes")
+        .select(
+          "id, slug, name, country_code, gender, manager_price, athlete_disciplines(discipline, is_primary)",
+        )
+        .in(
+          "id",
+          hits.map((h) => h.athlete_id),
+        )
+        .returns<
+          (AthleteRow & {
+            manager_price: number | null;
+            athlete_disciplines: { discipline: string; is_primary: boolean }[];
+          })[]
+        >();
+      if (readError) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      const rows = new Map(data.map((row) => [row.id, row]));
+      return {
+        items: hits.flatMap((h) => {
+          const row = rows.get(h.athlete_id);
+          return row ? [listItem(row)] : [];
+        }),
+        total: Number(hits[0]!.total),
+      };
+    },
+
+    async nextDuplicate() {
+      const { data, error } = await client.rpc("admin_next_athlete_duplicate");
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      const r = (data as Record<string, string | number | boolean | null>[] | null)?.[0];
+      if (!r) return null;
+      const side = (p: "a" | "b") => ({
+        athleteId: r[`${p}_id`] as string,
+        slug: r[`${p}_slug`] as string,
+        name: r[`${p}_name`] as string,
+        countryCode: (r[`${p}_country`] as string).trim(),
+        discipline: (r[`${p}_discipline`] as string | null) ?? null,
+        fromWikidata: r[`${p}_wikidata`] as boolean,
+        entries: r[`${p}_entries`] as number,
+      });
+      return {
+        remaining: r.total as number,
+        sameSpelling: r.same_spelling as boolean,
+        a: side("a"),
+        b: side("b"),
+      };
+    },
+
+    markNotDuplicate: (aId, bId, undo = false) =>
+      call(undo ? "admin_unmark_not_duplicate" : "admin_mark_not_duplicate", {
+        p_a: aId,
+        p_b: bId,
+      }),
 
     async countries() {
       const { data, error } = await client.rpc("athlete_countries").select("country_code");
