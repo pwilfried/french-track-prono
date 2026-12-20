@@ -543,7 +543,6 @@ export default async function CataloguePage({
               </p>
             ) : (
               <>
-                <p className="text-[13px] text-game-ink-soft">{messages.markLegend}</p>
                 <ul aria-label={text.title} className="flex flex-col">
                   {view.rows.map((athlete) => (
                     <li key={athlete.athleteId}>
@@ -586,6 +585,7 @@ export default async function CataloguePage({
                     </li>
                   ))}
                 </ul>
+                <p className="text-[13px] text-game-ink-soft">{messages.markLegend}</p>
               </>
             )}
             {view.pageCount > 1 && (

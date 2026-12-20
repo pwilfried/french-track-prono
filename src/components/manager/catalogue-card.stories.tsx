@@ -47,8 +47,8 @@ export const Available: Story = {
     const card = within(canvasElement).getByRole("article", { name: "Léa Fictive" });
     await expect(card).toHaveTextContent("12 cr.");
     await expect(card).toHaveTextContent("100 m");
-    await expect(card).toHaveTextContent("record 11.02");
-    await expect(card).toHaveTextContent("saison 11.18");
+    await expect(card).toHaveTextContent("PB 11.02");
+    await expect(card).toHaveTextContent("SB 11.18");
     await expect(card).toHaveTextContent("participation inconnue");
     await expect(card).not.toHaveTextContent("Libre");
   },
@@ -59,8 +59,8 @@ export const SeasonBestIsPb: Story = {
   args: { athlete: { ...meta.args.athlete, sb: "11.02" } },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("article");
-    await expect(card).toHaveTextContent("record 11.02");
-    await expect(card).toHaveTextContent("saison 11.02");
+    await expect(card).toHaveTextContent("PB 11.02");
+    await expect(card).toHaveTextContent("SB 11.02");
   },
 };
 
@@ -118,8 +118,8 @@ export const LongNameNoRecords: Story = {
   },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("article");
-    await expect(card).toHaveTextContent("record pas encore");
-    await expect(card).toHaveTextContent("saison pas encore");
+    await expect(card).toHaveTextContent("PB pas encore");
+    await expect(card).toHaveTextContent("SB pas encore");
     await expect(card).toHaveTextContent("125 cr.");
   },
 };
