@@ -3876,6 +3876,19 @@ export const messages = {
       all: "Tous",
       filtered: (label: string) => `Filtre : ${label}`,
     },
+    deduced: {
+      take: (n: number) =>
+        n === 1 ? "Prendre la discipline déduite" : `Prendre les ${n} disciplines déduites`,
+      hint: "Déduites de leurs courses en base : l'épreuve doit porter exactement le nom de la discipline.",
+      pending: "Ajout en cours…",
+      done: (n: number) =>
+        n === 1
+          ? "C'est fait : 1 athlète a sa discipline."
+          : `C'est fait : ${n} athlètes ont leur discipline.`,
+      nothing: "Rien à ajouter : ces athlètes ont déjà une discipline.",
+      undo: "Annuler",
+      undone: "C'est annulé.",
+    },
     duplicate: {
       title: (remaining: number) => `Doublon possible, 1 sur ${remaining}`,
       reasonSpelling: "Même nom, même catégorie : deux fiches pour la même personne ?",
@@ -6452,6 +6465,8 @@ export const messages = {
     ATHLETE_IMPORT_TOO_LONG: "500 athlètes au plus par collage : coupe la liste en plusieurs fois.",
     ATHLETE_IMPORT_NOTHING: "Aucune ligne à créer : coche au moins un athlète.",
     ATHLETE_MERGE_SAME: "Choisis un autre athlète que celui à fusionner.",
+    ATHLETE_DEDUCE_BUSY:
+      "Une autre action sur les disciplines est en cours. Réessaie dans un instant.",
     ATHLETE_MERGE_CONFLICT:
       "Fusion impossible : les deux athlètes sont dans la même épreuve ou la même équipe Manager.",
     ATHLETE_IN_USE: "Cet athlète est utilisé : il ne peut pas être supprimé.",
