@@ -14,6 +14,15 @@ export const WIKIDATA_INTERVAL_MS = 1000;
 export const WIKIDATA_MAXLAG = 5;
 /** Tries of a request turned down for lag (or 429, 503) before giving up: about 2.5 min at most. */
 export const WIKIDATA_TRIES = 6;
+/**
+ * Longest Retry-After obeyed for one wait, in seconds. The default backoff peaks at 80 s, so 120 s
+ * lets a normal "busy" answer through; a longer one (600, 3600…) means an outage, and sleeping on
+ * it would hold the weekly job (180 min) for hours: the call fails with WIKIDATA_UNAVAILABLE
+ * instead and the job moves on to the next athlete.
+ */
+export const WIKIDATA_MAX_WAIT_S = 120;
+/** Total waiting for one call, in seconds: the 155 s of the default backoff, with room to spare. */
+export const WIKIDATA_WAIT_BUDGET_S = 300;
 
 /**
  * Longest wait for one Wikidata request. The API answers in well under a second, a heavy
@@ -71,6 +80,7 @@ export function createWikidataSource(http: WikidataHttp = {}): WikidataSource {
       maxlag: String(WIKIDATA_MAXLAG),
     };
     for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
+    let waitedS = 0;
     for (let attempt = 1; ; attempt++) {
       const pause = lastSent + WIKIDATA_INTERVAL_MS - now();
       if (pause > 0) await sleep(pause);
@@ -109,9 +119,12 @@ export function createWikidataSource(http: WikidataHttp = {}): WikidataSource {
         response.status === 503;
       const retryAfter = Number(response.headers.get("Retry-After"));
       const waitFor = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null;
-      if (busy && attempt < WIKIDATA_TRIES) {
-        // No Retry-After (a 429 or 503 of the Wikimedia servers): 5 s, then twice as long each time.
-        await sleep((waitFor ?? WIKIDATA_MAXLAG * 2 ** (attempt - 1)) * 1000);
+      // No Retry-After (a 429 or 503 of the Wikimedia servers): 5 s, then twice as long each time.
+      const delayS = waitFor ?? WIKIDATA_MAXLAG * 2 ** (attempt - 1);
+      const tooLong = delayS > WIKIDATA_MAX_WAIT_S || waitedS + delayS > WIKIDATA_WAIT_BUDGET_S;
+      if (busy && attempt < WIKIDATA_TRIES && !tooLong) {
+        waitedS += delayS;
+        await sleep(delayS * 1000);
         continue;
       }
       if (!answer || (answer.error && apiError !== "no-such-entity")) {
@@ -121,6 +134,7 @@ export function createWikidataSource(http: WikidataHttp = {}): WikidataSource {
             apiError !== undefined ? `API error ${apiError}` : null,
             waitFor !== null ? `Retry-After ${waitFor}` : null,
             busy ? `after ${attempt} tries` : null,
+            busy && attempt < WIKIDATA_TRIES && tooLong ? "wait too long, gave up" : null,
           ]
             .filter((part) => part !== null)
             .join(", "),
