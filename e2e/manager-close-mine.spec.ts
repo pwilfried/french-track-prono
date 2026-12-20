@@ -118,8 +118,13 @@ test("each player closes their own mercato: the last one to close it starts the 
     await bid(rivalPage, names[2]!);
     await finishRound(rivalPage);
     await rivalPage.waitForURL(/\/tour\/2$/);
-    await rivalPage.goto(catalogue);
-    await expect(theirs.getByRole("list", { name: "Déjà signés" })).toContainText(names[2]!);
+    // The round closes on the server a moment after the redirect: reload until the signing shows.
+    await expect(async () => {
+      await rivalPage.goto(catalogue);
+      await expect(theirs.getByRole("list", { name: "Déjà signés" })).toContainText(names[2]!, {
+        timeout: 5_000,
+      });
+    }).toPass({ timeout: 30_000 });
 
     // Then the rival closes theirs, the last one: the mercato ends and the season starts.
     await closeMine(rivalPage);
