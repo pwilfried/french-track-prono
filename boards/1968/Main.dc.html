@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche athlète, PB et SB plein air et salle</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.92;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+</style>
+</helmet>
+<div style="width: 390px; min-height: {{minH}}; position: relative; box-sizing: border-box; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding: 0 0 104px; overflow: hidden">
+
+  <section aria-label="Athlète" style="position: relative; height: 176px; background: repeating-linear-gradient(180deg, #C24A33 0 40px, #FFFFFF 40px 42px); border-bottom: 3px solid #A83C28">
+    <div aria-hidden="true" style="position: absolute; right: 0; top: 0; bottom: 0; width: 18px; background: conic-gradient(#111214 25%, #FFFFFF 0 50%, #111214 0 75%, #FFFFFF 0) 0 0 / 18px 18px"></div>
+    <a href="#" aria-label="Retour aux athlètes" style="position: absolute; left: 8px; top: 8px; height: 44px; box-sizing: border-box; padding: 0 14px 0 10px; border-radius: 22px; background: rgba(5,43,92,.78); color: #FFFFFF; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span>Athlètes</span></a>
+    <div style="position: absolute; left: 50%; top: 40px; transform: translateX(-50%)"><dc-import name="Singlet" c1="{{a.c1}}" c2="{{a.c2}}" c3="{{a.c3}}" pattern="{{a.pattern}}" bib="{{a.bib}}" size="{{ 112 }}" hint-size="112px,119px"></dc-import></div>
+  </section>
+
+  <header style="padding: 14px 16px 0; display: flex; gap: 12px; align-items: flex-start">
+    <div style="flex: 1; min-width: 0">
+      <h1 class="ttl" style="font-size: 40px; overflow-wrap: break-word">{{a.name}}</h1>
+      <p style="margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: {{t.sub}}"><span class="num" style="font-size: 16px; font-weight: 800; color: {{t.soft}}">{{a.code}}</span>{{a.country}},<span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap"><dc-import name="Animal" kind="{{a.animal}}" size="{{ 22 }}" hint-size="22px,22px"></dc-import>{{a.event}}</span></p>
+    </div>
+    <div style="flex-shrink: 0; text-align: center">
+      <span class="num" style="display: block; min-width: 76px; padding: 4px 10px; box-sizing: border-box; border-radius: 14px; background: #FFC857; color: #052B5C; font-size: 32px; font-weight: 900; line-height: 1.05">{{a.price}}<span style="font-size: 18px"> cr.</span></span>
+      <span style="display: block; margin-top: 4px; font-size: 12px; color: {{t.soft}}">cote Manager</span>
+    </div>
+  </header>
+
+  <section aria-label="Marques en {{a.event}}" style="margin: 16px 16px 0">
+    <div style="display: grid; grid-template-columns: repeat({{cols}}, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{surfaces}}" as="s" hint-placeholder-count="2">
+        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+          <h2 style="margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: {{t.soft}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{s.icon}}"></path></svg>{{s.label}}</h2>
+          <div style="display: grid; grid-template-columns: repeat({{tileCols}}, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{s.tiles}}" as="m" hint-placeholder-count="2">
+            <div aria-label="{{m.aria}}" style="border-radius: 12px; background: {{t.card}}; border: {{t.cardB}}; padding: 10px 12px; display: flex; flex-direction: column; min-width: 0">
+              <span aria-hidden="true" class="num" style="font-size: 15px; font-weight: 800; letter-spacing: .02em; color: {{t.soft}}">{{m.title}}</span>
+              <sc-if value="{{m.has}}" hint-placeholder-val="{{ true }}">
+                <span class="num" style="font-size: {{m.size}}; font-weight: 900; line-height: 1">{{m.mark}}</span>
+                <sc-if value="{{m.check}}" hint-placeholder-val="{{ false }}">
+                  <button type="button" aria-expanded="{{m.open}}" onClick="{{m.toggle}}" style="min-height: 44px; margin: -6px 0 -8px; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: {{t.warn}}"><span style="border-bottom: 1px dashed currentColor">à vérifier</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{m.chev}}"></path></svg></button>
+                  <sc-if value="{{m.open}}" hint-placeholder-val="{{ false }}">
+                    <span style="font-size: 12px; color: {{t.sub}}; margin-bottom: 2px">L'équipe n'a pas encore contrôlé cette marque. Elle peut changer.</span>
+                  </sc-if>
+                </sc-if>
+                <span style="margin-top: 4px; font-size: 12px; color: {{t.sub}}">{{m.where}}</span>
+                <span style="font-size: 12px; color: {{t.sub}}">{{m.when}}</span>
+                <sc-if value="{{m.src}}" hint-placeholder-val="{{ false }}"><span style="margin-top: 4px; font-size: 11px; color: {{t.soft}}">{{m.src}}</span></sc-if>
+              </sc-if>
+              <sc-if value="{{m.none}}" hint-placeholder-val="{{ false }}">
+                <span class="num" style="font-size: 24px; font-weight: 800; line-height: 1.2; color: {{t.soft}}">pas encore</span>
+                <span style="margin-top: 2px; font-size: 12px; color: {{t.sub}}">{{m.empty}}</span>
+              </sc-if>
+            </div>
+          </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+    <p style="margin: 10px 0 0; font-size: 12px; color: {{t.soft}}"><span class="num" style="font-size: 14px; font-weight: 800; color: {{t.sub}}">PB</span> : record perso. <span class="num" style="font-size: 14px; font-weight: 800; color: {{t.sub}}">SB</span> : meilleure marque de la saison {{season}}.</p>
+  </section>
+
+  <sc-if value="{{hasOthers}}" hint-placeholder-val="{{ true }}">
+    <section aria-labelledby="o-title" style="margin: 18px 16px 0">
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 92px 92px; gap: 8px; align-items: end; padding-bottom: 4px">
+        <h2 id="o-title" style="margin: 0; font-size: 13px; font-weight: 700; color: {{t.soft}}">Ses autres épreuves</h2>
+        <span aria-hidden="true" class="num" style="font-size: 14px; font-weight: 800; color: {{t.soft}}">PB</span>
+        <span aria-hidden="true" class="num" style="font-size: 14px; font-weight: 800; color: {{t.soft}}">SB {{season}}</span>
+      </div>
+      <ul style="list-style: none; margin: 0; padding: 0">
+        <sc-for list="{{others}}" as="o" hint-placeholder-count="2">
+          <li style="border-top: {{t.sep}}; padding: 6px 0">
+            <sc-for list="{{o.rows}}" as="r" hint-placeholder-count="1">
+              <div style="display: grid; grid-template-columns: minmax(0, 1fr) 92px 92px; gap: 8px; align-items: start; padding: 4px 0">
+                <span style="display: flex; flex-direction: column; min-height: 36px; justify-content: center">
+                  <sc-if value="{{r.first}}" hint-placeholder-val="{{ true }}"><span style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600"><dc-import name="Animal" kind="{{o.animal}}" size="{{ 22 }}" hint-size="22px,22px"></dc-import>{{o.event}}</span></sc-if>
+                  <span style="font-size: 12px; color: {{t.soft}}; padding-left: {{r.pad}}">{{r.surface}}</span>
+                </span>
+                <span aria-label="{{r.pbAria}}" style="display: flex; flex-direction: column"><span class="num" style="font-size: 18px; font-weight: 800; line-height: 1.1; color: {{r.pbC}}">{{r.pb}}</span><span style="font-size: 11px; color: {{r.pbNoteC}}">{{r.pbNote}}</span></span>
+                <span aria-label="{{r.sbAria}}" style="display: flex; flex-direction: column"><span class="num" style="font-size: 18px; font-weight: 800; line-height: 1.1; color: {{r.sbC}}">{{r.sb}}</span><span style="font-size: 11px; color: {{r.sbNoteC}}">{{r.sbNote}}</span></span>
+              </div>
+            </sc-for>
+          </li>
+        </sc-for>
+      </ul>
+    </section>
+  </sc-if>
+
+  <section aria-labelledby="c-title" style="margin: 16px 16px 0; border-radius: 14px; background: {{t.card}}; border: {{t.cardB}}; padding: 14px; display: flex; align-items: center; gap: 8px">
+    <h2 id="c-title" class="ttl" style="font-size: 24px; flex: 1">Sa participation</h2>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color: {{t.soft}}"><path d="M6 9l6 6 6-6"></path></svg>
+  </section>
+
+  <div style="position: absolute; left: 0; bottom: 0"><dc-import name="Barre" theme="{{theme}}" actif="Compétitions" hint-size="390px,80px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["nuit","clair"],"default":"nuit"},"cas":{"editor":"enum","options":["complet","pleinAir","salle","sansMarque"],"default":"complet"},"$preview":{"width":390,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: null }; }
+  renderVals() {
+    var self = this;
+    var theme = this.props.theme ?? 'nuit', clair = theme === 'clair';
+    var cas = this.props.cas ?? 'complet';
+    var t = clair
+      ? { bg: '#FDFBF5', card: '#FFFFFF', cardB: '1px solid #E0D9C6', tile: '#F1EDE1', tx: '#052B5C', sub: '#22375A', soft: '#4A5A78', sep: '1px solid #E0D9C6', warn: '#8A4B12' }
+      : { bg: '#052B5C', card: '#0A3A7A', cardB: '0', tile: '#041F45', tx: '#F8F8F8', sub: '#DCE5F3', soft: '#B7C6E0', sep: '1px solid rgba(255,255,255,.14)', warn: '#FFC98A' };
+    var SUN = 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8';
+    var ROOF = 'M3 11l9-7 9 7M5 10v10h14V10';
+    var season = '2026';
+    var people = {
+      complet: { name: 'Durocher', code: 'FRA', country: 'France', c1: '#0055A4', c2: '#FFFFFF', c3: '#EF4135', pattern: 'band', bib: '318', animal: 'lievre', event: '800 m femmes', price: 18 },
+      pleinAir: { name: 'Lemaréchal', code: 'FRA', country: 'France', c1: '#0055A4', c2: '#FFFFFF', c3: '#EF4135', pattern: 'band', bib: '214', animal: 'impala', event: '400 m haies hommes', price: 24 },
+      salle: { name: 'Adjoua', code: 'CIV', country: 'Côte d\u2019Ivoire', c1: '#F77F00', c2: '#FFFFFF', c3: '#009E60', pattern: 'side', bib: '52', animal: 'guepard', event: '60 m femmes', price: 9 },
+      sansMarque: { name: 'Okafor', code: 'NGR', country: 'Nigeria', c1: '#008751', c2: '#FFFFFF', c3: '#008751', pattern: 'side', bib: '87', animal: 'kangourou', event: 'triple saut femmes', price: 6 }
+    };
+    var a = people[cas] || people.complet;
+    var open = this.state.open;
+    var surfName = { out: 'plein air', in: 'salle' };
+    function tile(id, kind, surf, d, many) {
+      var title = kind === 'pb' ? 'PB' : 'SB ' + season;
+      var word = kind === 'pb' ? 'record perso' : 'meilleure marque de la saison ' + season;
+      if (!d) return { title: title, has: false, none: true, check: false, open: false,
+        empty: kind === 'pb' ? 'Aucune marque enregistrée' : 'Pas encore couru cette saison',
+        aria: word + ' ' + surfName[surf] + ' : pas encore' };
+      var isOpen = open === id;
+      return { title: title, has: true, none: false, mark: d.mark, where: d.where, when: d.when, src: d.src || '', check: !!d.check, open: isOpen,
+        size: many ? '30px' : '34px', aria: word + ' ' + surfName[surf] + ' : ' + d.mark,
+        chev: isOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', toggle: function () { self.setState({ open: isOpen ? null : id }); } };
+    }
+    var WA = 'Source : World Athletics';
+    var main = {
+      complet: { out: [{ mark: '1:58,21', where: 'Monaco', when: '12 juillet 2024', src: WA }, { mark: '1:59,40', where: 'Paris', when: '7 juin 2026', src: WA }],
+                 in: [{ mark: '2:00,85', where: 'Liévin', when: '13 février 2025', src: WA }, { mark: '2:01,30', where: 'Miramas', when: '21 février 2026', check: true }] },
+      pleinAir: { out: [{ mark: '48,62', where: 'Zurich', when: '28 août 2025', src: 'Source : Wikidata' }, { mark: '49,05', where: 'Rome', when: '4 juin 2026', src: WA }] },
+      salle: { in: [{ mark: '7,08', where: 'Glasgow', when: '3 mars 2024', src: WA }, { mark: '7,14', where: 'Toruń', when: '8 février 2026', src: WA }] },
+      sansMarque: { out: [null, null] }
+    }[cas];
+    var keys = ['out', 'in'].filter(function (k) { return main[k]; });
+    var many = keys.length > 1;
+    var surfaces = keys.map(function (k) {
+      return { label: k === 'out' ? 'Plein air' : 'Salle', icon: k === 'out' ? SUN : ROOF,
+        tiles: [tile(k + 'pb', 'pb', k, main[k][0], many), tile(k + 'sb', 'sb', k, main[k][1], many)] };
+    });
+    var OTHERS = {
+      complet: [
+        { animal: 'lievre', event: '1 500 m', rows: [['out', '4:05,12', 'Oslo, 2025', '4:09,80', 'Lyon, 2026'], ['in', '4:11,50', 'Val-de-Reuil, 2025', null, '']] },
+        { animal: 'guepard', event: '400 m', rows: [['out', '53,40', 'à vérifier', null, '']] }
+      ],
+      pleinAir: [
+        { animal: 'guepard', event: '400 m', rows: [['out', '45,80', 'Lyon, 2024', null, ''], ['in', '46,90', 'Metz, 2025', '47,12', 'Metz, 2026']] },
+        { animal: 'guepard', event: '200 m', rows: [['out', '20,95', 'Marseille, 2023', '21,10', 'Marseille, 2026']] }
+      ],
+      salle: [
+        { animal: 'guepard', event: '100 m', rows: [['out', '11,02', 'Abidjan, 2025', '11,15', 'Nairobi, 2026']] },
+        { animal: 'guepard', event: '200 m', rows: [['out', '22,90', 'Abidjan, 2025', null, '']] }
+      ],
+      sansMarque: []
+    }[cas] || [];
+    var others = OTHERS.map(function (o) {
+      var two = o.rows.length > 1;
+      return { animal: o.animal, event: o.event, rows: o.rows.map(function (r, i) {
+        var surf = r[0];
+        return { first: i === 0, surface: two || surf === 'in' ? (surf === 'out' ? 'plein air' : 'salle') : '', pad: i === 0 ? '28px' : '28px',
+          pb: r[1] || 'pas encore', pbNote: r[2], pbC: r[1] ? t.tx : t.soft, pbNoteC: r[2] === 'à vérifier' ? t.warn : t.sub,
+          sb: r[3] || 'pas encore', sbNote: r[4], sbC: r[3] ? t.tx : t.soft, sbNoteC: t.sub,
+          pbAria: 'record perso ' + surfName[surf] + ' : ' + (r[1] || 'pas encore'),
+          sbAria: 'meilleure marque de la saison ' + season + ' ' + surfName[surf] + ' : ' + (r[3] || 'pas encore') };
+      }) };
+    });
+    var heights = { complet: 1080, pleinAir: 900, salle: 880, sansMarque: 700 };
+    return { t: t, theme: theme, a: a, season: season, surfaces: surfaces, cols: many ? 2 : 1, tileCols: many ? 1 : 2,
+      others: others, hasOthers: others.length > 0, minH: (heights[cas] || 1000) + 'px' };
+  }
+}
+</script>
+</body>
+</html>
