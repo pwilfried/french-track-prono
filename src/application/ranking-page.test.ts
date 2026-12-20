@@ -28,7 +28,8 @@ const ranked = (line: number, pseudo: string, points: number, isMe = false): Ran
 
 // Application tests do not import the infra layer: a few lines of fake are enough here. The
 // database ranks the players; this fake gives `players` players, `me` among them, and keeps the
-// queries asked.
+// queries asked. Like ranking_page, whose bounds are Postgres `int`, it refuses an offset past them.
+const INT_MAX = 2 ** 31 - 1;
 const pages = (
   players: number,
   me?: number,
@@ -38,6 +39,7 @@ const pages = (
     asked,
     async page(query) {
       asked.push(query);
+      if (query.offset + query.limit > INT_MAX) throw new Error("integer out of range");
       const lines: RankedLine[] = [];
       for (let i = query.offset + 1; i <= Math.min(players, query.offset + query.limit); i++) {
         lines.push(ranked(i, `P${i}`, 1000 - i, i === me));
@@ -138,8 +140,20 @@ describe("a player opens the general ranking of 1 000 players", () => {
     expect(shown.rows.map((r) => r.line)).toEqual(Array.from({ length: 20 }, (_, i) => 101 + i));
   });
 
+  it("shows the last page when the page asked is beyond what the database can count", async () => {
+    // given a visitor who types ?page=99999999 (break-check v0.56, #1861)
+    const repository = pages(120);
+    // when that page is read
+    const shown = await getGeneralRankingPage({ pages: repository }).execute({
+      competitionSlugs: ["s1"],
+      page: 99_999_999,
+    });
+    // then the last page shows, not the error of an offset out of range
+    expect(shown).toMatchObject({ page: 3, pages: 3 });
+  });
+
   it("starts on the first page when the page asked makes no sense", async () => {
-    for (const page of [0, -2, 1.5, Number.NaN]) {
+    for (const page of [0, -2, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
       const repository = pages(10);
       const shown = await getGeneralRankingPage({ pages: repository }).execute({
         competitionSlugs: ["s1"],

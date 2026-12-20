@@ -96,6 +96,13 @@ const rowOf = (line: RankedLine, userId: string | undefined): PagedRow => ({
   line: line.line,
 });
 
+/**
+ * The last page the database can read: ranking_page counts in Postgres `int`, so an offset plus
+ * a page past 2^31 - 1 fails (break-check v0.56, #1861). A page asked beyond it reads this one,
+ * then the last page as for any page past the end.
+ */
+const MAX_PAGE = Math.floor((2 ** 31 - 1) / RANKING_PAGE_SIZE);
+
 const pagesOf = (players: number) => Math.max(1, Math.ceil(players / RANKING_PAGE_SIZE));
 
 /**
@@ -114,7 +121,7 @@ export function getGeneralRankingPage(ports: { pages: RankingPageRepository }) {
           offset: (page - 1) * RANKING_PAGE_SIZE,
           limit: RANKING_PAGE_SIZE,
         });
-      let page = Number.isInteger(asked) && asked > 1 ? asked : 1;
+      let page = Number.isInteger(asked) && asked > 1 ? Math.min(asked, MAX_PAGE) : 1;
       let found = await read(page);
       if (page > pagesOf(found.players)) {
         page = pagesOf(found.players);
