@@ -2,7 +2,11 @@ import Link from "next/link";
 
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
-import { listAthletesByQuality, readAthleteQuality } from "@/application/athlete-quality";
+import {
+  listAthletesByQuality,
+  proposeDeducedDisciplines,
+  readAthleteQuality,
+} from "@/application/athlete-quality";
 import { listAthletesToReview } from "@/application/edit-athlete";
 import { listAthleteCountries, searchAthletesPage } from "@/application/list-athletes";
 import { ErrorNotice } from "@/components/error-notice";
@@ -17,7 +21,12 @@ import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
 import { DuplicateCard } from "./duplicate-card";
-import { createAthleteAction, reviewDuplicateAction } from "./actions";
+import {
+  createAthleteAction,
+  reviewDuplicateAction,
+  undoDeducedDisciplinesAction,
+} from "./actions";
+import { DeducedCard } from "./deduced-card";
 import { PasteAthletes } from "./paste-athletes";
 import { AthletesToLink } from "./to-link";
 
@@ -39,6 +48,9 @@ export default async function AdminAthletesPage({
     supprime?: string;
     qualite?: string;
     pasdoublon?: string;
+    ajoutees?: string;
+    lot?: string;
+    annule?: string;
   }>;
 }) {
   const { client } = await adminOnly();
@@ -83,6 +95,19 @@ export default async function AdminAthletesPage({
     if (!(error instanceof UseCaseError)) throw error;
     page = "error" as const;
   }
+  let deduced: Awaited<ReturnType<ReturnType<typeof proposeDeducedDisciplines>["execute"]>> = [];
+  if (quality === "no_discipline") {
+    try {
+      deduced = await proposeDeducedDisciplines({
+        athletes: createSupabaseAthleteAdminRepository(client),
+        disciplines: createSupabaseDisciplineRepository(client),
+      }).execute();
+    } catch (error) {
+      if (!(error instanceof UseCaseError)) throw error;
+    }
+  }
+  const deducedAthletes = new Set(deduced.map((p) => p.athleteId)).size;
+  const added = Number(search.ajoutees);
   const shown = page === "error" ? [] : page.items;
   const total = page === "error" ? 0 : page.total;
 
@@ -127,6 +152,35 @@ export default async function AdminAthletesPage({
           </button>
         </form>
       )}
+      {Number.isInteger(added) && search.ajoutees && !error && (
+        <form
+          action={undoDeducedDisciplinesAction}
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          <span>
+            {added > 0
+              ? messages.adminAthletes.deduced.done(added)
+              : messages.adminAthletes.deduced.nothing}
+          </span>
+          {search.lot && (
+            <>
+              <input type="hidden" name="batch" value={search.lot} />
+              <button type="submit" className="min-h-11 shrink-0 px-2 underline">
+                {messages.adminAthletes.deduced.undo}
+              </button>
+            </>
+          )}
+        </form>
+      )}
+      {search.annule && !error && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminAthletes.deduced.undone}
+        </p>
+      )}
       {health && (
         <section aria-label={messages.adminAthletes.quality.title} className="flex flex-col gap-2">
           <h2 className="font-bold">{messages.adminAthletes.quality.title}</h2>
@@ -141,6 +195,9 @@ export default async function AdminAthletesPage({
             hrefOf={(id) => (id === quality ? "/admin/athletes" : `/admin/athletes?qualite=${id}`)}
           />
         </section>
+      )}
+      {quality === "no_discipline" && deducedAthletes > 0 && (
+        <DeducedCard count={deducedAthletes} />
       )}
       {health?.duplicate && (!quality || quality === "duplicates") && (
         <DuplicateCard duplicate={health.duplicate} />

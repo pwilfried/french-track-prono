@@ -5,7 +5,10 @@ import { createInMemoryAthleteAdminStore } from "./index";
 import {
   listAthletesByQuality,
   readAthleteQuality,
+  proposeDeducedDisciplines,
   reviewDuplicate,
+  takeDeducedDisciplines,
+  undoDeducedDisciplines,
 } from "@/application/athlete-quality";
 
 const athlete = (id: string, name: string, over: Record<string, unknown> = {}) => ({
@@ -67,5 +70,77 @@ describe("the data quality of the athlete list", () => {
     ).rejects.toMatchObject({
       code: "NOT_ADMIN",
     });
+  });
+});
+
+describe("taking the disciplines deduced from the race history", () => {
+  const names = ["100 m", "400 m haies"].map((name) => ({ name }));
+  const bare = (id: string) => athlete(id, `Sans ${id}`, { disciplines: [], managerPrice: null });
+  const deducing = (
+    events: Record<string, { event: string; races: number }[]>,
+    ids = ["b1", "b2"],
+  ) => {
+    const store = createInMemoryAthleteAdminStore(
+      ids.map(bare),
+      {},
+      {},
+      {},
+      { events, disciplines: names.map((d) => d.name) },
+    );
+    return (isAdmin: boolean) => {
+      const athletes = store.session({ isAdmin });
+      return { athletes, disciplines: { list: async () => names } as never };
+    };
+  };
+
+  it("proposes only exact matches, writes them, and Annuler takes them back once", async () => {
+    const ports = deducing({
+      b1: [{ event: "100 M", races: 2 }],
+      b2: [{ event: "100m", races: 2 }],
+    })(true);
+    expect(await proposeDeducedDisciplines(ports).execute()).toEqual([
+      { athleteId: "b1", discipline: "100 m", isPrimary: true },
+    ]);
+    const { batch, applied } = await takeDeducedDisciplines(ports).execute();
+    expect(applied).toBe(1);
+    expect((await ports.athletes.find("b1"))?.disciplines).toEqual([
+      { discipline: "100 m", isPrimary: true },
+    ]);
+    expect((await ports.athletes.qualityCounts()).no_discipline).toBe(1);
+    expect(await undoDeducedDisciplines(ports).execute({ batch: batch! })).toBe(1);
+    expect(await undoDeducedDisciplines(ports).execute({ batch: batch! })).toBe(0);
+    expect((await ports.athletes.qualityCounts()).no_discipline).toBe(2);
+  });
+
+  it("touches nobody on a double send", async () => {
+    const ports = deducing({ b1: [{ event: "100 m", races: 1 }] })(true);
+    expect((await takeDeducedDisciplines(ports).execute()).applied).toBe(1);
+    expect(await takeDeducedDisciplines(ports).execute()).toEqual({ batch: null, applied: 0 });
+  });
+
+  it("refuses a caller who is not an admin and writes nothing", async () => {
+    const make = deducing({ b1: [{ event: "100 m", races: 1 }] });
+    await expect(takeDeducedDisciplines(make(false)).execute()).rejects.toMatchObject({
+      code: "NOT_ADMIN",
+    });
+    expect((await make(true).athletes.find("b1"))?.disciplines).toEqual([]);
+    await expect(
+      undoDeducedDisciplines(make(false)).execute({ batch: "batch-1" }),
+    ).rejects.toMatchObject({ code: "NOT_ADMIN" });
+  });
+
+  it("refuses forged proposals and an oversized batch at the port", async () => {
+    const { athletes } = deducing({ b1: [{ event: "100 m", races: 1 }] })(true);
+    expect(
+      await athletes.applyDeducedDisciplines([
+        { athleteId: "b1", discipline: "400 m haies", isPrimary: true },
+      ]),
+    ).toEqual({ batch: null, applied: 0 });
+    const many = Array.from({ length: 201 }, (_, i) => ({
+      athleteId: `x${i}`,
+      discipline: "100 m",
+      isPrimary: true,
+    }));
+    expect(await athletes.applyDeducedDisciplines(many)).toBe("too_many");
   });
 });

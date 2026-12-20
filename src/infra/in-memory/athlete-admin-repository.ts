@@ -32,7 +32,19 @@ export function createInMemoryAthleteAdminStore(
     season?: { currentSeason: number; gamesPlayed: number };
     bought?: string[];
   } = {},
+  /** The race history events by athlete id and the discipline names (#1318, deduced disciplines). */
+  history: {
+    events?: Record<string, { event: string; races: number }[]>;
+    disciplines?: string[];
+  } = {},
 ) {
+  const batches = new Map<string, { athleteId: string; discipline: string }[]>();
+  const undone = new Set<string>();
+  const names = history.disciplines ?? [];
+  const shows = (athleteId: string, discipline: string) =>
+    (history.events?.[athleteId] ?? []).some(
+      (e) => e.event.toLowerCase() === discipline.toLowerCase(),
+    );
   const waiting = { ...candidates };
   const used = structuredClone(usage);
   const placesOf = (id: string) => used[id]?.places ?? [];
@@ -159,6 +171,55 @@ export function createInMemoryAthleteAdminStore(
           if (undo) notDuplicates.delete(pairKey(aId, bId));
           else notDuplicates.add(pairKey(aId, bId));
           return "saved";
+        },
+        async disciplineEvidence(limit) {
+          return stored
+            .filter((a) => a.disciplines.length === 0)
+            .sort((a, b) => a.athleteId.localeCompare(b.athleteId))
+            .flatMap((a) =>
+              (history.events?.[a.athleteId] ?? [])
+                .filter((e) => names.some((n) => n.toLowerCase() === e.event.toLowerCase()))
+                .map((e) => ({ athleteId: a.athleteId, ...e })),
+            )
+            .filter((e, _, all) => {
+              const ids = [...new Set(all.map((x) => x.athleteId))].slice(0, Math.min(limit, 200));
+              return ids.includes(e.athleteId);
+            });
+        },
+        async applyDeducedDisciplines(proposals) {
+          if (!options.isAdmin) return "not_admin" as const;
+          if (new Set(proposals.map((p) => p.athleteId)).size > 200) return "too_many" as const;
+          const written: { athleteId: string; discipline: string }[] = [];
+          const primaryTaken = new Set<string>();
+          for (const p of [...proposals].sort(
+            (x, y) => Number(y.isPrimary) - Number(x.isPrimary),
+          )) {
+            const athlete = stored.find((a) => a.athleteId === p.athleteId);
+            const name = names.find((n) => n === p.discipline);
+            if (!athlete || !name || !shows(p.athleteId, name)) continue;
+            if (athlete.disciplines.length > 0 && !written.some((w) => w.athleteId === p.athleteId))
+              continue;
+            if (athlete.disciplines.some((d) => d.discipline === name)) continue;
+            const isPrimary = !primaryTaken.has(p.athleteId);
+            primaryTaken.add(p.athleteId);
+            athlete.disciplines.push({ discipline: name, isPrimary });
+            written.push({ athleteId: p.athleteId, discipline: name });
+          }
+          if (written.length === 0) return { batch: null, applied: 0 };
+          const batch = `batch-${batches.size + 1}`;
+          batches.set(batch, written);
+          return { batch, applied: new Set(written.map((w) => w.athleteId)).size };
+        },
+        async undoDeducedDisciplines(batch) {
+          if (!options.isAdmin) return "not_admin" as const;
+          const written = batches.get(batch);
+          if (!written || undone.has(batch)) return 0;
+          undone.add(batch);
+          for (const w of written) {
+            const athlete = byId(w.athleteId);
+            athlete.disciplines = athlete.disciplines.filter((d) => d.discipline !== w.discipline);
+          }
+          return new Set(written.map((w) => w.athleteId)).size;
         },
         async countries() {
           return [...new Set(stored.map((a) => a.countryCode.trim()))].sort();

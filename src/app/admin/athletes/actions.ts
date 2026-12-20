@@ -9,7 +9,11 @@ import {
   mergeAthlete,
   previewAthleteImport,
 } from "@/application/athlete-cleanup";
-import { reviewDuplicate } from "@/application/athlete-quality";
+import {
+  reviewDuplicate,
+  takeDeducedDisciplines,
+  undoDeducedDisciplines,
+} from "@/application/athlete-quality";
 import { listDisciplines } from "@/application/disciplines";
 import {
   createAthlete,
@@ -285,6 +289,48 @@ export async function reviewDuplicateAction(data: FormData) {
       aId,
       bId,
       undo,
+    });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes?erreur=${error.code}`;
+  }
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+const BATCH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * "Prendre les n disciplines déduites" (#1318): the server works the proposals out again, writes
+ * them, and comes back with the batch so that "Annuler" can take it back.
+ */
+export async function takeDeducedDisciplinesAction() {
+  const { client } = await adminOnly();
+  let target = "/admin/athletes?qualite=no_discipline";
+  try {
+    const { batch, applied } = await takeDeducedDisciplines({
+      athletes: createSupabaseAthleteAdminRepository(client),
+      disciplines: createSupabaseDisciplineRepository(client),
+    }).execute();
+    target = `${target}&ajoutees=${applied}${batch ? `&lot=${batch}` : ""}`;
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes?erreur=${error.code}`;
+  }
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+export async function undoDeducedDisciplinesAction(data: FormData) {
+  const { client } = await adminOnly();
+  const batch = formText(data, "batch");
+  let target = "/admin/athletes?qualite=no_discipline&annule=1";
+  try {
+    if (!BATCH.test(batch)) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+    await undoDeducedDisciplines({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    }).execute({
+      batch,
     });
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;

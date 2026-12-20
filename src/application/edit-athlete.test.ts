@@ -65,6 +65,9 @@ function repository(isAdmin = true) {
     },
     nextDuplicate: async () => null,
     markNotDuplicate: write,
+    disciplineEvidence: async () => [],
+    applyDeducedDisciplines: async () => "not_admin",
+    undoDeducedDisciplines: async () => "not_admin",
     find: async (slug) =>
       slug === "a"
         ? {

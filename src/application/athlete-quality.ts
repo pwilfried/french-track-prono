@@ -1,3 +1,8 @@
+import {
+  deduceDisciplines,
+  MAX_DEDUCED_ATHLETES,
+  type DisciplineProposal,
+} from "@/domain/athlete-discipline-deduction";
 import type { AthleteAdminRepository, AthleteQuality } from "./edit-athlete";
 import { UseCaseError } from "./errors";
 
@@ -31,6 +36,56 @@ export function reviewDuplicate(ports: Ports) {
       if (input.aId === input.bId) throw new UseCaseError("ATHLETE_MERGE_SAME");
       const outcome = await ports.athletes.markNotDuplicate(input.aId, input.bId, input.undo);
       if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
+    },
+  };
+}
+
+/** The disciplines the race history shows for athletes without one (#1318); nothing is written. */
+export function proposeDeducedDisciplines(
+  ports: Ports & { disciplines: { list(): Promise<{ name: string }[]> } },
+) {
+  return {
+    async execute(): Promise<DisciplineProposal[]> {
+      const [evidence, disciplines] = await Promise.all([
+        ports.athletes.disciplineEvidence(MAX_DEDUCED_ATHLETES),
+        ports.disciplines.list(),
+      ]);
+      return deduceDisciplines(
+        evidence,
+        disciplines.map((d) => d.name),
+      );
+    },
+  };
+}
+
+/**
+ * "Prendre les n disciplines déduites": the proposals are worked out again here, never taken from
+ * the caller. The batch is what "Annuler" takes back.
+ */
+export function takeDeducedDisciplines(
+  ports: Ports & { disciplines: { list(): Promise<{ name: string }[]> } },
+) {
+  return {
+    async execute(): Promise<{ batch: string | null; applied: number }> {
+      const proposals = await proposeDeducedDisciplines(ports).execute();
+      if (proposals.length === 0) return { batch: null, applied: 0 };
+      const outcome = await ports.athletes.applyDeducedDisciplines(proposals);
+      if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (outcome === "busy") throw new UseCaseError("ATHLETE_DEDUCE_BUSY");
+      if (outcome === "too_many") throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return outcome;
+    },
+  };
+}
+
+/** "Annuler" after the deduced disciplines. */
+export function undoDeducedDisciplines(ports: Ports) {
+  return {
+    async execute(input: { batch: string }): Promise<number> {
+      const outcome = await ports.athletes.undoDeducedDisciplines(input.batch);
+      if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (outcome === "busy") throw new UseCaseError("ATHLETE_DEDUCE_BUSY");
+      return outcome;
     },
   };
 }

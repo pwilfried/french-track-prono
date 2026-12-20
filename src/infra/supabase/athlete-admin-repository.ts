@@ -181,6 +181,41 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         p_b: bId,
       }),
 
+    async disciplineEvidence(limit) {
+      const { data, error } = await client.rpc("admin_discipline_evidence", { p_limit: limit });
+      if (error?.code === "42501") throw new UseCaseError("NOT_ADMIN");
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return ((data ?? []) as { athlete_id: string; event: string; races: number }[]).map((r) => ({
+        athleteId: r.athlete_id,
+        event: r.event,
+        races: r.races,
+      }));
+    },
+
+    async applyDeducedDisciplines(proposals) {
+      const { data, error } = await client.rpc("admin_apply_deduced_disciplines", {
+        p_items: proposals.map((p) => ({
+          athlete_id: p.athleteId,
+          discipline: p.discipline,
+          is_primary: p.isPrimary,
+        })),
+      });
+      if (error?.code === "42501") return "not_admin" as const;
+      if (error?.code === "55P03") return "busy" as const;
+      if (error?.code === "54000") return "too_many" as const;
+      const row = (data as { batch: string | null; applied: number }[] | null)?.[0];
+      if (error || !row) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return { batch: row.batch, applied: row.applied };
+    },
+
+    async undoDeducedDisciplines(batch) {
+      const { data, error } = await client.rpc("admin_undo_deduced_disciplines", { p_batch: batch });
+      if (error?.code === "42501") return "not_admin" as const;
+      if (error?.code === "55P03") return "busy" as const;
+      if (error || typeof data !== "number") throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return data;
+    },
+
     async countries() {
       const { data, error } = await client.rpc("athlete_countries").select("country_code");
       if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
