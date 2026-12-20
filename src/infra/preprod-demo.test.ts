@@ -191,7 +191,9 @@ if (url && key) {
       const { bytes: secondBytes, ...secondRows } = second;
 
       expect(secondRows).toEqual(firstRows);
-      expect(secondBytes).toBe(firstBytes);
+      // Random uuid keys split index pages differently on each load: a few pages of noise are
+      // fine, a second load that really added rows would add megabytes.
+      expect(secondBytes! - firstBytes!).toBeLessThan(512 * 1024);
       expect(firstRows).toMatchObject({
         players: 300,
         clubs: 12,
