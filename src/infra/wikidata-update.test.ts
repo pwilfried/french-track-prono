@@ -244,6 +244,39 @@ describe("updateFromWikidata", () => {
     expect(summary.recordsUpdated).toBe(0);
   });
 
+  it("keeps the gap between a manual PR and the value Wikidata reads (#1319)", async () => {
+    // Given a PR typed by the admin, and one already kept against another value
+    const manual = (discipline: string, mark: string, value: number) => ({
+      athleteId: "a1",
+      discipline,
+      kind: "pr" as const,
+      mark,
+      value,
+      date: "2026-07-01",
+      meeting: null,
+      verified: true,
+      source: "admin" as const,
+    });
+    const { athletes, update } = run([sprinter("Q52", "Léa Protégée", "1997-07-07", "10.01")], {
+      athletes: [{ ...athlete("a1", "Léa Protégée"), status: "linked", wikidataId: "Q52" }],
+      records: [manual("100 m", "10.30", 10.3)],
+      gaps: [{ athleteId: "a1", discipline: "100 m", mark: "10.20", value: 10.2, settled: "kept" }],
+    });
+
+    // When Wikidata reads 10.01
+    await update.execute();
+
+    // Then the manual PR stays, and the gap opens again with the new value read
+    expect(athletes.records()).toEqual([manual("100 m", "10.30", 10.3)]);
+    expect(athletes.gaps()).toEqual([
+      { athleteId: "a1", discipline: "100 m", mark: "10.01", value: 10.01, settled: null },
+    ]);
+
+    // And a second run reading the same value changes nothing
+    await update.execute();
+    expect(athletes.gaps()).toHaveLength(1);
+  });
+
   it("stops with an error and erases nothing when Wikidata fails", async () => {
     // Given a linked athlete with a birth date and a PR, and Wikidata down
     const record = {

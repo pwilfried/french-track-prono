@@ -22,12 +22,22 @@ export type InMemoryAthleteRecord = {
   date: string | null;
   meeting: string | null;
   verified: boolean;
-  source: "admin" | "results" | "wikidata" | null;
+  source: "admin" | "results" | "wikidata" | "world_athletics" | null;
+};
+
+/** A row of athlete_record_gaps (#1319): a value read, different from a verified PR. */
+export type InMemoryRecordGap = {
+  athleteId: string;
+  discipline: string;
+  mark: string;
+  value: number;
+  settled: "kept" | "taken" | null;
 };
 
 export type InMemoryWikidataAthleteStore = WikidataAthleteStore & {
   athlete(athleteId: string): InMemoryWikidataAthlete;
   records(): InMemoryAthleteRecord[];
+  gaps(): InMemoryRecordGap[];
 };
 
 const LOWER_IS_BETTER = new Set(
@@ -39,12 +49,14 @@ const LOWER_IS_BETTER = new Set(
 /**
  * Test double of the WikidataAthleteStore port, with the rules of the admin_wikidata_save_*
  * functions: a link only on an unknown or to_review athlete, identity and records only on the
- * item the athlete is linked to, a PR from Wikidata never over a verified one.
+ * item the athlete is linked to, a PR from Wikidata never over a verified one: a different value
+ * is kept as a gap (#1319), a kept one opens again only when the value read changes.
  */
 export function createInMemoryWikidataAthleteStore(seed: {
   athletes: (Pick<WikidataAthleteRow, "athleteId" | "name" | "countryCode" | "gender"> &
     Partial<InMemoryWikidataAthlete>)[];
   records?: InMemoryAthleteRecord[];
+  gaps?: InMemoryRecordGap[];
 }): InMemoryWikidataAthleteStore {
   const athletes = new Map<string, InMemoryWikidataAthlete>(
     seed.athletes.map((a) => [
@@ -60,6 +72,7 @@ export function createInMemoryWikidataAthleteStore(seed: {
     ]),
   );
   const records = (seed.records ?? []).map((r) => ({ ...r }));
+  const gaps = (seed.gaps ?? []).map((g) => ({ ...g }));
   const searchable = (a: InMemoryWikidataAthlete | undefined) =>
     a !== undefined && (a.status === "unknown" || a.status === "to_review");
   const linkedTo = (athleteId: string, wikidataId: string) =>
@@ -71,6 +84,9 @@ export function createInMemoryWikidataAthleteStore(seed: {
     },
     records() {
       return records.map((r) => ({ ...r }));
+    },
+    gaps() {
+      return gaps.map((g) => ({ ...g }));
     },
     async listAthletes() {
       return [...athletes.values()].map(
@@ -123,10 +139,32 @@ export function createInMemoryWikidataAthleteStore(seed: {
         });
         return true;
       }
+      if (row.verified) {
+        const at = gaps.findIndex(
+          (g) => g.athleteId === athleteId && g.discipline === record.discipline,
+        );
+        const gap = gaps[at];
+        if (row.value === record.value) {
+          if (gap) gaps.splice(at, 1);
+        } else if (!gap) {
+          gaps.push({
+            athleteId,
+            discipline: record.discipline,
+            mark: record.mark,
+            value: record.value,
+            settled: null,
+          });
+        } else {
+          const same = gap.value === record.value;
+          Object.assign(gap, { mark: record.mark, value: record.value });
+          if (!same) gap.settled = null;
+        }
+        return false;
+      }
       const better = LOWER_IS_BETTER.has(row.discipline)
         ? record.value < row.value
         : record.value > row.value;
-      if (row.verified || (row.source === "results" && !better)) return false;
+      if (row.source === "results" && !better) return false;
       Object.assign(row, fields);
       return true;
     },

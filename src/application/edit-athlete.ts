@@ -43,10 +43,41 @@ export type WikidataReview = AthleteSummary & { candidates: WikidataCandidate[] 
 
 const WIKIDATA_ITEM = /^Q[1-9][0-9]*$/;
 
+/** Where a record comes from; null for an old row we cannot trace. */
+export type RecordSource = "admin" | "results" | "wikidata" | "world_athletics";
+
+/** A record of the back-office: `verified` when typed by the admin, protected from the sources. */
+export type FileRecord = AthleteRecord & { source?: RecordSource | null; verified?: boolean };
+
+/** What the admin chooses for a gap: keep the manual value, take the value read, or undo. */
+export const RECORD_GAP_CHOICES = ["keep", "take", "reopen"] as const;
+export type RecordGapChoice = (typeof RECORD_GAP_CHOICES)[number];
+
+/**
+ * A value a source read for a record the admin typed, different from it (#1319). `settled` is
+ * null while it waits; "kept" gives no more alert while the value read does not change; "taken"
+ * put the value read in place of the manual one.
+ */
+export type RecordGap = {
+  discipline: string;
+  kind: "pr" | "sb";
+  source: "wikidata" | "world_athletics";
+  mark: string;
+  /** YYYY-MM-DD, or null when the source gives none. */
+  date: string | null;
+  meeting: string | null;
+  /** When the source read it (ISO timestamp). */
+  readAt: string;
+  settled: "kept" | "taken" | null;
+};
+
+/** An open gap, with its athlete: the « À faire » of the dashboard. */
+export type OpenRecordGap = RecordGap & AthleteSummary;
+
 /** What the back-office shows of an athlete. */
 export type AthleteFile = AthleteSummary & {
   disciplines: { discipline: string; isPrimary: boolean }[];
-  records: AthleteRecord[];
+  records: FileRecord[];
   /** Price in the French Track Manager catalogue (#421); null keeps them out of it. */
   managerPrice: number | null;
   /** What the suggested Manager price reads besides the marks (#1028). */
@@ -186,6 +217,16 @@ export interface AthleteAdminRepository {
   ): Write;
   /** The athletes "to_review", with their candidates. */
   listToReview(): Promise<WikidataReview[]>;
+  /** Every gap of one athlete, open or settled (#1319). */
+  recordGaps(athleteId: string): Promise<RecordGap[]>;
+  /** The gaps of every athlete still to settle. */
+  openRecordGaps(): Promise<OpenRecordGap[]>;
+  /** Keeps, takes or reopens a gap; "unknown" when there is nothing to do. */
+  settleRecordGap(
+    athleteId: string,
+    gap: { discipline: string; kind: "pr" | "sb" },
+    choice: RecordGapChoice,
+  ): Promise<"saved" | "not_admin" | "unknown">;
   /** Links the athlete to an item; "taken" when another athlete already has it. */
   linkWikidata(athleteId: string, wikidataId: string): Promise<"saved" | "not_admin" | "taken">;
   /** Undoes the link: the athlete is searched again at the next run. */
@@ -337,6 +378,46 @@ export function markAthleteAbsentFromWikidata(ports: { athletes: AthleteAdminRep
   return {
     async execute(input: { athleteId: string }) {
       await allowed(ports.athletes.markAbsentFromWikidata(input.athleteId));
+    },
+  };
+}
+
+/** The gaps of an athlete, by discipline then PB before SB (#1319). */
+export function listRecordGaps(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string }): Promise<RecordGap[]> {
+      return (await ports.athletes.recordGaps(input.athleteId)).sort(
+        (a, b) =>
+          a.discipline.localeCompare(b.discipline) ||
+          (a.kind === b.kind ? 0 : a.kind === "pr" ? -1 : 1),
+      );
+    },
+  };
+}
+
+/**
+ * The admin settles a gap between a manual record and a source (#1319): keep the manual value,
+ * take the value read, or undo the choice (« Annuler »).
+ */
+export function settleRecordGap(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: {
+      athleteId: string;
+      discipline: string;
+      kind: string;
+      choice: string;
+    }): Promise<void> {
+      const choice = RECORD_GAP_CHOICES.find((c) => c === input.choice);
+      if (!choice || !input.discipline || (input.kind !== "pr" && input.kind !== "sb")) {
+        throw new UseCaseError("RECORD_GAP_NOT_FOUND");
+      }
+      const result = await ports.athletes.settleRecordGap(
+        input.athleteId,
+        { discipline: input.discipline, kind: input.kind },
+        choice,
+      );
+      if (result === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (result === "unknown") throw new UseCaseError("RECORD_GAP_NOT_FOUND");
     },
   };
 }

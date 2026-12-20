@@ -85,6 +85,7 @@ describe("taking the disciplines deduced from the race history", () => {
       {},
       {},
       {},
+      {},
       { events, disciplines: names.map((d) => d.name) },
     );
     return (isAdmin: boolean) => {

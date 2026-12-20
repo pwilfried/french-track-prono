@@ -6,6 +6,8 @@ import type {
   AthleteQuality,
   AthleteDuplicate,
   AthleteUse,
+  FileRecord,
+  RecordGap,
   WikidataCandidate,
 } from "@/application/edit-athlete";
 
@@ -32,6 +34,8 @@ export function createInMemoryAthleteAdminStore(
     season?: { currentSeason: number; gamesPlayed: number };
     bought?: string[];
   } = {},
+  /** The gaps between a manual record and a source (#1319), by athlete id. */
+  gaps: Record<string, RecordGap[]> = {},
   /** The race history events by athlete id and the discipline names (#1318, deduced disciplines). */
   history: {
     events?: Record<string, { event: string; races: number }[]>;
@@ -45,6 +49,10 @@ export function createInMemoryAthleteAdminStore(
     (history.events?.[athleteId] ?? []).some(
       (e) => e.event.toLowerCase() === discipline.toLowerCase(),
     );
+  // As athlete_record_gaps: the record « take » replaced, to put it back on « reopen ».
+  const gapRows = Object.entries(gaps).flatMap(([athleteId, list]) =>
+    list.map((gap) => ({ athleteId, gap: { ...gap }, previous: null as FileRecord | null })),
+  );
   const waiting = { ...candidates };
   const used = structuredClone(usage);
   const placesOf = (id: string) => used[id]?.places ?? [];
@@ -112,6 +120,10 @@ export function createInMemoryAthleteAdminStore(
       managerPrice,
     }));
   return {
+    /** What the Wikidata script leaves: a value read, different from a manual record. */
+    addRecordGap(athleteId: string, gap: RecordGap) {
+      gapRows.push({ athleteId, gap: { ...gap }, previous: null });
+    },
     session(options: { isAdmin: boolean }): AthleteAdminRepository {
       const guard = async (write: () => void) => {
         if (!options.isAdmin) return "not_admin" as const;
@@ -261,6 +273,53 @@ export function createInMemoryAthleteAdminStore(
               candidates: waiting[athleteId] ?? [],
             }));
         },
+        async recordGaps(athleteId) {
+          // As the row security: a player reads no gap.
+          if (!options.isAdmin) return [];
+          return gapRows
+            .filter((row) => row.athleteId === athleteId)
+            .map((row) => ({ ...row.gap }));
+        },
+        async openRecordGaps() {
+          if (!options.isAdmin) return [];
+          return gapRows
+            .filter((row) => row.gap.settled === null)
+            .map((row) => {
+              const { athleteId, slug, name, countryCode, gender } = byId(row.athleteId);
+              return { ...row.gap, athleteId, slug, name, countryCode, gender };
+            });
+        },
+        async settleRecordGap(athleteId, which, choice) {
+          if (!options.isAdmin) return "not_admin";
+          const row = gapRows.find(
+            (r) =>
+              r.athleteId === athleteId &&
+              r.gap.discipline === which.discipline &&
+              r.gap.kind === which.kind,
+          );
+          if (!row || (choice === "reopen") === (row.gap.settled === null)) return "unknown";
+          const athlete = byId(athleteId);
+          const at = athlete.records.findIndex(
+            (r) => r.discipline === which.discipline && r.kind === which.kind,
+          );
+          if (choice === "keep") {
+            row.gap.settled = "kept";
+          } else if (choice === "take") {
+            row.previous = at >= 0 ? { ...athlete.records[at]! } : null;
+            const { discipline, kind, mark, date, meeting, source } = row.gap;
+            const taken = { discipline, kind, mark, date, meeting, source, verified: false };
+            if (at >= 0) athlete.records[at] = taken;
+            else athlete.records.push(taken);
+            row.gap.settled = "taken";
+          } else {
+            if (row.gap.settled === "taken" && row.previous && at >= 0) {
+              athlete.records[at] = row.previous;
+            }
+            row.gap.settled = null;
+            row.previous = null;
+          }
+          return "saved";
+        },
         async linkWikidata(id, wikidataId) {
           if (!options.isAdmin) return "not_admin";
           if (stored.some((a) => a.athleteId !== id && a.wikidataId === wikidataId)) return "taken";
@@ -296,6 +355,8 @@ export function createInMemoryAthleteAdminStore(
                 mark: r.mark,
                 date: null,
                 meeting: null,
+                source: "admin",
+                verified: false,
               })),
               managerPrice: null,
               condition: "fit",
@@ -409,7 +470,22 @@ export function createInMemoryAthleteAdminStore(
                 mark: record.mark,
                 date: record.date,
                 meeting: null,
+                source: "admin",
+                verified: true,
               });
+            }
+            // As the database: a removed record takes its gap; the value read typed, or a
+            // taken gap, clears it.
+            for (let i = gapRows.length - 1; i >= 0; i--) {
+              const row = gapRows[i]!;
+              if (
+                row.athleteId === id &&
+                row.gap.discipline === record.discipline &&
+                row.gap.kind === record.kind &&
+                (!record.mark || row.gap.settled === "taken" || row.gap.mark === record.mark)
+              ) {
+                gapRows.splice(i, 1);
+              }
             }
           }),
       };
