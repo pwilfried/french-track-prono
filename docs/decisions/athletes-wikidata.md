@@ -154,7 +154,7 @@ Ce sont des lignes de `athlete_records` avec `verified = false`, mises à jour j
    ligne « À faire » au tableau de bord. « Garder » coupe l'alerte tant que la valeur lue ne change
    pas ; « Prendre » remet la valeur lue, non vérifiée, qui suit de nouveau sa source ; la même
    valeur lue, ou saisie à la main, efface l'écart (`admin_settle_record_gap`,
-   `20261220140000_athlete_record_gaps.sql`).
+   `20261220150000_athlete_record_gaps.sql`).
 
 ## 9. Réalisation proposée (étape 2, une PR chacune)
 
