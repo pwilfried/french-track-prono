@@ -69,7 +69,7 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
   // The sheet is pre-filled, nothing is saved yet.
   const card = (name: string) => page.getByRole("listitem", { name, exact: true });
   await expect(card(athletes[0]!.name).getByLabel("Place")).toHaveValue("1");
-  await expect(card(athletes[0]!.name).getByLabel("Marque")).toHaveValue("10.92");
+  await expect(card(athletes[0]!.name).getByLabel("Marque", { exact: true })).toHaveValue("10.92");
   await expect(card(athletes[0]!.name).getByLabel("Record perso")).toBeChecked();
   await expect(card(athletes[3]!.name).getByLabel("Statut")).toHaveValue("dnf");
   expect(sql(`select count(*) from results where event_id = '${event}'`)).toBe("0");

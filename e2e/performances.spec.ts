@@ -91,12 +91,12 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   // Alpha wins with a personal best, Bravo and Charlie complete the podium without a mark, Delta
   // finishes 4th.
   await card(alpha).getByLabel("Place").fill("1");
-  await card(alpha).getByLabel("Marque").fill("10,9");
+  await card(alpha).getByLabel("Marque", { exact: true }).fill("10,9");
   await card(alpha).getByText("PB", { exact: true }).click();
   await card(bravo).getByLabel("Place").fill("2");
   await card(charlie).getByLabel("Place").fill("3");
   await card(delta).getByLabel("Place").fill("4");
-  await card(delta).getByLabel("Marque").fill("11.50");
+  await card(delta).getByLabel("Marque", { exact: true }).fill("11.50");
   // #1303: nothing is sent before the check, then « Envoyer ».
   await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
   await page
