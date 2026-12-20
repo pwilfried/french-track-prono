@@ -57,6 +57,14 @@ function repository(isAdmin = true) {
     ],
     search: async () => ({ items: [], total: 0 }),
     countries: async () => [],
+    qualityCounts: async () => {
+      throw new Error("not used here");
+    },
+    searchByQuality: async () => {
+      throw new Error("not used here");
+    },
+    nextDuplicate: async () => null,
+    markNotDuplicate: write,
     find: async (slug) =>
       slug === "a"
         ? {
