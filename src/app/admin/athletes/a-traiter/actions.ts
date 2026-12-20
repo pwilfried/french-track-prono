@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { mergeAthlete } from "@/application/athlete-cleanup";
-import { MAX_PASSED } from "@/application/athlete-queue";
+import { MAX_PASSED, parsePassed } from "@/application/athlete-queue";
 import { reviewDuplicate } from "@/application/athlete-quality";
 import {
   editAthleteDiscipline,
@@ -21,7 +21,7 @@ import { formText } from "../../../form-data";
 import { publicDataChanged } from "../../../public-data";
 import { adminOnly } from "../../guard";
 
-export const QUEUE_PATH = "/admin/athletes/a-traiter";
+const QUEUE_PATH = "/admin/athletes/a-traiter";
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const OPS = [
@@ -34,20 +34,11 @@ const OPS = [
   "keep",
   "take",
 ] as const;
-export type QueueOp = (typeof OPS)[number];
+type QueueOp = (typeof OPS)[number];
 
 /** What "Annuler" takes back: an operation and its arguments, kept in the address. */
 const UNDOS = ["unlink", "removeDiscipline", "dropNotDuplicate", "clearPrice", "reopen"] as const;
 type UndoOp = (typeof UNDOS)[number];
-
-/** The cards passed, read from the address: bounded, so that a crafted one costs nothing. */
-export function parsePassed(raw: string | undefined): string[] {
-  return (raw ?? "")
-    .split(",")
-    .map((k) => k.slice(0, 200))
-    .filter(Boolean)
-    .slice(0, MAX_PASSED);
-}
 
 type Client = Awaited<ReturnType<typeof adminOnly>>["client"];
 

@@ -36,6 +36,15 @@ export type AthleteQueue = {
 /** Most cards passed that the page remembers (they live in the address). */
 export const MAX_PASSED = 40;
 
+/** The cards passed, read from the address: bounded, so that a crafted one costs nothing. */
+export function parsePassed(raw: string | undefined): string[] {
+  return (raw ?? "")
+    .split(",")
+    .map((k) => k.slice(0, 200))
+    .filter(Boolean)
+    .slice(0, MAX_PASSED);
+}
+
 const summary = (a: AthleteListItem): AthleteSummary => ({
   athleteId: a.athleteId,
   slug: a.slug,

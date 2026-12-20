@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { readAthleteQueue, type QueueCard } from "@/application/athlete-queue";
+import { parsePassed, readAthleteQueue, type QueueCard } from "@/application/athlete-queue";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import {
   athletePriceSuggestion,
@@ -23,7 +23,7 @@ import { messages } from "../../../messages.fr";
 import { AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
 import { wikidataUrl } from "../to-link";
-import { parsePassed, queueAction } from "./actions";
+import { queueAction } from "./actions";
 
 const text = messages.adminAthletes.queue;
 
