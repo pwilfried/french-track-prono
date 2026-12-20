@@ -101,6 +101,9 @@ function repository(isAdmin = true) {
     },
     setManagerProfile: (...args) => write("setManagerProfile", ...args),
     listToReview: async () => [],
+    recordGaps: async () => [],
+    openRecordGaps: async () => [],
+    settleRecordGap: (...args) => write("settleRecordGap", ...args),
     linkWikidata: async (...args) => {
       calls.push(["linkWikidata", ...args]);
       return isAdmin ? ("saved" as const) : ("not_admin" as const);

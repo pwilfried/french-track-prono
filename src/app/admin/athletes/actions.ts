@@ -18,6 +18,7 @@ import {
   markAthleteAbsentFromWikidata,
   setAthleteManagerProfile,
   setAthletePrice,
+  settleRecordGap,
   unlinkAthleteFromWikidata,
 } from "@/application/edit-athlete";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
@@ -30,18 +31,19 @@ import { publicDataChanged } from "../../public-data";
 import { adminOnly } from "../guard";
 
 /**
- * Runs one change, then comes back to the athlete page (or to `back`) with "saved" or the error
- * code.
+ * Runs one change, then comes back to the athlete page (or to `back`) with "saved" (or `saved`)
+ * or the error code.
  */
 async function change(
   data: FormData,
   run: (client: Awaited<ReturnType<typeof adminOnly>>["client"]) => Promise<void>,
   stale?: "athlete",
   back?: string,
+  saved = "enregistre=1",
 ) {
   const { client } = await adminOnly();
   const slug = formText(data, "slug");
-  let outcome = "enregistre=1";
+  let outcome = saved;
   try {
     await run(client);
     if (stale) publicDataChanged(stale);
@@ -116,6 +118,30 @@ export async function setRecordAction(data: FormData) {
       });
     }
   });
+}
+
+/**
+ * Keeps, takes or undoes a gap between a manual record and a source (#1319). Comes back with the
+ * choice, for the message and its « Annuler ».
+ */
+export async function settleRecordGapAction(data: FormData) {
+  const discipline = formText(data, "discipline");
+  const kind = formText(data, "kind");
+  const choice = formText(data, "choice");
+  await change(
+    data,
+    (client) =>
+      settleRecordGap({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
+        athleteId: formText(data, "athleteId"),
+        discipline,
+        kind,
+        choice,
+      }),
+    // Taking the value read changes the PB the athlete page shows.
+    "athlete",
+    undefined,
+    new URLSearchParams({ ecart: choice, discipline, kind }).toString(),
+  );
 }
 
 /** Links an athlete to a candidate; comes back to the list when it started there. */
