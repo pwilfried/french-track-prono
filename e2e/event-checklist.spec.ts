@@ -35,6 +35,8 @@ test("an admin prepares a final from its checklist, then its settings lock at th
     await page.goto(`/admin/${event}`);
     await expect(page.getByRole("link", { name: "‹ Soirées" })).toHaveAttribute("href", "/admin");
     await expect(page.getByText(/^Verrou dans /)).toBeVisible();
+    // #1611: next to the lock chip, how many players predicted it (nobody yet).
+    await expect(page.getByText("0 pronos", { exact: true })).toBeVisible();
 
     // ① The start list is there; ② the odds are missing: their card is open, suggestions offered.
     const startList = page.locator("#depart");
@@ -54,12 +56,22 @@ test("an admin prepares a final from its checklist, then its settings lock at th
     await expect(page.locator("#frenchtrack")).toContainText("! À poser");
     await expect(page.locator("#resultat")).toContainText("Au verrou");
 
+    // One player predicts it: the count reads « 1 prono », before and after the lock.
+    sql(`insert into predictions (user_id, event_id, p1, p2, p3)
+      select u.id, e.id, a[1], a[2], a[3]
+      from auth.users u, events e,
+        lateral (select array_agg(athlete_id order by athlete_id) a from entries where event_id = e.id) x
+      where u.email = '${player.email}' and e.slug = '${event}'`);
+    await page.goto(`/admin/${event}`);
+    await expect(page.getByText("1 prono", { exact: true })).toBeVisible();
+
     // The event locks: its settings are blocked, « Corriger une erreur » and a reason open them.
     sql(
       `update events set starts_at = now() + interval '1 hour', lock_at = now() - interval '1 minute' where slug = '${event}'`,
     );
     await page.goto(`/admin/${event}`);
     await expect(page.getByText("Verrouillée", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 prono", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Réglages de l'épreuve" }).click();
     const sheet = page.getByRole("dialog", { name: "Réglages de l'épreuve" });
     await expect(sheet).toContainText("Ces champs se bloquent au verrou.");
