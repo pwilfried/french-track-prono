@@ -156,9 +156,9 @@ test("an admin creates a French competition, an event and its entered athletes, 
     timeout: 30_000,
   });
   await expect(page.getByText("✎ Brouillon", { exact: false }).first()).toBeVisible();
-  sql(`delete from competitions where slug = '${copySlug}'`);
-
-  sql(`delete from competitions where slug = '${slug}'`);
+  // The clean-up deletes cascade on the shared pre-production database: one hung past 20 s (#2003).
+  sql(`delete from competitions where slug = '${copySlug}'`, { idempotent: true });
+  sql(`delete from competitions where slug = '${slug}'`, { idempotent: true });
 });
 
 test("correcting the time of a locked event keeps it locked unless the admin reopens it, never once its result is in", async ({

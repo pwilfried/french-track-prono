@@ -67,10 +67,17 @@ export function sqlStatementCount(): number {
 /**
  * Runs SQL on the test database (local, or pre-production: see onPreprod) and returns the first
  * column of the first row. `keepCache`: the app's cache of public data is left as is (a test that shows the cache at work).
+ * `idempotent`: the write changes nothing the second time (a `delete … where slug = …`), so on
+ * pre-production it is sent again after a timeout like a read (#2003).
  */
-export function sql(statement: string, options: { keepCache?: boolean } = {}): string {
+export function sql(
+  statement: string,
+  options: { keepCache?: boolean; idempotent?: boolean } = {},
+): string {
   statementCount++;
-  const output = onPreprod() ? sqlOnPreprod(statement) : sqlOnLocal(statement);
+  const output = onPreprod()
+    ? sqlOnPreprod(statement, options.idempotent === true)
+    : sqlOnLocal(statement);
   if (!options.keepCache && !/^\s*select\b/i.test(statement)) flushPublicCache();
   return output.trim().split("\n")[0] ?? "";
 }
@@ -139,12 +146,12 @@ export function isTransientPreprodError(status: number, body: string, readOnly =
  * address nor IPv6 needed on the runner, as ci/preprod/load-sql.sh), synchronously like psql.
  * Prints the first column of the first row the way psql -tA does (t/f for booleans).
  */
-function sqlOnPreprod(statement: string): string {
+function sqlOnPreprod(statement: string, idempotent = false): string {
   preprodProjectRef();
   // A passing error of the API (see isTransientPreprodError) sends the request again, up to 6 times
   // in all (#871, #888); a read hanging more than 20 s is cut and sent again (#1181). A write that
   // hangs or breaks may have run: it is not sent again (#1553). Any other error stops at once.
-  const readOnly = isReadOnlyStatement(statement);
+  const readOnly = idempotent || isReadOnlyStatement(statement);
   const script = `
     const readOnly = ${readOnly};
     const isTransient = ${isTransientPreprodError.toString()};

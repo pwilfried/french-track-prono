@@ -65,3 +65,32 @@ mauvais proxy de l'IO disque (un test long en navigation coûte peu en base).
    résumé des deux runs, puis valide ou corrige les propositions.
 2. Chaque décision retenue devient une issue sans milestone (alléger : `chore`, `zone:ci`, `p3` ;
    CI seule : ajouter la spec à la liste exclue de la passe de préprod, `preprod.yml`).
+
+## Réglage de la passe hebdomadaire (#1993)
+
+Première passe (`preprod-weekly.yml`, dimanche 20 déc. 2026) : 3 lots, 10 min de pause, lot 1 =
+31 min. La base Nano a cédé : délais dépassés dans les lots 1 et 2 (#1986, #1990), puis
+`EAUTHQUERY auth_query secret check timed out` à la connexion des migrations du déploiement qui
+suivait. Cause probable, non mesurée : le budget d'E/S disque de l'instance gratuite.
+
+**Réglage retenu** : **4 lots** (`ci/preprod/weekly-batches.sh`, environ 23 min chacun au lieu de
+31) et **20 min de pause** entre deux lots, au lieu de 10. Pourquoi :
+
+- un lot plus court use moins le crédit d'E/S d'un seul coup, et une pause deux fois plus longue
+  lui laisse le temps de se recharger ;
+- le total (environ 4 × 23 + 3 × 20 ≈ 2 h 30) tient dans la fenêtre de nuit (01 h-05 h UTC) en
+  partant à 01 h 17 UTC, avec plus d'une heure de marge pour le retard de GitHub ; un lot qui
+  partirait après 05 h 00 UTC est sauté (`ci/preprod/weekly-gate.sh`) ;
+- aucun test n'est sauté ni retiré de la passe : alléger les specs reste la décision des tableaux
+  ci-dessus.
+
+**Ne jamais retenir une version** (choix retenu) : la passe garde le groupe de concurrence
+`preprod`, mais avant chaque lot et chaque minute de la pause, `weekly-gate.sh` regarde si un run
+de `preprod.yml` (déploiement ou passe de release) n'est pas terminé, donc attend. Si oui, la passe
+s'arrête en vert : le lot en cours finit (on n'interrompt pas un lot au milieu, ses comptes e2e
+doivent être supprimés), aucun autre ne part, et le groupe se libère. Au pire, un déploiement
+attend la fin d'un lot (environ 23 min), plus jamais toute la passe.
+
+Si une prochaine passe épuise encore la base : passer à 5 lots (second argument de
+`weekly-batches.sh` et un lot de plus dans le workflow) plutôt que d'allonger encore les pauses,
+qui sortiraient de la fenêtre.
