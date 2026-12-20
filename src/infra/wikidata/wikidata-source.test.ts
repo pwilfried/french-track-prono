@@ -84,6 +84,26 @@ describe("Wikidata adapter", () => {
     });
   });
 
+  it("gives up at once on a Retry-After of an hour, without sleeping it", async () => {
+    const hour = json({}, { status: 429, headers: { "Retry-After": "3600" } });
+    const { http, calls, sleeps } = fakeWikidata([hour, hour]);
+    await expect(createWikidataSource(http).search("A", "en", 10)).rejects.toMatchObject({
+      code: "WIKIDATA_UNAVAILABLE",
+      cause: "HTTP 429, Retry-After 3600, after 1 tries, wait too long, gave up",
+    });
+    expect(calls).toHaveLength(1);
+    expect(Math.max(0, ...sleeps)).toBeLessThan(3_600_000);
+  });
+
+  it("stops waiting once the waits of one call pass the budget", async () => {
+    const minute = json({}, { status: 429, headers: { "Retry-After": "100" } });
+    const { http, calls } = fakeWikidata(Array.from({ length: 6 }, () => minute));
+    await expect(createWikidataSource(http).search("A", "en", 10)).rejects.toMatchObject({
+      code: "WIKIDATA_UNAVAILABLE",
+    });
+    expect(calls).toHaveLength(4);
+  });
+
   it("throws WIKIDATA_UNAVAILABLE on a network error or an error answer", async () => {
     const down = fakeWikidata([
       () => {

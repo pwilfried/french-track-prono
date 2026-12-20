@@ -92,7 +92,7 @@ test("the admin prices an athlete, who then shows in the catalogue of a Manager 
     const band = page.getByRole("region", { name: "Avant le mercato" });
     await expect(band).toContainText("1 participant");
     await expect(band).toContainText("Date d'ouverture à venir");
-    await expect(card).toContainText("record pas encore");
+    await expect(card).toContainText("PB pas encore");
     await expect(page.getByRole("button", { name: "Enchérir" })).toHaveCount(0);
 
     await sexes.getByRole("link", { name: "H", exact: true }).click();
