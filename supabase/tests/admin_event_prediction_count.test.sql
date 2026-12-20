@@ -18,6 +18,8 @@ insert into athletes (id, slug, name, country_code, gender) values
   ('c1611000-0000-0000-0000-0000000000a1', 'count-a1', 'Count Un', 'FRA', 'F'),
   ('c1611000-0000-0000-0000-0000000000a2', 'count-a2', 'Count Deux', 'FRA', 'F'),
   ('c1611000-0000-0000-0000-0000000000a3', 'count-a3', 'Count Trois', 'FRA', 'F');
+insert into entries (event_id, athlete_id)
+select 'c1611000-0000-0000-0000-0000000000e1', id from athletes where id::text like 'c1611000-%';
 insert into predictions (user_id, event_id, competition_id, p1, p2, p3) values
   ('c1611000-0000-0000-0000-000000000001', 'c1611000-0000-0000-0000-0000000000e1',
    'c1611000-0000-0000-0000-0000000000c1', 'c1611000-0000-0000-0000-0000000000a1',
