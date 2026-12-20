@@ -12,8 +12,17 @@ if (!client) {
 } else {
   const startedAt = new Date();
   const wikidata = await importTs("scripts/wikidata/update.ts");
+  const { runWithLaterRetry } = await importTs("scripts/wikidata/retry.ts");
   try {
-    const { lines, read } = await wikidata.updateAthletesFromWikidata(client);
+    const { lines, read } = await runWithLaterRetry(
+      () => wikidata.updateAthletesFromWikidata(client),
+      {
+        onRetry: (error) =>
+          console.error(
+            `Wikidata unavailable (${error?.cause ?? error?.code}): one more pass in 90 minutes.`,
+          ),
+      },
+    );
     for (const line of lines) console.log(line);
     await recordJobRun(client, { job: "wikidata", startedAt, result: "ok", done: read });
   } catch (error) {

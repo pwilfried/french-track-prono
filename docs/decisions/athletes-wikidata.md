@@ -97,7 +97,12 @@ source `wikidata` ; la fiche affiche « Source : Wikidata » sous le bloc qui l'
 reste celui de nos résultats : Wikidata n'en a pas.
 
 Les disciplines de Wikidata (« saut à la perche » `Q185027`…) se relient aux nôtres par une table
-de correspondance écrite à la main dans le code (une vingtaine d'éléments), pas par le libellé.
+de correspondance écrite à la main dans le code (`WIKIDATA_DISCIPLINES`, une trentaine
+d'éléments), pas par le libellé. Depuis #1391 elle couvre aussi le 60 m, le 60 m haies, le 3000 m,
+le mile, le semi-marathon, le 10 km route et les 20 km / 35 km marche (identifiants vérifiés
+sur Wikidata le 20 déc. 2026) ; les records en salle sont lus comme les autres. Une discipline
+n'est enregistrée que si l'admin a créé une discipline du même nom (« 60 m », « 60 m haies »,
+« 3000 m », « Mile », « Semi-marathon », « 10 km route », « 20 km marche », « 35 km marche »).
 
 ## 6. Correspondance athlète ↔ élément
 
@@ -123,9 +128,12 @@ de correspondance écrite à la main dans le code (une vingtaine d'éléments), 
   ceux marqués « pas dans Wikidata » ne sont plus cherchés.
 - Règles d'usage de Wikidata : `User-Agent` qui nomme le projet et donne un contact (le dépôt),
   requêtes en série, une par seconde au plus, paramètre `maxlag=5` (on attend et on réessaie quand
-  les serveurs sont chargés). On n'utilise pas le service SPARQL : l'API suffit.
+  les serveurs sont chargés : 9 essais, attente d'au moins `Retry-After` et qui double à chaque
+  essai, 5 s puis 10 s… soit 21 minutes en tout avant d'abandonner, #1391). On n'utilise pas le service SPARQL : l'API suffit.
 - Échec (réseau, format inconnu) : on garde les dernières valeurs et le workflow échoue en rouge,
-  sans rien effacer.
+  sans rien effacer. Quand l'échec vient de l'indisponibilité de Wikidata (`WIKIDATA_UNAVAILABLE`),
+  le script reprend une fois, 90 minutes plus tard (`scripts/wikidata/retry.ts`) ; le délai du
+  workflow (180 min) le permet pour une passe hebdomadaire courante.
 
 ## 8. Les 842 fiches non vérifiées de la prod
 

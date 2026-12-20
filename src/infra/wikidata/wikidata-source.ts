@@ -12,8 +12,11 @@ export const WIKIDATA_BATCH = 50;
 export const WIKIDATA_INTERVAL_MS = 1000;
 /** Wikidata answers "maxlag" when its servers lag more than this many seconds. */
 export const WIKIDATA_MAXLAG = 5;
-/** Tries of a request turned down for lag (or 429, 503) before giving up: about 2.5 min at most. */
-export const WIKIDATA_TRIES = 6;
+/**
+ * Tries of a request turned down for lag (or 429, 503) before giving up. The waits double from 5 s
+ * (a longer Retry-After wins): 5 + 10 + … + 640 s, about 21 min in all (#1391).
+ */
+export const WIKIDATA_TRIES = 9;
 
 /**
  * Longest wait for one Wikidata request. The API answers in well under a second, a heavy
@@ -110,8 +113,9 @@ export function createWikidataSource(http: WikidataHttp = {}): WikidataSource {
       const retryAfter = Number(response.headers.get("Retry-After"));
       const waitFor = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null;
       if (busy && attempt < WIKIDATA_TRIES) {
-        // No Retry-After (a 429 or 503 of the Wikimedia servers): 5 s, then twice as long each time.
-        await sleep((waitFor ?? WIKIDATA_MAXLAG * 2 ** (attempt - 1)) * 1000);
+        // At least what Wikidata asks, and never less than 5 s, then twice as long each time
+        // (a lag that lasts keeps answering "Retry-After: 5").
+        await sleep(Math.max(waitFor ?? 0, WIKIDATA_MAXLAG * 2 ** (attempt - 1)) * 1000);
         continue;
       }
       if (!answer || (answer.error && apiError !== "no-such-entity")) {
