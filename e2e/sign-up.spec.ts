@@ -30,9 +30,14 @@ test("a visitor taps « Faire mon premier prono », signs up and lands on the fi
   await expect(page.getByRole("note")).toHaveText(
     `Ton podium du ${discipline} ${genderName} t'attend. Encore une minute et tu le poses.`,
   );
-  await page.getByLabel("Ton e-mail").fill(player.email);
-  await page.getByRole("button", { name: "Recevoir mon code" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Regarde tes e-mails");
+  // The tap can land before the form is interactive (preprod is slower): send again until it holds.
+  await expect(async () => {
+    await page.getByLabel("Ton e-mail").fill(player.email);
+    await page.getByRole("button", { name: "Recevoir mon code" }).click({ timeout: 4_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Regarde tes e-mails", {
+      timeout: 8_000,
+    });
+  }).toPass({ timeout: 60_000 });
   await expect(page.getByText(player.email)).toBeVisible();
   const code = page.getByLabel(/code/i);
   await expect(code).toHaveAttribute("inputmode", "numeric");

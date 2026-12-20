@@ -71,8 +71,10 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    #743 : ils épuisaient la base gratuite de préprod), et seulement les parcours critiques listés
    dans `ci/preprod/critical-specs.txt` (décision du 14 déc. 2026, #1591) : la suite complète tourne
    déjà dans la CI de chaque PR. L'entrée `full` de `preprod.yml` relance toute la suite en préprod,
-   pour un diagnostic ; `preprod-weekly.yml` la rejoue en trois lots chaque dimanche à 3 h (#1592),
-   ses échecs sans milestone : ils ne retiennent aucun tag. Plus de passage quotidien (décision du propriétaire du 22 nov. 2026).
+   pour un diagnostic ; `preprod-weekly.yml` la rejoue en quatre lots chaque dimanche vers 2 h (#1592),
+   ses échecs sans milestone : ils ne retiennent aucun tag. Elle ne retient pas non plus une version
+   (#1993) : avant chaque lot, `ci/preprod/weekly-gate.sh` l'arrête (succès, sans tester) hors de
+   01 h-05 h UTC (sauf lancement à la main) ou dès qu'un run de `preprod.yml` attend. Plus de passage quotidien (décision du propriétaire du 22 nov. 2026).
 5. Quand toutes les issues d'un milestone sont fermées (`refactor-check`, `break-check` et
    `docs-check` comprises) et que `main` est vert, `release.sh` lance les parcours e2e critiques contre la préprod ; si le
    déploiement ou cette suite échoue, la version attend un nouveau commit (pas de relance
