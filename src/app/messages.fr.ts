@@ -3157,6 +3157,16 @@ export const messages = {
     priceLabel: (n: number) => `Cote Manager : ${n} crédits`,
     record: "PB",
     season: "SB",
+    /** Title of a tile and header of the other disciplines: « SB 2026 » (#1968). */
+    seasonTitle: (season: number) => `SB ${season}`,
+    outdoor: "Plein air",
+    indoor: "Salle",
+    /** The one legend under the tiles, shared with #1972. */
+    legend: (season: number) => `PB : record perso. SB : meilleure marque de la saison ${season}.`,
+    pbAria: (surface: "outdoor" | "indoor", mark: string) =>
+      `record perso ${surface === "indoor" ? "salle" : "plein air"} : ${mark}`,
+    sbAria: (surface: "outdoor" | "indoor", season: number, mark: string) =>
+      `meilleure marque de la saison ${season} ${surface === "indoor" ? "salle" : "plein air"} : ${mark}`,
     notYet: "pas encore",
     noRecord: "Aucune marque enregistrée",
     noSeason: "Pas encore couru cette saison",

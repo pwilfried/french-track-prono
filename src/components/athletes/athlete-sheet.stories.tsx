@@ -138,6 +138,28 @@ export const SeveralDisciplines: Story = {
   },
 };
 
+/** Outdoor and indoor marks of the main discipline, both visible at once (#1968). */
+export const OutdoorAndIndoor: Story = {
+  args: {
+    back: { href: "/athletes", to: "athletes" },
+    sheet: {
+      ...sheet,
+      records: [
+        ...sheet.records,
+        { ...record("100 m", "pr", "11.20", "2026-02-10", "Metz"), surface: "indoor" },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Plein air")).toBeVisible();
+    await expect(canvas.getByText("Salle")).toBeVisible();
+    await expect(canvas.getByLabelText("record perso salle : 11.20")).toBeVisible();
+    await expect(canvas.getByLabelText("record perso plein air : 10.95")).toBeVisible();
+    await expect(canvas.getAllByText(/PB : record perso/)).toHaveLength(1);
+  },
+};
+
 /** Empty: no mark nor race known; the price tiles say « Inconnu ». */
 export const Empty: Story = {
   args: {
