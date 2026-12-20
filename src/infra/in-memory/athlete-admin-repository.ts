@@ -44,6 +44,7 @@ export function createInMemoryAthleteAdminStore(
   } = {},
 ) {
   const batches = new Map<string, { athleteId: string; discipline: string }[]>();
+  const priceBatches = new Map<string, { athleteId: string; price: number }[]>();
   const undone = new Set<string>();
   const names = history.disciplines ?? [];
   const shows = (athleteId: string, discipline: string) =>
@@ -494,6 +495,36 @@ export function createInMemoryAthleteAdminStore(
             }
           }
           return { updated, frozen };
+        },
+        async applyProposedPrices(prices) {
+          if (!options.isAdmin) return "not_admin" as const;
+          if (new Set(prices.map((p) => p.athleteId)).size > 200) return "too_many" as const;
+          const written: { athleteId: string; price: number }[] = [];
+          for (const { athleteId, price } of prices) {
+            const athlete = stored.find((a) => a.athleteId === athleteId);
+            if (!athlete || athlete.managerPrice !== null) continue;
+            if (!Number.isInteger(price) || price < 1 || price > 10000) continue;
+            athlete.managerPrice = price;
+            written.push({ athleteId, price });
+          }
+          if (written.length === 0) return { batch: null, applied: 0 };
+          const batch = `price-batch-${priceBatches.size + 1}`;
+          priceBatches.set(batch, written);
+          return { batch, applied: written.length };
+        },
+        async undoProposedPrices(batch) {
+          if (!options.isAdmin) return "not_admin" as const;
+          const written = priceBatches.get(batch);
+          if (!written || undone.has(batch)) return 0;
+          undone.add(batch);
+          let removed = 0;
+          for (const w of written) {
+            const athlete = byId(w.athleteId);
+            if (athlete.managerPrice !== w.price || manager.bought?.includes(w.athleteId)) continue;
+            athlete.managerPrice = null;
+            removed += 1;
+          }
+          return removed;
         },
         setManagerProfile: (id, profile) => guard(() => Object.assign(byId(id), profile)),
         setDiscipline: (id, discipline, isPrimary) =>
