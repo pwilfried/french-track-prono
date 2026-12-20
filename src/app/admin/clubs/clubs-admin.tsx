@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import type { AdminClub } from "@/application/club-admin";
@@ -176,6 +177,12 @@ function ClubDetail({
       <p className="text-sm text-muted-foreground">
         {text.added(club.addedLabel, text.source[club.source])} · {text.players(club.playerCount)}
       </p>
+      <Link
+        href={`/admin/clubs/${club.id}`}
+        className="inline-flex min-h-11 items-center font-bold text-brand underline dark:text-secondary"
+      >
+        {text.openFile}
+      </Link>
 
       {club.duplicate && (
         <section className="flex flex-col gap-2 rounded-2xl bg-gold-soft p-3.5 text-gold-ink">

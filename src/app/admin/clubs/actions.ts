@@ -3,8 +3,12 @@
 import { revalidatePath } from "next/cache";
 
 import { deleteClub, mergeClub, saveClub, validateClub } from "@/application/club-admin";
+import { setClubMinPlayers } from "@/application/club-ranking-settings";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
-import { createSupabaseClubAdminRepository } from "@/infra";
+import {
+  createSupabaseClubAdminRepository,
+  createSupabaseClubRankingSettingsRepository,
+} from "@/infra";
 
 import { formText } from "../../form-data";
 import { publicDataChanged } from "../../public-data";
@@ -92,4 +96,14 @@ export async function updateClubAction(
 export async function mergeClubAction(fromId: string, intoId: string): Promise<ClubListResult> {
   const repository = await clubs();
   return runList(() => mergeClub({ clubs: repository }).execute({ fromId, intoId }));
+}
+
+/** The minimum of players for a club to be ranked (#1321): the ranking is recalculated at once. */
+export async function setClubMinPlayersAction(minPlayers: number): Promise<ClubActionState> {
+  const { client } = await adminOnly();
+  return run(() =>
+    setClubMinPlayers({
+      clubSettings: createSupabaseClubRankingSettingsRepository(client),
+    }).execute({ minPlayers }),
+  );
 }

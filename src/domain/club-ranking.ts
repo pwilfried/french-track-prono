@@ -1,5 +1,35 @@
 /** A club needs this many players with points to be ranked (#386): one strong player is not a club. */
 export const MIN_CLUB_PLAYERS = 3;
+/** The admin sets the minimum between these (#1321). */
+export const CLUB_PLAYERS_RANGE = { min: 2, max: 10 } as const;
+
+export function isClubMinPlayers(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= CLUB_PLAYERS_RANGE.min &&
+    value <= CLUB_PLAYERS_RANGE.max
+  );
+}
+
+/**
+ * What a minimum would change (#1321), from the number of players with points of each club:
+ * how many clubs are ranked with it, against today's minimum, and whether one club stays ranked.
+ */
+export function minPlayersEffect(
+  playersPerClub: Map<string, number>,
+  current: number,
+  next: number,
+  focusClubId?: string,
+): { ranked: number; delta: number; total: number; focusRanked: boolean | null } {
+  const rankedWith = (min: number) => [...playersPerClub.values()].filter((n) => n >= min).length;
+  return {
+    ranked: rankedWith(next),
+    delta: rankedWith(next) - rankedWith(current),
+    total: playersPerClub.size,
+    focusRanked: focusClubId === undefined ? null : (playersPerClub.get(focusClubId) ?? 0) >= next,
+  };
+}
 
 export type ClubRank = {
   clubId: string;
