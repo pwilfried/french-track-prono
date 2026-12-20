@@ -23,6 +23,8 @@ const athlete = (id: string, name: string, over: Record<string, unknown> = {}) =
   condition: "fit" as const,
   wikidataStatus: "unknown" as const,
   wikidataId: null,
+  worldAthleticsStatus: "unknown" as const,
+  worldAthleticsId: null,
   suggestedDisciplines: [],
   ...over,
 });

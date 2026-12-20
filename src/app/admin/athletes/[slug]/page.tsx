@@ -8,7 +8,7 @@ import {
   getAthleteFile,
   getAthleteParticipation,
 } from "@/application/list-athletes";
-import { listRecordGaps, type RecordGap } from "@/application/edit-athlete";
+import { listRecordGaps, type AthleteFile, type RecordGap } from "@/application/edit-athlete";
 import { getManagerRules } from "@/application/manager-rules";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
@@ -18,6 +18,7 @@ import {
   createSupabaseAthleteAdminRepository,
   createSupabaseDisciplineRepository,
   createSupabaseManagerRuleRepository,
+  worldAthleticsPageUrl,
 } from "@/infra";
 
 import { currentDay } from "../../../competition";
@@ -30,7 +31,10 @@ import {
   setManagerProfileAction,
   setPriceAction,
   setRecordAction,
+  linkWorldAthleticsAction,
+  markAbsentFromWorldAthleticsAction,
   unlinkWikidataAction,
+  unlinkWorldAthleticsAction,
 } from "../actions";
 import { wikidataUrl } from "../to-link";
 import { AthleteCleanup } from "./cleanup";
@@ -233,6 +237,8 @@ export default async function AdminAthletePage({
                 </form>
               )}
             </section>
+
+            <WorldAthleticsLink slug={slug} file={loaded.file} />
 
             <section
               aria-labelledby="manager-price-title"
@@ -497,5 +503,99 @@ export default async function AdminAthletePage({
         )}
       </div>
     </main>
+  );
+}
+
+/**
+ * The link to the World Athletics page (#1392): the page linked, or the address the admin pastes;
+ * « Défaire le lien » takes away the records it gave, « Pas de fiche » stops the script reading
+ * the athlete.
+ */
+function WorldAthleticsLink({
+  slug,
+  file,
+}: {
+  slug: string;
+  file: Pick<AthleteFile, "athleteId" | "name" | "worldAthleticsStatus" | "worldAthleticsId">;
+}) {
+  const text = messages.adminAthletes.worldAthletics;
+  const status = file.worldAthleticsStatus;
+  return (
+    <section
+      aria-labelledby="world-athletics-title"
+      className="flex flex-col gap-3 rounded-card border border-border bg-card p-3.5"
+    >
+      <h2 id="world-athletics-title" className="font-bold">
+        {text.title}
+      </h2>
+      <p className="text-sm">{text.status[status]}</p>
+      {file.worldAthleticsId ? (
+        <>
+          <a
+            href={worldAthleticsPageUrl(file.worldAthleticsId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={text.openLabel(file.name)}
+            className="inline-flex min-h-11 items-center self-start font-semibold text-brand underline dark:text-secondary"
+          >
+            {text.open} <span className="ml-1 font-game tabular-nums">{file.worldAthleticsId}</span>
+          </a>
+          <form action={unlinkWorldAthleticsAction}>
+            <input type="hidden" name="slug" value={slug} />
+            <input type="hidden" name="athleteId" value={file.athleteId} />
+            <SubmitButton
+              variant="outline"
+              pendingLabel={messages.adminAthletes.unlinking}
+              className="min-h-11 w-full"
+            >
+              {messages.adminAthletes.unlink}
+            </SubmitButton>
+          </form>
+        </>
+      ) : (
+        <>
+          {status === "to_review" && (
+            <Link
+              href="/admin/athletes"
+              className="inline-flex min-h-11 items-center self-start font-semibold text-brand underline dark:text-secondary"
+            >
+              {text.toReviewHint}
+            </Link>
+          )}
+          <form action={linkWorldAthleticsAction} className="flex flex-col gap-2">
+            <input type="hidden" name="slug" value={slug} />
+            <input type="hidden" name="athleteId" value={file.athleteId} />
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              {text.idLabel}
+              <input
+                name="worldAthleticsId"
+                required
+                maxLength={300}
+                inputMode="url"
+                autoComplete="off"
+                className={field}
+              />
+            </label>
+            <p className="text-sm text-muted-foreground">{text.idHint}</p>
+            <SubmitButton pendingLabel={messages.adminAthletes.linking} className="min-h-11 w-full">
+              {text.save}
+            </SubmitButton>
+          </form>
+          {status !== "absent" && (
+            <form action={markAbsentFromWorldAthleticsAction}>
+              <input type="hidden" name="slug" value={slug} />
+              <input type="hidden" name="athleteId" value={file.athleteId} />
+              <SubmitButton
+                variant="outline"
+                pendingLabel={messages.adminAthletes.marking}
+                className="min-h-11 w-full"
+              >
+                {text.absent}
+              </SubmitButton>
+            </form>
+          )}
+        </>
+      )}
+    </section>
   );
 }

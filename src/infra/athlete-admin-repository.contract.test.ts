@@ -19,6 +19,8 @@ athleteAdminRepositoryContract("in-memory fake", async () => {
       condition: "fit",
       wikidataStatus: "unknown",
       wikidataId: null,
+      worldAthleticsStatus: "unknown",
+      worldAthleticsId: null,
       suggestedDisciplines: [],
     },
   ]);
@@ -38,6 +40,8 @@ athleteAdminRepositoryContract("in-memory fake", async () => {
         readAt: "2026-12-14T03:00:00.000Z",
         settled: null,
       }),
+    proposeWorldAthleticsPage: async (page) =>
+      store.proposeWorldAthleticsPage("a1", { ...page, countryCode: "USA" }),
   };
 });
 
@@ -61,6 +65,11 @@ if (url && key) {
         sql(`insert into athlete_record_gaps
           (athlete_id, discipline, kind, source, mark, mark_value, record_date)
           values ('${athleteId}', '${gap.discipline}', 'pr', 'wikidata', '${gap.mark}', ${gap.value}, '${gap.date}')`);
+      },
+      proposeWorldAthleticsPage: async (page) => {
+        sql(`update athletes set world_athletics_status = 'to_review' where id = '${athleteId}'`);
+        sql(`insert into athlete_world_athletics_candidates (athlete_id, world_athletics_id, name, country_code)
+          values ('${athleteId}', '${page.worldAthleticsId}', '${page.name}', 'USA')`);
       },
     };
   });

@@ -207,7 +207,10 @@ export {
   type InMemoryWorldAthleticsAthleteStore,
 } from "./in-memory/world-athletics";
 export { createSupabaseWorldAthleticsAthleteStore } from "./supabase/world-athletics-athlete-store";
-export { createWorldAthleticsSource } from "./world-athletics/world-athletics-source";
+export {
+  createWorldAthleticsSource,
+  worldAthleticsPageUrl,
+} from "./world-athletics/world-athletics-source";
 export { createInMemoryWelcomeTourRepository } from "./in-memory/welcome-tour-repository";
 export { createSupabaseWelcomeTourRepository } from "./supabase/welcome-tour-repository";
 export { createInMemoryMyPredictionsStore } from "./in-memory/my-predictions-reader";

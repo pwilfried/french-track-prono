@@ -20,11 +20,14 @@ import {
   editAthlete,
   editAthleteDiscipline,
   linkAthleteToWikidata,
+  linkAthleteToWorldAthletics,
   markAthleteAbsentFromWikidata,
+  markAthleteAbsentFromWorldAthletics,
   setAthleteManagerProfile,
   setAthletePrice,
   settleRecordGap,
   unlinkAthleteFromWikidata,
+  unlinkAthleteFromWorldAthletics,
 } from "@/application/edit-athlete";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { setAthleteRecord } from "@/application/set-athlete-record";
@@ -180,6 +183,47 @@ export async function unlinkWikidataAction(data: FormData) {
     unlinkAthleteFromWikidata({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
       athleteId: formText(data, "athleteId"),
     }),
+  );
+}
+
+/** Links an athlete to a World Athletics page (chosen, or typed as its address or number). */
+export async function linkWorldAthleticsAction(data: FormData) {
+  await change(
+    data,
+    (client) =>
+      linkAthleteToWorldAthletics({
+        athletes: createSupabaseAthleteAdminRepository(client),
+      }).execute({
+        athleteId: formText(data, "athleteId"),
+        worldAthleticsId: formText(data, "worldAthleticsId").slice(0, 300),
+      }),
+    // Linking to another page takes away the records of the previous one.
+    "athlete",
+    backToList(data),
+  );
+}
+
+export async function markAbsentFromWorldAthleticsAction(data: FormData) {
+  await change(
+    data,
+    (client) =>
+      markAthleteAbsentFromWorldAthletics({
+        athletes: createSupabaseAthleteAdminRepository(client),
+      }).execute({ athleteId: formText(data, "athleteId") }),
+    "athlete",
+    backToList(data),
+  );
+}
+
+export async function unlinkWorldAthleticsAction(data: FormData) {
+  await change(
+    data,
+    (client) =>
+      unlinkAthleteFromWorldAthletics({
+        athletes: createSupabaseAthleteAdminRepository(client),
+      }).execute({ athleteId: formText(data, "athleteId") }),
+    // The records read on the page go with the link.
+    "athlete",
   );
 }
 

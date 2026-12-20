@@ -8,8 +8,10 @@ import {
   type SeasonParticipation,
 } from "@/domain/manager-price";
 import { athleteSlug } from "@/domain/start-list-import";
+import { worldAthleticsIdOf } from "@/domain/world-athletics";
 
 import { UseCaseError } from "./errors";
+import type { WorldAthleticsCandidate, WorldAthleticsStatus } from "./world-athletics-update";
 
 export type AthleteSummary = {
   athleteId: string;
@@ -42,6 +44,9 @@ export type WikidataCandidate = {
 export type WikidataReview = AthleteSummary & { candidates: WikidataCandidate[] };
 
 const WIKIDATA_ITEM = /^Q[1-9][0-9]*$/;
+
+/** An athlete the World Athletics run could not link alone, with the pages to choose from (#1392). */
+export type WorldAthleticsReview = AthleteSummary & { candidates: WorldAthleticsCandidate[] };
 
 /** Where a record comes from; null for an old row we cannot trace. */
 export type RecordSource = "admin" | "results" | "wikidata" | "world_athletics";
@@ -85,6 +90,9 @@ export type AthleteFile = AthleteSummary & {
   /** The link to Wikidata: the item (`Q…`) only when `wikidataStatus` is "linked". */
   wikidataStatus: WikidataStatus;
   wikidataId: string | null;
+  /** The link to World Athletics (#1392): the page id only when `worldAthleticsStatus` is "linked". */
+  worldAthleticsStatus: WorldAthleticsStatus;
+  worldAthleticsId: string | null;
   /** Disciplines read on Wikidata, proposed when the athlete has none yet. */
   suggestedDisciplines: string[];
 };
@@ -233,6 +241,17 @@ export interface AthleteAdminRepository {
   unlinkWikidata(athleteId: string): Write;
   /** Says the athlete has no item: never searched again. */
   markAbsentFromWikidata(athleteId: string): Write;
+  /** The athletes "to_review" on World Athletics, with their pages (#1392). */
+  listWorldAthleticsToReview(): Promise<WorldAthleticsReview[]>;
+  /** Links the athlete to a page; "taken" when another athlete already has it. */
+  linkWorldAthletics(
+    athleteId: string,
+    worldAthleticsId: string,
+  ): Promise<"saved" | "not_admin" | "taken">;
+  /** Undoes the link: the athlete is searched again, without what the page gave. */
+  unlinkWorldAthletics(athleteId: string): Write;
+  /** Says the athlete has no page: never read again. */
+  markAbsentFromWorldAthletics(athleteId: string): Write;
   /** Creates the athletes of a pasted list in one go (#1214); returns how many. */
   importMany(drafts: AthleteDraft[]): Promise<number | "not_admin">;
   /** What the athlete is used in; empty when they can be deleted. */
@@ -378,6 +397,48 @@ export function markAthleteAbsentFromWikidata(ports: { athletes: AthleteAdminRep
   return {
     async execute(input: { athleteId: string }) {
       await allowed(ports.athletes.markAbsentFromWikidata(input.athleteId));
+    },
+  };
+}
+
+/** The athletes the World Athletics run could not link alone, by name (#1392). */
+export function listAthletesToReviewOnWorldAthletics(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(): Promise<WorldAthleticsReview[]> {
+      return (await ports.athletes.listWorldAthleticsToReview()).sort((a, b) =>
+        a.name.localeCompare(b.name),
+      );
+    },
+  };
+}
+
+/** The admin links an athlete to the World Athletics page they chose or typed (number or address). */
+export function linkAthleteToWorldAthletics(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string; worldAthleticsId: string }) {
+      const id = worldAthleticsIdOf(input.worldAthleticsId);
+      if (!id) throw new UseCaseError("ATHLETE_WORLD_ATHLETICS_ID_INVALID");
+      const result = await ports.athletes.linkWorldAthletics(input.athleteId, id);
+      if (result === "taken") throw new UseCaseError("ATHLETE_WORLD_ATHLETICS_TAKEN");
+      if (result === "not_admin") throw new UseCaseError("NOT_ADMIN");
+    },
+  };
+}
+
+/** The admin undoes the World Athletics link of an athlete. */
+export function unlinkAthleteFromWorldAthletics(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string }) {
+      await allowed(ports.athletes.unlinkWorldAthletics(input.athleteId));
+    },
+  };
+}
+
+/** The admin says an athlete has no page on World Athletics. */
+export function markAthleteAbsentFromWorldAthletics(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string }) {
+      await allowed(ports.athletes.markAbsentFromWorldAthletics(input.athleteId));
     },
   };
 }

@@ -37,7 +37,7 @@ Rien d'autre ne lit le site (pas de Firecrawl, pas de lecture ailleurs dans l'ap
 ## 2. Lien athlète ↔ page
 
 - Colonne `athletes.world_athletics_id` (le nombre au bout de l'adresse), unique, et
-  `world_athletics_status` (`unknown`, `linked`, `to_review`).
+  `world_athletics_status` (`unknown`, `linked`, `to_review`, `absent`).
 - La recherche du site est interdite par son `robots.txt` (`Disallow: /*?q=`) : le lien vient de
   l'identifiant World Athletics de l'élément Wikidata de l'athlète (`P1146` ; souvent deux : l'ancien
   identifiant IAAF et l'actuel, trois lus au plus).
@@ -47,6 +47,14 @@ Rien d'autre ne lit le site (pas de Firecrawl, pas de lecture ailleurs dans l'ap
 - **Doute** (autre nom, autre pays, aucune discipline commune, page déjà prise) : l'athlète passe
   `to_review` avec la ou les pages lues (`athlete_world_athletics_candidates`, lue par l'admin
   seul). Jamais de choix deviné. Un lien posé ne change plus de lui-même.
+- **L'admin tranche** dans `/admin/athletes` (liste « À relier à World Athletics ») : « Relier » à
+  une des pages, ou « Aucune ne correspond » (`absent` : le script ne lit plus l'athlète). Sur la
+  fiche admin (bloc « World Athletics »), il colle l'adresse de la page (ou son numéro) pour relier
+  à la main, ou défait le lien : l'athlète est cherché de nouveau, et les records non vérifiés lus
+  sur la page partent avec leurs écarts ; un record saisi à la main reste. Fonctions
+  `admin_link_athlete_world_athletics`, `admin_unlink_athlete_world_athletics`,
+  `admin_mark_athlete_absent_from_world_athletics`
+  (`20261220180000_athletes_world_athletics_admin.sql`) : admin avec second facteur, Historique.
 
 ## 3. Écriture et priorités
 
@@ -81,6 +89,7 @@ Rien d'autre ne lit le site (pas de Firecrawl, pas de lecture ailleurs dans l'ap
 
 ## 5. Reste à faire
 
-- Back-office : valider ou refuser un lien `to_review`, saisir un identifiant à la main, et le
-  bouton « Lire World Athletics pour ces n » (maquette validée du 19 déc. 2026, `boards/1318/`).
+- Back-office : le bouton « Lire World Athletics pour ces n » (maquette validée du 19 déc. 2026,
+  `boards/1318/`). Il attend le workflow `world-athletics.yml` dans `.github/workflows/` et un
+  jeton dédié (`actions:write` sur ce dépôt) rangé dans Vercel.
 - Fiche athlète : PB et SB en salle (#1968).

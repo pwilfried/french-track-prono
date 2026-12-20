@@ -15,6 +15,9 @@ export const WORLD_ATHLETICS_TIMEOUT_MS = 30_000;
 
 /** The bests page of an athlete: PB and SB tables. The name part of the address is not needed. */
 export const worldAthleticsPagePath = (id: string) => `/en/athletes/_-${id}/bests`;
+/** The same page, for the admin to open in their browser. */
+export const worldAthleticsPageUrl = (id: string) =>
+  `${WORLD_ATHLETICS_SITE}${worldAthleticsPagePath(id)}`;
 
 export type WorldAthleticsHttp = {
   fetch?: typeof fetch;
