@@ -137,8 +137,11 @@ test("the ranking opens on my league, and the general one adds up every competit
     ).toBeVisible();
 
     // « Général » shows the player's place, whatever it is, and no sheet to open.
-    await views.getByRole("tab", { name: "Général" }).click();
-    await expect(page).toHaveURL(/vue=general/);
+    // The tap can land while « Ce soir » still loads (preprod is slower): tap again until it holds.
+    await expect(async () => {
+      await views.getByRole("tab", { name: "Général" }).click();
+      await expect(page).toHaveURL(/vue=general/, { timeout: 4_000 });
+    }).toPass({ timeout: 30_000 });
     await expect(
       page.getByText(/Tous les joueurs, toute la saison .*, [\d\s\u202f\u00a0]+ joueurs?/),
     ).toBeVisible();
@@ -223,8 +226,13 @@ test("a visitor sees the general ranking alone, and signs in to play", async ({ 
   // « Général » alone is no choice: no view switch (#939).
   await expect(page.getByRole("tablist", { name: "Vue du classement" })).toHaveCount(0);
   // Alone with points, the player stands on the podium (#1131).
+  // The competitions and score lines are kept per server instance (public-cache.ts, 120 s): on
+  // pre-production another instance may not know them yet. Read the page again until this one does.
   const ranking = page.getByRole("list", { name: "Podium" });
-  await expect(ranking.getByText(shown.pseudo)).toBeVisible();
+  await expect(async () => {
+    await page.reload();
+    await expect(ranking.getByText(shown.pseudo)).toBeVisible({ timeout: 4_000 });
+  }).toPass({ timeout: 60_000, intervals: [1_000] });
   await expect(page.getByText(blocked.pseudo)).toHaveCount(0);
   // Read through ranking_page: the page holds no player's id, not even in its data (#1357, #1854).
   const ids = sql(`select string_agg(id::text, ' ') from profiles
