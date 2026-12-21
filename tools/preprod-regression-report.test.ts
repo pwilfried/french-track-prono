@@ -168,3 +168,14 @@ it("files a failure of the weekly pass without milestone, so it never holds a ta
   expect(out).not.toContain("milestone=");
   expect(out).toContain("passe hebdomadaire");
 });
+
+it("files nothing when the pass stopped on a starved database before any test (#2084)", () => {
+  const slow = join(mkdtempSync(join(tmpdir(), "preprod-slow-")), "preprod-db-slow");
+  writeFileSync(slow, "");
+  const out = report(null, [{ number: 12, body: `failing\n${marker(broken)}` }], {
+    PREPROD_DB_SLOW_FILE: slow,
+  });
+  expect(out).toContain("no test ran, nothing reported");
+  expect(opened(out)).toBeNull();
+  expect(comments(out)).toBeNull();
+});

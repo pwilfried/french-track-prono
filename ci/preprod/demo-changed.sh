@@ -5,6 +5,9 @@
 # preprod.yml on main; the e2e passes do not count). Prints `load` or `skip` on stdout, the reason
 # on stderr. Any doubt (gh fails, no deploy found, commit not found) prints `load`: a reload is
 # idempotent, a missed one is not. PREPROD_DEMO_FORCE=true (a manual run) always loads.
+# A new migration alone no longer reloads it (#2084): on 21 Dec 2026 a dozen merges, nearly all
+# with a migration, reloaded it a dozen times and the free database starved. A migration that needs
+# other demo data changes supabase/preprod/ in the same PR, which reloads it.
 # Env: GH_TOKEN (actions: read), PREPROD_DEMO_FORCE.
 set -uo pipefail
 
@@ -12,7 +15,6 @@ set -uo pipefail
 DEMO_FILES=(
   supabase/seed.sql
   supabase/preprod/
-  supabase/migrations/
   ci/e2e-history-on
   ci/preprod/load-sql.sh
   ci/preprod/owner.sh
