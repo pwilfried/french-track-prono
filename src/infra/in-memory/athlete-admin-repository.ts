@@ -15,6 +15,7 @@ import type { WorldAthleticsCandidate } from "@/application/world-athletics-upda
 import { UseCaseError } from "@/application/errors";
 import { athleteNameKey } from "@/domain/athlete-name-key";
 import { filterAthletes, searchAthletes } from "@/domain/start-list";
+import { nameKey } from "@/domain/wikidata-match";
 
 /** Test double of the AthleteAdminRepository port: one store, a session per player. */
 export function createInMemoryAthleteAdminStore(
@@ -44,7 +45,9 @@ export function createInMemoryAthleteAdminStore(
   } = {},
 ) {
   const batches = new Map<string, { athleteId: string; discipline: string }[]>();
+  const priceBatches = new Map<string, { athleteId: string; price: number }[]>();
   const undone = new Set<string>();
+  const linkBatches = new Map<string, { athleteId: string; wikidataId: string }[]>();
   const names = history.disciplines ?? [];
   const shows = (athleteId: string, discipline: string) =>
     (history.events?.[athleteId] ?? []).some(
@@ -240,6 +243,49 @@ export function createInMemoryAthleteAdminStore(
             athlete.disciplines = athlete.disciplines.filter((d) => d.discipline !== w.discipline);
           }
           return new Set(written.map((w) => w.athleteId)).size;
+        },
+        async linkSafeWikidata(links) {
+          if (!options.isAdmin) return "not_admin" as const;
+          if (links.length > 200) return "too_many" as const;
+          const written: { athleteId: string; wikidataId: string }[] = [];
+          for (const l of links) {
+            const athlete = stored.find((a) => a.athleteId === l.athleteId);
+            const only = waiting[l.athleteId];
+            const [first] = only ?? [];
+            if (
+              !athlete ||
+              athlete.wikidataStatus !== "to_review" ||
+              only?.length !== 1 ||
+              first?.wikidataId !== l.wikidataId ||
+              first.countryCode?.trim() !== athlete.countryCode.trim() ||
+              nameKey(first.label) === "" ||
+              nameKey(first.label) !== nameKey(athlete.name) ||
+              stored.some((a) => a.wikidataId === l.wikidataId) ||
+              written.some((w) => w.wikidataId === l.wikidataId)
+            )
+              continue;
+            Object.assign(athlete, { wikidataStatus: "linked", wikidataId: l.wikidataId });
+            delete waiting[l.athleteId];
+            written.push(l);
+          }
+          if (written.length === 0) return { batch: null, applied: 0 };
+          const batch = `links-${linkBatches.size + 1}`;
+          linkBatches.set(batch, written);
+          return { batch, applied: written.length };
+        },
+        async undoSafeWikidata(batch) {
+          if (!options.isAdmin) return "not_admin" as const;
+          const written = linkBatches.get(batch);
+          if (!written || undone.has(batch)) return 0;
+          undone.add(batch);
+          let count = 0;
+          for (const w of written) {
+            const athlete = byId(w.athleteId);
+            if (athlete.wikidataId !== w.wikidataId) continue;
+            Object.assign(athlete, { wikidataStatus: "unknown", wikidataId: null });
+            count++;
+          }
+          return count;
         },
         async countries() {
           return [...new Set(stored.map((a) => a.countryCode.trim()))].sort();
@@ -494,6 +540,36 @@ export function createInMemoryAthleteAdminStore(
             }
           }
           return { updated, frozen };
+        },
+        async applyProposedPrices(prices) {
+          if (!options.isAdmin) return "not_admin" as const;
+          if (new Set(prices.map((p) => p.athleteId)).size > 200) return "too_many" as const;
+          const written: { athleteId: string; price: number }[] = [];
+          for (const { athleteId, price } of prices) {
+            const athlete = stored.find((a) => a.athleteId === athleteId);
+            if (!athlete || athlete.managerPrice !== null) continue;
+            if (!Number.isInteger(price) || price < 1 || price > 10000) continue;
+            athlete.managerPrice = price;
+            written.push({ athleteId, price });
+          }
+          if (written.length === 0) return { batch: null, applied: 0 };
+          const batch = `price-batch-${priceBatches.size + 1}`;
+          priceBatches.set(batch, written);
+          return { batch, applied: written.length };
+        },
+        async undoProposedPrices(batch) {
+          if (!options.isAdmin) return "not_admin" as const;
+          const written = priceBatches.get(batch);
+          if (!written || undone.has(batch)) return 0;
+          undone.add(batch);
+          let removed = 0;
+          for (const w of written) {
+            const athlete = byId(w.athleteId);
+            if (athlete.managerPrice !== w.price || manager.bought?.includes(w.athleteId)) continue;
+            athlete.managerPrice = null;
+            removed += 1;
+          }
+          return removed;
         },
         setManagerProfile: (id, profile) => guard(() => Object.assign(byId(id), profile)),
         setDiscipline: (id, discipline, isPrimary) =>

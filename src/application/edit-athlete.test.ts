@@ -71,6 +71,8 @@ function repository(isAdmin = true) {
     disciplineEvidence: async () => [],
     applyDeducedDisciplines: async () => "not_admin",
     undoDeducedDisciplines: async () => "not_admin",
+    linkSafeWikidata: async () => "not_admin",
+    undoSafeWikidata: async () => "not_admin",
     find: async (slug) =>
       slug === "a"
         ? {
@@ -111,6 +113,8 @@ function repository(isAdmin = true) {
       if (!isAdmin) throw new UseCaseError("NOT_ADMIN");
       return [];
     },
+    applyProposedPrices: async () => "not_admin",
+    undoProposedPrices: async () => "not_admin",
     applyPrices: async (prices) => {
       calls.push(["applyPrices", prices]);
       return isAdmin ? { updated: prices.length, frozen: 0 } : "not_admin";

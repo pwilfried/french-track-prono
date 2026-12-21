@@ -56,7 +56,7 @@ export function getAthleteFile(ports: { athletes: AthleteAdminRepository }) {
 }
 
 /** An athlete's participation as the price reads it, from the rows of the database (#1265). */
-const participationOf = (
+export const participationOf = (
   rows: AthleteSeasonParticipation[],
   season: { currentSeason: number; gamesPlayed: number },
 ): Participation => ({
@@ -112,7 +112,7 @@ export function athletePriceSuggestion(input: {
   );
 }
 
-type PricingInput = { disciplines: Discipline[]; pricing: ManagerPricing; today: string };
+export type PricingInput = { disciplines: Discipline[]; pricing: ManagerPricing; today: string };
 
 /** One athlete on the back-office screen of the Manager prices (#1265). */
 export type ManagerPriceRow = {
