@@ -283,7 +283,12 @@ test("a long general ranking shows one page, my line wherever I stand, and « Vo
     // My line is in the list, below the first page, with my place.
     const list = page.getByRole("list", { name: "Classement" });
     const mine = list.getByRole("listitem").filter({ hasText: player.pseudo });
-    await expect(mine).toHaveAttribute("aria-current", "true");
+    // The score lines are kept per server instance (public-cache.ts, 120 s): on pre-production
+    // another instance may not know my points yet. Read the page again until this one does.
+    await expect(async () => {
+      await page.reload();
+      await expect(mine).toHaveAttribute("aria-current", "true", { timeout: 4_000 });
+    }).toPass({ timeout: 60_000, intervals: [1_000] });
     await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/(?<!\d)1\spt/);
     // The first page leaves the players further down for « Voir plus ».
     await expect(list.getByText(pseudo(10), { exact: true })).toBeVisible();
