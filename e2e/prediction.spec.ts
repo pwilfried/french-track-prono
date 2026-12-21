@@ -176,8 +176,13 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   await expect(badges).toContainText("Ton prochain badge");
   // Once seen, the level is stored: the next visit does not celebrate it again.
   expect((await seen).ok()).toBe(true);
-  await page.reload();
-  await expect(page.getByRole("region", { name: "Ta façon de jouer" })).toBeVisible();
+  // On pre-production the reload can land on a slow instance: read the page again until it shows.
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Ta façon de jouer" })).toBeVisible({
+      timeout: 8_000,
+    });
+  }).toPass({ timeout: 40_000, intervals: [1_000] });
   await expect(celebration).toHaveCount(0);
   // The season tab, the default one (#1138): the band, the best shot and the season figures.
   await page.getByRole("tab", { name: "Saison" }).click();
