@@ -4076,6 +4076,13 @@ export const messages = {
     addDiscipline: "Ajouter une discipline",
     choose: "Choisir…",
     create: "Nouvel athlète",
+    /** The red "+" of the list (#2012). */
+    addMenu: {
+      label: "Ajouter des athlètes",
+      create: "Créer un athlète",
+      paste: "Coller des athlètes",
+      importMeeting: "Importer un meeting",
+    },
     createSubmit: "Créer l'athlète",
     mainDiscipline: "Discipline principale",
     offCatalogueNoMainDiscipline: "Absent du catalogue : discipline principale manquante",
