@@ -16,7 +16,7 @@ alter table announcements
 
 -- Rows that exist stay as they are (they were written by the old rule).
 alter table announcements add constraint announcements_link_safe
-  check (link is null or (link !~ '\s' and link not like '//%' and link not like '/\%')) not valid;
+  check (link is null or (link !~ '\s' and link not like '//%' and link !~ '^/\\')) not valid;
 
 drop policy players_read on announcements;
 create policy players_read on announcements for select to authenticated
@@ -37,7 +37,7 @@ begin
   if not is_admin() then
     raise exception 'only an admin publishes an announcement' using errcode = '42501';
   end if;
-  if v_link is not null and (v_link ~ '\s' or v_link like '//%' or v_link like '/\%'
+  if v_link is not null and (v_link ~ '\s' or v_link like '//%' or v_link ~ '^/\\'
                              or v_link = 'https://') then
     raise exception 'invalid announcement' using errcode = '22023';
   end if;
@@ -59,17 +59,23 @@ grant execute on function admin_publish_announcement(text, text, text, text, boo
 -- A player saw the announcement on their home / opened its link. Only a visible announcement
 -- counts; nothing says who.
 create function record_announcement_view(p_id uuid) returns void
-language sql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then
+    raise exception 'sign in first' using errcode = '42501';
+  end if;
   update announcements set views = views + 1
-  where id = p_id and published_at <= now() and (remove_at is null or remove_at > now())
-    and auth.uid() is not null
-$$;
+  where id = p_id and published_at <= now() and (remove_at is null or remove_at > now());
+end $$;
 create function record_announcement_click(p_id uuid) returns void
-language sql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then
+    raise exception 'sign in first' using errcode = '42501';
+  end if;
   update announcements set clicks = clicks + 1
-  where id = p_id and published_at <= now() and (remove_at is null or remove_at > now())
-    and auth.uid() is not null
-$$;
+  where id = p_id and published_at <= now() and (remove_at is null or remove_at > now());
+end $$;
 revoke execute on function record_announcement_view(uuid) from public, anon;
 revoke execute on function record_announcement_click(uuid) from public, anon;
 grant execute on function record_announcement_view(uuid) to authenticated;
