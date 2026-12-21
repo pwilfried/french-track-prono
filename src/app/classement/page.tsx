@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { getClubMinPlayers } from "@/application/club-ranking-settings";
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError } from "@/application/errors";
 import { countFamilyPlayers } from "@/application/family-ranking";
@@ -56,6 +57,7 @@ import {
   createSupabaseLeagueRepository,
   createSupabasePlayerDetailsRepository,
   createSupabaseRankingPageRepository,
+  createSupabaseClubRankingSettingsRepository,
 } from "@/infra";
 
 import {
@@ -246,10 +248,15 @@ export default async function RankingPage({
   const readClubs = async () => {
     if (!clubs) return null;
     try {
-      return await getClubStandings({ pages }).execute({
+      const minPlayers = await getClubMinPlayers({
+        clubSettings: createSupabaseClubRankingSettingsRepository(client),
+      }).execute();
+      const standings = await getClubStandings({ pages }).execute({
         competitionSlugs: ofSeason.map((c) => c.slug),
         userId: user?.userId,
+        minPlayers,
       });
+      return { standings, minPlayers };
     } catch (error) {
       if (!(error instanceof UseCaseError)) throw error;
       return "error" as const;
@@ -518,7 +525,14 @@ export default async function RankingPage({
             clubRows === "error" ? (
               <ErrorNotice retryHref={here} message={messages.errors.RANKING_UNAVAILABLE} />
             ) : (
-              clubRows && <ClubRanking clubs={clubRows} myClub={myClub} meId={meId} />
+              clubRows && (
+                <ClubRanking
+                  clubs={clubRows.standings}
+                  minPlayers={clubRows.minPlayers}
+                  myClub={myClub}
+                  meId={meId}
+                />
+              )
             )
           ) : view === "ligue" && !league ? (
             <div className="flex flex-col gap-3 rounded-card bg-muted p-4 text-sm text-muted-foreground">

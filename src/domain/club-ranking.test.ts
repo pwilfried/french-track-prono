@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rankClubs } from "./club-ranking";
+import { isClubMinPlayers, minPlayersEffect, rankClubs } from "./club-ranking";
 
 const player = (clubId: string | null, points: number) => ({
   clubId,
@@ -58,5 +58,33 @@ describe("rankClubs", () => {
       player("c", 4),
     ];
     expect(rankClubs([...players].reverse(), 1)).toEqual(rankClubs(players, 1));
+  });
+});
+
+describe("minPlayersEffect", () => {
+  const players = new Map([
+    ["a", 9],
+    ["b", 4],
+    ["c", 3],
+    ["d", 1],
+  ]);
+
+  it("counts the clubs ranked with a minimum, against today's", () => {
+    expect(minPlayersEffect(players, 3, 4, "c")).toEqual({
+      ranked: 2,
+      delta: -1,
+      total: 4,
+      focusRanked: false,
+    });
+  });
+
+  it("says nothing of a club when none is asked", () => {
+    expect(minPlayersEffect(players, 3, 2).focusRanked).toBeNull();
+  });
+});
+
+describe("isClubMinPlayers", () => {
+  it("accepts whole numbers from 2 to 10 only", () => {
+    expect([1, 2, 10, 11, 2.5].map(isClubMinPlayers)).toEqual([false, true, true, false, false]);
   });
 });
