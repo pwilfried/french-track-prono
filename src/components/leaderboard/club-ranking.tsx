@@ -14,10 +14,12 @@ export function MyClubCard({
   clubs,
   myClub,
   meId,
+  minPlayers = MIN_CLUB_PLAYERS,
 }: {
   clubs: RankedClub<ClubMember>[];
   myClub: { id: string; name: string } | null;
   meId?: string;
+  minPlayers?: number;
 }) {
   const mine = myClub ? clubs.find((c) => c.clubId === myClub.id) : undefined;
   const brings = mine?.members.find((m) => m.userId === meId)?.points;
@@ -44,7 +46,7 @@ export function MyClubCard({
         </>
       ) : myClub ? (
         <p className="text-sm [overflow-wrap:anywhere]">
-          {text.notRanked(myClub.name, MIN_CLUB_PLAYERS)}
+          {text.notRanked(myClub.name, minPlayers)}
         </p>
       ) : (
         <Link
@@ -81,15 +83,20 @@ export function ClubRanking({
   clubs,
   myClub,
   meId,
+  minPlayers = MIN_CLUB_PLAYERS,
 }: {
   clubs: RankedClub<ClubMember>[];
   /** The player's validated club, or null; absent for a visitor: no « Ton club » card. */
   myClub?: { id: string; name: string } | null;
   meId?: string;
+  /** The minimum of players to be ranked, set by the admin (#1321). */
+  minPlayers?: number;
 }) {
   return (
     <section aria-label={text.title} className="flex flex-col gap-3">
-      {myClub !== undefined && <MyClubCard clubs={clubs} myClub={myClub} meId={meId} />}
+      {myClub !== undefined && (
+        <MyClubCard clubs={clubs} myClub={myClub} meId={meId} minPlayers={minPlayers} />
+      )}
       {clubs.length === 0 ? (
         <p className="rounded-card bg-muted p-4 text-sm text-muted-foreground">{text.empty}</p>
       ) : (
@@ -101,7 +108,7 @@ export function ClubRanking({
           }))}
         />
       )}
-      <p className="text-xs text-muted-foreground">{text.rule(MIN_CLUB_PLAYERS)}</p>
+      <p className="text-xs text-muted-foreground">{text.rule(minPlayers)}</p>
     </section>
   );
 }

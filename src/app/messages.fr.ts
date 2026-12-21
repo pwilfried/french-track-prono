@@ -2945,6 +2945,7 @@ export const messages = {
       lock_event: "Épreuve verrouillée par le résultat",
       reopen_event: "Pronos rouverts",
       set_season_cutover: "Début de saison modifié",
+      set_club_min_players: "Minimum de joueurs du classement des clubs modifié",
       set_race_history: "Courses des athlètes",
       apply_manager_prices: "Prix Manager appliqués",
       review_suggestion: "Suggestion traitée",
@@ -2962,6 +2963,8 @@ export const messages = {
           return "boîte à idées";
         case "set_season_cutover":
           return "début de saison";
+        case "set_club_min_players":
+          return "minimum de joueurs des clubs";
         case "set_race_history":
           return "meeting passé ou compte de courses";
         case "lock_event":
@@ -6218,6 +6221,44 @@ export const messages = {
     removeSubmit: "Supprimer",
     removedCount: (n: number) => (n <= 1 ? "Ligue supprimée." : `${n} ligues supprimées.`),
   },
+  /** The file of a club in the back-office (#1321). */
+  adminClubFile: {
+    title: "Club",
+    back: "Clubs",
+    rank: (n: number) => ordinal(n),
+    noRank: "Non classé",
+    rankLabel: "au classement",
+    averageLabel: "pts moyens",
+    activeOf: (members: number) => `actifs sur ${members}`,
+    lookalike: (name: string, players: number) =>
+      `Un club à valider ressemble à celui-ci : « ${name} », ${players} joueur${players > 1 ? "s" : ""}. Son nom n'est montré qu'à ce joueur tant qu'il n'est pas validé.`,
+    looksLike: (name: string) => `Ce club à valider ressemble à « ${name} ».`,
+    openIt: "Ouvrir sa fiche",
+    validateApart: "Valider à part",
+    mergeHere: "Fusionner ici",
+    validatedApart: "Validé comme un club à part.",
+    mergedHere: "Fusionné : son joueur passe à ce club et en est prévenu.",
+    pending: "…",
+    editInList: "Modifier ou fusionner dans la liste",
+    settingKicker: "Réglage commun à tous les clubs",
+    settingTitle: "Classement des clubs",
+    minLabel: "Joueurs actifs minimum pour être classé",
+    less: "Un joueur de moins",
+    more: "Un joueur de plus",
+    range: (min: number, max: number) => `de ${min} à ${max}`,
+    effect: (min: number, ranked: number, total: number, delta: number | null) =>
+      `Avec ${min} : ${ranked} ${ranked > 1 ? "clubs classés" : "club classé"} sur ${total}${
+        delta === null || delta === 0
+          ? ""
+          : ` (${delta > 0 ? "+" : "−"}${Math.abs(delta)} par rapport à aujourd'hui)`
+      }.`,
+    staysRanked: (name: string) => `${name} reste classé.`,
+    dropsOut: (name: string) => `${name} n'est pas classé.`,
+    save: (n: number) => `Enregistrer ${n} joueurs`,
+    savedValue: (n: number) => `Enregistré : ${n} joueurs`,
+    settingNote:
+      "Le classement est recalculé tout de suite. Le changement est noté dans l'Historique.",
+  },
   adminClubs: {
     title: "Clubs",
     subtitle:
@@ -6256,6 +6297,7 @@ export const messages = {
     },
     validated: "Validé",
     likely: (name: string) => `Ressemble à ${name}`,
+    openFile: "Ouvrir la fiche du club",
     added: (date: string, source: string) => `Ajouté le ${date}, ${source}`,
     removeMany: "Supprimer",
     removeTitle: (count: number) =>
@@ -6379,6 +6421,8 @@ export const messages = {
     TROPHIES_UNAVAILABLE: "Les trophées n'ont pas pu être chargés. Réessaie.",
     SEASON_CUTOVER_INVALID: "Choisis un jour qui existe, entre juillet et décembre.",
     SEASON_UNAVAILABLE: "La date de début de saison n'a pas pu être enregistrée. Réessaie.",
+    CLUB_MIN_PLAYERS_INVALID: "Choisis un nombre de joueurs entre 2 et 10.",
+    CLUB_MIN_PLAYERS_UNAVAILABLE: "Le minimum de joueurs n'a pas pu être enregistré. Réessaie.",
     REMINDER_SETTINGS_INVALID: "Choisis un délai et des heures calmes parmi ceux proposés.",
     REMINDER_SETTINGS_UNAVAILABLE:
       "Tes rappels n'ont pas pu être enregistrés. Réessaie dans un instant.",

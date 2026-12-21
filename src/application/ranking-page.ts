@@ -184,10 +184,12 @@ export function getClubStandings(ports: { pages: RankingPageRepository }) {
     async execute(input: {
       competitionSlugs: string[];
       userId?: string;
+      /** The minimum set by the admin (#1321); 3 when not given. */
+      minPlayers?: number;
     }): Promise<RankedClub<ClubPlayer>[]> {
       const clubs = await ports.pages.clubs({
         competitionSlugs: input.competitionSlugs,
-        minPlayers: MIN_CLUB_PLAYERS,
+        minPlayers: input.minPlayers ?? MIN_CLUB_PLAYERS,
       });
       return clubs.map(({ members, ...club }) => ({
         ...club,
