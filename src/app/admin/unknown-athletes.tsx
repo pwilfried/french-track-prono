@@ -4,14 +4,32 @@ import { useRef } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { buttonVariants } from "@/components/ui/button";
-import { MAX_CREATED_ATHLETES, newAthleteOf, type MeetingLine } from "@/domain/race-history";
+import {
+  MAX_CREATED_ATHLETES,
+  nearMatchOf,
+  newAthleteOf,
+  type MeetingLine,
+} from "@/domain/race-history";
 
 const text = messages.adminRaces;
 
 /** The lines of a report the admin may create as athletes: unknown and complete (#1914). */
-export function creatableIndexes(lines: MeetingLine[]): number[] {
+export function creatableIndexes(lines: MeetingLine[], held: number[] = []): number[] {
   return lines.flatMap((line, i) =>
-    line.status === "unknown" && typeof newAthleteOf(line) !== "string" ? [i] : [],
+    line.status === "unknown" && !held.includes(i) && typeof newAthleteOf(line) !== "string"
+      ? [i]
+      : [],
+  );
+}
+
+/** The unknown lines that look like an athlete of the catalogue and wait for the admin's tap. */
+export function pendingNearIndexes(
+  lines: MeetingLine[],
+  confirmed: number[],
+  refused: number[],
+): number[] {
+  return lines.flatMap((line, i) =>
+    !confirmed.includes(i) && !refused.includes(i) && nearMatchOf(line) ? [i] : [],
   );
 }
 
@@ -25,14 +43,17 @@ export function CreateAllUnknown({
   selected,
   onChange,
   disabled,
+  held,
 }: {
   lines: MeetingLine[];
   selected: number[];
   onChange: (selected: number[]) => void;
   disabled?: boolean;
+  /** Lines waiting for another answer (a near match to confirm): not offered for creation. */
+  held?: number[];
 }) {
   const sheet = useRef<HTMLDialogElement>(null);
-  const open = creatableIndexes(lines)
+  const open = creatableIndexes(lines, held)
     .filter((i) => !selected.includes(i))
     .slice(0, Math.max(0, MAX_CREATED_ATHLETES - selected.length));
   if (open.length === 0 && selected.length === 0) return null;
@@ -146,5 +167,83 @@ export function CreateOne({
     >
       {text.create}
     </button>
+  );
+}
+
+/**
+ * « Nom presque reconnu » (#1914): an unknown name that looks like an athlete of the catalogue.
+ * « Oui, la relier » links it and keeps the name read as a variant; « Non, un autre » sends it to
+ * the unknown. Nothing is linked without the tap, and nothing is written before the page saves.
+ */
+export function NearMatchCard({
+  line,
+  onYes,
+  onNo,
+  disabled,
+}: {
+  line: MeetingLine;
+  onYes: () => void;
+  onNo: () => void;
+  disabled?: boolean;
+}) {
+  const match = nearMatchOf(line);
+  if (!match) return null;
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-muted px-3.5 py-3">
+      <p className="text-sm font-semibold">
+        {text.nearTitle(line.name, `${match.name} · ${match.countryCode}`)}
+      </p>
+      <p className="text-sm text-muted-foreground">{text.nearWhy}</p>
+      <div className="flex flex-col gap-2">
+        <button
+          type="button"
+          aria-label={text.nearYesLine(line.name)}
+          disabled={disabled}
+          onClick={onYes}
+          className={buttonVariants()}
+        >
+          {text.nearYes}
+        </button>
+        <button
+          type="button"
+          aria-label={text.nearNoLine(line.name)}
+          disabled={disabled}
+          onClick={onNo}
+          className={buttonVariants({ variant: "outline" })}
+        >
+          {text.nearNo}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A near match the admin confirmed: linked, with a way back. */
+export function NearMatchLinked({
+  line,
+  onUndo,
+  disabled,
+}: {
+  line: MeetingLine;
+  onUndo: () => void;
+  disabled?: boolean;
+}) {
+  const match = nearMatchOf(line);
+  if (!match) return null;
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-sm font-semibold text-success-text">
+        {text.linkedTo(match.name)} · {text.nearKept}
+      </span>
+      <button
+        type="button"
+        aria-label={text.undoCreateLine(line.name)}
+        disabled={disabled}
+        onClick={onUndo}
+        className={buttonVariants({ variant: "muted" })}
+      >
+        {text.undoCreate}
+      </button>
+    </div>
   );
 }

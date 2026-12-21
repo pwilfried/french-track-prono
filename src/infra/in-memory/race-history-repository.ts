@@ -45,6 +45,7 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
     string,
     RaceMeetingSummary & { entries: { athleteId: string; event: string }[] }
   >();
+  const variants: { athleteId: string; name: string }[] = [];
   const adjustments = new Map<string, number>();
   const proposals = new Map<string, RecordProposal & { athleteId: string; meetingId: string }>();
   let next = 1;
@@ -78,7 +79,27 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
       const isAdmin = () => userId !== null && (fixture.admins ?? []).includes(userId);
       return {
         async catalogue() {
-          return structuredClone(athletes);
+          const extra = variants.flatMap((v) => {
+            const a = athletes.find((o) => o.athleteId === v.athleteId);
+            return a ? [{ ...a, name: v.name }] : [];
+          });
+          return structuredClone([...athletes, ...extra]);
+        },
+        async addNameVariants(list) {
+          if (!isAdmin()) return "not_admin";
+          if (list.length < 1 || list.length > 100) return "invalid";
+          for (const v of list) {
+            const name = v.name.trim().replace(/\s+/g, " ");
+            if (name.length < 2 || name.length > 120) return "invalid";
+            if (!athletes.some((a) => a.athleteId === v.athleteId)) return "invalid";
+          }
+          for (const v of list) {
+            const name = v.name.trim().replace(/\s+/g, " ");
+            if (!variants.some((o) => o.athleteId === v.athleteId && o.name === name)) {
+              variants.push({ athleteId: v.athleteId, name });
+            }
+          }
+          return "saved";
         },
         async createAthletes(list) {
           if (!isAdmin()) return "not_admin";

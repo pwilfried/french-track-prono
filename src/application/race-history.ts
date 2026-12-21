@@ -6,6 +6,7 @@ import {
   isRaceLevel,
   linkMeetingRows,
   MAX_CREATED_ATHLETES,
+  nearMatchOf,
   newAthleteOf,
   MAX_FILE_BYTES,
   MAX_MEETING_NAME,
@@ -95,6 +96,10 @@ export interface RaceHistoryRepository {
   ): Promise<
     { index: number; athleteId: string; slug: string }[] | "not_admin" | "duplicate" | "invalid"
   >;
+  /** Keeps names read in files as variants of an athlete, so they link by themselves next time. */
+  addNameVariants(
+    variants: { athleteId: string; name: string }[],
+  ): Promise<"saved" | "not_admin" | "invalid">;
   /** "results_kept": a start list cannot replace the results of the same meeting. */
   saveMeeting(
     meeting: RaceMeetingSave,
@@ -234,15 +239,36 @@ export function saveRaceMeeting(ports: ImportPorts) {
       links: ManualLinks;
       /** Unknown lines to create as athletes, confirmed by the admin (#1914). */
       creates?: number[];
+      /** Unknown lines the admin confirmed as their near match (#1914): linked, name kept. */
+      nearLinks?: number[];
     }): Promise<string> {
       const header = meetingHeader(input);
       const rows = await readSource(input.source, ports.documents);
       const lines = linkMeetingRows(rows, await ports.races.catalogue());
       const created = await createConfirmed(ports, lines, input.creates ?? []);
+      const nearLinked = new Map<number, CatalogueAthlete>();
+      for (const index of new Set(input.nearLinks ?? [])) {
+        const line = lines[index];
+        const near = line ? nearMatchOf(line) : null;
+        if (!line || !near || created.has(index)) throw new UseCaseError("MEETING_CREATE_INVALID");
+        nearLinked.set(index, near);
+      }
+      if (nearLinked.size > 0) {
+        const stored = await ports.races.addNameVariants(
+          [...nearLinked].map(([index, a]) => ({
+            athleteId: a.athleteId,
+            name: lines[index]!.name,
+          })),
+        );
+        if (stored === "not_admin") throw new UseCaseError("NOT_ADMIN");
+        if (stored === "invalid") throw new UseCaseError("MEETING_CREATE_INVALID");
+      }
       const kept = lines.flatMap((line, i): { line: MeetingLine; athleteId: string }[] => {
         if (line.status === "linked") return [{ line, athleteId: line.athlete.athleteId }];
         const madeId = created.get(i);
         if (madeId) return [{ line, athleteId: madeId }];
+        const near = nearLinked.get(i);
+        if (near) return [{ line, athleteId: near.athleteId }];
         const chosen = line.suggestions.find((a) => a.athleteId === input.links[i]);
         return chosen ? [{ line, athleteId: chosen.athleteId }] : [];
       });

@@ -46,6 +46,7 @@ function given(fixture: Parameters<typeof createInMemoryRaceHistoryStore>[0] = {
     kind: "results",
     links: {},
     creates: [] as number[],
+    nearLinks: [] as number[],
   };
   const save = (source: MeetingSource, more: Partial<typeof header> = {}) =>
     saveRaceMeeting(ports).execute({ ...header, ...more, source });
@@ -147,6 +148,46 @@ describe("importing a meeting of the past", () => {
       await expect(
         many.save(text(big), { creates: Array.from({ length: 101 }, (_, i) => i) }),
       ).rejects.toEqual(new UseCaseError("MEETING_CREATE_INVALID"));
+    });
+  });
+
+  describe("a name almost recognised (#1914)", () => {
+    const near = "Lea Ecolie;100m Women;FRA";
+
+    it("is never linked until the admin confirms it", async () => {
+      const { save, ports } = given();
+
+      await expect(save(text(near))).rejects.toEqual(new UseCaseError("MEETING_NONE_LINKED"));
+      expect((await ports.races.catalogue()).length).toBe(athletes.length);
+    });
+
+    it("links it once confirmed and keeps the name read as a variant", async () => {
+      const { save, races, ports } = given();
+
+      await save(text(near), { nearLinks: [0] });
+
+      expect((await races("a2"))[0]?.total).toBe(1);
+      expect((await ports.races.catalogue()).filter((a) => a.athleteId === "a2")).toHaveLength(2);
+      // The next import links the same spelling by itself.
+      const preview = await previewRaceMeeting(ports).execute({ source: text(near) });
+      expect(preview[0]).toMatchObject({ status: "linked", athlete: { athleteId: "a2" } });
+    });
+
+    it("refuses a line that has no near match, and a player", async () => {
+      const { save } = given();
+      await expect(save(text("Inconnu Total;100m Women;FRA"), { nearLinks: [0] })).rejects.toEqual(
+        new UseCaseError("MEETING_CREATE_INVALID"),
+      );
+      await expect(given({}, "player").save(text(near), { nearLinks: [0] })).rejects.toEqual(
+        new UseCaseError("NOT_ADMIN"),
+      );
+    });
+
+    it("does not propose an athlete of another country", async () => {
+      const { save } = given();
+      await expect(save(text("Lea Ecolie;100m Women;BEL"), { nearLinks: [0] })).rejects.toEqual(
+        new UseCaseError("MEETING_CREATE_INVALID"),
+      );
     });
   });
 

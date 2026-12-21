@@ -16,7 +16,13 @@ import {
   type RaceLevel,
 } from "@/domain/race-history";
 
-import { CreateAllUnknown, CreateOne } from "../unknown-athletes";
+import {
+  CreateAllUnknown,
+  CreateOne,
+  NearMatchCard,
+  NearMatchLinked,
+  pendingNearIndexes,
+} from "../unknown-athletes";
 import { previewMeetingAction, saveMeetingAction } from "./actions";
 
 const text = messages.adminRaces;
@@ -45,6 +51,8 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
   const [lines, setLines] = useState<MeetingLine[] | null>(null);
   const [links, setLinks] = useState<Record<number, string>>({});
   const [creates, setCreates] = useState<number[]>([]);
+  const [nearLinks, setNearLinks] = useState<number[]>([]);
+  const [notNear, setNotNear] = useState<number[]>([]);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [reading, startRead] = useTransition();
   const [saving, startSave] = useTransition();
@@ -53,6 +61,8 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
     setLines(null);
     setLinks({});
     setCreates([]);
+    setNearLinks([]);
+    setNotNear([]);
   };
   const read = () =>
     startRead(async () => {
@@ -67,6 +77,8 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
       setLines(outcome.lines);
       setLinks({});
       setCreates([]);
+      setNearLinks([]);
+      setNotNear([]);
     });
   const save = () =>
     startSave(async () => {
@@ -74,6 +86,7 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
       const data = new FormData(form.current);
       data.set("links", JSON.stringify(links));
       data.set("creates", JSON.stringify(creates));
+      data.set("nearLinks", JSON.stringify(nearLinks));
       const outcome = await saveMeetingAction(data);
       if ("error" in outcome) {
         setError(outcome.error);
@@ -200,6 +213,7 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
             selected={creates}
             onChange={setCreates}
             disabled={saving || reading}
+            held={pendingNearIndexes(lines, nearLinks, notNear)}
           />
           <ol aria-label={text.report} className="flex flex-col gap-2">
             {lines.map((line, i) => (
@@ -213,6 +227,19 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
                   <span className="text-sm text-success-text">
                     {text.linkedTo(line.athlete.name)}
                   </span>
+                ) : nearLinks.includes(i) ? (
+                  <NearMatchLinked
+                    line={line}
+                    onUndo={() => setNearLinks(nearLinks.filter((n) => n !== i))}
+                    disabled={saving || reading}
+                  />
+                ) : pendingNearIndexes([line], [], notNear.includes(i) ? [0] : []).length > 0 ? (
+                  <NearMatchCard
+                    line={line}
+                    onYes={() => setNearLinks([...nearLinks, i])}
+                    onNo={() => setNotNear([...notNear, i])}
+                    disabled={saving || reading}
+                  />
                 ) : creates.includes(i) ? (
                   <CreateOne line={line} index={i} selected={creates} onChange={setCreates} />
                 ) : (
