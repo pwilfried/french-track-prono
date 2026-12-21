@@ -4017,6 +4017,7 @@ export const messages = {
       wikidata: "Relié à Wikidata",
       byHand: "Créé à la main",
       entries: (n: number) => (n === 1 ? "1 liste de départ" : `${n} listes de départ`),
+      predictions: (n: number) => (n === 1 ? "1 prono" : `${n} pronos`),
       noDiscipline: "Sans discipline",
       marked: "C'est noté : ces deux fiches ne seront plus proposées.",
       undo: "Annuler",

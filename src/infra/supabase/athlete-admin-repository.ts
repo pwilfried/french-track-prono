@@ -195,6 +195,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         discipline: (r[`${p}_discipline`] as string | null) ?? null,
         fromWikidata: r[`${p}_wikidata`] as boolean,
         entries: r[`${p}_entries`] as number,
+        predictions: r[`${p}_predictions`] as number,
       });
       return {
         remaining: r.total as number,

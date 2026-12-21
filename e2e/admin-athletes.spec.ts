@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
 import { openAdminSection, passSecondFactor } from "./admin";
@@ -406,5 +407,135 @@ test("an admin settles the gap between a manual PB and Wikidata: takes it, undoe
     await expect(page.getByLabel("PB au 400 m")).toHaveValue("55.12");
   } finally {
     sql(`delete from athletes where slug = '${athlete.slug}'`);
+  }
+});
+
+async function signInAsAdmin(page: Page, prefix: string) {
+  const player = newPlayer(prefix);
+  await page.goto("/epreuves/f-100m");
+  await page
+    .locator('main:not([aria-busy="true"])')
+    .getByRole("link", { name: "Se connecter", exact: true })
+    .click();
+  await signUp(page, player);
+  await page.waitForURL(/\/epreuves\/f-100m$/);
+  const playerId = sql(`select id from auth.users where email = '${player.email}'`);
+  sql(`update profiles set is_admin = true where id = '${playerId}'`);
+  await passSecondFactor(page);
+  return playerId;
+}
+
+test("an admin sees the predictions of each duplicate, undoes « Pas un doublon », merges, and a player cannot (#2016)", async ({
+  page,
+}) => {
+  // A failed run leaves its athletes behind (pre-production is never reset, #819).
+  sql(`delete from athletes where slug like 'doublon-e2e-%'`);
+  const tag = `${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
+  // A name starting with a digit sorts first: the card shows the pair of this test.
+  const name = `0 Doublon E2E ${tag}`;
+  const used = `doublon-e2e-a-${tag}`;
+  const unused = `doublon-e2e-b-${tag}`;
+  const athlete = (slug: string, country: string) =>
+    sql(`insert into athletes (slug, name, country_code, gender)
+      values ('${slug}', '${name}', '${country}', 'F') returning id`);
+  const usedId = athlete(used, "FRA");
+  athlete(unused, "BEL");
+  const others = [1, 2].map((n) =>
+    sql(`insert into athletes (slug, name, country_code, gender)
+      values ('doublon-e2e-c${n}-${tag}', 'Autre Doublon ${n} ${tag}', 'FRA', 'F') returning id`),
+  );
+  const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
+    values ('doublon-e2e-${tag}', 'Meeting Doublon ${tag}', current_date, current_date + 1) returning id`);
+  const event =
+    sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+    values ('${competition}', 'doublon-e2e-100-${tag}', '100 m', 'F', now() + interval '1 day',
+            now() + interval '1 day') returning id`);
+  sql(`insert into entries (event_id, athlete_id)
+    select '${event}', id from athletes where slug like 'doublon-e2e-%-${tag}' and slug <> '${unused}'`);
+  try {
+    const adminId = await signInAsAdmin(page, "doublon");
+    // One prediction names the athlete already used.
+    sql(`insert into predictions (user_id, event_id, p1, p2, p3)
+      values ('${adminId}', '${event}', '${usedId}', '${others[0]}', '${others[1]}')`);
+
+    await page.goto("/admin/athletes?qualite=duplicates");
+    const main = page.locator('main:not([aria-busy="true"])');
+    const card = main.getByRole("region", { name: /^Doublon possible, 1 sur \d+$/ });
+    await expect(card).toContainText(name);
+    // Each sheet tells how many predictions name it.
+    await expect(card.getByRole("listitem").filter({ hasText: "FRA" })).toContainText("1 prono");
+    await expect(card.getByRole("listitem").filter({ hasText: "BEL" })).toContainText("0 prono");
+
+    // « Pas un doublon », then « Annuler »: the pair is offered again.
+    await card.getByRole("button", { name: "Pas un doublon" }).click();
+    await expect(main.getByRole("status")).toContainText(
+      "C'est noté : ces deux fiches ne seront plus proposées.",
+    );
+    await main.getByRole("status").getByRole("button", { name: "Annuler" }).click();
+    await page.goto("/admin/athletes?qualite=duplicates");
+    await expect(main.getByRole("region", { name: /^Doublon possible/ })).toContainText(name);
+
+    // The merge keeps the most used sheet and drops the other.
+    await card.getByRole("button", { name: "Fusionner", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/athletes/${used}\\?fusionne=1$`));
+    expect(sql(`select count(*) from athletes where slug = '${unused}'`).trim()).toBe("0");
+    expect(sql(`select count(*) from predictions where p1 = '${usedId}'`).trim()).toBe("1");
+
+    // A player gets the not-found page.
+    sql(`update profiles set is_admin = false where id = '${adminId}'`);
+    expect((await page.goto("/admin/athletes?qualite=duplicates"))?.status()).toBe(404);
+  } finally {
+    sql(`delete from predictions where event_id = '${event}'`);
+    sql(`delete from competitions where id = '${competition}'`);
+    sql(`delete from athletes where slug like 'doublon-e2e-%-${tag}'`);
+  }
+});
+
+test("an admin takes the deduced disciplines, undoes it, and a player cannot (#2016)", async ({
+  page,
+}) => {
+  // A failed run leaves its athlete behind (pre-production is never reset, #819).
+  sql(`delete from athletes where slug like 'deduite-e2e-%'`);
+  sql(`delete from race_history_meetings where name like 'Meeting Déduit %'`);
+  const tag = `${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
+  const slug = `deduite-e2e-${tag}`;
+  // The lowest id: the action takes the athletes by id, at most 200 (#1318).
+  const id = `00000000-0000-4000-8000-${tag.padStart(12, "0").slice(-12)}`;
+  sql(`insert into athletes (id, slug, name, country_code, gender)
+    values ('${id}', '${slug}', 'Déduite E2E ${tag}', 'FRA', 'F')`);
+  const meeting = sql(`insert into race_history_meetings (name, held_on, race_level, source_kind)
+    values ('Meeting Déduit ${tag}', date '2025-06-01', 'other', 'results') returning id`);
+  sql(`insert into race_history_entries (meeting_id, athlete_id, event)
+    values ('${meeting}', '${id}', '100 m')`);
+  const disciplines = () =>
+    sql(`select count(*) from athlete_disciplines where athlete_id = '${id}'`).trim();
+  try {
+    const adminId = await signInAsAdmin(page, "deduite");
+
+    await page.goto("/admin/athletes?qualite=no_discipline");
+    const main = page.locator('main:not([aria-busy="true"])');
+    // The count depends on the other athletes of the base: no fixed number.
+    const card = main.getByRole("region", {
+      name: /^Prendre (la|les \d+) disciplines? déduites?$/,
+    });
+    await card.getByRole("button", { name: /^Prendre/ }).click();
+    await expect(main.getByRole("status")).toContainText("C'est fait");
+    expect(disciplines()).toBe("1");
+    expect(
+      sql(`select discipline from athlete_disciplines where athlete_id = '${id}'`).trim(),
+    ).toBe("100 m");
+
+    // « Annuler » takes the batch back.
+    await main.getByRole("status").getByRole("button", { name: "Annuler" }).click();
+    await expect(main.getByRole("status")).toHaveText("C'est annulé.");
+    expect(disciplines()).toBe("0");
+
+    // A player gets the not-found page.
+    sql(`update profiles set is_admin = false where id = '${adminId}'`);
+    expect((await page.goto("/admin/athletes?qualite=no_discipline"))?.status()).toBe(404);
+    expect(disciplines()).toBe("0");
+  } finally {
+    sql(`delete from race_history_meetings where id = '${meeting}'`);
+    sql(`delete from athletes where id = '${id}'`);
   }
 });
