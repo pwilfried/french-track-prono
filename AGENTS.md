@@ -78,7 +78,9 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    servie sur le runner GitHub (`next start` sur localhost), branchée sur la base Supabase de
    préprod (`ci/preprod/e2e-local.sh`, #2032), car le plan gratuit Hobby de Vercel partage son CPU
    et ses appels de fonctions avec la prod, et une équipe qui dépasse ses limites est mise en pause
-   (21 déc. 2026). Une équipe Vercel en pause ne rougit pas le déploiement de préprod : une ligne
+   (21 déc. 2026). Avant de tester, la passe attend (20 min au plus) que la base de préprod ne soit
+   plus affamée (`ci/preprod/db-probe.sh`, #2084) ; arrêtée par cette sonde, elle ne compte pas et
+   `release.sh` en relance une 30 min plus tard. Une équipe Vercel en pause ne rougit pas le déploiement de préprod : une ligne
    dans le résumé du run, rien de déployé (`ci/preprod/deploy.sh`) ; sinon déploiement et test de
    fumée comme avant. L'entrée `full` de `preprod.yml` relance toute la suite en préprod,
    pour un diagnostic ; `preprod-weekly.yml` la rejoue en quatre lots chaque dimanche vers 2 h (#1592),
