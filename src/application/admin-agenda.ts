@@ -20,8 +20,8 @@ export type AdminAgendaPorts = AdminTodoPorts & {
   backlog: Pick<ResultBacklogReader, "listWithoutResult" | "listLockingBetween">;
   readiness: Pick<ReadinessReader, "readinessOf">;
   frenchTrack: Pick<FrenchTrackRepository, "challenges">;
-  /** The athletes the Wikidata script could not link alone. */
-  athletes: Pick<AthleteAdminRepository, "listToReview">;
+  /** The athletes the Wikidata script could not link alone, and the record gaps (#1319). */
+  athletes: Pick<AthleteAdminRepository, "listToReview" | "openRecordGaps">;
 };
 
 /** What an event still needs, and the event page that sets it. */
@@ -52,12 +52,16 @@ export const TODO_KINDS = [
   "challenges",
   "reports",
   "athletes",
+  "recordGaps",
   "clubs",
   "ideas",
 ] as const;
 export type TodoKind = (typeof TODO_KINDS)[number];
 
-/** One line of « À faire »; `target` is the event slug to open first, when there is one. */
+/**
+ * One line of « À faire »; `target` is the event slug to open first, when there is one (the
+ * athlete slug for a record gap).
+ */
 export type TodoLine = { kind: TodoKind; level: TodoLevel; count: number; target: string | null };
 
 export type AdminAgenda = {
@@ -183,10 +187,11 @@ function windowLines(entries: AgendaEntry[]): TodoLine[] {
 export function getAdminAgenda(ports: AdminAgendaPorts) {
   return {
     async execute(input: { now: Date; cutover: SeasonCutover }): Promise<AdminAgenda> {
-      const [entries, counters, toLink] = await Promise.all([
+      const [entries, counters, toLink, gaps] = await Promise.all([
         orNull(() => prepare(ports, input.now, input.cutover)),
         getAdminTodo(ports).execute({ now: input.now }),
         orNull(() => ports.athletes.listToReview()),
+        orNull(() => ports.athletes.openRecordGaps()),
       ]);
       const line = (kind: TodoKind, level: TodoLevel, count: number | null): TodoLine[] =>
         count === null ? [] : [{ kind, level, count, target: null }];
@@ -195,12 +200,23 @@ export function getAdminAgenda(ports: AdminAgendaPorts) {
         ...(entries ? windowLines(entries) : []),
         ...line("reports", "info", counters.leagues),
         ...line("athletes", "info", toLink?.length ?? null),
+        ...(gaps === null
+          ? []
+          : [
+              {
+                kind: "recordGaps" as const,
+                level: "todo" as const,
+                count: gaps.length,
+                target: [...gaps].sort((a, b) => a.name.localeCompare(b.name))[0]?.slug ?? null,
+              },
+            ]),
         ...line("clubs", "info", counters.clubs),
         ...line("ideas", "info", counters.ideas),
       ];
       const partial =
         entries === null ||
         toLink === null ||
+        gaps === null ||
         Object.values(counters).some((count) => count === null);
       return {
         next48h: entries ? byEvening(entries, input.now) : null,

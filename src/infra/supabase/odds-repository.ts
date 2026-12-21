@@ -39,6 +39,7 @@ export function createSupabaseOddsRepository(client: SupabaseClient): OddsReposi
         .select("athlete_id, kind, mark")
         .eq("discipline", event.data.discipline)
         .in("kind", ["pr", "sb"])
+        .eq("surface", "outdoor")
         .in("athlete_id", ids)
         .returns<{ athlete_id: string; kind: "pr" | "sb"; mark: string }[]>();
       if (records.error) throw new UseCaseError("ODDS_UNAVAILABLE");

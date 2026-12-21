@@ -542,48 +542,51 @@ export default async function CataloguePage({
                 {filtered ? text.empty : text.emptyCatalogue}
               </p>
             ) : (
-              <ul aria-label={text.title} className="flex flex-col">
-                {view.rows.map((athlete) => (
-                  <li key={athlete.athleteId}>
-                    <CatalogueCard
-                      athlete={athlete}
-                      href={athleteHref(athlete.slug, pageHref(view.page))}
-                      season={season}
-                    >
-                      {drafted && mine !== "error" && athlete.available && (
-                        <BidForm
-                          leagueId={id}
-                          athleteId={athlete.athleteId}
-                          name={athlete.name}
-                          price={athlete.price}
-                          current={draftOf.get(athlete.athleteId) ?? null}
-                          credits={
-                            mine.budget -
-                            mine.spent -
-                            drafted.reserved +
-                            (draftOf.get(athlete.athleteId) ?? 0)
-                          }
-                          draft
-                        />
-                      )}
-                      {mine !== "error" &&
-                        mine.mercatoOpen &&
-                        !mine.mercatoDone &&
-                        !mine.round?.done &&
-                        athlete.available && (
+              <>
+                <ul aria-label={text.title} className="flex flex-col">
+                  {view.rows.map((athlete) => (
+                    <li key={athlete.athleteId}>
+                      <CatalogueCard
+                        athlete={athlete}
+                        href={athleteHref(athlete.slug, pageHref(view.page))}
+                        season={season}
+                      >
+                        {drafted && mine !== "error" && athlete.available && (
                           <BidForm
                             leagueId={id}
                             athleteId={athlete.athleteId}
                             name={athlete.name}
                             price={athlete.price}
-                            current={bidOf.get(athlete.athleteId) ?? null}
-                            credits={mine.available + (bidOf.get(athlete.athleteId) ?? 0)}
+                            current={draftOf.get(athlete.athleteId) ?? null}
+                            credits={
+                              mine.budget -
+                              mine.spent -
+                              drafted.reserved +
+                              (draftOf.get(athlete.athleteId) ?? 0)
+                            }
+                            draft
                           />
                         )}
-                    </CatalogueCard>
-                  </li>
-                ))}
-              </ul>
+                        {mine !== "error" &&
+                          mine.mercatoOpen &&
+                          !mine.mercatoDone &&
+                          !mine.round?.done &&
+                          athlete.available && (
+                            <BidForm
+                              leagueId={id}
+                              athleteId={athlete.athleteId}
+                              name={athlete.name}
+                              price={athlete.price}
+                              current={bidOf.get(athlete.athleteId) ?? null}
+                              credits={mine.available + (bidOf.get(athlete.athleteId) ?? 0)}
+                            />
+                          )}
+                      </CatalogueCard>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-[13px] text-game-ink-soft">{messages.markLegend}</p>
+              </>
             )}
             {view.pageCount > 1 && (
               <nav className="flex items-center justify-between gap-2 text-sm font-semibold">

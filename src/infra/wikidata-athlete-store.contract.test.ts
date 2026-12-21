@@ -30,7 +30,11 @@ wikidataAthleteStoreContract("in-memory fake", async () => {
         { ...person("absent"), status: "absent" },
         { ...person("linked"), status: "linked", wikidataId: "Q42" },
       ],
-      records: [pr("100 m", 10.3, true), pr("200 m", 20.9, false)],
+      records: [
+        pr("100 m", 10.3, true),
+        pr("200 m", 20.9, false),
+        { ...pr("400 m", 45, false), source: "world_athletics" as const },
+      ],
     }),
     unknownId: "unknown",
     absentId: "absent",
@@ -61,7 +65,8 @@ if (url && key) {
     );
     sql(`insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, verified, source)
       values ('${linkedId}', '100 m', 'pr', '10.30', 10.3, true, 'admin'),
-             ('${linkedId}', '200 m', 'pr', '20.90', 20.9, false, null)`);
+             ('${linkedId}', '200 m', 'pr', '20.90', 20.9, false, null),
+             ('${linkedId}', '400 m', 'pr', '45.00', 45, false, 'world_athletics')`);
     return {
       store: createSupabaseWikidataAthleteStore(admin.client),
       unknownId,

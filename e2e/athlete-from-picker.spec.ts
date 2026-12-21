@@ -45,7 +45,7 @@ test("a player opens an athlete's page from the podium picker and keeps the podi
     const main = page.locator("main");
     await expect(main.locator("svg[data-country]").first()).toBeVisible();
     await expect(main.getByText("Cote Manager : 17 crédits")).toBeAttached();
-    await expect(main.getByText("Record", { exact: true })).toBeVisible();
+    await expect(main.getByText("PB", { exact: true })).toBeVisible();
   } finally {
     sql(
       `update athletes set manager_price = ${price} where name = '${third.replaceAll("'", "''")}'`,

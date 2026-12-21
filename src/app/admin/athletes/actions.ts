@@ -9,16 +9,25 @@ import {
   mergeAthlete,
   previewAthleteImport,
 } from "@/application/athlete-cleanup";
+import {
+  reviewDuplicate,
+  takeDeducedDisciplines,
+  undoDeducedDisciplines,
+} from "@/application/athlete-quality";
 import { listDisciplines } from "@/application/disciplines";
 import {
   createAthlete,
   editAthlete,
   editAthleteDiscipline,
   linkAthleteToWikidata,
+  linkAthleteToWorldAthletics,
   markAthleteAbsentFromWikidata,
+  markAthleteAbsentFromWorldAthletics,
   setAthleteManagerProfile,
   setAthletePrice,
+  settleRecordGap,
   unlinkAthleteFromWikidata,
+  unlinkAthleteFromWorldAthletics,
 } from "@/application/edit-athlete";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { setAthleteRecord } from "@/application/set-athlete-record";
@@ -30,18 +39,19 @@ import { publicDataChanged } from "../../public-data";
 import { adminOnly } from "../guard";
 
 /**
- * Runs one change, then comes back to the athlete page (or to `back`) with "saved" or the error
- * code.
+ * Runs one change, then comes back to the athlete page (or to `back`) with "saved" (or `saved`)
+ * or the error code.
  */
 async function change(
   data: FormData,
   run: (client: Awaited<ReturnType<typeof adminOnly>>["client"]) => Promise<void>,
   stale?: "athlete",
   back?: string,
+  saved = "enregistre=1",
 ) {
   const { client } = await adminOnly();
   const slug = formText(data, "slug");
-  let outcome = "enregistre=1";
+  let outcome = saved;
   try {
     await run(client);
     if (stale) publicDataChanged(stale);
@@ -118,6 +128,30 @@ export async function setRecordAction(data: FormData) {
   });
 }
 
+/**
+ * Keeps, takes or undoes a gap between a manual record and a source (#1319). Comes back with the
+ * choice, for the message and its « Annuler ».
+ */
+export async function settleRecordGapAction(data: FormData) {
+  const discipline = formText(data, "discipline");
+  const kind = formText(data, "kind");
+  const choice = formText(data, "choice");
+  await change(
+    data,
+    (client) =>
+      settleRecordGap({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
+        athleteId: formText(data, "athleteId"),
+        discipline,
+        kind,
+        choice,
+      }),
+    // Taking the value read changes the PB the athlete page shows.
+    "athlete",
+    undefined,
+    new URLSearchParams({ ecart: choice, discipline, kind }).toString(),
+  );
+}
+
 /** Links an athlete to a candidate; comes back to the list when it started there. */
 export async function linkWikidataAction(data: FormData) {
   await change(
@@ -149,6 +183,47 @@ export async function unlinkWikidataAction(data: FormData) {
     unlinkAthleteFromWikidata({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
       athleteId: formText(data, "athleteId"),
     }),
+  );
+}
+
+/** Links an athlete to a World Athletics page (chosen, or typed as its address or number). */
+export async function linkWorldAthleticsAction(data: FormData) {
+  await change(
+    data,
+    (client) =>
+      linkAthleteToWorldAthletics({
+        athletes: createSupabaseAthleteAdminRepository(client),
+      }).execute({
+        athleteId: formText(data, "athleteId"),
+        worldAthleticsId: formText(data, "worldAthleticsId").slice(0, 300),
+      }),
+    // Linking to another page takes away the records of the previous one.
+    "athlete",
+    backToList(data),
+  );
+}
+
+export async function markAbsentFromWorldAthleticsAction(data: FormData) {
+  await change(
+    data,
+    (client) =>
+      markAthleteAbsentFromWorldAthletics({
+        athletes: createSupabaseAthleteAdminRepository(client),
+      }).execute({ athleteId: formText(data, "athleteId") }),
+    "athlete",
+    backToList(data),
+  );
+}
+
+export async function unlinkWorldAthleticsAction(data: FormData) {
+  await change(
+    data,
+    (client) =>
+      unlinkAthleteFromWorldAthletics({
+        athletes: createSupabaseAthleteAdminRepository(client),
+      }).execute({ athleteId: formText(data, "athleteId") }),
+    // The records read on the page go with the link.
+    "athlete",
   );
 }
 
@@ -268,6 +343,69 @@ export async function deleteAthleteAction(data: FormData) {
     target = `/admin/athletes/${slug}?erreur=${error.code}`;
   }
   revalidatePath(`/athletes/${slug}`);
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+/** "Pas un doublon" (or its undo): the pair is not offered again; back to the list. */
+export async function reviewDuplicateAction(data: FormData) {
+  const { client } = await adminOnly();
+  const aId = formText(data, "aId");
+  const bId = formText(data, "bId");
+  const undo = formText(data, "undo") === "1";
+  let target = undo ? "/admin/athletes" : `/admin/athletes?pasdoublon=${aId}_${bId}`;
+  try {
+    await reviewDuplicate({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
+      aId,
+      bId,
+      undo,
+    });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes?erreur=${error.code}`;
+  }
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+const BATCH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * "Prendre les n disciplines déduites" (#1318): the server works the proposals out again, writes
+ * them, and comes back with the batch so that "Annuler" can take it back.
+ */
+export async function takeDeducedDisciplinesAction() {
+  const { client } = await adminOnly();
+  let target = "/admin/athletes?qualite=no_discipline";
+  try {
+    const { batch, applied } = await takeDeducedDisciplines({
+      athletes: createSupabaseAthleteAdminRepository(client),
+      disciplines: createSupabaseDisciplineRepository(client),
+    }).execute();
+    target = `${target}&ajoutees=${applied}${batch ? `&lot=${batch}` : ""}`;
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes?erreur=${error.code}`;
+  }
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+export async function undoDeducedDisciplinesAction(data: FormData) {
+  const { client } = await adminOnly();
+  const batch = formText(data, "batch");
+  let target = "/admin/athletes?qualite=no_discipline&annule=1";
+  try {
+    if (!BATCH.test(batch)) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+    await undoDeducedDisciplines({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    }).execute({
+      batch,
+    });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes?erreur=${error.code}`;
+  }
   revalidatePath("/admin/athletes");
   redirect(target);
 }

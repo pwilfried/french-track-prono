@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+
+import { createInMemoryAthleteAdminStore } from "./index";
+
+import {
+  listAthletesByQuality,
+  readAthleteQuality,
+  proposeDeducedDisciplines,
+  reviewDuplicate,
+  takeDeducedDisciplines,
+  undoDeducedDisciplines,
+} from "@/application/athlete-quality";
+
+const athlete = (id: string, name: string, over: Record<string, unknown> = {}) => ({
+  athleteId: id,
+  slug: id,
+  name,
+  countryCode: "FRA",
+  gender: "F" as const,
+  disciplines: [{ discipline: "100 m", isPrimary: true }],
+  records: [],
+  managerPrice: 12,
+  condition: "fit" as const,
+  wikidataStatus: "unknown" as const,
+  wikidataId: null,
+  worldAthleticsStatus: "unknown" as const,
+  worldAthleticsId: null,
+  suggestedDisciplines: [],
+  ...over,
+});
+
+const store = () =>
+  createInMemoryAthleteAdminStore([
+    athlete("a1", "Zoé Inventée"),
+    athlete("a2", "Zoe Inventee", { disciplines: [], managerPrice: null }),
+    athlete("a3", "Autre Fictive", { wikidataStatus: "to_review" }),
+  ]);
+
+describe("the data quality of the athlete list", () => {
+  it("counts each hole and the possible duplicates", async () => {
+    const athletes = store().session({ isAdmin: true });
+    const { counts, duplicate } = await readAthleteQuality({ athletes }).execute();
+    expect(counts).toEqual({
+      to_link: 1,
+      duplicates: 1,
+      no_discipline: 1,
+      no_price: 1,
+      no_record: 3,
+    });
+    expect(duplicate?.remaining).toBe(1);
+    expect(duplicate?.sameSpelling).toBe(false);
+  });
+
+  it("lists the athletes behind a counter", async () => {
+    const athletes = store().session({ isAdmin: true });
+    const page = await listAthletesByQuality({ athletes }).execute({ kind: "no_price", limit: 10 });
+    expect(page.items.map((a) => a.athleteId)).toEqual(["a2"]);
+  });
+
+  it("does not offer a pair again once it is marked not a duplicate, and offers it after undo", async () => {
+    const athletes = store().session({ isAdmin: true });
+    await reviewDuplicate({ athletes }).execute({ aId: "a2", bId: "a1" });
+    expect((await readAthleteQuality({ athletes }).execute()).duplicate).toBeNull();
+    await reviewDuplicate({ athletes }).execute({ aId: "a1", bId: "a2", undo: true });
+    expect((await readAthleteQuality({ athletes }).execute()).counts.duplicates).toBe(1);
+  });
+
+  it("refuses a player marking a pair", async () => {
+    const athletes = store().session({ isAdmin: false });
+    await expect(
+      reviewDuplicate({ athletes }).execute({ aId: "a1", bId: "a2" }),
+    ).rejects.toMatchObject({
+      code: "NOT_ADMIN",
+    });
+  });
+});
+
+describe("taking the disciplines deduced from the race history", () => {
+  const names = ["100 m", "400 m haies"].map((name) => ({ name }));
+  const bare = (id: string) => athlete(id, `Sans ${id}`, { disciplines: [], managerPrice: null });
+  const deducing = (
+    events: Record<string, { event: string; races: number }[]>,
+    ids = ["b1", "b2"],
+  ) => {
+    const store = createInMemoryAthleteAdminStore(
+      ids.map(bare),
+      {},
+      {},
+      {},
+      {},
+      { events, disciplines: names.map((d) => d.name) },
+    );
+    return (isAdmin: boolean) => {
+      const athletes = store.session({ isAdmin });
+      return { athletes, disciplines: { list: async () => names } as never };
+    };
+  };
+
+  it("proposes only exact matches, writes them, and Annuler takes them back once", async () => {
+    const ports = deducing({
+      b1: [{ event: "100 M", races: 2 }],
+      b2: [{ event: "100m", races: 2 }],
+    })(true);
+    expect(await proposeDeducedDisciplines(ports).execute()).toEqual([
+      { athleteId: "b1", discipline: "100 m", isPrimary: true },
+    ]);
+    const { batch, applied } = await takeDeducedDisciplines(ports).execute();
+    expect(applied).toBe(1);
+    expect((await ports.athletes.find("b1"))?.disciplines).toEqual([
+      { discipline: "100 m", isPrimary: true },
+    ]);
+    expect((await ports.athletes.qualityCounts()).no_discipline).toBe(1);
+    expect(await undoDeducedDisciplines(ports).execute({ batch: batch! })).toBe(1);
+    expect(await undoDeducedDisciplines(ports).execute({ batch: batch! })).toBe(0);
+    expect((await ports.athletes.qualityCounts()).no_discipline).toBe(2);
+  });
+
+  it("touches nobody on a double send", async () => {
+    const ports = deducing({ b1: [{ event: "100 m", races: 1 }] })(true);
+    expect((await takeDeducedDisciplines(ports).execute()).applied).toBe(1);
+    expect(await takeDeducedDisciplines(ports).execute()).toEqual({ batch: null, applied: 0 });
+  });
+
+  it("refuses a caller who is not an admin and writes nothing", async () => {
+    const make = deducing({ b1: [{ event: "100 m", races: 1 }] });
+    await expect(takeDeducedDisciplines(make(false)).execute()).rejects.toMatchObject({
+      code: "NOT_ADMIN",
+    });
+    expect((await make(true).athletes.find("b1"))?.disciplines).toEqual([]);
+    await expect(
+      undoDeducedDisciplines(make(false)).execute({ batch: "batch-1" }),
+    ).rejects.toMatchObject({ code: "NOT_ADMIN" });
+  });
+
+  it("refuses forged proposals and an oversized batch at the port", async () => {
+    const { athletes } = deducing({ b1: [{ event: "100 m", races: 1 }] })(true);
+    expect(
+      await athletes.applyDeducedDisciplines([
+        { athleteId: "b1", discipline: "400 m haies", isPrimary: true },
+      ]),
+    ).toEqual({ batch: null, applied: 0 });
+    const many = Array.from({ length: 201 }, (_, i) => ({
+      athleteId: `x${i}`,
+      discipline: "100 m",
+      isPrimary: true,
+    }));
+    expect(await athletes.applyDeducedDisciplines(many)).toBe("too_many");
+  });
+});

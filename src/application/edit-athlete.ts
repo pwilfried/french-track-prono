@@ -1,4 +1,5 @@
 import type { AthleteRecord } from "@/domain/athlete";
+import type { DisciplineProposal, RaceEvidence } from "@/domain/athlete-discipline-deduction";
 import type { AthleteDraft } from "@/domain/athlete-import";
 import type { EventGender } from "@/domain/event";
 import {
@@ -7,8 +8,10 @@ import {
   type SeasonParticipation,
 } from "@/domain/manager-price";
 import { athleteSlug } from "@/domain/start-list-import";
+import { worldAthleticsIdOf } from "@/domain/world-athletics";
 
 import { UseCaseError } from "./errors";
+import type { WorldAthleticsCandidate, WorldAthleticsStatus } from "./world-athletics-update";
 
 export type AthleteSummary = {
   athleteId: string;
@@ -42,10 +45,44 @@ export type WikidataReview = AthleteSummary & { candidates: WikidataCandidate[] 
 
 const WIKIDATA_ITEM = /^Q[1-9][0-9]*$/;
 
+/** An athlete the World Athletics run could not link alone, with the pages to choose from (#1392). */
+export type WorldAthleticsReview = AthleteSummary & { candidates: WorldAthleticsCandidate[] };
+
+/** Where a record comes from; null for an old row we cannot trace. */
+export type RecordSource = "admin" | "results" | "wikidata" | "world_athletics";
+
+/** A record of the back-office: `verified` when typed by the admin, protected from the sources. */
+export type FileRecord = AthleteRecord & { source?: RecordSource | null; verified?: boolean };
+
+/** What the admin chooses for a gap: keep the manual value, take the value read, or undo. */
+export const RECORD_GAP_CHOICES = ["keep", "take", "reopen"] as const;
+export type RecordGapChoice = (typeof RECORD_GAP_CHOICES)[number];
+
+/**
+ * A value a source read for a record the admin typed, different from it (#1319). `settled` is
+ * null while it waits; "kept" gives no more alert while the value read does not change; "taken"
+ * put the value read in place of the manual one.
+ */
+export type RecordGap = {
+  discipline: string;
+  kind: "pr" | "sb";
+  source: "wikidata" | "world_athletics";
+  mark: string;
+  /** YYYY-MM-DD, or null when the source gives none. */
+  date: string | null;
+  meeting: string | null;
+  /** When the source read it (ISO timestamp). */
+  readAt: string;
+  settled: "kept" | "taken" | null;
+};
+
+/** An open gap, with its athlete: the « À faire » of the dashboard. */
+export type OpenRecordGap = RecordGap & AthleteSummary;
+
 /** What the back-office shows of an athlete. */
 export type AthleteFile = AthleteSummary & {
   disciplines: { discipline: string; isPrimary: boolean }[];
-  records: AthleteRecord[];
+  records: FileRecord[];
   /** Price in the French Track Manager catalogue (#421); null keeps them out of it. */
   managerPrice: number | null;
   /** What the suggested Manager price reads besides the marks (#1028). */
@@ -53,6 +90,9 @@ export type AthleteFile = AthleteSummary & {
   /** The link to Wikidata: the item (`Q…`) only when `wikidataStatus` is "linked". */
   wikidataStatus: WikidataStatus;
   wikidataId: string | null;
+  /** The link to World Athletics (#1392): the page id only when `worldAthleticsStatus` is "linked". */
+  worldAthleticsStatus: WorldAthleticsStatus;
+  worldAthleticsId: string | null;
   /** Disciplines read on Wikidata, proposed when the athlete has none yet. */
   suggestedDisciplines: string[];
 };
@@ -67,6 +107,31 @@ export type AthleteSearch = {
 };
 
 type Write = Promise<"saved" | "not_admin">;
+
+/** The data quality counters of the athlete list (#1318); each one filters the list. */
+export type AthleteQuality = "to_link" | "duplicates" | "no_discipline" | "no_price" | "no_record";
+
+/** One side of a possible duplicate. */
+export type DuplicateSide = {
+  athleteId: string;
+  slug: string;
+  name: string;
+  countryCode: string;
+  discipline: string | null;
+  /** Linked to Wikidata (otherwise created by hand). */
+  fromWikidata: boolean;
+  /** Start lists the athlete is on: the more used one is kept by a merge. */
+  entries: number;
+};
+
+/** A possible duplicate: the two files, why, and how many are left to review. */
+export type AthleteDuplicate = {
+  remaining: number;
+  /** Same name to the letter (country or discipline differ), or only to an accent or a case. */
+  sameSpelling: boolean;
+  a: DuplicateSide;
+  b: DuplicateSide;
+};
 
 /** One season of an athlete's participation (#1265). */
 export type AthleteSeasonParticipation = SeasonParticipation & { athleteId: string };
@@ -90,6 +155,32 @@ export interface AthleteAdminRepository {
   search(input: AthleteSearch): Promise<{ items: AthleteListItem[]; total: number }>;
   /** The countries of the athletes, each once, sorted. */
   countries(): Promise<string[]>;
+  /** How many athletes each data quality counter holds (#1318). */
+  qualityCounts(): Promise<Record<AthleteQuality, number>>;
+  /** The first `limit` athletes behind a counter, by name, and how many there are in all. */
+  searchByQuality(
+    kind: AthleteQuality,
+    limit: number,
+  ): Promise<{ items: AthleteListItem[]; total: number }>;
+  /** The first possible duplicate not yet reviewed; null when none is left. */
+  nextDuplicate(): Promise<AthleteDuplicate | null>;
+  /** Remembers the two athletes are not the same person; `undo` takes it back. */
+  markNotDuplicate(aId: string, bId: string, undo?: boolean): Write;
+  /**
+   * The race history events of athletes without a discipline that look like a discipline name:
+   * at most `limit` athletes (#1318). The rule that decides is `deduceDisciplines`.
+   */
+  disciplineEvidence(limit: number): Promise<RaceEvidence[]>;
+  /**
+   * Writes the proposed disciplines, only to athletes who have none and only when the race history
+   * shows them by their exact name (checked again here). `batch` is null when nothing was written.
+   * Refused when more than MAX_DEDUCED_ATHLETES athletes are sent or another action is running.
+   */
+  applyDeducedDisciplines(
+    proposals: DisciplineProposal[],
+  ): Promise<{ batch: string | null; applied: number } | "not_admin" | "busy" | "too_many">;
+  /** Takes a batch back, once; returns how many athletes lost the disciplines it gave them. */
+  undoDeducedDisciplines(batch: string): Promise<number | "not_admin" | "busy">;
   /** One athlete with disciplines and records; null if unknown. */
   find(slug: string): Promise<AthleteFile | null>;
   update(
@@ -134,12 +225,33 @@ export interface AthleteAdminRepository {
   ): Write;
   /** The athletes "to_review", with their candidates. */
   listToReview(): Promise<WikidataReview[]>;
+  /** Every gap of one athlete, open or settled (#1319). */
+  recordGaps(athleteId: string): Promise<RecordGap[]>;
+  /** The gaps of every athlete still to settle. */
+  openRecordGaps(): Promise<OpenRecordGap[]>;
+  /** Keeps, takes or reopens a gap; "unknown" when there is nothing to do. */
+  settleRecordGap(
+    athleteId: string,
+    gap: { discipline: string; kind: "pr" | "sb" },
+    choice: RecordGapChoice,
+  ): Promise<"saved" | "not_admin" | "unknown">;
   /** Links the athlete to an item; "taken" when another athlete already has it. */
   linkWikidata(athleteId: string, wikidataId: string): Promise<"saved" | "not_admin" | "taken">;
   /** Undoes the link: the athlete is searched again at the next run. */
   unlinkWikidata(athleteId: string): Write;
   /** Says the athlete has no item: never searched again. */
   markAbsentFromWikidata(athleteId: string): Write;
+  /** The athletes "to_review" on World Athletics, with their pages (#1392). */
+  listWorldAthleticsToReview(): Promise<WorldAthleticsReview[]>;
+  /** Links the athlete to a page; "taken" when another athlete already has it. */
+  linkWorldAthletics(
+    athleteId: string,
+    worldAthleticsId: string,
+  ): Promise<"saved" | "not_admin" | "taken">;
+  /** Undoes the link: the athlete is searched again, without what the page gave. */
+  unlinkWorldAthletics(athleteId: string): Write;
+  /** Says the athlete has no page: never read again. */
+  markAbsentFromWorldAthletics(athleteId: string): Write;
   /** Creates the athletes of a pasted list in one go (#1214); returns how many. */
   importMany(drafts: AthleteDraft[]): Promise<number | "not_admin">;
   /** What the athlete is used in; empty when they can be deleted. */
@@ -285,6 +397,88 @@ export function markAthleteAbsentFromWikidata(ports: { athletes: AthleteAdminRep
   return {
     async execute(input: { athleteId: string }) {
       await allowed(ports.athletes.markAbsentFromWikidata(input.athleteId));
+    },
+  };
+}
+
+/** The athletes the World Athletics run could not link alone, by name (#1392). */
+export function listAthletesToReviewOnWorldAthletics(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(): Promise<WorldAthleticsReview[]> {
+      return (await ports.athletes.listWorldAthleticsToReview()).sort((a, b) =>
+        a.name.localeCompare(b.name),
+      );
+    },
+  };
+}
+
+/** The admin links an athlete to the World Athletics page they chose or typed (number or address). */
+export function linkAthleteToWorldAthletics(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string; worldAthleticsId: string }) {
+      const id = worldAthleticsIdOf(input.worldAthleticsId);
+      if (!id) throw new UseCaseError("ATHLETE_WORLD_ATHLETICS_ID_INVALID");
+      const result = await ports.athletes.linkWorldAthletics(input.athleteId, id);
+      if (result === "taken") throw new UseCaseError("ATHLETE_WORLD_ATHLETICS_TAKEN");
+      if (result === "not_admin") throw new UseCaseError("NOT_ADMIN");
+    },
+  };
+}
+
+/** The admin undoes the World Athletics link of an athlete. */
+export function unlinkAthleteFromWorldAthletics(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string }) {
+      await allowed(ports.athletes.unlinkWorldAthletics(input.athleteId));
+    },
+  };
+}
+
+/** The admin says an athlete has no page on World Athletics. */
+export function markAthleteAbsentFromWorldAthletics(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string }) {
+      await allowed(ports.athletes.markAbsentFromWorldAthletics(input.athleteId));
+    },
+  };
+}
+
+/** The gaps of an athlete, by discipline then PB before SB (#1319). */
+export function listRecordGaps(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string }): Promise<RecordGap[]> {
+      return (await ports.athletes.recordGaps(input.athleteId)).sort(
+        (a, b) =>
+          a.discipline.localeCompare(b.discipline) ||
+          (a.kind === b.kind ? 0 : a.kind === "pr" ? -1 : 1),
+      );
+    },
+  };
+}
+
+/**
+ * The admin settles a gap between a manual record and a source (#1319): keep the manual value,
+ * take the value read, or undo the choice (« Annuler »).
+ */
+export function settleRecordGap(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: {
+      athleteId: string;
+      discipline: string;
+      kind: string;
+      choice: string;
+    }): Promise<void> {
+      const choice = RECORD_GAP_CHOICES.find((c) => c === input.choice);
+      if (!choice || !input.discipline || (input.kind !== "pr" && input.kind !== "sb")) {
+        throw new UseCaseError("RECORD_GAP_NOT_FOUND");
+      }
+      const result = await ports.athletes.settleRecordGap(
+        input.athleteId,
+        { discipline: input.discipline, kind: input.kind },
+        choice,
+      );
+      if (result === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (result === "unknown") throw new UseCaseError("RECORD_GAP_NOT_FOUND");
     },
   };
 }

@@ -21,7 +21,8 @@ type AthleteRow = {
     record_date: string | null;
     meeting_name: string | null;
     verified: boolean;
-    source: "admin" | "results" | "wikidata" | null;
+    source: SheetRecord["source"];
+    surface: "outdoor" | "indoor";
   }[];
 };
 
@@ -43,7 +44,7 @@ export function createSupabaseAthleteReader(client: SupabaseClient): AthleteRead
       const found = await client
         .from("athletes")
         .select(
-          "id, slug, name, country_code, gender, manager_price, wikipedia_url, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, verified, source)",
+          "id, slug, name, country_code, gender, manager_price, wikipedia_url, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, verified, source, surface)",
         )
         .eq("slug", slug)
         .maybeSingle<AthleteRow>();
@@ -74,6 +75,7 @@ export function createSupabaseAthleteReader(client: SupabaseClient): AthleteRead
             meeting: r.meeting_name,
             verified: r.verified,
             source: r.source,
+            surface: r.surface,
           }),
         ),
       };

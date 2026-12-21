@@ -7,7 +7,7 @@ const ENTITY = "http://www.wikidata.org/entity/";
 const POLE_VAULT = "Q185027";
 const HIGH_JUMP = "Q165704";
 const SHOT_PUT = "Q180935";
-const MILE_RUN = "Q1129233";
+const UNKNOWN_DISCIPLINE = "Q1129233";
 
 const itemSnak = (id: string): WikidataSnak => ({
   snaktype: "value",
@@ -113,11 +113,31 @@ describe("readWikidataAthlete", () => {
     ]);
   });
 
+  it("reads an indoor record (60 m) and the disciplines of the game beyond the track", () => {
+    const entity: WikidataEntity = {
+      id: "Q1",
+      claims: {
+        P2415: [
+          mark("+6.41", "Q11574", "Q246681", { P276: "Q1" }),
+          mark("+3.5", "Q7727", "Q943635"),
+          mark("+1.1", "Q25235", "Q215677"),
+          mark("+1.2", "Q25235", "Q210673"),
+        ],
+      },
+    };
+    expect(readWikidataAthlete(entity).personalBests.map((b) => [b.discipline, b.mark])).toEqual([
+      ["60 m", 6.41],
+      ["Mile", 210],
+      ["Semi-marathon", 3960],
+      ["20 km marche", 4320],
+    ]);
+  });
+
   it("skips a discipline we do not have and a unit that does not fit", () => {
     const entity: WikidataEntity = {
       id: "Q1",
       claims: {
-        P2415: [mark("+3.43", "Q7727", MILE_RUN), mark("+9.86", METRE, "Q164761")],
+        P2415: [mark("+3.43", "Q7727", UNKNOWN_DISCIPLINE), mark("+9.86", METRE, "Q164761")],
       },
     };
     expect(readWikidataAthlete(entity).personalBests).toEqual([]);
@@ -130,7 +150,7 @@ describe("readWikidataAthlete", () => {
         P569: [{ rank: "normal", mainsnak: time("1999-11-10") }],
         P2416: [
           { rank: "normal", mainsnak: itemSnak(POLE_VAULT) },
-          { rank: "normal", mainsnak: itemSnak(MILE_RUN) },
+          { rank: "normal", mainsnak: itemSnak(UNKNOWN_DISCIPLINE) },
         ],
       },
       sitelinks: { enwiki: { title: "Some One" }, frwiki: { title: "Some One (athlète)" } },

@@ -9,7 +9,10 @@ export type WikidataStoreFixture = {
   unknownId: string;
   /** Marked absent by the admin. */
   absentId: string;
-  /** Linked to `linkedItem`, with an unverified 200 m PR and a verified 100 m PR. */
+  /**
+   * Linked to `linkedItem`, with an unverified 200 m PR, a verified 100 m PR and a 400 m PR read
+   * on World Athletics.
+   */
   linkedId: string;
   linkedItem: string;
 };
@@ -83,6 +86,13 @@ export function wikidataAthleteStoreContract(
       expect(await f.store.saveRecord(f.linkedId, f.linkedItem, record("100 m", "9.90", 9.9))).toBe(
         false,
       );
+    });
+
+    it("never replaces a PR read on World Athletics (#1392)", async () => {
+      const f = await setUp();
+      expect(
+        await f.store.saveRecord(f.linkedId, f.linkedItem, record("400 m", "44.10", 44.1)),
+      ).toBe(false);
     });
   });
 }

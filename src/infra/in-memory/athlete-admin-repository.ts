@@ -3,11 +3,17 @@ import type {
   AthleteSeasonParticipation,
   AthleteFile,
   AthleteMergeConflict,
+  AthleteQuality,
+  AthleteDuplicate,
   AthleteUse,
+  FileRecord,
+  RecordGap,
   WikidataCandidate,
 } from "@/application/edit-athlete";
+import type { WorldAthleticsCandidate } from "@/application/world-athletics-update";
 
 import { UseCaseError } from "@/application/errors";
+import { athleteNameKey } from "@/domain/athlete-name-key";
 import { filterAthletes, searchAthletes } from "@/domain/start-list";
 
 /** Test double of the AthleteAdminRepository port: one store, a session per player. */
@@ -29,8 +35,28 @@ export function createInMemoryAthleteAdminStore(
     season?: { currentSeason: number; gamesPlayed: number };
     bought?: string[];
   } = {},
+  /** The gaps between a manual record and a source (#1319), by athlete id. */
+  gaps: Record<string, RecordGap[]> = {},
+  /** The race history events by athlete id and the discipline names (#1318, deduced disciplines). */
+  history: {
+    events?: Record<string, { event: string; races: number }[]>;
+    disciplines?: string[];
+  } = {},
 ) {
+  const batches = new Map<string, { athleteId: string; discipline: string }[]>();
+  const undone = new Set<string>();
+  const names = history.disciplines ?? [];
+  const shows = (athleteId: string, discipline: string) =>
+    (history.events?.[athleteId] ?? []).some(
+      (e) => e.event.toLowerCase() === discipline.toLowerCase(),
+    );
+  // As athlete_record_gaps: the record « take » replaced, to put it back on « reopen ».
+  const gapRows = Object.entries(gaps).flatMap(([athleteId, list]) =>
+    list.map((gap) => ({ athleteId, gap: { ...gap }, previous: null as FileRecord | null })),
+  );
   const waiting = { ...candidates };
+  // As athlete_world_athletics_candidates: the pages of the athletes "to_review" (#1392).
+  const pages: Record<string, WorldAthleticsCandidate[]> = {};
   const used = structuredClone(usage);
   const placesOf = (id: string) => used[id]?.places ?? [];
   const conflicts = (fromId: string, intoId: string) =>
@@ -47,6 +73,44 @@ export function createInMemoryAthleteAdminStore(
     if (!found) throw new Error(`unknown athlete ${id}`);
     return found;
   };
+  const notDuplicates = new Set<string>();
+  const pairKey = (x: string, y: string) => [x, y].sort().join("|");
+  const duplicatePairs = () =>
+    stored.flatMap((x, i) =>
+      stored
+        .slice(i + 1)
+        .filter(
+          (y) =>
+            x.gender === y.gender &&
+            athleteNameKey(x.name) === athleteNameKey(y.name) &&
+            !notDuplicates.has(pairKey(x.athleteId, y.athleteId)),
+        )
+        .map((y) => [x, y] as const),
+    );
+  const side = (a: (typeof stored)[number]) => ({
+    athleteId: a.athleteId,
+    slug: a.slug,
+    name: a.name,
+    countryCode: a.countryCode,
+    discipline: a.disciplines[0]?.discipline ?? null,
+    fromWikidata: a.wikidataStatus === "linked",
+    entries: used[a.athleteId]?.places.filter((p) => p.kind === "event").length ?? 0,
+  });
+  const qualityIds = (kind: AthleteQuality): Set<string> => {
+    const test: Record<
+      Exclude<AthleteQuality, "duplicates">,
+      (a: (typeof stored)[number]) => boolean
+    > = {
+      to_link: (a) => a.wikidataStatus === "to_review",
+      no_discipline: (a) => a.disciplines.length === 0,
+      no_price: (a) => a.managerPrice === null,
+      no_record: (a) => !a.records.some((r) => r.kind === "pr"),
+    };
+    if (kind === "duplicates") {
+      return new Set(duplicatePairs().flatMap(([x, y]) => [x.athleteId, y.athleteId]));
+    }
+    return new Set(stored.filter(test[kind]).map((a) => a.athleteId));
+  };
   const items = () =>
     stored.map(({ athleteId, slug, name, countryCode, gender, disciplines, managerPrice }) => ({
       athleteId,
@@ -59,6 +123,15 @@ export function createInMemoryAthleteAdminStore(
       managerPrice,
     }));
   return {
+    /** What the Wikidata script leaves: a value read, different from a manual record. */
+    /** What the World Athletics script leaves: a page to choose for an athlete (#1392). */
+    proposeWorldAthleticsPage(athleteId: string, page: WorldAthleticsCandidate) {
+      byId(athleteId).worldAthleticsStatus = "to_review";
+      (pages[athleteId] ??= []).push({ ...page });
+    },
+    addRecordGap(athleteId: string, gap: RecordGap) {
+      gapRows.push({ athleteId, gap: { ...gap }, previous: null });
+    },
     session(options: { isAdmin: boolean }): AthleteAdminRepository {
       const guard = async (write: () => void) => {
         if (!options.isAdmin) return "not_admin" as const;
@@ -79,6 +152,94 @@ export function createInMemoryAthleteAdminStore(
             input.query,
           );
           return { items: matching.slice(0, input.limit), total: matching.length };
+        },
+        async qualityCounts() {
+          const kinds = [
+            "to_link",
+            "duplicates",
+            "no_discipline",
+            "no_price",
+            "no_record",
+          ] as const;
+          return Object.fromEntries(
+            kinds.map((k) => [
+              k,
+              k === "duplicates" ? duplicatePairs().length : qualityIds(k).size,
+            ]),
+          ) as Record<AthleteQuality, number>;
+        },
+        async searchByQuality(kind, limit) {
+          const ids = qualityIds(kind);
+          const all = items()
+            .filter((a) => ids.has(a.athleteId))
+            .sort((a, b) => a.name.localeCompare(b.name));
+          return { items: all.slice(0, limit), total: all.length };
+        },
+        async nextDuplicate(): Promise<AthleteDuplicate | null> {
+          const pairs = duplicatePairs().sort(([a], [b]) => a.name.localeCompare(b.name));
+          const first = pairs[0];
+          if (!first) return null;
+          return {
+            remaining: pairs.length,
+            sameSpelling: first[0].name === first[1].name,
+            a: side(first[0]),
+            b: side(first[1]),
+          };
+        },
+        async markNotDuplicate(aId, bId, undo = false) {
+          if (!options.isAdmin) return "not_admin";
+          if (undo) notDuplicates.delete(pairKey(aId, bId));
+          else notDuplicates.add(pairKey(aId, bId));
+          return "saved";
+        },
+        async disciplineEvidence(limit) {
+          return stored
+            .filter((a) => a.disciplines.length === 0)
+            .sort((a, b) => a.athleteId.localeCompare(b.athleteId))
+            .flatMap((a) =>
+              (history.events?.[a.athleteId] ?? [])
+                .filter((e) => names.some((n) => n.toLowerCase() === e.event.toLowerCase()))
+                .map((e) => ({ athleteId: a.athleteId, ...e })),
+            )
+            .filter((e, _, all) => {
+              const ids = [...new Set(all.map((x) => x.athleteId))].slice(0, Math.min(limit, 200));
+              return ids.includes(e.athleteId);
+            });
+        },
+        async applyDeducedDisciplines(proposals) {
+          if (!options.isAdmin) return "not_admin" as const;
+          if (new Set(proposals.map((p) => p.athleteId)).size > 200) return "too_many" as const;
+          const written: { athleteId: string; discipline: string }[] = [];
+          const primaryTaken = new Set<string>();
+          for (const p of [...proposals].sort(
+            (x, y) => Number(y.isPrimary) - Number(x.isPrimary),
+          )) {
+            const athlete = stored.find((a) => a.athleteId === p.athleteId);
+            const name = names.find((n) => n === p.discipline);
+            if (!athlete || !name || !shows(p.athleteId, name)) continue;
+            if (athlete.disciplines.length > 0 && !written.some((w) => w.athleteId === p.athleteId))
+              continue;
+            if (athlete.disciplines.some((d) => d.discipline === name)) continue;
+            const isPrimary = !primaryTaken.has(p.athleteId);
+            primaryTaken.add(p.athleteId);
+            athlete.disciplines.push({ discipline: name, isPrimary });
+            written.push({ athleteId: p.athleteId, discipline: name });
+          }
+          if (written.length === 0) return { batch: null, applied: 0 };
+          const batch = `batch-${batches.size + 1}`;
+          batches.set(batch, written);
+          return { batch, applied: new Set(written.map((w) => w.athleteId)).size };
+        },
+        async undoDeducedDisciplines(batch) {
+          if (!options.isAdmin) return "not_admin" as const;
+          const written = batches.get(batch);
+          if (!written || undone.has(batch)) return 0;
+          undone.add(batch);
+          for (const w of written) {
+            const athlete = byId(w.athleteId);
+            athlete.disciplines = athlete.disciplines.filter((d) => d.discipline !== w.discipline);
+          }
+          return new Set(written.map((w) => w.athleteId)).size;
         },
         async countries() {
           return [...new Set(stored.map((a) => a.countryCode.trim()))].sort();
@@ -104,6 +265,8 @@ export function createInMemoryAthleteAdminStore(
             condition: "fit",
             wikidataStatus: "unknown",
             wikidataId: null,
+            worldAthleticsStatus: "unknown",
+            worldAthleticsId: null,
             suggestedDisciplines: [],
           });
           return { athleteId, slug };
@@ -119,6 +282,53 @@ export function createInMemoryAthleteAdminStore(
               gender,
               candidates: waiting[athleteId] ?? [],
             }));
+        },
+        async recordGaps(athleteId) {
+          // As the row security: a player reads no gap.
+          if (!options.isAdmin) return [];
+          return gapRows
+            .filter((row) => row.athleteId === athleteId)
+            .map((row) => ({ ...row.gap }));
+        },
+        async openRecordGaps() {
+          if (!options.isAdmin) return [];
+          return gapRows
+            .filter((row) => row.gap.settled === null)
+            .map((row) => {
+              const { athleteId, slug, name, countryCode, gender } = byId(row.athleteId);
+              return { ...row.gap, athleteId, slug, name, countryCode, gender };
+            });
+        },
+        async settleRecordGap(athleteId, which, choice) {
+          if (!options.isAdmin) return "not_admin";
+          const row = gapRows.find(
+            (r) =>
+              r.athleteId === athleteId &&
+              r.gap.discipline === which.discipline &&
+              r.gap.kind === which.kind,
+          );
+          if (!row || (choice === "reopen") === (row.gap.settled === null)) return "unknown";
+          const athlete = byId(athleteId);
+          const at = athlete.records.findIndex(
+            (r) => r.discipline === which.discipline && r.kind === which.kind,
+          );
+          if (choice === "keep") {
+            row.gap.settled = "kept";
+          } else if (choice === "take") {
+            row.previous = at >= 0 ? { ...athlete.records[at]! } : null;
+            const { discipline, kind, mark, date, meeting, source } = row.gap;
+            const taken = { discipline, kind, mark, date, meeting, source, verified: false };
+            if (at >= 0) athlete.records[at] = taken;
+            else athlete.records.push(taken);
+            row.gap.settled = "taken";
+          } else {
+            if (row.gap.settled === "taken" && row.previous && at >= 0) {
+              athlete.records[at] = row.previous;
+            }
+            row.gap.settled = null;
+            row.previous = null;
+          }
+          return "saved";
         },
         async linkWikidata(id, wikidataId) {
           if (!options.isAdmin) return "not_admin";
@@ -136,6 +346,38 @@ export function createInMemoryAthleteAdminStore(
           guard(() => {
             Object.assign(byId(id), { wikidataStatus: "absent", wikidataId: null });
             delete waiting[id];
+          }),
+        async listWorldAthleticsToReview() {
+          if (!options.isAdmin) return [];
+          return stored
+            .filter((a) => a.worldAthleticsStatus === "to_review")
+            .map(({ athleteId, slug, name, countryCode, gender }) => ({
+              athleteId,
+              slug,
+              name,
+              countryCode,
+              gender,
+              candidates: (pages[athleteId] ?? []).map((p) => ({ ...p })),
+            }));
+        },
+        async linkWorldAthletics(id, worldAthleticsId) {
+          if (!options.isAdmin) return "not_admin";
+          if (stored.some((a) => a.athleteId !== id && a.worldAthleticsId === worldAthleticsId)) {
+            return "taken";
+          }
+          Object.assign(byId(id), { worldAthleticsStatus: "linked", worldAthleticsId });
+          delete pages[id];
+          return "saved";
+        },
+        unlinkWorldAthletics: (id) =>
+          guard(() => {
+            Object.assign(byId(id), { worldAthleticsStatus: "unknown", worldAthleticsId: null });
+            delete pages[id];
+          }),
+        markAbsentFromWorldAthletics: (id) =>
+          guard(() => {
+            Object.assign(byId(id), { worldAthleticsStatus: "absent", worldAthleticsId: null });
+            delete pages[id];
           }),
         async importMany(drafts) {
           if (!options.isAdmin) return "not_admin";
@@ -155,11 +397,15 @@ export function createInMemoryAthleteAdminStore(
                 mark: r.mark,
                 date: null,
                 meeting: null,
+                source: "admin",
+                verified: false,
               })),
               managerPrice: null,
               condition: "fit",
               wikidataStatus: "unknown",
               wikidataId: null,
+              worldAthleticsStatus: "unknown",
+              worldAthleticsId: null,
               suggestedDisciplines: [],
             });
           }
@@ -201,6 +447,13 @@ export function createInMemoryAthleteAdminStore(
           }
           if (!into.wikidataId && from.wikidataId) {
             Object.assign(into, { wikidataId: from.wikidataId, wikidataStatus: "linked" });
+          }
+          // As private.merge_athlete: the page of World Athletics goes with the athlete kept.
+          if (!into.worldAthleticsId && from.worldAthleticsId) {
+            Object.assign(into, {
+              worldAthleticsId: from.worldAthleticsId,
+              worldAthleticsStatus: "linked",
+            });
           }
           into.managerPrice ??= from.managerPrice;
           used[intoId] = {
@@ -268,7 +521,22 @@ export function createInMemoryAthleteAdminStore(
                 mark: record.mark,
                 date: record.date,
                 meeting: null,
+                source: "admin",
+                verified: true,
               });
+            }
+            // As the database: a removed record takes its gap; the value read typed, or a
+            // taken gap, clears it.
+            for (let i = gapRows.length - 1; i >= 0; i--) {
+              const row = gapRows[i]!;
+              if (
+                row.athleteId === id &&
+                row.gap.discipline === record.discipline &&
+                row.gap.kind === record.kind &&
+                (!record.mark || row.gap.settled === "taken" || row.gap.mark === record.mark)
+              ) {
+                gapRows.splice(i, 1);
+              }
             }
           }),
       };

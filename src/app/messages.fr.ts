@@ -56,13 +56,13 @@ const forfeitWhy = (status: string | null) =>
     dnf: "n'a pas terminé (DNF)",
     dq: "a été disqualifié·e (DQ)",
   })[status ?? ""] ?? "n'a pas de marque";
-/** A bonus of the Manager on its golden tag: « Or +10 », « RP +5 » (#1036). */
+/** A bonus of the Manager on its golden tag: « Or +10 », « PB +5 » (#1036). */
 const BONUS_TAGS = {
   first: "Or",
   second: "Argent",
   third: "Bronze",
-  personal_best: "RP",
-  season_best: "MPS",
+  personal_best: "PB",
+  season_best: "SB",
   national_record: "RN",
   area_record: "RC",
   world_record: "RM",
@@ -837,8 +837,8 @@ export const messages = {
       first: "1re place en finale",
       second: "2e place en finale",
       third: "3e place en finale",
-      personal_best: "Record personnel (RP)",
-      season_best: "Meilleure perf. de la saison (MPS)",
+      personal_best: "Record perso (PB)",
+      season_best: "Meilleure marque de la saison (SB)",
       national_record: "Record national (RN)",
       area_record: "Record continental (RC)",
       world_record: "Record du monde (RM)",
@@ -1392,7 +1392,7 @@ export const messages = {
       `${starters} ${starters > 1 ? "titulaires" : "titulaire"}, ${substitutes} ${substitutes > 1 ? "remplaçants" : "remplaçant"}, ${tactical} ${tactical > 1 ? "remplacements tactiques" : "remplacement tactique"}`,
     starterTitle: (family: string) => `Titulaire, ${family}`,
     records: (pb: string | null, sb: string | null) =>
-      [pb && `RP ${pb}`, sb && `MPS ${sb}`].filter(Boolean).join(", "),
+      [pb && `PB ${pb}`, sb && `SB ${sb}`].filter(Boolean).join(", "),
     discipline: "Discipline qui compte",
     onlyDiscipline: (discipline: string) =>
       /^\d/.test(discipline)
@@ -2688,7 +2688,7 @@ export const messages = {
     count: (n: number, max: number) => `${n} / ${max}`,
     empty: "Personne au départ pour l'instant : cherche un athlète ci-dessous.",
     seasonBest: (name: string) => `Meilleure marque de la saison de ${name}`,
-    seasonBestPlaceholder: "MPS",
+    seasonBestPlaceholder: "SB",
     remove: (name: string) => `Retirer ${name}`,
     add: "Ajouter un athlète",
     search: "Rechercher un athlète",
@@ -2738,10 +2738,10 @@ export const messages = {
     place: "Place",
     mark: "Marque",
     records: (name: string) => `Records de ${name}`,
-    recordShort: { pb: "RP", sb: "MPS", nr: "RN", ar: "RC", wr: "RM" },
+    recordShort: { pb: "PB", sb: "SB", nr: "RN", ar: "RC", wr: "RM" },
     recordName: {
-      pb: "Record personnel",
-      sb: "Meilleure performance de la saison",
+      pb: "Record perso",
+      sb: "Meilleure marque de la saison",
       nr: "Record national",
       ar: "Record continental",
       wr: "Record du monde",
@@ -3066,8 +3066,8 @@ export const messages = {
     sortLabel: "Trier par",
     sorts: {
       price: "Cote Manager",
-      pb: "Record",
-      sb: "Meilleure marque de la saison",
+      pb: "PB",
+      sb: "SB",
       participation: "Participation",
       name: "Nom",
     },
@@ -3101,10 +3101,14 @@ export const messages = {
       "La liste des athlètes n'est pas disponible pour le moment. Réessaie dans un instant.",
     loading: "Chargement des athlètes…",
   },
+  /** One legend for PB and SB, shown once per screen where they first appear (#1972). */
+  markLegend: "PB : record perso. SB : meilleure marque de la saison.",
   /** One athlete of a list (the Athletes view, later the mercato, #1266). */
   athleteRow: {
-    record: "record",
-    season: "saison",
+    pb: "PB",
+    sb: "SB",
+    pbAria: (mark: string) => `record perso ${mark}`,
+    sbAria: (mark: string) => `meilleure marque de la saison ${mark}`,
     notYet: "pas encore",
     price: (n: number) => `${n}\u00a0cr.`,
     rate: (n: number) => `${n}\u00a0%`,
@@ -3125,8 +3129,12 @@ export const messages = {
       rate: number | null;
       level: string;
       season: string;
+      pb: string | null;
+      sb: string | null;
     }) =>
-      `${input.country}, ${input.name}, ${input.event}, cote ${input.price} crédits, ${
+      `${input.country}, ${input.name}, ${input.event}, ${
+        input.pb ? `record perso ${input.pb}, ` : ""
+      }${input.sb ? `meilleure marque de la saison ${input.sb}, ` : ""}cote ${input.price} crédits, ${
         input.rate === null
           ? "participation inconnue"
           : `participation ${input.level} ${input.rate} % en ${input.season}`
@@ -3147,8 +3155,18 @@ export const messages = {
     priceUnit: "cr.",
     priceCaption: "cote Manager",
     priceLabel: (n: number) => `Cote Manager : ${n} crédits`,
-    record: "Record",
-    season: (season: string) => `Saison ${season}`,
+    record: "PB",
+    season: "SB",
+    /** Title of a tile and header of the other disciplines: « SB 2026 » (#1968). */
+    seasonTitle: (season: number) => `SB ${season}`,
+    outdoor: "Plein air",
+    indoor: "Salle",
+    /** The one legend under the tiles, shared with #1972. */
+    legend: (season: number) => `PB : record perso. SB : meilleure marque de la saison ${season}.`,
+    pbAria: (surface: "outdoor" | "indoor", mark: string) =>
+      `record perso ${surface === "indoor" ? "salle" : "plein air"} : ${mark}`,
+    sbAria: (surface: "outdoor" | "indoor", season: number, mark: string) =>
+      `meilleure marque de la saison ${season} ${surface === "indoor" ? "salle" : "plein air"} : ${mark}`,
     notYet: "pas encore",
     noRecord: "Aucune marque enregistrée",
     noSeason: "Pas encore couru cette saison",
@@ -3156,6 +3174,7 @@ export const messages = {
     toCheckHelp: "L'équipe n'a pas encore contrôlé cette marque. Elle peut changer.",
     sources: {
       wikidata: "Source : Wikidata",
+      world_athletics: "Source : World Athletics",
       admin: "Source : saisie de l'équipe",
       results: "Source : résultats du jeu",
     },
@@ -3649,7 +3668,7 @@ export const messages = {
     },
     pricing: "Prix proposé des athlètes",
     pricingHint:
-      "Prix = courbe du niveau × participation, arrondi, jamais sous 1. Niveau : points World Athletics de la meilleure marque des 12 derniers mois (sinon le RP dégradé). Participation : courses ÷ compétitions classées où l'épreuve était au programme. L'admin garde le dernier mot.",
+      "Prix = courbe du niveau × participation, arrondi, jamais sous 1. Niveau : points World Athletics de la meilleure marque des 12 derniers mois (sinon le PB dégradé). Participation : courses ÷ compétitions classées où l'épreuve était au programme. L'admin garde le dernier mot.",
     curveA: "Courbe : prix à 1 000 points (a)",
     curveB: "Courbe : pente (b, en points)",
     curveCap: "Courbe : plafond en crédits",
@@ -3658,7 +3677,7 @@ export const messages = {
     fullRate: "Participation haute dès (0,5 = 50 %)",
     unknownFactor: "Aucune course connue : coefficient",
     lastSeasonWeight: "Poids de la dernière saison (0,67 = 2/3)",
-    oldMarkPenalty: "Dégradé d'un RP de plus de 12 mois (0,05 = 5 %)",
+    oldMarkPenalty: "Dégradé d'un PB de plus de 12 mois (0,05 = 5 %)",
     unfitFactor: "Coefficient blessé, incertain ou absent",
     season: "Saison",
     competitions: "Compétitions éligibles",
@@ -3844,7 +3863,7 @@ export const messages = {
     correctCount: "Courses (0 à 30)",
     correct: "Corriger le compte",
     correcting: "Correction en cours…",
-    proposals: "RP et SB lus dans un PDF",
+    proposals: "PB et SB lus dans un PDF",
     proposalsHint: "Rien n'est écrit sans toi : reprends ou ignore chaque valeur.",
     proposal: (kind: string, discipline: string, mark: string) => `${kind} ${discipline} : ${mark}`,
     proposalFrom: (meeting: string, current: string | null) =>
@@ -3857,6 +3876,119 @@ export const messages = {
     saveLevel: "Enregistrer le niveau",
   },
   adminAthletes: {
+    queue: {
+      title: "À traiter",
+      entry: (n: number) => `Traiter les ${n} à la suite`,
+      entryHint: "Une carte à la fois, avec la correction déjà proposée.",
+      back: "Athlètes",
+      progress: (done: number, total: number) => `${done} sur ${total}`,
+      kind: {
+        to_link: "à relier",
+        no_discipline: "sans discipline",
+        duplicate: "doublon possible",
+        no_price: "sans prix",
+        record_gap: "écart de record",
+        no_record: "sans record",
+      },
+      ctx: {
+        to_link: (n: number) =>
+          n === 0
+            ? "Aucun élément Wikidata ne ressemble à ce nom."
+            : `${n} élément${n > 1 ? "s" : ""} Wikidata possible${n > 1 ? "s" : ""}, du plus probable au moins probable.`,
+        no_discipline: "Sans discipline principale : il ne peut pas entrer au catalogue.",
+        no_price: "Sans prix : il n'est pas au catalogue du Manager.",
+        no_record: "Aucun record personnel connu.",
+        record_gap: (discipline: string) =>
+          `${discipline}. Record corrigé à la main ; une source lit une autre valeur.`,
+        duplicate: "Deux fiches au même nom.",
+      },
+      proposal: {
+        link: "Candidats Wikidata",
+        deduced: "Déduit de ses courses en base",
+        duplicate: "Proposition",
+        price: "Proposition",
+        gap: "Les deux valeurs",
+      },
+      link: (rank: number) => (rank === 1 ? "Relier au 1er" : `Relier au ${rank}e`),
+      noneMatches: "Aucun ne correspond",
+      take: (discipline: string) => `Prendre ${discipline}`,
+      otherDiscipline: "Choisir une autre discipline",
+      chooseDiscipline: "Choisir une discipline",
+      merge: "Fusionner",
+      mergeKeeps: (keep: string, entries: number) => `Garder la fiche ${keep} (${entries} départs)`,
+      mergeInto: (drop: string, entries: number) =>
+        `Y reporter la fiche ${drop} (${entries} départs)`,
+      mergeFinal: "La fusion ne s'annule pas.",
+      notDuplicate: "Pas un doublon",
+      priceSuggested: (price: number) => `Mettre ${price} cr.`,
+      priceFloor: (price: number) => `Mettre ${price} cr. (prix plancher, faute de marque)`,
+      priceLine: (price: number) => `${price} cr.`,
+      priceBasisFloor: "Prix plancher, faute de marque.",
+      priceBasis: (mark: string, points: number) => `Pour ${mark}, ${points} points.`,
+      keep: "Garder ta correction",
+      takeValue: (mark: string) => `Prendre ${mark}`,
+      noRecordHint: "Rien à valider ici : ouvre la fiche pour saisir un record.",
+      sourceReads: (source: string, mark: string) => `${source} lit ${mark}`,
+      skip: "Passer, plus tard",
+      openFile: "Ouvrir la fiche",
+      doing: "… en cours",
+      undo: "Annuler",
+      onlyPassed:
+        "Il ne reste que des cartes passées : elles reviennent dans l'ordre où tu les as passées.",
+      done: {
+        link: "Athlète relié à Wikidata.",
+        absent: "Noté : pas d'élément Wikidata.",
+        discipline: "Discipline ajoutée.",
+        merge: "Fiches fusionnées.",
+        notDuplicate: "Noté : ces deux fiches ne seront plus proposées.",
+        price: "Prix enregistré.",
+        keep: "Gardé. Plus d'alerte tant que la source ne change pas.",
+        take: "Record pris de la source.",
+        undone: "Annulé.",
+      },
+      finished: "Tout est traité",
+      finishedHint: "Il ne reste aucune carte à traiter.",
+      backToList: "Retour aux athlètes",
+      footer:
+        "Ordre de la file : ce qui bloque le jeu d'abord (à relier, sans discipline, doublons), puis les prix, puis les records. Chaque action est notée dans l'Historique.",
+    },
+    quality: {
+      title: "Qualité des données",
+      to_link: "À relier",
+      duplicates: "Doublons possibles",
+      no_discipline: "Sans discipline",
+      no_price: "Sans prix",
+      no_record: "Sans record",
+      all: "Tous",
+      filtered: (label: string) => `Filtre : ${label}`,
+    },
+    deduced: {
+      take: (n: number) =>
+        n === 1 ? "Prendre la discipline déduite" : `Prendre les ${n} disciplines déduites`,
+      hint: "Déduites de leurs courses en base : l'épreuve doit porter exactement le nom de la discipline.",
+      pending: "Ajout en cours…",
+      done: (n: number) =>
+        n === 1
+          ? "C'est fait : 1 athlète a sa discipline."
+          : `C'est fait : ${n} athlètes ont leur discipline.`,
+      nothing: "Rien à ajouter : ces athlètes ont déjà une discipline.",
+      undo: "Annuler",
+      undone: "C'est annulé.",
+    },
+    duplicate: {
+      title: (remaining: number) => `Doublon possible, 1 sur ${remaining}`,
+      reasonSpelling: "Même nom, même catégorie : deux fiches pour la même personne ?",
+      reasonAccent: "Même nom à un accent près (ou une majuscule, un tiret) et même catégorie.",
+      keepsMostUsed: "Fusionner garde la fiche la plus utilisée.",
+      notDuplicate: "Pas un doublon",
+      merge: "Fusionner",
+      wikidata: "Relié à Wikidata",
+      byHand: "Créé à la main",
+      entries: (n: number) => (n === 1 ? "1 liste de départ" : `${n} listes de départ`),
+      noDiscipline: "Sans discipline",
+      marked: "C'est noté : ces deux fiches ne seront plus proposées.",
+      undo: "Annuler",
+    },
     filterDiscipline: "Par discipline",
     filterGender: "Par sexe",
     filterCountry: "Par pays",
@@ -3874,7 +4006,7 @@ export const messages = {
       recent: (mark: string, total: number) =>
         `Meilleure marque des 12 derniers mois : ${mark}, ${points(total)} World Athletics.`,
       old_pb: (mark: string, total: number, percent: number) =>
-        `RP de plus de 12 mois (${mark}) dégradé de ${percent} % : ${points(total)} World Athletics.`,
+        `PB de plus de 12 mois (${mark}) dégradé de ${percent} % : ${points(total)} World Athletics.`,
     },
     suggestedFactors: "État compris.",
     suggestedLevel: (price: number) => `Niveau : ${decimal(price)} cr. sur la courbe.`,
@@ -3904,6 +4036,31 @@ export const messages = {
     mark: (kind: string, discipline: string) => `${kind} au ${discipline}`,
     date: "Date",
     saveRecords: (discipline: string) => `Enregistrer PB et SB du ${discipline}`,
+    /** Where a record comes from (#1319); the manual one is protected from the sources. */
+    recordSource: {
+      admin: "Corrigé à la main, protégé",
+      results: "D'après nos résultats",
+      wikidata: "Wikidata",
+      world_athletics: "World Athletics",
+    },
+    recordsLegend: "PB : record perso. SB : meilleure marque de la saison.",
+    /** A value read by a source, different from a manual record (#1319). */
+    recordGap: {
+      count: (n: number) => `${n} ${n === 1 ? "écart" : "écarts"} à trancher sur cette fiche`,
+      source: { wikidata: "Wikidata", world_athletics: "World Athletics" },
+      says: (source: string, mark: string, day: string) => `${source} dit ${mark} (lu le ${day}).`,
+      keep: (mark: string) => `Garder ${mark}`,
+      take: (mark: string) => `Prendre ${mark}`,
+      keeping: "Enregistrement en cours…",
+      taking: "Remplacement en cours…",
+      kept: "Gardé. Plus d'alerte tant que la valeur lue ne change pas.",
+      taken: (source: string) => `Valeur prise de ${source}. « Annuler » remet ta correction.`,
+      reopened: "Choix annulé : l'écart est de nouveau à trancher.",
+      undo: "Annuler",
+      undoing: "Annulation en cours…",
+      order:
+        "Ordre des sources : ta correction à la main, puis World Athletics, puis Wikidata. Une correction n'est jamais écrasée ; un écart revient seulement si la valeur lue change encore.",
+    },
     addDiscipline: "Ajouter une discipline",
     choose: "Choisir…",
     create: "Nouvel athlète",
@@ -3932,6 +4089,30 @@ export const messages = {
     wikidataToReviewHint: "Choisis l'élément dans la liste « À relier » des athlètes.",
     unlink: "Défaire le lien",
     unlinking: "Suppression du lien…",
+    worldAthletics: {
+      title: "World Athletics",
+      toLink: "À relier à World Athletics",
+      toLinkHint:
+        "Le script a trouvé une fiche World Athletics, mais le nom, le pays ou la discipline ne concordent pas. Ouvre-la, puis relie la bonne, ou dis qu'aucune ne correspond.",
+      open: "Voir la fiche",
+      openLabel: (name: string) => `Voir la fiche World Athletics de ${name} (nouvel onglet)`,
+      link: "Relier",
+      linkLabel: (page: string, athlete: string) => `Relier ${athlete} à la fiche ${page}`,
+      none: "Aucune ne correspond",
+      noneLabel: (athlete: string) => `Aucune fiche World Athletics ne correspond à ${athlete}`,
+      status: {
+        linked: "Fiche reliée",
+        to_review: "Fiche à choisir",
+        absent: "Pas de fiche World Athletics",
+        unknown: "Pas encore lue",
+      },
+      toReviewHint: "Choisis la fiche dans la liste « À relier à World Athletics » des athlètes.",
+      idLabel: "Adresse de la fiche ou numéro",
+      idHint:
+        "Colle l'adresse de sa fiche sur worldathletics.org. Ses PB et SB arrivent au prochain passage du script.",
+      save: "Relier",
+      absent: "Pas de fiche World Athletics",
+    },
     suggestedDisciplines: "Disciplines vues sur Wikidata",
     suggestedDisciplinesHint: "L'athlète n'a aucune discipline : tu peux reprendre celles-ci.",
     takeDiscipline: (discipline: string) => `Ajouter ${discipline}`,
@@ -4099,6 +4280,8 @@ export const messages = {
         `${n} ${n === 1 ? "défi" : "défis"} « Battez FrenchTrack » à poser`,
       reports: (n: number) => `${n} ${n === 1 ? "signalement" : "signalements"} à traiter`,
       athletes: (n: number) => `${n} ${n === 1 ? "athlète" : "athlètes"} à relier à Wikidata`,
+      recordGaps: (n: number) =>
+        `${n} ${n === 1 ? "écart" : "écarts"} entre une correction et Wikidata à trancher`,
       clubs: (n: number) => `${n} ${n === 1 ? "club" : "clubs"} à valider`,
       ideas: (n: number) => `${n} ${n === 1 ? "idée reçue" : "idées reçues"}`,
     },
@@ -6334,6 +6517,10 @@ export const messages = {
     WIKIDATA_UNAVAILABLE: "Wikidata n'a pas répondu. Les fiches gardent leurs dernières valeurs.",
     WIKIDATA_TIMEOUT:
       "Wikidata met trop de temps à répondre. Réessaie dans un moment : les fiches gardent leurs dernières valeurs.",
+    WORLD_ATHLETICS_UNAVAILABLE:
+      "World Athletics n'a pas répondu ou a refusé la lecture. Les fiches gardent leurs dernières valeurs.",
+    WORLD_ATHLETICS_UNREADABLE:
+      "Les pages de World Athletics ont changé : rien n'a été écrit. Les fiches gardent leurs dernières valeurs.",
     ODDS_UNAVAILABLE: "Les cotes n'ont pas pu être chargées. Réessaie.",
     COMPETITION_INVALID:
       "Il faut un nom, un type, des dates dans l'ordre, un fuseau horaire valide et un code pays à trois lettres (facultatif).",
@@ -6383,10 +6570,17 @@ export const messages = {
     RACE_COUNT_INVALID: "Le nombre de courses va de 0 à 30.",
     RACE_HISTORY_UNAVAILABLE: "Les courses n'ont pas pu être chargées. Réessaie.",
     ATHLETE_WIKIDATA_TAKEN: "Cet élément Wikidata est déjà relié à un autre athlète.",
+    ATHLETE_WORLD_ATHLETICS_TAKEN:
+      "Cette fiche World Athletics est déjà reliée à un autre athlète.",
+    ATHLETE_WORLD_ATHLETICS_ID_INVALID:
+      "Colle l'adresse de la fiche World Athletics de l'athlète, ou le numéro à la fin de cette adresse.",
+    RECORD_GAP_NOT_FOUND: "Cet écart est déjà tranché. Recharge la fiche.",
     ATHLETE_IMPORT_EMPTY: "Rien à importer : colle au moins une ligne d'athlète.",
     ATHLETE_IMPORT_TOO_LONG: "500 athlètes au plus par collage : coupe la liste en plusieurs fois.",
     ATHLETE_IMPORT_NOTHING: "Aucune ligne à créer : coche au moins un athlète.",
     ATHLETE_MERGE_SAME: "Choisis un autre athlète que celui à fusionner.",
+    ATHLETE_DEDUCE_BUSY:
+      "Une autre action sur les disciplines est en cours. Réessaie dans un instant.",
     ATHLETE_MERGE_CONFLICT:
       "Fusion impossible : les deux athlètes sont dans la même épreuve ou la même équipe Manager.",
     ATHLETE_IN_USE: "Cet athlète est utilisé : il ne peut pas être supprimé.",

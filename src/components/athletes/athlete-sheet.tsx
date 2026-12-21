@@ -75,13 +75,20 @@ function MarkTile({
   title,
   record,
   empty,
+  label,
 }: {
   title: string;
   record: SheetRecord | null;
   empty: string;
+  /** The words in full for a screen reader. */
+  label?: string;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-game-tile p-3">
+    <div
+      role={label ? "group" : undefined}
+      aria-label={label}
+      className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-game-tile p-3"
+    >
       <span className="text-xs font-bold text-game-ink-soft">{title}</span>
       {record ? (
         <>
@@ -177,8 +184,22 @@ export function AthleteSheetView({
   const mainBlock = blocks.find((b) => b.discipline === main) ?? null;
   const others = blocks.filter((b) => b.discipline !== main);
   // A season best equal to the record is not repeated (#938): the record of this year is it.
-  const seasonBest =
-    mainBlock?.sb ?? (mainBlock?.pb?.date?.startsWith(String(season)) ? mainBlock.pb : null);
+  const seasonBestOf = (pb: SheetRecord | null, sb: SheetRecord | null) =>
+    sb ?? (pb?.date?.startsWith(String(season)) ? pb : null);
+  const surfaces = (
+    [
+      {
+        key: "outdoor",
+        pb: mainBlock?.pb ?? null,
+        sb: seasonBestOf(mainBlock?.pb ?? null, mainBlock?.sb ?? null),
+      },
+      {
+        key: "indoor",
+        pb: mainBlock?.indoorPb ?? null,
+        sb: seasonBestOf(mainBlock?.indoorPb ?? null, mainBlock?.indoorSb ?? null),
+      },
+    ] as const
+  ).filter((surface) => surface.pb || surface.sb);
   const event = athleteEvent(main, sheet.gender);
   const reference = participation?.seasons.find((s) => s.season === participation.referenceSeason);
   const referenceRate = reference?.rate ?? null;
@@ -217,10 +238,46 @@ export function AthleteSheetView({
         )}
       </header>
 
-      <div className="grid grid-cols-2 gap-2 px-4">
-        <MarkTile title={text.record} record={mainBlock?.pb ?? null} empty={text.noRecord} />
-        <MarkTile title={text.season(String(season))} record={seasonBest} empty={text.noSeason} />
-      </div>
+      <section aria-label={text.record} className="flex flex-col gap-2 px-4">
+        {surfaces.length === 0 ? (
+          <div className="grid grid-cols-2 gap-2">
+            <MarkTile title={text.record} record={null} empty={text.noRecord} />
+            <MarkTile title={text.seasonTitle(season)} record={null} empty={text.noSeason} />
+          </div>
+        ) : (
+          <>
+            <div className={cn("grid gap-2", surfaces.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
+              {surfaces.map((surface) => (
+                <div key={surface.key} className="flex min-w-0 flex-col gap-2">
+                  <h2 className="text-sm font-bold text-game-ink-soft">{text[surface.key]}</h2>
+                  <div
+                    className={cn(
+                      "grid gap-2",
+                      surfaces.length > 1 ? "grid-cols-1" : "grid-cols-2",
+                    )}
+                  >
+                    <MarkTile
+                      title={text.record}
+                      record={surface.pb}
+                      empty={text.noRecord}
+                      label={surface.pb ? text.pbAria(surface.key, surface.pb.mark) : undefined}
+                    />
+                    <MarkTile
+                      title={text.seasonTitle(season)}
+                      record={surface.sb}
+                      empty={text.noSeason}
+                      label={
+                        surface.sb ? text.sbAria(surface.key, season, surface.sb.mark) : undefined
+                      }
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-game-ink-soft">{text.legend(season)}</p>
+          </>
+        )}
+      </section>
 
       {others.length > 0 && (
         <section aria-labelledby="others-title" className="px-4">
@@ -239,18 +296,36 @@ export function AthleteSheetView({
                 </span>
                 {(
                   [
-                    [messages.athleteRow.record, block.pb],
-                    [messages.athleteRow.season, block.sb],
+                    ["outdoor", block.pb, block.sb],
+                    ["indoor", block.indoorPb, block.indoorSb],
                   ] as const
-                ).map(([title, record]) => (
-                  <span key={title} className="flex items-baseline gap-1">
-                    <span className="text-xs text-game-ink-soft">{title}</span>
-                    <span className="font-game text-base font-bold tabular-nums">
-                      {record?.mark ?? text.notYet}
+                )
+                  .filter(([, pb, sb]) => pb || sb)
+                  .map(([key, pb, sb], _, rows) => (
+                    <span key={key} className="flex basis-full flex-col">
+                      {rows.length > 1 && (
+                        <span className="text-[11px] text-game-ink-soft">{text[key]}</span>
+                      )}
+                      <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                        {(
+                          [
+                            [messages.athleteRow.pb, pb],
+                            [text.seasonTitle(season), sb],
+                          ] as const
+                        ).map(([title, record]) => (
+                          <span key={title} className="flex items-baseline gap-1">
+                            <span className="text-xs text-game-ink-soft">{title}</span>
+                            <span className="font-game text-base font-bold tabular-nums">
+                              {record?.mark ?? text.notYet}
+                            </span>
+                            {record && (
+                              <span className="text-xs text-game-ink-soft">{noteOf(record)}</span>
+                            )}
+                          </span>
+                        ))}
+                      </span>
                     </span>
-                    {record && <span className="text-xs text-game-ink-soft">{noteOf(record)}</span>}
-                  </span>
-                ))}
+                  ))}
               </li>
             ))}
           </ul>

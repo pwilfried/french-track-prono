@@ -8,6 +8,15 @@ export type AthleteAdminWorld = {
   slug: string;
   admin: AthleteAdminRepository;
   player: AthleteAdminRepository;
+  /** Leaves a value read by Wikidata for the athlete's PR of a discipline, as the script would. */
+  addRecordGap(gap: {
+    discipline: string;
+    mark: string;
+    value: number;
+    date: string;
+  }): Promise<void>;
+  /** Leaves a page World Athletics proposes for the athlete, as the script would (#1392). */
+  proposeWorldAthleticsPage(page: { worldAthleticsId: string; name: string }): Promise<void>;
 };
 
 /** Contract of the AthleteAdminRepository port, run against the in-memory fake AND Supabase. */
@@ -105,7 +114,15 @@ export function athleteAdminRepositoryContract(
       expect(file).toMatchObject({ name: "Nouveau Nom", countryCode: "FRA" });
       expect(file?.disciplines).toContainEqual({ discipline: "200 m", isPrimary: true });
       expect(file?.records.filter((r) => r.discipline === "200 m")).toEqual([
-        { discipline: "200 m", kind: "pr", mark: "22.10", date: "2026-06-01", meeting: null },
+        {
+          discipline: "200 m",
+          kind: "pr",
+          mark: "22.10",
+          date: "2026-06-01",
+          meeting: null,
+          source: "admin",
+          verified: true,
+        },
       ]);
 
       expect(await w.admin.removeDiscipline(w.athleteId, "200 m")).toBe("saved");
@@ -172,6 +189,8 @@ export function athleteAdminRepositoryContract(
       expect(await w.admin.find(w.slug)).toMatchObject({
         wikidataStatus: "unknown",
         wikidataId: null,
+        worldAthleticsStatus: "unknown",
+        worldAthleticsId: null,
         suggestedDisciplines: [],
       });
 
@@ -184,10 +203,85 @@ export function athleteAdminRepositoryContract(
       expect(await w.admin.find(w.slug)).toMatchObject({
         wikidataStatus: "unknown",
         wikidataId: null,
+        worldAthleticsStatus: "unknown",
+        worldAthleticsId: null,
       });
       expect(await w.admin.markAbsentFromWikidata(w.athleteId)).toBe("saved");
       expect(await w.admin.find(w.slug)).toMatchObject({ wikidataStatus: "absent" });
       expect((await w.admin.listToReview()).map((a) => a.athleteId)).not.toContain(w.athleteId);
+    });
+
+    it("lets an admin link an athlete to World Athletics, undo it and mark them absent, not a player", async () => {
+      const w = await world();
+      const page = String(900000000000 + Math.floor(Math.random() * 99999999999));
+      await w.proposeWorldAthleticsPage({ worldAthleticsId: page, name: "Inventée" });
+
+      expect(await w.player.linkWorldAthletics(w.athleteId, page)).toBe("not_admin");
+      expect(await w.player.unlinkWorldAthletics(w.athleteId)).toBe("not_admin");
+      expect(await w.player.markAbsentFromWorldAthletics(w.athleteId)).toBe("not_admin");
+      expect(await w.admin.find(w.slug)).toMatchObject({ worldAthleticsStatus: "to_review" });
+      expect(
+        (await w.admin.listWorldAthleticsToReview()).find((a) => a.athleteId === w.athleteId),
+      ).toMatchObject({ slug: w.slug, candidates: [{ worldAthleticsId: page, name: "Inventée" }] });
+
+      expect(await w.admin.linkWorldAthletics(w.athleteId, page)).toBe("saved");
+      expect(await w.admin.find(w.slug)).toMatchObject({
+        worldAthleticsStatus: "linked",
+        worldAthleticsId: page,
+      });
+      expect((await w.admin.listWorldAthleticsToReview()).map((a) => a.athleteId)).not.toContain(
+        w.athleteId,
+      );
+      expect(await w.admin.unlinkWorldAthletics(w.athleteId)).toBe("saved");
+      expect(await w.admin.find(w.slug)).toMatchObject({
+        worldAthleticsStatus: "unknown",
+        worldAthleticsId: null,
+      });
+      expect(await w.admin.markAbsentFromWorldAthletics(w.athleteId)).toBe("saved");
+      expect(await w.admin.find(w.slug)).toMatchObject({ worldAthleticsStatus: "absent" });
+    });
+
+    it("lets an admin keep, take and undo a gap between a manual PR and Wikidata, not a player (#1319)", async () => {
+      const w = await world();
+      await w.admin.setRecord(w.athleteId, {
+        discipline: "100 m",
+        kind: "pr",
+        mark: "11.00",
+        value: 11,
+        date: "2026-06-01",
+      });
+      await w.addRecordGap({ discipline: "100 m", mark: "10.90", value: 10.9, date: "2026-07-01" });
+      const pr = async () =>
+        (await w.admin.find(w.slug))?.records.find(
+          (r) => r.discipline === "100 m" && r.kind === "pr",
+        );
+      const open = async () => (await w.admin.openRecordGaps()).filter((g) => g.slug === w.slug);
+      const which = { discipline: "100 m", kind: "pr" } as const;
+
+      expect(await w.player.recordGaps(w.athleteId)).toEqual([]);
+      expect(await w.player.settleRecordGap(w.athleteId, which, "keep")).toBe("not_admin");
+      expect(await open()).toMatchObject([
+        { discipline: "100 m", kind: "pr", mark: "10.90", source: "wikidata", settled: null },
+      ]);
+      expect(await pr()).toMatchObject({ mark: "11.00", verified: true, source: "admin" });
+
+      expect(await w.admin.settleRecordGap(w.athleteId, which, "keep")).toBe("saved");
+      expect(await w.admin.settleRecordGap(w.athleteId, which, "keep")).toBe("unknown");
+      expect(await open()).toEqual([]);
+      expect(await w.admin.recordGaps(w.athleteId)).toMatchObject([{ settled: "kept" }]);
+
+      expect(await w.admin.settleRecordGap(w.athleteId, which, "reopen")).toBe("saved");
+      expect(await w.admin.settleRecordGap(w.athleteId, which, "take")).toBe("saved");
+      expect(await pr()).toMatchObject({
+        mark: "10.90",
+        date: "2026-07-01",
+        verified: false,
+        source: "wikidata",
+      });
+
+      expect(await w.admin.settleRecordGap(w.athleteId, which, "reopen")).toBe("saved");
+      expect(await pr()).toMatchObject({ mark: "11.00", verified: true, source: "admin" });
+      expect(await open()).toHaveLength(1);
     });
 
     it("refuses to link an item already linked to another athlete", async () => {
@@ -273,7 +367,15 @@ export function athleteAdminRepositoryContract(
         ]),
       );
       expect(file?.records).toEqual([
-        { discipline: "100 m", kind: "pr", mark: "11.20", date: null, meeting: null },
+        {
+          discipline: "100 m",
+          kind: "pr",
+          mark: "11.20",
+          date: null,
+          meeting: null,
+          source: "admin",
+          verified: false,
+        },
       ]);
     });
 
@@ -319,6 +421,8 @@ export function athleteAdminRepositoryContract(
         mark: "50.10",
         date: null,
         meeting: null,
+        source: "admin",
+        verified: true,
       });
       expect(await w.admin.merge(duplicate.athleteId, w.athleteId)).toBe("unknown");
     });

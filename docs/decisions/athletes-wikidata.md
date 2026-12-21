@@ -87,9 +87,13 @@ concorde pas (voir les pièges).
 | Disciplines (`P2416`) | oui, comme suggestion à l'admin quand l'athlète n'en a pas | non directement |
 | Record personnel (`P2415`) | oui, le meilleur par discipline, avec sa date et son lieu | PB de la fiche, « Source : Wikidata » |
 | Lien Wikipédia (`frwiki`, sinon `enwiki`) | oui | lien sortant « Wikipédia » |
-| Identifiant World Athletics (`P1146`) | non (on ne lit rien chez World Athletics) | non |
+| Identifiant World Athletics (`P1146`) | oui depuis #1392 : il propose la page World Athletics de l'athlète (`docs/decisions/athletes-world-athletics.md`) | non |
 | Médailles (`P1344`) | **non** : 27 % de couverture, des palmarès tronqués | non |
 | Photo (`P18`) | **non** (non-objectif 7) | non |
+
+Depuis #1392, World Athletics passe avant Wikidata : un PB lu sur World Athletics n'est jamais
+remplacé par Wikidata, qui ne remplit que ce que World Athletics n'a pas
+(`docs/decisions/athletes-world-athletics.md`).
 
 Règle du PB de la fiche : la meilleure marque entre le PB tiré de nos résultats (ou saisi par
 l'admin, `verified`) et celui de Wikidata. Un PB de Wikidata est rangé avec `kind = 'pr'` et une
@@ -97,7 +101,12 @@ source `wikidata` ; la fiche affiche « Source : Wikidata » sous le bloc qui l'
 reste celui de nos résultats : Wikidata n'en a pas.
 
 Les disciplines de Wikidata (« saut à la perche » `Q185027`…) se relient aux nôtres par une table
-de correspondance écrite à la main dans le code (une vingtaine d'éléments), pas par le libellé.
+de correspondance écrite à la main dans le code (`WIKIDATA_DISCIPLINES`, une trentaine
+d'éléments), pas par le libellé. Depuis #1391 elle couvre aussi le 60 m, le 60 m haies, le 3000 m,
+le mile, le semi-marathon, le 10 km route et les 20 km / 35 km marche (identifiants vérifiés
+sur Wikidata le 20 déc. 2026) ; les records en salle sont lus comme les autres. Une discipline
+n'est enregistrée que si l'admin a créé une discipline du même nom (« 60 m », « 60 m haies »,
+« 3000 m », « Mile », « Semi-marathon », « 10 km route », « 20 km marche », « 35 km marche »).
 
 ## 6. Correspondance athlète ↔ élément
 
@@ -123,9 +132,12 @@ de correspondance écrite à la main dans le code (une vingtaine d'éléments), 
   ceux marqués « pas dans Wikidata » ne sont plus cherchés.
 - Règles d'usage de Wikidata : `User-Agent` qui nomme le projet et donne un contact (le dépôt),
   requêtes en série, une par seconde au plus, paramètre `maxlag=5` (on attend et on réessaie quand
-  les serveurs sont chargés). On n'utilise pas le service SPARQL : l'API suffit.
+  les serveurs sont chargés : 6 essais, une attente plafonnée à 120 s par essai et 300 s par appel, #1975 ; au-delà,
+  on abandonne l'appel, #1391). On n'utilise pas le service SPARQL : l'API suffit.
 - Échec (réseau, format inconnu) : on garde les dernières valeurs et le workflow échoue en rouge,
-  sans rien effacer.
+  sans rien effacer. Quand l'échec vient de l'indisponibilité de Wikidata (`WIKIDATA_UNAVAILABLE`),
+  le script reprend une fois, 90 minutes plus tard (`scripts/wikidata/retry.ts`) ; le délai du
+  workflow (180 min) le permet pour une passe hebdomadaire courante.
 
 ## 8. Les 842 fiches non vérifiées de la prod
 
@@ -139,6 +151,14 @@ Ce sont des lignes de `athlete_records` avec `verified = false`, mises à jour j
 3. ~~Le reste est supprimé.~~ **Décision du propriétaire, 23 nov. 2026 : les marques non
    vérifiées sont conservées** (`source` nulle) et mises à jour par Wikidata quand il a un PB ;
    rien n'est supprimé.
+4. **Décision du propriétaire, 29 nov. 2026 (#1319)** : un record saisi à la main
+   (`verified = true`, `source = 'admin'`) n'est jamais écrasé. Quand Wikidata (puis World
+   Athletics, #1392) lit une autre valeur, l'écart est gardé dans `athlete_record_gaps` (lu par
+   l'admin seul) : cadre or sur la fiche admin (« Garder » / « Prendre », puis « Annuler ») et
+   ligne « À faire » au tableau de bord. « Garder » coupe l'alerte tant que la valeur lue ne change
+   pas ; « Prendre » remet la valeur lue, non vérifiée, qui suit de nouveau sa source ; la même
+   valeur lue, ou saisie à la main, efface l'écart (`admin_settle_record_gap`,
+   `20261220150000_athlete_record_gaps.sql`).
 
 ## 9. Réalisation proposée (étape 2, une PR chacune)
 

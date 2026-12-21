@@ -200,6 +200,17 @@ export {
   type InMemoryWikidataAthleteStore,
 } from "./in-memory/wikidata-athlete-store";
 export { createSupabaseWikidataAthleteStore } from "./supabase/wikidata-athlete-store";
+export {
+  createInMemoryWorldAthleticsAthleteStore,
+  createInMemoryWorldAthleticsSource,
+  type InMemorySurfaceRecord,
+  type InMemoryWorldAthleticsAthleteStore,
+} from "./in-memory/world-athletics";
+export { createSupabaseWorldAthleticsAthleteStore } from "./supabase/world-athletics-athlete-store";
+export {
+  createWorldAthleticsSource,
+  worldAthleticsPageUrl,
+} from "./world-athletics/world-athletics-source";
 export { createInMemoryWelcomeTourRepository } from "./in-memory/welcome-tour-repository";
 export { createSupabaseWelcomeTourRepository } from "./supabase/welcome-tour-repository";
 export { createInMemoryMyPredictionsStore } from "./in-memory/my-predictions-reader";
