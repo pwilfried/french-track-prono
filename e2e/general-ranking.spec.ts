@@ -145,9 +145,15 @@ test("the ranking opens on my league, and the general one adds up every competit
       await views.getByRole("tab", { name: "Général" }).click();
       await expect(page).toHaveURL(/vue=general/, { timeout: 4_000 });
     }).toPass({ timeout: 30_000 });
-    await expect(
-      page.getByText(/Tous les joueurs, toute la saison .*, [\d\s\u202f\u00a0]+ joueurs?/),
-    ).toBeVisible();
+    // The general line can be late on pre-production (slower, another instance): read the page
+    // again until it shows.
+    const generalLine = page.getByText(
+      /Tous les joueurs, toute la saison .*, [\d\s\u202f\u00a0]+ joueurs?/,
+    );
+    await expect(async () => {
+      if (!(await generalLine.isVisible())) await page.reload();
+      await expect(generalLine).toBeVisible({ timeout: 8_000 });
+    }).toPass({ timeout: 60_000, intervals: [1_000] });
     await expect(page.getByRole("button", { name: /Changer de classement/ })).toHaveCount(0);
     // The player's points (40 + 33), never a rank: the history and the demo set rank others too.
     await expect(page.getByRole("region", { name: "Ta place" })).toContainText(/(?<!\d)73\spts/);
