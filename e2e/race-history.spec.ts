@@ -103,3 +103,45 @@ test("the admin creates an unknown athlete from the preview of a meeting", async
     sql(`delete from athletes where name = '${name}'`);
   }
 });
+
+test("the admin confirms a name almost recognised in a meeting and the name is kept as a variant", async ({
+  page,
+}) => {
+  sql(`delete from race_history_meetings where name like 'Meeting proche e2e %'`);
+  sql(`delete from athletes where slug like 'proche-e2e-%'`);
+  const tag = `${Date.now() % 1000000}`;
+  const letters = tag.replace(/\d/g, (d) => "abcdefghij"[Number(d)]!);
+  const known = `Proche Zzconnue${letters}`;
+  const read = `Proche Zzconnuee${letters}`;
+  const slug = `proche-e2e-${tag}`;
+  const meeting = `Meeting proche e2e ${tag}`;
+  const admin = newPlayer("proche");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  sql(
+    `insert into athletes (slug, name, country_code, gender) values ('${slug}', '${known}', 'FRA', 'F')`,
+  );
+  await passSecondFactor(page);
+
+  try {
+    await page.goto("/admin/meetings");
+    const upload = page.getByRole("region", { name: "Déposer un meeting" });
+    await upload.getByLabel("Nom du meeting").fill(meeting);
+    await upload.getByLabel("Date", { exact: true }).fill("2025-06-01");
+    await upload.getByLabel("Format").selectOption("text");
+    await upload.getByLabel("Une ligne par athlète : nom ; épreuve").fill(`${read};100m Women;FRA`);
+    await upload.getByRole("button", { name: "Voir l'aperçu" }).click();
+
+    await expect(upload.getByText(`${read} ressemble à ${known}`)).toBeVisible();
+    await upload.getByRole("button", { name: `Oui, relier ${read}` }).click();
+    await expect(upload.getByText("Reliée : le nom lu est gardé comme variante.")).toBeVisible();
+    await upload.getByRole("button", { name: "Enregistrer le meeting" }).click();
+    await expect(page).toHaveURL(/\/admin\/meetings\/[0-9a-f-]+\?enregistre=1$/);
+    expect(sql(`select count(*) from athletes where name = '${read}'`)).toBe("0");
+  } finally {
+    sql(`delete from race_history_meetings where name = '${meeting}'`);
+    sql(`delete from athletes where slug = '${slug}'`);
+  }
+});
