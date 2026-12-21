@@ -10,9 +10,13 @@ import {
   previewAthleteImport,
 } from "@/application/athlete-cleanup";
 import {
+  applyProposedPrices,
+  linkSafeWikidata,
   reviewDuplicate,
   takeDeducedDisciplines,
   undoDeducedDisciplines,
+  undoProposedPrices,
+  undoSafeWikidataLinks,
 } from "@/application/athlete-quality";
 import { listDisciplines } from "@/application/disciplines";
 import {
@@ -35,6 +39,7 @@ import type { AthleteImportLine } from "@/domain/athlete-import";
 import { createSupabaseAthleteAdminRepository, createSupabaseDisciplineRepository } from "@/infra";
 
 import { formText } from "../../form-data";
+import { pricingInput } from "./pricing-input";
 import { publicDataChanged } from "../../public-data";
 import { adminOnly } from "../guard";
 
@@ -402,6 +407,82 @@ export async function undoDeducedDisciplinesAction(data: FormData) {
     }).execute({
       batch,
     });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes?erreur=${error.code}`;
+  }
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+/**
+ * "Appliquer les n prix proposés" (#2010): the server works the prices out again, writes them to
+ * athletes without one, and comes back with the batch so that "Annuler" can take it back.
+ */
+export async function applyProposedPricesAction() {
+  const { client } = await adminOnly();
+  let target = "/admin/athletes?qualite=no_price";
+  try {
+    const input = await pricingInput(client);
+    if (!input) throw new UseCaseError("MANAGER_RULES_UNAVAILABLE");
+    const { batch, applied } = await applyProposedPrices({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    }).execute(input);
+    target = `${target}&prixok=${applied}${batch ? `&lotprix=${batch}` : ""}`;
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes?erreur=${error.code}`;
+  }
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+/**
+ * "Relier les n liens sûrs" (#2009): the server works the links out again, writes them, and comes
+ * back with the batch so that "Annuler" can take it back.
+ */
+export async function linkSafeWikidataAction() {
+  const { client } = await adminOnly();
+  let target = "/admin/athletes?qualite=to_link";
+  try {
+    const { batch, applied } = await linkSafeWikidata({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    }).execute();
+    target = `${target}&reliees=${applied}${batch ? `&lotliens=${batch}` : ""}`;
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes?erreur=${error.code}`;
+  }
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+export async function undoProposedPricesAction(data: FormData) {
+  const { client } = await adminOnly();
+  const batch = formText(data, "batch");
+  let target = "/admin/athletes?qualite=no_price&prixannule=1";
+  try {
+    if (!BATCH.test(batch)) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+    await undoProposedPrices({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    }).execute({ batch });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/athletes?erreur=${error.code}`;
+  }
+  revalidatePath("/admin/athletes");
+  redirect(target);
+}
+
+export async function undoSafeWikidataLinksAction(data: FormData) {
+  const { client } = await adminOnly();
+  const batch = formText(data, "batch");
+  let target = "/admin/athletes?qualite=to_link&liensannules=1";
+  try {
+    if (!BATCH.test(batch)) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+    await undoSafeWikidataLinks({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    }).execute({ batch });
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     target = `/admin/athletes?erreur=${error.code}`;
