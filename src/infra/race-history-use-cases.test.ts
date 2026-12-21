@@ -191,6 +191,45 @@ describe("importing a meeting of the past", () => {
     });
   });
 
+  // Break check of v0.58 (#1966): the admin replays a form or pastes a trapped list.
+  describe("attacks on the creation of athletes (#1966)", () => {
+    const list = "Inconnu Total;100m Women;FRA";
+
+    it("creates one athlete when the same form is sent twice", async () => {
+      const { ports, save } = given();
+
+      await save(text(list), { creates: [0] });
+      await expect(save(text(list), { creates: [0] })).rejects.toEqual(
+        new UseCaseError("MEETING_CREATE_INVALID"),
+      );
+
+      const made = (await ports.races.catalogue()).filter((a) => a.name === "Inconnu Total");
+      expect(made).toHaveLength(1);
+    });
+
+    it("never makes a second athlete of a name hidden behind invisible characters", async () => {
+      for (const hidden of ["Lé​a Écolier", "Léa Éco­lier", "‮Léa Écolier"]) {
+        const { ports, save } = given();
+
+        await expect(save(text(`${hidden};100m Women;FRA`), { creates: [0] })).rejects.toEqual(
+          new UseCaseError("MEETING_CREATE_INVALID"),
+        );
+        expect((await ports.races.catalogue()).length).toBe(athletes.length);
+      }
+    });
+
+    it("refuses a line number outside the report", async () => {
+      const { save } = given();
+
+      await expect(save(text(list), { creates: [5] })).rejects.toEqual(
+        new UseCaseError("MEETING_CREATE_INVALID"),
+      );
+      await expect(save(text(list), { nearLinks: [5] })).rejects.toEqual(
+        new UseCaseError("MEETING_CREATE_INVALID"),
+      );
+    });
+  });
+
   it("reads the athletes of a timing PDF", async () => {
     const { save, races } = given();
 
