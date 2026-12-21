@@ -59,6 +59,30 @@ export type MeetingRow = {
 export type MeetingReadError = "MEETING_EMPTY" | "MEETING_TOO_LONG";
 
 /**
+ * A pasted name, read like a name in a file (#2076): format characters (category Cf, such as
+ * U+202E or U+200B) removed, full-width letters folded (NFKC), then only letters and « '’.- ».
+ * A word that mixes alphabets (a Cyrillic « е » among Latin letters) is refused: the line is
+ * ignored, as it would make a second athlete that looks like the first. Null if not a name.
+ */
+function pastedName(raw: string): string | null {
+  const name = raw
+    .replace(/\p{Cf}/gu, "")
+    .normalize("NFKC")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_MEETING_NAME);
+  if (name === "") return null;
+  const words = name.split(" ");
+  const scripts = ["Latin", "Cyrillic", "Greek", "Han", "Arabic", "Hebrew"].map(
+    (s) => new RegExp(`\\p{Script=${s}}`, "u"),
+  );
+  const ok = words.every(
+    (w) => NAME_WORD.test(w) && scripts.filter((re) => re.test(w)).length <= 1,
+  );
+  return ok ? name : null;
+}
+
+/**
  * A pasted text: one line per athlete, the name then the event, separated by a tab, a semicolon
  * or a comma (the event may be left out). A header line (« Nom ») is skipped.
  */
@@ -71,9 +95,10 @@ export function readPastedMeeting(
   const rows = lines
     .map((line) => line.split(/\t|;|,/).map((cell) => cell.trim()))
     .filter((cells, i) => !(i === 0 && NAME_HEADERS.includes(plain(cells[0] ?? ""))))
+    .map((cells) => [pastedName(cells[0] ?? ""), ...cells.slice(1)] as (string | null)[])
     .filter((cells) => cells[0])
     .map((cells) => ({
-      name: cells[0]!.slice(0, MAX_MEETING_NAME),
+      name: cells[0]!,
       event: (cells[1] ?? "").slice(0, MAX_EVENT),
       birthDate: null,
       pb: null,

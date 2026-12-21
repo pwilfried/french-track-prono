@@ -144,7 +144,11 @@ describe("importing a meeting of the past", () => {
       );
 
       const many = given();
-      const big = Array.from({ length: 101 }, (_, i) => `Nom Numero${i};100m Men;FRA`).join("\n");
+      const big = Array.from(
+        { length: 101 },
+        (_, i) =>
+          `Nom Numero${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))};100m Men;FRA`,
+      ).join("\n");
       await expect(
         many.save(text(big), { creates: Array.from({ length: 101 }, (_, i) => i) }),
       ).rejects.toEqual(new UseCaseError("MEETING_CREATE_INVALID"));
