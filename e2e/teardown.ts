@@ -17,14 +17,18 @@ import { deleteCompetitionsOfTheRun, expectNothingLeft } from "./leftovers";
  * (ci/preprod/restore-ultimate.sql, then supabase/seed.sql). Not needed locally nor in the CI of
  * a PR, where `supabase db reset` brings the real schedule back.
  */
+// Every statement below only deletes or writes the same state again, so a timeout on the shared
+// pre-production database sends it again instead of failing the run (the 21 Dec. 2026 run).
 export default function deleteTestData() {
   writeTimingsSummary();
-  sql(readFileSync(join(__dirname, "../ci/preprod/cleanup-e2e.sql"), "utf8"));
+  sql(readFileSync(join(__dirname, "../ci/preprod/cleanup-e2e.sql"), "utf8"), { idempotent: true });
   // Any competition the run made, whatever its name, leaves the players' lists (#1435).
   deleteCompetitionsOfTheRun();
   if (onPreprod()) {
-    sql(readFileSync(join(__dirname, "../ci/preprod/restore-ultimate.sql"), "utf8"));
-    sql(readFileSync(join(__dirname, "../supabase/seed.sql"), "utf8"));
+    sql(readFileSync(join(__dirname, "../ci/preprod/restore-ultimate.sql"), "utf8"), {
+      idempotent: true,
+    });
+    sql(readFileSync(join(__dirname, "../supabase/seed.sql"), "utf8"), { idempotent: true });
   }
   const left = sql(`select count(*) from auth.users
     where email like 'e2e-%@example.test' or email like 'moved-e2e-%@example.test'`);
