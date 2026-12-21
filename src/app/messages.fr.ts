@@ -3975,6 +3975,23 @@ export const messages = {
       undo: "Annuler",
       undone: "C'est annulé.",
     },
+    proposedPrices: {
+      apply: (n: number) =>
+        n === 1 ? "Appliquer le prix proposé" : `Appliquer les ${n} prix proposés`,
+      pending: "Application en cours…",
+      hint: "Calculés sur leurs records. Un athlète sans marque reste à fixer à la main.",
+      withoutMark: (n: number) =>
+        n === 1
+          ? "1 athlète sans marque reste à fixer."
+          : `${n} athlètes sans marque restent à fixer.`,
+      done: (n: number) =>
+        n === 1
+          ? "C'est fait : 1 athlète a son prix."
+          : `C'est fait : ${n} athlètes ont leur prix.`,
+      nothing: "Rien à appliquer : ces athlètes ont déjà un prix.",
+      undo: "Annuler",
+      undone: "C'est annulé.",
+    },
     safeLinks: {
       take: (n: number) => (n === 1 ? "Relier le lien sûr" : `Relier les ${n} liens sûrs`),
       hint: "Un lien est sûr quand le nom, le pays et la discipline concordent : un seul candidat sur Wikidata. Les autres se choisissent un par un dans la file.",
@@ -6602,6 +6619,7 @@ export const messages = {
     ATHLETE_MERGE_SAME: "Choisis un autre athlète que celui à fusionner.",
     ATHLETE_DEDUCE_BUSY:
       "Une autre action sur les disciplines est en cours. Réessaie dans un instant.",
+    ATHLETE_PRICE_BUSY: "Une autre action sur les prix est en cours. Réessaie dans un instant.",
     ATHLETE_LINK_BUSY:
       "Une autre action sur les liens Wikidata est en cours. Réessaie dans un instant.",
     ATHLETE_MERGE_CONFLICT:

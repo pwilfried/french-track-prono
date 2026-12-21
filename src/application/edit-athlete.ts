@@ -222,6 +222,16 @@ export interface AthleteAdminRepository {
   applyPrices(
     prices: { athleteId: string; price: number }[],
   ): Promise<{ updated: number; frozen: number } | "not_admin">;
+  /**
+   * Gives the proposed prices to athletes who have none (#2010); a price already set is never
+   * overwritten. `batch` is null when nothing was written. Refused when more than 200 athletes
+   * are sent or another action is running.
+   */
+  applyProposedPrices(
+    prices: { athleteId: string; price: number }[],
+  ): Promise<{ batch: string | null; applied: number } | "not_admin" | "busy" | "too_many">;
+  /** Takes a batch of proposed prices back, once; returns how many athletes lost their price. */
+  undoProposedPrices(batch: string): Promise<number | "not_admin" | "busy">;
   setManagerProfile(athleteId: string, profile: { condition: AthleteCondition }): Write;
   /** Sets a PR or SB; a null mark removes it. */
   setRecord(

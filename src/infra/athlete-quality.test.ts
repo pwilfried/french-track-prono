@@ -12,6 +12,7 @@ import {
   reviewDuplicate,
   takeDeducedDisciplines,
   undoDeducedDisciplines,
+  undoProposedPrices,
 } from "@/application/athlete-quality";
 
 const athlete = (id: string, name: string, over: Record<string, unknown> = {}) => ({
@@ -148,6 +149,38 @@ describe("taking the disciplines deduced from the race history", () => {
       isPrimary: true,
     }));
     expect(await athletes.applyDeducedDisciplines(many)).toBe("too_many");
+  });
+});
+
+describe("applying the proposed prices", () => {
+  it("refuses a player and an oversized batch at the port", async () => {
+    const player = store().session({ isAdmin: false });
+    expect(await player.applyProposedPrices([{ athleteId: "a2", price: 5 }])).toBe("not_admin");
+    expect(await player.undoProposedPrices("price-batch-1")).toBe("not_admin");
+    const admin = store().session({ isAdmin: true });
+    const many = Array.from({ length: 201 }, (_, i) => ({ athleteId: `x${i}`, price: 5 }));
+    expect(await admin.applyProposedPrices(many)).toBe("too_many");
+  });
+
+  it("never overwrites a price, refuses a bad one, and takes a batch back once", async () => {
+    const athletes = store().session({ isAdmin: true });
+    const outcome = await athletes.applyProposedPrices([
+      { athleteId: "a1", price: 99 },
+      { athleteId: "a2", price: 0 },
+    ]);
+    expect(outcome).toEqual({ batch: null, applied: 0 });
+    const done = await athletes.applyProposedPrices([{ athleteId: "a2", price: 7 }]);
+    expect(done).toMatchObject({ applied: 1 });
+    const { batch } = done as { batch: string };
+    expect(await undoProposedPrices({ athletes }).execute({ batch })).toBe(1);
+    expect(await undoProposedPrices({ athletes }).execute({ batch })).toBe(0);
+  });
+
+  it("refuses the use case to a player", async () => {
+    const athletes = store().session({ isAdmin: false });
+    await expect(undoProposedPrices({ athletes }).execute({ batch: "b" })).rejects.toMatchObject({
+      code: "NOT_ADMIN",
+    });
   });
 });
 

@@ -6,6 +6,10 @@ import {
 import type { AthleteAdminRepository, AthleteQuality } from "./edit-athlete";
 import { safeWikidataLinks, type SafeLink } from "@/domain/wikidata-safe-link";
 import { UseCaseError } from "./errors";
+import { athletePriceSuggestion, participationOf, type PricingInput } from "./list-athletes";
+
+/** The most athletes one "apply the proposed prices" action may touch (#2010). */
+export const MAX_PRICED_ATHLETES = 200;
 
 type Ports = { athletes: AthleteAdminRepository };
 
@@ -91,11 +95,66 @@ export function undoDeducedDisciplines(ports: Ports) {
   };
 }
 
+/**
+ * The prices proposed for the athletes without one (#2010), at most MAX_PRICED_ATHLETES of them;
+ * those with nothing to price them on (no mark) are counted in `withoutMark` and stay to fix by
+ * hand. Nothing is written.
+ */
+export function proposePrices(ports: Ports) {
+  return {
+    async execute(
+      input: PricingInput,
+    ): Promise<{ prices: { athleteId: string; price: number }[]; withoutMark: number }> {
+      const [{ items }, rows, season] = await Promise.all([
+        ports.athletes.searchByQuality("no_price", MAX_PRICED_ATHLETES),
+        ports.athletes.participation(null),
+        ports.athletes.pricingSeason(),
+      ]);
+      const prices: { athleteId: string; price: number }[] = [];
+      let withoutMark = 0;
+      for (const item of items) {
+        const file = await ports.athletes.find(item.slug);
+        const suggestion = file
+          ? athletePriceSuggestion({
+              file,
+              participation: participationOf(
+                rows.filter((r) => r.athleteId === item.athleteId),
+                season,
+              ),
+              ...input,
+            })
+          : null;
+        if (suggestion) prices.push({ athleteId: item.athleteId, price: suggestion.price });
+        else withoutMark += 1;
+      }
+      return { prices, withoutMark };
+    },
+  };
+}
+
 /** The links that need no choice (#2009); nothing is written. */
 export function proposeSafeWikidataLinks(ports: Ports) {
   return {
     async execute(): Promise<SafeLink[]> {
       return safeWikidataLinks(await ports.athletes.listToReview());
+    },
+  };
+}
+
+/**
+ * "Appliquer les n prix proposés": the prices are worked out again here, never taken from the
+ * caller. The batch is what "Annuler" takes back.
+ */
+export function applyProposedPrices(ports: Ports) {
+  return {
+    async execute(input: PricingInput): Promise<{ batch: string | null; applied: number }> {
+      const { prices } = await proposePrices(ports).execute(input);
+      if (prices.length === 0) return { batch: null, applied: 0 };
+      const outcome = await ports.athletes.applyProposedPrices(prices);
+      if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (outcome === "busy") throw new UseCaseError("ATHLETE_PRICE_BUSY");
+      if (outcome === "too_many") throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return outcome;
     },
   };
 }
@@ -113,6 +172,18 @@ export function linkSafeWikidata(ports: Ports) {
       if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
       if (outcome === "busy") throw new UseCaseError("ATHLETE_LINK_BUSY");
       if (outcome === "too_many") throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return outcome;
+    },
+  };
+}
+
+/** "Annuler" after the proposed prices. */
+export function undoProposedPrices(ports: Ports) {
+  return {
+    async execute(input: { batch: string }): Promise<number> {
+      const outcome = await ports.athletes.undoProposedPrices(input.batch);
+      if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (outcome === "busy") throw new UseCaseError("ATHLETE_PRICE_BUSY");
       return outcome;
     },
   };
