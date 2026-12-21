@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-import { sql } from "../src/infra/contract/database";
+import { onPreprod, sql } from "../src/infra/contract/database";
 import { enterResultToday } from "./competitions";
 import { addFriendTo, countInLeagues, joinLeagueFor, newPlayer, signUp } from "./players";
 
@@ -251,6 +251,9 @@ test("a visitor sees the general ranking alone, and signs in to play", async ({ 
 test("a long general ranking shows one page, my line wherever I stand, and « Voir plus »", async ({
   page,
 }) => {
+  // Skipped on pre-production until #2062 finds why the long ranking line never shows there
+  // (owner's decision of 21 Dec. 2026); it still runs in every PR's CI.
+  test.skip(onPreprod(), "#2062");
   // A competition of its own: its ranking counts only the players of this test.
   const n = Date.now() % 1000000;
   const tag = `e2e-pages-${n}`;
