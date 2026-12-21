@@ -137,7 +137,7 @@ jobs:
           fi
           echo "Tests to run: ${list:-the full suite}"
           echo "list=$list" >> "$GITHUB_OUTPUT"
-            - name: End-to-end test on a build served by the runner
+      - name: End-to-end test on a build served by the runner
         id: e2e
         if: steps.check.outputs.ready == 'true'
         continue-on-error: true
