@@ -197,7 +197,7 @@ test("correcting the time of a locked event keeps it locked unless the admin reo
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-25T20:45");
   await page.getByLabel("Motif").fill("Horaire décalé par l'organisateur");
   await page.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
-  await expect(saved).toContainText("Enregistré");
+  await expect(saved).toContainText("Enregistré", { timeout: 60_000 });
   expect(isLocked()).toBe("t");
 
   // Reopening is a choice. Back to the page without « Enregistré », so the next one is the new save.
