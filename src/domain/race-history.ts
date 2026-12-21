@@ -52,6 +52,8 @@ export type MeetingRow = {
   birthDate: string | null;
   pb: string | null;
   sb: string | null;
+  /** Three capitals, when the file gives it (needed to create an unknown athlete, #1914). */
+  countryCode?: string | null;
 };
 
 export type MeetingReadError = "MEETING_EMPTY" | "MEETING_TOO_LONG";
@@ -76,6 +78,7 @@ export function readPastedMeeting(
       birthDate: null,
       pb: null,
       sb: null,
+      countryCode: /^[A-Z]{3}$/.test(cells[2] ?? "") ? cells[2]! : null,
     }));
   return rows.length === 0 ? { error: "MEETING_EMPTY" } : { rows };
 }
@@ -275,7 +278,9 @@ export function readMeetingLines(lines: string[][]): MeetingRow[] {
       const fromEnd = records.length - records.indexOf(kind);
       return marks.length >= records.length ? (marks.at(-fromEnd) ?? null) : null;
     };
-    rows.push({ name, event, birthDate: date, pb: mark("pb"), sb: mark("sb") });
+    const nameWords = name.split(" ");
+    const countryCode = words.find((w) => isCountry(w) && !nameWords.includes(w)) ?? null;
+    rows.push({ name, event, birthDate: date, pb: mark("pb"), sb: mark("sb"), countryCode });
   }
   return rows;
 }
@@ -301,6 +306,7 @@ export type MeetingLine = {
   lines: number;
   pb: string | null;
   sb: string | null;
+  countryCode: string | null;
 } & (
   | { status: "linked"; athlete: CatalogueAthlete }
   | { status: "unknown"; suggestions: CatalogueAthlete[] }
@@ -336,6 +342,7 @@ export function linkMeetingRows(rows: MeetingRow[], catalogue: CatalogueAthlete[
       known.lines += 1;
       known.pb ??= row.pb;
       known.sb ??= row.sb;
+      known.countryCode ??= row.countryCode ?? null;
       continue;
     }
     const base = {
@@ -345,6 +352,7 @@ export function linkMeetingRows(rows: MeetingRow[], catalogue: CatalogueAthlete[
       lines: 1,
       pb: row.pb,
       sb: row.sb,
+      countryCode: row.countryCode ?? null,
     };
     people.set(
       personKey,
@@ -438,4 +446,42 @@ export function racesBySeason(rows: RaceCountRow[]): SeasonRaces[] {
       total: COUNTED_LEVELS.reduce((sum, level) => sum + byLevel[level].total, 0),
     };
   });
+}
+
+/** Most athletes an import may create at once (#1914). */
+export const MAX_CREATED_ATHLETES = 100;
+
+/** « 100m Women » is F, « Long Jump Men » is M; null when the event does not say. */
+export function eventGender(event: string): "F" | "M" | null {
+  if (/\b(women|woman|femmes?|dames?|filles?)\b/i.test(event)) return "F";
+  if (/\b(men|man|hommes?|messieurs|gar[cç]ons)\b/i.test(event)) return "M";
+  return null;
+}
+
+/** What creating an unknown line takes from the file: null when something is missing. */
+export type NewAthlete = {
+  name: string;
+  countryCode: string;
+  gender: "F" | "M";
+  birthDate: string | null;
+};
+
+/**
+ * The athlete an unknown line would create, or why not: « duplicate » when the catalogue already
+ * holds the same name (same rule as the link, so a doubt is never made into a second athlete),
+ * « incomplete » when the file gives no country or no gender (the events say Women or Men).
+ */
+export function newAthleteOf(line: MeetingLine): NewAthlete | "duplicate" | "incomplete" {
+  if (line.status !== "unknown") return "duplicate";
+  const key = matchKey(line.name);
+  if (line.suggestions.some((a) => matchKey(a.name) === key)) return "duplicate";
+  const genders = new Set(line.events.map(eventGender));
+  const gender = genders.size === 1 ? [...genders][0] : null;
+  if (!line.countryCode || !gender) return "incomplete";
+  return {
+    name: line.name,
+    countryCode: line.countryCode,
+    gender,
+    birthDate: line.birthDate,
+  };
 }

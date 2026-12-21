@@ -45,6 +45,7 @@ function given(fixture: Parameters<typeof createInMemoryRaceHistoryStore>[0] = {
     level: "diamond_league",
     kind: "results",
     links: {},
+    creates: [] as number[],
   };
   const save = (source: MeetingSource, more: Partial<typeof header> = {}) =>
     saveRaceMeeting(ports).execute({ ...header, ...more, source });
@@ -93,6 +94,60 @@ describe("importing a meeting of the past", () => {
     await expect(save(text("Inconnu Total;100 m"), { links: { 0: "a2" } })).rejects.toEqual(
       new UseCaseError("MEETING_NONE_LINKED"),
     );
+  });
+
+  describe("creating the unknown athletes (#1914)", () => {
+    const list = "Inconnu Total;100m Women;FRA\nNouveau Venu;Long Jump Men;BEL\nSans Pays;100m Men";
+
+    it("creates a confirmed unknown name and counts it in the race", async () => {
+      const { ports, save, races } = given();
+
+      await save(text(list), { creates: [0, 1] });
+
+      const catalogue = await ports.races.catalogue();
+      const made = catalogue.find((a) => a.name === "Inconnu Total");
+      expect(made).toMatchObject({ countryCode: "FRA", slug: "inconnu-total" });
+      expect((await races(made!.athleteId))[0]?.total).toBe(1);
+      expect(catalogue.some((a) => a.name === "Nouveau Venu")).toBe(true);
+    });
+
+    it("creates nothing while the admin has not confirmed", async () => {
+      const { ports, save } = given();
+
+      await expect(save(text(list))).rejects.toEqual(new UseCaseError("MEETING_NONE_LINKED"));
+
+      expect((await ports.races.catalogue()).length).toBe(athletes.length);
+    });
+
+    it("refuses a line without country or gender", async () => {
+      const { ports, save } = given();
+
+      await expect(save(text(list), { creates: [2] })).rejects.toEqual(
+        new UseCaseError("MEETING_CREATE_INVALID"),
+      );
+      expect((await ports.races.catalogue()).length).toBe(athletes.length);
+    });
+
+    it("never creates an athlete the catalogue already holds", async () => {
+      const { save } = given();
+
+      await expect(
+        save(text("SEVILLANE Oblique;100m Women;JAM"), { creates: [0] }),
+      ).rejects.toEqual(new UseCaseError("MEETING_CREATE_INVALID"));
+    });
+
+    it("refuses a non-admin and more than 100 at once", async () => {
+      const { save } = given({}, "player");
+      await expect(save(text(list), { creates: [0] })).rejects.toEqual(
+        new UseCaseError("NOT_ADMIN"),
+      );
+
+      const many = given();
+      const big = Array.from({ length: 101 }, (_, i) => `Nom Numero${i};100m Men;FRA`).join("\n");
+      await expect(
+        many.save(text(big), { creates: Array.from({ length: 101 }, (_, i) => i) }),
+      ).rejects.toEqual(new UseCaseError("MEETING_CREATE_INVALID"));
+    });
   });
 
   it("reads the athletes of a timing PDF", async () => {

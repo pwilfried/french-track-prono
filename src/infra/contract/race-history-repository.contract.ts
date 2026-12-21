@@ -39,6 +39,28 @@ export function raceHistoryRepositoryContract(
       ?.history ?? 0;
 
   describe(`RaceHistoryRepository contract: ${name}`, () => {
+    it("creates athletes for an admin only, and never twice", async () => {
+      const w = await world();
+      // A name no other test uses, from the meeting name (letters only).
+      const unique = `Zz${w.name.replace(/[^A-Za-z]/g, "").slice(0, 20)} Inventee`;
+      const one = {
+        index: 0,
+        name: unique,
+        countryCode: "FRA",
+        gender: "F" as const,
+        birthDate: null,
+        slug: "zz-inventee-contract",
+      };
+
+      expect(await w.player.createAthletes([one])).toBe("not_admin");
+      const made = await w.admin.createAthletes([one]);
+      expect(made).toMatchObject([{ index: 0, athleteId: expect.any(String) }]);
+      expect((await w.admin.catalogue()).some((a) => a.name === unique)).toBe(true);
+      expect(await w.admin.createAthletes([{ ...one, slug: "zz-inventee-contract-bis" }])).toBe(
+        "duplicate",
+      );
+    });
+
     it("counts one race per meeting for an athlete of several events", async () => {
       const w = await world();
 

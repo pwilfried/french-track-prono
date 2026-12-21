@@ -57,8 +57,22 @@ describe("readPastedMeeting", () => {
       readPastedMeeting("Nom;Épreuve\nOblique Sevillane;100 m\nLéa Écolier\t200 m\n\n"),
     ).toEqual({
       rows: [
-        { name: "Oblique Sevillane", event: "100 m", birthDate: null, pb: null, sb: null },
-        { name: "Léa Écolier", event: "200 m", birthDate: null, pb: null, sb: null },
+        {
+          name: "Oblique Sevillane",
+          event: "100 m",
+          birthDate: null,
+          pb: null,
+          sb: null,
+          countryCode: null,
+        },
+        {
+          name: "Léa Écolier",
+          event: "200 m",
+          birthDate: null,
+          pb: null,
+          sb: null,
+          countryCode: null,
+        },
       ],
     });
   });

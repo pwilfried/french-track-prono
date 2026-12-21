@@ -67,6 +67,29 @@ export function createSupabaseRaceHistoryRepository(client: SupabaseClient): Rac
         birthDate: a.birth_date,
       }));
     },
+    async createAthletes(athletes) {
+      const { data, error } = await client.rpc("admin_create_athletes", {
+        p_athletes: athletes.map((a) => ({
+          index: a.index,
+          name: a.name,
+          country: a.countryCode,
+          gender: a.gender,
+          birth_date: a.birthDate,
+          slug: a.slug,
+        })),
+      });
+      if (!error) {
+        return (data as { index: number; athlete: string; slug: string }[]).map((c) => ({
+          index: c.index,
+          athleteId: c.athlete,
+          slug: c.slug,
+        }));
+      }
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "23505") return "duplicate";
+      if (error.code === "22023") return "invalid";
+      return fail();
+    },
     async saveMeeting(meeting) {
       const { data, error } = await client.rpc("admin_save_race_meeting", {
         p_meeting: meeting.meetingId,
