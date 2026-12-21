@@ -25,8 +25,8 @@ test("an admin previews a push, sends a test, then cancels the send within its d
   try {
     await page.goto("/admin/communaute/push");
     await expect(page.getByText(/1 envoi libre aujourd'hui sur 1/)).toBeVisible();
-    await page.getByLabel("Titre", { exact: true }).fill("Finale ce soir");
-    await page.getByLabel("Message", { exact: true }).fill("Les pronos ferment à 21 h");
+    await page.getByRole("textbox", { name: /^Titre/ }).fill("Finale ce soir");
+    await page.getByRole("textbox", { name: /^Message/ }).fill("Les pronos ferment à 21 h");
     await expect(page.getByRole("figure", { name: "Aperçu sur l'écran verrouillé" })).toContainText(
       "Finale ce soir",
     );
