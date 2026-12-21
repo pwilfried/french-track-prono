@@ -22,6 +22,7 @@ import { CountryFlag } from "@/components/athletes/country-flag";
 import { MedalDot } from "@/components/game/medal-dot";
 import { missingPodiumRanks } from "@/domain/official-result";
 import {
+  createSupabaseEventPredictionCounter,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
   createSupabasePointsRepository,
@@ -230,6 +231,10 @@ export default async function AdminEventPage({
   }
 
   const { event, scores } = loaded;
+  // #1611: a failed count hides the chip, it does not break the checklist.
+  const predictionCount = await createSupabaseEventPredictionCounter(client)
+    .count(event.id)
+    .catch(() => null);
   const now = new Date();
   // Times in the event's own competition.
   const competition = await currentCompetition(event.competitionSlug);
@@ -300,6 +305,9 @@ export default async function AdminEventPage({
         <p className="text-sm text-muted-foreground">{whenLine(event, competition.name, now)}</p>
         <div className="flex flex-wrap gap-2">
           <LockChip event={event} now={now} />
+          {predictionCount !== null && (
+            <ChipStatus tone="neutral">{text.predictions(predictionCount)}</ChipStatus>
+          )}
         </div>
         {event.previousRounds.length > 0 && (
           <nav aria-label={messages.rounds.previousLinks} className="flex flex-wrap gap-2">
