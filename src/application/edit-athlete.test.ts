@@ -71,6 +71,8 @@ function repository(isAdmin = true) {
     disciplineEvidence: async () => [],
     applyDeducedDisciplines: async () => "not_admin",
     undoDeducedDisciplines: async () => "not_admin",
+    linkSafeWikidata: async () => "not_admin",
+    undoSafeWikidata: async () => "not_admin",
     find: async (slug) =>
       slug === "a"
         ? {
