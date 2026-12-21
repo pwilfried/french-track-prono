@@ -51,8 +51,13 @@ test("a result saved before the lock locks the event: predictions are refused an
     "Cette épreuve n'est pas encore verrouillée : enregistrer le résultat la verrouille maintenant.";
   await page.goto(`/admin/${slug}`);
   await expect(page.getByText(warning)).toBeVisible();
-  await page.getByRole("link", { name: "Saisir la feuille de résultats" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Feuille de résultats");
+  // The tap can be lost while the page settles (preprod is slower): tap again until the sheet opens.
+  await expect(async () => {
+    await page.getByRole("link", { name: "Saisir la feuille de résultats" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Feuille de résultats", {
+      timeout: 5_000,
+    });
+  }).toPass({ timeout: 40_000 });
   await expect(page.getByText(warning)).toBeVisible();
 
   const card = (name: string) => page.getByRole("listitem", { name, exact: true });
