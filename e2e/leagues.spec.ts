@@ -91,7 +91,10 @@ test("a player alone in a league invites a friend, who joins by the link", async
   await ownerPage.waitForURL(/\/ligues\/creer/);
   await ownerPage.getByLabel("Nom de la ligue").fill("Les Seuls E2E");
   await ownerPage.getByRole("button", { name: "Créer la ligue" }).click();
-  await expect(ownerPage.getByText("Ligue créée", { exact: true })).toBeVisible();
+  // Creating a league can be slow on the shared preprod database: same 40 s as league-competitions.spec.ts (#2044).
+  await expect(ownerPage.getByText("Ligue créée", { exact: true })).toBeVisible({
+    timeout: 40_000,
+  });
   const leagueUrl = ownerPage.url().split("?")[0]!;
 
   // Alone: the banner asks to invite friends, no ranking yet.
