@@ -451,7 +451,11 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   (`.github/workflows/preprod.yml`) : migrations sur la base de préprod (`supabase db push` par `ci/preprod/db-push.sh` : un seul nouvel essai après 2 min sur une erreur de connexion, jamais sur une erreur de migration, #1993), puis
   les notifications push (#1150, plus bas), puis `supabase/seed.sql` et le jeu de démo `supabase/preprod/demo.sql` (idempotents, voir plus bas ; rechargés seulement s'ils ont changé, #1993),
   puis build et déploiement Vercel, puis test de fumée sur
-  l'adresse de préprod. Une migration qui échoue arrête tout : le site de préprod n'est pas
+  l'adresse de préprod (`ci/preprod/deploy.sh`). Équipe Vercel en pause (`503 DEPLOYMENT_PAUSED`,
+  limites du plan Hobby, #2032) : rien n'est déployé, une ligne le dit dans le résumé du run, et le
+  run reste vert ; dès que Vercel répond, déploiement et test de fumée redeviennent des contrôles
+  normaux. Ne pas poser de tag tant que Vercel est en pause : le tag appliquerait les migrations de
+  prod, puis le déploiement de prod échouerait. Une migration qui échoue arrête tout : le site de préprod n'est pas
   déployé, la prod n'est jamais touchée. À la main : Actions → « Pre-production » → Run workflow
   (seulement `main`). Toute version passe par là, correctifs `vX.Y.Z` compris : la préprod
   montre `main` avant que le tag ne le mette en prod.
@@ -549,8 +553,20 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   passage rouge ouvre dans le milestone ne compte pas comme « dernière issue fermée » : la fermer
   avec son correctif ne fait pas oublier le passage rouge (#1527). Les tests réussis du run rouge
   se lisent dans ses journaux (`ci/preprod/passed-tests.sh`), qui échoue avec l'erreur de GitHub
-  plutôt que de relancer en silence toute la suite. Le run appelle le job `.github/workflows/preprod-e2e.yml`, qui lance toute la suite `e2e/` contre l'adresse de préprod (`E2E_BASE_URL`,
-  sans serveur local). Le SQL des tests passe par l'API de gestion Supabase (renvoyé jusqu'à 6 fois, une trentaine de secondes, sur une erreur de
+  plutôt que de relancer en silence toute la suite. Le run appelle le job `.github/workflows/preprod-e2e.yml`. **Où tournent les passes** (#2032) :
+  pas sur la préprod Vercel. `ci/preprod/e2e-local.sh` construit l'app sur le runner GitHub
+  (`npm run build`), la sert avec `next start` sur `localhost` seulement, branchée sur le projet
+  Supabase de préprod (mêmes variables que le projet Vercel de préprod ; clé anon par le secret
+  `SUPABASE_ANON_KEY`, ou à défaut lue par l'API de gestion), puis lance Playwright avec
+  `E2E_BASE_URL=http://localhost:3000`. Pourquoi : l'équipe Vercel est sur le plan gratuit Hobby,
+  dont la prod et la préprod partagent les 4 h de CPU actif et le million d'appels de fonctions par
+  mois ; une équipe qui dépasse ses limites est mise en pause jusqu'à 30 jours (ce qui est arrivé le
+  21 déc. 2026, prod comprise). Une passe envoie des milliers de requêtes : elles restent sur le
+  runner. Mêmes specs, mêmes lots, mêmes issues d'échec, mêmes relances partielles (`tests`,
+  `failed_run`) ; un déploiement Vercel en échec ou sauté ne saute aucun test. Garde-fous du
+  script : projet Supabase de préprod seulement, clé `service_role` refusée dans toute variable
+  `NEXT_PUBLIC_` (elle reste côté serveur), aucune clé affichée, ni secret de contournement Vercel
+  ni vidage de cache envoyé ailleurs qu'au serveur local. Le SQL des tests passe par l'API de gestion Supabase (renvoyé jusqu'à 6 fois, une trentaine de secondes, sur une erreur de
   passerelle 502, 503 ou 504, #871, ou quand l'API n'arrive plus un moment à vérifier le jeton :
   500 « Failed to check user auth status », 401 « Invalid access token », #888), la connexion des
   comptes de test par l'API admin (création déjà confirmée et `generateLink`, clé `service_role`
