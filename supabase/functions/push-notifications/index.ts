@@ -61,6 +61,9 @@ Deno.serve(async (request) => {
           markProgramSent: async (sent) => {
             await tx`select private.program_mark_sent(${tx.json(sent)}::jsonb)`;
           },
+          markAdminPushFailed: async (failed) => {
+            await tx`select private.admin_push_failed(${tx.json(failed)}::jsonb)`;
+          },
           forget: async (endpoints) => {
             await tx`select private.push_forget(${endpoints}::text[])`;
           },
