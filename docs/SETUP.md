@@ -437,6 +437,94 @@ jour pour tout le compte, et les déploiements de la préprod (un par fusion) le
    « Promote » à la main dans Vercel. Le 14 novembre 2026, faute de cette vérification, la préprod
    a servi pendant neuf heures la version d'avant un retour arrière.
 
+## Consommation Vercel (plan Hobby)
+
+L'équipe Vercel est sur le plan gratuit Hobby (décision du propriétaire du 21 déc. 2026). Une
+équipe qui dépasse ce que le plan permet par mois peut être mise en pause jusqu'à 30 jours,
+production comprise. Ce que le plan permet, lu sur https://vercel.com/docs/plans/hobby le
+21 déc. 2026 :
+
+| Ressource | Plan Hobby, par mois |
+|---|---|
+| Active CPU | 4 h |
+| Function Invocations | 1 000 000 |
+| Fast Data Transfer | 100 Go |
+| Fast Origin Transfer | 10 Go |
+| Image Transformations | 5 000 |
+
+`ci/vercel-usage.sh` (#2033) lit chaque lundi la consommation de l'équipe sur les 30 derniers
+jours (`GET /v1/billing/charges?teamId=$VERCEL_ORG_ID`, l'API de facturation de Vercel, une ligne
+par produit et par jour), en fait la somme par ressource et la compare au tableau ci-dessus
+(variable `resources` du script : à changer avec ce tableau si Vercel change son plan).
+
+- **Lecture seule** : une seule requête `GET`, avec le secret `VERCEL_TOKEN` de l'environnement
+  `production`, dans un en-tête, jamais affiché.
+- **Sous 60 %** partout : rien sur GitHub, les chiffres dans le journal du job.
+- **À 60 % ou plus** d'une ressource : une issue « Vercel : consommation à X % » (X : la plus
+  forte part), labels `chore`, `zone:ci`, `p1`, `needs-human`, qui mentionne les propriétaires
+  (`AGENTS_OWNER`) et donne le tableau des chiffres. Tant qu'elle est ouverte, les passages
+  suivants la commentent (marqueur `<!-- vercel-usage -->`) au lieu d'en ouvrir une autre.
+- **Refus ou réponse illisible** : le job finit en rouge avec un code, et l'issue (« Vercel :
+  consommation illisible », ou un commentaire de celle qui est ouverte) le donne :
+
+  | Code | Cause |
+  |---|---|
+  | `vercel_usage_missing_env` | `VERCEL_TOKEN` ou `VERCEL_ORG_ID` absent (pas d'issue) |
+  | `vercel_usage_unauthorized` | HTTP 401 : jeton refusé |
+  | `vercel_usage_forbidden` | HTTP 403 : le jeton n'a pas accès à la facturation de l'équipe |
+  | `vercel_usage_not_found` | HTTP 404 ou 410 : équipe ou API inconnue |
+  | `vercel_usage_bad_request` | HTTP 400 |
+  | `vercel_usage_unavailable` | HTTP 429, 5xx ou réseau : relancer plus tard |
+  | `vercel_usage_empty` | aucune ligne en 30 jours (plan sans données de facturation ?) |
+  | `vercel_usage_unreadable` | ligne qui n'est pas du JSON ou unité inconnue |
+
+  Avec un de ces codes, regarder la consommation à la main : Vercel → Usage.
+
+Le workflow « Vercel usage » (`.github/workflows/vercel-usage.yml`, ajouté à la main : l'app
+GitHub des agents ne peut pas pousser de workflow) le lance chaque lundi à 7 h 17 UTC, hors de
+6 h-9 h heure du Pacifique, et à la main (Actions → « Vercel usage » → Run workflow) :
+
+```yaml
+# #2033: weekly check of the Vercel team's usage against the Hobby allowance
+# (ci/vercel-usage.sh, docs/SETUP.md, « Consommation Vercel »). Read only; at 60 % of a resource
+# it opens (or comments) one issue for the owners. Secrets of the "production" environment:
+# VERCEL_TOKEN, VERCEL_ORG_ID.
+name: Vercel usage
+
+on:
+  schedule:
+    # Monday 07:17 UTC: Sunday night in California, outside 06:00-09:00 Pacific.
+    - cron: "17 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  usage:
+    name: Check the Vercel usage
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: vercel-usage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Compare the usage with the Hobby allowance
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          GH_TOKEN: ${{ github.token }}
+          AGENTS_OWNER: ${{ vars.AGENTS_OWNER }}
+        run: ci/vercel-usage.sh
+```
+
 ## Préproduction
 
 Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propriétaire du 13 nov. 2026).
@@ -451,7 +539,11 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   (`.github/workflows/preprod.yml`) : migrations sur la base de préprod (`supabase db push` par `ci/preprod/db-push.sh` : un seul nouvel essai après 2 min sur une erreur de connexion, jamais sur une erreur de migration, #1993), puis
   les notifications push (#1150, plus bas), puis `supabase/seed.sql` et le jeu de démo `supabase/preprod/demo.sql` (idempotents, voir plus bas ; rechargés seulement s'ils ont changé, #1993),
   puis build et déploiement Vercel, puis test de fumée sur
-  l'adresse de préprod. Une migration qui échoue arrête tout : le site de préprod n'est pas
+  l'adresse de préprod (`ci/preprod/deploy.sh`). Équipe Vercel en pause (`503 DEPLOYMENT_PAUSED`,
+  limites du plan Hobby, #2032) : rien n'est déployé, une ligne le dit dans le résumé du run, et le
+  run reste vert ; dès que Vercel répond, déploiement et test de fumée redeviennent des contrôles
+  normaux. Ne pas poser de tag tant que Vercel est en pause : le tag appliquerait les migrations de
+  prod, puis le déploiement de prod échouerait. Une migration qui échoue arrête tout : le site de préprod n'est pas
   déployé, la prod n'est jamais touchée. À la main : Actions → « Pre-production » → Run workflow
   (seulement `main`). Toute version passe par là, correctifs `vX.Y.Z` compris : la préprod
   montre `main` avant que le tag ne le mette en prod.
@@ -549,8 +641,20 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   passage rouge ouvre dans le milestone ne compte pas comme « dernière issue fermée » : la fermer
   avec son correctif ne fait pas oublier le passage rouge (#1527). Les tests réussis du run rouge
   se lisent dans ses journaux (`ci/preprod/passed-tests.sh`), qui échoue avec l'erreur de GitHub
-  plutôt que de relancer en silence toute la suite. Le run appelle le job `.github/workflows/preprod-e2e.yml`, qui lance toute la suite `e2e/` contre l'adresse de préprod (`E2E_BASE_URL`,
-  sans serveur local). Le SQL des tests passe par l'API de gestion Supabase (renvoyé jusqu'à 6 fois, une trentaine de secondes, sur une erreur de
+  plutôt que de relancer en silence toute la suite. Le run appelle le job `.github/workflows/preprod-e2e.yml`. **Où tournent les passes** (#2032) :
+  pas sur la préprod Vercel. `ci/preprod/e2e-local.sh` construit l'app sur le runner GitHub
+  (`npm run build`), la sert avec `next start` sur `localhost` seulement, branchée sur le projet
+  Supabase de préprod (mêmes variables que le projet Vercel de préprod ; clé anon par le secret
+  `SUPABASE_ANON_KEY`, ou à défaut lue par l'API de gestion), puis lance Playwright avec
+  `E2E_BASE_URL=http://localhost:3000`. Pourquoi : l'équipe Vercel est sur le plan gratuit Hobby,
+  dont la prod et la préprod partagent les 4 h de CPU actif et le million d'appels de fonctions par
+  mois ; une équipe qui dépasse ses limites est mise en pause jusqu'à 30 jours (ce qui est arrivé le
+  21 déc. 2026, prod comprise). Une passe envoie des milliers de requêtes : elles restent sur le
+  runner. Mêmes specs, mêmes lots, mêmes issues d'échec, mêmes relances partielles (`tests`,
+  `failed_run`) ; un déploiement Vercel en échec ou sauté ne saute aucun test. Garde-fous du
+  script : projet Supabase de préprod seulement, clé `service_role` refusée dans toute variable
+  `NEXT_PUBLIC_` (elle reste côté serveur), aucune clé affichée, ni secret de contournement Vercel
+  ni vidage de cache envoyé ailleurs qu'au serveur local. Le SQL des tests passe par l'API de gestion Supabase (renvoyé jusqu'à 6 fois, une trentaine de secondes, sur une erreur de
   passerelle 502, 503 ou 504, #871, ou quand l'API n'arrive plus un moment à vérifier le jeton :
   500 « Failed to check user auth status », 401 « Invalid access token », #888), la connexion des
   comptes de test par l'API admin (création déjà confirmée et `generateLink`, clé `service_role`
