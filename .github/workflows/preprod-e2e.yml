@@ -137,17 +137,18 @@ jobs:
           fi
           echo "Tests to run: ${list:-the full suite}"
           echo "list=$list" >> "$GITHUB_OUTPUT"
-      - name: End-to-end test against pre-production
+      - name: End-to-end test on a build served by the runner
         id: e2e
         if: steps.check.outputs.ready == 'true'
         continue-on-error: true
         env:
-          E2E_BASE_URL: ${{ env.PREPROD_URL }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
           TESTS: ${{ steps.tests.outputs.list }}
-        # TESTS holds only e2e/…spec.ts:LINE items (filtered above): safe to split.
-        run: npx playwright test $TESTS --reporter=list,json,html
-
+          # Optional secret; without it the script reads the public anon key by the Supabase API.
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        # The app is built and served on the runner, never on Vercel (#2032). TESTS holds only
+        # e2e/…spec.ts:LINE items (filtered above): safe to split.
+        run: ci/preprod/e2e-local.sh $TESTS --reporter=list,json,html
       - name: Delete the e2e accounts of this pass
         if: always() && steps.check.outputs.ready == 'true'
         run: ci/preprod/load-sql.sh ci/preprod/cleanup-e2e.sql

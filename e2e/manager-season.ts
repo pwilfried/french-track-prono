@@ -43,8 +43,8 @@ export function createSeason(): Season {
  */
 export function deleteSeason(season: Season): void {
   const ids = `array['${season.ids.join("','")}']::uuid[]`;
-  sql(`delete from manager_leagues where competition_ids && ${ids}`);
-  sql(`delete from competitions where id = any(${ids})`);
+  sql(`delete from manager_leagues where competition_ids && ${ids}`, { idempotent: true });
+  sql(`delete from competitions where id = any(${ids})`, { idempotent: true });
 }
 
 /**

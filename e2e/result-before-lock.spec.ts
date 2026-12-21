@@ -7,6 +7,9 @@ import { newPlayer, signUp } from "./players";
 test("a result saved before the lock locks the event: predictions are refused and revealed", async ({
   page,
 }) => {
+  // Sign-up, second factor, sheet, check and player page: on pre-production it used the whole 120 s
+  // before its last page (#2052).
+  test.slow();
   const tag = `${Date.now() % 1000000}`;
   const names = ["Alpha", "Bravo", "Charlie"].map((n) => `${n} Verrou ${tag}`);
   const ids = names.map((name, n) =>
