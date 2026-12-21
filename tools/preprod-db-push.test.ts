@@ -76,3 +76,9 @@ it("never prints the command nor the password", () => {
     expect(push(failures).output).not.toContain("s3cret-password");
   }
 });
+
+it("is what preprod.yml runs to apply the migrations", () => {
+  const workflow = readFileSync(".github/workflows/preprod.yml", "utf8");
+  expect(workflow).toContain("run: ci/preprod/db-push.sh");
+  expect(workflow).not.toMatch(/supabase db push/);
+});

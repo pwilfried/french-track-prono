@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * End-to-end tests: the Next.js build against a local Supabase (see docs/SETUP.md), or a deployed
- * site when E2E_BASE_URL is set (pre-production, once per version before the tag: #695, #743):
- * no local server then, and SQL and sign-in codes go through the pre-production APIs (onPreprod).
+ * End-to-end tests: the Next.js build against a local Supabase (see docs/SETUP.md), or the
+ * pre-production database when E2E_BASE_URL is set (#695, #743): the app is then served by
+ * ci/preprod/e2e-local.sh on the runner, wired to pre-production (#2032), not started here, and SQL
+ * and sign-in codes go through the pre-production APIs (onPreprod).
  * The global teardown deletes what the run made (e2e/teardown.ts).
  * No retry: a failing test is fixed or removed, never run again until it passes.
  */

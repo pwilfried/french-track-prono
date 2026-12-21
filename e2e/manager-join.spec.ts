@@ -70,6 +70,8 @@ test("joining a Manager league whose mercato is launched is refused", async ({
   browser,
   season,
 }) => {
+  // Two sign-ups, a league and three refused joins: on pre-production it used the whole 120 s (#2058).
+  test.slow();
   const tag = `${Date.now() % 1000000}`;
   const name = `Lanceurs ${tag}`;
   const creator = newPlayer("mgr-launch");

@@ -74,7 +74,13 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    à chaque fusion : une fois par version, avant le tag (décision du propriétaire du 15 nov. 2026,
    #743 : ils épuisaient la base gratuite de préprod), et seulement les parcours critiques listés
    dans `ci/preprod/critical-specs.txt` (décision du 14 déc. 2026, #1591) : la suite complète tourne
-   déjà dans la CI de chaque PR. L'entrée `full` de `preprod.yml` relance toute la suite en préprod,
+   déjà dans la CI de chaque PR. Ces passes e2e ne visent pas Vercel : l'app est construite et
+   servie sur le runner GitHub (`next start` sur localhost), branchée sur la base Supabase de
+   préprod (`ci/preprod/e2e-local.sh`, #2032), car le plan gratuit Hobby de Vercel partage son CPU
+   et ses appels de fonctions avec la prod, et une équipe qui dépasse ses limites est mise en pause
+   (21 déc. 2026). Une équipe Vercel en pause ne rougit pas le déploiement de préprod : une ligne
+   dans le résumé du run, rien de déployé (`ci/preprod/deploy.sh`) ; sinon déploiement et test de
+   fumée comme avant. L'entrée `full` de `preprod.yml` relance toute la suite en préprod,
    pour un diagnostic ; `preprod-weekly.yml` la rejoue en quatre lots chaque dimanche vers 2 h (#1592),
    ses échecs sans milestone : ils ne retiennent aucun tag. Elle ne retient pas non plus une version
    (#1993) : avant chaque lot, `ci/preprod/weekly-gate.sh` l'arrête (succès, sans tester) hors de
@@ -410,8 +416,9 @@ Règles complémentaires :
 ## Tests de bout en bout robustes (REX du 6 déc. 2026)
 
 La suite tourne en CI (base locale, jeu de démo et année d'histoire chargés, #1400) ; ses parcours
-critiques (`ci/preprod/critical-specs.txt`) tournent aussi contre la préprod (base partagée, plus
-lente, données qui s'accumulent). Un nouveau parcours ne rejoint cette liste qu'avec l'accord du
+critiques (`ci/preprod/critical-specs.txt`) tournent aussi contre la base de préprod (base
+partagée, plus lente, données qui s'accumulent), avec l'app servie sur le runner, pas sur Vercel
+(#2032). Un nouveau parcours ne rejoint cette liste qu'avec l'accord du
 propriétaire. Le 6 déc., 6 passages de release
 sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en CI. Un test e2e :
 
