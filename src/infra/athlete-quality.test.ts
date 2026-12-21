@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { createInMemoryAthleteAdminStore } from "./index";
 
 import {
+  linkSafeWikidata,
   listAthletesByQuality,
+  proposeSafeWikidataLinks,
+  undoSafeWikidataLinks,
   readAthleteQuality,
   proposeDeducedDisciplines,
   reviewDuplicate,
@@ -176,6 +179,61 @@ describe("applying the proposed prices", () => {
   it("refuses the use case to a player", async () => {
     const athletes = store().session({ isAdmin: false });
     await expect(undoProposedPrices({ athletes }).execute({ batch: "b" })).rejects.toMatchObject({
+      code: "NOT_ADMIN",
+    });
+  });
+});
+
+describe("the safe Wikidata links", () => {
+  const sure = {
+    wikidataId: "Q42",
+    label: "Zoe Inventee",
+    description: null,
+    birthDate: null,
+    countryCode: "FRA",
+  };
+  const linking = (isAdmin: boolean, candidates: Record<string, (typeof sure)[]>) =>
+    createInMemoryAthleteAdminStore(
+      [
+        athlete("c1", "Zoé Inventée", { wikidataStatus: "to_review" }),
+        athlete("c2", "Autre Fictive", { wikidataStatus: "to_review" }),
+      ],
+      candidates,
+    ).session({ isAdmin });
+
+  it("links the sure ones, leaves the doubtful in the queue, and Annuler takes them back once", async () => {
+    const athletes = linking(true, {
+      c1: [sure],
+      c2: [sure, { ...sure, wikidataId: "Q43" }],
+    });
+    expect(await proposeSafeWikidataLinks({ athletes }).execute()).toEqual([
+      { athleteId: "c1", wikidataId: "Q42" },
+    ]);
+    const { batch, applied } = await linkSafeWikidata({ athletes }).execute();
+    expect(applied).toBe(1);
+    expect((await athletes.qualityCounts()).to_link).toBe(1);
+    expect(await undoSafeWikidataLinks({ athletes }).execute({ batch: batch! })).toBe(1);
+    expect(await undoSafeWikidataLinks({ athletes }).execute({ batch: batch! })).toBe(0);
+    expect((await athletes.find("c1"))?.wikidataStatus).toBe("unknown");
+  });
+
+  it("touches nobody on a double send", async () => {
+    const athletes = linking(true, { c1: [sure] });
+    expect((await linkSafeWikidata({ athletes }).execute()).applied).toBe(1);
+    expect(await linkSafeWikidata({ athletes }).execute()).toEqual({ batch: null, applied: 0 });
+  });
+
+  it("refuses forged links at the port and a caller who is not an admin", async () => {
+    const athletes = linking(true, { c1: [sure], c2: [{ ...sure, label: "Someone Else" }] });
+    expect(
+      await athletes.linkSafeWikidata([
+        { athleteId: "c2", wikidataId: "Q42" },
+        { athleteId: "c1", wikidataId: "Q99" },
+      ]),
+    ).toEqual({ batch: null, applied: 0 });
+    await expect(
+      linkSafeWikidata({ athletes: linking(false, { c1: [sure] }) }).execute(),
+    ).rejects.toMatchObject({
       code: "NOT_ADMIN",
     });
   });

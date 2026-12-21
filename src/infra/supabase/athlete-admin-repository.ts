@@ -245,6 +245,26 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
       return data;
     },
 
+    async linkSafeWikidata(links) {
+      const { data, error } = await client.rpc("admin_link_safe_wikidata", {
+        p_items: links.map((l) => ({ athlete_id: l.athleteId, wikidata_id: l.wikidataId })),
+      });
+      if (error?.code === "42501") return "not_admin" as const;
+      if (error?.code === "55P03") return "busy" as const;
+      if (error?.code === "54000") return "too_many" as const;
+      const row = (data as { batch: string | null; applied: number }[] | null)?.[0];
+      if (error || !row) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return { batch: row.batch, applied: row.applied };
+    },
+
+    async undoSafeWikidata(batch) {
+      const { data, error } = await client.rpc("admin_undo_safe_wikidata_links", { p_batch: batch });
+      if (error?.code === "42501") return "not_admin" as const;
+      if (error?.code === "55P03") return "busy" as const;
+      if (error || typeof data !== "number") throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return data;
+    },
+
     async countries() {
       const { data, error } = await client.rpc("athlete_countries").select("country_code");
       if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");

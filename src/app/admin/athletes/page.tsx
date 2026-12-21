@@ -6,6 +6,7 @@ import {
   listAthletesByQuality,
   proposeDeducedDisciplines,
   proposePrices,
+  proposeSafeWikidataLinks,
   readAthleteQuality,
 } from "@/application/athlete-quality";
 import {
@@ -31,10 +32,12 @@ import {
   reviewDuplicateAction,
   undoDeducedDisciplinesAction,
   undoProposedPricesAction,
+  undoSafeWikidataLinksAction,
 } from "./actions";
 import { PricedCard } from "./priced-card";
 import { pricingInput } from "./pricing-input";
 import { DeducedCard } from "./deduced-card";
+import { SafeLinksCard } from "./safe-links-card";
 import { PasteAthletes } from "./paste-athletes";
 import { AthletesToLink } from "./to-link";
 import { AthletesToLinkOnWorldAthletics } from "./to-link-world-athletics";
@@ -64,6 +67,9 @@ export default async function AdminAthletesPage({
     prixok?: string;
     lotprix?: string;
     prixannule?: string;
+    reliees?: string;
+    lotliens?: string;
+    liensannules?: string;
   }>;
 }) {
   const { client } = await adminOnly();
@@ -138,6 +144,19 @@ export default async function AdminAthletesPage({
       if (!(error instanceof UseCaseError)) throw error;
     }
   }
+  let safeLinks = 0;
+  if (quality === "to_link") {
+    try {
+      safeLinks = (
+        await proposeSafeWikidataLinks({
+          athletes: createSupabaseAthleteAdminRepository(client),
+        }).execute()
+      ).length;
+    } catch (error) {
+      if (!(error instanceof UseCaseError)) throw error;
+    }
+  }
+  const linked = Number(search.reliees);
   const deducedAthletes = new Set(deduced.map((p) => p.athleteId)).size;
   const added = Number(search.ajoutees);
   const priced = Number(search.prixok);
@@ -237,6 +256,35 @@ export default async function AdminAthletesPage({
           {messages.adminAthletes.proposedPrices.undone}
         </p>
       )}
+      {Number.isInteger(linked) && search.reliees && !error && (
+        <form
+          action={undoSafeWikidataLinksAction}
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          <span>
+            {linked > 0
+              ? messages.adminAthletes.safeLinks.done(linked)
+              : messages.adminAthletes.safeLinks.nothing}
+          </span>
+          {search.lotliens && (
+            <>
+              <input type="hidden" name="batch" value={search.lotliens} />
+              <button type="submit" className="min-h-11 shrink-0 px-2 underline">
+                {messages.adminAthletes.safeLinks.undo}
+              </button>
+            </>
+          )}
+        </form>
+      )}
+      {search.liensannules && !error && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {messages.adminAthletes.safeLinks.undone}
+        </p>
+      )}
       {search.annule && !error && (
         <p
           role="status"
@@ -281,6 +329,7 @@ export default async function AdminAthletesPage({
       {quality === "no_price" && proposed && proposed.prices.length > 0 && (
         <PricedCard count={proposed.prices.length} withoutMark={proposed.withoutMark} />
       )}
+      {quality === "to_link" && safeLinks > 0 && <SafeLinksCard count={safeLinks} />}
       {health?.duplicate && (!quality || quality === "duplicates") && (
         <DuplicateCard duplicate={health.duplicate} />
       )}

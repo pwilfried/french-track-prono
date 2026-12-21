@@ -53,6 +53,8 @@ function fakeAthletes(
     disciplineEvidence: no,
     applyDeducedDisciplines: no,
     undoDeducedDisciplines: no,
+    linkSafeWikidata: no,
+    undoSafeWikidata: no,
     find: no,
     update: no,
     create: no,

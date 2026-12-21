@@ -7,6 +7,7 @@ import {
   type AthleteCondition,
   type SeasonParticipation,
 } from "@/domain/manager-price";
+import type { SafeLink } from "@/domain/wikidata-safe-link";
 import { athleteSlug } from "@/domain/start-list-import";
 import { worldAthleticsIdOf } from "@/domain/world-athletics";
 
@@ -181,6 +182,16 @@ export interface AthleteAdminRepository {
   ): Promise<{ batch: string | null; applied: number } | "not_admin" | "busy" | "too_many">;
   /** Takes a batch back, once; returns how many athletes lost the disciplines it gave them. */
   undoDeducedDisciplines(batch: string): Promise<number | "not_admin" | "busy">;
+  /**
+   * Links the athletes to the item proposed, only when each is still to review with that single
+   * candidate, the same country and the same name (checked again here). `batch` is null when
+   * nothing was linked. Refused when more than MAX_SAFE_LINKS are sent or another action runs.
+   */
+  linkSafeWikidata(
+    links: SafeLink[],
+  ): Promise<{ batch: string | null; applied: number } | "not_admin" | "busy" | "too_many">;
+  /** Takes a batch back, once; returns how many athletes were unlinked. */
+  undoSafeWikidata(batch: string): Promise<number | "not_admin" | "busy">;
   /** One athlete with disciplines and records; null if unknown. */
   find(slug: string): Promise<AthleteFile | null>;
   update(
