@@ -14,6 +14,10 @@ type Pass = {
   title?: string;
   state?: "success" | "failure" | "running";
   id?: number;
+  /** It stopped before any test on a starved pre-production database (#2084). */
+  slow?: boolean;
+  /** When it ended (updated_at). */
+  endedAt?: string;
 };
 
 /** The owner's go (#…, 22 Nov 2026): the « Go prod » issue, or none yet. */
@@ -132,8 +136,24 @@ function release({
           created_at: pass.at ?? "2026-11-15T19:00:00Z",
           status: pass.state === "running" ? "in_progress" : "completed",
           conclusion: pass.state === "running" ? null : (pass.state ?? "success"),
+          updated_at: pass.endedAt ?? "2026-11-15T19:40:00Z",
         })),
       },
+    // The jobs of the failed passes and their annotations (#2084).
+    ...Object.fromEntries(
+      (e2e ?? [])
+        .filter((pass) => pass.state === "failure")
+        .flatMap((pass) => {
+          const id = pass.id ?? 555;
+          return [
+            [`repos/owner/repo/actions/runs/${id}/jobs`, { jobs: [{ id: id * 10 }] }],
+            [
+              `repos/owner/repo/check-runs/${id * 10}/annotations`,
+              pass.slow ? [{ title: "Process completed" }, { title: "preprod-db-slow" }] : [],
+            ],
+          ];
+        }),
+    ),
     "repos/owner/repo/milestones?state=all&per_page=100": (milestones ?? [title]).map((t) => ({
       title: t,
     })),
@@ -215,6 +235,7 @@ jq -c --arg p "$path" '.[$p] // error("no fixture for " + $p)' "${dir}/api.json"
       DRY_RUN: "1",
       BOT_TOKEN: "bot",
       PAT_TOKEN: "pat",
+      RELEASE_NOW: "2026-11-15T21:00:00Z",
     },
   });
   if (run.status !== 0) throw new Error(run.stderr);
@@ -295,6 +316,40 @@ it("does not tag nor start the suite again when the full e2e suite failed on mai
   expect(out).toContain("the full e2e suite against pre-production failed on abcdef1: no tag");
   expect(out).not.toContain("dispatches");
   expect(out).not.toContain("Tagging");
+});
+
+it("waits after a pass stopped on a starved pre-production database, without counting it (#2084)", () => {
+  const out = release({
+    e2e: [{ state: "failure", slow: true, endedAt: "2026-11-15T20:50:00Z" }],
+  });
+  expect(out).toContain("the pre-production database was starved during the last e2e pass");
+  expect(out).toContain("next pass in 20 min at most");
+  expect(out).not.toContain("failed on abcdef1: no tag");
+  expect(out).not.toContain("dispatches");
+});
+
+it("starts a full pass on the same commit once the starved database had time to recover", () => {
+  const out = release({
+    e2e: [
+      { state: "failure", slow: true, id: 556, endedAt: "2026-11-15T20:00:00Z" },
+      { state: "failure", slow: true, id: 555, endedAt: "2026-11-15T19:00:00Z" },
+    ],
+  });
+  expect(out).toContain("Not counted, the pre-production database was starved");
+  expect(out).toContain("dispatches -f ref=main -f inputs[e2e]=true");
+  expect(out).not.toContain("failed_run");
+  expect(out).not.toContain("failed on abcdef1: no tag");
+});
+
+it("still counts a pass that failed on its tests after a starved one", () => {
+  const out = release({
+    e2e: [
+      { state: "failure", id: 556, at: "2026-11-15T20:00:00Z" },
+      { state: "failure", slow: true, id: 555 },
+    ],
+  });
+  expect(out).toContain("failed on abcdef1: no tag");
+  expect(out).not.toContain("dispatches");
 });
 
 it("tags the commit the full suite passed on, even when main has moved on since (#967)", () => {

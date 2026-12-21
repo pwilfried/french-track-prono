@@ -14,7 +14,7 @@ const MIGRATION_ERROR =
  * Runs ci/preprod/db-push.sh with a fake supabase that prints the given log and fails, once per
  * entry of `failures`, then succeeds. Returns the number of pushes and what the script printed.
  */
-function push(failures: string[]) {
+function push(failures: string[], { apiFails = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "db-push-"));
   const bin = join(root, "bin");
   mkdirSync(bin);
@@ -31,6 +31,17 @@ echo "Finished supabase db push."
 `,
   );
   chmodSync(join(bin, "supabase"), 0o755);
+  // The Management API (ci/preprod/load-sql.sh): records each query it receives.
+  const queries = join(root, "queries");
+  writeFileSync(queries, "");
+  writeFileSync(
+    join(bin, "curl"),
+    `#!/usr/bin/env bash
+cat >> "${queries}"
+${apiFails ? 'echo "HTTP 544" >&2; exit 22' : "echo '[]'"}
+`,
+  );
+  chmodSync(join(bin, "curl"), 0o755);
   const run = spawnSync("bash", [resolve("ci/preprod/db-push.sh")], {
     encoding: "utf8",
     env: {
@@ -38,10 +49,18 @@ echo "Finished supabase db push."
       PATH: `${bin}:${process.env.PATH}`,
       SUPABASE_DB_PASSWORD: "s3cret-password",
       DB_PUSH_RETRY_DELAY: "0",
+      SUPABASE_ACCESS_TOKEN: "token",
+      SUPABASE_PROJECT_REF: "preprodref",
     },
   });
   const args = readFileSync(calls, "utf8").trim().split("\n").filter(Boolean);
-  return { status: run.status, pushes: args.length, args, output: run.stdout + run.stderr };
+  return {
+    status: run.status,
+    pushes: args.length,
+    args,
+    output: run.stdout + run.stderr,
+    queries: readFileSync(queries, "utf8"),
+  };
 }
 
 it("pushes the migrations once when it works", () => {
@@ -69,6 +88,31 @@ it("tries only once more: two connection errors fail", () => {
   const { status, pushes } = push([CONNECTION_ERROR, CONNECTION_ERROR]);
   expect(status).not.toBe(0);
   expect(pushes).toBe(2);
+});
+
+it("slows the pg_cron jobs of pre-production down after the migrations (#2084)", () => {
+  const { status, queries } = push([]);
+  expect(status).toBe(0);
+  expect(queries).toContain("cron.alter_job");
+  expect(queries).toContain("('push-notifications', '*/5 * * * *')");
+  expect(queries).toContain("('manager-rounds', '*/5 * * * *')");
+  expect(queries).toContain("('manager-lineup-carry-over', '*/15 * * * *')");
+});
+
+it("slows the pg_cron jobs down after a push that needed a second try", () => {
+  const { status, queries } = push([CONNECTION_ERROR]);
+  expect(status).toBe(0);
+  expect(queries).toContain("cron.alter_job");
+});
+
+it("does not touch the pg_cron jobs when the migrations failed", () => {
+  expect(push([MIGRATION_ERROR]).queries).toBe("");
+});
+
+it("goes on with a warning when the pg_cron jobs could not be slowed down", () => {
+  const { status, output } = push([], { apiFails: true });
+  expect(status).toBe(0);
+  expect(output).toMatch(/::warning::The pg_cron jobs keep their schedules/);
 });
 
 it("never prints the command nor the password", () => {

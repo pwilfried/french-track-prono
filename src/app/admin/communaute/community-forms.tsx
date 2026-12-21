@@ -13,8 +13,14 @@ import {
   POLL_OPTIONS_MAX,
   POLL_QUESTION_MAX,
 } from "@/domain/community";
+import { FEED_URL_MAX } from "@/domain/podcast";
 
-import { createPollAction, publishAnnouncementAction, type CommunityFormState } from "./actions";
+import {
+  createPollAction,
+  publishAnnouncementAction,
+  setPodcastFeedAction,
+  type CommunityFormState,
+} from "./actions";
 
 const text = messages.adminCommunity;
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-3 text-base";
@@ -36,13 +42,19 @@ function Outcome({ state, done }: { state: CommunityFormState; done: string }) {
 }
 
 /** An announcement: a kind, a short title and subtitle, a link (#673). */
-export function AnnouncementForm() {
+export function AnnouncementForm({
+  initial,
+}: {
+  /** An episode proposed from the podcast feed (#1329), « Modifier »: the form comes filled. */
+  initial?: { id: string; title: string; subtitle: string | null; link: string };
+}) {
   const [state, action] = useActionState<CommunityFormState, FormData>(
     publishAnnouncementAction,
     {},
   );
   return (
     <form action={action} className="flex flex-col gap-3">
+      {initial && <input type="hidden" name="proposal" value={initial.id} />}
       <label className={label}>
         {text.kind}
         <select name="kind" defaultValue="episode" className={field}>
@@ -55,11 +67,22 @@ export function AnnouncementForm() {
       </label>
       <label className={label}>
         {text.titleLabel}
-        <input name="title" required maxLength={ANNOUNCEMENT_TITLE_MAX} className={field} />
+        <input
+          name="title"
+          required
+          maxLength={ANNOUNCEMENT_TITLE_MAX}
+          defaultValue={initial?.title}
+          className={field}
+        />
       </label>
       <label className={label}>
         {text.subtitleLabel}
-        <input name="subtitle" maxLength={ANNOUNCEMENT_SUBTITLE_MAX} className={field} />
+        <input
+          name="subtitle"
+          maxLength={ANNOUNCEMENT_SUBTITLE_MAX}
+          defaultValue={initial?.subtitle ?? ""}
+          className={field}
+        />
       </label>
       <label className={label}>
         {text.linkLabel}
@@ -67,6 +90,7 @@ export function AnnouncementForm() {
           name="link"
           inputMode="url"
           maxLength={ANNOUNCEMENT_LINK_MAX}
+          defaultValue={initial?.link}
           autoComplete="off"
           className={field}
         />
@@ -117,6 +141,32 @@ export function PollForm() {
       </label>
       <SubmitButton pendingLabel={text.creating}>{text.create}</SubmitButton>
       <Outcome state={state} done={text.created} />
+    </form>
+  );
+}
+
+/** The address of the podcast feed, read by the scheduled task (#1329). */
+export function PodcastFeedForm({ feedUrl }: { feedUrl: string | null }) {
+  const [state, action] = useActionState<CommunityFormState, FormData>(setPodcastFeedAction, {});
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <label className={label}>
+        {text.podcast.feedLabel}
+        <input
+          name="url"
+          type="url"
+          inputMode="url"
+          maxLength={FEED_URL_MAX}
+          defaultValue={feedUrl ?? ""}
+          autoComplete="off"
+          className={field}
+        />
+        <span className="font-normal text-muted-foreground">{text.podcast.feedHint}</span>
+      </label>
+      <SubmitButton pendingLabel={text.podcast.saving} variant="outline">
+        {text.podcast.save}
+      </SubmitButton>
+      <Outcome state={state} done={text.podcast.saved} />
     </form>
   );
 }
