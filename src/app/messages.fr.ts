@@ -4408,6 +4408,8 @@ export const messages = {
     lockIn: (days: number, hours: number, minutes: number) =>
       `Verrou dans ${days > 0 ? `${days} j` : hours > 0 ? `${hours} h` : `${Math.max(minutes, 1)} min`}`,
     locked: "Verrouillée",
+    /** #1611: how many players predicted the event. */
+    predictions: (count: number) => (count === 1 ? "1 prono" : `${count} pronos`),
     saved: "✓ Enregistré.",
     startList: {
       title: "Liste de départ",
