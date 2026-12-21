@@ -28,7 +28,8 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
   await page.goto("/admin");
   await openAdminSection(page, "Athlètes");
   // The admin creates the athlete with her main discipline.
-  await page.getByText("Nouvel athlète").click();
+  await page.getByLabel("Ajouter des athlètes", { exact: true }).click();
+  await page.getByRole("link", { name: "Créer un athlète" }).click();
   await page.getByLabel("Nom").fill(name);
   await page.getByLabel("Pays", { exact: true }).fill("fra");
   await page.getByLabel("Catégorie").selectOption("F");
@@ -291,7 +292,8 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
 
   // The paste: one athlete already known, two to create.
   await page.goto("/admin/athletes");
-  await page.getByText("Coller des athlètes").click();
+  await page.getByLabel("Ajouter des athlètes", { exact: true }).click();
+  await page.getByRole("link", { name: "Coller des athlètes" }).click();
   await page
     .getByLabel("Colle la liste des athlètes")
     .fill(

@@ -23,6 +23,7 @@ import { createSupabaseAthleteAdminRepository, createSupabaseDisciplineRepositor
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
+import { AddMenu } from "./add-menu";
 import { DuplicateCard } from "./duplicate-card";
 import {
   createAthleteAction,
@@ -54,6 +55,7 @@ export default async function AdminAthletesPage({
     pasdoublon?: string;
     ajoutees?: string;
     lot?: string;
+    ajout?: string;
     annule?: string;
   }>;
 }) {
@@ -193,6 +195,7 @@ export default async function AdminAthletesPage({
           {messages.adminAthletes.deduced.undone}
         </p>
       )}
+      <AddMenu />
       {health && (
         <section aria-label={messages.adminAthletes.quality.title} className="flex flex-col gap-2">
           <h2 className="font-bold">{messages.adminAthletes.quality.title}</h2>
@@ -230,63 +233,69 @@ export default async function AdminAthletesPage({
       )}
       <AthletesToLink athletes={toLink} />
       <AthletesToLinkOnWorldAthletics athletes={toLinkOnWorldAthletics} />
-      <details className="rounded-card border border-border bg-card p-3.5">
-        <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-          {messages.adminAthletes.paste.title}
-        </summary>
-        <PasteAthletes />
-      </details>
-      <details className="rounded-card border border-border bg-card p-3.5" open={!!error}>
-        <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-          {messages.adminAthletes.create}
-        </summary>
-        <form action={createAthleteAction} className="mt-2 flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            {messages.adminAthletes.name}
-            <input name="name" required className={field} />
-          </label>
-          <div className="flex gap-3">
-            <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-              {messages.import.country}
-              <input
-                name="countryCode"
-                required
-                maxLength={3}
-                className={`${field} font-mono uppercase`}
-              />
+      {search.ajout === "coller" && (
+        <section
+          aria-label={messages.adminAthletes.paste.title}
+          className="rounded-card border border-border bg-card p-3.5"
+        >
+          <h2 className="font-bold">{messages.adminAthletes.paste.title}</h2>
+          <PasteAthletes />
+        </section>
+      )}
+      {(search.ajout === "creer" || !!error) && (
+        <section
+          aria-label={messages.adminAthletes.create}
+          className="rounded-card border border-border bg-card p-3.5"
+        >
+          <h2 className="font-bold">{messages.adminAthletes.create}</h2>
+          <form action={createAthleteAction} className="mt-2 flex flex-col gap-3">
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              {messages.adminAthletes.name}
+              <input name="name" required className={field} />
             </label>
-            <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-              {messages.adminAthletes.gender}
-              <select name="gender" defaultValue="F" className={field}>
-                {(["F", "M", "X"] as const).map((g) => (
-                  <option key={g} value={g}>
-                    {messages.events.gender[g]}
+            <div className="flex gap-3">
+              <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
+                {messages.import.country}
+                <input
+                  name="countryCode"
+                  required
+                  maxLength={3}
+                  className={`${field} font-mono uppercase`}
+                />
+              </label>
+              <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
+                {messages.adminAthletes.gender}
+                <select name="gender" defaultValue="F" className={field}>
+                  {(["F", "M", "X"] as const).map((g) => (
+                    <option key={g} value={g}>
+                      {messages.events.gender[g]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              {messages.adminAthletes.mainDiscipline}
+              <select name="discipline" required defaultValue="" className={field}>
+                <option value="" disabled>
+                  {messages.adminAthletes.choose}
+                </option>
+                {disciplines.map((d) => (
+                  <option key={d.name} value={d.name}>
+                    {d.name}
                   </option>
                 ))}
               </select>
             </label>
-          </div>
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            {messages.adminAthletes.mainDiscipline}
-            <select name="discipline" required defaultValue="" className={field}>
-              <option value="" disabled>
-                {messages.adminAthletes.choose}
-              </option>
-              {disciplines.map((d) => (
-                <option key={d.name} value={d.name}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="submit"
-            className="min-h-11 rounded-full bg-primary px-4 font-bold text-primary-foreground"
-          >
-            {messages.adminAthletes.createSubmit}
-          </button>
-        </form>
-      </details>
+            <button
+              type="submit"
+              className="min-h-11 rounded-full bg-primary px-4 font-bold text-primary-foreground"
+            >
+              {messages.adminAthletes.createSubmit}
+            </button>
+          </form>
+        </section>
+      )}
       <form method="get" role="search" className="flex flex-col gap-2">
         <div className="flex gap-2">
           <label htmlFor="athlete-q" className="sr-only">
