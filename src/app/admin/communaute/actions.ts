@@ -9,6 +9,11 @@ import {
   removePoll,
 } from "@/application/community";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
+import {
+  publishProposedEpisode,
+  setPodcastFeedUrl,
+  settleProposedEpisode,
+} from "@/application/podcast-episodes";
 import { parisToUtc } from "@/domain/competition";
 import {
   POLL_OPTIONS_MAX,
@@ -16,7 +21,10 @@ import {
   publishInstant,
   removeInstant,
 } from "@/domain/community";
-import { createSupabaseCommunityRepository } from "@/infra";
+import {
+  createSupabaseCommunityRepository,
+  createSupabasePodcastProposalRepository,
+} from "@/infra";
 
 import { formText } from "../../form-data";
 import { adminOnly } from "../guard";
@@ -60,8 +68,9 @@ export async function publishAnnouncementAction(
   const removeAt = REMOVE_PRESETS.includes(away as never)
     ? (removeInstant(away as (typeof REMOVE_PRESETS)[number], publishAt || null, now) ?? "")
     : "invalid";
-  return attempt(() =>
-    publishAnnouncement({ community: createSupabaseCommunityRepository(client) }).execute({
+  const proposal = formText(data, "proposal");
+  return attempt(async () => {
+    await publishAnnouncement({ community: createSupabaseCommunityRepository(client) }).execute({
       kind: formText(data, "kind"),
       title: formText(data, "title"),
       subtitle: formText(data, "subtitle"),
@@ -69,8 +78,14 @@ export async function publishAnnouncementAction(
       notify: data.get("notify") === "on",
       publishAt,
       removeAt,
-    }),
-  );
+    });
+    // An announcement written from « Modifier » settles the proposal it came from (#1329).
+    if (proposal) {
+      await settleProposedEpisode({
+        proposals: createSupabasePodcastProposalRepository(client),
+      }).execute({ id: proposal, outcome: "published" });
+    }
+  });
 }
 
 /** Creates a poll: a question, 2 to 4 answers, a closing time typed in Paris time (#673). */
@@ -105,5 +120,39 @@ export async function removeCommunityItemAction(data: FormData): Promise<void> {
     formText(data, "type") === "poll"
       ? removePoll({ community }).execute({ id })
       : removeAnnouncement({ community }).execute({ id }),
+  );
+}
+
+/** « Publier » on a proposed episode: the announcement as proposed (#1329). */
+export async function publishEpisodeAction(data: FormData): Promise<void> {
+  const { client } = await adminOnly();
+  await attempt(() =>
+    publishProposedEpisode({
+      community: createSupabaseCommunityRepository(client),
+      proposals: createSupabasePodcastProposalRepository(client),
+    }).execute({ id: formText(data, "id"), notify: data.get("notify") === "on" }),
+  );
+}
+
+/** « Ignorer » on a proposed episode: it does not come back (#1329). */
+export async function dismissEpisodeAction(data: FormData): Promise<void> {
+  const { client } = await adminOnly();
+  await attempt(() =>
+    settleProposedEpisode({
+      proposals: createSupabasePodcastProposalRepository(client),
+    }).execute({ id: formText(data, "id"), outcome: "dismissed" }),
+  );
+}
+
+/** The address of the podcast feed (#1329); empty clears it. */
+export async function setPodcastFeedAction(
+  _: CommunityFormState,
+  data: FormData,
+): Promise<CommunityFormState> {
+  const { client } = await adminOnly();
+  return attempt(() =>
+    setPodcastFeedUrl({
+      proposals: createSupabasePodcastProposalRepository(client),
+    }).execute({ url: formText(data, "url") }),
   );
 }

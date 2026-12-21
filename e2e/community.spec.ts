@@ -91,3 +91,42 @@ test("an episode published by the admin is the community card of the home", asyn
     sql(`delete from announcements where title = '${title}'`);
   }
 });
+
+test("a new podcast episode arrives ready to publish, then is an announcement", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const tag = `${Date.now() % 1000000}`;
+  const title = `E2E Nouvel épisode ${tag}`;
+
+  const player = newPlayer("feed");
+  await page.goto("/connexion");
+  await signUp(page, player);
+  const playerId = sql(`select id from auth.users where email = '${player.email}'`);
+
+  try {
+    // The scheduled task stored the episode (service_role): the admin finds it ready.
+    sql(`insert into podcast_episodes (guid, title, subtitle, link, published_at)
+         values ('e2e-${tag}', '${title}', 'Un entretien', 'https://example.test/e2e-${tag}', now())`);
+    sql(`update profiles set is_admin = true where id = '${playerId}'`);
+    await passSecondFactor(page);
+    await page.goto("/admin/communaute");
+    const ready = page.getByRole("region", { name: "Prêtes à publier" });
+    await expect(ready.getByText(title)).toBeVisible();
+
+    // « Modifier » opens the usual form, already filled.
+    await ready.getByRole("link", { name: `Modifier « ${title} »` }).click();
+    await expect(page.getByLabel(/^Titre/)).toHaveValue(title);
+    await expect(page.getByLabel(/^Lien/)).toHaveValue(`https://example.test/e2e-${tag}`);
+
+    // « Publier » settles the proposal: it leaves the ready list.
+    await page.goto("/admin/communaute");
+    await page.getByRole("button", { name: `Publier « ${title} »` }).click();
+    await expect(page.getByRole("button", { name: `Publier « ${title} »` })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "En ligne" }).getByText(title)).toBeVisible();
+  } finally {
+    sql(`update profiles set is_admin = false where id = '${playerId}'`);
+    sql(`delete from announcements where title = '${title}'`);
+    sql(`delete from podcast_episodes where guid = 'e2e-${tag}'`);
+  }
+});

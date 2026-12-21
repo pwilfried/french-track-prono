@@ -17,8 +17,14 @@ import {
   POLL_OPTIONS_MAX,
   POLL_QUESTION_MAX,
 } from "@/domain/community";
+import { FEED_URL_MAX } from "@/domain/podcast";
 
-import { createPollAction, publishAnnouncementAction, type CommunityFormState } from "./actions";
+import {
+  createPollAction,
+  publishAnnouncementAction,
+  setPodcastFeedAction,
+  type CommunityFormState,
+} from "./actions";
 
 const text = messages.adminCommunity;
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-3 text-base";
@@ -83,15 +89,20 @@ const counter = (used: number, max: number) => (
  * An announcement (#673, #1328): a kind, a title and subtitle with their counters, a link checked
  * as it is typed, a live preview of the home card, when to publish and when to remove.
  */
-export function AnnouncementForm() {
+export function AnnouncementForm({
+  initial,
+}: {
+  /** An episode proposed from the podcast feed (#1329), « Modifier »: the form comes filled. */
+  initial?: { id: string; title: string; subtitle: string | null; link: string };
+}) {
   const [state, action] = useActionState<CommunityFormState, FormData>(
     publishAnnouncementAction,
     {},
   );
   const [kind, setKind] = useState<AnnouncementKind>("episode");
-  const [title, setTitle] = useState("");
-  const [subtitle, setSubtitle] = useState("");
-  const [link, setLink] = useState("");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [subtitle, setSubtitle] = useState(initial?.subtitle ?? "");
+  const [link, setLink] = useState(initial?.link ?? "");
   const [publish, setPublish] = useState("now");
   const [remove, setRemove] = useState("days7");
 
@@ -108,6 +119,7 @@ export function AnnouncementForm() {
 
   return (
     <form action={action} className="flex flex-col gap-3">
+      {initial && <input type="hidden" name="proposal" value={initial.id} />}
       <fieldset className="flex flex-col gap-1">
         <legend className="text-sm font-semibold">{text.kind}</legend>
         <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
@@ -270,6 +282,32 @@ export function PollForm() {
       </label>
       <SubmitButton pendingLabel={text.creating}>{text.create}</SubmitButton>
       <Outcome state={state} done={text.created} />
+    </form>
+  );
+}
+
+/** The address of the podcast feed, read by the scheduled task (#1329). */
+export function PodcastFeedForm({ feedUrl }: { feedUrl: string | null }) {
+  const [state, action] = useActionState<CommunityFormState, FormData>(setPodcastFeedAction, {});
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <label className={label}>
+        {text.podcast.feedLabel}
+        <input
+          name="url"
+          type="url"
+          inputMode="url"
+          maxLength={FEED_URL_MAX}
+          defaultValue={feedUrl ?? ""}
+          autoComplete="off"
+          className={field}
+        />
+        <span className="font-normal text-muted-foreground">{text.podcast.feedHint}</span>
+      </label>
+      <SubmitButton pendingLabel={text.podcast.saving} variant="outline">
+        {text.podcast.save}
+      </SubmitButton>
+      <Outcome state={state} done={text.podcast.saved} />
     </form>
   );
 }
