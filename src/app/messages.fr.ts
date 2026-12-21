@@ -4068,7 +4068,7 @@ export const messages = {
     addMenu: {
       label: "Ajouter des athlètes",
       create: "Créer un athlète",
-      paste: "Coller une liste de départ",
+      paste: "Coller des athlètes",
       importMeeting: "Importer un meeting",
     },
     createSubmit: "Créer l'athlète",

@@ -293,7 +293,7 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
   // The paste: one athlete already known, two to create.
   await page.goto("/admin/athletes");
   await page.getByLabel("Ajouter des athlètes", { exact: true }).click();
-  await page.getByRole("link", { name: "Coller une liste de départ" }).click();
+  await page.getByRole("link", { name: "Coller des athlètes" }).click();
   await page
     .getByLabel("Colle la liste des athlètes")
     .fill(

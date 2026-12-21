@@ -6,7 +6,7 @@ const text = messages.adminAthletes.addMenu;
 
 const item = "flex min-h-11 items-center rounded-xl px-3 font-semibold hover:bg-muted";
 
-/** The red "+" of the athletes list (#2012): create, paste a start list, import a meeting. */
+/** The red "+" of the athletes list (#2012): create, paste athletes, import a meeting. */
 export function AddMenu() {
   return (
     <details className="relative self-end">
