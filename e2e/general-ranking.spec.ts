@@ -116,8 +116,11 @@ test("the ranking opens on my league, and the general one adds up every competit
       .getByRole("link", { name: /Ligue E2E/ })
       .click();
     await expect(page).toHaveURL(new RegExp(`vue=soir&ligue=${leagueId}`));
-    await views.getByRole("tab", { name: "Ligues" }).click();
-    await expect(page).toHaveURL(new RegExp(`vue=ligue&ligue=${leagueId}`));
+    // The tap can land while « Ce soir » still loads (preprod is slower): tap again until it holds.
+    await expect(async () => {
+      await views.getByRole("tab", { name: "Ligues" }).click();
+      await expect(page).toHaveURL(new RegExp(`vue=ligue&ligue=${leagueId}`), { timeout: 4_000 });
+    }).toPass({ timeout: 30_000 });
     await expect(page.getByText("Ligue E2E, 2 joueurs")).toBeVisible();
     await views.getByRole("tab", { name: "Ce soir" }).click();
     await page.getByRole("button", { name: /Ligue E2E.*Changer/ }).click();
