@@ -123,6 +123,8 @@ export type DuplicateSide = {
   fromWikidata: boolean;
   /** Start lists the athlete is on: the more used one is kept by a merge. */
   entries: number;
+  /** Predictions that name the athlete (#2016): what a merge would move. */
+  predictions: number;
 };
 
 /** A possible duplicate: the two files, why, and how many are left to review. */
