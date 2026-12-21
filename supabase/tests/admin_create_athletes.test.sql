@@ -1,6 +1,6 @@
 -- pgTAP (#1914): an admin creates athletes in a batch, bounded, without duplicates; a player cannot.
 begin;
-select plan(8);
+select plan(10);
 
 insert into auth.users (id, email) values
   ('abababab-0000-0000-0000-000000000011', 'player@example.test'),
@@ -38,6 +38,12 @@ select throws_ok(
 select throws_ok(
   $$select admin_create_athletes((select jsonb_agg(jsonb_build_object('index', i, 'name', 'Nom Numero' || i, 'country', 'FRA', 'gender', 'M', 'slug', 'nom-' || i)) from generate_series(1, 101) i))$$,
   '22023', null, 'more than 100 at once is refused');
+select throws_ok(
+  $$select admin_create_athletes('[{"index":0,"name":"<b>x</b> Evil","country":"FRA","gender":"M","slug":"evil"}]')$$,
+  '22023', null, 'a name with angle brackets is refused');
+select throws_ok(
+  $$select admin_create_athletes(jsonb_build_array(jsonb_build_object('index', 0, 'name', 'Nom' || chr(7) || ' Ctrl', 'country', 'FRA', 'gender', 'M', 'slug', 'ctrl')))$$,
+  '22023', null, 'a name with a control character is refused');
 select is((select count(*)::int from athletes where slug like 'nom-%'), 0,
   'nothing is written by a refused batch');
 
