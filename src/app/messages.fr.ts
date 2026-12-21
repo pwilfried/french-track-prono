@@ -4065,6 +4065,13 @@ export const messages = {
     addDiscipline: "Ajouter une discipline",
     choose: "Choisir…",
     create: "Nouvel athlète",
+    /** The red "+" of the list (#2012). */
+    addMenu: {
+      label: "Ajouter des athlètes",
+      create: "Créer un athlète",
+      paste: "Coller des athlètes",
+      importMeeting: "Importer un meeting",
+    },
     createSubmit: "Créer l'athlète",
     mainDiscipline: "Discipline principale",
     offCatalogueNoMainDiscipline: "Absent du catalogue : discipline principale manquante",
@@ -4402,6 +4409,8 @@ export const messages = {
     lockIn: (days: number, hours: number, minutes: number) =>
       `Verrou dans ${days > 0 ? `${days} j` : hours > 0 ? `${hours} h` : `${Math.max(minutes, 1)} min`}`,
     locked: "Verrouillée",
+    /** #1611: how many players predicted the event. */
+    predictions: (count: number) => (count === 1 ? "1 prono" : `${count} pronos`),
     saved: "✓ Enregistré.",
     startList: {
       title: "Liste de départ",

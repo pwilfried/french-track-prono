@@ -151,6 +151,8 @@ export { createInMemoryReadinessStore } from "./in-memory/readiness-reader";
 export { createSupabaseReadinessReader } from "./supabase/readiness-reader";
 export { createInMemoryResultBacklog } from "./in-memory/result-backlog";
 export { createSupabaseResultBacklog } from "./supabase/result-backlog";
+export { createInMemoryEventPredictionCounter } from "./in-memory/event-prediction-counter";
+export { createSupabaseEventPredictionCounter } from "./supabase/event-prediction-counter";
 export { createInMemoryManagerRuleStore } from "./in-memory/manager-rule-repository";
 export { createSupabaseManagerRuleRepository } from "./supabase/manager-rule-repository";
 export { createInMemoryManagerLeagueStore } from "./in-memory/manager-league-repository";
