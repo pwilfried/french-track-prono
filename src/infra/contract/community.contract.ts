@@ -39,6 +39,32 @@ export function communityContract(name: string, world: () => Promise<CommunityWo
       expect((await w.voter.announcements()).some((a) => a.id === id)).toBe(false);
     });
 
+    it("keeps a scheduled announcement from the players, and counts views and clicks", async () => {
+      const w = await world();
+      const later = new Date(Date.now() + 2 * 86400000).toISOString();
+      const scheduled = (await w.admin.publishAnnouncement(
+        { kind: "schedule", title: "Plus tard", subtitle: null, link: null },
+        false,
+        { publishAt: later, removeAt: null },
+      )) as string;
+      const online = (await w.admin.publishAnnouncement(
+        { kind: "schedule", title: "En ligne", subtitle: null, link: "/communaute" },
+        false,
+      )) as string;
+      expect((await w.voter.announcements()).some((a) => a.id === scheduled)).toBe(false);
+      expect((await w.voter.announcements()).some((a) => a.id === online)).toBe(true);
+
+      await w.voter.recordAnnouncement(online, "view");
+      await w.other.recordAnnouncement(online, "view");
+      await w.voter.recordAnnouncement(online, "click");
+      await w.voter.recordAnnouncement(scheduled, "view");
+      const list = (await w.admin.adminAnnouncements()) as { id: string }[];
+      expect(list.find((a) => a.id === online)).toMatchObject({ views: 2, clicks: 1 });
+      expect(list.find((a) => a.id === scheduled)).toMatchObject({ views: 0, clicks: 0 });
+      await w.admin.removeAnnouncement(online);
+      await w.admin.removeAnnouncement(scheduled);
+    });
+
     it("takes one vote per player and shows the results only after it", async () => {
       const w = await world();
       const id = (await w.admin.createPoll(

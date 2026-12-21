@@ -67,11 +67,11 @@ test("an episode published by the admin is the community card of the home", asyn
     sql(`update profiles set is_admin = true where id = '${playerId}'`);
     await passSecondFactor(page);
     await page.goto("/admin/communaute");
-    await page.getByLabel("Type").selectOption("episode");
+    await page.getByRole("radio", { name: "Nouvel épisode" }).check({ force: true });
     await page.getByLabel(/^Titre/).fill(title);
     await page.getByLabel(/^Lien/).fill(link);
-    await page.getByRole("button", { name: "Publier l'annonce" }).click();
-    await expect(page.getByText("Annonce publiée.")).toBeVisible();
+    await page.getByRole("button", { name: "Publier maintenant" }).click();
+    await expect(page.getByText("Annonce publiée ou programmée.")).toBeVisible();
     sql(`update profiles set is_admin = false where id = '${playerId}'`);
 
     // On the home, the one community card (#1451): an open poll would come first, and the shared

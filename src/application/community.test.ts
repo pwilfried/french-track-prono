@@ -42,10 +42,14 @@ function fakeCommunity(world: {
   const repository: CommunityRepository = {
     announcements: async () => world.announcements ?? [],
     polls: async () => world.polls ?? [],
+    adminAnnouncements: async () => (world.admin ? [] : "not_admin"),
+    recordAnnouncement: async () => {},
     vote: async () => world.vote ?? "voted",
     adminPolls: async () => (world.admin ? (world.polls ?? []) : "not_admin"),
-    publishAnnouncement: async (a, notify) =>
-      world.admin ? (published.push(a), notify && notified.push("a1"), "a1") : "not_admin",
+    publishAnnouncement: async (a, notify, schedule) =>
+      world.admin
+        ? (published.push(schedule ? { ...a, schedule } : a), notify && notified.push("a1"), "a1")
+        : "not_admin",
     removeAnnouncement: async () => (world.admin ? "removed" : "not_admin"),
     createPoll: async (p, notify) =>
       world.admin ? (published.push(p), notify && notified.push("p1"), "p1") : "not_admin",
@@ -353,5 +357,41 @@ describe("voting", () => {
       new UseCaseError("POLL_INVALID"),
     );
     await expect(vote.execute({ pollId: "p1", choice: 1 })).resolves.toBeUndefined();
+  });
+});
+
+describe("scheduling an announcement", () => {
+  it("passes the publication and removal instants to the store", async () => {
+    const { repository, published } = fakeCommunity({ admin: true });
+    await publishAnnouncement({ community: repository, now: () => NOW }).execute({
+      kind: "schedule",
+      title: "Programme",
+      subtitle: "",
+      link: "/communaute",
+      publishAt: "2026-11-15T18:00:00.000Z",
+      removeAt: "2026-11-18T18:00:00.000Z",
+    });
+    expect(published[0]).toMatchObject({
+      schedule: { publishAt: "2026-11-15T18:00:00.000Z", removeAt: "2026-11-18T18:00:00.000Z" },
+    });
+  });
+
+  it("refuses a removal before the publication, and a link to another site", async () => {
+    const { repository, published } = fakeCommunity({ admin: true });
+    const base = { kind: "schedule", title: "Programme", subtitle: "", link: "" };
+    await expect(
+      publishAnnouncement({ community: repository, now: () => NOW }).execute({
+        ...base,
+        publishAt: "2026-11-16T18:00:00.000Z",
+        removeAt: "2026-11-15T18:00:00.000Z",
+      }),
+    ).rejects.toEqual(new UseCaseError("ANNOUNCEMENT_INVALID"));
+    await expect(
+      publishAnnouncement({ community: repository, now: () => NOW }).execute({
+        ...base,
+        link: "//evil.test",
+      }),
+    ).rejects.toEqual(new UseCaseError("ANNOUNCEMENT_INVALID"));
+    expect(published).toEqual([]);
   });
 });

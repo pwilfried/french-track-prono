@@ -10,7 +10,12 @@ import {
 } from "@/application/community";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { parisToUtc } from "@/domain/competition";
-import { POLL_OPTIONS_MAX } from "@/domain/community";
+import {
+  POLL_OPTIONS_MAX,
+  REMOVE_PRESETS,
+  publishInstant,
+  removeInstant,
+} from "@/domain/community";
 import { createSupabaseCommunityRepository } from "@/infra";
 
 import { formText } from "../../form-data";
@@ -41,6 +46,20 @@ export async function publishAnnouncementAction(
   data: FormData,
 ): Promise<CommunityFormState> {
   const { client } = await adminOnly();
+  const now = new Date();
+  const when = formText(data, "publish");
+  const away = formText(data, "remove");
+  let publishAt = "invalid";
+  try {
+    if (when === "now") publishAt = "";
+    else if (when === "tonight" || when === "tomorrow") publishAt = publishInstant(when, now) ?? "";
+    else if (when === "custom") publishAt = parisToUtc(formText(data, "publishAt"));
+  } catch {
+    // A time that is not one stays "invalid" and is refused as an invalid announcement.
+  }
+  const removeAt = REMOVE_PRESETS.includes(away as never)
+    ? (removeInstant(away as (typeof REMOVE_PRESETS)[number], publishAt || null, now) ?? "")
+    : "invalid";
   return attempt(() =>
     publishAnnouncement({ community: createSupabaseCommunityRepository(client) }).execute({
       kind: formText(data, "kind"),
@@ -48,6 +67,8 @@ export async function publishAnnouncementAction(
       subtitle: formText(data, "subtitle"),
       link: formText(data, "link"),
       notify: data.get("notify") === "on",
+      publishAt,
+      removeAt,
     }),
   );
 }

@@ -1,3 +1,4 @@
+import { parisToUtc, utcToParis } from "./competition";
 import type { FeedMoment } from "./league-moments";
 
 /**
@@ -51,8 +52,95 @@ export type CommunityMoment = FeedMoment & { leagueId: string; leagueName: strin
 
 export const isAnnouncementKind = (kind: string): kind is AnnouncementKind =>
   (ANNOUNCEMENT_KINDS as readonly string[]).includes(kind);
-const isLink = (link: string) =>
-  link.length <= ANNOUNCEMENT_LINK_MAX && (link.startsWith("https://") || link.startsWith("/"));
+/**
+ * An https address, or a page of the app ("/…"). "//host" and "/\\host" are refused: a browser reads
+ * them as another site.
+ */
+export const isAnnouncementLink = (link: string) =>
+  link.length <= ANNOUNCEMENT_LINK_MAX &&
+  !/\s/.test(link) &&
+  ((link.startsWith("https://") && link.length > "https://".length) ||
+    (link.startsWith("/") && !link.startsWith("//") && !link.startsWith("/\\")));
+
+/** The domain shown to the players under an announcement; null for a page of the app. */
+export function linkDomain(link: string | null): string | null {
+  if (!link || !isAnnouncementLink(link) || link.startsWith("/")) return null;
+  try {
+    return new URL(link).hostname || null;
+  } catch {
+    return null;
+  }
+}
+
+/** When an announcement goes online, and when it goes away (null: by hand). */
+export type AnnouncementSchedule = {
+  /** ISO 8601; null: now. */
+  publishAt: string | null;
+  /** ISO 8601; null: stays until the admin removes it. */
+  removeAt: string | null;
+};
+
+export const PUBLISH_PRESETS = ["now", "tonight", "tomorrow", "custom"] as const;
+export type PublishPreset = (typeof PUBLISH_PRESETS)[number];
+export const REMOVE_PRESETS = ["days3", "days7", "manual"] as const;
+export type RemovePreset = (typeof REMOVE_PRESETS)[number];
+
+/** The instant of a publish preset, in Paris time: tonight 19:00 (tomorrow once past), tomorrow 07:00. */
+export function publishInstant(preset: "now" | "tonight" | "tomorrow", now: Date): string | null {
+  if (preset === "now") return null;
+  const today = utcToParis(now.toISOString()).slice(0, 10);
+  const day = (offset: number) =>
+    new Date(Date.parse(`${today}T12:00:00Z`) + offset * 86400000).toISOString().slice(0, 10);
+  if (preset === "tomorrow") return parisToUtc(`${day(1)}T07:00`);
+  const tonight = parisToUtc(`${today}T19:00`);
+  return Date.parse(tonight) > now.getTime() ? tonight : parisToUtc(`${day(1)}T19:00`);
+}
+
+/** The removal instant of a preset, counted from the publication; null: by hand. */
+export function removeInstant(preset: RemovePreset, publishAt: string | null, now: Date) {
+  if (preset === "manual") return null;
+  const from = publishAt ? Date.parse(publishAt) : now.getTime();
+  return new Date(from + (preset === "days3" ? 3 : 7) * 86400000).toISOString();
+}
+
+/** The schedule as typed: dates must be real, in the future for a publication, removal after it. */
+export function checkSchedule(
+  input: { publishAt: string; removeAt: string },
+  now: Date,
+): AnnouncementSchedule | "ANNOUNCEMENT_INVALID" {
+  const publishAt = input.publishAt.trim() || null;
+  const removeAt = input.removeAt.trim() || null;
+  const publish = publishAt ? Date.parse(publishAt) : now.getTime();
+  if (Number.isNaN(publish)) return "ANNOUNCEMENT_INVALID";
+  if (removeAt !== null) {
+    const remove = Date.parse(removeAt);
+    if (Number.isNaN(remove) || remove <= Math.max(publish, now.getTime())) {
+      return "ANNOUNCEMENT_INVALID";
+    }
+  }
+  return { publishAt, removeAt };
+}
+
+/** An announcement of the back-office list: its schedule and its aggregated counters. */
+export type AdminAnnouncement = Announcement & {
+  /** ISO 8601; null: until removed by hand. */
+  removeAt: string | null;
+  notify: boolean;
+  views: number;
+  clicks: number;
+};
+
+export type AnnouncementStatus = "scheduled" | "online" | "ended";
+
+export function announcementStatus(a: AdminAnnouncement, now: Date): AnnouncementStatus {
+  if (Date.parse(a.publishedAt) > now.getTime()) return "scheduled";
+  if (a.removeAt !== null && Date.parse(a.removeAt) <= now.getTime()) return "ended";
+  return "online";
+}
+
+/** Share of the viewers who opened it, in whole percents; 0 without a view. */
+export const openRate = (a: { views: number; clicks: number }) =>
+  a.views === 0 ? 0 : Math.min(100, Math.round((a.clicks * 100) / a.views));
 
 /**
  * The episode the podcast card of the home shows (#896): the latest published one (removed ones are
@@ -82,7 +170,7 @@ export function checkAnnouncement(input: {
   if (!isAnnouncementKind(input.kind)) return "ANNOUNCEMENT_INVALID";
   if (title.length === 0 || title.length > ANNOUNCEMENT_TITLE_MAX) return "ANNOUNCEMENT_INVALID";
   if (subtitle && subtitle.length > ANNOUNCEMENT_SUBTITLE_MAX) return "ANNOUNCEMENT_INVALID";
-  if (link ? !isLink(link) : input.kind === "episode") return "ANNOUNCEMENT_INVALID";
+  if (link ? !isAnnouncementLink(link) : input.kind === "episode") return "ANNOUNCEMENT_INVALID";
   return { kind: input.kind, title, subtitle, link };
 }
 

@@ -1,9 +1,10 @@
-import type { Announcement, Poll } from "@/domain/community";
-import { listPollResults } from "@/application/community";
+import type { AdminAnnouncement, Poll } from "@/domain/community";
+import { listAnnouncements, listPollResults } from "@/application/community";
 import { UseCaseError } from "@/application/errors";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
-import { pollResults } from "@/domain/community";
+import { openRate, pollResults } from "@/domain/community";
+import { utcToParis } from "@/domain/competition";
 import { createSupabaseCommunityRepository } from "@/infra";
 
 import { messages } from "../../messages.fr";
@@ -87,17 +88,54 @@ function PollList({ title, polls }: { title: string; polls: Poll[] }) {
   );
 }
 
+const dateFr = (iso: string) =>
+  utcToParis(iso).replace(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/, "$3/$2 à $4 h $5");
+
+/** An announcement of the list: scheduled (when, notification, removal) or online (counters). */
+function AnnouncementRow({
+  announcement,
+  scheduled,
+}: {
+  announcement: AdminAnnouncement;
+  scheduled: boolean;
+}) {
+  const removal = announcement.removeAt
+    ? text.removedAt(dateFr(announcement.removeAt))
+    : text.removedByHand;
+  return (
+    <li className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 px-3 py-2">
+      <span className="min-w-0 break-words text-sm">
+        <strong className="block">{announcement.title}</strong>
+        {messages.community.announcement.label[announcement.kind]}
+        <span className="block text-muted-foreground">
+          {scheduled
+            ? `${text.scheduledFor(dateFr(announcement.publishedAt), announcement.notify)}, ${removal}`
+            : `${text.stats(announcement.views, announcement.clicks, openRate(announcement))}, ${removal}`}
+        </span>
+      </span>
+      <RemoveButton id={announcement.id} type="announcement" title={announcement.title} />
+    </li>
+  );
+}
+
 /** The announcements and polls of the community block (#673): publish, follow, remove. */
 export default async function AdminCommunityPage() {
   const { client } = await adminOnly();
   const community = createSupabaseCommunityRepository(client);
-  let online: { announcements: Announcement[]; open: Poll[]; closed: Poll[] } | "error";
+  let online:
+    | {
+        scheduled: AdminAnnouncement[];
+        announcements: AdminAnnouncement[];
+        open: Poll[];
+        closed: Poll[];
+      }
+    | "error";
   try {
-    const [announcements, polls] = await Promise.all([
-      community.announcements(),
+    const [lists, polls] = await Promise.all([
+      listAnnouncements({ community }).execute(),
       listPollResults({ community }).execute(),
     ]);
-    online = { announcements, ...polls };
+    online = { scheduled: lists.scheduled, announcements: lists.online, ...polls };
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     online = "error";
@@ -127,30 +165,35 @@ export default async function AdminCommunityPage() {
             retryHref="/admin/communaute"
             message={messages.errors.COMMUNITY_UNAVAILABLE}
           />
-        ) : online.announcements.length + online.open.length + online.closed.length === 0 ? (
+        ) : online.scheduled.length +
+            online.announcements.length +
+            online.open.length +
+            online.closed.length ===
+          0 ? (
           <p className="text-sm text-muted-foreground">{text.none}</p>
         ) : (
           <>
             {online.open.length > 0 && <PollList title={text.openPolls} polls={online.open} />}
+            {online.scheduled.length > 0 && (
+              <>
+                <h3 className={heading}>{text.scheduledList}</h3>
+                <ul className="flex flex-col gap-2">
+                  {online.scheduled.map((announcement) => (
+                    <AnnouncementRow key={announcement.id} announcement={announcement} scheduled />
+                  ))}
+                </ul>
+              </>
+            )}
             {online.announcements.length > 0 && (
               <>
-                <h3 className={heading}>{text.announcementsList}</h3>
+                <h3 className={heading}>{text.onlineList}</h3>
                 <ul className="flex flex-col gap-2">
                   {online.announcements.map((announcement) => (
-                    <li
+                    <AnnouncementRow
                       key={announcement.id}
-                      className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 px-3 py-2"
-                    >
-                      <span className="min-w-0 break-words text-sm">
-                        <strong className="block">{announcement.title}</strong>
-                        {messages.community.announcement.label[announcement.kind]}
-                      </span>
-                      <RemoveButton
-                        id={announcement.id}
-                        type="announcement"
-                        title={announcement.title}
-                      />
-                    </li>
+                      announcement={announcement}
+                      scheduled={false}
+                    />
                   ))}
                 </ul>
               </>
