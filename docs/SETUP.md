@@ -437,6 +437,94 @@ jour pour tout le compte, et les déploiements de la préprod (un par fusion) le
    « Promote » à la main dans Vercel. Le 14 novembre 2026, faute de cette vérification, la préprod
    a servi pendant neuf heures la version d'avant un retour arrière.
 
+## Consommation Vercel (plan Hobby)
+
+L'équipe Vercel est sur le plan gratuit Hobby (décision du propriétaire du 21 déc. 2026). Une
+équipe qui dépasse ce que le plan permet par mois peut être mise en pause jusqu'à 30 jours,
+production comprise. Ce que le plan permet, lu sur https://vercel.com/docs/plans/hobby le
+21 déc. 2026 :
+
+| Ressource | Plan Hobby, par mois |
+|---|---|
+| Active CPU | 4 h |
+| Function Invocations | 1 000 000 |
+| Fast Data Transfer | 100 Go |
+| Fast Origin Transfer | 10 Go |
+| Image Transformations | 5 000 |
+
+`ci/vercel-usage.sh` (#2033) lit chaque lundi la consommation de l'équipe sur les 30 derniers
+jours (`GET /v1/billing/charges?teamId=$VERCEL_ORG_ID`, l'API de facturation de Vercel, une ligne
+par produit et par jour), en fait la somme par ressource et la compare au tableau ci-dessus
+(variable `resources` du script : à changer avec ce tableau si Vercel change son plan).
+
+- **Lecture seule** : une seule requête `GET`, avec le secret `VERCEL_TOKEN` de l'environnement
+  `production`, dans un en-tête, jamais affiché.
+- **Sous 60 %** partout : rien sur GitHub, les chiffres dans le journal du job.
+- **À 60 % ou plus** d'une ressource : une issue « Vercel : consommation à X % » (X : la plus
+  forte part), labels `chore`, `zone:ci`, `p1`, `needs-human`, qui mentionne les propriétaires
+  (`AGENTS_OWNER`) et donne le tableau des chiffres. Tant qu'elle est ouverte, les passages
+  suivants la commentent (marqueur `<!-- vercel-usage -->`) au lieu d'en ouvrir une autre.
+- **Refus ou réponse illisible** : le job finit en rouge avec un code, et l'issue (« Vercel :
+  consommation illisible », ou un commentaire de celle qui est ouverte) le donne :
+
+  | Code | Cause |
+  |---|---|
+  | `vercel_usage_missing_env` | `VERCEL_TOKEN` ou `VERCEL_ORG_ID` absent (pas d'issue) |
+  | `vercel_usage_unauthorized` | HTTP 401 : jeton refusé |
+  | `vercel_usage_forbidden` | HTTP 403 : le jeton n'a pas accès à la facturation de l'équipe |
+  | `vercel_usage_not_found` | HTTP 404 ou 410 : équipe ou API inconnue |
+  | `vercel_usage_bad_request` | HTTP 400 |
+  | `vercel_usage_unavailable` | HTTP 429, 5xx ou réseau : relancer plus tard |
+  | `vercel_usage_empty` | aucune ligne en 30 jours (plan sans données de facturation ?) |
+  | `vercel_usage_unreadable` | ligne qui n'est pas du JSON ou unité inconnue |
+
+  Avec un de ces codes, regarder la consommation à la main : Vercel → Usage.
+
+Le workflow « Vercel usage » (`.github/workflows/vercel-usage.yml`, ajouté à la main : l'app
+GitHub des agents ne peut pas pousser de workflow) le lance chaque lundi à 7 h 17 UTC, hors de
+6 h-9 h heure du Pacifique, et à la main (Actions → « Vercel usage » → Run workflow) :
+
+```yaml
+# #2033: weekly check of the Vercel team's usage against the Hobby allowance
+# (ci/vercel-usage.sh, docs/SETUP.md, « Consommation Vercel »). Read only; at 60 % of a resource
+# it opens (or comments) one issue for the owners. Secrets of the "production" environment:
+# VERCEL_TOKEN, VERCEL_ORG_ID.
+name: Vercel usage
+
+on:
+  schedule:
+    # Monday 07:17 UTC: Sunday night in California, outside 06:00-09:00 Pacific.
+    - cron: "17 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  usage:
+    name: Check the Vercel usage
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: vercel-usage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Compare the usage with the Hobby allowance
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          GH_TOKEN: ${{ github.token }}
+          AGENTS_OWNER: ${{ vars.AGENTS_OWNER }}
+        run: ci/vercel-usage.sh
+```
+
 ## Préproduction
 
 Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propriétaire du 13 nov. 2026).
