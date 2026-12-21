@@ -58,6 +58,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: preprod
+    permissions:
+      contents: read
+      # ci/preprod/demo-changed.sh reads the last green runs of this workflow.
+      actions: read
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -90,9 +94,10 @@ jobs:
       - name: Link the pre-production project
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
-      # A failure stops here: the site is not deployed ahead of its schema.
+      # A failure stops here: the site is not deployed ahead of its schema. One more try after
+      # 2 min on a connection error only, never on a migration error (ci/preprod/db-push.sh, #1993).
       - name: Apply the migrations
-        run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
+        run: ci/preprod/db-push.sh
 
       # #1150: the push notifications from pre-production too, as in production
       # (ci/push-deploy.sh): the Edge Function, its secrets, its address and secret in Vault for
@@ -110,8 +115,16 @@ jobs:
       # Public data, then the invented demo set (#694) and its year of history (#1400); idempotent (on conflict do nothing): what the
       # owner adds by hand stays. The owner's account follows (ci/preprod/owner.sh, #769).
       - name: Load the seed and the demo set
-        # The year of history follows the switch of the CI (ci/e2e-history-on): both on, or both off.
-        run: ci/preprod/load-sql.sh supabase/seed.sql supabase/preprod/demo.sql $( [ -f ci/e2e-history-on ] && echo supabase/preprod/history.sql )
+        # Only when one of its files changed since the last green deploy (ci/preprod/demo-changed.sh,
+        # #1993): each reload spends the Disk IO budget of the free database. The year of history
+        # follows the switch of the CI (ci/e2e-history-on): both on, or both off.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREPROD_DEMO_FORCE: ${{ github.event_name == 'workflow_dispatch' && 'true' || '' }}
+        run: |
+          if [ "$(ci/preprod/demo-changed.sh)" = load ]; then
+            ci/preprod/load-sql.sh supabase/seed.sql supabase/preprod/demo.sql $( [ -f ci/e2e-history-on ] && echo supabase/preprod/history.sql )
+          fi
 
   deploy:
     name: Deploy to Vercel pre-production
@@ -146,7 +159,7 @@ jobs:
           AGENTS_OWNER: ${{ vars.AGENTS_OWNER }}
           NEXT_PUBLIC_SITE_NOINDEX: "1"
           VERCEL_EXTRA_ENV: NEXT_PUBLIC_SITE_NOINDEX=1
-        run: ci/vercel-deploy.sh "$PREPROD_URL"
+        run: ci/preprod/deploy.sh
 
   # The critical e2e journeys (ci/preprod/critical-specs.txt, #1591), once per version: ci/agents/release.sh starts them (e2e=true) when a
   # finished milestone is green on main, and tags only after it passed (#743). Not at every merge:
