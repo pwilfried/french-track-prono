@@ -181,6 +181,8 @@ export {
   type MomentEventFixture,
 } from "./in-memory/league-moment-repository";
 export { createSupabaseLeagueMomentRepository } from "./supabase/league-moment-repository";
+export { createInMemoryAdminPushStore } from "./in-memory/admin-push-repository";
+export { createSupabaseAdminPushRepository } from "./supabase/admin-push-repository";
 export { createInMemoryCommunityStore } from "./in-memory/community-repository";
 export { createSupabaseCommunityRepository } from "./supabase/community-repository";
 export { createInMemoryMomentReactionStore } from "./in-memory/moment-reaction-repository";

@@ -769,6 +769,17 @@ function communityOf(p, tag) {
 }
 
 /**
+ * A free notification of the admin (#1330): the title and the message as they typed them
+ * (title 40 characters at most, message 120: the database checks it), a link to a page of the app.
+ * @param {{ title: string, message: string, link?: string }} p
+ * @param {string} tag
+ * @returns {Variants}
+ */
+function adminPushOf(p, tag) {
+  return { url: p.link || "/communaute", tag, variants: [text(p.title, p.message)] };
+}
+
+/**
  * A suggestion of the player marked done by the team (#1349), family « FrenchTrack »: the start of
  * its text, a link to « Mes suggestions ».
  * @param {{ what: "idea" | "bug" | "other", excerpt: string, link?: string }} p
@@ -823,6 +834,8 @@ export function notificationVariants(due, now = Date.now()) {
       return communityOf(p, tag);
     case "suggestion_done":
       return suggestionDoneOf(p, tag);
+    case "admin_push":
+      return adminPushOf(p, tag);
     case "admin_alert":
       return adminAlertOf(p, tag, now);
     case "forgotten":
@@ -929,7 +942,8 @@ async function sendOne(push, device, payload, ttl) {
  * Then the same for the programmes published (#659), one notification per player and competition.
  * @param {{ due: () => Promise<any[]>, markSent: (sent: any[]) => Promise<void>,
  *           programDue: () => Promise<any[]>, markProgramSent: (sent: any[]) => Promise<void>,
- *           forget: (endpoints: string[]) => Promise<void> }} database
+ *           forget: (endpoints: string[]) => Promise<void>,
+ *           markAdminPushFailed?: (failed: { ref: string, failed: number }[]) => Promise<void> }} database
  * @param {(device: any, payload: string, options: any) => Promise<unknown>} push
  */
 export async function sendDue(database, push) {
@@ -947,8 +961,10 @@ export async function sendDue(database, push) {
    * @param {any[]} devices
    * @param {string} payload
    * @param {number} ttl in seconds
+   * @returns {Promise<number>} the devices that failed
    */
   async function sendToDevices(kind, devices, payload, ttl) {
+    let failedHere = 0;
     for (const device of devices) {
       const status = await sendOne(push, device, payload, ttl);
       if (status === "sent") continue;
@@ -957,20 +973,27 @@ export async function sendDue(database, push) {
         continue;
       }
       failed += 1;
+      failedHere += 1;
       const key = `${kind}:${status}`;
       const failure = failures.get(key) ?? { kind, status, count: 0 };
       failure.count += 1;
       failures.set(key, failure);
     }
+    return failedHere;
   }
 
+  /** The free sends of the admin (#1330) whose devices refused them: [{ ref, failed }]. */
+  /** @type {{ ref: string, failed: number }[]} */
+  const adminFailures = [];
   for (const notification of due) {
-    await sendToDevices(
+    const failedHere = await sendToDevices(
       notification.kind,
       notification.devices,
       JSON.stringify(notificationOf(notification)),
       SHORT_LIVED.includes(notification.kind) ? 15 * 60 : 24 * 3600,
     );
+    if (notification.kind === "admin_push" && failedHere)
+      adminFailures.push({ ref: notification.ref, failed: failedHere });
   }
   for (const program of programs) {
     await sendToDevices(
@@ -988,6 +1011,8 @@ export async function sendDue(database, push) {
     await database.markProgramSent(
       programs.map(({ user_id, competition_slug }) => ({ user_id, competition_slug })),
     );
+  if (adminFailures.length && database.markAdminPushFailed)
+    await database.markAdminPushFailed(adminFailures);
   if (forgotten.length) await database.forget(forgotten);
   return {
     sent: due.length + programs.length,

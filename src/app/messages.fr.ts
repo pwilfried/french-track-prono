@@ -2792,6 +2792,58 @@ export const messages = {
   },
   /** Back-office of the season trophies (#822). */
   /** Announcements and polls of the community block (#673), in the back-office. */
+  adminPush: {
+    title: "Notifications push",
+    remaining: (n: number) =>
+      n > 0
+        ? `${n} envoi libre aujourd'hui sur 1. Les rappels automatiques ne comptent pas.`
+        : "Envoi libre du jour déjà fait. Les rappels automatiques ne comptent pas. Reviens demain.",
+    reuse: "Reprendre la dernière annonce",
+    noAnnouncement: "Aucune annonce à reprendre.",
+    titleLabel: "Titre",
+    messageLabel: "Message",
+    count: (used: number, max: number) => `${used} sur ${max}`,
+    destinationLabel: "Où arrive le joueur en touchant la notification",
+    destinations: {
+      "/communaute": "La communauté",
+      "/": "L'accueil",
+      "/competitions": "Les compétitions",
+      "/ligues": "Les ligues",
+    },
+    targetLabel: "Qui reçoit",
+    targets: { all: "Tous", league: "Une ligue", competition: "Une compétition" },
+    pickLeague: "Choisis une ligue",
+    pickCompetition: "Choisis une compétition",
+    audienceLoading: "Comptage des joueurs…",
+    audience: (reached: number, muted: number) =>
+      `${reached} ${reached > 1 ? "joueurs touchés" : "joueur touché"}${
+        muted > 0
+          ? `, ${muted} ${muted > 1 ? "ont coupé" : "a coupé"} FrenchTrack et ne recevront rien`
+          : ""
+      }.`,
+    previewTitle: "Aperçu sur l'écran verrouillé",
+    previewApp: "FrenchTrack",
+    previewNow: "maintenant",
+    previewEmpty: "Le titre et le message apparaissent ici.",
+    test: "M'envoyer un test d'abord",
+    testing: "Envoi du test…",
+    tested: "Test envoyé sur tes appareils.",
+    send: (n: number) => (n > 1 ? `Envoyer à ${n} joueurs` : `Envoyer à ${n} joueur`),
+    sending: "Envoi en cours…",
+    noOne: "Personne à prévenir avec cette cible.",
+    countdown: (seconds: number) => `La notification part dans ${seconds} s.`,
+    cancel: "Annuler l'envoi",
+    sendNow: "Envoyer tout de suite",
+    cancelled: "Envoi annulé. Rien n'est parti.",
+    sent: "Notification envoyée.",
+    historyTitle: "Derniers envois",
+    historyNone: "Aucun envoi pour l'instant.",
+    historyTest: "Test",
+    historyCancelled: "Annulé",
+    historyTarget: { all: "Tous les joueurs", league: "Une ligue", competition: "Une compétition" },
+    received: (n: number) => (n > 1 ? `${n} reçues` : `${n} reçue`),
+    failed: (n: number) => (n > 1 ? `${n} ratées` : `${n} ratée`),
+  },
   adminCommunity: {
     title: "Annonces et sondages",
     subtitle:
@@ -4551,6 +4603,7 @@ export const messages = {
       players: "Joueurs",
       leagues: "Ligues",
       community: "Annonces et sondages",
+      push: "Notifications push",
       funFacts: "Le saviez-vous ?",
       ideas: "Boîte à idées",
       team: "Équipe admin",
@@ -4573,6 +4626,7 @@ export const messages = {
       players: "Comptes et modération",
       leagues: "Ligues et signalements",
       community: "Messages et votes pour les joueurs",
+      push: "Un message sur le téléphone des joueurs",
       funFacts: "Les anecdotes de l'accueil",
       ideas: "Les suggestions des joueurs",
       team: "Qui administre l'app",
@@ -6457,6 +6511,11 @@ export const messages = {
     POLL_CLOSED: "Ce sondage est clos : les votes sont fermés.",
     POLL_ALREADY_VOTED: "Tu as déjà voté à ce sondage.",
     COMMUNITY_UNAVAILABLE: "Les annonces et les sondages n'ont pas pu être chargés. Réessaie.",
+    PUSH_INVALID:
+      "Notification incomplète : un titre de 40 caractères au plus, un message de 120 au plus, sans emoji, et une cible qui existe.",
+    PUSH_LIMIT: "Tu as déjà fait ton envoi libre d'aujourd'hui. Reviens demain.",
+    PUSH_TOO_LATE: "Trop tard : la notification est déjà partie ou annulée.",
+    PUSH_UNAVAILABLE: "Les notifications n'ont pas pu être chargées. Réessaie.",
     EMAIL_INVALID: "Cette adresse e-mail n'a pas l'air valide.",
     CODE_INVALID: "Code incorrect ou expiré. Vérifie-le ou demande-en un nouveau.",
     AUTH_UNAVAILABLE: "La connexion ne marche pas pour le moment. Réessaie dans un instant.",

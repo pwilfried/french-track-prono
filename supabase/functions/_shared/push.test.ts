@@ -319,3 +319,20 @@ describe("notification links", () => {
     );
   });
 });
+
+describe("the free notification of the admin (#1330)", () => {
+  it("shows the admin's own text and opens the chosen page", () => {
+    const due = {
+      kind: "admin_push",
+      evening: "2026-12-21",
+      ref: "push:1",
+      payload: { title: "Finale ce soir", message: "Pronos avant 21 h", link: "/competitions" },
+    };
+    expect(notificationOf(due)).toMatchObject({
+      title: "Finale ce soir",
+      body: "Pronos avant 21 h",
+      url: "/competitions",
+      tag: "admin_push-push:1",
+    });
+  });
+});
