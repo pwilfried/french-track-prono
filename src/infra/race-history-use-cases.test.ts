@@ -218,6 +218,43 @@ describe("importing a meeting of the past", () => {
       }
     });
 
+    it("leaves no athlete behind when a later check of the same request refuses", async () => {
+      const { ports, save } = given();
+
+      await expect(
+        save(text("Inconnu Total;100m Women;FRA\nAutre Nom;100m Women;FRA"), {
+          creates: [0],
+          nearLinks: [1],
+        }),
+      ).rejects.toEqual(new UseCaseError("MEETING_CREATE_INVALID"));
+
+      expect((await ports.races.catalogue()).length).toBe(athletes.length);
+    });
+
+    it("leaves no athlete behind when a start list would replace the results", async () => {
+      const { ports, save } = given();
+      await save(text("Oblique Sevillane;100m Women;JAM"));
+
+      await expect(
+        save(text("Inconnu Total;100m Women;FRA"), { creates: [0], kind: "start_list" }),
+      ).rejects.toEqual(new UseCaseError("MEETING_RESULTS_KEPT"));
+
+      expect((await ports.races.catalogue()).length).toBe(athletes.length);
+    });
+
+    it("leaves no athlete behind when the meeting reopened does not exist", async () => {
+      const { ports, save } = given();
+
+      await expect(
+        save(text("Inconnu Total;100m Women;FRA"), {
+          creates: [0],
+          meetingId: "missing" as unknown as null,
+        }),
+      ).rejects.toEqual(new UseCaseError("MEETING_NOT_FOUND"));
+
+      expect((await ports.races.catalogue()).length).toBe(athletes.length);
+    });
+
     it("refuses a line number outside the report", async () => {
       const { save } = given();
 
