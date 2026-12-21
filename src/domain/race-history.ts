@@ -375,8 +375,9 @@ function suggestionsFor(
     .map((athlete) => ({ athlete, distance: levenshtein(key, matchKey(athlete.name)) }))
     .filter(({ distance }) => distance <= MAX_DISTANCE)
     .sort((a, b) => a.distance - b.distance || a.athlete.name.localeCompare(b.athlete.name))
-    .slice(0, 5)
-    .map(({ athlete }) => athlete);
+    .map(({ athlete }) => athlete)
+    .filter((a, i, all) => all.findIndex((o) => o.athleteId === a.athleteId) === i)
+    .slice(0, 5);
 }
 
 /**
@@ -484,4 +485,22 @@ export function newAthleteOf(line: MeetingLine): NewAthlete | "duplicate" | "inc
     gender,
     birthDate: line.birthDate,
   };
+}
+
+/**
+ * The athlete an unknown line looks like (#1914): a close name of the catalogue, not the same
+ * name, of the same country and, when both dates of birth are known, the same year. The admin
+ * confirms it with a tap; it is never linked without. Null when none fits.
+ */
+export function nearMatchOf(line: MeetingLine): CatalogueAthlete | null {
+  if (line.status !== "unknown" || !line.countryCode) return null;
+  const key = matchKey(line.name);
+  return (
+    line.suggestions.find(
+      (a) =>
+        matchKey(a.name) !== key &&
+        a.countryCode === line.countryCode &&
+        (!a.birthDate || !line.birthDate || a.birthDate.slice(0, 4) === line.birthDate.slice(0, 4)),
+    ) ?? null
+  );
 }

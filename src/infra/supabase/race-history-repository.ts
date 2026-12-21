@@ -59,13 +59,39 @@ export function createSupabaseRaceHistoryRepository(client: SupabaseClient): Rac
           >(),
       );
       if (error) return fail();
-      return data.map((a) => ({
+      const variants = await readAll((from, to) =>
+        client
+          .from("athlete_name_variants")
+          .select("athlete_id, name")
+          .order("athlete_id")
+          .order("name")
+          .range(from, to)
+          .returns<{ athlete_id: string; name: string }[]>(),
+      );
+      if (variants.error) return fail();
+      const athletes = data.map((a) => ({
         athleteId: a.id,
         slug: a.slug,
         name: a.name,
         countryCode: a.country_code,
         birthDate: a.birth_date,
       }));
+      const byId = new Map(athletes.map((a) => [a.athleteId, a]));
+      // A variant is one more name of the same athlete: the link finds them by it.
+      const extra = variants.data.flatMap((v) => {
+        const a = byId.get(v.athlete_id);
+        return a ? [{ ...a, name: v.name }] : [];
+      });
+      return [...athletes, ...extra];
+    },
+    async addNameVariants(variants) {
+      const { error } = await client.rpc("admin_add_athlete_name_variants", {
+        p_variants: variants.map((v) => ({ athlete: v.athleteId, name: v.name })),
+      });
+      if (!error) return "saved";
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "22023") return "invalid";
+      return fail();
     },
     async createAthletes(athletes) {
       const { data, error } = await client.rpc("admin_create_athletes", {
