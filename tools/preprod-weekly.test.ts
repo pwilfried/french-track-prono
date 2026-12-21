@@ -60,12 +60,15 @@ it.each(["3", "4"])("covers the whole real suite in %s batches", (count) => {
   expect(listed.sort()).toEqual(all.sort());
 });
 
-it("runs at night, in the pre-production group, its failures filed without milestone", () => {
+it("runs at night, in the pre-production group, gated before each batch, failures without milestone", () => {
   const workflow = readFileSync(".github/workflows/preprod-weekly.yml", "utf8");
-  expect(workflow).toMatch(/cron: "17 2 \* \* 0"/);
+  expect(workflow).toMatch(/cron: "17 1 \* \* 0"/);
   expect(workflow).toContain("group: preprod");
-  expect(workflow.match(/weekly: true/g)).toHaveLength(3);
-  expect(workflow.match(/sleep 600/g)).toHaveLength(2);
+  expect(workflow.match(/weekly: true/g)).toHaveLength(4);
+  expect(workflow.match(/ci\/preprod\/weekly-gate\.sh 1200/g)).toHaveLength(3);
+  expect(workflow).toContain("ci/preprod/weekly-gate.sh >>");
+  expect(workflow).toContain("ci/preprod/weekly-batches.sh e2e 4 >>");
+  expect(workflow).not.toContain("sleep ");
   expect(readFileSync(".github/workflows/preprod-e2e.yml", "utf8")).toContain(
     "REPORT_WEEKLY: ${{ inputs.weekly && '1' || '' }}",
   );
