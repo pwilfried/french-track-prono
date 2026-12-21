@@ -248,6 +248,21 @@ Sur la fiche d'un athlète, « Fusionner avec… » fait passer un doublon sur l
 s'ils sont dans la même épreuve ou la même équipe Manager), et « Supprimer l'athlète » n'est
 proposé que pour une fiche utilisée nulle part.
 
+Import d'un meeting passé (#1264, #1914) : « Meetings » → importer le PDF des résultats, la page
+World Athletics enregistrée en `.html` ou un texte collé. L'aperçu classe chaque nom : lié à un
+athlète du catalogue, inconnu (à lier à la main, à laisser de côté ou à créer, un par un ou
+« Tout créer » ; 100 au plus, pays et catégorie lus dans le fichier) ou en doublon (plusieurs lignes
+comptées une fois). Règle du nom presque reconnu : un inconnu dont le pays est le même qu'un
+athlète du catalogue, au nom proche (trois lettres de différence au plus, mots dans le désordre
+compris) et à l'année de naissance compatible, n'est pas créé d'office : une carte demande « C'est
+lui ? ». « Oui » le lie à l'athlète connu et garde le nom lu comme variante ; « Non » le remet parmi
+les inconnus. « Tout créer » ne crée pas un nom resté sans réponse. Le fichier est relu à
+l'enregistrement : le serveur ne croit rien de l'aperçu.
+
+Liste de départ collée (`/admin/<compétition>/import`) : même lecture de tableau que « Coller des
+athlètes » (virgule, point-virgule ou tabulation ; en-tête facultatif). Chaque nom est lié à un
+athlète connu, à choisir parmi des proches, ou créé avec son pays.
+
 ### Choisir la compétition affichée
 
 L'accueil liste les compétitions de la base (internationales et françaises). Les pages
