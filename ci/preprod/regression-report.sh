@@ -17,6 +17,12 @@ here=$(dirname "$0")
 . "$here/../agents/lib.sh"
 
 results=${1:?usage: regression-report.sh results.json}
+# The pass stopped before any test because the database was starved (ci/preprod/e2e-local.sh,
+# #2084): nothing ran, so nothing is filed nor closed.
+if [ -f "${PREPROD_DB_SLOW_FILE:-preprod-db-slow}" ]; then
+  echo "The pre-production database was starved: no test ran, nothing reported."
+  exit 0
+fi
 report=${REPORT_URL:-$run_url}
 marker() { printf '<!-- preprod-regression:%s -->' "$(printf '%s' "$1" | sha1sum | cut -c1-12)"; }
 

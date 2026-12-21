@@ -25,7 +25,7 @@
 # The tag is made with AGENTS_PAT: a tag made with github.token would start no workflow.
 # Then a GitHub release lists the PRs (its notification tells the owners) and the milestone closes.
 # main red: no tag, a warning in the run; the hourly sweep tries again.
-# Env: BOT_TOKEN, PAT_TOKEN.
+# Env: BOT_TOKEN, PAT_TOKEN; DB_SLOW_COOLDOWN (seconds, 1800), RELEASE_NOW (a date, tests only).
 set -euo pipefail
 here=$(dirname "$0")
 # shellcheck source=ci/agents/lib.sh
@@ -103,8 +103,37 @@ fi
 last_pr=$(awk -F'|' '$3 != "" { print $3 "|" $2 }' <<< "$closed_list" | sort | tail -1 | cut -d'|' -f2)
 passes=$(as_bot gh api "repos/$repo/actions/workflows/preprod.yml/runs?event=workflow_dispatch&branch=main&per_page=20" \
   --jq '.workflow_runs[] | select(.display_title | startswith("Pre-production e2e"))
-    | "\(.created_at)|\(.status)|\(.conclusion)|\(.head_sha)|\(.display_title)|\(.id)"' |
+    | "\(.created_at)|\(.status)|\(.conclusion)|\(.head_sha)|\(.display_title)|\(.id)|\(.updated_at)"' |
   awk -F'|' -v after="$last_close" '$1 > after')
+# A pass that stopped before any test because the pre-production database was starved
+# (ci/preprod/db-probe.sh, #2084: its « preprod-db-slow » annotation) tested nothing: it does not
+# count, neither as a failure nor as the base of a partial pass. Another pass starts once the newest
+# one ended DB_SLOW_COOLDOWN seconds ago (1800), to let the database's disk budget come back.
+# An unreadable annotation: the pass counts, as before.
+db_slow_pass() {
+  local job
+  for job in $(as_bot gh api "repos/$repo/actions/runs/$1/jobs" --jq '.jobs[].id' 2>/dev/null); do
+    as_bot gh api "repos/$repo/check-runs/$job/annotations" --jq '.[].title' 2>/dev/null |
+      grep -qx 'preprod-db-slow' && return 0
+  done
+  return 1
+}
+slow_ids=" "
+while IFS='|' read -r _ _ conclusion _ _ id _; do
+  if [ "$conclusion" = failure ] && db_slow_pass "$id"; then slow_ids+="$id "; fi
+done <<< "$passes"
+if [ "$slow_ids" != " " ]; then
+  IFS='|' read -r _ _ _ _ _ newest_id newest_end <<< "$(head -1 <<< "$passes")"
+  if [[ "$slow_ids" == *" $newest_id "* ]]; then
+    since=$(($(date -u -d "${RELEASE_NOW:-now}" +%s) - $(date -u -d "$newest_end" +%s 2>/dev/null || echo 0)))
+    if [ "$since" -lt "${DB_SLOW_COOLDOWN:-1800}" ]; then
+      echo "$version is finished, but the pre-production database was starved during the last e2e pass (run $newest_id, no test ran): next pass in $(((${DB_SLOW_COOLDOWN:-1800} - since + 59) / 60)) min at most."
+      exit 0
+    fi
+  fi
+  echo "Not counted, the pre-production database was starved (no test ran): e2e pass(es)$slow_ids"
+  passes=$(awk -F'|' -v ids="$slow_ids" 'index(ids, " " $6 " ") == 0' <<< "$passes")
+fi
 # A partial pass (only the failed tests, #1396) that is green on the very commit of the failed full
 # pass says the test is flaky, not fixed: it does not count, no tag, a fix is needed.
 flaky=$(awk -F'|' '$5 ~ /partiel/ && $3 == "success" { p[$4] = 1 } $5 !~ /partiel/ && $3 == "failure" { f[$4] = 1 }
@@ -117,7 +146,7 @@ fi
 # version merged since (#969). Without one, the newest pass says whether to wait or start again.
 e2e=$(grep '|completed|success|' <<< "$passes" | sort | head -1 || true)
 [ -n "$e2e" ] || e2e=$(head -1 <<< "$passes")
-IFS='|' read -r _ e2e_status e2e_conclusion e2e_sha e2e_title e2e_id <<< "$e2e"
+IFS='|' read -r _ e2e_status e2e_conclusion e2e_sha e2e_title e2e_id _ <<< "$e2e"
 # The newest failed FULL pass: the base of a partial pass, and the full half of its report.
 full_failed=$(grep '|completed|failure|' <<< "$passes" | grep -v '|Pre-production e2e partiel|' | sort | tail -1 || true)
 full_failed_sha=$(cut -d'|' -f4 <<< "$full_failed")

@@ -10,6 +10,7 @@
 #   SUPABASE_SERVICE_ROLE_KEY (server side only), PUBLIC_CACHE_FLUSH_SECRET, PREPROD_PROJECT_REF,
 #   SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN; optional SUPABASE_ANON_KEY (else read from the
 #   Supabase Management API, the public anon key only).
+#   PROBE_* (ci/preprod/db-probe.sh), PREPROD_DB_SLOW_FILE (preprod-db-slow).
 #   E2E_SKIP_BUILD=1 reuses an existing build (tests only); E2E_SERVER_WAIT: seconds (60).
 set -euo pipefail
 
@@ -71,6 +72,14 @@ while IFS= read -r name; do
     exit 1
   fi
 done < <(compgen -e | grep '^NEXT_PUBLIC_' || true)
+
+# A starved database fails every test (#2084): wait for it first (ci/preprod/db-probe.sh). Still
+# starved: no build, no test, and a marker file that tells ci/preprod/regression-report.sh to file
+# nothing (no test ran).
+if ! "$(dirname "$0")/db-probe.sh"; then
+  : > "${PREPROD_DB_SLOW_FILE:-preprod-db-slow}"
+  exit 1
+fi
 
 if [ "${E2E_SKIP_BUILD:-}" != 1 ]; then
   npm run build

@@ -551,7 +551,7 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   `french-track-preprod` (équipe `frenchtrackprono`), environnement GitHub `preprod`. Aucun
   secret ni aucune donnée de prod : la base de préprod ne contient que des données fictives.
 - **Déploiement continu** : chaque fusion dans `main` lance « Pre-production »
-  (`.github/workflows/preprod.yml`) : migrations sur la base de préprod (`supabase db push` par `ci/preprod/db-push.sh` : un seul nouvel essai après 2 min sur une erreur de connexion, jamais sur une erreur de migration, #1993), puis
+  (`.github/workflows/preprod.yml`) : migrations sur la base de préprod (`supabase db push` par `ci/preprod/db-push.sh` : un seul nouvel essai après 2 min sur une erreur de connexion, jamais sur une erreur de migration, #1993 ; puis les tâches `pg_cron` ralenties en préprod, `ci/preprod/cron-preprod.sql`, #2084), puis
   les notifications push (#1150, plus bas), puis `supabase/seed.sql` et le jeu de démo `supabase/preprod/demo.sql` (idempotents, voir plus bas ; rechargés seulement s'ils ont changé, #1993),
   puis build et déploiement Vercel, puis test de fumée sur
   l'adresse de préprod (`ci/preprod/deploy.sh`). Équipe Vercel en pause (`503 DEPLOYMENT_PAUSED`,
@@ -590,8 +590,9 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
   s'il a changé (#1993, décision du propriétaire du 20 déc. 2026 : chaque rechargement vidait le budget
   d'E/S disque de la base gratuite) : `ci/preprod/demo-changed.sh` compare le commit déployé à celui du
   dernier run « Pre-production » réussi sur `main` (les passes e2e ne comptent pas), sur `supabase/seed.sql`,
-  `supabase/preprod/`, `supabase/migrations/`, `ci/e2e-history-on` et les scripts de chargement
-  (`ci/preprod/load-sql.sh`, `owner.sh`, `owner.sql`). Rien de changé : l'étape est sautée, avec une ligne
+  `supabase/preprod/`, `ci/e2e-history-on` et les scripts de chargement
+  (`ci/preprod/load-sql.sh`, `owner.sh`, `owner.sql`) ; une migration seule ne le recharge plus
+  (#2084 : le 21 déc. 2026, presque chaque fusion en avait une). Rien de changé : l'étape est sautée, avec une ligne
   dans le journal. Au moindre doute (GitHub muet, aucun déploiement trouvé, commit introuvable) et à
   chaque lancement à la main : rechargement. Il contient :
   - 6 compétitions, « démo » dans le nom : une terminée avec résultats (Diamond League, il y a
