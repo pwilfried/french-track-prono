@@ -926,6 +926,25 @@ les source maps dans l'environnement GitHub « production »). Pour le bloc « S
 tableau de bord (#1294), Vercel (production) a aussi `SENTRY_READ_TOKEN` (jeton personnel, portée
 `org:read` seule) et `SENTRY_ORG` (`SENTRY_PROJECT` facultatif) ; sans eux, la ligne renvoie vers Sentry.
 
+## Flux du podcast (annonce prête à chaque épisode)
+
+#1329 : une tâche planifiée (`scripts/podcast-feed.mjs`) lit **une seule adresse de flux RSS** (https),
+réglée par un admin dans « Annonces et sondages » (bloc « Flux du podcast »), et range chaque
+nouvel épisode dans « Prêtes à publier » : titre, sous-titre et lien d'écoute remplis, un tap pour
+publier. Un épisode déjà proposé ne revient pas, même ignoré. Le contenu du flux n'est pas fiable :
+texte nettoyé (sans HTML), titre de 60 caractères, sous-titre de 120, lien https du même domaine que
+le flux (`src/domain/podcast.ts`). Un épisode n'est jamais relié à une course. Chaque passage écrit
+une ligne `podcast-feed` dans `job_runs`.
+
+**Où trouver l'adresse du flux** : chez l'hébergeur du podcast, dans les réglages de l'émission,
+rubrique « Flux RSS » (« RSS feed »), puis « Copier ». Elle commence par `https://`.
+
+Le workflow (`.github/workflows/podcast-feed.yml`, à créer à la main : un agent n'a pas le droit
+d'écrire dans ce dossier) : toutes les heures, `workflow_dispatch` avec le choix `production` /
+`preprod`, `environment` du site, secrets `SUPABASE_SERVICE_ROLE_KEY` et `SUPABASE_PROJECT_REF`
+comme `wikidata.yml`, puis `npm ci --ignore-scripts --no-audit --no-fund` et
+`node scripts/podcast-feed.mjs`.
+
 ## Import des clubs d'athlétisme
 
 Le workflow « Clubs import » (le 2 de chaque mois, ou à la main depuis l'onglet Actions) lit les

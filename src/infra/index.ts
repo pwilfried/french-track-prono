@@ -223,3 +223,6 @@ export { createInMemoryRaceHistoryStore } from "./in-memory/race-history-reposit
 export { createSupabaseRaceHistoryRepository } from "./supabase/race-history-repository";
 export { createInMemoryDocumentReader, fakePdf } from "./in-memory/document-reader";
 export { createPdfDocumentReader } from "./pdf/document-reader";
+export { createInMemoryPodcastFeed, createInMemoryPodcastProposalStore } from "./in-memory/podcast";
+export { createSupabasePodcastProposalRepository } from "./supabase/podcast-proposals";
+export { createHttpPodcastFeed } from "./podcast/podcast-feed";
