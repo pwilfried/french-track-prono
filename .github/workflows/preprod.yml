@@ -146,7 +146,7 @@ jobs:
           AGENTS_OWNER: ${{ vars.AGENTS_OWNER }}
           NEXT_PUBLIC_SITE_NOINDEX: "1"
           VERCEL_EXTRA_ENV: NEXT_PUBLIC_SITE_NOINDEX=1
-         run: ci/preprod/deploy.sh
+        run: ci/preprod/deploy.sh
 
   # The critical e2e journeys (ci/preprod/critical-specs.txt, #1591), once per version: ci/agents/release.sh starts them (e2e=true) when a
   # finished milestone is green on main, and tags only after it passed (#743). Not at every merge:
