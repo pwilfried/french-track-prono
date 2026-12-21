@@ -197,8 +197,8 @@ test("the ranking opens on my league, and the general one adds up every competit
     await expect(card).toContainText(/sur \d+ joueurs?/);
     await expect(card).not.toContainText("@");
   } finally {
-    sql(`delete from competitions where slug like '${tag}-%'`);
-    if (friend) sql(`delete from auth.users where email = '${friend}'`);
+    sql(`delete from competitions where slug like '${tag}-%'`, { idempotent: true });
+    if (friend) sql(`delete from auth.users where email = '${friend}'`, { idempotent: true });
   }
 });
 
