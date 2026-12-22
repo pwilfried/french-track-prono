@@ -1,6 +1,6 @@
 import { UseCaseError } from "@/application/errors";
 import type { PodcastFeed } from "@/application/podcast-episodes";
-import { FEED_MAX_BYTES, parsePodcastFeed } from "@/domain/podcast";
+import { FEED_MAX_BYTES, allowedEpisodeHosts, parsePodcastFeed } from "@/domain/podcast";
 
 /**
  * The real PodcastFeed port (#1329): one https request to the address an admin set, 10 seconds at
@@ -42,7 +42,7 @@ export function createHttpPodcastFeed(fetcher: typeof fetch = fetch): PodcastFee
       } catch {
         throw new UseCaseError("PODCAST_FEED_UNAVAILABLE");
       }
-      return parsePodcastFeed(text, feedUrl);
+      return parsePodcastFeed(text, feedUrl, allowedEpisodeHosts(feedUrl));
     },
   };
 }

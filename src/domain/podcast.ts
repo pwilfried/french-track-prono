@@ -18,6 +18,21 @@ export const FEED_URL_MAX = 300;
 /** The guid of an episode, as the feed gives it, bounded. */
 export const EPISODE_GUID_MAX = 200;
 
+/** The real podcast: the feed is served by one host, the episode pages live on another (#2114). */
+export const PODCAST_FEED_HOST = "feeds.podcastics.com";
+export const PODCAST_EPISODE_HOST = "www.podcastics.com";
+
+/** Extra hosts accepted for episode links: the exact episode host, only for the real feed host. */
+export function allowedEpisodeHosts(feedUrl: string): string[] {
+  try {
+    return new URL(feedUrl).hostname.toLowerCase() === PODCAST_FEED_HOST
+      ? [PODCAST_EPISODE_HOST]
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export type PodcastEpisode = {
   guid: string;
   title: string;
