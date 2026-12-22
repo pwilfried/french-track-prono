@@ -90,6 +90,49 @@ export function clubAdminContract(name: string, world: () => Promise<ClubAdminWo
       expect(await w.notAdmin.merge(right, typed)).toBe("not_admin");
     });
 
+    it("lists the merges made into a club and undoes the last one", async () => {
+      const w = await world();
+      const t = tag();
+      const typed = await w.playerClub(`AC ${t}`);
+      const right = await w.admin.save(null, {
+        name: `Athletic Club ${t}`,
+        city: "",
+        department: "",
+      });
+      if (typeof right !== "string" || right === "not_admin") throw new Error("not created");
+      await w.playerOn(typed);
+      expect(await w.admin.merge(typed, right)).toBe(1);
+
+      const merges = await w.admin.merges(right);
+      expect(merges !== "not_admin" && merges.map((m) => [m.name, m.players])).toEqual([
+        [`AC ${t}`, 1],
+      ]);
+      expect(await w.notAdmin.undo(typed)).toBe("not_admin");
+      expect(await w.notAdmin.merges(right)).toBe("not_admin");
+
+      expect(await w.admin.undo(typed)).toBe("done");
+      // Back as before: the club exists with its player, and the merge is no longer listed.
+      const back = await w.admin.list(t, false, 5000);
+      expect(back !== "not_admin" && back.map((c) => [c.id, c.playerCount])).toEqual(
+        expect.arrayContaining([
+          [typed, 1],
+          [right, 0],
+        ]),
+      );
+      expect(await w.admin.merges(right)).toEqual([]);
+      expect(await w.admin.undo(typed)).toBe("unknown");
+    });
+
+    it("undoes a validation", async () => {
+      const w = await world();
+      const t = tag();
+      const id = await w.playerClub(`Foulées ${t}`);
+      expect(await w.admin.validate(id)).toBe("done");
+      expect(await w.admin.undo(id)).toBe("done");
+      const pending = await w.admin.list(t, true);
+      expect(pending !== "not_admin" && pending.map((c) => c.id)).toEqual([id]);
+    });
+
     it("lists every club past the 1,000 rows of one API answer", async () => {
       const w = await world();
       const t = tag();
