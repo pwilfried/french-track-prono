@@ -17,13 +17,18 @@ it("lists only existing e2e spec files, once each", () => {
   expect(new Set(specs).size).toBe(specs.length);
 });
 
-it("keeps the pre-production pass short: 20 spec files at most", () => {
-  expect(specs.length).toBeLessThanOrEqual(20);
+it("keeps the pre-production pass short: 5 spec files at most (free database, 22 Dec 2026)", () => {
+  expect(specs.length).toBeLessThanOrEqual(5);
 });
 
-it("keeps the journeys whose hosted settings differ from local Supabase", () => {
+it("keeps the journeys that depend on the hosted settings and accounts", () => {
   expect(specs).toEqual(
-    expect.arrayContaining(["e2e/sign-up.spec.ts", "e2e/admin-second-factor.spec.ts"]),
+    expect.arrayContaining([
+      "e2e/sign-up.spec.ts",
+      "e2e/consent.spec.ts",
+      "e2e/admin-second-factor.spec.ts",
+      "e2e/delete-account.spec.ts",
+    ]),
   );
 });
 
