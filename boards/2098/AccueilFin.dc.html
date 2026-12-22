@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil, bloc Manager</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; height: 1040px; box-sizing: border-box; overflow: hidden; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--page); border-bottom: 1px solid var(--line)">
+    <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 22px; line-height: 0.88"><span style="color: var(--brand)">FRENCH</span><br><span style="color: #E03020">TRACK</span></div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 22px; color: var(--gold)">49 pts</span>
+      <span style="background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; display: flex; flex-direction: column; min-width: 54px; text-align: center">
+        <span style="font: 900 24px 'Barlow Condensed', sans-serif; padding: 2px 8px 0">112</span><span style="height: 5px; background: #E03020"></span>
+      </span>
+    </div>
+  </header>
+
+  <main style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 28px; padding: 16px 16px 0">
+    <section aria-labelledby="a-jouer" style="flex: none; display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-size: 15px; color: var(--soft)">Première fermeture dans <b style="font: 800 18px 'Barlow Condensed', sans-serif; color: var(--alert)">00:48:12</b></p>
+      <h1 id="a-jouer" style="margin: 0; font: 900 46px/0.92 'Barlow Condensed', sans-serif; text-transform: uppercase">Ce soir à Lisbonne</h1>
+      <ol style="list-style: none; margin: 4px -16px 0; padding: 0; position: relative; background: #C24A33; color: #fff">
+        <li style="display: flex; align-items: center; gap: 12px; padding: 10px 70px 10px 16px; border-bottom: 1px solid rgba(255,255,255,.55)">
+          <span style="font: 900 24px 'Barlow Condensed', sans-serif; width: 14px">1</span>
+          <span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 700; font-size: 16px">Triple saut femmes</span><span style="font-size: 13px">20:15, ferme dans <b style="font: 800 15px 'Barlow Condensed', sans-serif">48 min</b></span></span>
+          <dc-import name="Animal" kind="kangourou" size="{{ 40 }}" disc="#FFFFFF" hint-size="40px,40px"></dc-import>
+        </li>
+        <li style="display: flex; align-items: center; gap: 12px; padding: 10px 70px 10px 16px">
+          <span style="font: 900 24px 'Barlow Condensed', sans-serif; width: 14px">2</span>
+          <span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 700; font-size: 16px">Javelot femmes</span><span style="font-size: 13px">20:30, ferme dans <b style="font: 800 15px 'Barlow Condensed', sans-serif">1 h 03</b></span></span>
+          <dc-import name="Animal" kind="ours" size="{{ 40 }}" disc="#FFFFFF" hint-size="40px,40px"></dc-import>
+        </li>
+        <li aria-hidden="true" style="position: absolute; top: 0; bottom: 0; right: 40px; width: 10px; background-image: linear-gradient(45deg,#111214 25%,transparent 25%,transparent 75%,#111214 75%),linear-gradient(45deg,#111214 25%,#F8F8F8 25%,#F8F8F8 75%,#111214 75%); background-size: 10px 10px; background-position: 0 0, 5px 5px"></li>
+      </ol>
+      <div style="display: flex; align-items: center; gap: 14px">
+        <a href="#" style="flex: 1; min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E03020; color: #fff; font: 900 26px 'Barlow Condensed', sans-serif; text-decoration: none; box-shadow: 0 5px 0 #9E1F14">JE JOUE</a>
+        <span style="width: 110px; font-size: 14px; color: var(--soft); line-height: 1.25"><b style="display: block; font: 900 26px/1 'Barlow Condensed', sans-serif; color: var(--ink)">0/2</b>ont franchi la ligne</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="gc" style="flex: none; display: flex; flex-direction: column; gap: 10px"><h2 id="gc" style="margin: 0; font: 900 30px/1 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase">Mondiaux de Pékin</h2><ul style="list-style: none; margin: 0; padding: 0; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden"><li style="border-top: 0"><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 76px; box-sizing: border-box; padding: 10px 14px; text-decoration: none"><span style="flex: none; width: 46px; height: 52px; display: grid; place-items: center; border-radius: 10px; background: #B8432D"><svg width="38" height="40" viewBox="0 0 60 64" aria-hidden="true" style="display: block"><path d="M16 4c0 7-2 12-8 15 2 5 2 9 2 14v27h40V33c0-5 0-9 2-14-6-3-8-8-8-15h-6c0 6-3 10-8 10s-8-4-8-10z" fill="#FFFFFF"></path><path d="M16 4c0 7-2 12-8 15 2 5 2 9 2 14v27h14V13c-1.5-2-2-5.5-2-9z" fill="#084595"></path><path d="M44 4c0 7 2 12 8 15-2 5-2 9-2 14v27H36V13c1.5-2 2-5.5 2-9z" fill="#E03020"></path><path d="M16 4c0 7-2 12-8 15 2 5 2 9 2 14v27h40V33c0-5 0-9 2-14-6-3-8-8-8-15h-6c0 6-3 10-8 10s-8-4-8-10z" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"></path></svg></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 700; font-size: 16px; line-height: 1.25">Ma sélection</span><span style="font-size: 13px; line-height: 1.35; color: var(--soft)">9e sur 940 joueurs</span></span><span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="font: 900 24px/1 'Barlow Condensed', system-ui, sans-serif; white-space: nowrap; color: var(--gold)">38</span><span style="font-size: 12px; color: var(--soft)">pts</span></span></a></li><li style="border-top: 1px solid var(--line)"><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 76px; box-sizing: border-box; padding: 10px 14px; text-decoration: none"><dc-import name="Animal" kind="renard" size="{{ 46 }}" disc="#FFFFFF" hint-size="46px,46px"></dc-import><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 700; font-size: 16px; line-height: 1.25">Le pentathlon</span><span style="font-size: 13px; line-height: 1.35; color: var(--soft)">12e sur 940 joueurs</span></span><span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="font: 900 24px/1 'Barlow Condensed', system-ui, sans-serif; white-space: nowrap; color: var(--gold)">3 800</span><span style="font-size: 12px; color: var(--soft)">pts</span></span></a></li></ul></section>
+
+    <section aria-labelledby="potes" style="flex: none; display: flex; flex-direction: column; gap: 12px">
+      <h2 id="potes" style="margin: 0; font: 900 30px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Toi et tes potes</h2>
+      <ol style="list-style: none; margin: 0; padding: 4px 0; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+        <li style="display: flex; align-items: center; gap: 10px; padding: 9px 14px"><span style="width: 22px; font: 900 18px 'Barlow Condensed', sans-serif">1</span><span style="flex: 1">Agile Puma</span><span style="background: #FFC857; color: #052B5C; border-radius: 6px; padding: 0 6px; font: 900 18px/1.3 'Barlow Condensed', sans-serif">36</span></li>
+        <li style="display: flex; align-items: center; gap: 10px; padding: 9px 14px"><span style="width: 22px; font: 900 18px 'Barlow Condensed', sans-serif">2</span><span style="flex: 1">Rapide Bison</span><span style="background: #fff; color: #111214; border-radius: 6px; padding: 0 6px; font: 900 18px/1.3 'Barlow Condensed', sans-serif">29</span></li>
+        <li style="display: flex; align-items: center; gap: 10px; padding: 9px 14px"><span style="width: 22px; font: 900 18px 'Barlow Condensed', sans-serif">3</span><span style="flex: 1">Toi</span><span style="background: #E03020; color: #fff; border-radius: 6px; padding: 0 6px; font: 900 18px/1.3 'Barlow Condensed', sans-serif">24</span></li>
+      </ol>
+    </section>
+  </main>
+
+  <nav aria-label="Navigation" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--nav); border-top: 1px solid var(--line); padding: 6px 0 14px">
+    <a href="#" aria-current="page" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--navOn); font-size: 11px; font-weight: 800; text-decoration: none; border-top: 3px solid var(--navOn); margin-top: -6px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Accueil</a>
+    <a href="#" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--navInk); font-size: 11px; font-weight: 600; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Compétitions</a>
+    <a href="#" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--navInk); font-size: 11px; font-weight: 600; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 20V11M12 20V4M18 20v-6"></path></svg>Classement</a>
+    <a href="#" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--navInk); font-size: 11px; font-weight: 600; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"></path></svg>Ligues</a>
+    <a href="#" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--navInk); font-size: 11px; font-weight: 600; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3 2.8 3 6"></path></svg>Manager</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"clair"},"$preview":{"width":390,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', nav: '#041F45', line: 'rgba(255,255,255,.14)', ink: '#F8F8F8', soft: '#B7C6E0', brand: '#F8F8F8', gold: '#FFC857', goldText: '#FFC857', alert: '#FF8A7D', navInk: '#9DB0D0', navOn: '#FFC857' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', nav: '#FDFBF5', line: '#E0D9C6', ink: '#052B5C', soft: '#4A5A78', brand: '#084595', gold: '#6E4A08', goldText: '#6E4A08', alert: '#C42818', navInk: '#4A5A78', navOn: '#C42818' };
+    var t = (this.props.theme ?? 'clair') === 'clair' ? light : dark;
+    var cas = this.props.cas ?? 'une';
+    // Soonest deadline first; a result comes last. The time turns red under 3 hours.
+    var lineup = { bib: 'J3', cue: 'Alignement à valider', league: 'Les Gazelles, contre Sprint_Mama', big: '2 h 14', small: 'avant le verrou', tone: 'var(--alert)' };
+    var mercato = { bib: 'T2', cue: 'Enchères à faire', league: 'Démo Bureau, mercato', big: '19 h', small: 'fin du tour 2', tone: 'var(--ink)' };
+    var result = { bib: 'J4', cue: 'Victoire contre PerchMan', league: 'Démo Écurie du jeudi', big: '64 à 51', small: 'voir la journée', tone: 'var(--ink)' };
+    var long = [
+      { bib: 'J12', cue: 'Alignement à valider', league: 'Les Pointes du Mardi soir à Charléty, contre LaFusée_de_Charléty_2026', big: '1 j 04 h', small: 'avant le verrou', tone: 'var(--ink)' },
+      { bib: 'J11', cue: 'Défaite contre LaFusée_de_Charléty_2026', league: 'Les Mardis du stade Pierre-Quinon', big: '51 à 104', small: 'voir la journée', tone: 'var(--ink)' }
+    ];
+    var rows = cas === 'plusieurs' ? [lineup, mercato, result] : cas === 'long' ? long : [lineup];
+    return {
+      vars: Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' '),
+      shown: cas !== 'rien', more: cas === 'plusieurs', moreLabel: 'Tout voir (5)',
+      rows: rows.map(function (r, i) { return Object.assign({ top: i ? '1px solid var(--line)' : '0' }, r); })
+    };
+  }
+}
+</script>
+</body>
+</html>

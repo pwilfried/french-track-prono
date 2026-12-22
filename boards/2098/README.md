@@ -21,4 +21,14 @@ Référence visuelle de #2098. Canevas : https://claude.ai/artifact/SUNrMHvsZA6j
 - **« Le grand absent »** : l'athlète non retenu le plus choisi, un seul nom, avec son pourcentage, ton positif. Pas de commentaire libre, jamais de « pire choix ».
 - Après le verrou, les 15 d'un joueur sont visibles des membres de ses ligues seulement.
 
-Aperçus : 1 entrée sur la compétition, 2 composer, 3 complète, 4 ami de ligue, 5 annonce, 6 fin, 7 réglages, 8 vraie sélection.
+## Classement (validé le 22 déc. 2026)
+- S'ouvre sur tous les joueurs ; un menu permet de choisir une de ses ligues, places recalculées entre membres. Sans ligue, pas de menu. Aucun effet sur les points de ligue.
+- Les 15 d'un joueur s'ouvrent depuis le classement d'une ligue seulement. **Le serveur vérifie l'appartenance à la ligue** avant de renvoyer son classement ou les 15 d'un membre.
+
+## Carte sur l'accueil (validée le 22 déc. 2026, commune à #2098 et #1833)
+- Une seule carte au nom du championnat, après « À jouer » et après le bloc Manager (#1988) s'il est là. Une ligne par jeu.
+- Visible seulement s'il y a quelque chose à faire (sélection ou pentathlon ouvert et incomplet, avec le temps avant le verrou) ou un résultat de moins de 24 heures (annonce, fin du championnat). Sinon, pas de carte ni de titre.
+- Une seule lecture groupée côté serveur, données du joueur connecté seulement. Maquette : `boards/2098/`, aperçus 11 à 14.
+- La première des deux issues codée crée la carte, l'autre ajoute sa ligne.
+
+Aperçus : 1 entrée sur la compétition, 2 composer, 3 complète, 4 ami de ligue, 5 annonce, 6 fin, 7 réglages, 8 vraie sélection, 9 et 10 classement, 11 à 14 carte sur l'accueil (le reste de l'accueil sert de décor).
