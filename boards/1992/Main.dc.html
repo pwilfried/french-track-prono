@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ma communauté</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 600px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; font-size: 15px; line-height: 1.4; display: flex; flex-direction: column; gap: 26px; padding: 22px 16px 32px">
+  <header style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font: 900 46px/0.92 'Barlow Condensed', sans-serif; text-transform: uppercase">Ma communauté</h1>
+    <p style="margin: 0; color: var(--soft)">{{ sub }}</p>
+  </header>
+
+  <sc-if value="{{ poll }}" hint-placeholder-val="{{ true }}">
+  <section aria-labelledby="sondage" style="border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); padding: 14px; display: flex; flex-direction: column; gap: 10px">
+    <p style="margin: 0; font-size: 13px; color: var(--soft)">Sondage, clôture samedi à 20:00</p>
+    <h2 id="sondage" style="margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700">Quelle finale tu attends le plus à Liévin ?</h2>
+    <sc-for list="{{ answers }}" as="a" hint-placeholder-count="3">
+      <button type="button" style="min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: var(--deep); display: flex; align-items: center; gap: 12px; text-align: left; overflow: hidden; font-weight: 600"><span aria-hidden="true" style="align-self: stretch; width: 40px; background: #C24A33; color: #fff; display: grid; place-items: center; font: 900 22px 'Barlow Condensed', sans-serif">{{ a.n }}</span>{{ a.t }}</button>
+    </sc-for>
+  </section>
+  </sc-if>
+
+  <section aria-labelledby="jeu" style="display: flex; flex-direction: column; gap: 12px">
+    <h2 id="jeu" style="margin: 0; font: 900 26px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Dans tout le jeu</h2>
+    <p style="margin: -6px 0 0; font-size: 13px; color: var(--soft)">Ce soir, meeting de Liévin</p>
+    <a href="#" aria-label="Voir le classement général" style="display: block">
+      <span style="display: block; box-sizing: border-box; border: 5px solid #1F4B85; border-radius: 10px; background: #021531 radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.4px) 0 0 / 7px 7px; color: #fff; padding: 18px 16px 18px"><span style="display: block; font: 900 42px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">Nouveau n° 1</span>
+        <span style="display: flex; align-items: center; gap: 14px; margin-top: 16px"><span aria-hidden="true" style="flex: none; min-width: 68px; box-sizing: border-box; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; text-align: center; display: inline-block"><span style="display: block; height: 8px; background: #FFC857"></span><span style="display: block; font: 900 34px/1.35 'Barlow Condensed', sans-serif; padding: 0 6px">7</span></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 800; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere">Agile Puma</span><span style="font: 900 26px/1.1 'Barlow Condensed', sans-serif; color: #FFC857">412 pts</span></span></span>
+        <span style="display: block; margin-top: 14px; font-size: 14px; line-height: 1.4; color: #B7C6E0; overflow-wrap: anywhere">Juste devant Rapide Bison, 405 pts.</span></span>
+      <span aria-hidden="true" style="display: flex; justify-content: space-between; padding: 0 64px"><span style="width: 10px; height: 20px; background: #1F4B85"></span><span style="width: 10px; height: 20px; background: #1F4B85"></span></span>
+      <span aria-hidden="true" style="display: block; height: 20px; margin: 0 -16px; background: #C24A33; background-image: linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6)); background-size: 100% 1.5px; background-position: 0 9px; background-repeat: no-repeat"></span>
+    </a>
+    <ul style="list-style: none; margin: 0; padding: 0; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden"><li style="border-top: 0"><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 68px; box-sizing: border-box; padding: 10px 14px"><span aria-hidden="true" style="flex: none; width: 48px; display: flex; justify-content: center"><span style="width: 46px; height: 46px; border-radius: 50%; background: #C24A33; color: #fff; display: grid; place-items: center; font: 900 22px 'Barlow Condensed', sans-serif">12</span></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="line-height: 1.35; overflow-wrap: anywhere"><b>12 joueurs sur 940</b> ont trouvé le podium du 1500 m H</span><span style="font-size: 13px; color: var(--soft)">Podium parfait rare</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></a></li><li style="border-top: 1px solid var(--line); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px"><span><b>3 familles</b> changent de premier</span><span style="display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px"><a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; font-size: 13px; line-height: 1.25"><dc-import name="Animal" kind="guepard" size="{{ 48 }}" disc="#FFFFFF" hint-size="48px,48px"></dc-import><span style="font-weight: 700; overflow-wrap: anywhere; max-width: 100%">Agile Puma</span><span style="color: var(--soft)">Guépards</span></a><a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; font-size: 13px; line-height: 1.25"><dc-import name="Animal" kind="chat" size="{{ 48 }}" disc="#FFFFFF" hint-size="48px,48px"></dc-import><span style="font-weight: 700; overflow-wrap: anywhere; max-width: 100%">Brave Héron</span><span style="color: var(--soft)">Chats</span></a><a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; font-size: 13px; line-height: 1.25"><dc-import name="Animal" kind="ours" size="{{ 48 }}" disc="#FFFFFF" hint-size="48px,48px"></dc-import><span style="font-weight: 700; overflow-wrap: anywhere; max-width: 100%">Vive Loutre</span><span style="color: var(--soft)">Ours</span></a></span></li><sc-if value="{{ open }}" hint-placeholder-val="{{ false }}"><li style="border-top: 1px solid var(--line)"><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 68px; box-sizing: border-box; padding: 10px 14px"><span aria-hidden="true" style="flex: none; width: 48px; display: flex; justify-content: center"><svg width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 8h5c1 5 3 9 5 9s4-4 5-9h5l4 13v33H18V21z" fill="#E03020"/><path d="M18 34h28" stroke="#fff" stroke-width="6"/></svg></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="line-height: 1.35; overflow-wrap: anywhere"><b>Démo Club du jeudi</b> prend la tête des clubs</span><span style="font-size: 13px; color: var(--soft)">Hier</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></a></li><li style="border-top: 1px solid var(--line)"><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 68px; box-sizing: border-box; padding: 10px 14px"><span aria-hidden="true" style="flex: none; width: 48px; display: flex; justify-content: center"><dc-import name="Animal" kind="lievre" size="{{ 46 }}" disc="#FFFFFF" hint-size="46px,46px"></dc-import></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="line-height: 1.35; overflow-wrap: anywhere"><b>Calme Renard</b> prend la tête des Lièvres</span><span style="font-size: 13px; color: var(--soft)">Dimanche</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></a></li><li style="border-top: 1px solid var(--line)"><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 68px; box-sizing: border-box; padding: 10px 14px"><span aria-hidden="true" style="flex: none; width: 48px; display: flex; justify-content: center"><span style="width: 46px; height: 46px; border-radius: 50%; background: #C24A33; color: #fff; display: grid; place-items: center; font: 900 22px 'Barlow Condensed', sans-serif">3</span></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="line-height: 1.35; overflow-wrap: anywhere"><b>3 joueurs sur 610</b> ont trouvé le podium de la hauteur F</span><span style="font-size: 13px; color: var(--soft)">Samedi, podium parfait rare</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></a></li></sc-if></ul>
+    <sc-if value="{{ shut }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ more }}" style="min-height: 48px; border-radius: 14px; border: 2px solid var(--edge); background: transparent; font-weight: 800; font-size: 15px">Voir plus</button></sc-if>
+  </section>
+
+  <sc-if value="{{ hasLeagues }}" hint-placeholder-val="{{ true }}">
+  <section aria-labelledby="ligues" style="display: flex; flex-direction: column; gap: 10px">
+    <h2 id="ligues" style="margin: 0; font: 900 26px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Dans tes ligues</h2>
+    <ul style="list-style: none; margin: 0; padding: 0; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden">
+      <sc-for list="{{ leagues }}" as="l" hint-placeholder-count="3">
+        <li style="border-top: {{ l.top }}"><a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 60px; box-sizing: border-box; padding: 9px 14px"><span style="flex: 1; min-width: 0; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere">{{ l.name }}</span><span style="flex: none; font-size: 13px; color: var(--soft); display: flex; align-items: baseline; gap: 5px"><b style="font: 900 22px 'Barlow Condensed', sans-serif; color: var(--gold)">{{ l.n }}</b>{{ l.word }}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></a></li>
+      </sc-for>
+    </ul>
+    <sc-if value="{{ moreLeagues }}" hint-placeholder-val="{{ true }}"><a href="#" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Voir mes ligues</a></sc-if>
+  </section>
+  </sc-if>
+
+  <section aria-labelledby="ft" style="display: flex; flex-direction: column; gap: 10px">
+    <h2 id="ft" style="margin: 0; font: 900 26px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">De FrenchTrack</h2>
+    <ul style="list-style: none; margin: 0; padding: 0; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden">
+        <li style="border-top: 0"><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 64px; box-sizing: border-box; padding: 9px 14px"><span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #E03020; color: #fff; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"></path></svg></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 700; line-height: 1.3">Épisode 87 : préparer l'hiver quand on court le 400 m</span><span style="font-size: 13px; color: var(--soft)">Nouvel épisode du podcast, hier</span></span></a></li>
+        <li style="border-top: 1px solid var(--line)"><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 64px; box-sizing: border-box; padding: 9px 14px"><span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--tile); color: var(--ink); display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="6"></rect><rect x="6.5" y="10" width="11" height="4" rx="2"></rect></svg></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 700; line-height: 1.3">Meeting de Liévin : les pronos sont ouverts</span><span style="font-size: 13px; color: var(--soft)">Compétition ouverte</span></span></a></li>
+        <li style="border-top: 1px solid var(--line)"><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 64px; box-sizing: border-box; padding: 9px 14px"><span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--tile); color: var(--ink); display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"></path></svg></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 700; line-height: 1.3">Le programme de Liévin est là</span><span style="font-size: 13px; color: var(--soft)">Programme publié</span></span></a></li>
+        <li style="border-top: 1px solid var(--line)"><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 64px; box-sizing: border-box; padding: 9px 14px"><span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--tile); color: var(--ink); display: grid; place-items: center"><span style="font: 900 18px 'Barlow Condensed', sans-serif">FT</span></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 700; line-height: 1.3">Battez FrenchTrack</span><span style="font-size: 13px; color: var(--soft)">60 m haies H : 18 pts contre 12, gagné</span></span></a></li>
+    </ul>
+    <button type="button" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: 2px solid var(--edge); background: transparent; font-weight: 800; font-size: 15px; box-sizing: border-box; padding: 0 16px">Voir plus</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"cas":{"editor":"enum","options":["plein","long","calme"],"default":"plein"},"$preview":{"width":390,"height":1769}}'>
+class Component extends DCLogic {
+  state = { open: false };
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', tile: '#1F4B85', deep: '#041F45', edge: '#3A679F', line: 'rgba(255,255,255,.14)', ink: '#F8F8F8', soft: '#B7C6E0', gold: '#FFC857', win: '#2BB673', winInk: '#052B5C', on: '#FFC857', onInk: '#052B5C' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', tile: '#F1EDE1', deep: '#F1EDE1', edge: '#C9C1AA', line: '#E0D9C6', ink: '#052B5C', soft: '#4A5A78', gold: '#6E4A08', win: '#2BB673', winInk: '#052B5C', on: '#052B5C', onInk: '#FFFFFF' };
+    var t = (this.props.theme ?? 'sombre') === 'clair' ? light : dark;
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    var cas = this.props.cas ?? 'plein';
+    var L = cas === 'long' ? [['Les Pointes du Mardi soir à Charléty et du stade Pierre-Quinon', 12], ['Club athlé de Villeurbanne, groupe sprint', 1]] : [['Démo Club du jeudi', 3], ['Démo Bureau', 2], ['Démo Famille', 1]];
+    var self = this;
+    return { vars: vars, open: this.state.open, shut: !this.state.open, more: function () { self.setState({ open: true }); }, sub: cas === 'calme' ? 'Les grands moments du jeu et les nouvelles de FrenchTrack.' : 'Les grands moments du jeu, tes ligues et les nouvelles de FrenchTrack.', poll: cas !== 'calme', hasLeagues: cas !== 'calme', moreLeagues: cas === 'plein',
+      answers: [{ n: 1, t: '60 m F' }, { n: 2, t: 'Saut à la perche H' }, { n: 3, t: '1500 m H' }],
+      leagues: L.map(function (l, i) { return { name: l[0], n: l[1], word: l[1] > 1 ? 'nouveautés' : 'nouveauté', top: i ? '1px solid var(--line)' : '0' }; }) };
+  }
+}
+</script>
+</body>
+</html>
