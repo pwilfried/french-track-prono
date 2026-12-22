@@ -4,7 +4,7 @@
 -- is a join on profiles since #1997: my_season is security definer).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(16);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('5ea50000-0000-0000-0000-000000000001', 'anna-season@example.test'),
@@ -118,6 +118,38 @@ select act_as('5ea50000-0000-0000-0000-000000000003');
 select is((select (both_seasons() ->> 'players')::int), 3,
   'a blocked player sees themself in their own ranking');
 select is((select (both_seasons() ->> 'points')::int), 20, 'and their own points');
+
+-- A tie on points (R9): perfect podiums, then winners found, break it; equal on all three, two
+-- players share the rank (#2124: those two only break ties since then). On the second final:
+-- Eve 12, Bob 9 with a perfect podium, Anna and Dan 9 with a winner found each.
+reset role;
+insert into auth.users (id, email) values
+  ('5ea50000-0000-0000-0000-000000000004', 'dan-season@example.test'),
+  ('5ea50000-0000-0000-0000-000000000005', 'eve-season@example.test');
+insert into profiles (id, pseudo, age_confirmed_at) values
+  ('5ea50000-0000-0000-0000-000000000004', 'DanSaison', now()),
+  ('5ea50000-0000-0000-0000-000000000005', 'EveSaison', now());
+insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
+select u::uuid, '5ea50000-0000-0000-0000-0000000000c2', '5ea50000-0000-0000-0000-0000000000e2',
+       'prediction', pts, 'prediction', reasons::jsonb
+from (values
+  ('5ea50000-0000-0000-0000-000000000001', 9, '{"reasons": [{"kind": "exact", "slot": 1}]}'),
+  ('5ea50000-0000-0000-0000-000000000002', 9, '{"reasons": [{"kind": "perfect_podium"}]}'),
+  ('5ea50000-0000-0000-0000-000000000004', 9, '{"reasons": [{"kind": "exact", "slot": 1}]}'),
+  ('5ea50000-0000-0000-0000-000000000005', 12, '{"reasons": []}')) v(u, pts, reasons);
+set local role authenticated;
+
+select act_as('5ea50000-0000-0000-0000-000000000002');
+select is((select (my_season(array['test-season-two']) ->> 'rank')::int), 2,
+  'on equal points, a perfect podium ranks Bob ahead');
+select act_as('5ea50000-0000-0000-0000-000000000001');
+select is((select (my_season(array['test-season-two']) ->> 'rank')::int), 3,
+  'Anna comes behind the perfect podium');
+select act_as('5ea50000-0000-0000-0000-000000000004');
+select is((select (my_season(array['test-season-two']) ->> 'rank')::int), 3,
+  'equal on points, perfect podiums and winners found, Dan shares her rank');
+select is((select (my_season(array['test-season-two']) ->> 'players')::int), 4,
+  'every player of the season counts, tied or not');
 
 select * from finish();
 rollback;

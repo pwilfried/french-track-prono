@@ -174,3 +174,33 @@ Sur la même base, `private.prediction_reminder_due()` prend 115 à 128 ms avec 
 sans soirée récente) : restreindre `league_scores` aux ligues des joueurs à récapituler ne gagne que
 30 à 60 ms et ajoute 20 ms de planification à chaque appel ; inchangée. Les autres fonctions `…_due`
 restent sous 35 ms.
+
+### Saison du profil (#2124, 22 déc. 2026)
+
+En préprod, `public.my_season` prenait 3,5 s par appel (7,9 s au pire, 320 appels) et a été coupée
+quatre fois par le `statement timeout` pendant la passe e2e du 22 déc. ; `ranking_page` une fois.
+Mesure locale : jeu de démo, année d'histoire et 5 000 joueurs fictifs (script local, hors dépôt),
+soit 76 550 lignes de points sur la saison mesurée (environ 84 000 en préprod). Appel en joueur
+connecté, troisième de trois appels.
+
+Où partait le temps (`explain (analyze, buffers)`) : le regroupement par joueur **et** par épreuve
+de toutes les lignes de la saison (76 000 groupes, débordement sur disque avec `work_mem` à 4 Mo),
+puis les deux tests `jsonb @>` (podium parfait, vainqueur trouvé) sur chaque ligne : sans eux, la
+même lecture prend 24 ms au lieu de 60. Ces deux nombres ne servent qu'à départager des joueurs à
+égalité de points (R9).
+
+`20261222190000_my_season_ties_only.sql` : une seule lecture additionne les points, regroupés par
+joueur et par épreuve (`grouping sets`, environ 5 300 lignes en mémoire) ; podiums parfaits et
+vainqueurs trouvés ne sont comptés que pour le joueur et ceux qui ont ses points. Résultat identique
+à l'octet près sur 700 joueurs et trois saisons ; `my_season.test.sql` passe sans changer ses
+attentes, plus quatre cas d'égalité (passés aussi par l'ancienne version).
+
+| Requête | Avant | Après |
+|---|---:|---:|
+| `my_season` (saison de 4 compétitions) | 130 ms | 32 ms |
+| `ranking_page` (première page) | 76 ms | inchangée |
+| `ranking_page` avec le classement précédent (`p_previous`) | 126 ms | inchangée |
+
+`ranking_page` garde sa lecture : elle classe tous les joueurs et affiche leurs podiums parfaits et
+vainqueurs trouvés, donc compte les deux sur chaque ligne ; c'est aussi l'essentiel de son temps.
+Mesure en préprod après la mise en ligne : à recopier ici.
