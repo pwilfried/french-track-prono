@@ -3,7 +3,7 @@
 -- « FrenchTrack » preference respected, a test going to the admin's own devices only.
 -- Everything is rolled back at the end.
 begin;
-select plan(18);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('ad500000-0000-0000-0000-000000000001', 'admin-push@example.test'),
@@ -51,6 +51,24 @@ select throws_ok($$select admin_schedule_push('Titre ' || U&'\+01F3C6', 'Message
   '22023', null, 'an emoji is refused');
 select throws_ok($$select admin_schedule_push('Titre', 'Message', 'https://example.test', 'all', null, false)$$,
   '22023', null, 'only a page of the app can be linked');
+-- #2113: "/\evil.test" resolves to another site in a browser.
+select throws_ok($$select admin_schedule_push('Titre', 'Message', '/\evil.test', 'all', null, false)$$,
+  '22023', null, 'a link with a backslash is refused');
+select throws_ok($$select admin_schedule_push('Titre', 'Message', '/ligues x', 'all', null, false)$$,
+  '22023', null, 'a link with a space is refused');
+select throws_ok($$select admin_schedule_push('Titre', 'Message', '/profil', 'all', null, false)$$,
+  '22023', null, 'a page outside the four destinations is refused');
+reset role;
+select throws_ok($$insert into admin_pushes (created_by, title, message, link, target, send_at)
+  values ('ad500000-0000-0000-0000-000000000001', 'Titre', 'Message', '/\evil.test', 'all', now())$$,
+  '23514', null, 'the table refuses a link outside the four destinations');
+select lives_ok($$insert into admin_pushes (created_by, title, message, link, target, test, send_at)
+  values ('ad500000-0000-0000-0000-000000000001', 'Titre', 'Message', '/ligues', 'all', true, now() - interval '2 hours')$$,
+  'the table takes one of the four destinations');
+delete from admin_pushes;
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"ad500000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select admin_schedule_push('Titre', 'Message', '/communaute', 'league', null, false)$$,
   '22023', null, 'a league target needs a league');
 

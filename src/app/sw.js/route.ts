@@ -91,10 +91,22 @@ self.addEventListener("push", (event) => {
   );
 });
 
+// A page of the app only: a link that resolves to another site ("/\\host", "//host") opens "/" (#2113).
+function appUrl(link) {
+  const home = new URL("/", self.location.origin).href;
+  if (typeof link !== "string") return home;
+  try {
+    const url = new URL(link, self.location.origin);
+    return url.origin === self.location.origin ? url.href : home;
+  } catch {
+    return home;
+  }
+}
+
 // A touch opens the page, in the app's window when it is already open.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data.url, self.location.origin).href;
+  const url = appUrl(event.notification.data && event.notification.data.url);
   event.waitUntil(Promise.all([updateBadge(), self.clients.matchAll({ type: "window" }).then((windows) => {
     const open = windows[0];
     if (!open) return self.clients.openWindow(url);
