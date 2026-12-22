@@ -4314,7 +4314,7 @@ export const messages = {
       label: "Colle la liste des athlètes",
       placeholder:
         "Nom;Pays;Sexe;Discipline;Autres disciplines;PB;SB\nZoé Exemple;FRA;F;100 m;200 m;11.20;11.35",
-      hint: "Une ligne par athlète, 500 au plus. Virgules, points-virgules ou tabulations. Sans en-tête, les colonnes suivent cet ordre : nom, pays, sexe (F ou M), discipline principale, autres disciplines (séparées par « | »), PB, SB. Les marques vont dans la discipline principale.",
+      hint: "Une ligne par athlète, 500 au plus. Virgules, points-virgules ou tabulations. Sans en-tête, les colonnes suivent cet ordre : nom, pays, sexe (F ou M), discipline principale, autres disciplines (séparées par « | »), PB, SB. Les marques vont dans la discipline principale. Une liste de départ ou de résultats collée telle quelle est aussi lue : épreuve, sexe, pays, record et saison sont repris de la liste, et les titres, séries et en-têtes sont sautés.",
       analyse: "Analyser",
       analysing: "Analyse en cours…",
       report: "Aperçu de l'import",

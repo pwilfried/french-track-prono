@@ -1,5 +1,6 @@
 import { parseMark, type Discipline } from "./discipline";
 import type { EventGender } from "./event";
+import { eventDiscipline, eventGender, readMeetingLines } from "./race-history";
 import {
   athleteSlug,
   COUNTRY_HEADERS,
@@ -83,6 +84,10 @@ export function parseAthletesCsv(text: string): AthleteImportParse {
   const table = readTable(text);
   const header = (table[0] ?? []).map(plain);
   const hasHeader = header.some((cell) => HEADERS.name.map(plain).includes(cell));
+  if (!hasHeader && table.length <= MAX_ATHLETE_IMPORT) {
+    const fromStartList = readStartList(text);
+    if (fromStartList.length > 0) return { rows: fromStartList };
+  }
   const index = Object.fromEntries(
     COLUMNS.map((column, i) => [
       column,
@@ -108,6 +113,29 @@ export function parseAthletesCsv(text: string): AthleteImportParse {
       sb: cell(row, "sb"),
     })),
   };
+}
+
+/**
+ * The athletes of a start list or a results list pasted as plain text (#1918), read like a
+ * meeting import (#1264): « 1 NOM Prénom FRA 9 AUG 1997 13.31 13.38 », under an event title
+ * (« 100m Women ») that gives the main discipline and the sex. Titles, heats, headers and
+ * rankings are skipped without noise. Empty when the paste is a table (tabs or semicolons) or
+ * names no athlete with a country, so the column reader takes over.
+ */
+function readStartList(text: string): AthleteImportRow[] {
+  if (/[\t;]/.test(text)) return [];
+  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== "");
+  return readMeetingLines(lines.map((line) => [line]))
+    .filter((row) => row.countryCode)
+    .map((row) => ({
+      name: row.name,
+      countryCode: row.countryCode!,
+      gender: eventGender(row.event) ?? "",
+      mainDiscipline: eventDiscipline(row.event) ?? "",
+      otherDisciplines: [],
+      pb: row.pb ?? "",
+      sb: row.sb ?? "",
+    }));
 }
 
 const GENDERS: Record<string, EventGender> = {
