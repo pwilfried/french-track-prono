@@ -100,9 +100,10 @@ qui sortiraient de la fenêtre.
 Depuis le 21 déc. 2026, les passes e2e de préprod (avant tag, hebdomadaire, `full`) ne visent plus
 https://french-track-preprod.vercel.app : l'app est construite et servie sur le runner GitHub
 (`ci/preprod/e2e-local.sh`, `next start` sur localhost), branchée sur la base Supabase de préprod.
-Raison : l'équipe Vercel est sur le plan gratuit Hobby (4 h de CPU actif et 1 000 000 d'appels de
-fonctions par mois, partagés entre prod et préprod) ; une passe en envoyait des milliers, et le
-21 déc. 2026 l'équipe a été mise en pause (prod comprise). Le coût côté Vercel d'une passe est
+Raison : la prod et la préprod de l'équipe Vercel partagent le même crédit mensuel (plan Pro depuis
+le 22 déc. 2026 : 20 $ par mois, puis usage facturé ; on limite la dépense). Sur l'ancien plan
+gratuit Hobby (4 h de CPU actif et 1 000 000 d'appels de fonctions par mois), une passe en envoyait
+des milliers, et le 21 déc. 2026 l'équipe a été mise en pause (prod comprise). Le coût côté Vercel d'une passe est
 désormais nul ; le coût côté base (E/S disque de l'instance Nano, plus haut) ne change pas : mêmes
 requêtes SQL, mêmes lots. Seul le test de fumée du déploiement (quelques requêtes) touche encore
 Vercel.

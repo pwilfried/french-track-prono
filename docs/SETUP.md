@@ -422,7 +422,7 @@ sans qu'on le voie). Les variables d'environnement de l'application restent dans
 Le déploiement passe par `ci/vercel-deploy.sh <adresse>` (#720), appelé par le job « Deploy to
 Vercel production » de `migrations.yml` et par le job de déploiement de `preprod.yml` (#634), qui
 y ajoute `NEXT_PUBLIC_SITE_NOINDEX=1` avec `VERCEL_EXTRA_ENV`. Le build est envoyé en une seule
-archive (`--archive=tgz`, #789) : le plan gratuit de Vercel n'accepte que 5000 fichiers envoyés par
+archive (`--archive=tgz`, #789) : le plan gratuit (Hobby) de Vercel n'acceptait que 5000 fichiers envoyés par
 jour pour tout le compte, et les déploiements de la préprod (un par fusion) les avaient épuisés le
 14 novembre 2026, ce qui bloquait aussi la prod.
 
@@ -452,14 +452,20 @@ jour pour tout le compte, et les déploiements de la préprod (un par fusion) le
    « Promote » à la main dans Vercel. Le 14 novembre 2026, faute de cette vérification, la préprod
    a servi pendant neuf heures la version d'avant un retour arrière.
 
-## Consommation Vercel (plan Hobby)
+## Consommation Vercel (plan Pro)
 
-L'équipe Vercel est sur le plan gratuit Hobby (décision du propriétaire du 21 déc. 2026). Une
-équipe qui dépasse ce que le plan permet par mois peut être mise en pause jusqu'à 30 jours,
-production comprise. Ce que le plan permet, lu sur https://vercel.com/docs/plans/hobby le
-21 déc. 2026 :
+L'équipe Vercel est passée du plan gratuit Hobby au plan payant Pro (accord du propriétaire,
+vérifié par l'API Vercel le 22 déc. 2026). Le plan Pro coûte 20 $ par mois (une place qui
+déploie, 20 $ de crédit d'usage par mois, perdu s'il n'est pas utilisé) ; au-delà, l'usage est
+facturé à la demande, et les alertes de dépense (« spend management », Vercel → Settings)
+limitent la facture (https://vercel.com/docs/plans/pro-plan, lu le 22 déc. 2026). Les règles de
+sobriété restent (un déploiement de préprod par version, passes e2e sur le runner) : leur raison
+est maintenant de limiter la dépense. Jusqu'au 21 déc. 2026, l'équipe était sur le plan Hobby,
+dont le dépassement l'avait mise en pause, production comprise. Le tableau ci-dessous reprend
+les limites du plan Hobby, que `ci/vercel-usage.sh` compare encore ; le script est à adapter au
+crédit du plan Pro (issue à part), et le tableau avec lui :
 
-| Ressource | Plan Hobby, par mois |
+| Ressource | Ancien plan Hobby, par mois |
 |---|---|
 | Active CPU | 4 h |
 | Function Invocations | 1 000 000 |
@@ -469,7 +475,7 @@ production comprise. Ce que le plan permet, lu sur https://vercel.com/docs/plans
 
 `ci/vercel-usage.sh` (#2033) lit chaque lundi la consommation de l'équipe sur les 30 derniers
 jours (`GET /v1/billing/charges?teamId=$VERCEL_ORG_ID`, l'API de facturation de Vercel, une ligne
-par produit et par jour), en fait la somme par ressource et la compare au tableau ci-dessus
+par produit et par jour), en fait la somme par ressource et la compare au tableau ci-dessus (limites Hobby, voir plus haut)
 (variable `resources` du script : à changer avec ce tableau si Vercel change son plan).
 
 - **Lecture seule** : une seule requête `GET`, avec le secret `VERCEL_TOKEN` de l'environnement
@@ -500,7 +506,7 @@ GitHub des agents ne peut pas pousser de workflow) le lance chaque lundi à 7 h 
 6 h-9 h heure du Pacifique, et à la main (Actions → « Vercel usage » → Run workflow) :
 
 ```yaml
-# #2033: weekly check of the Vercel team's usage against the Hobby allowance
+# #2033: weekly check of the Vercel team's usage against the Hobby allowance (to adapt to Pro)
 # (ci/vercel-usage.sh, docs/SETUP.md, « Consommation Vercel »). Read only; at 60 % of a resource
 # it opens (or comments) one issue for the owners. Secrets of the "production" environment:
 # VERCEL_TOKEN, VERCEL_ORG_ID.
@@ -557,9 +563,9 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
 - **Mise en ligne du site** : une fois par version, après sa passe e2e verte, ou à la main (Actions →
   « Pre-production » → Run workflow, sans cocher `e2e`) : build et déploiement Vercel, puis test de
   fumée sur l'adresse de préprod (`ci/preprod/deploy.sh`). Un déploiement par fusion épuisait le plan
-  gratuit (décision du propriétaire du 22 déc. 2026) : entre deux versions, le site montre la
+  gratuit ; la règle reste sur le plan Pro, pour limiter la dépense (décision du propriétaire du 22 déc. 2026) : entre deux versions, le site montre la
   précédente sur une base déjà à jour. Équipe Vercel en pause (`503 DEPLOYMENT_PAUSED`,
-  limites du plan Hobby, #2032) : rien n'est déployé, une ligne le dit dans le résumé du run, et le
+  équipe en pause du temps du plan Hobby, #2032) : rien n'est déployé, une ligne le dit dans le résumé du run, et le
   run reste vert ; dès que Vercel répond, déploiement et test de fumée redeviennent des contrôles
   normaux. Une version testée pendant la pause n'est donc pas en ligne : lancer la mise en ligne à
   la main ensuite. Aucun tag tant que Vercel est en pause (`release.sh` le refuse et garde le go ; ne
@@ -669,9 +675,9 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   (`npm run build`), la sert avec `next start` sur `localhost` seulement, branchée sur le projet
   Supabase de préprod (mêmes variables que le projet Vercel de préprod ; clé anon par le secret
   `SUPABASE_ANON_KEY`, ou à défaut lue par l'API de gestion), puis lance Playwright avec
-  `E2E_BASE_URL=http://localhost:3000`. Pourquoi : l'équipe Vercel est sur le plan gratuit Hobby,
-  dont la prod et la préprod partagent les 4 h de CPU actif et le million d'appels de fonctions par
-  mois ; une équipe qui dépasse ses limites est mise en pause jusqu'à 30 jours (ce qui est arrivé le
+  `E2E_BASE_URL=http://localhost:3000`. Pourquoi : la prod et la préprod de l'équipe Vercel
+  partagent le même crédit mensuel (plan Pro depuis le 22 déc. 2026 : on limite la dépense) ; sur
+  l'ancien plan gratuit Hobby, le dépassement mettait l'équipe en pause jusqu'à 30 jours (arrivé le
   21 déc. 2026, prod comprise). Une passe envoie des milliers de requêtes : elles restent sur le
   runner. Mêmes specs, mêmes lots, mêmes issues d'échec, mêmes relances partielles (`tests`,
   `failed_run`) ; un déploiement Vercel en échec ou sauté ne saute aucun test. Garde-fous du
@@ -780,7 +786,7 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   tombe sur la page de connexion Vercel ; le propriétaire ouvre la préprod connecté à son compte
   Vercel. Vérifier après l'activation que l'adresse `french-track-preprod.vercel.app` est bien
   protégée (selon le plan, la protection standard peut laisser passer le domaine de production
-  du projet). Pour une personne hors de l'équipe Vercel (plan Hobby : pas de membre en plus) :
+  du projet). Pour une personne hors de l'équipe Vercel (plan Pro : une place de plus coûte 20 $ par mois ; les places en lecture seule sont gratuites) :
   sur le déploiement, bouton « Share » → copier le lien partageable (`?_vercel_share=…`), qui
   ouvre la préprod sans compte Vercel ; le révoquer au même endroit quand le test est fini. Les
   automatismes passent par « Protection Bypass for Automation » (même page) : le secret généré

@@ -72,16 +72,16 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    `docs/SETUP.md`, « Préproduction »). Le site (https://french-track-preprod.vercel.app) n'est
    déployé, avec son test de fumée, qu'une fois par version, après sa passe e2e verte, ou à la main
    (décision du propriétaire du 22 déc. 2026 : un déploiement par fusion épuisait le plan gratuit
-   de Vercel). Les tests e2e ne tournent pas en préprod
+   de Vercel, et l'équipe est passée depuis sur le plan payant Pro : la règle reste, pour limiter la dépense). Les tests e2e ne tournent pas en préprod
    à chaque fusion : une fois par version, avant le tag (décision du propriétaire du 15 nov. 2026,
    #743 : ils épuisaient la base gratuite de préprod), et seulement les parcours critiques listés
    dans `ci/preprod/critical-specs.txt` (décision du 14 déc. 2026, #1591 ; réduits à quatre le 22 déc. :
    inscription, consentement, second facteur, suppression du compte) : la suite complète tourne
    déjà dans la CI de chaque PR. Ces passes e2e ne visent pas Vercel : l'app est construite et
    servie sur le runner GitHub (`next start` sur localhost), branchée sur la base Supabase de
-   préprod (`ci/preprod/e2e-local.sh`, #2032), car le plan gratuit Hobby de Vercel partage son CPU
-   et ses appels de fonctions avec la prod, et une équipe qui dépasse ses limites est mise en pause
-   (21 déc. 2026). Avant de tester, la passe attend (20 min au plus) que la base de préprod ne soit
+   préprod (`ci/preprod/e2e-local.sh`, #2032), car la prod et la préprod de Vercel partagent le même crédit mensuel
+   (plan Pro depuis le 22 déc. 2026, jadis le plan gratuit Hobby, dont le dépassement avait mis
+   l'équipe en pause le 21 déc. 2026) : on limite la dépense. Avant de tester, la passe attend (20 min au plus) que la base de préprod ne soit
    plus affamée (`ci/preprod/db-probe.sh`, #2084) ; arrêtée par cette sonde, elle ne compte pas et
    `release.sh` en relance une 30 min plus tard. Une équipe Vercel en pause ne rougit pas le déploiement de préprod : une ligne
    dans le résumé du run, rien de déployé (`ci/preprod/deploy.sh`). Tant qu'elle est en
