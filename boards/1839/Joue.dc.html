@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>C'est joué</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a,button,select,textarea{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+textarea::placeholder{color:#4A5A78;opacity:1}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 844px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding-bottom: 28px">
+  <div style="padding: 6px 16px 0; display: flex; flex-direction: column; gap: 16px">
+    <a href="#" style="align-self: flex-start; margin: 0 0 -10px -4px; min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: var(--sub); font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Meeting de Liévin</a>
+    <div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font: 900 38px/.94 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase">Dernière finale</h1><p style="margin: 0; color: var(--sub); font-size: 14px">1500 m F, meeting de Liévin. Pronos fermés.</p></div><div role="img" aria-label="Tu es 15 points derrière Agile Puma" style="margin: 0 -16px; height: 190px; position: relative; overflow: hidden; background: #C24A33; color: #fff"><span style="position: absolute; left: 0; right: 0; top: 94px; height: 2px; background: rgba(255,255,255,.6)"></span><span style="position: absolute; right: 44px; top: 0; bottom: 0; width: 20px; background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 20px 20px"></span>
+<span style="position: absolute; left: 16px; top: 14px; font-weight: 800; font-size: 14px; max-width: 110px; overflow-wrap: anywhere">Agile Puma</span><div style="position: absolute; left: 212px; top: 20px; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 84px; text-align: center"><span style="flex: none; min-width: 58px; box-sizing: border-box; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; text-align: center; display: inline-block"><span style="display: block; height: 6px; background: #FFC857"></span><span style="display: block; font: 900 26px/1.35 'Barlow Condensed', system-ui, sans-serif; padding: 0 6px">7</span></span></div><span style="position: absolute; left: 16px; top: 108px; font-weight: 800; font-size: 14px">Toi</span><div style="position: absolute; left: 68px; top: 112px; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 84px; text-align: center"><span style="flex: none; min-width: 58px; box-sizing: border-box; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; text-align: center; display: inline-block"><span style="display: block; height: 6px; background: #E03020"></span><span style="display: block; font: 900 26px/1.35 'Barlow Condensed', system-ui, sans-serif; padding: 0 6px">88</span></span></div></div><div style="display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font: 900 34px/1 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase">15 points derrière</h2><p style="margin: 0; font-size: 16px; line-height: 1.4">C'est joué pour la place : cette finale en rapporte 14 au plus. Tu peux encore marquer.</p></div><p style="margin: 0; color: var(--sub); font-size: 13px">Points de ce soir dans Démo Club du jeudi.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = {};
+  renderVals() {
+    var t = 'sombre' === 'clair'
+      ? { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', ink: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: 'rgba(5,43,92,.08)', red: '#C42818', gold: '#8A5A00', goldEdge: '#C98A00', green: '#1E7F4F', track: '#F1EDE1', on: '#052B5C', onInk: '#FFFFFF' }
+      : { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', ink: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.28)', sep: 'rgba(255,255,255,.1)', red: '#FF8A7D', gold: '#FFC857', goldEdge: '#FFC857', green: '#5FD39A', track: '#041F45', on: '#F8F8F8', onInk: '#052B5C' };
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    var s = this.state, self = this;
+    function put(o) { return function () { self.setState(o); }; }
+    var out = { vars: vars };
+
+    return out;
+  }
+}
+</script>
+</body>
+</html>
