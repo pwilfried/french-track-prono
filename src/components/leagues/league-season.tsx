@@ -1,49 +1,9 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
-import { PAGE_TITLE, SECTION_TITLE } from "@/components/game/section-title";
-import { cn } from "@/lib/utils";
+import { PAGE_TITLE } from "@/components/game/section-title";
 
 const text = messages.leagues.seasons;
-
-export type SeasonChip = {
-  /** « 2026-27 » */
-  name: string;
-  href: string;
-  active: boolean;
-  state: "current" | "finished" | "past";
-};
-
-/**
- * The season picker of a league with more than one season (#1201): chips that scroll sideways,
- * the current season first; the active one filled, the others outlined. Nothing for one season.
- */
-export function SeasonPicker({ seasons }: { seasons: SeasonChip[] }) {
-  if (seasons.length < 2) return null;
-  return (
-    <nav aria-label={text.pickerLabel} className="flex flex-col gap-1.5">
-      <span className={SECTION_TITLE}>{text.label}</span>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
-        {seasons.map((s) => (
-          <Link
-            key={s.name}
-            href={s.href}
-            aria-current={s.active ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold",
-              s.active
-                ? "bg-game-gold text-game-night"
-                : "border border-game-edge-strong text-game-ink",
-            )}
-          >
-            {text.chip(s.name, s.state)}
-          </Link>
-        ))}
-      </div>
-    </nav>
-  );
-}
 
 const MEDALS = [
   "bg-game-medal-gold text-game-night",

@@ -39,6 +39,7 @@ import { RankingPages } from "@/components/leaderboard/ranking-pages";
 import { RankingRace } from "@/components/leaderboard/ranking-race";
 import { LeagueSelector } from "@/components/leaderboard/league-selector";
 import { ScopeChips, type ScopeChip } from "@/components/leaderboard/scope-chips";
+import { SeasonPicker } from "@/components/leaderboard/season-picker";
 import { InviteBanner } from "@/components/leagues/invite-banner";
 import { ChevronRight, Mic } from "@/components/game/icons";
 import { Bib } from "@/components/game/bib";
@@ -67,7 +68,7 @@ import {
   currentDay,
   loadCompetitions,
   loadMyLeagues,
-  rankingSeason,
+  chosenRankingSeason,
 } from "../competition";
 import { messages } from "../messages.fr";
 import { paramText } from "../search-params";
@@ -96,20 +97,27 @@ export default async function RankingPage({
     clubs?: string | string[];
     famille?: string | string[];
     page?: string | string[];
+    /** The season of « Général » (#1963). */
+    saison?: string | string[];
   }>;
 }) {
   const query = await searchParams;
   // The player is read while the competitions are.
   const [{ coming, past }, user] = await Promise.all([loadCompetitions(), getCurrentUser()]);
   const all = [...coming, ...past].sort((a, b) => b.startsOn.localeCompare(a.startsOn));
-  // « Général », its clubs and « Ce soir » of all players add up the athletics season (#1225).
-  const season = await rankingSeason(all);
-  const ofSeason = await competitionsOfSeason(all, season);
   const start = rankingStart(all, currentDay());
   const views: readonly RankingView[] = user
     ? RANKING_VIEWS.filter((v) => v !== "soir" || !start)
     : ["general"];
   const view = views.find((v) => v === paramText(query.vue)) ?? views[0]!;
+  // « Général », its clubs and « Ce soir » of all players add up the athletics season (#1225);
+  // « Général » shows the season chosen in its picker, kept in the address (#1963).
+  const {
+    season,
+    asked: saison,
+    offered,
+  } = await chosenRankingSeason(all, view === "general" ? paramText(query.saison) : undefined);
+  const ofSeason = await competitionsOfSeason(all, season);
   const clubs = view === "general" && paramText(query.clubs) === "1";
   // A family of the band (#1342): for a player only, the database lists its members to them.
   const famille: Animal | null =
@@ -137,6 +145,7 @@ export default async function RankingPage({
     competition: chosen?.slug,
     clubs,
     famille: famille ?? undefined,
+    saison,
   });
 
   const today = currentCompetitionDay();
@@ -380,7 +389,7 @@ export default async function RankingPage({
           {
             id: "season",
             label: text.chips.all,
-            href: rankingHref("general"),
+            href: rankingHref("general", { saison }),
             selected: !chosen && !clubs && !famille,
           },
           // The player's families, and the one chosen in « Autre famille » (#1342).
@@ -388,13 +397,13 @@ export default async function RankingPage({
             id: `famille-${animal}`,
             label: messages.band.families[animal],
             animal,
-            href: rankingHref("general", { famille: animal }),
+            href: rankingHref("general", { famille: animal, saison }),
             selected: animal === famille,
           })),
           {
             id: "clubs",
             label: text.chips.clubs,
-            href: rankingHref("general", { clubs: true }),
+            href: rankingHref("general", { clubs: true, saison }),
             selected: clubs,
           },
         ]
@@ -406,7 +415,7 @@ export default async function RankingPage({
     .map((c) => ({
       slug: c.slug,
       name: c.name,
-      href: rankingHref("general", { competition: c.slug }),
+      href: rankingHref("general", { competition: c.slug, saison }),
     }));
   // The league shown in « Ligues » or « Ce soir » stays the one shown in the other (#1435).
   const shownLeague = view === "ligue" ? league : view === "soir" ? tonightLeague : null;
@@ -429,7 +438,7 @@ export default async function RankingPage({
     ? BAND_ORDER.filter((a) => !chipAnimals.includes(a)).map((animal) => ({
         animal,
         players: familyCounts[animal],
-        href: rankingHref("general", { famille: animal }),
+        href: rankingHref("general", { famille: animal, saison }),
       }))
     : [];
   // The podium takes the first three with points, on the first page; the list goes on after them.
@@ -437,7 +446,17 @@ export default async function RankingPage({
   const podiumCount =
     Array.isArray(rows) && firstPage ? rows.slice(0, 3).filter((r) => r.points > 0).length : 0;
   const pageHref = (page: number) =>
-    rankingHref("general", { competition: chosen?.slug, famille: famille ?? undefined, page });
+    rankingHref("general", {
+      competition: chosen?.slug,
+      famille: famille ?? undefined,
+      saison,
+      page,
+    });
+  // The seasons of « Général », each in the same scope (a competition belongs to one season).
+  const seasonOptions = offered.map((o) => ({
+    ...o,
+    href: rankingHref("general", { clubs, famille: famille ?? undefined, saison: o.season }),
+  }));
 
   return (
     <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
@@ -445,7 +464,13 @@ export default async function RankingPage({
         <div className="mx-auto flex max-w-md items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className={`${PAGE_TITLE} text-4xl [overflow-wrap:anywhere]`}>{text.title}</h1>
-            <p className="mt-1 text-sm text-game-ink-soft">{seasonName(season)}</p>
+            {view === "general" ? (
+              <div className="mt-2">
+                <SeasonPicker seasons={seasonOptions} shown={season} />
+              </div>
+            ) : (
+              <p className="mt-1 text-sm text-game-ink-soft">{seasonName(season)}</p>
+            )}
           </div>
           {/* My place on a white bib, once I have one (#1488). */}
           {place && me && (

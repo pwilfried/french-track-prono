@@ -6,7 +6,14 @@ import { readMyLeagues, type League } from "@/application/leagues";
 import { listCompetitions } from "@/application/list-competitions";
 import { getSeasonCutover } from "@/application/season";
 import { competitionDay, competitionsForPlayer, featuredCompetition } from "@/domain/competition";
-import { competitionSeason, displayedSeason, seasonOf } from "@/domain/season";
+import {
+  competitionSeason,
+  displayedSeason,
+  rankingSeasons,
+  seasonAsked,
+  seasonOf,
+  seasonState,
+} from "@/domain/season";
 import {
   createPublicSupabaseClient,
   createSupabaseLeagueRepository,
@@ -113,6 +120,30 @@ export async function rankingSeason(
   return displayedSeason(competitions, currentCompetitionDay(), await loadSeasonCutover());
 }
 
+/**
+ * The season a ranking shows and the seasons its picker offers (#1963): the one asked in the
+ * address (`?saison=`) when offered, else the default `rankingSeason`; `asked` is set only when
+ * the address names a season offered, so links keep it.
+ */
+export async function chosenRankingSeason(
+  competitions: { endsOn: string; withResults: number }[],
+  asked: string | undefined,
+): Promise<{
+  season: number;
+  asked: number | undefined;
+  offered: { season: number; state: "current" | "over" | "coming" }[];
+}> {
+  const today = currentCompetitionDay();
+  const cutover = await loadSeasonCutover();
+  const seasons = rankingSeasons(competitions, today, cutover);
+  const named = seasonAsked(asked, seasons);
+  return {
+    season: named ?? seasons[0]!,
+    asked: named ?? undefined,
+    offered: seasons.map((season) => ({ season, state: seasonState(season, today, cutover) })),
+  };
+}
+
 /** The competitions of a season, by the season of their last day (#1225). */
 export async function competitionsOfSeason<T extends { endsOn: string }>(
   competitions: T[],
@@ -123,13 +154,15 @@ export async function competitionsOfSeason<T extends { endsOn: string }>(
 }
 
 /**
- * Every competition of the shown season (the profile and its card add them up), else the current
- * one.
+ * Every competition of the shown season, or of the one given (the profile and its card add them
+ * up, #1963), else the current one.
  */
-export async function seasonCompetitionSlugs(): Promise<string[]> {
+export async function seasonCompetitionSlugs(season?: number): Promise<string[]> {
   const { coming, past } = await loadCompetitions();
   const all = [...coming, ...past];
-  const slugs = (await competitionsOfSeason(all, await rankingSeason(all))).map((c) => c.slug);
+  const slugs = (await competitionsOfSeason(all, season ?? (await rankingSeason(all)))).map(
+    (c) => c.slug,
+  );
   return slugs.length ? slugs : [(await currentCompetition()).slug];
 }
 

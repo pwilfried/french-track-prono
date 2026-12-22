@@ -83,10 +83,50 @@ export function displayedSeason(
   today: string,
   cutover: SeasonCutover,
 ): number {
-  const current = seasonOf(today, cutover);
+  return rankingSeasons(competitions, today, cutover)[0]!;
+}
+
+/** The seasons with at least one result, each once, the newest first. */
+export function scoredSeasons(
+  competitions: { endsOn: string; withResults: number }[],
+  cutover: SeasonCutover,
+): number[] {
   const seasons = competitions
     .filter((c) => c.withResults > 0)
-    .map((c) => competitionSeason(c, cutover))
-    .filter((season) => season <= current);
-  return seasons.length ? Math.max(...seasons) : current;
+    .map((c) => competitionSeason(c, cutover));
+  return [...new Set(seasons)].sort((a, b) => b - a);
+}
+
+/**
+ * The seasons a ranking offers in its picker (#1963): those with a result up to today's, the
+ * newest first, so the first one is `displayedSeason`; today's season alone when none has one.
+ */
+export function rankingSeasons(
+  competitions: { endsOn: string; withResults: number }[],
+  today: string,
+  cutover: SeasonCutover,
+): number[] {
+  const current = seasonOf(today, cutover);
+  const seasons = scoredSeasons(competitions, cutover).filter((season) => season <= current);
+  return seasons.length ? seasons : [current];
+}
+
+/**
+ * The season asked in an address (`?saison=2026`, #1963): kept only when it is a year among the
+ * seasons offered, so a made-up value never reaches a read.
+ */
+export function seasonAsked(asked: string | undefined, offered: number[]): number | null {
+  if (!asked || !/^\d{4}$/.test(asked)) return null;
+  const season = Number(asked);
+  return offered.includes(season) ? season : null;
+}
+
+/** Whether a season is under way, over, or still to come (`today`: YYYY-MM-DD, Paris time). */
+export function seasonState(
+  season: number,
+  today: string,
+  cutover: SeasonCutover,
+): "current" | "over" | "coming" {
+  const current = seasonOf(today, cutover);
+  return season === current ? "current" : season < current ? "over" : "coming";
 }

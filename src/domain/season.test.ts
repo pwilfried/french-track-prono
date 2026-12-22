@@ -11,6 +11,10 @@ import {
   seasonOver,
   seasonsToDraw,
   displayedSeason,
+  rankingSeasons,
+  scoredSeasons,
+  seasonAsked,
+  seasonState,
 } from "./season";
 
 const november = { month: 11, day: 1 };
@@ -127,5 +131,80 @@ describe("displayedSeason", () => {
   it("ignores a result in a season after the one of today (a test competition far ahead)", () => {
     const list = [septemberMeeting, competition("2099-03-05", 1)];
     expect(displayedSeason(list, "2026-12-14", DEFAULT_CUTOVER)).toBe(2026);
+  });
+});
+
+describe("scoredSeasons", () => {
+  const competition = (endsOn: string, withResults: number) => ({ endsOn, withResults });
+
+  it("lists each season with a result once, the newest first", () => {
+    const list = [
+      competition("2026-06-01", 2),
+      competition("2026-11-23", 3),
+      competition("2026-08-01", 1),
+      competition("2027-03-01", 0),
+    ];
+    expect(scoredSeasons(list, DEFAULT_CUTOVER)).toEqual([2027, 2026]);
+  });
+
+  it("gives no season when no competition has a result", () => {
+    expect(scoredSeasons([competition("2026-11-23", 0)], DEFAULT_CUTOVER)).toEqual([]);
+  });
+});
+
+describe("rankingSeasons", () => {
+  const competition = (endsOn: string, withResults: number) => ({ endsOn, withResults });
+
+  it("offers every season with a result up to today's, the newest first", () => {
+    const list = [
+      competition("2025-06-01", 2),
+      competition("2026-06-01", 2),
+      competition("2099-03-05", 1),
+    ];
+    expect(rankingSeasons(list, "2026-12-14", DEFAULT_CUTOVER)).toEqual([2026, 2025]);
+  });
+
+  it("offers today's season alone when nothing has a result", () => {
+    expect(rankingSeasons([], "2026-12-14", DEFAULT_CUTOVER)).toEqual([2027]);
+  });
+
+  it("starts with the season shown by default", () => {
+    const list = [competition("2025-06-01", 2), competition("2026-11-23", 1)];
+    expect(rankingSeasons(list, "2026-12-14", DEFAULT_CUTOVER)[0]).toBe(
+      displayedSeason(list, "2026-12-14", DEFAULT_CUTOVER),
+    );
+  });
+});
+
+describe("seasonAsked", () => {
+  it("keeps a season of the address that is offered", () => {
+    expect(seasonAsked("2026", [2027, 2026])).toBe(2026);
+  });
+
+  it("ignores a season that is not offered, or not a year", () => {
+    expect(seasonAsked("2031", [2027, 2026])).toBeNull();
+    expect(seasonAsked(undefined, [2027])).toBeNull();
+    expect(seasonAsked("", [2027])).toBeNull();
+    expect(seasonAsked("2027abc", [2027])).toBeNull();
+    expect(seasonAsked(" 2027", [2027])).toBeNull();
+    expect(seasonAsked("-2027", [2027])).toBeNull();
+    expect(seasonAsked("9".repeat(400), [2027])).toBeNull();
+  });
+
+  it("never returns a season that is not offered", () => {
+    fc.assert(
+      fc.property(fc.string(), fc.array(fc.integer({ min: 1900, max: 2200 })), (asked, offered) => {
+        const season = seasonAsked(asked, offered);
+        return season === null || offered.includes(season);
+      }),
+    );
+  });
+});
+
+describe("seasonState", () => {
+  it("tells the season under way, one over and one to come", () => {
+    expect(seasonState(2027, "2026-12-14", DEFAULT_CUTOVER)).toBe("current");
+    expect(seasonState(2026, "2026-12-14", DEFAULT_CUTOVER)).toBe("over");
+    expect(seasonState(2028, "2026-12-14", DEFAULT_CUTOVER)).toBe("coming");
   });
 });
