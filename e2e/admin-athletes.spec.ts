@@ -473,9 +473,7 @@ test("an admin sees the predictions of each duplicate, undoes « Pas un doublon 
     );
     await main.getByRole("status").getByRole("button", { name: "Annuler" }).click();
     // Wait for the undo to finish (the « noted » message goes away) before leaving the page.
-    await expect(main.getByRole("status")).not.toContainText(
-      "C'est noté : ces deux fiches ne seront plus proposées.",
-    );
+    await expect(main.getByRole("status")).toHaveCount(0);
     await page.goto("/admin/athletes?qualite=duplicates");
     await expect(main.getByRole("region", { name: /^Doublon possible/ })).toContainText(name);
 
