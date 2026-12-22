@@ -1,8 +1,13 @@
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { DEFAULT_RULES } from "@/domain/scoring";
 
-import { createTestEvent, sql } from "./contract/database";
+import {
+  createFictionalPlayers,
+  createTestCompetition,
+  createTestEvent,
+  sql,
+} from "./contract/database";
 import { pointsRepositoryContract } from "./contract/points-repository.contract";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryPointsStore, createSupabasePointsRepository } from "./index";
@@ -60,6 +65,32 @@ if (url && key) {
       admin: createSupabasePointsRepository(admin.client),
       player: createSupabasePointsRepository(player.client),
     };
+  });
+
+  describe("Supabase points repository past PostgREST's 1 000 rows (#2147)", () => {
+    it("counts every scored final and reads every score line of a final past 1 000 lines", async () => {
+      // given a competition of two finals: 1 100 score lines on the first, then one on the second
+      const admin = await signedInPlayer(url, key);
+      await promoteToAdmin(admin);
+      const players = createFictionalPlayers(1100);
+      const { competitionSlug, events } = createTestCompetition({ open: 0, locked: 2 });
+      const [first, second] = events.map((e) => e.eventId) as [string, string];
+      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+        select p.id, e.competition_id, e.id, 'prediction', 3, 'prediction'
+        from (${players}) p, events e where e.id = '${first}'`);
+      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+        select p.id, e.competition_id, e.id, 'prediction', 3, 'prediction'
+        from (${players} limit 1) p, events e where e.id = '${second}'`);
+      const repository = createSupabasePointsRepository(admin.client);
+
+      // when the back-office reads where the competition stands, and the lines of the first final
+      const progress = await repository.progress(competitionSlug);
+      const lines = await repository.findEventScores(first);
+
+      // then both finals count as scored, and no line of the first is cut
+      expect([...progress.scored].sort()).toEqual([first, second].sort());
+      expect(lines).toHaveLength(1100);
+    });
   });
 } else {
   describe("Supabase points repository", () => {
