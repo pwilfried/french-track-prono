@@ -154,3 +154,23 @@ Restent signalés par les conseillers, sans changement ici :
   sur `predictions (competition_id)` ne gagne que 5 ms sur la suppression d'une compétition.
 - **`auth_rls_initplan`** sur une quarantaine d'autres politiques : seules celles de `score_events`
   et `admin_actions` sont dans une requête lente mesurée.
+
+### Chambrage (#2123, 22 déc. 2026)
+
+En préprod, `private.trash_talk_due()` prenait 46 % du temps de la base (16,9 s par appel, pour
+0 message, avec 2 appareils inscrits) : elle classait toutes les ligues avant de garder les joueurs à
+prévenir. Elle part maintenant de ces joueurs, ne garde que leurs ligues et les soirées finies qu'ils
+n'ont pas encore reçues, puis lit les points (`20261222160000_trash_talk_due_targets.sql`). Mesure
+locale : jeu de démo et année d'histoire, toutes les épreuves de l'histoire déplacées sur les deux
+derniers soirs (30 ligues à classer), `explain analyze` de l'appel.
+
+| Joueurs à prévenir | Avant | Après |
+|---|---:|---:|
+| aucun | 22 ms | 20 ms |
+| 2 | 380 ms | 32 ms |
+| 324 (tous) | 395 ms | 290 ms |
+
+Sur la même base, `private.prediction_reminder_due()` prend 115 à 128 ms avec 2 appareils (26 ms
+sans soirée récente) : restreindre `league_scores` aux ligues des joueurs à récapituler ne gagne que
+30 à 60 ms et ajoute 20 ms de planification à chaque appel ; inchangée. Les autres fonctions `…_due`
+restent sous 35 ms.
