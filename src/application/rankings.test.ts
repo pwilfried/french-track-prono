@@ -96,6 +96,25 @@ describe("reading several competitions", () => {
     expect(most).toBeLessThanOrEqual(4);
     expect(result.map((p) => [p.pseudo, p.points])).toEqual([["ANA", 20]]);
   });
+
+  it("asks only for the score lines of the league members (#1955)", async () => {
+    // given a league of Ana and Bob, in a competition where thousands of others score too
+    const asked: (readonly string[] | undefined)[] = [];
+    const reading: RankingRepository = {
+      competitionLines: async (_slug, userIds) => {
+        asked.push(userIds);
+        return [line("ana", 3), line("bob", 1), line("zoe", 9)];
+      },
+    };
+    // when the league ranking is read
+    const result = await getLeagueRanking({
+      ranking: reading,
+      leagues: leagues([member("ana"), member("bob")]),
+    }).execute({ leagueId: "l1", competitionSlugs: ["c1"] });
+    // then only the members' lines were asked for, and only they are ranked
+    expect(asked).toEqual([["ana", "bob"]]);
+    expect(result.map((p) => p.pseudo)).toEqual(["ANA", "BOB"]);
+  });
 });
 
 describe("rank movement since the last finished competition (#661)", () => {

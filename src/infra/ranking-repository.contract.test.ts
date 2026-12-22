@@ -137,6 +137,12 @@ if (url && key) {
         read.filter((l) => l.userId === id).reduce((sum, l) => sum + l.points, 0);
       expect(read).toHaveLength(1200);
       expect([total(ana.userId), total(bob.userId)]).toEqual([1200, 600]);
+      // and a league of the two asks for their lines only, still past 1 000 (#1955)
+      const members = await createSupabaseRankingRepository(bob.client).competitionLines(slug, [
+        ana.userId,
+        bob.userId,
+      ]);
+      expect(members).toHaveLength(1200);
     });
   });
 } else {

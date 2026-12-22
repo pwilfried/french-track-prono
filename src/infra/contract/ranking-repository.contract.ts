@@ -23,6 +23,16 @@ export function rankingRepositoryContract(name: string, world: () => Promise<Ran
       );
     });
 
+    it("reads only the lines of the players given (#1955)", async () => {
+      const w = await world();
+      const first = w.expected[0]!.userId;
+
+      expect(await w.reader.competitionLines(w.competitionSlug, [first])).toEqual(
+        w.expected.filter((l) => l.userId === first),
+      );
+      expect(await w.reader.competitionLines(w.competitionSlug, [])).toEqual([]);
+    });
+
     it("reads nothing for another competition", async () => {
       const w = await world();
 

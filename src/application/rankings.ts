@@ -58,8 +58,11 @@ export type RankingLine = {
 
 /** Port: the score lines a ranking is made of. Real adapter = Supabase, fake = in memory. */
 export interface RankingRepository {
-  /** Every score line of a competition, all players, with their pseudo. */
-  competitionLines(competitionSlug: string): Promise<RankingLine[]>;
+  /**
+   * Every score line of a competition with the pseudos: all players, or only those of `userIds`
+   * when given (a league reads its members' lines, not those of every player, #1955).
+   */
+  competitionLines(competitionSlug: string, userIds?: readonly string[]): Promise<RankingLine[]>;
 }
 
 /** A ranked player with the bib shown next to the pseudo and the places won since yesterday. */
@@ -127,13 +130,18 @@ const READ_BATCH = 4;
 export async function linesOf(
   ranking: RankingRepository,
   competitionSlugs: string[],
+  /** Only these players' lines; absent: every player's. */
+  userIds?: readonly string[],
 ): Promise<RankingLine[]> {
   const lines: RankingLine[] = [];
   for (let i = 0; i < competitionSlugs.length; i += READ_BATCH) {
     const batch = competitionSlugs.slice(i, i + READ_BATCH);
     const read = await Promise.all(
       batch.map(async (slug) =>
-        (await ranking.competitionLines(slug)).map((l) => ({ ...l, competitionSlug: slug })),
+        (await ranking.competitionLines(slug, userIds)).map((l) => ({
+          ...l,
+          competitionSlug: slug,
+        })),
       ),
     );
     lines.push(...read.flat());
@@ -167,14 +175,20 @@ async function leagueScoreLines(
   /** Lines already read, tagged with their competition: those of the league are kept. */
   readBefore?: RankingLine[],
 ): Promise<{ lines: RankingLine[]; members: LeagueMember[]; plays: LeaguePlay[] }> {
-  const [members, read, plays] = await Promise.all([
+  const [members, plays] = await Promise.all([
     ports.leagues.members(input.leagueId),
-    readBefore
-      ? readBefore.filter((l) => input.competitionSlugs.includes(l.competitionSlug ?? ""))
-      : linesOf(ports.ranking, input.competitionSlugs),
     ports.jokers?.plays(input.leagueId) ?? [],
   ]);
   if (!members) throw new UseCaseError("LEAGUE_NOT_FOUND");
+  // The members first, then only their lines: a league of 15 read every player's lines of every
+  // competition, thousands per competition, and /classement waited for them (#1955).
+  const read = readBefore
+    ? readBefore.filter((l) => input.competitionSlugs.includes(l.competitionSlug ?? ""))
+    : await linesOf(
+        ports.ranking,
+        input.competitionSlugs,
+        members.map((m) => m.userId),
+      );
   const lines = withLeagueJokers(
     leagueLines(read, {
       members,

@@ -27,11 +27,15 @@ type Row = {
 
 /** Lines read per request: PostgREST's max_rows, so a full page means there may be more. */
 const PAGE = 1000;
+/** Player ids in one request: about 3,700 characters of URL. */
+const IDS_PER_REQUEST = 100;
+/** Past these, the lines of every player are read and filtered here (fewer requests). */
+const IDS_AT_MOST = 400;
 
 /** Score lines as a signed-in player reads them, with the players' ids; the general ranking pages are read by ranking-page-repository.ts (#1357, #1854). */
 export function createSupabaseRankingRepository(client: SupabaseClient): RankingRepository {
   return {
-    async competitionLines(competitionSlug) {
+    async competitionLines(competitionSlug, userIds) {
       // The competition id first, then its score lines by the indexed competition_id (#1413): a
       // filter on the embedded slug is not pushed into the scan, which then reads every score line
       // of every season and checks each player's block, once per competition of the season.
@@ -42,20 +46,40 @@ export function createSupabaseRankingRepository(client: SupabaseClient): Ranking
         .maybeSingle<{ id: string }>();
       if (competition.error) throw new UseCaseError("RANKING_UNAVAILABLE");
       if (!competition.data) return [];
+      const id = competition.data.id;
       // PostgREST cuts every answer at max_rows (1 000, supabase/config.toml): past that, a league
       // or a final missed lines without a word (#1953). Read page by page, in a stable order.
-      const data: Row[] = [];
-      for (let from = 0; ; from += PAGE) {
-        const page = await client
-          .from("score_events")
-          .select("user_id, event_id, points, detail, profiles!inner(pseudo, bib_number, bib_color, club:clubs(id, name)), events!inner(starts_at, lock_at, disciplines(family))")
-          .eq("competition_id", competition.data.id)
-          .order("id")
-          .range(from, from + PAGE - 1)
-          .returns<Row[]>();
-        if (page.error) throw new UseCaseError("RANKING_UNAVAILABLE");
-        data.push(...page.data);
-        if (page.data.length < PAGE) break;
+      const readAll = async (players?: readonly string[]) => {
+        const rows: Row[] = [];
+        for (let from = 0; ; from += PAGE) {
+          let query = client
+            .from("score_events")
+            .select("user_id, event_id, points, detail, profiles!inner(pseudo, bib_number, bib_color, club:clubs(id, name)), events!inner(starts_at, lock_at, disciplines(family))")
+            .eq("competition_id", id);
+          if (players) query = query.in("user_id", players);
+          const page = await query
+            .order("id")
+            .range(from, from + PAGE - 1)
+            .returns<Row[]>();
+          if (page.error) throw new UseCaseError("RANKING_UNAVAILABLE");
+          rows.push(...page.data);
+          if (page.data.length < PAGE) break;
+        }
+        return rows;
+      };
+      // A league asks for its members' lines only (#1955): a few ids per request, the URL stays
+      // short. A very large league reads them all, then keeps its members'.
+      let data: Row[];
+      if (!userIds) data = await readAll();
+      else if (userIds.length > IDS_AT_MOST) {
+        const kept = new Set(userIds);
+        data = (await readAll()).filter((row) => kept.has(row.user_id));
+      } else {
+        const chunks: string[][] = [];
+        for (let i = 0; i < userIds.length; i += IDS_PER_REQUEST) {
+          chunks.push(userIds.slice(i, i + IDS_PER_REQUEST));
+        }
+        data = (await Promise.all(chunks.map(readAll))).flat();
       }
       return data.map(
         (row): RankingLine => ({
