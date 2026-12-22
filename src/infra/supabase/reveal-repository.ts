@@ -9,7 +9,7 @@ import { isReaction } from "@/domain/reveal";
 import type { ScoreReason } from "@/domain/scoring";
 
 import { slotFromRow } from "./podium-slot";
-import { readAll } from "./read-all";
+import { readAfter, readAll } from "./read-all";
 
 type Row = {
   id: string;
@@ -43,19 +43,21 @@ export function createSupabaseRevealRepository(client: SupabaseClient): RevealRe
       if (error) throw new UseCaseError("REVEAL_UNAVAILABLE");
       // The computed points of each prediction, with their reasons (#1155; the rules live in the
       // database, the points are never computed a second time here).
-      const scores = await readAll<{
+      // Each page after the last player read: scoring the final again gives its lines new random
+      // ids, but the same player (#2162).
+      const scores = await readAfter<{
         user_id: string;
         points: number;
         detail: { reasons?: ScoreReason[]; jokers?: Partial<JokerPoints> };
-      }>((from, to) =>
-        client
+      }>((after, size) => {
+        let query = client
           .from("score_events")
           .select("user_id, points, detail")
           .eq("event_id", eventId)
-          .eq("source", "prediction")
-          .order("id")
-          .range(from, to),
-      );
+          .eq("source", "prediction");
+        if (after) query = query.gt("user_id", after.user_id);
+        return query.order("user_id").limit(size);
+      });
       if (scores.error) throw new UseCaseError("REVEAL_UNAVAILABLE");
       const scoreOf = new Map(
         scores.data.map((s): [string, PredictionScore] => [
