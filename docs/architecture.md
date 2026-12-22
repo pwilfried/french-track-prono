@@ -1053,7 +1053,9 @@ publication (`published_at`, future = programmée) et une date de retrait facult
 après la publication). Rien ne tourne à l'heure dite : la visibilité est un filtre de la politique de
 lecture (`published_at <= now()` et pas encore retirée), et le cron de notification attend
 `published_at` puis prévient les joueurs dans les 24 h. Vues et clics sont deux compteurs agrégés,
-sans cookie ni identité. Le lien est vérifié en base : https ou page de l'app, jamais `//hôte`.
+sans cookie : un joueur compte au plus une vue et un clic par annonce (#2115, table
+`announcement_counted`, sans politique ni droit, lue seulement par les deux fonctions de comptage :
+personne, l'admin compris, ne voit qui a vu quoi). Le lien est vérifié en base : https ou page de l'app, jamais `//hôte`.
 
 Notification libre (v0.59, #1330, `admin_push.sql`) : l'onglet Push du back-office programme une
 notification (titre, message, cible, annulable pendant 10 s) ; **une seule envoyée par jour** (jour de
