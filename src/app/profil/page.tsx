@@ -18,12 +18,14 @@ import { ProfileStart } from "@/components/profile/profile-start";
 import { TrophyCelebration } from "@/components/profile/trophy-celebration";
 import { TrophyShowcase } from "@/components/profile/trophy-showcase";
 import { ClubNotices } from "@/components/account/club-notices";
+import { SeasonPicker, SeasonWithoutPoints } from "@/components/leaderboard/season-picker";
 import { BestShot, SeasonTiles } from "@/components/profile/season-blocks";
 import { SeasonCurve } from "@/components/profile/season-curve";
 import { AnimalChange } from "@/components/band/animal-change";
 import { BandPoints } from "@/components/band/band-points";
 import { TIME_ZONE } from "@/domain/competition";
 import { firstFinalToPredict } from "@/domain/home";
+import { seasonName } from "@/domain/season";
 import { trophyKey } from "@/domain/trophies";
 import {
   createSupabaseClubNoticeRepository,
@@ -32,7 +34,12 @@ import {
   createSupabaseTrophyRepository,
 } from "@/infra";
 
-import { currentCompetition, seasonCompetitionSlugs } from "../competition";
+import {
+  chosenRankingSeason,
+  currentCompetition,
+  loadCompetitions,
+  seasonCompetitionSlugs,
+} from "../competition";
 import { messages } from "../messages.fr";
 import { getCurrentUser, getSessionClient, getSessionProfiles } from "../session";
 import { markBadgesSeenAction } from "./badge-actions";
@@ -50,22 +57,35 @@ const PROFILE_VIEWS = ["saison", "badges", "vitrine"] as const;
  * The season and the badges over every competition, from one read of the season (#1853); each
  * use case on its own, so one that fails only hides its own block (#763).
  */
-async function loadSeason(userId: string) {
-  const slugs = await seasonCompetitionSlugs();
+async function loadSeason(userId: string, asked: string | undefined) {
+  const { coming, past } = await loadCompetitions();
+  // The season chosen in the picker (#1963); the badges and the animal stay those of the default.
+  const choice = await chosenRankingSeason([...coming, ...past], asked);
   const client = await getSessionClient();
-  const [season, badges] = await Promise.all([
+  const readSeason = async (season?: number) =>
     readOr(
       "profile season",
-      getMySeason({ season: playerSeason(client) }).execute({ userId, competitionSlugs: slugs }),
+      getMySeason({ season: playerSeason(client) }).execute({
+        userId,
+        competitionSlugs: await seasonCompetitionSlugs(season),
+      }),
       null,
-    ),
+    );
+  const [season, shown, badges] = await Promise.all([
+    readSeason(),
+    choice.asked !== undefined && choice.asked !== choice.offered[0]?.season
+      ? readSeason(choice.asked)
+      : null,
     readOr(
       "profile badges",
-      getMyBadges(badgePorts(client)).execute({ userId, competitionSlugs: slugs }),
+      getMyBadges(badgePorts(client)).execute({
+        userId,
+        competitionSlugs: await seasonCompetitionSlugs(),
+      }),
       null,
     ),
   ]);
-  return { season, badges };
+  return { season, shown: shown ?? season, badges, choice };
 }
 
 /** The next open final of the current competition, for the card of a new profile (#799). */
@@ -86,7 +106,7 @@ async function nextOpenFinal(): Promise<string | null> {
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ enregistre?: string; email?: string; vue?: string }>;
+  searchParams: Promise<{ enregistre?: string; email?: string; vue?: string; saison?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect(`/connexion?next=${encodeURIComponent("/profil")}`);
@@ -96,9 +116,10 @@ export default async function ProfilePage({
     userId: user.userId,
   });
   if (!profile) redirect(`/bienvenue?next=${encodeURIComponent("/profil")}`);
-  const [{ season, badges }, details, params, clubNotices, honours, shelves, newTrophies] =
+  const params = await searchParams;
+  const [{ season, shown, badges, choice }, details, clubNotices, honours, shelves, newTrophies] =
     await Promise.all([
-      loadSeason(user.userId),
+      loadSeason(user.userId, params.saison),
       readOr(
         "profile details",
         getPlayerDetails({ details: createSupabasePlayerDetailsRepository(client) }).execute({
@@ -106,7 +127,6 @@ export default async function ProfilePage({
         }),
         null,
       ),
-      searchParams,
       readOr(
         "club notices",
         getClubNotices({ notices: createSupabaseClubNoticeRepository(client) }).execute(),
@@ -149,13 +169,21 @@ export default async function ProfilePage({
   }).format(profile.ageConfirmedAt);
   const text = messages.profile;
   const animal = season?.animal ?? null;
-  // Before the first computed event, one card instead of a wall of empty boxes (#799).
-  const starting = season !== null && season.stats.curve.length === 0;
+  // The season shown (#1963): the default one, or the one chosen in the picker.
+  const otherShown = shown !== season;
+  const shownEmpty = otherShown && shown !== null && shown.stats.curve.length === 0;
+  // Before the first computed event, one card instead of a wall of empty boxes (#799); also for a
+  // season chosen without points while the default one has none either.
+  const starting =
+    season !== null && season.stats.curve.length === 0 && (!otherShown || shownEmpty);
   const finalSlug = starting ? await nextOpenFinal() : null;
   const hasTrophies = shelves !== null && shelves.length > 0;
   // A new player sees no tabs, unless a trophy was already awarded: then the showcase is theirs.
   const showTabs = !starting || hasTrophies || honours.length > 0;
   const view = PROFILE_VIEWS.find((v) => v === params.vue) ?? PROFILE_VIEWS[0];
+  const seasonHref = (s: number) => `/profil?saison=${s}`;
+  const seasonOptions = choice.offered.map((o) => ({ ...o, href: seasonHref(o.season) }));
+  const defaultSeason = choice.offered[0]?.season;
   return (
     <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-6">
@@ -171,6 +199,7 @@ export default async function ProfilePage({
             <Gear className="size-6" />
           </Link>
         </div>
+        <SeasonPicker seasons={seasonOptions} shown={choice.season} />
         <ClubNotices notices={clubNotices} />
         <TrophyCelebration trophies={newTrophies} onSeen={markTrophiesSeenAction} />
         {badges && <BadgeCelebration raised={badges.raised} onSeen={markBadgesSeenAction} />}
@@ -187,8 +216,8 @@ export default async function ProfilePage({
           club={details?.club?.validated ? details.club.name : null}
           since={since}
           figures={
-            season && !starting
-              ? { points: season.points, rank: season.rank, players: season.players }
+            shown && !starting && !shownEmpty
+              ? { points: shown.points, rank: shown.rank, players: shown.players }
               : null
           }
         />
@@ -203,7 +232,12 @@ export default async function ProfilePage({
               tabs={PROFILE_VIEWS.map((v) => ({
                 id: v,
                 label: text.tabs[v],
-                href: v === "saison" ? "/profil" : `/profil?vue=${v}`,
+                href:
+                  v !== "saison"
+                    ? `/profil?vue=${v}`
+                    : choice.asked !== undefined
+                      ? seasonHref(choice.asked)
+                      : "/profil",
               }))}
               selected={view}
               idPrefix="vue"
@@ -216,19 +250,22 @@ export default async function ProfilePage({
               className="flex flex-col gap-5"
             >
               {view === "saison" &&
-                (season ? (
+                (season && shown ? (
                   starting ? (
                     <ProfileStart predictions={season.stats.predictions} finalSlug={finalSlug} />
+                  ) : shownEmpty && defaultSeason !== undefined ? (
+                    // A season chosen without any point: back to the default one, which has some.
+                    <SeasonWithoutPoints
+                      shown={choice.season}
+                      withPoints={{ season: defaultSeason, href: seasonHref(defaultSeason) }}
+                      body={messages.seasonChoice.noPointsMine(seasonName(defaultSeason))}
+                    />
                   ) : (
                     <>
-                      <SeasonTiles stats={season.stats} />
-                      <BandPoints
-                        band={season.band}
-                        animal={season.animal}
-                        toReach={season.toReach}
-                      />
-                      <SeasonCurve curve={season.stats.curve} average={season.average} />
-                      <BestShot best={season.stats.bestShot} animal={season.animal} />
+                      <SeasonTiles stats={shown.stats} />
+                      <BandPoints band={shown.band} animal={shown.animal} toReach={shown.toReach} />
+                      <SeasonCurve curve={shown.stats.curve} average={shown.average} />
+                      <BestShot best={shown.stats.bestShot} animal={shown.animal} />
                       {/* All my predictions live next to the game (#1347). */}
                       <div className="flex flex-col rounded-card bg-game-card ring-1 ring-game-line">
                         <Link

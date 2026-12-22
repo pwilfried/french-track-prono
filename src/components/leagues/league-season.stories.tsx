@@ -3,7 +3,7 @@ import { expect, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 
-import { ClosedBanner, FinalPodium, NewSeasonCard, SeasonPicker } from "./league-season";
+import { ClosedBanner, FinalPodium, NewSeasonCard } from "./league-season";
 
 const text = messages.leagues.seasons;
 
@@ -26,34 +26,6 @@ const rows = [
   { userId: "b", pseudo: "Boris", points: 180, rank: 2 },
   { userId: "c", pseudo: "Camille", points: 145, rank: 3 },
 ];
-
-/** A league of one season shows no picker. */
-export const OneSeason: Story = {
-  render: () => (
-    <SeasonPicker seasons={[{ name: "2026-27", href: "#", active: true, state: "current" }]} />
-  ),
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByRole("navigation")).toBeNull();
-  },
-};
-
-/** Two seasons: the current first, chips of at least 44 px. */
-export const TwoSeasons: Story = {
-  render: () => (
-    <SeasonPicker
-      seasons={[
-        { name: "2026-27", href: "#a", active: false, state: "current" },
-        { name: "2025-26", href: "#b", active: true, state: "finished" },
-      ]}
-    />
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const chip = canvas.getByRole("link", { name: text.chip("2025-26", "finished") });
-    await expect(chip).toHaveAttribute("aria-current", "page");
-    await expect(chip.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-  },
-};
 
 /** A league closed, seen by a member in the ranking. */
 export const ClosedMember: Story = {

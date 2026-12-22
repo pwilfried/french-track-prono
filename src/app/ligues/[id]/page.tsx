@@ -24,12 +24,8 @@ import { LeagueEventList, type LeagueEventItem } from "@/components/leagues/leag
 import { LeagueFeed } from "@/components/leagues/league-feed";
 import { InviteBanner } from "@/components/leagues/invite-banner";
 import { LeagueClosureForm } from "@/components/leagues/league-closure";
-import {
-  ClosedBanner,
-  FinalPodium,
-  NewSeasonCard,
-  SeasonPicker,
-} from "@/components/leagues/league-season";
+import { ClosedBanner, FinalPodium, NewSeasonCard } from "@/components/leagues/league-season";
+import { SeasonPicker, SeasonWithoutPoints } from "@/components/leaderboard/season-picker";
 import { LeagueHeader } from "@/components/leagues/league-header";
 import { LeagueJokerGrid } from "@/components/leagues/league-joker-grid";
 import { PlayedJokers, type PlayedJoker } from "@/components/leagues/league-jokers";
@@ -45,8 +41,21 @@ import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import type { MyEventState } from "@/components/events/event-card";
 import { isOpenToLeagues } from "@/domain/league";
 import { PREDICTION_JOKERS } from "@/domain/league-jokers";
-import { closedLeagueAction, currentLeagueSeason, leagueSeasons } from "@/domain/league-season";
-import { competitionSeason, seasonName, seasonOf, seasonOver } from "@/domain/season";
+import {
+  closedLeagueAction,
+  currentLeagueSeason,
+  leagueSeasons,
+  openingLeagueSeason,
+} from "@/domain/league-season";
+import {
+  competitionSeason,
+  scoredSeasons,
+  seasonAsked,
+  seasonName,
+  seasonOf,
+  seasonOver,
+  seasonState,
+} from "@/domain/season";
 import { addableFamilies } from "@/domain/league-families";
 import { leagueProgress } from "@/domain/league-list";
 import {
@@ -99,7 +108,8 @@ async function load(
     );
     const seasons = leagueSeasons(counted, cutover);
     const current = currentLeagueSeason(counted, today, cutover);
-    const season = seasons.find((s) => String(s) === asked) ?? current;
+    // The season asked in the address, among the league's only (#1963); else the one with points.
+    const season = seasonAsked(asked, seasons) ?? openingLeagueSeason(counted, today, cutover);
     const seasonSlugs =
       counted.length > 0
         ? counted.filter((c) => competitionSeason(c, cutover) === season).map((c) => c.slug)
@@ -369,19 +379,17 @@ export default async function LeaguePage({
   const lastSeason = seasons.length > 0 ? Math.max(...seasons) : current;
   const inProgress = events.some((e) => e.phase === "locked");
   const canClose = isOwner && !league.isOfficial;
-  const seasonChips = [...seasons]
-    .sort((a, b) => (a === current ? -1 : b === current ? 1 : b - a))
-    .map((s) => ({
-      name: seasonName(s),
-      href: `/ligues/${id}?onglet=classement&saison=${s}`,
-      active: s === season,
-      state:
-        s === current
-          ? ("current" as const)
-          : seasonOver(s, today, cutover)
-            ? ("finished" as const)
-            : ("past" as const),
-    }));
+  // One season picker for every ranking (#1963): the league's seasons, the newest first.
+  const seasonHref = (s: number) => `/ligues/${id}?onglet=classement&saison=${s}`;
+  const seasonOptions = [...seasons]
+    .sort((a, b) => b - a)
+    .map((s) => ({ season: s, href: seasonHref(s), state: seasonState(s, today, cutover) }));
+  // A season without any point never shows a list of zeros: it offers the one with points.
+  const otherScored = scoredSeasons(counted, cutover).find((s) => s !== season);
+  const withoutPoints =
+    otherScored !== undefined && ranking.every((r) => r.points === 0)
+      ? { season: otherScored, href: seasonHref(otherScored) }
+      : null;
   const frozenRows = ranking.map((r) => ({
     userId: r.userId,
     pseudo: members.find((m) => m.userId === r.userId)?.pseudo ?? "",
@@ -607,7 +615,18 @@ export default async function LeaguePage({
               {closed && (
                 <ClosedBanner mine={myRow ? { rank: myRow.rank, points: myRow.points } : null} />
               )}
-              <SeasonPicker seasons={seasonChips} />
+              <SeasonPicker
+                seasons={seasonOptions}
+                shown={season}
+                note={messages.seasonChoice.leagueNote}
+              />
+              {withoutPoints && members.length > 1 && (
+                <SeasonWithoutPoints
+                  shown={season}
+                  withPoints={withoutPoints}
+                  body={messages.seasonChoice.noPointsLeague(seasonName(withoutPoints.season))}
+                />
+              )}
               {frozen && members.length > 1 && (
                 <FinalPodium season={seasonName_} rows={frozenRows} />
               )}
@@ -671,7 +690,7 @@ export default async function LeaguePage({
                   isPublic={league.isPublic}
                 />
               )}
-              {members.length > 1 && (
+              {members.length > 1 && !withoutPoints && (
                 <>
                   <LeagueRanking rows={ranking} meId={ports.userId} />
                   <details className="group self-end text-right">

@@ -1951,6 +1951,21 @@ export const messages = {
     atLeast: (n: number) => `Il en faut au moins ${n}.`,
     loading: "Chargement des compétitions…",
   },
+  /**
+   * The season of a ranking (#1963): one picker on « Général », a league and the profile; one way
+   * to name a season, « Saison 2026-27 ».
+   */
+  seasonChoice: {
+    name: (season: string) => `Saison ${season}`,
+    sheetTitle: "Saison",
+    sheetIntro: "Chaque saison a son classement.",
+    leagueNote: "Les points d'une saison viennent des compétitions qui s'y jouent.",
+    state: { current: "En cours", over: "Terminée", coming: "À venir" },
+    noPointsTitle: (season: string) => `Aucun point en saison ${season}`,
+    noPointsLeague: (season: string) => `Les points de la ligue sont dans la saison ${season}.`,
+    noPointsMine: (season: string) => `Tes points sont dans la saison ${season}.`,
+    see: (season: string) => `Voir la saison ${season}`,
+  },
   leagues: {
     title: "Mes ligues",
     back: "Mes ligues",
@@ -2317,11 +2332,7 @@ export const messages = {
     },
     /** Seasons of a predictions league and its closure (#1201). */
     seasons: {
-      label: "Saison",
       points: pts,
-      pickerLabel: "Saisons de la ligue",
-      chip: (name: string, state: "current" | "finished" | "past") =>
-        state === "current" ? `${name}, en cours` : name,
       finalPodium: (name: string) => `Podium final ${name}`,
       frozen: "Classement figé : un nouveau calcul ne le change plus.",
       noRanking: "Pas encore d'épreuve jouée cette saison : tout le monde est à 0 pt.",

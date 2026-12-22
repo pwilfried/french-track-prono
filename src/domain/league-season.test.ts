@@ -7,6 +7,7 @@ import {
   eventInProgress,
   leagueSeasonFinished,
   leagueSeasons,
+  openingLeagueSeason,
   type LeagueSeasonCompetition,
 } from "./league-season";
 import { DEFAULT_CUTOVER } from "./season";
@@ -60,6 +61,27 @@ describe("currentLeagueSeason", () => {
 
   it("shows today's season for a league without competition", () => {
     expect(currentLeagueSeason([], "2027-12-01", DEFAULT_CUTOVER)).toBe(2028);
+  });
+});
+
+describe("openingLeagueSeason", () => {
+  const competition = (endsOn: string, withResults: number) => ({ endsOn, withResults });
+
+  it("opens on the only season with points, even when another one has a competition to come", () => {
+    // Points in 2027 only (23 November 2026), a meeting of the summer before without any result.
+    const list = [competition("2026-06-01", 0), competition("2026-11-23", 16)];
+    expect(openingLeagueSeason(list, "2026-12-19", DEFAULT_CUTOVER)).toBe(2027);
+    const ahead = [competition("2026-11-23", 16), competition("2027-10-10", 0)];
+    expect(openingLeagueSeason(ahead, "2027-10-01", DEFAULT_CUTOVER)).toBe(2027);
+  });
+
+  it("follows the nearest competition when several seasons have points, or none has", () => {
+    const two = [competition("2026-06-01", 3), competition("2026-11-23", 2)];
+    expect(openingLeagueSeason(two, "2026-12-19", DEFAULT_CUTOVER)).toBe(
+      currentLeagueSeason(two, "2026-12-19", DEFAULT_CUTOVER),
+    );
+    const none = [competition("2027-10-10", 0)];
+    expect(openingLeagueSeason(none, "2027-09-01", DEFAULT_CUTOVER)).toBe(2028);
   });
 });
 

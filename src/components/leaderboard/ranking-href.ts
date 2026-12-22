@@ -9,7 +9,7 @@ export const ALL_PLAYERS = "tous";
 
 /**
  * The address of a view of the ranking, with its league, competition or family of the band (#1342)
- * when there is one, and its page past the first (#1854).
+ * when there is one, its season when chosen (#1963), and its page past the first (#1854).
  */
 export function rankingHref(
   view: RankingView,
@@ -19,6 +19,8 @@ export function rankingHref(
     clubs?: boolean;
     famille?: Animal;
     page?: number;
+    /** The season chosen in the picker (#1963), kept in the address to share it. */
+    saison?: number;
   } = {},
 ) {
   const query = new URLSearchParams({ vue: view });
@@ -26,6 +28,7 @@ export function rankingHref(
   if (extra.competition) query.set("competition", extra.competition);
   if (extra.clubs) query.set("clubs", "1");
   if (extra.famille) query.set("famille", extra.famille);
+  if (extra.saison) query.set("saison", String(extra.saison));
   if (extra.page && extra.page > 1) query.set("page", String(extra.page));
   return `/classement?${query}`;
 }

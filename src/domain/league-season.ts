@@ -7,7 +7,13 @@
  * points, one closed in a season now over relaunches at zero. Same rules as
  * supabase/migrations/20261206090000_league_seasons.sql. Predictions leagues only.
  */
-import { competitionSeason, seasonOf, seasonOver, type SeasonCutover } from "./season";
+import {
+  competitionSeason,
+  scoredSeasons,
+  seasonOf,
+  seasonOver,
+  type SeasonCutover,
+} from "./season";
 
 /** An event of the league: its lock, and whether its points exist. */
 export type LeagueSeasonEvent = { lockAt: string; scored: boolean };
@@ -35,6 +41,20 @@ export function currentLeagueSeason(
   const ends = competitions.map((c) => c.endsOn).sort();
   const day = ends.find((endsOn) => endsOn >= today) ?? ends.at(-1);
   return day ? seasonOf(day, cutover) : seasonOf(today, cutover);
+}
+
+/**
+ * The season a league opens on (#1963): the only season where its competitions have results, so
+ * a league never opens at 0 next to the season holding its points; otherwise, with points in
+ * several seasons or in none, the season of its nearest competition (`currentLeagueSeason`).
+ */
+export function openingLeagueSeason(
+  competitions: { endsOn: string; withResults: number }[],
+  today: string,
+  cutover: SeasonCutover,
+): number {
+  const scored = scoredSeasons(competitions, cutover);
+  return scored.length === 1 ? scored[0]! : currentLeagueSeason(competitions, today, cutover);
 }
 
 /** An event is in progress between its lock and its points (`now`: an ISO instant). */
