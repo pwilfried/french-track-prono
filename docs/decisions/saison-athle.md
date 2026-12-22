@@ -41,6 +41,23 @@ après celle du jour n'est jamais affichée (compétition de test loin dans le f
   le jour même, avec un résultat (`enterResultToday`, `e2e/competitions.ts`) : la saison affichée
   est alors celle du jour, quelle que soit la date, même autour du 1er octobre.
 
+## Classements par saison : sélecteur, ouverture, nom (#1963)
+
+Code : `src/domain/season.ts`, `src/components/leaderboard/season-picker.tsx`.
+
+- **Un seul sélecteur** (`SeasonPicker`) pour les ligues, « Général » et le profil. Les saisons
+  offertes sont celles qui ont un résultat jusqu'à celle du jour, la plus récente d'abord
+  (`rankingSeasons()`) ; la saison demandée dans l'adresse (`?saison=2026`) n'est gardée que si elle
+  est offerte (`seasonAsked()`).
+- **Règle d'ouverture** : « Général » et le profil s'ouvrent sur la saison où le joueur a ses
+  points, quand c'en est une seule (`playerOpeningSeason()`), sinon sur la plus récente ; une ligue
+  s'ouvre sur la seule saison où ses compétitions ont des résultats, sinon sur celle de sa
+  compétition la plus proche (`openingLeagueSeason()`). Un joueur sans point dans la saison montrée
+  se voit proposer l'autre (`seasonToSee()`). Le total de toutes les saisons (`?saison=toutes`)
+  n'existe que pour « Général » et le profil (`seasonChoice()`) : une ligue joue saison par saison.
+- **Un seul nom** : « 2026-27 » (`seasonName()`), jamais « 2027 » ni « saison 2026/27 » à l'écran ;
+  l'année seule (celle de l'été) ne sert qu'en interne et dans l'adresse.
+
 ## Ligues de pronos : une saison, un classement, la clôture (#1200)
 
 Décisions du propriétaire des 23 et 29 novembre 2026 (règle de relance du 29 nov., 9 h 27). Code :

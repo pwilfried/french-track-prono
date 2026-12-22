@@ -101,7 +101,7 @@ Versions vérifiées le 6 novembre 2026 ; à reconfirmer à l'installation (`npm
 | Framework | Next.js 16, App Router | Front et API dans un seul projet, déploiement direct sur Vercel ; seule version majeure encore supportée | SvelteKit : plus léger, mais écosystème et exemples plus riches côté React |
 | Interface | Tailwind CSS v4 + shadcn/ui | Look moderne et très personnalisable, composants accessibles dont le code nous appartient | MUI, Mantine : plus lourds à personnaliser |
 | Base, comptes, sécurité | Supabase : PostgreSQL, lien magique, Row Level Security | Tout-en-un, tourne en local via Docker, sécurité appliquée en base | Neon + Auth.js : plus d'assemblage pour le même résultat |
-| Hébergement | Vercel Hobby (gratuit) | Déploiement simple depuis GitHub | Netlify, Cloudflare : non évalués, à voir si Vercel pose problème |
+| Hébergement | Vercel Pro (payant : 20 $ par mois, crédit d'usage de 20 $ compris) | Déploiement simple depuis GitHub | Netlify, Cloudflare : non évalués, à voir si Vercel pose problème |
 | Tests | Vitest (logique, dont le barème), pgTAP (règles de la base : verrouillage, sécurité), Playwright (parcours principal), Storybook (composants du design system « Officiel », pas les pages) | Chaque couche testée au plus bas niveau utile | Cypress ; Storybook sur tous les écrans (trop lourd en solo) |
 | Langue de l'interface | Textes français regroupés dans un seul fichier, sans bibliothèque d'i18n | Français seul en v1 (non-objectif 8) | next-intl |
 | Packaging | Aucun : site web + manifeste PWA pour l'écran d'accueil | Pas d'app native (non-objectif 2) | Application native |
@@ -113,9 +113,12 @@ Risques connus, à surveiller :
   Parade à tester : un appel automatique régulier ; sinon, relance manuelle depuis le tableau de
   bord. Limites utiles : 2 projets, 500 Mo de base, 5 Go de bande passante par mois,
   50 000 utilisateurs actifs par mois.
-- **Vercel Hobby** : usage personnel et non commercial uniquement. Un sponsor ou de la
-  publicité sur le site impose Vercel Pro (20 $ par utilisateur et par mois d'après leur page)
-  ou un autre hébergeur.
+- **Vercel Pro** : l'équipe est passée du plan gratuit Hobby (usage non commercial
+  uniquement) au plan Pro le 22 déc. 2026 (accord du propriétaire, vérifié par l'API Vercel). Le
+  plan Pro coûte 20 $ par mois et par place qui déploie, avec 20 $ de crédit d'usage par mois ;
+  au-delà, l'usage est facturé à la demande (https://vercel.com/docs/plans/pro-plan, lu le
+  22 déc. 2026). Risque : une dépense qui dérive ; parade : alertes de dépense (« spend
+  management ») et sobriété (un déploiement de préprod par version).
 
 ## Couches
 
