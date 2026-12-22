@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkEpisodeLink, checkFeedUrl, parsePodcastFeed } from "./podcast";
+import { allowedEpisodeHosts, checkEpisodeLink, checkFeedUrl, parsePodcastFeed } from "./podcast";
 
 const FEED = "https://feeds.example.test/frenchtrack.xml";
 const item = (parts: Record<string, string>) =>
@@ -93,6 +93,20 @@ describe("parsePodcastFeed", () => {
         "WWW.example.test",
       ]),
     ).toBe("https://www.example.test/x");
+  });
+
+  it("accepts the episode host of the real podcast only for its own feed host", () => {
+    const real = "https://feeds.podcastics.com/frenchtrack.xml";
+    const link = (url: string, feedUrl = real) =>
+      checkEpisodeLink(url, feedUrl, allowedEpisodeHosts(feedUrl));
+    expect(link("https://www.podcastics.com/episode/1")).toBe(
+      "https://www.podcastics.com/episode/1",
+    );
+    expect(link("https://podcastics.com.evil.test/e")).toBeNull();
+    expect(link("https://evil.podcastics.com/e")).toBeNull();
+    expect(link("http://www.podcastics.com/e")).toBeNull();
+    expect(link("https://www.podcastics.com/e", FEED)).toBeNull();
+    expect(link("https://www.podcastics.com/e", "https://evil.podcastics.com/f.xml")).toBeNull();
   });
 
   it("returns the newest first, five at most, and survives garbage", () => {

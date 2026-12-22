@@ -19,6 +19,15 @@ describe("the HTTP podcast feed", () => {
     expect(await feed.latest(FEED)).toMatchObject([{ guid: "g", title: "Ep" }]);
   });
 
+  it("accepts episode pages on www.podcastics.com for a feed on feeds.podcastics.com", async () => {
+    const real = "https://feeds.podcastics.com/f.xml";
+    const body = xml.replace("https://feeds.example.test/e", "https://www.podcastics.com/e/1");
+    const ok = createHttpPodcastFeed(async () => answer(body, real));
+    expect(await ok.latest(real)).toMatchObject([{ link: "https://www.podcastics.com/e/1" }]);
+    const other = createHttpPodcastFeed(async () => answer(body));
+    expect(await other.latest(FEED)).toEqual([]);
+  });
+
   it("reports an error answer, a network failure and a downgrade to http", async () => {
     for (const fetcher of [
       async () => answer("", FEED, 500),
