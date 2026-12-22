@@ -115,9 +115,12 @@ if (url && key) {
 
   describe("Supabase ranking repository past PostgREST's 1 000 lines (#1953)", () => {
     it("reads every score line of a competition with more than 1 000 of them", async () => {
-      // given Ana and Bob with a line on each of 600 finals of one competition: 1 200 lines
+      // given Ana and Bob with a line on each of 600 locked finals of one competition: 1 200
+      // lines. Locked, as scored finals are: 600 open finals would crowd the other tests' readers
+      // of open finals, which share the database (« à faire » reads 200 of them at most).
       const [ana, bob] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
       const { eventId } = createTestEvent();
+      sql(`update events set lock_at = now() - interval '1 hour' where id = '${eventId}'`);
       sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
         select competition_id, slug || '-' || g, discipline, gender, starts_at, lock_at
         from events, generate_series(1, 599) g where id = '${eventId}'`);
