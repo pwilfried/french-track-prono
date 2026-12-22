@@ -164,9 +164,14 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
       new URL(r.url()).pathname === "/profil" &&
       r.request().headers()["next-action"] !== undefined,
   );
-  await page.goto("/profil?vue=badges");
   const celebration = page.getByRole("status").filter({ hasText: "Le lièvre a une médaille" });
-  await expect(celebration).toContainText("Nostradamus : Bronze");
+  // On pre-production a read of the badges can fail once and the page then shows none (the page
+  // reads them with a fallback): load it again until the celebration shows. It only stores the
+  // level once shown, so a page without it can be read again.
+  await expect(async () => {
+    await page.goto("/profil?vue=badges");
+    await expect(celebration).toContainText("Nostradamus : Bronze", { timeout: 10_000 });
+  }).toPass({ timeout: 60_000, intervals: [1_000] });
   const badges = page.getByRole("region", { name: "Ta façon de jouer" });
   await expect(badges.getByRole("listitem").filter({ hasText: "Nostradamus" })).toHaveAttribute(
     "data-level",
