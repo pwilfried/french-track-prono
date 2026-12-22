@@ -9,6 +9,7 @@ import { isReaction } from "@/domain/reveal";
 import type { ScoreReason } from "@/domain/scoring";
 
 import { slotFromRow } from "./podium-slot";
+import { readAll } from "./read-all";
 
 type Row = {
   id: string;
@@ -28,26 +29,33 @@ export function createSupabaseRevealRepository(client: SupabaseClient): RevealRe
       if (event.error) throw new UseCaseError("REVEAL_UNAVAILABLE");
       if (!event.data || Date.parse(event.data.lock_at) > Date.now()) return { locked: false, predictions: [] };
 
-      const { data, error } = await client
-        .from("predictions")
-        .select("id, user_id, p1, p2, p3, profiles!predictions_user_id_fkey!inner(pseudo, bib_number, bib_color), reactions(user_id, emoji)")
-        .eq("event_id", eventId)
-        .returns<Row[]>();
+      // PostgREST cuts every answer at max_rows (1 000): a final with more podiums is read page by
+      // page, in a stable order (#2147).
+      const { data, error } = await readAll<Row>((from, to) =>
+        client
+          .from("predictions")
+          .select("id, user_id, p1, p2, p3, profiles!predictions_user_id_fkey!inner(pseudo, bib_number, bib_color), reactions(user_id, emoji)")
+          .eq("event_id", eventId)
+          .order("id")
+          .range(from, to)
+          .returns<Row[]>(),
+      );
       if (error) throw new UseCaseError("REVEAL_UNAVAILABLE");
       // The computed points of each prediction, with their reasons (#1155; the rules live in the
       // database, the points are never computed a second time here).
-      const scores = await client
-        .from("score_events")
-        .select("user_id, points, detail")
-        .eq("event_id", eventId)
-        .eq("source", "prediction")
-        .returns<
-          {
-            user_id: string;
-            points: number;
-            detail: { reasons?: ScoreReason[]; jokers?: Partial<JokerPoints> };
-          }[]
-        >();
+      const scores = await readAll<{
+        user_id: string;
+        points: number;
+        detail: { reasons?: ScoreReason[]; jokers?: Partial<JokerPoints> };
+      }>((from, to) =>
+        client
+          .from("score_events")
+          .select("user_id, points, detail")
+          .eq("event_id", eventId)
+          .eq("source", "prediction")
+          .order("id")
+          .range(from, to),
+      );
       if (scores.error) throw new UseCaseError("REVEAL_UNAVAILABLE");
       const scoreOf = new Map(
         scores.data.map((s): [string, PredictionScore] => [

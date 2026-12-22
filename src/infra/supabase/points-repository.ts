@@ -8,6 +8,7 @@ import type { EventOdds } from "@/domain/odds";
 import type { ScoreReason, ScoringRules } from "@/domain/scoring";
 
 import { slotFromRow } from "./podium-slot";
+import { readAll } from "./read-all";
 
 type PredictionRow = {
   user_id: string;
@@ -151,12 +152,16 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
     },
 
     async findEventScores(eventId) {
-      const { data, error } = await client
-        .from("score_events")
-        .select("user_id, points, detail")
-        .eq("event_id", eventId)
-        .eq("source", "prediction")
-        .returns<ScoreRow[]>();
+      // Page by page past PostgREST's 1 000 rows, in a stable order (#2147).
+      const { data, error } = await readAll<Omit<ScoreRow, "event_id">>((from, to) =>
+        client
+          .from("score_events")
+          .select("user_id, points, detail")
+          .eq("event_id", eventId)
+          .eq("source", "prediction")
+          .order("id")
+          .range(from, to),
+      );
       if (error) fail();
       return data!.map(
         (row): ScoreLine => ({
@@ -175,12 +180,17 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
       if (ids.length === 0) return { withResult: [], scored: [] };
       const [results, scores] = await Promise.all([
         withResult(ids),
-        client
-          .from("score_events")
-          .select("event_id")
-          .eq("source", "prediction")
-          .in("event_id", ids)
-          .returns<{ event_id: string }[]>(),
+        // Every score line of the competition, page by page: past 1 000 of them, scored finals
+        // were undercounted (#2147).
+        readAll<{ event_id: string }>((from, to) =>
+          client
+            .from("score_events")
+            .select("event_id")
+            .eq("source", "prediction")
+            .in("event_id", ids)
+            .order("id")
+            .range(from, to),
+        ),
       ]);
       if (scores.error) fail();
       return { withResult: [...results], scored: [...new Set(scores.data!.map((r) => r.event_id))] };
