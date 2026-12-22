@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkFeedUrl, parsePodcastFeed } from "./podcast";
+import { checkEpisodeLink, checkFeedUrl, parsePodcastFeed } from "./podcast";
 
 const FEED = "https://feeds.example.test/frenchtrack.xml";
 const item = (parts: Record<string, string>) =>
@@ -10,7 +10,7 @@ const item = (parts: Record<string, string>) =>
 const feed = (...items: string[]) => `<rss><channel>${items.join("")}</channel></rss>`;
 const episode = {
   title: "Épisode 12",
-  link: "https://www.example.test/ep12",
+  link: "https://feeds.example.test/ep12",
   guid: "ep-12",
   pubDate: "Sat, 19 Dec 2026 10:00:00 GMT",
 };
@@ -37,7 +37,7 @@ describe("parsePodcastFeed", () => {
       guid: "ep-12",
       title: "Épisode 12",
       subtitle: "Un entretien",
-      link: "https://www.example.test/ep12",
+      link: "https://feeds.example.test/ep12",
       publishedAt: "2026-12-19T10:00:00.000Z",
     });
   });
@@ -72,9 +72,27 @@ describe("parsePodcastFeed", () => {
       item({ ...episode, guid: "b", link: "https://evil.test/b" }),
       item({ ...episode, guid: "c", link: "https://example.test.evil.test/c" }),
       item({ ...episode, guid: "d", link: "javascript:alert(1)" }),
-      item({ ...episode, guid: "e", link: "https://shows.example.test/e" }),
+      item({ ...episode, guid: "e", link: "https://feeds.example.test/e" }),
     );
     expect(parsePodcastFeed(xml, FEED).map((e) => e.guid)).toEqual(["e"]);
+  });
+
+  it("refuses a link on another tenant of a shared host, unless the admin lists it", () => {
+    for (const [link, feedUrl] of [
+      ["https://attacker.github.io/x", "https://show.github.io/feed.xml"],
+      ["https://other.co.uk/x", "https://show.co.uk/feed.xml"],
+      ["https://www.example.test/x", "https://feeds.example.test/f.xml"],
+    ]) {
+      expect(checkEpisodeLink(link, feedUrl)).toBeNull();
+    }
+    expect(checkEpisodeLink("https://show.github.io/x", "https://show.github.io/f.xml")).toBe(
+      "https://show.github.io/x",
+    );
+    expect(
+      checkEpisodeLink("https://www.example.test/x", "https://feeds.example.test/f.xml", [
+        "WWW.example.test",
+      ]),
+    ).toBe("https://www.example.test/x");
   });
 
   it("returns the newest first, five at most, and survives garbage", () => {

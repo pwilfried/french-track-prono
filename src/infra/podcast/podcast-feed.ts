@@ -7,6 +7,25 @@ import { FEED_MAX_BYTES, parsePodcastFeed } from "@/domain/podcast";
  * most, no redirect to another scheme, an answer over 1 MB refused. The content is parsed and
  * cleaned by the domain; nothing of the feed is trusted.
  */
+/** The body as text, read chunk by chunk: stops and throws as soon as it passes the limit. */
+async function readBounded(response: Response): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > FEED_MAX_BYTES) {
+      await reader.cancel();
+      throw new Error("too big");
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}
+
 export function createHttpPodcastFeed(fetcher: typeof fetch = fetch): PodcastFeed {
   return {
     async latest(feedUrl) {
@@ -19,7 +38,7 @@ export function createHttpPodcastFeed(fetcher: typeof fetch = fetch): PodcastFee
         if (!response.ok || !response.url.startsWith("https://")) throw new Error("bad answer");
         const declared = Number(response.headers.get("content-length") ?? 0);
         if (declared > FEED_MAX_BYTES) throw new Error("too big");
-        text = await response.text();
+        text = await readBounded(response);
       } catch {
         throw new UseCaseError("PODCAST_FEED_UNAVAILABLE");
       }
