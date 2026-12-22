@@ -2845,6 +2845,8 @@ export const messages = {
     failed: (n: number) => (n > 1 ? `${n} ratées` : `${n} ratée`),
   },
   adminCommunity: {
+    tabsLabel: "Annonces, sondages et notifications",
+    tabs: { announcements: "Annonces", polls: "Sondages", push: "Push" },
     title: "Annonces et sondages",
     subtitle:
       "Ce que tu publies ici s'affiche dans « Dans ma communauté » sur l'accueil de chaque joueur ; le dernier épisode, dans la carte « Le podcast FrenchTrack ».",

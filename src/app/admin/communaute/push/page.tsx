@@ -7,6 +7,7 @@ import { createSupabaseAdminPushRepository } from "@/infra";
 import { messages } from "../../../messages.fr";
 import { AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
+import { CommunityTabs } from "../community-tabs";
 import { PushComposer } from "./push-composer";
 
 const text = messages.adminPush;
@@ -34,6 +35,7 @@ export default async function AdminPushPage() {
 
   return (
     <AdminShell title={text.title} section="push">
+      <CommunityTabs selected="push" />
       {loaded === "error" ? (
         <ErrorNotice
           retryHref="/admin/communaute/push"
