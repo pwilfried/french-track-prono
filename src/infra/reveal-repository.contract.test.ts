@@ -79,10 +79,14 @@ if (url && key) {
   });
 
   describe("Supabase reveal repository past PostgREST's 1 000 rows (#2147)", () => {
+    // the 1 100 players are created once for the file: every test keeps its own competition
+    let manyPlayers: string | undefined;
+    const players1100 = () => (manyPlayers ??= createFictionalPlayers(1100));
+
     it("shows every podium of a locked final with more than 1 000 of them, each with its points", async () => {
       // given 1 100 players with a podium and their points on one final, then locked
       const reader = await signedInPlayer(url, key);
-      const players = createFictionalPlayers(1100);
+      const players = players1100();
       const { events } = createTestCompetition({ open: 1 });
       const { eventId, athleteIds } = events[0]!;
       const [a, b, c] = athleteIds as [string, string, string];
@@ -107,7 +111,7 @@ if (url && key) {
       // given 1 100 podiums with their points on a locked final, and a reader whose final is
       // scored again (delete, then insert: new random ids) after the first page of score lines
       const reader = await signedInPlayer(url, key);
-      const players = createFictionalPlayers(1100);
+      const players = players1100();
       const { events } = createTestCompetition({ open: 1 });
       const { eventId, athleteIds } = events[0]!;
       const [a, b, c] = athleteIds as [string, string, string];

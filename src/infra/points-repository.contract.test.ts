@@ -69,11 +69,15 @@ if (url && key) {
   });
 
   describe("Supabase points repository past PostgREST's 1 000 rows (#2147)", () => {
+    // the 1 100 players are created once for the file: every test keeps its own competition
+    let manyPlayers: string | undefined;
+    const players1100 = () => (manyPlayers ??= createFictionalPlayers(1100));
+
     it("counts every scored final and reads every score line of a final past 1 000 lines", async () => {
       // given a competition of two finals: 1 100 score lines on the first, then one on the second
       const admin = await signedInPlayer(url, key);
       await promoteToAdmin(admin);
-      const players = createFictionalPlayers(1100);
+      const players = players1100();
       const { competitionSlug, events } = createTestCompetition({ open: 0, locked: 2 });
       const [first, second] = events.map((e) => e.eventId) as [string, string];
       sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
@@ -98,7 +102,7 @@ if (url && key) {
       // then insert: new random ids) right after the first page comes back
       const admin = await signedInPlayer(url, key);
       await promoteToAdmin(admin);
-      const players = createFictionalPlayers(1100);
+      const players = players1100();
       const { competitionSlug, events } = createTestCompetition({ open: 0, locked: 1 });
       const eventId = events[0]!.eventId;
       sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
