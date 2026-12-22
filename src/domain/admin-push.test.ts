@@ -37,3 +37,18 @@ describe("checkPush", () => {
     expect(checkPush({ ...ok, target: { kind: "competition", id: "c1" } })).not.toBeNull();
   });
 });
+
+describe("a trapped push link (break check v0.59)", () => {
+  it("opens only a listed page of the app", () => {
+    for (const link of [
+      "javascript:alert(1)",
+      "https://evil.test",
+      "//evil.test",
+      "/\\evil.test",
+      "/communaute?next=https://evil.test",
+      " /communaute",
+    ]) {
+      expect(checkPush({ ...ok, link })).toBeNull();
+    }
+  });
+});
