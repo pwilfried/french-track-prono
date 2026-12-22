@@ -141,12 +141,27 @@ quota_recent() {
   as_bot gh api "repos/$repo/issues/comments?since=$since&per_page=100" --jq '.[].body' | grep -qF "<!-- agents:quota claude -->"
 }
 
+# Copies what the owners are asked to the doorbell: an open draft PR, never merged, that the Claude
+# conversation following the version is subscribed to (GitHub wakes it for a PR, not for an issue).
+# Its conversation is locked (the repository is public) and the bot cannot write on a locked one:
+# unlocked just for the comment. No such PR, or a failure: nothing. Without « @ »: the owners are
+# already mentioned at the source.
+ring() { # $1 issue or PR number, $2 text
+  local bell
+  bell=$(as_bot gh api "repos/$repo/pulls?state=open&head=${repo%%/*}:chore/agents-doorbell" --jq '.[0].number // empty' 2>/dev/null) || return 0
+  [[ $bell =~ ^[0-9]+$ ]] || return 0
+  as_bot gh api -X DELETE "repos/$repo/issues/$bell/lock" >/dev/null || true
+  comment as_bot "$bell" "#$1 : ${2//@/}" || true
+  as_bot gh api -X PUT "repos/$repo/issues/$bell/lock" >/dev/null || true
+}
+
 # Stops the autonomous flow on this issue or PR until an owner answers.
 ask_owner() {
   comment as_bot "$1" "$mention_owners $2
 
 ([run]($run_url)) Réponds par un commentaire \`@claude …\`."
   add_label "$1" agent:needs-answer
+  ring "$1" "$2"
 }
 
 # gh pr create arguments copying an issue's labels (minus agent:*) and milestone, one per line.
