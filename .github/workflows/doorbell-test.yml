@@ -1,0 +1,23 @@
+# Temporary, on this branch only (never merged): checks that a comment written by the
+# workflow's bot on a locked pull request goes through.
+name: Doorbell test
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions: {}
+jobs:
+  ring:
+    if: github.head_ref == 'chore/agents-doorbell'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Wait for the lock, then comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          sleep 60
+          gh api "repos/$REPO/issues/$PR/comments" -f "body=Doorbell test: comment written by the workflow bot."
