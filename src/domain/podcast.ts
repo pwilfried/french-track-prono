@@ -22,7 +22,7 @@ export type PodcastEpisode = {
   guid: string;
   title: string;
   subtitle: string | null;
-  /** An https address on the domain of the feed. */
+  /** An https address on the host of the feed (or a host the admin lists). */
   link: string;
   /** ISO 8601. */
   publishedAt: string;
@@ -88,19 +88,24 @@ function field(item: string, tag: string): string | null {
   return match ? match[1] : null;
 }
 
-const registrable = (host: string) => host.split(".").slice(-2).join(".");
-
-/** An https link whose host belongs to the domain of the feed (the same two last labels). */
-export function checkEpisodeLink(link: string, feedUrl: string): string | null {
+/**
+ * An https link on the very host of the feed, or on a host the admin lists. No "same domain" rule:
+ * on a shared host (github.io, co.uk, netlify.app) it would accept any other tenant.
+ */
+export function checkEpisodeLink(
+  link: string,
+  feedUrl: string,
+  allowedHosts: readonly string[] = [],
+): string | null {
   const value = link.trim();
   if (value.length === 0 || value.length > ANNOUNCEMENT_LINK_MAX) return null;
   try {
     const url = new URL(value);
     const feed = new URL(feedUrl);
     if (url.protocol !== "https:" || url.username || url.password) return null;
-    if (registrable(url.hostname.toLowerCase()) !== registrable(feed.hostname.toLowerCase())) {
-      return null;
-    }
+    const host = url.hostname.toLowerCase();
+    const allowed = [feed.hostname, ...allowedHosts].map((h) => h.trim().toLowerCase());
+    if (!allowed.includes(host)) return null;
     const href = url.toString();
     return href.length <= ANNOUNCEMENT_LINK_MAX ? href : null;
   } catch {
@@ -110,16 +115,20 @@ export function checkEpisodeLink(link: string, feedUrl: string): string | null {
 
 /**
  * The newest episodes of an RSS feed, newest first, cleaned and bounded. An item without a title,
- * a guid (or link) or a valid link on the feed's domain is left out. Never throws.
+ * a guid (or link) or a valid link on the feed's host is left out. Never throws.
  */
-export function parsePodcastFeed(xml: string, feedUrl: string): PodcastEpisode[] {
+export function parsePodcastFeed(
+  xml: string,
+  feedUrl: string,
+  allowedHosts: readonly string[] = [],
+): PodcastEpisode[] {
   if (xml.length > FEED_MAX_BYTES) return [];
   const episodes: PodcastEpisode[] = [];
   for (const match of xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)) {
     const item = match[1];
     const title = cleanFeedText(field(item, "title") ?? "");
     const rawLink = cleanFeedText(field(item, "link") ?? "");
-    const link = checkEpisodeLink(rawLink, feedUrl);
+    const link = checkEpisodeLink(rawLink, feedUrl, allowedHosts);
     const guid = cleanFeedText(field(item, "guid") ?? "") || rawLink;
     const date = Date.parse(cleanFeedText(field(item, "pubDate") ?? ""));
     if (!title || !link || !guid || guid.length > EPISODE_GUID_MAX || Number.isNaN(date)) continue;
