@@ -217,7 +217,11 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
     await theirs.getByRole("button", { name: "Oui, j'ai fini" }).click();
     // The rival did not bid in the last round: no card, but every bid of the round.
     await rivalPage.waitForURL(/\/tour\/2$/);
-    await expect(rivalPage.getByText("Tu n'as fait aucune offre pendant ce tour.")).toBeVisible();
+    // Closing the last round resolves every bid: on the shared preprod base the reveal page is
+    // still on its loading screen after the default delay (run 51088653810), so wait longer (#2120).
+    await expect(rivalPage.getByText("Tu n'as fait aucune offre pendant ce tour.")).toBeVisible({
+      timeout: 60_000,
+    });
     await rivalPage.getByRole("button", { name: "Voir toutes les enchères du tour" }).click();
     await expect(rivalPage.getByRole("article", { name: third })).toContainText(owner.pseudo);
     // The bid under way of the owner was resolved at the close of the round: its reveal opens.
