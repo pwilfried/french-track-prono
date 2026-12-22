@@ -1961,6 +1961,11 @@ export const messages = {
     sheetIntro: "Chaque saison a son classement.",
     leagueNote: "Les points d'une saison viennent des compétitions qui s'y jouent.",
     state: { current: "En cours", over: "Terminée", coming: "À venir" },
+    all: "Toutes les saisons",
+    allState: "Cumul, sans remise à zéro",
+    /** The end of a sentence: « …, saison 2026-27 » or « …, toutes les saisons ». */
+    scope: (season: string) => `saison ${season}`,
+    allScope: "toutes les saisons",
     noPointsTitle: (season: string) => `Aucun point en saison ${season}`,
     noPointsLeague: (season: string) => `Les points de la ligue sont dans la saison ${season}.`,
     noPointsMine: (season: string) => `Tes points sont dans la saison ${season}.`,
@@ -5281,8 +5286,9 @@ export const messages = {
     other: "＋ Autre famille",
     sheetTitle: "Voir une autre famille",
     sheetPlayers: (n: number) => `${n.toLocaleString("fr-FR")} ${n <= 1 ? "joueur" : "joueurs"}`,
-    context: (family: string, players: number, season: string) =>
-      `${family}, ${players.toLocaleString("fr-FR")} ${players <= 1 ? "joueur d'accord" : "joueurs d'accord"} pour apparaître, saison ${season}`,
+    /** `scope`: « saison 2026-27 », or « toutes les saisons » (#1963). */
+    context: (family: string, players: number, scope: string) =>
+      `${family}, ${players.toLocaleString("fr-FR")} ${players <= 1 ? "joueur d'accord" : "joueurs d'accord"} pour apparaître, ${scope}`,
     name: (animal: string, family: string) => `${animal}, ${family}`,
     placeTitle: (plural: string, family: string) =>
       `Ta place chez les ${plural} (${family.toLowerCase()})`,

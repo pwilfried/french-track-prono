@@ -14,7 +14,9 @@ import {
   rankingSeasons,
   scoredSeasons,
   seasonAsked,
+  seasonChoice,
   seasonState,
+  ALL_SEASONS,
 } from "./season";
 
 const november = { month: 11, day: 1 };
@@ -206,5 +208,58 @@ describe("seasonState", () => {
     expect(seasonState(2027, "2026-12-14", DEFAULT_CUTOVER)).toBe("current");
     expect(seasonState(2026, "2026-12-14", DEFAULT_CUTOVER)).toBe("over");
     expect(seasonState(2028, "2026-12-14", DEFAULT_CUTOVER)).toBe("coming");
+  });
+});
+
+describe("seasonChoice", () => {
+  it("shows the newest season offered when the address names none", () => {
+    expect(seasonChoice(undefined, [2027, 2026], { cumulative: true })).toEqual({
+      season: 2027,
+      asked: null,
+      added: [2027],
+    });
+  });
+
+  it("shows a season of the address, alone", () => {
+    expect(seasonChoice("2026", [2027, 2026], { cumulative: true })).toEqual({
+      season: 2026,
+      asked: 2026,
+      added: [2026],
+    });
+  });
+
+  it("adds up every season offered for the total of all seasons", () => {
+    expect(seasonChoice(ALL_SEASONS, [2027, 2026, 2025], { cumulative: true })).toEqual({
+      season: 2027,
+      asked: ALL_SEASONS,
+      added: [2027, 2026, 2025],
+    });
+  });
+
+  it("offers no total in a league, nor with one season", () => {
+    expect(seasonChoice(ALL_SEASONS, [2027, 2026], { cumulative: false }).asked).toBeNull();
+    expect(seasonChoice(ALL_SEASONS, [2027], { cumulative: true })).toEqual({
+      season: 2027,
+      asked: null,
+      added: [2027],
+    });
+  });
+
+  it("only ever adds up seasons offered", () => {
+    fc.assert(
+      fc.property(
+        fc.oneof(fc.string(), fc.constant(ALL_SEASONS)),
+        fc.uniqueArray(fc.integer({ min: 1900, max: 2200 }), { minLength: 1 }),
+        fc.boolean(),
+        (asked, offered, cumulative) => {
+          const choice = seasonChoice(asked, offered, { cumulative });
+          return (
+            choice.added.length > 0 &&
+            choice.added.every((s) => offered.includes(s)) &&
+            offered.includes(choice.season)
+          );
+        },
+      ),
+    );
   });
 });
