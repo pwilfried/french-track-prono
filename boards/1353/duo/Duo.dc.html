@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ma soirée, le dossard devant le tableau</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&amp;family=Doto:wght@700;900&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#084595}a:hover{color:#052B5C}
+</style>
+</helmet>
+<div style="width: 808px; height: 740px; box-sizing: border-box; padding: 24px; background: #EEF1F5; font-family: Inter, sans-serif; display: flex; gap: 40px">
+<sc-for list="{{cases}}" as="c" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 12px; width: 360px">
+<p style="margin: 0; font-size: 12px; font-weight: 600; color: #4A5A78">{{c.caption}}</p>
+<div style="width: 360px; height: 640px; background: #052B5C; color: #F8F8F8; display: flex; flex-direction: column; overflow: hidden; border-radius: 6px">
+<div style="padding: 22px 20px 0; display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 44px; line-height: 0.95">MA SOIRÉE</h1>
+<span style="font-size: 12px; color: #B7C6E0">{{c.when}}</span>
+</div>
+<div style="padding: 18px 0 0; display: flex; justify-content: center; position: relative; z-index: 1">
+<div style="position: relative; width: 268px; transform: rotate(-2.5deg); background: #F8F8F8; color: #052B5C; border-radius: 5px; box-shadow: 0 12px 24px rgba(2,14,32,0.5); display: flex; flex-direction: column">
+<div style="height: 34px; background: #E03020; border-radius: 5px 5px 0 0; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 16px; color: #FFFFFF">FRENCH TRACK PRONO</div>
+<div style="padding: 2px 18px 10px; display: flex; flex-direction: column; align-items: center">
+<div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 96px; line-height: 1; color: #111214">{{c.bib}}</div>
+<div style="font-size: 14px; font-weight: 600; text-align: center; overflow-wrap: anywhere">{{c.pseudo}}</div>
+</div>
+<div style="border-top: 2px dashed #C9C1AA; margin: 0 10px; padding: 10px 6px 12px; display: flex; align-items: center; gap: 12px">
+<div style="flex: none; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 42px; line-height: 0.9; color: #0F6E42">{{c.total}}<span style="font-size: 18px; margin-left: 3px">PTS</span></div>
+<div style="font-size: 12px; line-height: 1.35; color: #4A5A78">{{c.rank}}</div>
+</div>
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="2">
+<svg style="{{p.css}}" width="30" height="12" viewBox="0 0 30 12" aria-hidden="true"><path d="M3 6 C3 2.5 6 1.5 9 1.5 L27 1.5 M9 10.5 L27 10.5 C29 10.5 29 8 27 8 L8 8" fill="none" stroke="#7E93B8" stroke-width="1.6" stroke-linecap="round"/><circle cx="4" cy="6" r="2.6" fill="#9DB0D0"/></svg>
+</sc-for>
+</div>
+</div>
+<div style="margin: -14px 14px 0; padding: 8px; background: #041F45; border-radius: 4px">
+<div style="background-color: #111214; background-image: radial-gradient(circle, rgba(255,200,87,0.10) 1px, transparent 1.4px); background-size: 5px 5px; padding: 24px 12px 12px; display: flex; flex-direction: column; font-family: Doto, monospace; font-weight: 900; text-transform: uppercase">
+<sc-for list="{{c.finals}}" as="f" hint-placeholder-count="5">
+<div style="display: flex; justify-content: space-between; font-size: 17px; line-height: 23px; color: {{f.ink}}">
+<span>{{f.name}}</span><span style="display: flex; gap: 10px"><sc-if value="{{f.joker}}" hint-placeholder-val="{{ false }}"><span style="background: #FFC857; color: #111214; padding: 0 5px">X2</span></sc-if><span>{{f.pts}}</span></span>
+</div>
+</sc-for>
+</div>
+</div>
+<p style="margin: 14px 20px 0; font-size: 12px; line-height: 1.45; color: #D6E0F0">{{c.best}}</p>
+<div style="flex: 1"></div>
+<p style="margin: 0 20px 18px; font-size: 12px; font-weight: 600; color: #F8F8F8">frenchtrackprono.com</p>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":808,"height":740}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // The bib says who and how much; the LED board says where the points came from.
+    var LIT = "#FFC857", OFF = "#8A7340";
+    function finals(rows, joker) {
+      return rows.map(function (r, i) { return { name: r[0], pts: r[1] === null ? "" : r[1] > 0 ? "+" + r[1] : "0", ink: r[1] > 0 ? LIT : OFF, joker: joker === i }; });
+    }
+    return {
+      pins: [
+        { css: "position:absolute;top:44px;left:8px;transform:rotate(-14deg)" },
+        { css: "position:absolute;top:47px;right:10px;transform:rotate(11deg)" }
+      ],
+      cases: [
+        { caption: "Belle soirée, joker Double joué", when: "Championnats de France, jeudi 13 août", bib: "27", pseudo: "jujudu93", total: "+23",
+          rank: "3e de Les Pointes du Mardi, deux places de mieux qu'hier",
+          finals: finals([["100 m F", 12], ["400 m haies H", 5], ["Poids H", 4], ["1500 m H", 2], ["Longueur F", 0]], 0),
+          best: "Meilleur coup : podium parfait au 100 m femmes, points doublés." },
+        { caption: "Soirée à 2 points, 12 finales, pseudo et ligue longs", when: "Championnats de France, jeudi 13 août", bib: "1048", pseudo: "LaFusée_de_Charléty_2026", total: "+2",
+          rank: "11e de Les Pointes du Mardi soir à Charléty, une place de moins qu'hier",
+          finals: finals([["400 m haies H", 2], ["100 m F", 0], ["Longueur F", 0], ["Poids H", 0], ["8 autres finales", null]], -1),
+          best: "Meilleur coup : le vainqueur du 400 m haies hommes dans ton podium." }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
