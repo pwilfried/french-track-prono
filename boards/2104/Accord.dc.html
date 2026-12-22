@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Comment jouer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a,button,select,textarea{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+textarea::placeholder{color:#4A5A78;opacity:1}
+summary::-webkit-details-marker{display:none}details[open] .ch{transform:rotate(180deg)}</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 844px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding-bottom: 28px">
+  <div style="padding: 6px 16px 0; display: flex; flex-direction: column; gap: 16px">
+    <div style="padding-top: 22px; display: flex; flex-direction: column; gap: 10px"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 14l2 2 4-4"></path></svg><h1 style="margin: 0; font: 900 46px/.92 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase">Nos règles ont changé</h1><p style="margin: 0; font-size: 16px; color: var(--sub)">Avant de reprendre tes pronos, jette un œil à ce qui bouge. C'est court, promis.</p></div><section style="background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ring); padding: 16px; display: flex; flex-direction: column; gap: 12px"><h2 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--sub)">Ce qui change, version du 6 décembre 2026</h2><ul style="margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.45"><li>Nouvelles conditions d'utilisation : les règles du jeu, des fils et du chambrage, noir sur blanc.</li><li>Ton accord est gardé avec sa date, visible dans Réglages, Mes consentements.</li><li>Toujours pas de pub ni de mesure d'audience : seul le cookie de connexion est utilisé.</li></ul><div style="display: flex; flex-wrap: wrap; gap: 0 18px"><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Conditions d&#39;utilisation</a><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Politique de confidentialité</a></div></section><label style="background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ring); min-height: 60px; box-sizing: border-box; padding: 14px; display: flex; align-items: center; gap: 12px; cursor: pointer"><input type="checkbox" checked="{{ ck }}" onChange="{{ tg }}" style="flex: none; width: 26px; height: 26px; accent-color: #E03020"><b>J'ai lu et j'accepte les nouvelles règles.</b></label><sc-if value="{{ oui }}" hint-placeholder-val="{{ true }}"><button type="button" style="min-height: 54px; display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; border: 0; border-radius: 14px; background: #E03020; color: #fff; font: 900 22px 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase; box-shadow: 0 4px 0 #9E1F14">J'accepte et je joue</button></sc-if><sc-if value="{{ non }}" hint-placeholder-val="{{ true }}"><button type="button" disabled="{{ true }}" style="min-height: 54px; display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; border: 0; border-radius: 14px; background: #E03020; color: #fff; font: 900 22px 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase; box-shadow: 0 4px 0 #9E1F14; box-shadow: none; background: var(--track); color: var(--sub)">J'accepte et je joue</button></sc-if><a href="#" style="min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--sub); text-decoration: underline; text-underline-offset: 4px">Je refuse : supprimer mon compte</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":849}}'>
+class Component extends DCLogic {
+  state = { c: false };
+  renderVals() {
+    var t = 'sombre' === 'clair'
+      ? { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', ink: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: 'rgba(5,43,92,.08)', red: '#C42818', gold: '#8A5A00', goldEdge: '#C98A00', green: '#1E7F4F', track: '#F1EDE1', on: '#052B5C', onInk: '#FFFFFF' }
+      : { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', ink: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.28)', sep: 'rgba(255,255,255,.1)', red: '#FF8A7D', gold: '#FFC857', goldEdge: '#FFC857', green: '#5FD39A', track: '#041F45', on: '#F8F8F8', onInk: '#052B5C' };
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    var s = this.state, self = this;
+    function put(o) { return function () { self.setState(o); }; }
+    var out = { vars: vars };
+out.ck=s.c;out.oui=s.c;out.non=!s.c;out.tg=put({c:!s.c});
+    return out;
+  }
+}
+</script>
+</body>
+</html>
