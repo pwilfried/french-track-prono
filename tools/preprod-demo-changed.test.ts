@@ -72,11 +72,15 @@ it("skips the demo set when only the app changed since the last deploy", () => {
   expect(log).toMatch(/demo set unchanged since .*: not reloaded/i);
 });
 
+it("skips the demo set when only a migration changed since the last deploy (#2084)", () => {
+  const { decision } = decide(["supabase/migrations/20261220000000_b.sql"], lastDeploy);
+  expect(decision).toBe("skip");
+});
+
 it.each([
   "supabase/seed.sql",
   "supabase/preprod/demo.sql",
   "supabase/preprod/history.sql",
-  "supabase/migrations/20261220000000_b.sql",
   "ci/e2e-history-on",
   "ci/preprod/load-sql.sh",
   "ci/preprod/owner.sql",

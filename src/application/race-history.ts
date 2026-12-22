@@ -172,20 +172,22 @@ export type ManualLinks = Record<number, string>;
  * The unknown lines the admin confirmed to create (#1914): their numbers in the report. Never
  * more than MAX_CREATED_ATHLETES, never a line the report did not mark as unknown.
  */
-async function createConfirmed(
-  ports: ImportPorts,
-  lines: MeetingLine[],
-  indexes: number[],
-): Promise<Map<number, string>> {
+function planCreations(lines: MeetingLine[], indexes: number[]): AthleteToCreate[] {
   const chosen = [...new Set(indexes)];
-  if (chosen.length === 0) return new Map();
   if (chosen.length > MAX_CREATED_ATHLETES) throw new UseCaseError("MEETING_CREATE_INVALID");
-  const toCreate = chosen.map((index): AthleteToCreate => {
+  return chosen.map((index): AthleteToCreate => {
     const line = lines[index];
     const fields = line ? newAthleteOf(line) : "incomplete";
     if (typeof fields === "string") throw new UseCaseError("MEETING_CREATE_INVALID");
     return { index, ...fields, slug: athleteSlug(fields.name) };
   });
+}
+
+async function createConfirmed(
+  ports: ImportPorts,
+  toCreate: AthleteToCreate[],
+): Promise<Map<number, string>> {
+  if (toCreate.length === 0) return new Map();
   const created = await ports.races.createAthletes(toCreate);
   if (created === "not_admin") throw new UseCaseError("NOT_ADMIN");
   if (created === "duplicate" || created === "invalid") {
@@ -245,14 +247,38 @@ export function saveRaceMeeting(ports: ImportPorts) {
       const header = meetingHeader(input);
       const rows = await readSource(input.source, ports.documents);
       const lines = linkMeetingRows(rows, await ports.races.catalogue());
-      const created = await createConfirmed(ports, lines, input.creates ?? []);
+      // Every check comes before the first write: a refused save leaves nothing behind (#2075).
+      const toCreate = planCreations(lines, input.creates ?? []);
+      const creating = new Set(toCreate.map((a) => a.index));
       const nearLinked = new Map<number, CatalogueAthlete>();
       for (const index of new Set(input.nearLinks ?? [])) {
         const line = lines[index];
         const near = line ? nearMatchOf(line) : null;
-        if (!line || !near || created.has(index)) throw new UseCaseError("MEETING_CREATE_INVALID");
+        if (!line || !near || creating.has(index)) throw new UseCaseError("MEETING_CREATE_INVALID");
         nearLinked.set(index, near);
       }
+      const hasLink = lines.some(
+        (line, i) =>
+          line.status === "linked" ||
+          creating.has(i) ||
+          nearLinked.has(i) ||
+          line.suggestions.some((a) => a.athleteId === input.links[i]),
+      );
+      if (!hasLink) throw new UseCaseError("MEETING_NONE_LINKED");
+      if (toCreate.length > 0 || nearLinked.size > 0) {
+        const meetings = await ports.races.listMeetings();
+        const same = input.meetingId
+          ? meetings.find((m) => m.meetingId === input.meetingId)
+          : meetings.find(
+              (m) =>
+                m.name.toLowerCase() === header.name.toLowerCase() && m.heldOn === header.heldOn,
+            );
+        if (input.meetingId && !same) throw new UseCaseError("MEETING_NOT_FOUND");
+        if (same?.kind === "results" && header.kind === "start_list") {
+          throw new UseCaseError("MEETING_RESULTS_KEPT");
+        }
+      }
+      const created = await createConfirmed(ports, toCreate);
       if (nearLinked.size > 0) {
         const stored = await ports.races.addNameVariants(
           [...nearLinked].map(([index, a]) => ({
@@ -272,7 +298,6 @@ export function saveRaceMeeting(ports: ImportPorts) {
         const chosen = line.suggestions.find((a) => a.athleteId === input.links[i]);
         return chosen ? [{ line, athleteId: chosen.athleteId }] : [];
       });
-      if (kept.length === 0) throw new UseCaseError("MEETING_NONE_LINKED");
       const entries = kept.flatMap(({ line, athleteId }) =>
         (line.events.length > 0 ? line.events : [""]).map((event) => ({ athleteId, event })),
       );

@@ -49,6 +49,7 @@ const GROUPS: { key: keyof typeof text.groups | null; items: [string, AdminSecti
       ["/admin/joueurs", "players"],
       ["/admin/ligues", "leagues"],
       ["/admin/communaute", "community"],
+      ["/admin/communaute/push", "push"],
       ["/admin/le-saviez-vous", "funFacts"],
       ["/admin/idees", "ideas"],
     ],

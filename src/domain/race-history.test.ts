@@ -77,6 +77,20 @@ describe("readPastedMeeting", () => {
     });
   });
 
+  it("reads a pasted name like a name in a file", () => {
+    const names = (text: string) => {
+      const r = readPastedMeeting(text);
+      return "rows" in r ? r.rows.map((x) => x.name) : r.error;
+    };
+    expect(names("<b>x</b> Evil;100 m\nNom 😀 Emoji;100 m\nLéa Écolier;100 m")).toEqual([
+      "Léa Écolier",
+    ]);
+    expect(names("\u202ELéa Écol\u200Bier;100 m")).toEqual(["Léa Écolier"]);
+    expect(names("Ｌéa Écolier;100 m")).toEqual(["Léa Écolier"]);
+    expect(names("L\u0435a Écolier;100 m")).toBe("MEETING_EMPTY");
+    expect(names("Анна Иванова;100 m")).toEqual(["Анна Иванова"]);
+  });
+
   it("refuses an empty paste and one too long", () => {
     expect(readPastedMeeting(" \n ")).toEqual({ error: "MEETING_EMPTY" });
     expect(readPastedMeeting("a\n".repeat(3001))).toEqual({ error: "MEETING_TOO_LONG" });

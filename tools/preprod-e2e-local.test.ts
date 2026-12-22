@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -18,6 +25,7 @@ const executable = (path: string, body: string) => {
 // (the server's answer and the Management API). Each call is recorded in `calls`.
 function run(env: Record<string, string> = {}) {
   const root = mkdtempSync(join(tmpdir(), "e2e-local-"));
+  const slowFile = join(root, "preprod-db-slow");
   const bin = join(root, "bin");
   mkdirSync(bin);
   const calls = join(root, "calls");
@@ -33,6 +41,7 @@ exit \${PLAYWRIGHT_EXIT:-0}`,
     join(bin, "curl"),
     `for a in "$@"; do
   case "$a" in
+    https://api.supabase.com/*/database/query) echo "probe" >> "${calls}"; cat > /dev/null; printf '%s' '[{"startup_timeouts":'\${PROBE_TIMEOUTS:-0}'}]'; exit 0 ;;
     https://api.supabase.com/*) echo "api $a" >> "${calls}"; printf '%s' '[{"name":"service_role","api_key":"${serviceRole}"},{"name":"anon","api_key":"anon-from-api"}]'; exit 0 ;;
   esac
 done
@@ -59,6 +68,8 @@ printf 200`,
       // What the old pass targeted: the script never passes it on.
       E2E_BASE_URL: "https://french-track-preprod.vercel.app",
       VERCEL_AUTOMATION_BYPASS_SECRET: "bypass",
+      PREPROD_DB_SLOW_FILE: slowFile,
+      PROBE_WAIT: "0",
       ...env,
     },
   });
@@ -66,6 +77,7 @@ printf 200`,
     status: result.status,
     output: result.stdout + result.stderr,
     calls: readFileSync(calls, "utf8").trim().split("\n").filter(Boolean),
+    slow: existsSync(slowFile),
   };
 }
 
@@ -102,6 +114,26 @@ describe("ci/preprod/e2e-local.sh", () => {
 
     expect(calls.some((c) => c.startsWith("api "))).toBe(false);
     expect(calls.find((c) => c.startsWith("playwright"))).toContain("anon=anon-secret ");
+  });
+
+  it("probes the database before the build (#2084)", () => {
+    const { status, calls, slow } = run();
+
+    expect(status).toBe(0);
+    expect(calls.indexOf("probe")).toBeGreaterThanOrEqual(0);
+    expect(calls.indexOf("probe")).toBeLessThan(calls.indexOf("npm run build"));
+    expect(slow).toBe(false);
+  });
+
+  it("builds and tests nothing on a starved database, and leaves the marker for the report", () => {
+    const { status, calls, slow, output } = run({ PROBE_TIMEOUTS: "3" });
+
+    expect(status).toBe(1);
+    expect(output).toContain("::error title=preprod-db-slow::");
+    expect(output).toContain("3 pg_cron job(s) failed to start");
+    expect(calls).not.toContain("npm run build");
+    expect(calls.some((c) => c.startsWith("playwright"))).toBe(false);
+    expect(slow).toBe(true);
   });
 
   it("exits with the status of the tests", () => {
