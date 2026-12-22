@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rejoindre, Classique</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 844px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; font-size: 15px; line-height: 1.45; padding: 12px 16px 28px; display: flex; flex-direction: column; gap: 16px; position: relative"><a href="#" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--soft)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Ligues</a><h1 style="margin: 0; font: 900 40px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">Rejoindre une ligue</h1><div style="background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB, 0 6px 0 rgba(0,0,0,.2); color: #111214; text-align: center"><div style="height: 14px; background: #E03020"></div><p style="margin: 0; padding: 8px 0 0; font-size: 13px; font-weight: 700; color: #4A5A78">Code d'invitation</p><p style="margin: 0; padding: 0 0 8px; font: 900 46px/1.2 'Barlow Condensed', sans-serif; letter-spacing: 6px">K7P 4QX</p></div><section style="border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden"><span aria-hidden="true" style="display: flex; justify-content: center; align-items: flex-end; height: 104px; background: #C24A33 linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6)) 0 calc(100% - 9px) / 100% 2px no-repeat"><svg width="135" height="90" viewBox="0 0 120 80" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display: block; margin-bottom: 7px"><path d="M30 76V40M90 76V40M20 76h20M80 76h20" stroke="#052B5C" stroke-width="4"/><path d="M14 26h92v15H14z" fill="#fff"/><path d="M26 26h14v15H26zM53 26h14v15H53zM80 26h14v15H80z" fill="#E03020"/></svg></span><div style="padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 14px"><div style="display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0; font: 900 30px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Ligue Classique</h2><p style="margin: 0; color: var(--soft)">Sept jokers par joueur. Pas de Sabotage ni de Miroir : personne ne touche à tes points.</p></div></div></section><p style="margin: 0; font-size: 13px; color: var(--soft)">Un seul joker par épreuve. Ils comptent dans le classement de la ligue, jamais au général.</p><button type="button" style="min-height: 54px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 14px; background: #E03020; color: #fff; font: 900 22px 'Barlow Condensed', sans-serif; text-transform: uppercase; box-shadow: 0 4px 0 #9E1F14">Rejoindre la ligue</button><p style="margin: 0; font-size: 13px; color: var(--soft); text-align: center">Tu pourras la quitter quand tu veux.</p></div></x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { mode: 'classique', pub: false };
+  renderVals() {
+    var t = 'clair' === 'clair' ? { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', inset: '#F1EDE1', tile: '#FFFFFF', field: '#FFFFFF', line: '#E0D9C6', edge: '#9AA3B5', offEdge: '#E0D9C6', sel: '#FFF4D6', selEdge: '#052B5C', switchOff: '#9AA3B5', ink: '#052B5C', soft: '#4A5A78', faint: '#7D848F', on: '#052B5C', onInk: '#FFFFFF' } : { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', inset: '#041F45', tile: '#0A3A7A', field: '#041F45', line: 'rgba(255,255,255,.14)', edge: 'rgba(255,255,255,.28)', offEdge: 'transparent', sel: '#0D4690', selEdge: '#FFC857', switchOff: 'rgba(255,255,255,.22)', ink: '#F8F8F8', soft: '#B7C6E0', faint: '#7E93B8', on: '#FFC857', onInk: '#052B5C' };
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    var s = this.state, self = this, chaos = !s.pub && s.mode === 'chaos';
+    return { vars: vars, pub: s.pub, priv: !s.pub, isChaos: chaos, isClassic: !chaos, isChaosEdge: chaos ? t.selEdge : t.offEdge, isClassicEdge: chaos ? t.offEdge : t.selEdge,
+      count: chaos ? 'neuf' : 'sept', pubJustify: s.pub ? 'flex-end' : 'flex-start', pubBg: s.pub ? '#E03020' : t.switchOff,
+      classic: function () { self.setState({ mode: 'classique' }); }, chaosOn: function () { self.setState({ mode: 'chaos' }); }, togglePub: function () { self.setState({ pub: !s.pub }); } };
+  }
+}
+</script>
+</body>
+</html>
