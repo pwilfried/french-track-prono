@@ -324,8 +324,8 @@ milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté
    domaine et les cas d'usage, `e2e/` pour un parcours). Une attaque repoussée garde son test.
 3. **Consigner chaque faille** dans une issue (`bug`, zone, composant, titre qui commence par
    `Security:` si c'en est une). Une faille à régler avant l'ouverture au public reçoit
-   `launch-checklist` et `needs-human`, et va dans le milestone « À planifier 07 · Sécurité avant
-   lancement » (65), pas dans la version en cours : le tag de la version ne l'attend pas (décision
+   `launch-checklist` et `needs-human`, et va dans le milestone dont le nom contient « Sécurité avant
+   lancement » (sans numéro : le rang change), pas dans la version en cours : le tag de la version ne l'attend pas (décision
    du propriétaire du 16 déc. 2026). Une faille qui casse le critère de la version, sans être à
    régler avant le lancement, reste dans le milestone en cours (le tag attend) ; toute autre
    faille va dans le milestone suivant.

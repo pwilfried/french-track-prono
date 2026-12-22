@@ -1041,6 +1041,20 @@ clôture à venir. Les joueurs n'écrivent aucun texte : ils votent une fois par
 joueur ou la clôture (l'admin les voit toujours). Les parts s'affichent en pourcentages entiers
 qui font 100 (`pollResults`, plus fort reste).
 
+Programmation des annonces (v0.59, #1328, `announcement_schedule.sql`) : une annonce a une date de
+publication (`published_at`, future = programmée) et une date de retrait facultative (`remove_at`,
+après la publication). Rien ne tourne à l'heure dite : la visibilité est un filtre de la politique de
+lecture (`published_at <= now()` et pas encore retirée), et le cron de notification attend
+`published_at` puis prévient les joueurs dans les 24 h. Vues et clics sont deux compteurs agrégés,
+sans cookie ni identité. Le lien est vérifié en base : https ou page de l'app, jamais `//hôte`.
+
+Notification libre (v0.59, #1330, `admin_push.sql`) : l'onglet Push du back-office programme une
+notification (titre, message, cible, annulable pendant 10 s) ; **une seule envoyée par jour** (jour de
+Paris, hors tests et envois annulés), contrôlée en base (`53400`, verrou consultatif contre deux
+demandes simultanées). L'envoi passe par la fonction Edge `push-notifications` (cron chaque minute) ;
+le workflow `push-notifications.yml` ne sert plus qu'à l'envoi à la main et au test vers les
+appareils du propriétaire : il reste, car la fonction Edge porte aussi les rappels et les points.
+
 Accueil en quatre blocs (v0.43, #1451) : après « Salut », « À jouer » (`NextActionCard`),
 « Toi et tes potes » (ma place dans une de mes ligues, la meilleure d'abord : `mainLeague` ; les
 autres au sélecteur ; ce qui a bougé à la dernière soirée : `eveningNews`, `src/domain/home.ts`,
