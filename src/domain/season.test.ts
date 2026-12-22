@@ -15,6 +15,8 @@ import {
   scoredSeasons,
   seasonAsked,
   seasonChoice,
+  playerOpeningSeason,
+  seasonToSee,
   seasonState,
   ALL_SEASONS,
 } from "./season";
@@ -261,5 +263,47 @@ describe("seasonChoice", () => {
         },
       ),
     );
+  });
+});
+
+describe("playerOpeningSeason", () => {
+  it("opens on the newest season when the player has points in it", () => {
+    expect(playerOpeningSeason([2027, 2026], [2027, 2026])).toBe(2027);
+  });
+
+  it("opens on the only season where the player has points", () => {
+    expect(playerOpeningSeason([2027, 2026, 2025], [2026])).toBe(2026);
+  });
+
+  it("keeps the newest season with points in several older seasons, or in none", () => {
+    expect(playerOpeningSeason([2027, 2026, 2025], [2026, 2025])).toBe(2027);
+    expect(playerOpeningSeason([2027, 2026], [])).toBe(2027);
+  });
+
+  it("ignores a season with points the ranking does not offer", () => {
+    expect(playerOpeningSeason([2027, 2026], [2024])).toBe(2027);
+  });
+
+  it("always opens on a season offered", () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.integer({ min: 1900, max: 2200 }), { minLength: 1 }),
+        fc.array(fc.integer({ min: 1900, max: 2200 })),
+        (offered, withPoints) => offered.includes(playerOpeningSeason(offered, withPoints)),
+      ),
+    );
+  });
+});
+
+describe("seasonToSee", () => {
+  it("proposes the newest other season where the player has points", () => {
+    expect(seasonToSee(2025, [2027, 2026, 2025], [2026, 2027])).toBe(2027);
+    expect(seasonToSee(2027, [2027, 2026, 2025], [2025])).toBe(2025);
+  });
+
+  it("proposes nothing without points in another season offered", () => {
+    expect(seasonToSee(2027, [2027, 2026], [2027])).toBeNull();
+    expect(seasonToSee(2027, [2027, 2026], [2024])).toBeNull();
+    expect(seasonToSee(2027, [2027, 2026], [])).toBeNull();
   });
 });

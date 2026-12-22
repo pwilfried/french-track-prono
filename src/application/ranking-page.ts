@@ -202,3 +202,25 @@ export function getClubStandings(ports: { pages: RankingPageRepository }) {
     },
   };
 }
+
+/** The reader's place in a ranking (#1963): their rank, points, and how many players are ranked. */
+export type MyRankingPlace = { rank: number; points: number; players: number };
+
+/**
+ * The reader's place in the general ranking of the competitions given (a season, or every season
+ * for the total, #1963): their own line alone, no page of other players; null when they have none.
+ */
+export function getMyRankingPlace(ports: { pages: RankingPageRepository }) {
+  return {
+    async execute(input: { competitionSlugs: string[] }): Promise<MyRankingPlace | null> {
+      if (input.competitionSlugs.length === 0) return null;
+      const found = await ports.pages.page({
+        competitionSlugs: input.competitionSlugs,
+        offset: 0,
+        limit: 0,
+      });
+      const me = found.lines.find((l) => l.isMe);
+      return me ? { rank: me.rank, points: me.points, players: found.players } : null;
+    },
+  };
+}

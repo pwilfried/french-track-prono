@@ -151,3 +151,23 @@ export function seasonChoice(
   const named = seasonAsked(asked, offered);
   return { season: named ?? newest, asked: named, added: [named ?? newest] };
 }
+
+/**
+ * The season « Général » and the profile open on for a player (#1963), from the seasons offered
+ * (the newest first) and those where the player has points: the only one where they have points,
+ * so they never open at 0 next to the season holding them; otherwise the newest.
+ */
+export function playerOpeningSeason(offered: number[], withPoints: number[]): number {
+  const newest = offered[0]!;
+  if (withPoints.includes(newest)) return newest;
+  const scored = offered.filter((s) => withPoints.includes(s));
+  return scored.length === 1 ? scored[0]! : newest;
+}
+
+/**
+ * The season to propose to a player who has no point in the one shown (#1963): the newest other
+ * season offered where they have points, or none.
+ */
+export function seasonToSee(shown: number, offered: number[], withPoints: number[]): number | null {
+  return offered.find((s) => s !== shown && withPoints.includes(s)) ?? null;
+}

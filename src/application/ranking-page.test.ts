@@ -6,6 +6,7 @@ import {
   getClubStandings,
   getFamilyRankingPage,
   getGeneralRankingPage,
+  getMyRankingPlace,
   RANKING_PAGE_SIZE,
   type RankedLine,
   type RankingPageQuery,
@@ -212,5 +213,35 @@ describe("a player looks at the club ranking", () => {
       { userId: "my-id", pseudo: "Bob", points: 4 },
       { userId: "Cyd", pseudo: "Cyd", points: 1 },
     ]);
+  });
+});
+
+describe("a player looks at their place in each season", () => {
+  it("reads their rank and points alone, without a page of other players", async () => {
+    // Given 1 000 players, the reader 412th
+    const repository = pages(1000, 412);
+
+    // When their place is read
+    const place = await getMyRankingPlace({ pages: repository }).execute({
+      competitionSlugs: ["a", "b"],
+    });
+
+    // Then it is their line, with no page asked
+    expect(place).toEqual({ rank: 412, points: 588, players: 1000 });
+    expect(repository.asked).toEqual([{ competitionSlugs: ["a", "b"], offset: 0, limit: 0 }]);
+  });
+
+  it("gives no place to a player who did not play the season", async () => {
+    const place = await getMyRankingPlace({ pages: pages(1000) }).execute({
+      competitionSlugs: ["a"],
+    });
+    expect(place).toBeNull();
+  });
+
+  it("reads nothing for a season without any competition", async () => {
+    const repository = pages(1000, 3);
+    const place = await getMyRankingPlace({ pages: repository }).execute({ competitionSlugs: [] });
+    expect(place).toBeNull();
+    expect(repository.asked).toEqual([]);
   });
 });

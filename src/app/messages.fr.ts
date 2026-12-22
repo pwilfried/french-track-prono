@@ -1970,6 +1970,16 @@ export const messages = {
     noPointsLeague: (season: string) => `Les points de la ligue sont dans la saison ${season}.`,
     noPointsMine: (season: string) => `Tes points sont dans la saison ${season}.`,
     see: (season: string) => `Voir la saison ${season}`,
+    /** The sheet of « Général » and the profile: my rank and points in each line. */
+    sheetIntroMine: "Ton rang et tes points dans chaque saison, ou le cumul.",
+    myRank: (rank: number) => ordinal(rank),
+    myPoints: (points: number) => pts(points),
+    notPlayed: "Pas joué",
+    placesLoading: "Chargement…",
+    /** « Général », a season without the player: where their rank is. */
+    notPlayedTitle: (season: string) => `Tu n'as pas joué la saison ${season}.`,
+    rankElsewhere: (season: string) => `Ton rang est dans la saison ${season} : `,
+    rankElsewherePlace: (rank: number, points: number) => `${ordinal(rank)}, ${pts(points)}`,
   },
   leagues: {
     title: "Mes ligues",
