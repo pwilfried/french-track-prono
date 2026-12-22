@@ -57,7 +57,7 @@ select record_announcement_view((select online from ctx));
 select record_announcement_view((select online from ctx));
 select record_announcement_click((select online from ctx));
 select record_announcement_view((select later from ctx));
-select is((select views from announcements where id = (select online from ctx)), 2, 'views are counted');
+select is((select views from announcements where id = (select online from ctx)), 1, 'views are counted once per player (#2115)');
 select is((select clicks from announcements where id = (select online from ctx)), 1, 'clicks are counted');
 select throws_ok($$ update announcements set views = 999 $$, '42501', null,
   'a player cannot write the counters directly');
