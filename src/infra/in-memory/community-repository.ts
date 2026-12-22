@@ -1,5 +1,5 @@
 import type { CommunityRepository } from "@/application/community";
-import type { Announcement, Poll } from "@/domain/community";
+import type { AdminAnnouncement, Poll } from "@/domain/community";
 
 type StoredPoll = {
   poll: Omit<Poll, "myChoice" | "votes">;
@@ -18,7 +18,10 @@ export function createInMemoryCommunityStore(world: { now?: () => Date } = {}): 
   notified(): string[];
 } {
   const now = world.now ?? (() => new Date());
-  const announcements: { announcement: Announcement; order: number }[] = [];
+  const announcements: { announcement: AdminAnnouncement; order: number }[] = [];
+  const visible = ({ announcement: a }: { announcement: AdminAnnouncement }) =>
+    Date.parse(a.publishedAt) <= now().getTime() &&
+    (a.removeAt === null || Date.parse(a.removeAt) > now().getTime());
   const polls: StoredPoll[] = [];
   const notified: string[] = [];
   let order = 0;
@@ -26,9 +29,27 @@ export function createInMemoryCommunityStore(world: { now?: () => Date } = {}): 
 
   const as = (viewerId: string, options: { admin?: boolean } = {}): CommunityRepository => ({
     async announcements() {
-      return [...announcements]
+      return announcements
+        .filter(visible)
         .sort((a, b) => b.order - a.order)
-        .map(({ announcement }) => announcement);
+        .map(({ announcement: a }) => ({
+          id: a.id,
+          kind: a.kind,
+          title: a.title,
+          subtitle: a.subtitle,
+          link: a.link,
+          publishedAt: a.publishedAt,
+        }));
+    },
+
+    async adminAnnouncements() {
+      if (!options.admin) return "not_admin";
+      return [...announcements].sort((a, b) => b.order - a.order).map((a) => a.announcement);
+    },
+
+    async recordAnnouncement(id, what) {
+      const found = announcements.find((a) => a.announcement.id === id && visible(a));
+      if (found) found.announcement[what === "view" ? "views" : "clicks"] += 1;
     },
 
     async polls() {
@@ -76,12 +97,20 @@ export function createInMemoryCommunityStore(world: { now?: () => Date } = {}): 
       return "voted";
     },
 
-    async publishAnnouncement(announcement, notify) {
+    async publishAnnouncement(announcement, notify, schedule) {
       if (!options.admin) return "not_admin";
       const id = `announcement-${++ids}`;
       if (notify) notified.push(id);
       announcements.push({
-        announcement: { ...announcement, id, publishedAt: now().toISOString() },
+        announcement: {
+          ...announcement,
+          id,
+          publishedAt: schedule?.publishAt ?? now().toISOString(),
+          removeAt: schedule?.removeAt ?? null,
+          notify,
+          views: 0,
+          clicks: 0,
+        },
         order: ++order,
       });
       return id;

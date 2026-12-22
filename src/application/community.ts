@@ -1,10 +1,14 @@
 import {
   checkAnnouncement,
   checkPoll,
+  announcementStatus,
+  checkSchedule,
   communityMoments,
   pollPhase,
+  type AdminAnnouncement,
   type Announcement,
   type AnnouncementInput,
+  type AnnouncementSchedule,
   type CommunityMoment,
   type Poll,
   type PollInput,
@@ -23,8 +27,12 @@ export type VoteOutcome = "voted" | "already_voted" | "closed" | "not_found" | "
  * publishes, a player reads and votes), fake = in memory.
  */
 export interface CommunityRepository {
-  /** Latest first. */
+  /** The announcements online now (published, not removed), latest first. */
   announcements(): Promise<Announcement[]>;
+  /** Scheduled, online and ended announcements with their counters. Admin only. */
+  adminAnnouncements(): Promise<AdminAnnouncement[] | "not_admin">;
+  /** A player saw / opened an announcement: one more in its aggregated counter, nobody named. */
+  recordAnnouncement(id: string, what: "view" | "click"): Promise<void>;
   /** The open polls and those closed lately, latest first; the votes only once readable. */
   polls(): Promise<Poll[]>;
   vote(pollId: string, choice: number): Promise<VoteOutcome>;
@@ -37,6 +45,7 @@ export interface CommunityRepository {
   publishAnnouncement(
     announcement: AnnouncementInput,
     notify: boolean,
+    schedule?: AnnouncementSchedule,
   ): Promise<string | "not_admin">;
   removeAnnouncement(id: string): Promise<"removed" | "not_admin">;
   /** Admin only; returns the id. `notify` as for an announcement. */
@@ -111,7 +120,8 @@ export function voteInPoll(ports: { community: CommunityRepository }) {
 }
 
 /** The admin publishes an announcement: a kind, a short title and subtitle, a link. */
-export function publishAnnouncement(ports: { community: CommunityRepository }) {
+export function publishAnnouncement(ports: { community: CommunityRepository; now?: () => Date }) {
+  const now = ports.now ?? (() => new Date());
   return {
     async execute(input: {
       kind: string;
@@ -120,10 +130,22 @@ export function publishAnnouncement(ports: { community: CommunityRepository }) {
       link: string;
       /** « Prévenir les joueurs »: off unless ticked. */
       notify?: boolean;
+      /** ISO 8601 instants; empty: publish now / remove by hand. */
+      publishAt?: string;
+      removeAt?: string;
     }): Promise<string> {
       const announcement = checkAnnouncement(input);
       if (announcement === "ANNOUNCEMENT_INVALID") throw new UseCaseError(announcement);
-      const id = await ports.community.publishAnnouncement(announcement, input.notify === true);
+      const schedule = checkSchedule(
+        { publishAt: input.publishAt ?? "", removeAt: input.removeAt ?? "" },
+        now(),
+      );
+      if (schedule === "ANNOUNCEMENT_INVALID") throw new UseCaseError(schedule);
+      const id = await ports.community.publishAnnouncement(
+        announcement,
+        input.notify === true,
+        schedule,
+      );
       if (id === "not_admin") throw new UseCaseError("NOT_ADMIN");
       return id;
     },
@@ -183,6 +205,36 @@ export function removePoll(ports: { community: CommunityRepository }) {
       if ((await ports.community.removePoll(input.id)) === "not_admin") {
         throw new UseCaseError("NOT_ADMIN");
       }
+    },
+  };
+}
+
+/** The announcements of the back-office: scheduled, online (with views and clicks), ended. */
+export function listAnnouncements(ports: { community: CommunityRepository; now?: () => Date }) {
+  const now = ports.now ?? (() => new Date());
+  return {
+    async execute(): Promise<{
+      scheduled: AdminAnnouncement[];
+      online: AdminAnnouncement[];
+    }> {
+      const all = await ports.community.adminAnnouncements();
+      if (all === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      const status = (a: AdminAnnouncement) => announcementStatus(a, now());
+      const byDate = (a: AdminAnnouncement, b: AdminAnnouncement) =>
+        Date.parse(a.publishedAt) - Date.parse(b.publishedAt);
+      return {
+        scheduled: all.filter((a) => status(a) === "scheduled").sort(byDate),
+        online: all.filter((a) => status(a) === "online").sort((a, b) => byDate(b, a)),
+      };
+    },
+  };
+}
+
+/** A player saw an announcement on their home, or opened its link. */
+export function recordAnnouncementUse(ports: { community: CommunityRepository }) {
+  return {
+    async execute(input: { id: string; what: "view" | "click" }): Promise<void> {
+      await ports.community.recordAnnouncement(input.id, input.what);
     },
   };
 }

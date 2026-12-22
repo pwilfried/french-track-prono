@@ -1,14 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { AnnouncementCard } from "@/components/community/announcement-card";
 import { SubmitButton } from "@/components/account/submit-button";
 import {
   ANNOUNCEMENT_KINDS,
   ANNOUNCEMENT_LINK_MAX,
   ANNOUNCEMENT_SUBTITLE_MAX,
   ANNOUNCEMENT_TITLE_MAX,
+  isAnnouncementLink,
+  linkDomain,
+  type AnnouncementKind,
   POLL_OPTION_MAX,
   POLL_OPTIONS_MAX,
   POLL_QUESTION_MAX,
@@ -24,6 +28,7 @@ import {
 
 const text = messages.adminCommunity;
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-3 text-base";
+const previewHeading = "text-sm font-bold text-muted-foreground";
 const label = "flex flex-col gap-1 text-sm font-semibold";
 
 function Outcome({ state, done }: { state: CommunityFormState; done: string }) {
@@ -41,7 +46,49 @@ function Outcome({ state, done }: { state: CommunityFormState; done: string }) {
   ) : null;
 }
 
-/** An announcement: a kind, a short title and subtitle, a link (#673). */
+const chip =
+  "flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 border-border px-3 text-center text-sm font-semibold has-[:checked]:border-accent has-[:checked]:bg-accent/10 has-[:focus-visible]:outline-2";
+
+function Chips({
+  name,
+  value,
+  onChange,
+  options,
+}: {
+  name: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {options.map((option) => (
+        <label key={option.value} className={chip}>
+          <input
+            type="radio"
+            name={name}
+            value={option.value}
+            checked={value === option.value}
+            onChange={() => onChange(option.value)}
+            className="sr-only"
+          />
+          {option.label}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+const counter = (used: number, max: number) => (
+  <span className={used > max ? "text-accent-text" : "text-muted-foreground"}>
+    {used}/{max}
+  </span>
+);
+
+/**
+ * An announcement (#673, #1328): a kind, a title and subtitle with their counters, a link checked
+ * as it is typed, a live preview of the home card, when to publish and when to remove.
+ */
 export function AnnouncementForm({
   initial,
 }: {
@@ -52,35 +99,69 @@ export function AnnouncementForm({
     publishAnnouncementAction,
     {},
   );
+  const [kind, setKind] = useState<AnnouncementKind>("episode");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [subtitle, setSubtitle] = useState(initial?.subtitle ?? "");
+  const [link, setLink] = useState(initial?.link ?? "");
+  const [publish, setPublish] = useState("now");
+  const [remove, setRemove] = useState("days7");
+
+  const trimmedLink = link.trim();
+  const linkOk = trimmedLink === "" || isAnnouncementLink(trimmedLink);
+  const domain = linkDomain(trimmedLink);
+  const missing =
+    title.trim() === ""
+      ? text.missingTitle
+      : !linkOk || (kind === "episode" && trimmedLink === "")
+        ? text.fixLink
+        : null;
+  const submitLabel = missing ?? text.submitLabel[publish as keyof typeof text.submitLabel];
+
   return (
     <form action={action} className="flex flex-col gap-3">
       {initial && <input type="hidden" name="proposal" value={initial.id} />}
-      <label className={label}>
-        {text.kind}
-        <select name="kind" defaultValue="episode" className={field}>
-          {ANNOUNCEMENT_KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {messages.community.announcement.label[kind]}
-            </option>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-sm font-semibold">{text.kind}</legend>
+        <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
+          {ANNOUNCEMENT_KINDS.map((k) => (
+            <label key={k} className={chip}>
+              <input
+                type="radio"
+                name="kind"
+                value={k}
+                checked={kind === k}
+                onChange={() => setKind(k)}
+                className="sr-only"
+              />
+              {messages.community.announcement.label[k]}
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+      </fieldset>
       <label className={label}>
-        {text.titleLabel}
+        <span className="flex justify-between gap-2">
+          {text.titleLabel}
+          {counter(title.length, ANNOUNCEMENT_TITLE_MAX)}
+        </span>
         <input
           name="title"
           required
           maxLength={ANNOUNCEMENT_TITLE_MAX}
-          defaultValue={initial?.title}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
           className={field}
         />
       </label>
       <label className={label}>
-        {text.subtitleLabel}
+        <span className="flex justify-between gap-2">
+          {text.subtitleLabel}
+          {counter(subtitle.length, ANNOUNCEMENT_SUBTITLE_MAX)}
+        </span>
         <input
           name="subtitle"
           maxLength={ANNOUNCEMENT_SUBTITLE_MAX}
-          defaultValue={initial?.subtitle ?? ""}
+          value={subtitle}
+          onChange={(e) => setSubtitle(e.target.value)}
           className={field}
         />
       </label>
@@ -90,11 +171,69 @@ export function AnnouncementForm({
           name="link"
           inputMode="url"
           maxLength={ANNOUNCEMENT_LINK_MAX}
-          defaultValue={initial?.link}
           autoComplete="off"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          aria-invalid={!linkOk}
+          aria-describedby="announcement-link-note"
           className={field}
         />
+        <span
+          id="announcement-link-note"
+          role={linkOk ? undefined : "alert"}
+          className={`text-sm font-normal ${linkOk ? "text-muted-foreground" : "text-accent-text"}`}
+        >
+          {!linkOk ? text.linkRefused : domain ? text.linkDomain(domain) : text.linkNoDomain}
+        </span>
       </label>
+
+      <section aria-label={text.previewTitle} className="flex flex-col gap-1">
+        <h3 className={previewHeading}>{text.previewTitle}</h3>
+        <AnnouncementCard
+          announcement={{
+            id: "preview",
+            kind,
+            title: title.trim() || text.previewTitlePlaceholder,
+            subtitle: subtitle.trim() || null,
+            link: linkOk && trimmedLink ? trimmedLink : null,
+            publishedAt: new Date(0).toISOString(),
+          }}
+        />
+      </section>
+
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-sm font-semibold">{text.publishWhen}</legend>
+        <Chips
+          name="publish"
+          value={publish}
+          onChange={setPublish}
+          options={[
+            { value: "now", label: text.publishNow },
+            { value: "tonight", label: text.publishTonight },
+            { value: "tomorrow", label: text.publishTomorrow },
+            { value: "custom", label: text.publishCustom },
+          ]}
+        />
+        {publish === "custom" && (
+          <label className={label}>
+            {text.publishAtLabel}
+            <input type="datetime-local" name="publishAt" required className={field} />
+          </label>
+        )}
+      </fieldset>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-sm font-semibold">{text.removeWhen}</legend>
+        <Chips
+          name="remove"
+          value={remove}
+          onChange={setRemove}
+          options={[
+            { value: "days3", label: text.removeDays3 },
+            { value: "days7", label: text.removeDays7 },
+            { value: "manual", label: text.removeManual },
+          ]}
+        />
+      </fieldset>
       <label className="flex min-h-11 items-start gap-3 text-sm">
         <input type="checkbox" name="notify" className="mt-1 size-5 shrink-0" />
         <span>
@@ -102,7 +241,9 @@ export function AnnouncementForm({
           <span className="block text-muted-foreground">{text.notifyHint}</span>
         </span>
       </label>
-      <SubmitButton pendingLabel={text.publishing}>{text.publish}</SubmitButton>
+      <SubmitButton pendingLabel={text.publishing} disabled={missing !== null}>
+        {submitLabel}
+      </SubmitButton>
       <Outcome state={state} done={text.published} />
     </form>
   );

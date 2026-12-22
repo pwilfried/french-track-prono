@@ -3,6 +3,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   checkAnnouncement,
+  checkSchedule,
+  linkDomain,
+  openRate,
+  publishInstant,
+  removeInstant,
   checkPoll,
   communityMoments,
   homeCommunityCard,
@@ -295,5 +300,67 @@ describe("homeCommunityCard", () => {
       leagueName: "Amis",
     };
     expect(homeCommunityCard({ polls: [], announcements: [], moments: [other] }, NOW)).toBeNull();
+  });
+});
+
+describe("announcement links", () => {
+  it.each([
+    "//evil.test",
+    "/\\evil.test",
+    "javascript:alert(1)",
+    "http://x.test",
+    "https://",
+    "/a b",
+  ])("refuses the link %s", (link) => {
+    expect(checkAnnouncement({ kind: "schedule", title: "Programme", subtitle: "", link })).toBe(
+      "ANNOUNCEMENT_INVALID",
+    );
+  });
+
+  it("shows the domain of an https link and none for a page of the app", () => {
+    expect(linkDomain("https://podcast.example.test/ep/42")).toBe("podcast.example.test");
+    expect(linkDomain("/competitions/abc")).toBeNull();
+    expect(linkDomain("//evil.test")).toBeNull();
+    expect(linkDomain(null)).toBeNull();
+  });
+});
+
+describe("announcement schedule", () => {
+  const now = new Date("2026-12-21T10:00:00.000Z");
+
+  it("proposes tonight 19:00 and tomorrow 07:00 in Paris time, tonight rolling over once past", () => {
+    expect(publishInstant("now", now)).toBeNull();
+    expect(publishInstant("tonight", now)).toBe("2026-12-21T18:00:00.000Z");
+    expect(publishInstant("tomorrow", now)).toBe("2026-12-22T06:00:00.000Z");
+    expect(publishInstant("tonight", new Date("2026-12-21T19:30:00.000Z"))).toBe(
+      "2026-12-22T18:00:00.000Z",
+    );
+  });
+
+  it("removes after 3 or 7 days from the publication, or never by itself", () => {
+    expect(removeInstant("days3", "2026-12-21T18:00:00.000Z", now)).toBe(
+      "2026-12-24T18:00:00.000Z",
+    );
+    expect(removeInstant("days7", null, now)).toBe("2026-12-28T10:00:00.000Z");
+    expect(removeInstant("manual", null, now)).toBeNull();
+  });
+
+  it("refuses a removal before the publication and a date that is not one", () => {
+    expect(checkSchedule({ publishAt: "", removeAt: "" }, now)).toEqual({
+      publishAt: null,
+      removeAt: null,
+    });
+    expect(
+      checkSchedule(
+        { publishAt: "2026-12-22T06:00:00.000Z", removeAt: "2026-12-21T12:00:00.000Z" },
+        now,
+      ),
+    ).toBe("ANNOUNCEMENT_INVALID");
+    expect(checkSchedule({ publishAt: "nope", removeAt: "" }, now)).toBe("ANNOUNCEMENT_INVALID");
+  });
+
+  it("gives the share of viewers who opened it", () => {
+    expect(openRate({ views: 0, clicks: 0 })).toBe(0);
+    expect(openRate({ views: 1812, clicks: 264 })).toBe(15);
   });
 });

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { CommunityRepository, VoteOutcome } from "@/application/community";
 import { UseCaseError } from "@/application/errors";
-import { isAnnouncementKind, type Announcement } from "@/domain/community";
+import { isAnnouncementKind, type AdminAnnouncement, type Announcement } from "@/domain/community";
 
 type AnnouncementRow = {
   id: string;
@@ -11,6 +11,10 @@ type AnnouncementRow = {
   subtitle: string | null;
   link: string | null;
   published_at: string;
+  remove_at?: string | null;
+  notify?: boolean;
+  views?: number;
+  clicks?: number;
 };
 
 type PollRow = {
@@ -48,29 +52,65 @@ export function createSupabaseCommunityRepository(client: SupabaseClient): Commu
     return { data };
   };
 
+  const toAnnouncement = (row: AnnouncementRow): Announcement[] =>
+    isAnnouncementKind(row.kind)
+      ? [
+          {
+            id: row.id,
+            kind: row.kind,
+            title: row.title,
+            subtitle: row.subtitle,
+            link: row.link,
+            publishedAt: iso(row.published_at),
+          },
+        ]
+      : [];
+
   return {
     async announcements() {
+      // An admin's session also reads the scheduled ones: only what is online is for the players.
+      const nowIso = new Date().toISOString();
       const { data, error } = await client
         .from("announcements")
         .select("id, kind, title, subtitle, link, published_at")
+        .lte("published_at", nowIso)
+        .or(`remove_at.is.null,remove_at.gt.${nowIso}`)
         .order("published_at", { ascending: false })
         .order("id")
         .limit(20);
       if (error) throw new UseCaseError("COMMUNITY_UNAVAILABLE");
-      return ((data ?? []) as AnnouncementRow[]).flatMap((row): Announcement[] =>
-        isAnnouncementKind(row.kind)
-          ? [
-              {
-                id: row.id,
-                kind: row.kind,
-                title: row.title,
-                subtitle: row.subtitle,
-                link: row.link,
-                publishedAt: iso(row.published_at),
-              },
-            ]
-          : [],
+      return ((data ?? []) as AnnouncementRow[]).flatMap(toAnnouncement);
+    },
+
+    async adminAnnouncements() {
+      const { data, error } = await client
+        .from("announcements")
+        .select("id, kind, title, subtitle, link, published_at, remove_at, notify, views, clicks")
+        .or(`remove_at.is.null,remove_at.gt.${new Date().toISOString()}`)
+        .order("published_at", { ascending: false })
+        .order("id")
+        .limit(50);
+      if (error) {
+        if (error.code === "42501") return "not_admin";
+        throw new UseCaseError("COMMUNITY_UNAVAILABLE");
+      }
+      return ((data ?? []) as AnnouncementRow[]).flatMap((row): AdminAnnouncement[] =>
+        toAnnouncement(row).map((a) => ({
+          ...a,
+          removeAt: row.remove_at ? iso(row.remove_at) : null,
+          notify: row.notify === true,
+          views: row.views ?? 0,
+          clicks: row.clicks ?? 0,
+        })),
       );
+    },
+
+    async recordAnnouncement(id, what) {
+      const { error } = await client.rpc(
+        what === "view" ? "record_announcement_view" : "record_announcement_click",
+        { p_id: id },
+      );
+      if (error) throw new UseCaseError("COMMUNITY_UNAVAILABLE");
     },
 
     async polls() {
@@ -110,13 +150,15 @@ export function createSupabaseCommunityRepository(client: SupabaseClient): Commu
       }));
     },
 
-    async publishAnnouncement(announcement, notify) {
+    async publishAnnouncement(announcement, notify, schedule) {
       const result = await admin("admin_publish_announcement", {
         p_kind: announcement.kind,
         p_title: announcement.title,
         p_subtitle: announcement.subtitle,
         p_link: announcement.link,
         p_notify: notify,
+        p_publish_at: schedule?.publishAt ?? null,
+        p_remove_at: schedule?.removeAt ?? null,
       });
       return result === "not_admin" ? result : (result.data as string);
     },
