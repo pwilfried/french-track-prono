@@ -75,7 +75,8 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    de Vercel). Les tests e2e ne tournent pas en préprod
    à chaque fusion : une fois par version, avant le tag (décision du propriétaire du 15 nov. 2026,
    #743 : ils épuisaient la base gratuite de préprod), et seulement les parcours critiques listés
-   dans `ci/preprod/critical-specs.txt` (décision du 14 déc. 2026, #1591) : la suite complète tourne
+   dans `ci/preprod/critical-specs.txt` (décision du 14 déc. 2026, #1591 ; réduits à quatre le 22 déc. :
+   inscription, consentement, second facteur, suppression du compte) : la suite complète tourne
    déjà dans la CI de chaque PR. Ces passes e2e ne visent pas Vercel : l'app est construite et
    servie sur le runner GitHub (`next start` sur localhost), branchée sur la base Supabase de
    préprod (`ci/preprod/e2e-local.sh`, #2032), car le plan gratuit Hobby de Vercel partage son CPU

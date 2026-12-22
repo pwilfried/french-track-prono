@@ -641,7 +641,8 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   gratuite de préprod, décision du propriétaire du 15 nov. 2026) mais une fois par version, avant
   le tag (`release.sh` lance `preprod.yml` avec `e2e=true` : run « Pre-production e2e », sans
   migrations ni déploiement), et seulement les **parcours critiques** de
-  `ci/preprod/critical-specs.txt` (décision du 14 déc. 2026, #1591 ; toute la suite tourne déjà dans
+  `ci/preprod/critical-specs.txt` (décision du 14 déc. 2026, #1591 ; réduits de 18 à 4 fichiers le
+  22 déc. : ce que les réglages ou les comptes de la base hébergée peuvent casser ; toute la suite tourne déjà dans
   la CI de chaque PR ; `full=true` relance toute la suite en préprod). Plus de passage quotidien
   depuis le 22 nov. 2026 (décision du propriétaire). **Passe hebdomadaire** (#1592) :
   `preprod-weekly.yml` rejoue toute la suite le dimanche vers 2 h (heure de Paris, 01 h 17 UTC), en
