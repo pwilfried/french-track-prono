@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { FEED_MAX_BYTES } from "@/domain/podcast";
+
 import { createHttpPodcastFeed } from "./podcast-feed";
 
 const FEED = "https://feeds.example.test/f.xml";
-const xml = `<rss><channel><item><title>Ep</title><link>https://www.example.test/e</link>
+const xml = `<rss><channel><item><title>Ep</title><link>https://feeds.example.test/e</link>
 <guid>g</guid><pubDate>Sat, 19 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>`;
 const answer = (body: string, url = FEED, status = 200) => {
   const response = new Response(body, { status });
@@ -29,5 +31,24 @@ describe("the HTTP podcast feed", () => {
         code: "PODCAST_FEED_UNAVAILABLE",
       });
     }
+  });
+
+  it("stops reading a feed over 1 MB even without a content-length header", async () => {
+    let pulled = 0;
+    const chunk = new Uint8Array(100_000).fill(97);
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(chunk);
+        if (pulled > 1000) controller.close();
+      },
+    });
+    const response = new Response(body);
+    Object.defineProperty(response, "url", { value: FEED });
+    expect(response.headers.get("content-length")).toBeNull();
+    await expect(createHttpPodcastFeed(async () => response).latest(FEED)).rejects.toMatchObject({
+      code: "PODCAST_FEED_UNAVAILABLE",
+    });
+    expect(pulled).toBeLessThan(Math.ceil(FEED_MAX_BYTES / chunk.length) + 5);
   });
 });
