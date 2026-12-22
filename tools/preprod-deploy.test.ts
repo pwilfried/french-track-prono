@@ -80,3 +80,15 @@ describe("ci/preprod/deploy.sh", () => {
     expect(summary.trim().split("\n")).toHaveLength(1);
   });
 });
+
+describe("preprod.yml", () => {
+  const workflow = readFileSync(".github/workflows/preprod.yml", "utf8");
+  const deploy = workflow.slice(workflow.indexOf("\n  deploy:"), workflow.indexOf("\n  e2e:"));
+
+  it("never deploys to Vercel at a merge, only after a green e2e pass or by hand", () => {
+    expect(deploy).toContain(
+      "if: ${{ github.event_name == 'workflow_dispatch' && !cancelled() && !failure() }}",
+    );
+    expect(deploy).toContain("needs: [database, e2e]");
+  });
+});
