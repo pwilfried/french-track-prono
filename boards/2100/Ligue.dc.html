@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La ligue du mercredi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a,button,select,textarea{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+input::placeholder,textarea::placeholder{color:var(--sub);opacity:1}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 844px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding-bottom: 28px">
+  <div style="padding: 6px 16px 0; display: flex; flex-direction: column; gap: 16px">
+    <a href="#" style="align-self: flex-start; margin: 0 0 -10px -4px; min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: var(--sub); font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>French Track Manager</a>
+    <div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font: 900 38px/.94 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase; overflow-wrap: anywhere">La ligue du mercredi</h1><p style="margin: 0; color: var(--sub); font-size: 14px">4 / 6 participants, privée</p></div><div role="status" style="background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ring); padding: 14px"><p style="margin: 0; font-weight: 700">Encore 2 joueurs attendus.</p></div><section style="background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden"><div style="padding: 14px; background: #FFC857; color: #052B5C"><div style="font: 900 34px/1 'Barlow Condensed', system-ui, sans-serif">Aller simple</div><p style="margin: 4px 0 0; font-size: 14px; font-weight: 600">6 joueurs, 9 compétitions</p></div><p style="margin: 0; padding: 14px; font-size: 14px; line-height: 1.45">Chacun affronte les autres une fois : 5 journées, puis 4 bonus sans duel. Ce format peut encore changer jusqu'au lancement du mercato.</p></section><div role="status" style="border-radius: 14px; box-shadow: inset 0 0 0 1.5px var(--goldEdge); padding: 14px; font-size: 14px; line-height: 1.45"><b style="display: block; margin-bottom: 4px">La ligue est passée en aller simple</b>Tu as retiré une compétition : il en faut 10 pour que 6 joueurs s'affrontent deux fois.</div><a href="#" style="min-height: 50px; display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; border-radius: 14px; border: 2px solid var(--line); background: transparent; font-weight: 800; font-size: 15px">Changer les joueurs ou les compétitions</a><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><h2 style="margin: 0; font: 900 24px/1 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase">Participants</h2></div><ol style="list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden"><li style="border-top: 0; min-height: 60px; padding: 8px 14px; box-sizing: border-box; display: flex; align-items: center; gap: 12px"><dc-import name="Animal" kind="renard" size="{{ 40 }}" disc="#FFFFFF" hint-size="40px,40px"></dc-import><b style="flex: 1">Toi</b><span style="color: var(--sub); font-size: 13px">admin</span></li><li style="border-top: 1px solid var(--sep); min-height: 60px; padding: 8px 14px; box-sizing: border-box; display: flex; align-items: center; gap: 12px"><dc-import name="Animal" kind="chat" size="{{ 40 }}" disc="#FFFFFF" hint-size="40px,40px"></dc-import><b style="flex: 1">Agile Puma</b></li><li style="border-top: 1px solid var(--sep); min-height: 60px; padding: 8px 14px; box-sizing: border-box; display: flex; align-items: center; gap: 12px"><dc-import name="Animal" kind="ours" size="{{ 40 }}" disc="#FFFFFF" hint-size="40px,40px"></dc-import><b style="flex: 1">Petit Ours</b></li><li style="border-top: 1px solid var(--sep); min-height: 60px; padding: 8px 14px; box-sizing: border-box; display: flex; align-items: center; gap: 12px"><dc-import name="Animal" kind="lievre" size="{{ 40 }}" disc="#FFFFFF" hint-size="40px,40px"></dc-import><b style="flex: 1">Grand Lièvre</b></li></ol>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":872}}'>
+class Component extends DCLogic {
+  state = {};
+  renderVals() {
+    var t = 'clair' === 'clair'
+      ? { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', ink: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: 'rgba(5,43,92,.08)', red: '#C42818', gold: '#8A5A00', goldEdge: '#C98A00', green: '#1E7F4F', track: '#F1EDE1', on: '#052B5C', onInk: '#FFFFFF' }
+      : { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', ink: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.28)', sep: 'rgba(255,255,255,.1)', red: '#FF8A7D', gold: '#FFC857', goldEdge: '#FFC857', green: '#5FD39A', track: '#041F45', on: '#F8F8F8', onInk: '#052B5C' };
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    var s = this.state, self = this;
+    function put(o) { return function () { self.setState(o); }; }
+    var out = { vars: vars };
+
+    return out;
+  }
+}
+</script>
+</body>
+</html>
