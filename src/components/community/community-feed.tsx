@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { Animal } from "@/components/band/animal";
@@ -183,9 +183,23 @@ function BadgesCard({ item }: { item: Extract<LeagueFeedItem, { kind: "badges" }
   );
 }
 
+/** Counts one view or click of an announcement (aggregated, nobody named, #1328). */
+export type RecordUse = (id: string, what: "view" | "click") => Promise<void>;
+
 /** FrenchTrack announcements as simple lines: a red round for an episode, a line picto otherwise. */
-function AnnouncementLine({ announcement, now }: { announcement: Announcement; now: Date }) {
-  const { kind, title, link, publishedAt } = announcement;
+function AnnouncementLine({
+  announcement,
+  now,
+  record,
+}: {
+  announcement: Announcement;
+  now: Date;
+  record?: RecordUse;
+}) {
+  const { id, kind, title, link, publishedAt } = announcement;
+  useEffect(() => {
+    void record?.(id, "view");
+  }, [id, record]);
   const content = (
     <>
       <TileIcon red={kind === "episode"}>
@@ -205,7 +219,12 @@ function AnnouncementLine({ announcement, now }: { announcement: Announcement; n
   return (
     <li>
       {link ? (
-        <AnnouncementLink link={link} label={title} className={cn(box, "hover:bg-game-tile")} />
+        <AnnouncementLink
+          link={link}
+          label={title}
+          className={cn(box, "hover:bg-game-tile")}
+          onOpen={() => void record?.(id, "click")}
+        />
       ) : (
         <div className={box}>{content}</div>
       )}
@@ -224,6 +243,7 @@ export function CommunityFeed({
   polls,
   now,
   vote,
+  record,
 }: {
   items: LeagueFeedItem[];
   announcements: Announcement[];
@@ -232,6 +252,8 @@ export function CommunityFeed({
   polls: Poll[];
   now: Date;
   vote: VoteAction;
+  /** Counts the views and clicks of announcements; absent in stories. */
+  record?: RecordUse;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const openPolls = polls.filter((p) => Date.parse(p.closesAt) > now.getTime());
@@ -300,7 +322,7 @@ export function CommunityFeed({
                     </li>
                   ))}
                 {announcements.map((a) => (
-                  <AnnouncementLine key={a.id} announcement={a} now={now} />
+                  <AnnouncementLine key={a.id} announcement={a} now={now} record={record} />
                 ))}
                 {challenges.map((c) => (
                   <li key={c.key}>

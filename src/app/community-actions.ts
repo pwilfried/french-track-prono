@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { voteInPoll } from "@/application/community";
+import { recordAnnouncementUse, voteInPoll } from "@/application/community";
 import { UseCaseError } from "@/application/errors";
 import type { VoteState } from "@/components/community/poll-card";
 import { createSupabaseCommunityRepository } from "@/infra";
@@ -34,5 +34,20 @@ export async function votePollAction(_: VoteState, data: FormData): Promise<Vote
   } catch (error) {
     if (error instanceof UseCaseError) return {};
     throw error;
+  }
+}
+
+/** A player saw an announcement or opened its link: one more in its aggregated counter (#1328). */
+export async function recordAnnouncementUseAction(
+  id: string,
+  what: "view" | "click",
+): Promise<void> {
+  if (what !== "view" && what !== "click") return;
+  const community = createSupabaseCommunityRepository(await getSessionClient());
+  try {
+    await recordAnnouncementUse({ community }).execute({ id, what });
+  } catch (error) {
+    // A counter never gets in the player's way.
+    if (!(error instanceof UseCaseError)) throw error;
   }
 }

@@ -7,7 +7,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { competitionDay } from "@/domain/competition";
 import { leagueFeedItems } from "@/domain/community";
 
-import { votePollAction } from "../community-actions";
+import { recordAnnouncementUseAction, votePollAction } from "../community-actions";
 import { COMMUNITY_MOMENTS, loadCommunity } from "../community-data";
 import { messages } from "../messages.fr";
 import { getCurrentUser } from "../session";
@@ -36,6 +36,7 @@ export default async function CommunityPage() {
             polls={community.polls}
             now={new Date()}
             vote={votePollAction}
+            record={recordAnnouncementUseAction}
           />
         ) : (
           <ErrorNotice retryHref="/communaute" message={messages.errors.COMMUNITY_UNAVAILABLE} />
