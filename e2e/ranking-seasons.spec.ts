@@ -190,3 +190,87 @@ test("the total of all seasons adds up the points of every season", async ({ pag
     deleteCompetition(older);
   }
 });
+
+/**
+ * #1963: a player with points in an older season only. « Général » and the profile open on it;
+ * the sheet gives their rank and points in each season; the newer season says where their rank is.
+ */
+test("a player opens on the only season of their points and sees their rank in each", async ({
+  page,
+}) => {
+  const tag = `${Date.now() % 1000000}`;
+  // Yesterday, and 400 days before: always two different athletics seasons, whatever the date.
+  const recent = `e2e-mine-recent-${tag}`;
+  const older = `e2e-mine-older-${tag}`;
+  for (const [slug, days] of [
+    [recent, 1],
+    [older, 400],
+  ] as const) {
+    sql(`with c as (
+        insert into competitions (slug, name, starts_on, ends_on)
+        values ('${slug}', 'Test ma saison ${tag}', current_date - ${days}, current_date - ${days})
+        returning id
+      )
+      insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+      select id, '${slug}-100m', '100 m', 'F', now() - interval '${days} days',
+             now() - interval '${days} days'
+      from c`);
+    enterResult(`${slug}-100m`);
+  }
+  const recentSeason = Number(sql(`select season_of(current_date - 1)`));
+  const olderSeason = Number(sql(`select season_of(current_date - 400)`));
+  const friendEmail = `e2e-mine-friend-${tag}@example.test`;
+
+  const player = newPlayer("mine");
+  await page.goto("/profil");
+  await signUp(page, player);
+  await page.waitForURL(/\/profil$/);
+  // The player scored in the older season only; a friend in the recent one.
+  sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+    select u.id, e.competition_id, e.id, 'prediction', 15, 'prediction'
+    from auth.users u, events e where u.email = '${player.email}' and e.slug = '${older}-100m'`);
+  const friendId = sql(`with u as (
+      insert into auth.users (id, email) values (gen_random_uuid(), '${friendEmail}') returning id
+    )
+    insert into profiles (id, pseudo, age_confirmed_at) select id, 'Ami ma saison ${tag}', now()
+    from u returning id`);
+  sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+    select '${friendId}', e.competition_id, e.id, 'prediction', 10, 'prediction'
+    from events e where e.slug = '${recent}-100m'`);
+
+  try {
+    // « Général » opens on the season of the player's points; the sheet gives their place.
+    await page.goto("/classement?vue=general");
+    const picker = page.getByRole("button", { name: `Saison ${seasonName(olderSeason)}` });
+    await expect(picker).toBeVisible();
+    await picker.click();
+    const sheet = page.getByRole("dialog", { name: "Saison" });
+    await expect(
+      sheet.getByRole("link", { name: new RegExp(`Saison ${seasonName(olderSeason)}`) }),
+    ).toContainText(/15\spts/);
+    await expect(
+      sheet.getByRole("link", { name: new RegExp(`Saison ${seasonName(recentSeason)}`) }),
+    ).toContainText("Pas joué");
+
+    // The recent season: the player did not play it, and is shown where their rank is.
+    await page.goto(`/classement?vue=general&saison=${recentSeason}`);
+    await expect(
+      page.getByText(`Tu n'as pas joué la saison ${seasonName(recentSeason)}.`),
+    ).toBeVisible();
+    await page.getByRole("link", { name: `Voir la saison ${seasonName(olderSeason)}` }).click();
+    await expect(page).toHaveURL(new RegExp(`saison=${olderSeason}`));
+
+    // The profile opens on the same season, with the player's points.
+    await page.goto("/profil");
+    await expect(
+      page.getByRole("button", { name: `Saison ${seasonName(olderSeason)}` }),
+    ).toBeVisible();
+    await expect(page.getByText("points", { exact: true }).first().locator("..")).toContainText(
+      /(?<!\d)15$/,
+    );
+  } finally {
+    sql(`delete from auth.users where email = '${friendEmail}'`);
+    deleteCompetition(recent);
+    deleteCompetition(older);
+  }
+});

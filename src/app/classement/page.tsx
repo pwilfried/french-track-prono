@@ -39,7 +39,7 @@ import { RankingPages } from "@/components/leaderboard/ranking-pages";
 import { RankingRace } from "@/components/leaderboard/ranking-race";
 import { LeagueSelector } from "@/components/leaderboard/league-selector";
 import { ScopeChips, type ScopeChip } from "@/components/leaderboard/scope-chips";
-import { SeasonPicker } from "@/components/leaderboard/season-picker";
+import { NotPlayedSeason, SeasonPicker } from "@/components/leaderboard/season-picker";
 import { InviteBanner } from "@/components/leagues/invite-banner";
 import { ChevronRight, Mic } from "@/components/game/icons";
 import { Bib } from "@/components/game/bib";
@@ -76,6 +76,8 @@ import { logReadFailure, readOr } from "../read-or";
 import { getCurrentUser, getSessionClient } from "../session";
 import { publicEventReader, publicRankingPages } from "../public-data";
 import { playerRanking } from "../player-ranking";
+import { mySeasonElsewhere, playerRankingSeason } from "../season-places";
+import { mySeasonPlacesAction } from "../season-places-action";
 
 /**
  * The rankings tab (#551, #661): the views as tabs, « Ma ligue » first (the player's first league,
@@ -112,15 +114,15 @@ export default async function RankingPage({
   const view = views.find((v) => v === paramText(query.vue)) ?? views[0]!;
   // « Général », its clubs and « Ce soir » of all players add up the athletics season (#1225);
   // « Général » shows the season chosen in its picker, or the total of all seasons, kept in the
-  // address (#1963).
+  // address, else the only season where the player has points (#1963).
   const {
     season,
     asked: saison,
     added,
     offered,
-  } = await chosenRankingSeason(all, view === "general" ? paramText(query.saison) : undefined, {
-    cumulative: true,
-  });
+  } = view === "general"
+    ? await playerRankingSeason(all, paramText(query.saison))
+    : await chosenRankingSeason(all, undefined, { cumulative: true });
   const cumulative = saison === ALL_SEASONS;
   const ofSeason = await competitionsOfSeason(all, added);
   const clubs = view === "general" && paramText(query.clubs) === "1";
@@ -356,6 +358,22 @@ export default async function RankingPage({
   const meId = user?.userId;
   const me = Array.isArray(rows) ? rows.find((p) => p.userId === meId) : undefined;
   const place = Array.isArray(rows) && !start ? placeOf(rows, meId, general?.players) : null;
+  // A season the player did not play, on « Tous »: where their rank is, in another season (#1963).
+  const elsewhere =
+    view === "general" &&
+    user &&
+    !clubs &&
+    !famille &&
+    !chosen &&
+    !cumulative &&
+    !me &&
+    Array.isArray(rows) &&
+    rows.length > 0
+      ? await mySeasonElsewhere(
+          season,
+          offered.map((o) => o.season),
+        )
+      : null;
   const text = messages.ranking;
   // A day without finals: the evening shown is an earlier one, or none yet (#1132).
   const evening = tonight?.day ?? null;
@@ -482,6 +500,7 @@ export default async function RankingPage({
                 <SeasonPicker
                   seasons={seasonOptions}
                   shown={cumulative ? ALL_SEASONS : season}
+                  places={user ? mySeasonPlacesAction : undefined}
                   all={{
                     href: rankingHref("general", {
                       clubs,
@@ -646,6 +665,15 @@ export default async function RankingPage({
               {view === "general" ? (
                 <>
                   {firstPage && <Podium rows={rows} meId={meId} />}
+                  {elsewhere && (
+                    <NotPlayedSeason
+                      shown={season}
+                      elsewhere={{
+                        ...elsewhere,
+                        href: rankingHref("general", { saison: elsewhere.season }),
+                      }}
+                    />
+                  )}
                   <Leaderboard
                     rows={general?.listed ?? rows}
                     meId={meId}
@@ -698,6 +726,7 @@ export default async function RankingPage({
                 </section>
               ) : (
                 !me &&
+                !elsewhere &&
                 rows.length > 0 &&
                 (famille && !(mine?.agreed && mine.animals.includes(famille)) ? (
                   // Not in this family's ranking: tick the discipline and agree (#1342).
@@ -716,7 +745,7 @@ export default async function RankingPage({
                   </p>
                 ))
               )}
-              {user && !me && view === "general" && (
+              {user && !me && !elsewhere && view === "general" && (
                 <Link href="/competitions" className={`${buttonVariants()} w-full`}>
                   {text.predict}
                 </Link>

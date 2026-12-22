@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import type { MyRankingPlace } from "@/application/ranking-page";
+
 import { messages } from "@/app/messages.fr";
 import { GAME_ACTION_BUTTON } from "@/components/game/game-buttons";
 import { Calendar, Check, ChevronDown, Circle } from "@/components/game/icons";
@@ -20,6 +22,15 @@ export type SeasonOption = {
   state: "current" | "over" | "coming";
 };
 
+/**
+ * The player's place in each season, by year (« 2027 »), and in the total of all seasons
+ * (`ALL_SEASONS`); a season without a key, or null, is a season the player did not play.
+ */
+export type SeasonPlaces = Record<string, MyRankingPlace | null>;
+
+/** The places of the sheet: read when it opens, once. */
+type PlacesState = SeasonPlaces | "loading" | "error" | null;
+
 const PILL =
   "inline-flex min-h-11 max-w-full items-center gap-2 self-start rounded-full border border-game-edge-strong bg-game-card px-4 font-bold text-game-ink";
 
@@ -33,6 +44,7 @@ export function SeasonPicker({
   shown,
   note,
   all,
+  places,
 }: {
   seasons: SeasonOption[];
   /** The season shown, or the total of all seasons. */
@@ -44,8 +56,27 @@ export function SeasonPicker({
    * league plays season by season).
    */
   all?: { href: string };
+  /**
+   * The player's rank and points in each season (« Général » and the profile), read when the
+   * sheet opens: never for every page shown.
+   */
+  places?: () => Promise<SeasonPlaces>;
 }) {
   const [open, setOpen] = useState(false);
+  const [read, setRead] = useState<PlacesState>(null);
+  const openSheet = () => {
+    setOpen(true);
+    if (!places || (read !== null && read !== "error")) return;
+    setRead("loading");
+    places().then(setRead, () => setRead("error"));
+  };
+  // A line's place: absent without places to read, or when they could not be read.
+  const placeOf = (key: string): LinePlace =>
+    !places || read === null || read === "error"
+      ? undefined
+      : read === "loading"
+        ? "loading"
+        : (read[key] ?? null);
   const label = shown === ALL_SEASONS ? text.all : text.name(seasonName(shown));
   if (seasons.length < 2) {
     return (
@@ -60,7 +91,7 @@ export function SeasonPicker({
       <button
         type="button"
         aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        onClick={openSheet}
         className={cn(
           PILL,
           "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-game-gold",
@@ -71,7 +102,9 @@ export function SeasonPicker({
         <ChevronDown className="size-4 shrink-0" />
       </button>
       <BottomSheet open={open} onClose={() => setOpen(false)} title={text.sheetTitle} game>
-        <p className="mb-3 text-sm text-game-ink-soft">{note ?? text.sheetIntro}</p>
+        <p className="mb-3 text-sm text-game-ink-soft">
+          {note ?? (places ? text.sheetIntroMine : text.sheetIntro)}
+        </p>
         <ul className="flex flex-col gap-2">
           {seasons.map((option) => (
             <SeasonLine
@@ -80,6 +113,7 @@ export function SeasonPicker({
               selected={option.season === shown}
               name={text.name(seasonName(option.season))}
               state={text.state[option.state]}
+              place={placeOf(String(option.season))}
               onPick={() => setOpen(false)}
             />
           ))}
@@ -89,6 +123,7 @@ export function SeasonPicker({
               selected={shown === ALL_SEASONS}
               name={text.all}
               state={text.allState}
+              place={placeOf(ALL_SEASONS)}
               onPick={() => setOpen(false)}
             />
           )}
@@ -98,18 +133,23 @@ export function SeasonPicker({
   );
 }
 
+/** The player's place on a line: none to show, being read, not played (null), or read. */
+type LinePlace = MyRankingPlace | null | "loading" | undefined;
+
 /** A line of the sheet: a season, or the total of all seasons; a tap picks it and closes. */
 function SeasonLine({
   href,
   selected,
   name,
   state,
+  place,
   onPick,
 }: {
   href: string;
   selected: boolean;
   name: string;
   state: string;
+  place: LinePlace;
   onPick: () => void;
 }) {
   return (
@@ -128,10 +168,11 @@ function SeasonLine({
         ) : (
           <Circle className="size-6 shrink-0 text-game-ink-soft" />
         )}
-        <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-bold">{name}</span>
           <span className="text-sm text-game-ink-soft">{state}</span>
         </span>
+        {place !== undefined && <PlaceFigures place={place} />}
       </Link>
     </li>
   );
@@ -161,6 +202,56 @@ export function SeasonWithoutPoints({
       <p className="text-sm text-game-ink-soft">{text.sheetIntro}</p>
       <Link href={withPoints.href} className={cn(GAME_ACTION_BUTTON, "mt-1")}>
         {text.see(seasonName(withPoints.season))}
+      </Link>
+    </section>
+  );
+}
+
+/** My rank and points at the end of a line of the sheet, or « Pas joué ». */
+function PlaceFigures({ place }: { place: MyRankingPlace | null | "loading" }) {
+  if (place === "loading") {
+    return <span className="shrink-0 text-sm text-game-ink-soft">{text.placesLoading}</span>;
+  }
+  if (place === null) {
+    return <span className="shrink-0 text-sm text-game-ink-soft">{text.notPlayed}</span>;
+  }
+  return (
+    <span className="flex shrink-0 flex-col items-end">
+      <span className="font-game text-xl leading-none font-black tabular-nums">
+        {text.myRank(place.rank)}
+      </span>
+      <span className="text-sm text-game-ink-soft tabular-nums">{text.myPoints(place.points)}</span>
+    </span>
+  );
+}
+
+/**
+ * « Général », a season the player did not play (#1963): where their rank is, and a link to that
+ * season, instead of the plain « not ranked yet ».
+ */
+export function NotPlayedSeason({
+  shown,
+  elsewhere,
+}: {
+  shown: number;
+  /** The season where the player has points, their place there, and its ranking. */
+  elsewhere: { season: number; href: string; place: MyRankingPlace };
+}) {
+  return (
+    <section
+      role="status"
+      className="flex flex-col gap-2 rounded-3xl border-2 border-game-gold bg-game-card p-4"
+    >
+      <h2 className="font-bold">{text.notPlayedTitle(seasonName(shown))}</h2>
+      <p className="text-sm text-game-ink-soft">
+        {text.rankElsewhere(seasonName(elsewhere.season))}
+        <strong className="text-base text-game-ink">
+          {text.rankElsewherePlace(elsewhere.place.rank, elsewhere.place.points)}
+        </strong>
+        .
+      </p>
+      <Link href={elsewhere.href} className={cn(GAME_ACTION_BUTTON, "mt-1")}>
+        {text.see(seasonName(elsewhere.season))}
       </Link>
     </section>
   );

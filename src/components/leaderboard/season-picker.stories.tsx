@@ -3,7 +3,13 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 
-import { SeasonPicker, SeasonWithoutPoints, type SeasonOption } from "./season-picker";
+import {
+  NotPlayedSeason,
+  SeasonPicker,
+  SeasonWithoutPoints,
+  type SeasonOption,
+  type SeasonPlaces,
+} from "./season-picker";
 
 const text = messages.seasonChoice;
 
@@ -68,6 +74,75 @@ export const AllSeasons: Story = {
     await expect(links[3]).toHaveTextContent(`${text.all}${text.allState}`);
     await expect(links[3]).toHaveAttribute("aria-current", "true");
     await expect(links[3]).toHaveAttribute("href", "/classement?vue=general&saison=toutes");
+  },
+};
+
+const myPlaces: SeasonPlaces = {
+  "2027": { rank: 412, points: 61, players: 1284 },
+  "2026": { rank: 958, points: 214, players: 2010 },
+  "2025": null,
+  toutes: { rank: 655, points: 275, players: 2400 },
+};
+
+/** « Général » and the profile: my rank and points in each line, read when the sheet opens. */
+export const MyPlaces: Story = {
+  args: {
+    all: { href: "/classement?vue=general&saison=toutes" },
+    places: async () => myPlaces,
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Saison 2026-27" }));
+    const sheet = within(await within(document.body).findByRole("dialog"));
+    await expect(sheet.getByText(text.sheetIntroMine)).toBeVisible();
+    const links = sheet.getAllByRole("link");
+    await expect(links[0]).toHaveTextContent("412e61 pts");
+    await expect(links[1]).toHaveTextContent("958e214 pts");
+    await expect(links[2]).toHaveTextContent(text.notPlayed);
+    await expect(links[3]).toHaveTextContent("655e275 pts");
+  },
+};
+
+/** The places being read: each line says so, the seasons can be picked already. */
+export const PlacesLoading: Story = {
+  args: { places: () => new Promise<SeasonPlaces>(() => {}) },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Saison 2026-27" }));
+    const sheet = within(await within(document.body).findByRole("dialog"));
+    await expect(sheet.getAllByText(text.placesLoading)).toHaveLength(3);
+  },
+};
+
+/** The places cannot be read: the seasons alone, as without places. */
+export const PlacesError: Story = {
+  args: { places: () => Promise.reject(new Error("unavailable")) },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Saison 2026-27" }));
+    const sheet = within(await within(document.body).findByRole("dialog"));
+    await expect(sheet.getAllByRole("link")).toHaveLength(3);
+    await expect(sheet.queryByText(text.placesLoading)).toBeNull();
+  },
+};
+
+/** « Général », a season the player did not play: where their rank is, and a link to it. */
+export const NotPlayed: Story = {
+  render: () => (
+    <NotPlayedSeason
+      shown={2025}
+      elsewhere={{
+        season: 2027,
+        href: "/classement?vue=general&saison=2027",
+        place: { rank: 412, points: 61, players: 1284 },
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.notPlayedTitle("2024-25"))).toBeVisible();
+    await expect(canvas.getByText("412e, 61 pts")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Voir la saison 2026-27" })).toHaveAttribute(
+      "href",
+      "/classement?vue=general&saison=2027",
+    );
   },
 };
 
