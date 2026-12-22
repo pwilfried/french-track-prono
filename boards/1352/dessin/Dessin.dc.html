@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche discipline, épreuve dessinée</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#F8F8F8}a:hover{color:#FFC857}
+</style>
+</helmet>
+<div style="width: 868px; height: 912px; box-sizing: border-box; padding: 24px; background: #EEF1F5; font-family: Inter, sans-serif; display: flex; gap: 40px">
+<sc-for list="{{discs}}" as="d" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 12px; width: 390px">
+<p style="margin: 0; font-size: 12px; font-weight: 600; color: #4A5A78">{{d.caption}}</p>
+<div style="width: 390px; height: 844px; background: #052B5C; position: relative; overflow: hidden; border-radius: 6px; color: #F8F8F8">
+<div style="position: absolute; inset: 0; background: rgba(1,10,24,0.55)" aria-hidden="true"></div>
+<div style="position: absolute; left: 0; right: 0; top: 64px; bottom: 0; background: #0A3A7A; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden">
+<div style="width: 40px; height: 4px; border-radius: 2px; background: #7E93B8; margin: 8px auto 0" aria-hidden="true"></div>
+<div style="padding: 10px 12px 10px 20px; display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; min-width: 0">
+<h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 30px; line-height: 1">{{d.titleCaps}}</h1>
+<div style="font-size: 13px; color: #B7C6E0; margin-top: 2px">{{d.family}}</div>
+</div>
+<button style="width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; cursor: pointer" aria-label="Fermer la fiche"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" stroke="#F8F8F8" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+<div style="margin: 0 12px; background: #052B5C; border-radius: 16px; padding: 14px 8px 10px">
+<sc-if value="{{d.isLap}}" hint-placeholder-val="{{ false }}">
+<svg width="350" height="196" viewBox="0 0 350 196" role="img" aria-label="Le tour de piste avec ses dix haies, du départ à l'arrivée">
+<path d="{{lap.track}}" fill="none" stroke="#C24A33" stroke-width="16"/>
+<path d="{{lap.track}}" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.2"/>
+<sc-for list="{{lap.hurdles}}" as="h" hint-placeholder-count="10">
+<line x1="{{h.x1}}" y1="{{h.y1}}" x2="{{h.x2}}" y2="{{h.y2}}" stroke="#F8F8F8" stroke-width="3" stroke-linecap="round"/>
+</sc-for>
+<line x1="{{lap.fx}}" y1="{{lap.fy1}}" x2="{{lap.fx}}" y2="{{lap.fy2}}" stroke="#FFC857" stroke-width="3"/>
+<text x="{{lap.fx}}" y="190" text-anchor="middle" fill="#FFC857" font-size="11" font-weight="700" font-family="Inter">départ et arrivée</text>
+<text x="{{lap.h1x}}" y="{{lap.h1y}}" fill="#F8F8F8" font-size="11" font-family="Inter">1re haie, 45 m</text>
+<text x="{{lap.h10x}}" y="{{lap.h10y}}" fill="#F8F8F8" font-size="11" font-family="Inter" text-anchor="end">10e haie, 360 m</text>
+<text x="175" y="66" text-anchor="middle" fill="#B7C6E0" font-size="11" font-family="Inter">10 haies de 91 cm</text>
+<text x="175" y="81" text-anchor="middle" fill="#B7C6E0" font-size="11" font-family="Inter">35 m entre deux haies</text>
+</svg>
+</sc-if>
+<sc-if value="{{d.isStraight}}" hint-placeholder-val="{{ true }}">
+<svg width="350" height="150" viewBox="0 0 350 150" role="img" aria-label="La ligne droite de 100 m en huit couloirs, du départ à l'arrivée">
+<rect x="14" y="40" width="322" height="64" fill="#C24A33"/>
+<sc-for list="{{straight.lanes}}" as="l" hint-placeholder-count="7">
+<line x1="14" y1="{{l.y}}" x2="336" y2="{{l.y}}" stroke="rgba(255,255,255,0.7)" stroke-width="1"/>
+</sc-for>
+<sc-for list="{{straight.checks}}" as="c" hint-placeholder-count="16">
+<rect x="{{c.x}}" y="{{c.y}}" width="4" height="4" fill="{{c.fill}}"/>
+</sc-for>
+<line x1="18" y1="40" x2="18" y2="104" stroke="#F8F8F8" stroke-width="3"/>
+<line x1="175" y1="34" x2="175" y2="110" stroke="#F8F8F8" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="272" y1="34" x2="272" y2="110" stroke="#F8F8F8" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="14" y="26" fill="#FFC857" font-size="11" font-weight="700" font-family="Inter">départ, les blocs</text>
+<text x="175" y="26" text-anchor="middle" fill="#F8F8F8" font-size="11" font-family="Inter">50 m, pleine vitesse</text>
+<text x="336" y="26" text-anchor="end" fill="#FFC857" font-size="11" font-weight="700" font-family="Inter">arrivée</text>
+<text x="272" y="126" text-anchor="middle" fill="#F8F8F8" font-size="11" font-family="Inter">80 m, toutes ralentissent</text>
+<text x="175" y="144" text-anchor="middle" fill="#B7C6E0" font-size="11" font-family="Inter">8 couloirs, aucun virage</text>
+</svg>
+</sc-if>
+</div>
+<div style="padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 15px; line-height: 1.5">{{d.what}}</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{d.records}}" as="r" hint-placeholder-count="2">
+<div style="background: rgba(255,255,255,0.06); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; color: #B7C6E0">{{r.scope}}</span>
+<span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums">{{r.mark}}</span>
+<span style="font-size: 12px; line-height: 1.35; color: #D6E0F0">{{r.who}}</span>
+</div>
+</sc-for>
+</div>
+<div style="background: #052B5C; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 18px">MON CONSEIL DE PRONO</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.5">{{d.tip}}</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 18px">{{d.favTitle}}</h2>
+<sc-for list="{{d.favs}}" as="f" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px">
+<span style="font-size: 12px; font-weight: 700; color: #B7C6E0; width: 30px">{{f.cio}}</span>
+<span style="flex: 1">{{f.name}}</span>
+<span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums">{{f.sb}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":868,"height":912}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // A real 400 m lap: straights of 84.39 m, bends of 115.61 m (radius 36.8 m).
+    var S = 84.39, R = 36.8, B = Math.PI * R, k = 1.9, xL = 22 + R * k, cy = 90;
+    var xR = xL + S * k, r = R * k;
+    function pos(d) {
+      if (d < B) { var t = d / R; return { x: xR + r * Math.sin(t), y: cy + r * Math.cos(t), cx: xR, cy: cy }; }
+      if (d < B + S) return { x: xR - (d - B) * k, y: cy - r, cx: null, nx: 0, ny: -1 };
+      if (d < 2 * B + S) { var u = (d - B - S) / R; return { x: xL - r * Math.sin(u), y: cy - r * Math.cos(u), cx: xL, cy: cy }; }
+      return { x: xL + (d - 2 * B - S) * k, y: cy + r, cx: null, nx: 0, ny: 1 };
+    }
+    var hurdles = [45, 80, 115, 150, 185, 220, 255, 290, 325, 360].map(function (d) {
+      var p = pos(d), nx = p.nx, ny = p.ny;
+      if (p.cx !== null) { var len = Math.hypot(p.x - p.cx, p.y - p.cy); nx = (p.x - p.cx) / len; ny = (p.y - p.cy) / len; }
+      return { x1: (p.x - nx * 7).toFixed(1), y1: (p.y - ny * 7).toFixed(1), x2: (p.x + nx * 7).toFixed(1), y2: (p.y + ny * 7).toFixed(1) };
+    });
+    var h1 = pos(45), h10 = pos(360);
+    var lap = {
+      track: "M " + xR + " " + (cy + r) + " A " + r + " " + r + " 0 0 0 " + xR + " " + (cy - r) + " L " + xL + " " + (cy - r) + " A " + r + " " + r + " 0 0 0 " + xL + " " + (cy + r) + " Z",
+      hurdles: hurdles, fx: xR.toFixed(1), fy1: (cy + r - 10).toFixed(1), fy2: (cy + r + 10).toFixed(1),
+      h1x: (h1.x - 92).toFixed(1), h1y: (h1.y + 4).toFixed(1), h10x: (h10.x - 4).toFixed(1), h10y: (h10.y - 14).toFixed(1)
+    };
+    var lanes = [], checks = [];
+    for (var i = 1; i < 8; i++) lanes.push({ y: 40 + i * 8 });
+    for (var row = 0; row < 16; row++) for (var col = 0; col < 2; col++) checks.push({ x: 328 + col * 4, y: 40 + row * 4, fill: (row + col) % 2 ? "#111214" : "#F8F8F8" });
+    var straight = { lanes: lanes, checks: checks };
+    return { lap: lap, straight: straight, discs: [
+      { caption: "100 m femmes (sprint)", titleCaps: "100 M FEMMES", family: "Sprint, la famille du guépard", isLap: false, isStraight: true,
+        what: "Une ligne droite de 100 mètres, sans virage. Ça dure un peu plus de 10 secondes, et un seul faux départ suffit pour être éliminée.",
+        tip: "Le podium se joue souvent en quelques centièmes. Prends les trois meilleurs temps de la saison et ne passe pas des heures sur l'ordre : une athlète du podium mal placée rapporte quand même des points.",
+        records: [ { scope: "Record du monde", mark: "10,49", who: "Florence Griffith-Joyner (USA), 1988" }, { scope: "Record de France", mark: "10,73", who: "Christine Arron, 1998" } ],
+        favTitle: "LES FAVORITES DE CETTE FINALE",
+        favs: [ { cio: "FRA", name: "Lina Moreau", sb: "10,96" }, { cio: "GHA", name: "Abena Mensah", sb: "10,99" }, { cio: "USA", name: "Talia Brooks", sb: "11,02" } ] },
+      { caption: "400 m haies hommes (haies)", titleCaps: "400 M HAIES HOMMES", family: "Haies, la famille de l'impala", isLap: true, isStraight: false,
+        what: "Un tour de piste complet. Il faut enjamber les haies sans casser sa course, et c'est dans la dernière ligne droite que les jambes lâchent.",
+        tip: "Le meilleur temps de la saison ne suffit pas : la fin de course rebat les cartes. Entre deux athlètes proches, prends le plus régulier.",
+        records: [ { scope: "Record du monde", mark: "45,80", who: "Alison dos Santos (BRA), 2026" }, { scope: "Record de France", mark: "47,37", who: "Stéphane Diagana, 1995" } ],
+        favTitle: "LES FAVORIS DE CETTE FINALE",
+        favs: [ { cio: "FRA", name: "Yanis Delorme", sb: "47,92" }, { cio: "SWE", name: "Mats Lindqvist", sb: "48,10" }, { cio: "GHA", name: "Kofi Asante", sb: "48,15" } ] }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

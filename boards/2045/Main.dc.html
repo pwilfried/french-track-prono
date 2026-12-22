@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Listes du milestone 11</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; height: 900px; overflow: hidden; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+
+<sc-if value="{{ isPage }}" hint-placeholder-val="{{ true }}">
+  <main style="display: flex; flex-direction: column; gap: 14px; padding: 20px 16px">
+    <h1 style="margin: 0; font: 900 44px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">{{ title }}</h1>
+    <h2 style="margin: 0; font-size: 14px; color: var(--soft)">En cours</h2>
+    <sc-for list="{{ current }}" as="l" hint-placeholder-count="3">
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <span style="font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">{{ l.name }}</span>
+          <span style="font-size: 13px; color: var(--soft)">{{ l.sub }}</span>
+        </span>
+        <span style="flex: none; min-width: 52px; text-align: center; background: #fff; color: #111214; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB"><span style="display: block; height: 6px; background: #E03020"></span><span style="display: block; font: 900 26px/1.2 'Barlow Condensed', sans-serif; padding: 0 8px">{{ l.rank }}</span></span>
+      </a>
+    </sc-for>
+
+    <button type="button" onClick="{{ toggle }}" aria-expanded="{{ open }}" style="display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 6px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--tile); font-weight: 800; font-size: 15px">
+      <span>{{ doneLabel }}</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="{{ chevron }}"></path></svg>
+    </button>
+
+    <sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+      <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+        <sc-for list="{{ done }}" as="d" hint-placeholder-count="5">
+          <li style="border-bottom: 1px solid var(--line)">
+            <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px 2px">
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                <span style="font: 800 19px/1.1 'Barlow Condensed', sans-serif; text-transform: uppercase">{{ d.name }}</span>
+                <span style="font-size: 12px; color: var(--soft)">{{ d.sub }}</span>
+              </span>
+              <span style="font: 900 22px 'Barlow Condensed', sans-serif; color: var(--gold)">{{ d.rank }}</span>
+            </a>
+          </li>
+        </sc-for>
+      </ul>
+      <sc-if value="{{ more }}" hint-placeholder-val="{{ true }}">
+        <button type="button" style="min-height: 48px; border-radius: 14px; border: 2px solid var(--edge); background: transparent; font-weight: 800; font-size: 15px">{{ moreLabel }}</button>
+      </sc-if>
+    </sc-if>
+  </main>
+</sc-if>
+
+<sc-if value="{{ isSheet }}" hint-placeholder-val="{{ false }}">
+  <div style="height: 56px; flex: none; background: rgba(2,16,36,.55)"></div>
+  <section style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 24px 24px 0 0; background: var(--page)">
+    <header style="display: flex; align-items: center; justify-content: space-between">
+      <h1 style="margin: 0; font: 900 28px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">{{ title }}</h1>
+      <button type="button" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; font-weight: 700; text-decoration: underline">Fermer</button>
+    </header>
+
+    <sc-if value="{{ isSeasons }}" hint-placeholder-val="{{ false }}">
+      <sc-for list="{{ seasons }}" as="s" hint-placeholder-count="3">
+        <a href="#" style="display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 0 16px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 2px {{ s.ring }}">
+          <span style="font: 900 24px 'Barlow Condensed', sans-serif; text-transform: uppercase">{{ s.name }}</span>
+          <span style="font-size: 13px; color: var(--soft)">{{ s.sub }}</span>
+        </a>
+      </sc-for>
+    </sc-if>
+
+    <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+      <input type="search" aria-label="Chercher une compétition" placeholder="Chercher une compétition" value="{{ query }}" style="min-height: 46px; box-sizing: border-box; padding: 0 16px; border-radius: 999px; border: 1px solid var(--edge); background: var(--card); color: var(--ink); font: 16px Inter, sans-serif">
+      <sc-if value="{{ notSearching }}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: var(--segTrack)">
+          <button type="button" aria-pressed="true" style="min-height: 44px; border: 0; border-radius: 999px; background: var(--segOn); color: var(--segOnInk); font-weight: 800; font-size: 13px">Toutes</button>
+          <button type="button" style="min-height: 44px; border: 0; border-radius: 999px; background: transparent; font-weight: 600; font-size: 13px">Internationales</button>
+          <button type="button" style="min-height: 44px; border: 0; border-radius: 999px; background: transparent; font-weight: 600; font-size: 13px">France</button>
+        </div>
+        <button type="button" style="display: flex; align-items: center; justify-content: space-between; min-height: 48px; flex: none; padding: 0 14px; border: 2px solid var(--edge); border-radius: 14px; background: transparent; font-weight: 800; font-size: 15px">
+          <span>Saison 2026-27</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+        </button>
+      </sc-if>
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h2 style="margin: 0; font-size: 13px; color: var(--soft)">{{ g.label }}</h2>
+          <sc-for list="{{ g.rows }}" as="c" hint-placeholder-count="3">
+            <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 10px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+              <span style="flex: none; width: 44px; text-align: center; border-radius: 10px; background: var(--tile); padding: 3px 0"><span style="display: block; font: 900 22px/1 'Barlow Condensed', sans-serif">{{ c.day }}</span><span style="display: block; font-size: 11px; color: var(--soft)">{{ c.month }}</span></span>
+              <span style="min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 700; font-size: 14px">{{ c.name }}</span><span style="font-size: 12px; color: var(--soft)">{{ c.sub }}</span></span>
+            </a>
+          </sc-for>
+        </div>
+      </sc-for>
+      <sc-if value="{{ notSearching }}" hint-placeholder-val="{{ true }}">
+        <button type="button" style="min-height: 48px; flex: none; border-radius: 14px; border: 2px solid var(--edge); background: transparent; font-weight: 800; font-size: 15px">Voir plus (14)</button>
+      </sc-if>
+    </sc-if>
+  </section>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["sombre","clair"],"default":"sombre"},"ecran":{"editor":"enum","options":["ligues","ouvertes","manager","competitions","saisons","recherche"],"default":"ligues"},"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var dark = { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', tile: '#1F4B85', edge: '#3A679F', line: '#1D4A8A', ink: '#F8F8F8', soft: '#B7C6E0', gold: '#FFC857', segTrack: '#0A3A7A', segOn: '#F8F8F8', segOnInk: '#052B5C' };
+    var light = { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', tile: '#F1EDE1', edge: '#C9C1AA', line: '#E0D9C6', ink: '#052B5C', soft: '#4A5A78', gold: '#6E4A08', segTrack: '#D9E4F5', segOn: '#052B5C', segOnInk: '#FFFFFF' };
+    var t = this.props.theme === 'clair' ? light : dark;
+    var ecran = this.props.ecran ?? 'ligues';
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    var manager = ecran === 'manager';
+    var open = this.state && this.state.open !== undefined ? this.state.open : ecran !== 'ligues';
+    var row = function (name, sub, rank) { return { name: name, sub: sub, rank: rank }; };
+    var comp = function (day, month, name, sub) { return { day: day, month: month, name: name, sub: sub }; };
+    var search = ecran === 'recherche';
+    return {
+      vars: vars,
+      isPage: ecran === 'ligues' || ecran === 'ouvertes' || manager,
+      isSheet: ecran === 'competitions' || ecran === 'saisons' || search,
+      isSeasons: ecran === 'saisons',
+      isList: ecran !== 'saisons',
+      notSearching: !search,
+      title: manager ? 'Manager' : ecran === 'saisons' ? 'Saison' : (ecran === 'competitions' || search) ? 'Choisir une compétition' : 'Mes ligues',
+      current: manager
+        ? [row('Démo Écurie du jeudi', 'Journée 3 sur 6, alignement à valider', '2e'), row('Démo Piste libre', 'Mercato en cours', '–')]
+        : [row('Démo Club du jeudi', 'En cours : Championnats de Lisbonne', '2e'), row('Démo Les Sprinteurs', 'Prochaine : Meeting de Liévin', '–'), row('Démo Sauts et lancers', 'Prochaine : Meeting de Metz', '1er')],
+      open: open,
+      toggle: () => this.setState({ open: !open }),
+      chevron: open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      doneLabel: manager ? 'Terminées (2)' : 'Terminées (12)',
+      done: manager
+        ? [row('Démo Saison d’automne', 'Saison terminée, 6 joueurs', '1er'), row('Démo Les Relayeurs', 'Saison terminée, 4 joueurs', '3e')]
+        : [row('Démo Été 2026', 'Clôturée en sept. 2026', '1er'), row('Démo Bureau', 'Clôturée en sept. 2026', '4e'), row('Démo Championnats', 'Clôturée en août 2026', '2e'), row('Démo Famille', 'Clôturée en juil. 2026', '6e'), row('Démo Demi-fond', 'Clôturée en juin 2026', '3e')],
+      more: !manager,
+      moreLabel: 'Voir plus (7)',
+      seasons: [{ name: '2026-27', sub: 'En cours, 34 compétitions', ring: 'var(--gold)' }, { name: '2025-26', sub: '41 compétitions', ring: 'transparent' }, { name: '2024-25', sub: '12 compétitions', ring: 'transparent' }],
+      query: search ? 'liévin' : '',
+      groups: search
+        ? [{ label: '3 résultats, toutes saisons', rows: [comp('12', 'févr.', 'Meeting de Liévin', 'À venir, saison 2026-27'), comp('19', 'févr.', 'Meeting de Liévin', 'Terminée, saison 2025-26'), comp('13', 'févr.', 'Meeting de Liévin', 'Terminée, saison 2024-25')] }]
+        : [{ label: 'Dans mes ligues', rows: [comp('12', 'févr.', 'Meeting de Liévin', 'Liévin, salle, 8 finales')] }, { label: 'Janvier', rows: [comp('24', 'janv.', 'Meeting de Metz', 'Metz, salle, 6 finales')] }, { label: 'Terminées', rows: [comp('19', 'déc.', 'Meeting démo de Monaco', 'Monaco, 10 finales'), comp('6', 'déc.', 'Meeting démo de Paris', 'Paris, 8 finales')] }]
+    };
+  }
+}
+</script>
+</body>
+</html>
