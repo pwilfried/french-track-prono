@@ -50,7 +50,7 @@ import { ANIMALS, BAND_ORDER, type Animal } from "@/domain/band";
 import { competitionDay, rankingStart } from "@/domain/competition";
 import { animalsOfDisciplines } from "@/domain/family-ranking";
 import { placeOf, previousCompetitionSlugs, rankingCompetitions } from "@/domain/ranking";
-import { seasonName } from "@/domain/season";
+import { ALL_SEASONS, seasonName } from "@/domain/season";
 import {
   createSupabaseDisciplineRepository,
   createSupabaseFamilyRankingRepository,
@@ -111,13 +111,18 @@ export default async function RankingPage({
     : ["general"];
   const view = views.find((v) => v === paramText(query.vue)) ?? views[0]!;
   // « Général », its clubs and « Ce soir » of all players add up the athletics season (#1225);
-  // « Général » shows the season chosen in its picker, kept in the address (#1963).
+  // « Général » shows the season chosen in its picker, or the total of all seasons, kept in the
+  // address (#1963).
   const {
     season,
     asked: saison,
+    added,
     offered,
-  } = await chosenRankingSeason(all, view === "general" ? paramText(query.saison) : undefined);
-  const ofSeason = await competitionsOfSeason(all, season);
+  } = await chosenRankingSeason(all, view === "general" ? paramText(query.saison) : undefined, {
+    cumulative: true,
+  });
+  const cumulative = saison === ALL_SEASONS;
+  const ofSeason = await competitionsOfSeason(all, added);
   const clubs = view === "general" && paramText(query.clubs) === "1";
   // A family of the band (#1342): for a player only, the database lists its members to them.
   const famille: Animal | null =
@@ -357,14 +362,22 @@ export default async function RankingPage({
   const finalsTonight = tonight?.finalsToday ?? false;
   const noFinal = evening !== null && evening !== today;
   const noEvening = evening === today && Array.isArray(rows) && rows.length === 0;
-  const seasonLabel = text.scope.season(seasonName(season));
+  const seasonLabel = cumulative
+    ? messages.seasonChoice.all
+    : text.scope.season(seasonName(season));
   const players = general ? general.players : Array.isArray(rows) ? rows.length : null;
   const familyText = messages.familyRanking;
   const familyName = (animal: Animal) =>
     familyText.name(messages.band.animals[animal], messages.band.families[animal]);
   const context =
     famille && family && family !== "error"
-      ? familyText.context(familyName(famille), family.players, seasonName(season))
+      ? familyText.context(
+          familyName(famille),
+          family.players,
+          cumulative
+            ? messages.seasonChoice.allScope
+            : messages.seasonChoice.scope(seasonName(season)),
+        )
       : view === "soir"
         ? noFinal
           ? text.noFinal(evening)
@@ -466,7 +479,17 @@ export default async function RankingPage({
             <h1 className={`${PAGE_TITLE} text-4xl [overflow-wrap:anywhere]`}>{text.title}</h1>
             {view === "general" ? (
               <div className="mt-2">
-                <SeasonPicker seasons={seasonOptions} shown={season} />
+                <SeasonPicker
+                  seasons={seasonOptions}
+                  shown={cumulative ? ALL_SEASONS : season}
+                  all={{
+                    href: rankingHref("general", {
+                      clubs,
+                      famille: famille ?? undefined,
+                      saison: ALL_SEASONS,
+                    }),
+                  }}
+                />
               </div>
             ) : (
               <p className="mt-1 text-sm text-game-ink-soft">{seasonName(season)}</p>

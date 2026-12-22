@@ -124,3 +124,69 @@ test("the general ranking names its season and keeps the one asked in the addres
     new RegExp(`saison=${season}`),
   );
 });
+
+/**
+ * #1963: the total of all seasons on the profile and « Général » adds up every season, without
+ * reset. Two competitions of its own in two seasons, 20 points in one, 15 in the other.
+ */
+test("the total of all seasons adds up the points of every season", async ({ page }) => {
+  const tag = `${Date.now() % 1000000}`;
+  // Yesterday, and 400 days before: always two different athletics seasons, whatever the date.
+  const recent = `e2e-total-recent-${tag}`;
+  const older = `e2e-total-older-${tag}`;
+  for (const [slug, days] of [
+    [recent, 1],
+    [older, 400],
+  ] as const) {
+    sql(`with c as (
+        insert into competitions (slug, name, starts_on, ends_on)
+        values ('${slug}', 'Test cumul ${tag}', current_date - ${days}, current_date - ${days})
+        returning id
+      )
+      insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+      select id, '${slug}-100m', '100 m', 'F', now() - interval '${days} days',
+             now() - interval '${days} days'
+      from c`);
+    enterResult(`${slug}-100m`);
+  }
+  const recentSeason = Number(sql(`select season_of(current_date - 1)`));
+  const olderSeason = Number(sql(`select season_of(current_date - 400)`));
+
+  const player = newPlayer("total");
+  await page.goto("/profil");
+  await signUp(page, player);
+  await page.waitForURL(/\/profil$/);
+  for (const [slug, points] of [
+    [recent, 20],
+    [older, 15],
+  ] as const) {
+    sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+      select u.id, e.competition_id, e.id, 'prediction', ${points}, 'prediction'
+      from auth.users u, events e where u.email = '${player.email}' and e.slug = '${slug}-100m'`);
+  }
+  // The tile of my points on the profile card: « points » and the figure.
+  const myPoints = page.getByText("points", { exact: true }).first().locator("..");
+
+  try {
+    await page.goto(`/profil?saison=${recentSeason}`);
+    await expect(myPoints).toContainText(/(?<!\d)20$/);
+    await page.goto(`/profil?saison=${olderSeason}`);
+    await expect(myPoints).toContainText(/(?<!\d)15$/);
+
+    // The last line of the sheet: the total of all seasons, the sum of both, kept in the address.
+    await page.getByRole("button", { name: `Saison ${seasonName(olderSeason)}` }).click();
+    const sheet = page.getByRole("dialog", { name: "Saison" });
+    await sheet.getByRole("link", { name: /Toutes les saisons/ }).click();
+    await expect(page).toHaveURL(/saison=toutes/);
+    await expect(page.getByRole("button", { name: "Toutes les saisons" })).toBeVisible();
+    await expect(myPoints).toContainText(/(?<!\d)35$/);
+
+    // « Général » offers the same total, named in its line of context.
+    await page.goto("/classement?vue=general&saison=toutes");
+    await expect(page.getByRole("button", { name: "Toutes les saisons" })).toBeVisible();
+    await expect(page.getByText(/^Tous les joueurs, toutes les saisons/)).toBeVisible();
+  } finally {
+    deleteCompetition(recent);
+    deleteCompetition(older);
+  }
+});

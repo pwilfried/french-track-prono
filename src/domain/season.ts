@@ -130,3 +130,24 @@ export function seasonState(
   const current = seasonOf(today, cutover);
   return season === current ? "current" : season < current ? "over" : "coming";
 }
+
+/** The total of all seasons in an address (`?saison=toutes`, #1963). */
+export const ALL_SEASONS = "toutes";
+
+/**
+ * The season a ranking shows (#1963): the one of the address when offered, else the newest; and
+ * the seasons it adds up, every one offered for the total of all seasons (« Général » and the
+ * profile only: a league plays season by season), which needs two seasons at least.
+ */
+export function seasonChoice(
+  asked: string | undefined,
+  offered: number[],
+  options: { cumulative: boolean },
+): { season: number; asked: number | typeof ALL_SEASONS | null; added: number[] } {
+  const newest = offered[0]!;
+  if (options.cumulative && asked === ALL_SEASONS && offered.length > 1) {
+    return { season: newest, asked: ALL_SEASONS, added: [...offered] };
+  }
+  const named = seasonAsked(asked, offered);
+  return { season: named ?? newest, asked: named, added: [named ?? newest] };
+}

@@ -1,4 +1,5 @@
 import type { Animal } from "@/domain/band";
+import type { ALL_SEASONS } from "@/domain/season";
 
 /** The views of the rankings tab (#551). */
 export const RANKING_VIEWS = ["ligue", "soir", "general"] as const;
@@ -19,8 +20,8 @@ export function rankingHref(
     clubs?: boolean;
     famille?: Animal;
     page?: number;
-    /** The season chosen in the picker (#1963), kept in the address to share it. */
-    saison?: number;
+    /** The season chosen in the picker, or the total of all seasons (#1963), kept to share it. */
+    saison?: number | typeof ALL_SEASONS;
   } = {},
 ) {
   const query = new URLSearchParams({ vue: view });

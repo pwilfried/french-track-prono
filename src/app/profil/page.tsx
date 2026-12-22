@@ -25,7 +25,7 @@ import { AnimalChange } from "@/components/band/animal-change";
 import { BandPoints } from "@/components/band/band-points";
 import { TIME_ZONE } from "@/domain/competition";
 import { firstFinalToPredict } from "@/domain/home";
-import { seasonName } from "@/domain/season";
+import { ALL_SEASONS, seasonName } from "@/domain/season";
 import { trophyKey } from "@/domain/trophies";
 import {
   createSupabaseClubNoticeRepository,
@@ -59,10 +59,11 @@ const PROFILE_VIEWS = ["saison", "badges", "vitrine"] as const;
  */
 async function loadSeason(userId: string, asked: string | undefined) {
   const { coming, past } = await loadCompetitions();
-  // The season chosen in the picker (#1963); the badges and the animal stay those of the default.
-  const choice = await chosenRankingSeason([...coming, ...past], asked);
+  // The season chosen in the picker, or the total of all seasons (#1963); the badges and the
+  // animal stay those of the default season.
+  const choice = await chosenRankingSeason([...coming, ...past], asked, { cumulative: true });
   const client = await getSessionClient();
-  const readSeason = async (season?: number) =>
+  const readSeason = async (season?: readonly number[]) =>
     readOr(
       "profile season",
       getMySeason({ season: playerSeason(client) }).execute({
@@ -74,7 +75,7 @@ async function loadSeason(userId: string, asked: string | undefined) {
   const [season, shown, badges] = await Promise.all([
     readSeason(),
     choice.asked !== undefined && choice.asked !== choice.offered[0]?.season
-      ? readSeason(choice.asked)
+      ? readSeason(choice.added)
       : null,
     readOr(
       "profile badges",
@@ -181,7 +182,7 @@ export default async function ProfilePage({
   // A new player sees no tabs, unless a trophy was already awarded: then the showcase is theirs.
   const showTabs = !starting || hasTrophies || honours.length > 0;
   const view = PROFILE_VIEWS.find((v) => v === params.vue) ?? PROFILE_VIEWS[0];
-  const seasonHref = (s: number) => `/profil?saison=${s}`;
+  const seasonHref = (s: number | typeof ALL_SEASONS) => `/profil?saison=${s}`;
   const seasonOptions = choice.offered.map((o) => ({ ...o, href: seasonHref(o.season) }));
   const defaultSeason = choice.offered[0]?.season;
   return (
@@ -199,7 +200,11 @@ export default async function ProfilePage({
             <Gear className="size-6" />
           </Link>
         </div>
-        <SeasonPicker seasons={seasonOptions} shown={choice.season} />
+        <SeasonPicker
+          seasons={seasonOptions}
+          shown={choice.asked === ALL_SEASONS ? ALL_SEASONS : choice.season}
+          all={{ href: seasonHref(ALL_SEASONS) }}
+        />
         <ClubNotices notices={clubNotices} />
         <TrophyCelebration trophies={newTrophies} onSeen={markTrophiesSeenAction} />
         {badges && <BadgeCelebration raised={badges.raised} onSeen={markBadgesSeenAction} />}

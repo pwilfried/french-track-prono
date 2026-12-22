@@ -8,7 +8,7 @@ import { GAME_ACTION_BUTTON } from "@/components/game/game-buttons";
 import { Calendar, Check, ChevronDown, Circle } from "@/components/game/icons";
 import { PAGE_TITLE } from "@/components/game/section-title";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { seasonName } from "@/domain/season";
+import { ALL_SEASONS, seasonName } from "@/domain/season";
 import { cn } from "@/lib/utils";
 
 const text = messages.seasonChoice;
@@ -32,15 +32,21 @@ export function SeasonPicker({
   seasons,
   shown,
   note,
+  all,
 }: {
   seasons: SeasonOption[];
-  /** The season shown. */
-  shown: number;
+  /** The season shown, or the total of all seasons. */
+  shown: number | typeof ALL_SEASONS;
   /** A line under the title of the sheet (a league says where its points come from). */
   note?: string;
+  /**
+   * The total of all seasons, the last line of the sheet (« Général » and the profile only: a
+   * league plays season by season).
+   */
+  all?: { href: string };
 }) {
   const [open, setOpen] = useState(false);
-  const label = text.name(seasonName(shown));
+  const label = shown === ALL_SEASONS ? text.all : text.name(seasonName(shown));
   if (seasons.length < 2) {
     return (
       <p className={PILL}>
@@ -67,37 +73,67 @@ export function SeasonPicker({
       <BottomSheet open={open} onClose={() => setOpen(false)} title={text.sheetTitle} game>
         <p className="mb-3 text-sm text-game-ink-soft">{note ?? text.sheetIntro}</p>
         <ul className="flex flex-col gap-2">
-          {seasons.map((option) => {
-            const selected = option.season === shown;
-            return (
-              <li key={option.season}>
-                <Link
-                  href={option.href}
-                  aria-current={selected ? "true" : undefined}
-                  onClick={() => setOpen(false)}
-                  className={cn(
-                    "flex min-h-14 items-center gap-3 rounded-2xl px-4 py-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-game-gold",
-                    selected
-                      ? "border-2 border-game-gold bg-game-nav"
-                      : "border border-game-edge-strong",
-                  )}
-                >
-                  {selected ? (
-                    <Check className="size-6 shrink-0 rounded-full bg-game-gold p-1 text-game-night" />
-                  ) : (
-                    <Circle className="size-6 shrink-0 text-game-ink-soft" />
-                  )}
-                  <span className="flex min-w-0 flex-col">
-                    <span className="font-bold">{text.name(seasonName(option.season))}</span>
-                    <span className="text-sm text-game-ink-soft">{text.state[option.state]}</span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
+          {seasons.map((option) => (
+            <SeasonLine
+              key={option.season}
+              href={option.href}
+              selected={option.season === shown}
+              name={text.name(seasonName(option.season))}
+              state={text.state[option.state]}
+              onPick={() => setOpen(false)}
+            />
+          ))}
+          {all && (
+            <SeasonLine
+              href={all.href}
+              selected={shown === ALL_SEASONS}
+              name={text.all}
+              state={text.allState}
+              onPick={() => setOpen(false)}
+            />
+          )}
         </ul>
       </BottomSheet>
     </>
+  );
+}
+
+/** A line of the sheet: a season, or the total of all seasons; a tap picks it and closes. */
+function SeasonLine({
+  href,
+  selected,
+  name,
+  state,
+  onPick,
+}: {
+  href: string;
+  selected: boolean;
+  name: string;
+  state: string;
+  onPick: () => void;
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        aria-current={selected ? "true" : undefined}
+        onClick={onPick}
+        className={cn(
+          "flex min-h-14 items-center gap-3 rounded-2xl px-4 py-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-game-gold",
+          selected ? "border-2 border-game-gold bg-game-nav" : "border border-game-edge-strong",
+        )}
+      >
+        {selected ? (
+          <Check className="size-6 shrink-0 rounded-full bg-game-gold p-1 text-game-night" />
+        ) : (
+          <Circle className="size-6 shrink-0 text-game-ink-soft" />
+        )}
+        <span className="flex min-w-0 flex-col">
+          <span className="font-bold">{name}</span>
+          <span className="text-sm text-game-ink-soft">{state}</span>
+        </span>
+      </Link>
+    </li>
   );
 }
 

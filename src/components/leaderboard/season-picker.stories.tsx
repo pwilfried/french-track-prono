@@ -54,6 +54,23 @@ export const SheetOpen: Story = {
   },
 };
 
+/**
+ * « Général » and the profile: the last line of the sheet is the total of all seasons; picked, the
+ * button names it.
+ */
+export const AllSeasons: Story = {
+  args: { shown: "toutes", all: { href: "/classement?vue=general&saison=toutes" } },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: text.all }));
+    const sheet = within(await within(document.body).findByRole("dialog"));
+    const links = sheet.getAllByRole("link");
+    await expect(links).toHaveLength(4);
+    await expect(links[3]).toHaveTextContent(`${text.all}${text.allState}`);
+    await expect(links[3]).toHaveAttribute("aria-current", "true");
+    await expect(links[3]).toHaveAttribute("href", "/classement?vue=general&saison=toutes");
+  },
+};
+
 /** In a league, the sheet says where the points of a season come from. */
 export const LeagueNote: Story = {
   args: { note: text.leagueNote },
