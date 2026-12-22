@@ -1,4 +1,5 @@
 import type { AdminAnnouncement, Poll } from "@/domain/community";
+import { getPushAudience } from "@/application/admin-push";
 import { listAnnouncements, listPollResults } from "@/application/community";
 import { listPodcastProposals, type ProposedEpisode } from "@/application/podcast-episodes";
 import { UseCaseError } from "@/application/errors";
@@ -7,6 +8,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { openRate, pollResults } from "@/domain/community";
 import { utcToParis } from "@/domain/competition";
 import {
+  createSupabaseAdminPushRepository,
   createSupabaseCommunityRepository,
   createSupabasePodcastProposalRepository,
 } from "@/infra";
@@ -182,6 +184,14 @@ export default async function AdminCommunityPage({
       if (!(error instanceof UseCaseError)) throw error;
       return null;
     });
+  // Players with FrenchTrack on: the people a « Prévenir les joueurs » reaches (null if unreadable).
+  const reached = await getPushAudience({ push: createSupabaseAdminPushRepository(client) })
+    .execute({ kind: "all" })
+    .then((audience) => audience.reached)
+    .catch((error: unknown) => {
+      if (!(error instanceof UseCaseError)) throw error;
+      return null;
+    });
   const { episode: episodeId } = await searchParams;
   const editing = podcast?.pending.find((e) => e.id === episodeId);
   let online:
@@ -223,7 +233,7 @@ export default async function AdminCommunityPage({
         <h2 id="announcement-form" className={heading}>
           {editing ? text.podcast.editTitle : text.announcementTitle}
         </h2>
-        <AnnouncementForm key={editing?.id ?? "new"} initial={editing} />
+        <AnnouncementForm key={editing?.id ?? "new"} initial={editing} reached={reached} />
       </section>
       <section aria-labelledby="poll-form" className={box}>
         <h2 id="poll-form" className={heading}>

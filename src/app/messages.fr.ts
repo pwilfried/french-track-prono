@@ -2902,6 +2902,7 @@ export const messages = {
     removeLabel: (title: string) => `Retirer « ${title} »`,
     pollSummary: (votes: number) => (votes <= 1 ? `${votes} vote` : `${votes} votes`),
     notify: "Prévenir les joueurs",
+    notifyReach: (n: number) => `${n} ${n > 1 ? "joueurs" : "joueur"} avec FrenchTrack activé`,
     notifyHint:
       "Une notification part, une seule, aux joueurs qui ont gardé « FrenchTrack » allumé dans leurs rappels.",
     openPolls: "Sondages en cours",
