@@ -71,7 +71,7 @@ import {
 } from "../competition";
 import { messages } from "../messages.fr";
 import { paramText } from "../search-params";
-import { readOr } from "../read-or";
+import { logReadFailure, readOr } from "../read-or";
 import { getCurrentUser, getSessionClient } from "../session";
 import { publicEventReader, publicRankingPages } from "../public-data";
 import { playerRanking } from "../player-ranking";
@@ -176,7 +176,8 @@ export default async function RankingPage({
     }
   };
   // My place in each league for the selector's sheet, in « Ligues » and « Ce soir »: the
-  // competitions are read once (#1385, #1435).
+  // competitions are read once (#1385, #1435). They read every member's lines of every league,
+  // long in a big league: the page does not wait for them, they are streamed to the sheet (#1953).
   const readPlaces = async (): Promise<Record<string, number>> => {
     if (view === "general" || !user || leagues.length === 0) return {};
     try {
@@ -186,10 +187,14 @@ export default async function RankingPage({
         jokers: createSupabaseLeagueJokerRepository(client),
       }).execute({ userId: user.userId, leagues });
     } catch (error) {
-      if (!(error instanceof UseCaseError)) throw error;
+      // Streamed after the page: a failure shows no place rather than breaking the page.
+      if (error instanceof UseCaseError) logReadFailure("ranking league places", error);
+      else console.error("read failed: ranking league places");
       return {};
     }
   };
+  // Started now, read with the rankings, but not awaited.
+  const places = readPlaces();
   const live = all.find((c) => c.startsOn <= today && c.endsOn >= today);
   // Finals scheduled tonight: « Ce soir » waits for their results rather than showing another day.
   const readFinalsToday = async () => {
@@ -311,7 +316,7 @@ export default async function RankingPage({
     }
   };
   // The rankings do not depend on each other: read together.
-  const [leagueRows, generalRows, tonight, clubRows, mine, familyCounts, family, places] =
+  const [leagueRows, generalRows, tonight, clubRows, mine, familyCounts, family] =
     await Promise.all([
       readLeagueRanking(),
       readRows(),
@@ -320,7 +325,6 @@ export default async function RankingPage({
       readMine(),
       readFamilyCounts(),
       readFamily(),
-      readPlaces(),
     ]);
   const myClub = clubs && user ? (mine?.club ?? null) : undefined;
   // The page of « Général » or of a family shown (#1854).
@@ -416,7 +420,6 @@ export default async function RankingPage({
       name: l.name,
       memberCount: l.memberCount,
       isPublic: l.isPublic,
-      place: places[l.id],
       href: rankingHref(target, { ligue: l.id }),
     }));
   const namedInUrl =
@@ -473,6 +476,7 @@ export default async function RankingPage({
               selectedId={league.id}
               namedInUrl={namedInUrl}
               createHref="/ligues"
+              places={places}
             />
           )}
           {view === "soir" && leagues.length > 0 && (
@@ -481,6 +485,7 @@ export default async function RankingPage({
               selectedId={tonightLeague?.id ?? null}
               namedInUrl={namedInUrl}
               createHref="/ligues"
+              places={places}
               everyone={{
                 href: rankingHref("soir", { ligue: ALL_PLAYERS }),
                 selected: !tonightLeague,
