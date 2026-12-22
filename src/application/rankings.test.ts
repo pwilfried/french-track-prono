@@ -1,16 +1,19 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
+import { rankPlayers, totalsOf } from "@/domain/ranking";
+
 import { UseCaseError } from "./errors";
 import type { LeagueMember, LeagueRepository } from "./leagues";
 import {
-  getGeneralRanking,
   getLeagueRanking,
   getLeagueStanding,
   getMyEventStandings,
   getMyLeagueEvenings,
   getMyLeaguePlaces,
   getTonightRanking,
+  tonightOf,
+  type EveningRankingRepository,
   standingIn,
   type RankingLine,
   type RankingRepository,
@@ -36,6 +39,12 @@ const ranking = (
   byCompetition?: Record<string, RankingLine[]>,
 ): RankingRepository => ({
   competitionLines: async (slug) => byCompetition?.[slug] ?? lines,
+});
+/** The general ranking of the lines, as the database adds it up (ranking_page, #1854). */
+const generalOf = (lines: RankingLine[]) => rankPlayers(totalsOf(lines, (id) => id.toUpperCase()));
+/** « Ce soir » for all players made of the lines, as the database adds it up (#1953). */
+const evenings = (lines: RankingLine[]): EveningRankingRepository => ({
+  evening: async (query) => tonightOf(lines, query),
 });
 const leagues = (members: LeagueMember[] | null): LeagueRepository => ({
   create: async () => Promise.reject(new Error("unused")),
@@ -63,58 +72,7 @@ const member = (userId: string): LeagueMember => ({
   bib: { number: 7, color: "blue" },
 });
 
-describe("getGeneralRanking", () => {
-  it("tells how many places each player won or lost since yesterday", async () => {
-    // given Ana ahead after the 23rd, Bob scoring on the evening of the 24th
-    const lines = [
-      line("ana", 10),
-      line("bob", 5),
-      line("bob", 9, false, "e2", "2026-11-24T19:00:00.000Z"),
-    ];
-    // when the ranking is read on the 24th
-    const result = await getGeneralRanking({ ranking: ranking(lines) }).execute({
-      competitionSlugs: ["c"],
-      today: "2026-11-24",
-    });
-    // then Bob went up one place and Ana down one
-    expect(result.map((r) => [r.userId, r.change])).toEqual([
-      ["bob", 1],
-      ["ana", -1],
-    ]);
-  });
-
-  it("shows no move without a competition day", async () => {
-    const result = await getGeneralRanking({
-      ranking: ranking([line("ana", 10), line("bob", 9, false, "e2", "2026-11-24T19:00:00.000Z")]),
-    }).execute({ competitionSlugs: ["c"] });
-
-    expect(result.map((r) => r.change)).toEqual([null, null]);
-  });
-
-  it("ranks all the players of the competition on their total", async () => {
-    const result = await getGeneralRanking({
-      ranking: ranking([line("ana", 12, true), line("bob", 20), line("ana", 10)]),
-    }).execute({ competitionSlugs: ["c"] });
-
-    expect(result.map((p) => [p.rank, p.pseudo, p.points])).toEqual([
-      [1, "ANA", 22],
-      [2, "BOB", 20],
-    ]);
-  });
-});
-
-describe("getGeneralRanking over several competitions", () => {
-  it("adds up the points of every competition given", async () => {
-    const result = await getGeneralRanking({
-      ranking: ranking([], { a: [line("ana", 12), line("bob", 5)], b: [line("bob", 9)] }),
-    }).execute({ competitionSlugs: ["a", "b"] });
-
-    expect(result.map((p) => [p.rank, p.pseudo, p.points])).toEqual([
-      [1, "BOB", 14],
-      [2, "ANA", 12],
-    ]);
-  });
-
+describe("reading several competitions", () => {
   it("reads the competitions in small batches, never all of them at once (#691)", async () => {
     // given twenty competitions, one point for Ana in each, counting the reads in flight
     let inFlight = 0;
@@ -129,10 +87,11 @@ describe("getGeneralRanking over several competitions", () => {
         return [line("ana", 1)];
       },
     };
-    // when the general ranking is read
-    const result = await getGeneralRanking({ ranking: counting }).execute({
-      competitionSlugs: slugs,
-    });
+    // when a league ranking is read
+    const result = await getLeagueRanking({
+      ranking: counting,
+      leagues: leagues([member("ana")]),
+    }).execute({ leagueId: "l1", competitionSlugs: slugs });
     // then a few reads at most ran together, and every competition still counts
     expect(most).toBeLessThanOrEqual(4);
     expect(result.map((p) => [p.pseudo, p.points])).toEqual([["ANA", 20]]);
@@ -140,38 +99,6 @@ describe("getGeneralRanking over several competitions", () => {
 });
 
 describe("rank movement since the last finished competition (#661)", () => {
-  it("compares the general ranking with the one before the last finished competition", async () => {
-    // given Ana ahead after the first competition, Bob scoring more in the last one, Cid new
-    const byCompetition = {
-      first: [line("ana", 10), line("bob", 4)],
-      last: [line("bob", 12), line("cid", 1)],
-    };
-
-    // when the general ranking compares with the first competition only
-    const rows = await getGeneralRanking({ ranking: ranking([], byCompetition) }).execute({
-      competitionSlugs: ["first", "last"],
-      previousSlugs: ["first"],
-      today: "2026-11-24",
-    });
-
-    // then Bob won a place, Ana lost one and Cid, new, has no arrow
-    expect(rows.map((r) => [r.userId, r.change])).toEqual([
-      ["bob", 1],
-      ["ana", -1],
-      ["cid", null],
-    ]);
-  });
-
-  it("shows no arrow when there is no previous ranking", async () => {
-    const rows = await getGeneralRanking({ ranking: ranking([line("ana", 3)]) }).execute({
-      competitionSlugs: ["only"],
-      previousSlugs: null,
-      today: "2026-11-24",
-    });
-
-    expect(rows[0]!.change).toBeNull();
-  });
-
   it("moves a league member without points down when the others scored in the last competition", async () => {
     const byCompetition = { first: [line("ana", 2)], last: [line("bob", 5)] };
 
@@ -299,7 +226,10 @@ describe("getTonightRanking", () => {
       line("bob", 3, false, "e3", "2026-11-25T04:15:00.000Z"),
     ];
     // when « Ce soir » is read on the 24th
-    const result = await getTonightRanking({ ranking: ranking(lines) }).execute({
+    const result = await getTonightRanking({
+      ranking: ranking([]),
+      evenings: evenings(lines),
+    }).execute({
       competitionSlugs: ["c"],
       today: "2026-11-24",
       finalsToday: true,
@@ -321,7 +251,10 @@ describe("getTonightRanking", () => {
       line("bob", 9, false, "e2", "2026-11-24T19:00:00.000Z"),
     ];
     // when « Ce soir » is read
-    const { rows } = await getTonightRanking({ ranking: ranking(lines) }).execute({
+    const { rows } = await getTonightRanking({
+      ranking: ranking([]),
+      evenings: evenings(lines),
+    }).execute({
       competitionSlugs: ["c"],
       today: "2026-11-24",
     });
@@ -347,6 +280,7 @@ describe("getTonightRanking", () => {
     // when the league's « Ce soir » is read
     const { rows } = await getTonightRanking({
       ranking: ranking(lines),
+      evenings: evenings([]),
       leagues: leagues([
         { ...member("ana"), countedEvents: ["e2"] },
         { ...member("bob"), countedEvents: ["e3"] },
@@ -373,6 +307,7 @@ describe("getTonightRanking", () => {
     // when the league's « Ce soir » is read
     const { rows } = await getTonightRanking({
       ranking: ranking(lines),
+      evenings: evenings([]),
       leagues: leagues([member("ana"), member("bob"), member("zoe")]),
     }).execute({ competitionSlugs: ["c"], today: "2026-11-24", league: { leagueId: "l1" } });
     // then Bob, 2nd with Zoe at 0 yesterday, is 1st of the league: one place won
@@ -380,7 +315,11 @@ describe("getTonightRanking", () => {
   });
 
   it("refuses a league the player cannot see", async () => {
-    const tonight = getTonightRanking({ ranking: ranking([]), leagues: leagues(null) }).execute({
+    const tonight = getTonightRanking({
+      ranking: ranking([]),
+      evenings: evenings([]),
+      leagues: leagues(null),
+    }).execute({
       competitionSlugs: ["c"],
       today: "2026-11-24",
       league: { leagueId: "l1" },
@@ -396,7 +335,10 @@ describe("getTonightRanking", () => {
       line("bob", 5, false, "e2", "2026-11-21T19:00:00.000Z"),
     ];
     // when « Ce soir » is read on the 23rd
-    const result = await getTonightRanking({ ranking: ranking(lines) }).execute({
+    const result = await getTonightRanking({
+      ranking: ranking([]),
+      evenings: evenings(lines),
+    }).execute({
       competitionSlugs: ["c"],
       today: "2026-11-23",
     });
@@ -406,7 +348,10 @@ describe("getTonightRanking", () => {
   });
 
   it("stays on today, empty, while tonight's finals wait for their results", async () => {
-    const result = await getTonightRanking({ ranking: ranking([line("ana", 40)]) }).execute({
+    const result = await getTonightRanking({
+      ranking: ranking([]),
+      evenings: evenings([line("ana", 40)]),
+    }).execute({
       competitionSlugs: ["c"],
       today: "2026-11-30",
       finalsToday: true,
@@ -416,7 +361,10 @@ describe("getTonightRanking", () => {
   });
 
   it("is empty on today before any evening with points", async () => {
-    const result = await getTonightRanking({ ranking: ranking([]) }).execute({
+    const result = await getTonightRanking({
+      ranking: ranking([]),
+      evenings: evenings([]),
+    }).execute({
       competitionSlugs: ["c"],
       today: "2026-11-30",
     });
@@ -473,9 +421,7 @@ describe("getLeagueRanking", () => {
       leagues: leagues([member("ana"), member("bob")]),
       jokers,
     }).execute({ leagueId: "l1", competitionSlugs: ["c"] });
-    const general = await getGeneralRanking({ ranking: ranking(lines) }).execute({
-      competitionSlugs: ["c"],
-    });
+    const general = generalOf(lines);
 
     // Then Ana leads the league with 24, and stays behind Bob in the general ranking with 12
     expect(league.map((r) => [r.userId, r.points])).toEqual([
@@ -513,9 +459,7 @@ describe("getLeagueRanking", () => {
       leagues: leagues([member("ana"), member("bob"), member("cid")]),
       jokers,
     }).execute({ leagueId: "l1", competitionSlugs: ["c"] });
-    const general = await getGeneralRanking({ ranking: ranking(lines) }).execute({
-      competitionSlugs: ["c"],
-    });
+    const general = generalOf(lines);
 
     // Then Bob counts 21 on e2 in the league, Cid 21 + 5; the general ranking is unchanged
     expect(league.map((r) => [r.userId, r.points])).toEqual([
@@ -716,9 +660,7 @@ describe("a league counts only the predictions its players added to it (#1068)",
 
   it("still counts every prediction in the general ranking", async () => {
     const lines = [line("ana", 10, false, "100m"), line("ana", 4, false, "200m")];
-    const result = await getGeneralRanking({ ranking: ranking(lines) }).execute({
-      competitionSlugs: ["c"],
-    });
+    const result = generalOf(lines);
     expect(result.map((r) => [r.pseudo, r.points])).toEqual([["ANA", 14]]);
   });
 
@@ -731,9 +673,7 @@ describe("a league counts only the predictions its players added to it (#1068)",
         fc.subarray(["a", "b", "c"]),
         async (scored, added) => {
           const lines = scored.map((s) => line("ana", s.points, false, s.event));
-          const general = await getGeneralRanking({ ranking: ranking(lines) }).execute({
-            competitionSlugs: ["c"],
-          });
+          const general = generalOf(lines);
           const league = await getLeagueRanking({
             ranking: ranking(lines),
             leagues: leagues([{ ...member("ana"), countedEvents: added }]),

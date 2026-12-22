@@ -25,6 +25,9 @@ type Row = {
   };
 };
 
+/** Lines read per request: PostgREST's max_rows, so a full page means there may be more. */
+const PAGE = 1000;
+
 /** Score lines as a signed-in player reads them, with the players' ids; the general ranking pages are read by ranking-page-repository.ts (#1357, #1854). */
 export function createSupabaseRankingRepository(client: SupabaseClient): RankingRepository {
   return {
@@ -39,12 +42,21 @@ export function createSupabaseRankingRepository(client: SupabaseClient): Ranking
         .maybeSingle<{ id: string }>();
       if (competition.error) throw new UseCaseError("RANKING_UNAVAILABLE");
       if (!competition.data) return [];
-      const { data, error } = await client
-        .from("score_events")
-        .select("user_id, event_id, points, detail, profiles!inner(pseudo, bib_number, bib_color, club:clubs(id, name)), events!inner(starts_at, lock_at, disciplines(family))")
-        .eq("competition_id", competition.data.id)
-        .returns<Row[]>();
-      if (error) throw new UseCaseError("RANKING_UNAVAILABLE");
+      // PostgREST cuts every answer at max_rows (1 000, supabase/config.toml): past that, a league
+      // or a final missed lines without a word (#1953). Read page by page, in a stable order.
+      const data: Row[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const page = await client
+          .from("score_events")
+          .select("user_id, event_id, points, detail, profiles!inner(pseudo, bib_number, bib_color, club:clubs(id, name)), events!inner(starts_at, lock_at, disciplines(family))")
+          .eq("competition_id", competition.data.id)
+          .order("id")
+          .range(from, from + PAGE - 1)
+          .returns<Row[]>();
+        if (page.error) throw new UseCaseError("RANKING_UNAVAILABLE");
+        data.push(...page.data);
+        if (page.data.length < PAGE) break;
+      }
       return data.map(
         (row): RankingLine => ({
           userId: row.user_id,

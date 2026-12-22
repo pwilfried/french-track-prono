@@ -56,6 +56,7 @@ import {
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueRepository,
   createSupabasePlayerDetailsRepository,
+  createSupabaseEveningRankingRepository,
   createSupabaseRankingPageRepository,
   createSupabaseClubRankingSettingsRepository,
 } from "@/infra";
@@ -207,6 +208,7 @@ export default async function RankingPage({
     try {
       const tonight = await getTonightRanking({
         ranking,
+        evenings: createSupabaseEveningRankingRepository(client),
         leagues: createSupabaseLeagueRepository(client),
         jokers: createSupabaseLeagueJokerRepository(client),
       }).execute({

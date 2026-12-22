@@ -198,8 +198,15 @@ Conséquences :
   bloqué (#1357) ; un visiteur (`anon`, #573) n'a qu'elles : il ne lit ni `score_events` ni
   `profiles`, qui portent les identifiants des comptes, et n'écrit rien. Dans les lignes rendues,
   `userId` vaut le pseudo (unique, casse comprise), et l'identifiant du lecteur sur sa propre ligne.
-  Les ligues et « Ce soir » lisent encore les lignes de score avec la session du joueur
+  Les ligues lisent encore les lignes de score avec la session du joueur
   (`playerRanking`, `src/app/player-ranking.ts`), gardées le temps du rendu seulement.
+- La page d'une compétition lit le rang du joueur par `ranking_page` ; « Ce soir » pour tous les
+  joueurs par `evening_ranking(compétitions, aujourd'hui, finales ce soir)` (#1953, `security
+  invoker` : la sécurité par ligne de `score_events` s'applique), une ligne par joueur de la
+  soirée, avec son rang et les places gagnées sur la soirée. Les ligues, leur « Ce soir » et la
+  page d'une finale lisent encore les lignes de points (une par joueur et par finale, pour les
+  jokers et les dates d'entrée) : `competitionLines` les lit par pages de 1 000 (`max_rows`), sans
+  coupure.
 - Un joueur connecté (#912) lit des autres profils seulement `id`, `pseudo`, `bib_number`,
   `bib_color`, `club_id` et `created_at` (droits colonne par colonne). Son propre profil entier
   (`is_admin`, `age_confirmed_at`…) passe par `read_profile(p_user)`, qui rend aussi n'importe
