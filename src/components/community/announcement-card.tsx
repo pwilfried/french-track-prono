@@ -17,16 +17,19 @@ export function AnnouncementLink({
   label,
   className,
   children,
+  onOpen,
 }: {
   link: string;
   label: string;
   className: string;
   /** What the link shows instead of its label (the label still names it). */
   children?: React.ReactNode;
+  /** Called when the player opens the link (the aggregated click counter, #1328). */
+  onOpen?: () => void;
 }) {
   if (link.startsWith("/")) {
     return (
-      <Link href={link} className={className}>
+      <Link href={link} className={className} onClick={onOpen}>
         {children ?? label}
       </Link>
     );
@@ -36,6 +39,7 @@ export function AnnouncementLink({
       href={link}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={onOpen}
       aria-label={messages.legal.footer.opensNewTab(label)}
       className={className}
     >
