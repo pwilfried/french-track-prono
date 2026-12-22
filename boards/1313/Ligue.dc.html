@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mercato bloqué</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a,button,select,textarea{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+textarea::placeholder{color:var(--sub);opacity:1}
+</style>
+</helmet>
+<div style="{{ vars }} width: 390px; min-height: 844px; position: relative; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; padding-bottom: 28px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px"><span>back-office, préprod</span><a href="#" style="min-height: 36px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a></div>
+  <div style="padding: 6px 16px 0; display: flex; flex-direction: column; gap: 16px">
+    <a href="#" style="align-self: flex-start; margin: 0 0 -10px -4px; min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: var(--sub); font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Mercatos</a>
+    <div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font: 900 38px/.94 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase; overflow-wrap: anywhere">Les Pointes du Mardi soir à Charléty</h1><p style="margin: 0; color: var(--sub); font-size: 14px">Ligue Manager privée, 4 participants</p></div><section style="background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ring); box-shadow: inset 0 0 0 2px var(--goldEdge); padding: 14px; display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><h3 style="margin: 0; font-size: 17px; overflow-wrap: anywhere">Tour 3</h3><span style="flex: none; font-weight: 800; font-size: 13px; color: var(--gold)">Bloqué</span></div><p style="margin: 0; font-size: 14px">Le tour 3 devait se clore hier à <span style="font: 800 17px/1 'Barlow Condensed', system-ui, sans-serif">21:00</span>, il y a 12 h. Personne ne peut plus avancer.</p><p style="margin: 0; color: var(--sub); font-size: 13px">Relancer refait la même clôture que la tâche automatique : les enchères du tour sont tranchées, puis le tour 4 s'ouvre. Relancer deux fois ne change rien.</p><button type="button" style="min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: #E03020; color: #fff; font-weight: 700">Relancer la clôture du tour</button></section><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><h2 style="margin: 0; font: 900 24px/1 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase">Les tours</h2></div><ol style="list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden"><li style="border-top: 0; min-height: 52px; box-sizing: border-box; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px"><b>Tour 1</b><span style="color: var(--sub); text-align: right">clos le 18 déc. à 21:00</span></li><li style="border-top: 1px solid var(--sep); min-height: 52px; box-sizing: border-box; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px"><b>Tour 2</b><span style="color: var(--sub); text-align: right">clos le 20 déc. à 21:00</span></li><li style="border-top: 1px solid var(--sep); min-height: 52px; box-sizing: border-box; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px"><b>Tour 3</b><span style="color: var(--gold); text-align: right">en retard depuis hier, 21:00</span></li></ol><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><h2 style="margin: 0; font: 900 24px/1 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase">Participants</h2><span style="color: var(--sub); font-size: 13px">montants cachés</span></div><ul style="list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ring); overflow: hidden"><li style="border-top: 0; min-height: 56px; box-sizing: border-box; padding: 8px 14px; display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="flex: none; min-width: 42px; box-sizing: border-box; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; text-align: center"><span style="display: block; height: 5px; background: #FFC857"></span><span style="display: block; font: 900 17px/1.4 'Barlow Condensed', system-ui, sans-serif; padding: 0 4px">7</span></span><b style="flex: 1; min-width: 0; overflow-wrap: anywhere">Agile Puma</b><span style="flex: none; font-size: 13px; color: var(--sub)">a enchéri</span></li><li style="border-top: 1px solid var(--sep); min-height: 56px; box-sizing: border-box; padding: 8px 14px; display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="flex: none; min-width: 42px; box-sizing: border-box; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; text-align: center"><span style="display: block; height: 5px; background: #E03020"></span><span style="display: block; font: 900 17px/1.4 'Barlow Condensed', system-ui, sans-serif; padding: 0 4px">1048</span></span><b style="flex: 1; min-width: 0; overflow-wrap: anywhere">LaFusée_de_Charléty</b><span style="flex: none; font-size: 13px; color: var(--sub)">a enchéri</span></li><li style="border-top: 1px solid var(--sep); min-height: 56px; box-sizing: border-box; padding: 8px 14px; display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="flex: none; min-width: 42px; box-sizing: border-box; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; text-align: center"><span style="display: block; height: 5px; background: #084595"></span><span style="display: block; font: 900 17px/1.4 'Barlow Condensed', system-ui, sans-serif; padding: 0 4px">31</span></span><b style="flex: 1; min-width: 0; overflow-wrap: anywhere">Rapide Bison</b><span style="flex: none; font-size: 13px; color: var(--sub)">pas encore enchéri</span></li><li style="border-top: 1px solid var(--sep); min-height: 56px; box-sizing: border-box; padding: 8px 14px; display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="flex: none; min-width: 42px; box-sizing: border-box; background: #fff; color: #111214; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #D6CFBB; text-align: center"><span style="display: block; height: 5px; background: #FFC857"></span><span style="display: block; font: 900 17px/1.4 'Barlow Condensed', system-ui, sans-serif; padding: 0 4px">88</span></span><b style="flex: 1; min-width: 0; overflow-wrap: anywhere">Vive Loutre</b><span style="flex: none; font-size: 13px; color: var(--green)">mercato fini</span></li></ul>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":968}}'>
+class Component extends DCLogic {
+  state = {};
+  renderVals() {
+    var t = 'clair' === 'clair'
+      ? { page: '#F3F5F9', card: '#FFFFFF', ring: 'transparent', ink: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: 'rgba(5,43,92,.08)', red: '#C42818', gold: '#8A5A00', goldEdge: '#C98A00', green: '#1E7F4F', track: '#DDE4EF', on: '#052B5C', onInk: '#FFFFFF' }
+      : { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', ink: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.28)', sep: 'rgba(255,255,255,.1)', red: '#FF8A7D', gold: '#FFC857', goldEdge: '#FFC857', green: '#5FD39A', track: '#041F45', on: '#F8F8F8', onInk: '#052B5C' };
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    var s = this.state, self = this;
+    function put(o) { return function () { self.setState(o); }; }
+    var out = { vars: vars };
+
+    return out;
+  }
+}
+</script>
+</body>
+</html>
