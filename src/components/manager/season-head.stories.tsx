@@ -5,7 +5,8 @@ import type { ManagerParticipant } from "@/application/manager-leagues";
 import type { SeasonHead } from "@/application/manager-season-head";
 import { messages } from "@/app/messages.fr";
 import { ErrorNotice } from "@/components/error-notice";
-import { PageSkeleton, SkeletonBlock } from "@/components/shell/page-skeleton";
+import { SkeletonCard } from "@/components/shell/game-skeleton";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 import { SeasonHeadBlocks } from "./season-head";
 
@@ -650,8 +651,8 @@ export const Empty: Story = {
 export const Loading: Story = {
   render: () => (
     <PageSkeleton label={messages.loading.manager}>
-      <SkeletonBlock className="h-64" />
-      <SkeletonBlock className="h-40" />
+      <SkeletonCard className="h-64" />
+      <SkeletonCard className="h-40" />
     </PageSkeleton>
   ),
   play: async ({ canvasElement }) => {
