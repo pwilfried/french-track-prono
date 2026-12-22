@@ -4,8 +4,7 @@
 -- of ranking_page, an admin account without its second factor, and the other security definer
 -- functions that read the finals and their points (FrenchTrack, consensus). Rolled back at the end.
 --
--- Not repelled yet, filed instead: frenchtrack_season, frenchtrack_challenge and event_consensus
--- show a draft (#2161). Those tests are `todo` until the fix.
+-- frenchtrack_season, frenchtrack_challenge and event_consensus hide a draft too (#2161).
 begin;
 select plan(17);
 
@@ -99,7 +98,6 @@ select is((select change from ranking_page(array['bc601-published', 'bc601-draft
 -- Another player reads the FrenchTrack challenge and the consensus of the season.
 select set_config('request.jwt.claims',
   '{"sub":"b6061000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal1"}', true);
-select todo('#2161: frenchtrack_season, frenchtrack_challenge and event_consensus show a draft', 3);
 select is((select count(*)::int from frenchtrack_season(current_setting('bc601.year')::int)
            where event_id = 'b6061000-0000-0000-0000-0000000000e2'), 0,
   'a player reads no FrenchTrack points of a draft final in the season');
