@@ -19,3 +19,7 @@ Le nombre de crédits et le nombre d'épreuves se règlent au back-office, **soi
 - Jauge : une piste, ligne d'arrivée au budget de la soirée ; au-delà, elle la dépasse et passe en `--game-alert-text`. Elle est décorative : le texte au-dessus dit la même chose.
 - Le bas de l'écran 1 (jauge et bouton) reste collé en bas de l'écran.
 - Accueil : **pas de carte à part**. Une ligne dans le bloc « Manager » (#1988, `boards/1988/`), montrée aussi aux joueurs sans ligue Manager tant qu'une soirée est ouverte.
+
+## Départage (Prince, 22 déc. 2026, après la maquette)
+
+À égalité de points, le joueur qui a dépensé le moins de crédits passe devant ; mêmes points et mêmes crédits : ex æquo. Détail dans #2041.
