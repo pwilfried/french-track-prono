@@ -91,7 +91,10 @@ const counter = (used: number, max: number) => (
  */
 export function AnnouncementForm({
   initial,
+  reached = null,
 }: {
+  /** Players with FrenchTrack on, shown next to « Prévenir les joueurs » (null: unknown). */
+  reached?: number | null;
   /** An episode proposed from the podcast feed (#1329), « Modifier »: the form comes filled. */
   initial?: { id: string; title: string; subtitle: string | null; link: string };
 }) {
@@ -237,7 +240,10 @@ export function AnnouncementForm({
       <label className="flex min-h-11 items-start gap-3 text-sm">
         <input type="checkbox" name="notify" className="mt-1 size-5 shrink-0" />
         <span>
-          <span className="block font-semibold">{text.notify}</span>
+          <span className="block font-semibold">
+            {text.notify}
+            {reached !== null && ` (${text.notifyReach(reached)})`}
+          </span>
           <span className="block text-muted-foreground">{text.notifyHint}</span>
         </span>
       </label>
