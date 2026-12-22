@@ -43,6 +43,7 @@ function release({
   comments,
   closedListed,
   behind,
+  vercelPaused,
 }: {
   runs?: string[];
   e2e?: Pass[];
@@ -67,6 +68,8 @@ function release({
   closedListed?: boolean;
   /** Commits the version's last merged PR is not in (#1719). */
   behind?: string[];
+  /** The Vercel team is over its free limits: every page answers DEPLOYMENT_PAUSED. */
+  vercelPaused?: boolean;
 } = {}) {
   const latest = patch ? "v0.17.0" : "v0.16.0";
   const tag = patch ? "v0.17.1" : "v0.17.0";
@@ -224,6 +227,12 @@ jq -c --arg p "$path" '.[$p] // error("no fixture for " + $p)' "${dir}/api.json"
 `,
   );
   chmodSync(join(dir, "gh"), 0o755);
+  // No real request to the pre-production site.
+  writeFileSync(
+    join(dir, "curl"),
+    `#!/usr/bin/env bash\necho "${vercelPaused ? "503 DEPLOYMENT_PAUSED" : "200 French Track Prono"}"\n`,
+  );
+  chmodSync(join(dir, "curl"), 0o755);
   // stdout, then the writes DRY_RUN printed instead of doing them (stderr).
   const run = spawnSync("bash", ["ci/agents/release.sh"], {
     encoding: "utf8",
@@ -258,6 +267,14 @@ it("keeps waiting while the go issue is open", () => {
   expect(out).toContain("waits for the owner's go (#90)");
   expect(out).not.toContain("issue create");
   expect(out).not.toContain("Tagging");
+});
+
+it("does not tag while the Vercel team is paused, even with the go: the migrations would go alone", () => {
+  const out = release({ vercelPaused: true });
+  expect(out).toContain("no tag until it answers again");
+  expect(out).not.toContain("Tagging");
+  expect(out).not.toContain("refs/tags/");
+  expect(out).not.toContain("state=closed");
 });
 
 it("does not tag a version whose go was refused", () => {

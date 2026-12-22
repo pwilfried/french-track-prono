@@ -1,11 +1,12 @@
 name: Pre-production
 
 # Every merge into main goes to pre-production (#634): its migrations on the pre-production
-# Supabase project, the public seed, then the commit deployed on the pre-production Vercel project
-# (https://french-track-preprod.vercel.app, kept out of search engines). Production is untouched:
+# Supabase project and the public seed. The site itself (https://french-track-preprod.vercel.app,
+# kept out of search engines) is deployed once per version, after its green e2e pass, or by hand
+# (Run workflow): a deploy per merge spent the free Vercel plan (22 Dec 2026). Production is untouched:
 # it still follows the vX.Y.Z tags (migrations.yml), set automatically by ci/agents/release.sh once
 # a milestone is finished; a failed run of this workflow on main's commit makes the tag wait.
-# Each merge: migrations, push notifications, demo set, deploy and smoke test only. The full e2e suite runs once per
+# Each merge: migrations, push notifications and demo set only. The full e2e suite runs once per
 # version (e2e=true, started by ci/agents/release.sh before the tag, #743); no daily run since
 # 22 Nov 2026 (owner's decision).
 # Secrets (GitHub > Settings > Environments > preprod, never the production ones):
@@ -94,7 +95,7 @@ jobs:
       - name: Link the pre-production project
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
-      # A failure stops here: the site is not deployed ahead of its schema. One more try after
+      # A failure stops here: the site is never deployed ahead of its schema. One more try after
       # 2 min on a connection error only, never on a migration error (ci/preprod/db-push.sh, #1993).
       - name: Apply the migrations
         run: ci/preprod/db-push.sh
@@ -128,8 +129,10 @@ jobs:
 
   deploy:
     name: Deploy to Vercel pre-production
-    if: ${{ !inputs.e2e }}
-    needs: database
+    # Never at a merge. Once per version: after its green e2e pass (the job database is skipped
+    # then, the merges already applied the migrations), or by hand after the database.
+    if: ${{ github.event_name == 'workflow_dispatch' && !cancelled() && !failure() }}
+    needs: [database, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:

@@ -46,10 +46,14 @@ failed_runs() { # the workflow runs of a PR's failed or cancelled checks, one id
     cut -d/ -f3 | sort -u
 }
 
-# green, red, pending or none, from the latest run of each check.
+# green, red, pending or none, from the latest run of each check. Vercel's own commit statuses are
+# left out: nothing is deployed from a PR (vercel.json), and while the team is paused each one says
+# "Account is blocked" on a PR whose whole CI is green (22 Dec 2026, #2079). A check run is never
+# left out, whatever its name; with no other check the state stays "none", which merges nothing.
 check_state() {
   jq -r '
     [.statusCheckRollup[]
+      | select((.__typename == "StatusContext" and (.context | test("^Vercel( |$)"))) | not)
       | if .__typename == "StatusContext" then {name: .context, at: "", s: .state}
         else {name: .name, at: (.startedAt // ""), s: (if .status == "COMPLETED" then .conclusion else .status end)} end
       | select(.s != "SKIPPED" and .s != "NEUTRAL")]

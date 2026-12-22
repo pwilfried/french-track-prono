@@ -67,10 +67,12 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    `agent:ready` (décision du propriétaire du 13 nov. 2026) ; pour en retenir une, il met
    `agent:blocked` ou `needs-human`. Claude ouvre une branche et applique le TDD (voir plus bas).
 3. Avant de dire « terminé » : voir « Before saying it is done ».
-4. PR → CI verte → fusion (automatique pour les PR d'agents). Chaque fusion dans `main` part en
-   préprod (https://french-track-preprod.vercel.app), quelle que soit la version, correctifs
-   `vX.Y.Z` compris : migrations sur la base de préprod, jeu de démo, puis déploiement et test de
-   fumée (`preprod.yml`, `docs/SETUP.md`, « Préproduction »). Les tests e2e ne tournent pas en préprod
+4. PR → CI verte → fusion (automatique pour les PR d'agents). Chaque fusion dans `main`, quelle
+   que soit la version, met à jour la base de préprod : migrations, jeu de démo (`preprod.yml`,
+   `docs/SETUP.md`, « Préproduction »). Le site (https://french-track-preprod.vercel.app) n'est
+   déployé, avec son test de fumée, qu'une fois par version, après sa passe e2e verte, ou à la main
+   (décision du propriétaire du 22 déc. 2026 : un déploiement par fusion épuisait le plan gratuit
+   de Vercel). Les tests e2e ne tournent pas en préprod
    à chaque fusion : une fois par version, avant le tag (décision du propriétaire du 15 nov. 2026,
    #743 : ils épuisaient la base gratuite de préprod), et seulement les parcours critiques listés
    dans `ci/preprod/critical-specs.txt` (décision du 14 déc. 2026, #1591) : la suite complète tourne
@@ -81,8 +83,8 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    (21 déc. 2026). Avant de tester, la passe attend (20 min au plus) que la base de préprod ne soit
    plus affamée (`ci/preprod/db-probe.sh`, #2084) ; arrêtée par cette sonde, elle ne compte pas et
    `release.sh` en relance une 30 min plus tard. Une équipe Vercel en pause ne rougit pas le déploiement de préprod : une ligne
-   dans le résumé du run, rien de déployé (`ci/preprod/deploy.sh`) ; sinon déploiement et test de
-   fumée comme avant. L'entrée `full` de `preprod.yml` relance toute la suite en préprod,
+   dans le résumé du run, rien de déployé (`ci/preprod/deploy.sh`). Tant qu'elle est en
+   pause, `release.sh` ne pose aucun tag, même avec un go. L'entrée `full` de `preprod.yml` relance toute la suite en préprod,
    pour un diagnostic ; `preprod-weekly.yml` la rejoue en quatre lots chaque dimanche vers 2 h (#1592),
    ses échecs sans milestone : ils ne retiennent aucun tag. Elle ne retient pas non plus une version
    (#1993) : avant chaque lot, `ci/preprod/weekly-gate.sh` l'arrête (succès, sans tester) hors de

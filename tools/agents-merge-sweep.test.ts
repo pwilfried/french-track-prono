@@ -151,6 +151,29 @@ it("leaves a mergeable PR without any CI run alone (#713)", () => {
   expect(out).not.toContain("Merging #70");
 });
 
+const blockedVercel = {
+  __typename: "StatusContext",
+  context: "Vercel – french-track-prono",
+  state: "FAILURE",
+} as unknown as Check;
+
+it("merges a green PR whatever Vercel's own status says", () => {
+  expect(sweep("MERGEABLE", [green, blockedVercel])).toContain("Merging #70");
+});
+
+it("never merges on a Vercel status alone", () => {
+  const ok = { ...blockedVercel, state: "SUCCESS" } as unknown as Check;
+  expect(sweep("MERGEABLE", [ok])).not.toContain("Merging #70");
+  expect(sweep("MERGEABLE", [blockedVercel])).not.toContain("Merging #70");
+});
+
+it("still holds a PR on any other failed status, or a failed check named Vercel", () => {
+  const other = { ...blockedVercel, context: "security/scan" } as unknown as Check;
+  const check: Check = { ...green, name: "Vercel", conclusion: "FAILURE" };
+  expect(sweep("MERGEABLE", [green, other])).not.toContain("Merging #70");
+  expect(sweep("MERGEABLE", [green, check])).not.toContain("Merging #70");
+});
+
 it("looks again at a PR whose mergeability is not computed yet (#713)", () => {
   const out = sweep("UNKNOWN", [green]);
   expect(out).not.toContain("agents:conflict");
