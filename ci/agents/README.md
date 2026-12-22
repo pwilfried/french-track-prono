@@ -117,7 +117,10 @@ un commentaire le dit. Un commentaire `@claude …` lance toujours Claude.
   `agent:claude` (tout de suite) ou un commentaire `@claude …` sur une issue ou une PR.
 - Retenir une issue : `agent:blocked` ou `needs-human` (la chaîne la saute).
 - Répondre : Claude mentionne les propriétaires et met `agent:needs-answer` ; répondre par un
-  commentaire `@claude …`.
+  commentaire `@claude …`. La question, comme l'ouverture d'une issue « Go prod », est aussi copiée sur la PR brouillon de la branche
+  `chore/agents-doorbell` (« sonnette », jamais fusionnée) : la conversation Claude qui suit la
+  version y est abonnée, car GitHub la réveille pour une PR, pas pour une issue. Sans cette PR
+  ouverte, rien n'est copié. On répond sur l'issue d'origine.
 - Tout arrêter : désactiver le workflow `agents-merge` (Actions, agents-merge, « … », Disable
   workflow). `@claude` marche toujours à la main.
 

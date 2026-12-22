@@ -11,11 +11,13 @@ function afterAgent({
   prBody,
   issueBody = "",
   open = [],
+  doorbell = "",
 }: {
   message: string;
   prBody: string;
   issueBody?: string;
   open?: number[];
+  doorbell?: string;
 }) {
   const dir = mkdtempSync(join(tmpdir(), "agents-after-"));
   writeFileSync(join(dir, "pr.txt"), prBody);
@@ -24,6 +26,7 @@ function afterAgent({
     join(dir, "gh"),
     `#!/usr/bin/env bash
 case "$*" in
+  *"pulls?state=open&head=owner:chore/agents-doorbell"*) echo "${doorbell}" ;;
   *"pulls/1638 "*) cat "${dir}/pr.txt" ;;
   *"issues/1305 "*) cat "${dir}/issue.txt" ;;
 ${open.map((n) => `  *"issues/${n} "*) echo open ;;`).join("\n")}
@@ -91,4 +94,33 @@ it("adds no blocker for a rest that names no issue it waits for (#1577)", () => 
   });
   expect(writes).toContain("Part of #1305");
   expect(writes).not.toContain("Blocked by");
+});
+
+it("rings the doorbell PR with the question asked to the owner, mentions left out", () => {
+  const writes = afterAgent({
+    message: "NEEDS-ANSWER: Faut-il demander à @claude de fermer ?",
+    prBody: "Closes #1305",
+    doorbell: "2143",
+  });
+  expect(writes).toMatch(
+    /issues\/1305\/comments -f body=@\S+ \*\*Claude\*\* a besoin d'une réponse/,
+  );
+  // Locked again right after the comment: the repository is public.
+  expect(writes).toMatch(
+    /-X DELETE repos\/owner\/repo\/issues\/2143\/lock[\s\S]*issues\/2143\/comments[\s\S]*-X PUT repos\/owner\/repo\/issues\/2143\/lock/,
+  );
+  const ring = writes.split("issues/2143/comments")[1];
+  expect(ring).toContain("#1305");
+  expect(ring).toContain("Faut-il demander à claude de fermer ?");
+  expect(ring.split("DRY")[0]).not.toContain("@");
+});
+
+it("asks the owner as before when no doorbell PR is open", () => {
+  const writes = afterAgent({
+    message: "NEEDS-ANSWER: On ferme ?",
+    prBody: "Closes #1305",
+  });
+  expect(writes).toContain("a besoin d'une réponse : On ferme ?");
+  expect(writes).toContain("labels[]=agent:needs-answer");
+  expect(writes.match(/\/comments/g)).toHaveLength(1);
 });

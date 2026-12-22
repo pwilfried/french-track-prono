@@ -283,6 +283,7 @@ $criterion
 $launch_note
 $marker
 <!-- release-sha:$sha -->")
+  [[ "${created##*/}" =~ ^[0-9]+$ ]] && ring "${created##*/}" "$tag est prête en préprod, elle attend le go."
   echo "$version is ready in pre-production on ${sha:0:7}: waiting for the owner's go."
   # A go given ahead is taken at once (below), not at the next sweep.
   grep -qiE '^[[:space:]]*go prod[[:space:]]*:[[:space:]]*donn' <<< "$criterion" || exit 0
