@@ -9,7 +9,6 @@ const league = (n: number, name = `Ligue ${n}`): SelectableLeague => ({
   name,
   memberCount: 4 + n * 3,
   isPublic: n % 2 === 0,
-  place: n,
   href: `/classement?vue=ligue&ligue=l${n}`,
 });
 
@@ -27,6 +26,10 @@ const meta = {
   ],
 } satisfies Meta<typeof LeagueSelector>;
 export default meta;
+
+/** My place in leagues 1 to `count`, the place of league n being n. */
+const placesOf = (count: number): Record<string, number> =>
+  Object.fromEntries(Array.from({ length: count }, (_, i) => [`l${i + 1}`, i + 1]));
 type Story = StoryObj<typeof meta>;
 
 export const OneLeague: Story = {};
@@ -42,7 +45,11 @@ export const LongName: Story = {
 };
 
 export const SheetOpen: Story = {
-  args: { leagues: [1, 2, 3, 4, 5].map((n) => league(n)), selectedId: "l2" },
+  args: {
+    leagues: [1, 2, 3, 4, 5].map((n) => league(n)),
+    selectedId: "l2",
+    places: Promise.resolve(placesOf(5)),
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /Changer/ }));
@@ -79,5 +86,35 @@ export const TonightLeague: Story = {
     leagues: [1, 2].map((n) => league(n)),
     selectedId: "l2",
     everyone: { href: "/classement?vue=soir&ligue=tous", selected: false },
+  },
+};
+
+/**
+ * The places come after the sheet (#1953): reading them in every league is long, so the page
+ * streams them. Until then the sheet lists the leagues without a place.
+ */
+export const PlacesStreamed: Story = {
+  args: {
+    leagues: [1, 2, 3].map((n) => league(n)),
+    places: new Promise((resolve) => setTimeout(() => resolve(placesOf(3)), 600)),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /Changer/ }));
+    const sheet = within(await within(document.body).findByRole("dialog"));
+    await expect(sheet.getAllByRole("link", { name: /Ligue/ })).toHaveLength(3);
+    await expect(await sheet.findByText("3e", {}, { timeout: 3000 })).toBeVisible();
+  },
+};
+
+/** Places still being read: the leagues can already be chosen. */
+export const PlacesLoading: Story = {
+  args: { leagues: [1, 2].map((n) => league(n)), places: new Promise(() => {}) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /Changer/ }));
+    const sheet = within(await within(document.body).findByRole("dialog"));
+    await expect(sheet.getAllByRole("link", { name: /Ligue/ })).toHaveLength(2);
+    await expect(sheet.queryByText("1er")).toBeNull();
   },
 };

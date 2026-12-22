@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, use, useEffect, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -14,8 +14,6 @@ export type SelectableLeague = {
   name: string;
   memberCount: number;
   isPublic: boolean;
-  /** My place in it; absent when it could not be read. */
-  place?: number;
   href: string;
 };
 
@@ -26,6 +24,20 @@ const choiceClass =
   "flex min-h-14 items-center gap-3 rounded-card px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const selectedClass = "border-2 border-game-gold";
 
+/** My place in each league by id, streamed after the page (#1953); a league left out has none. */
+export type LeaguePlaces = Promise<Record<string, number>>;
+
+/** My place in one league, once the places are read. */
+function LeaguePlace({ places, id }: { places: LeaguePlaces; id: string }) {
+  const place = use(places)[id];
+  if (place === undefined) return null;
+  return (
+    <span className="shrink-0 font-game font-bold tabular-nums">
+      {messages.ranking.leagueSelector.place(place)}
+    </span>
+  );
+}
+
 /** « Tous les joueurs » of « Ce soir » (#1435): one more choice, last in the sheet. */
 export type EveryoneChoice = { href: string; selected: boolean };
 
@@ -33,7 +45,8 @@ export type EveryoneChoice = { href: string; selected: boolean };
  * The league shown in the « Ligues » and « Ce soir » views (#1385, #1435), as one full-width
  * button that opens a sheet with all the player's leagues and their place in each, and in
  * « Ce soir » « Tous les joueurs » too. The last league chosen is kept on the device and shown
- * again, in both views, when the address names none.
+ * again, in both views, when the address names none. The places come later, streamed: the
+ * sheet lists the leagues without them meanwhile (#1953).
  */
 export function LeagueSelector({
   leagues,
@@ -41,6 +54,7 @@ export function LeagueSelector({
   namedInUrl,
   createHref,
   everyone,
+  places,
 }: {
   leagues: SelectableLeague[];
   selectedId: string | null;
@@ -48,6 +62,8 @@ export function LeagueSelector({
   namedInUrl: boolean;
   createHref: string;
   everyone?: EveryoneChoice;
+  /** My place in each league; absent: none shown. */
+  places?: LeaguePlaces;
 }) {
   const text = messages.ranking.leagueSelector;
   const router = useRouter();
@@ -109,10 +125,10 @@ export function LeagueSelector({
                     {text.line(league.memberCount, league.isPublic)}
                   </span>
                 </span>
-                {league.place !== undefined && (
-                  <span className="shrink-0 font-game font-bold tabular-nums">
-                    {text.place(league.place)}
-                  </span>
+                {places && (
+                  <Suspense fallback={null}>
+                    <LeaguePlace places={places} id={league.id} />
+                  </Suspense>
                 )}
               </Link>
             </li>
