@@ -169,6 +169,15 @@ it("files a failure of the weekly pass without milestone, so it never holds a ta
   expect(out).toContain("passe hebdomadaire");
 });
 
+it("files nothing when the run was cancelled before the tests finished (#1603)", () => {
+  const out = report(null, [{ number: 12, body: `failing\n${marker(broken)}` }], {
+    RUN_CANCELLED: "1",
+  });
+  expect(out).toContain("run was cancelled");
+  expect(opened(out)).toBeNull();
+  expect(comments(out)).toBeNull();
+});
+
 it("files nothing when the pass stopped on a starved database before any test (#2084)", () => {
   const slow = join(mkdtempSync(join(tmpdir(), "preprod-slow-")), "preprod-db-slow");
   writeFileSync(slow, "");
