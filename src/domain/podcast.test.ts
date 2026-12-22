@@ -92,3 +92,43 @@ describe("parsePodcastFeed", () => {
     expect(parsePodcastFeed(feed(item({ title: "Sans date" })), FEED)).toEqual([]);
   });
 });
+
+describe("a trapped feed (break check v0.59)", () => {
+  it("never lets an angle bracket through, even double encoded", () => {
+    const [first] = parsePodcastFeed(
+      feed(
+        item({
+          ...episode,
+          title: "<![CDATA[<script>alert(1)</script>Ep]]>",
+          description: "&amp;lt;img src=x onerror=alert(1)&amp;gt;",
+        }),
+      ),
+      FEED,
+    );
+    expect(first.title).not.toMatch(/[<>]/);
+    expect(first.subtitle).not.toMatch(/[<>]/);
+  });
+
+  it("drops control and direction characters and null entities", () => {
+    const [first] = parsePodcastFeed(
+      feed(item({ ...episode, title: "Ep‮21\u0000 &#0; fin" })),
+      FEED,
+    );
+    expect(first.title).toBe("Ep 21 fin");
+  });
+
+  it("refuses a link that hides another host behind credentials or entities", () => {
+    const xml = feed(
+      item({ ...episode, guid: "a", link: "https://www.example.test@evil.test/a" }),
+      item({ ...episode, guid: "b", link: "https://evil.test@www.example.test/b" }),
+      item({ ...episode, guid: "c", link: "https&#58;//evil.test/c" }),
+      item({ ...episode, guid: "d", link: "data:text/html,<b>x</b>" }),
+    );
+    expect(parsePodcastFeed(xml, FEED)).toEqual([]);
+  });
+
+  it("reads nothing of a feed over the size limit", () => {
+    const big = feed(item(episode), `<!--${"x".repeat(1_000_001)}-->`);
+    expect(parsePodcastFeed(big, FEED)).toEqual([]);
+  });
+});
