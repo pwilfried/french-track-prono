@@ -9,7 +9,8 @@
 #     moved on since (#967). To start that pass, main's last commit must be green (CI, deploy).
 #   - that commit holds the milestone's last merged PR, and its closed issues are listed: an empty
 #     list (GitHub lags a merge by a few seconds) waits for the next sweep (#1719).
-# Every merge into main is deployed to pre-production with a smoke test only (preprod.yml); the
+# Every merge into main only updates the pre-production database (preprod.yml); the site is deployed
+# there once per version, after its green e2e pass (22 Dec 2026, free Vercel plan). The
 # full e2e suite runs once per version, started here when the rest is green (preprod.yml with
 # e2e=true), and nowhere else: running it at every merge wore the free pre-production database
 # out (owner's decision, 15 Nov 2026), and the daily run was dropped (owner's decision, 22 Nov 2026).
@@ -24,6 +25,7 @@
 # and closing it as completed tags the commit of the green pass.
 # The tag is made with AGENTS_PAT: a tag made with github.token would start no workflow.
 # Then a GitHub release lists the PRs (its notification tells the owners) and the milestone closes.
+# Vercel team paused: no tag, its production deploy would fail after the migrations.
 # main red: no tag, a warning in the run; the hourly sweep tries again.
 # Env: BOT_TOKEN, PAT_TOKEN; DB_SLOW_COOLDOWN (seconds, 1800), RELEASE_NOW (a date, tests only).
 set -euo pipefail
@@ -309,6 +311,14 @@ fi
 sha=$go_sha
 [ -n "$sha" ] || { echo "::warning::#$go_number has no commit marker: no tag."; exit 0; }
 holds_version "$sha" || exit 0
+# A tag applies the production migrations, then deploys. While the Vercel team is paused (Hobby plan
+# limits, 21 Dec 2026) that deploy fails: the database would be ahead of the site. The go is kept,
+# the first sweep after the pause tags. Production and pre-production share the team, so the pause.
+if curl -sS -i --max-time 20 https://french-track-preprod.vercel.app/ 2>/dev/null |
+  grep -c DEPLOYMENT_PAUSED >/dev/null; then
+  echo "::warning::$version has its go, but the Vercel team is paused (DEPLOYMENT_PAUSED): no tag until it answers again."
+  exit 0
+fi
 
 echo "Tagging $tag on ${sha:0:7} (go in #$go_number)"
 message="$tag

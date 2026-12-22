@@ -52,10 +52,13 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    Chaque renvoi à Claude (checks rouges, conflit, migrations) prend un créneau
    `AGENTS_CLAUDE_SLOTS`, comme une issue ; tant qu'ils sont tous pris, la PR attend le passage
    suivant.
-5. Chaque fusion dans `main` part en préprod (`preprod.yml`), correctifs `vX.Y.Z` compris :
-   migrations sur la base de préprod, seed et jeu de démo, puis déploiement sur
-   https://french-track-preprod.vercel.app (test de fumée, retour arrière automatique s'il
-   échoue), sans la suite e2e complète (#743, `docs/SETUP.md`, « Préproduction »). Une PR fusionnée
+5. Chaque fusion dans `main` met à jour la base de préprod (`preprod.yml`), correctifs `vX.Y.Z`
+   compris : migrations, seed et jeu de démo, sans la suite e2e (#743, `docs/SETUP.md`,
+   « Préproduction »). Le site https://french-track-preprod.vercel.app est déployé une fois par
+   version, après la passe e2e verte de l'étape 6 (test de fumée, retour arrière automatique s'il
+   échoue) : un déploiement par fusion épuisait le plan gratuit de Vercel (22 déc. 2026).
+   Le statut « Vercel » d'une PR ne compte pas dans ses checks (`merge-sweep.sh`), et aucun tag
+   n'est posé tant que l'équipe Vercel est en pause (`release.sh`). Une PR fusionnée
    n'ouvre pas d'issue de vérification : c'est la version qui en ouvre une (étape 6).
 6. Quand le milestone qui suit le dernier tag n'a plus d'issue ouverte et que tous les
    runs du dernier commit de `main` sont verts (CI et préprod), `release.sh` lance la suite e2e

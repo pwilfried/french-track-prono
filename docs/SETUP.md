@@ -542,7 +542,7 @@ jobs:
 
 ## Préproduction
 
-Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propriétaire du 13 nov. 2026).
+Chaque version est en ligne en préprod avant la prod (#634, décision du propriétaire du 13 nov. 2026).
 
 - **Adresse** : https://french-track-preprod.vercel.app, cachée aux moteurs de recherche
   (`NEXT_PUBLIC_SITE_NOINDEX=1` au build : balise `noindex` et `robots.txt` qui interdit tout),
@@ -553,12 +553,18 @@ Chaque fusion dans `main` est en ligne avant la prod (#634, décision du propri�
 - **Déploiement continu** : chaque fusion dans `main` lance « Pre-production »
   (`.github/workflows/preprod.yml`) : migrations sur la base de préprod (`supabase db push` par `ci/preprod/db-push.sh` : un seul nouvel essai après 2 min sur une erreur de connexion, jamais sur une erreur de migration, #1993 ; puis les tâches `pg_cron` ralenties en préprod, `ci/preprod/cron-preprod.sql`, #2084), puis
   les notifications push (#1150, plus bas), puis `supabase/seed.sql` et le jeu de démo `supabase/preprod/demo.sql` (idempotents, voir plus bas ; rechargés seulement s'ils ont changé, #1993),
-  puis build et déploiement Vercel, puis test de fumée sur
-  l'adresse de préprod (`ci/preprod/deploy.sh`). Équipe Vercel en pause (`503 DEPLOYMENT_PAUSED`,
+  et rien sur Vercel.
+- **Mise en ligne du site** : une fois par version, après sa passe e2e verte, ou à la main (Actions →
+  « Pre-production » → Run workflow, sans cocher `e2e`) : build et déploiement Vercel, puis test de
+  fumée sur l'adresse de préprod (`ci/preprod/deploy.sh`). Un déploiement par fusion épuisait le plan
+  gratuit (décision du propriétaire du 22 déc. 2026) : entre deux versions, le site montre la
+  précédente sur une base déjà à jour. Équipe Vercel en pause (`503 DEPLOYMENT_PAUSED`,
   limites du plan Hobby, #2032) : rien n'est déployé, une ligne le dit dans le résumé du run, et le
   run reste vert ; dès que Vercel répond, déploiement et test de fumée redeviennent des contrôles
-  normaux. Ne pas poser de tag tant que Vercel est en pause : le tag appliquerait les migrations de
-  prod, puis le déploiement de prod échouerait. Une migration qui échoue arrête tout : le site de préprod n'est pas
+  normaux. Une version testée pendant la pause n'est donc pas en ligne : lancer la mise en ligne à
+  la main ensuite. Aucun tag tant que Vercel est en pause (`release.sh` le refuse et garde le go ; ne
+  pas en poser à la main) : le tag appliquerait les migrations de prod, puis le déploiement de prod
+  échouerait. Une migration qui échoue arrête tout : le site de préprod n'est pas
   déployé, la prod n'est jamais touchée. À la main : Actions → « Pre-production » → Run workflow
   (seulement `main`). Toute version passe par là, correctifs `vX.Y.Z` compris : la préprod
   montre `main` avant que le tag ne le mette en prod.
