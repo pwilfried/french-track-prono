@@ -141,19 +141,6 @@ export async function linesOf(
   return lines;
 }
 
-/**
- * All the players who scored in the competitions given, their points added up, for the page of a
- * competition. The general ranking no longer comes through here: the database adds it up and
- * `ranking-page.ts` reads it a page at a time (#1854).
- */
-export function getGeneralRanking(ports: { ranking: RankingRepository }) {
-  return {
-    async execute(input: { competitionSlugs: string[] } & MovesInput): Promise<RankingRow[]> {
-      return rank(await linesOf(ports.ranking, input.competitionSlugs), input);
-    },
-  };
-}
-
 /** What a league counts (#376, #613, #614): the league ranking and « Ce soir » share it. */
 export type LeagueScope = {
   leagueId: string;
@@ -217,40 +204,60 @@ export type Tonight = {
   rows: RankingRow[];
 };
 
+/** What « Ce soir » asks: the competitions, today and whether finals are scheduled today. */
+export type EveningQuery = { competitionSlugs: string[]; today: string; finalsToday?: boolean };
+
+/**
+ * Port: « Ce soir » for all players, one line per player added up by the database (#1953): the
+ * score lines of a season pass 1 000, where a read of every line is cut (PostgREST max_rows).
+ * Real adapter = Supabase (evening_ranking), fake = in memory (`tonightOf` on the lines).
+ */
+export interface EveningRankingRepository {
+  evening(query: EveningQuery): Promise<Tonight>;
+}
+
+/**
+ * « Ce soir » made of score lines (#551, #1132): the day is today when finals are scheduled today
+ * or have points, else the last evening with points; the players ranked on the points of that
+ * day, each with the places won or lost over the evening in the ranking of all the lines.
+ */
+export function tonightOf(
+  lines: RankingLine[],
+  input: { today: string; finalsToday?: boolean },
+): Tonight {
+  const day = input.finalsToday ? input.today : (lastEvening(lines, input.today) ?? input.today);
+  const moves = movesOverEvening(lines, pseudos(lines).pseudoOf, day);
+  return { day, rows: rankWith(linesOfDay(lines, day), moves) };
+}
+
 /**
  * « Ce soir » (#551, #1132): the players ranked on the points of the events of one competition day
  * (Paris time, the night up to 6 am included), all players or the members of a league, then only
  * the predictions added to the league and with its jokers. The day is today when finals are
  * scheduled today (`finalsToday`) or have points, else the last evening with points. Each row's
  * move is the places won or lost over that evening in the ranking it belongs to: the league's, or
- * the general one for all players.
+ * the general one for all players, added up by the database (#1953).
  */
 export function getTonightRanking(ports: {
   ranking: RankingRepository;
+  evenings: EveningRankingRepository;
   leagues?: Pick<LeagueRepository, "members">;
   jokers?: Pick<LeagueJokerRepository, "plays">;
 }) {
   return {
-    async execute(input: {
-      competitionSlugs: string[];
-      today: string;
-      finalsToday?: boolean;
-      /** A league of the player; absent: all players. */
-      league?: LeagueScope;
-    }): Promise<Tonight> {
-      const lines = input.league
-        ? (
-            await leagueScoreLines(
-              { ...ports, leagues: ports.leagues ?? noLeagues },
-              { ...input.league, competitionSlugs: input.competitionSlugs },
-            )
-          ).lines
-        : await linesOf(ports.ranking, input.competitionSlugs);
-      const day = input.finalsToday
-        ? input.today
-        : (lastEvening(lines, input.today) ?? input.today);
-      const moves = movesOverEvening(lines, pseudos(lines).pseudoOf, day);
-      return { day, rows: rankWith(linesOfDay(lines, day), moves) };
+    async execute(
+      input: EveningQuery & {
+        /** A league of the player; absent: all players. */
+        league?: LeagueScope;
+      },
+    ): Promise<Tonight> {
+      const { league, ...query } = input;
+      if (!league) return ports.evenings.evening(query);
+      const { lines } = await leagueScoreLines(
+        { ...ports, leagues: ports.leagues ?? noLeagues },
+        { ...league, competitionSlugs: input.competitionSlugs },
+      );
+      return tonightOf(lines, input);
     },
   };
 }

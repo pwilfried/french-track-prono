@@ -3,20 +3,20 @@ import { notFound } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
 import { listEvents } from "@/application/list-events";
-import { getGeneralRanking } from "@/application/rankings";
+import { getGeneralRankingPage } from "@/application/ranking-page";
 import { EventCard } from "@/components/events/event-card";
 import { VenueChip } from "@/components/events/venue-chip";
 import { LockCountdown } from "@/components/home/lock-countdown";
 import { buttonVariants } from "@/components/ui/button";
 import type { EventSummary } from "@/domain/event";
 import { openEvents } from "@/domain/event-list";
+import { createSupabaseRankingPageRepository } from "@/infra";
 
 import { loadCompetitions, type ShownCompetition } from "../../competition";
 import { loadFamilies, loadMyEventStates } from "../../event-cards";
 import { messages } from "../../messages.fr";
 import { getCurrentUser, getSessionClient } from "../../session";
 import { publicEventReader } from "../../public-data";
-import { playerRanking } from "../../player-ranking";
 
 async function loadEvents(competitionSlug: string): Promise<EventSummary[]> {
   try {
@@ -31,16 +31,18 @@ async function loadEvents(competitionSlug: string): Promise<EventSummary[]> {
 /** The player's rank and predictions; null for a visitor or when they cannot be read. */
 async function loadPlayer(userId: string, competitionSlug: string) {
   try {
+    // Added up by the database, one line per player (#1953): the reader's line comes with the
+    // first page, wherever they stand.
     const [ranking, mine] = await Promise.all([
-      getGeneralRanking({ ranking: playerRanking(await getSessionClient()) }).execute({
-        competitionSlugs: [competitionSlug],
-      }),
+      getGeneralRankingPage({
+        pages: createSupabaseRankingPageRepository(await getSessionClient()),
+      }).execute({ competitionSlugs: [competitionSlug], userId }),
       loadMyEventStates(userId, competitionSlug),
     ]);
-    const me = ranking.find((p) => p.userId === userId);
+    const me = ranking.rows.find((p) => p.userId === userId);
     return {
       rank: me?.rank ?? null,
-      players: ranking.length,
+      players: ranking.players,
       mine,
     };
   } catch (error) {

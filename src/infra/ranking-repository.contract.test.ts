@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { RankingLine, RankingRepository } from "@/application/rankings";
 
@@ -112,6 +112,33 @@ if (url && key) {
   rankingRepositoryContract("Supabase (local)", () =>
     supabaseWorld((bob) => createSupabaseRankingRepository(bob)),
   );
+
+  describe("Supabase ranking repository past PostgREST's 1 000 lines (#1953)", () => {
+    it("reads every score line of a competition with more than 1 000 of them", async () => {
+      // given Ana and Bob with a line on each of 600 locked finals of one competition: 1 200
+      // lines. Locked, as scored finals are: 600 open finals would crowd the other tests' readers
+      // of open finals, which share the database (« à faire » reads 200 of them at most).
+      const [ana, bob] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
+      const { eventId } = createTestEvent();
+      sql(`update events set lock_at = now() - interval '1 hour' where id = '${eventId}'`);
+      sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+        select competition_id, slug || '-' || g, discipline, gender, starts_at, lock_at
+        from events, generate_series(1, 599) g where id = '${eventId}'`);
+      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+        select u.id, e.competition_id, e.id, 'prediction', u.points, 'prediction'
+        from events e, (values ('${ana.userId}'::uuid, 2), ('${bob.userId}'::uuid, 1)) u(id, points)
+        where e.competition_id = (select competition_id from events where id = '${eventId}')`);
+      const slug = sql(`select c.slug from competitions c join events e on e.competition_id = c.id
+        where e.id = '${eventId}'`);
+      // when Bob reads the lines of the competition
+      const read = await createSupabaseRankingRepository(bob.client).competitionLines(slug);
+      // then none is cut: each league member keeps the right total
+      const total = (id: string) =>
+        read.filter((l) => l.userId === id).reduce((sum, l) => sum + l.points, 0);
+      expect(read).toHaveLength(1200);
+      expect([total(ana.userId), total(bob.userId)]).toEqual([1200, 600]);
+    });
+  });
 } else {
   describe("Supabase ranking repository", () => {
     const message = "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set";
