@@ -15,10 +15,11 @@ const askedThisRender = cache(() => new Map<string, Promise<RankingLine[]>>());
 export function playerRanking(client: SupabaseClient): RankingRepository {
   const repository = createSupabaseRankingRepository(client);
   return {
-    competitionLines(slug) {
+    competitionLines(slug, userIds) {
       const asked = askedThisRender();
-      if (!asked.has(slug)) asked.set(slug, repository.competitionLines(slug));
-      return asked.get(slug)!;
+      const key = userIds ? `${slug}:${[...userIds].sort().join(",")}` : slug;
+      if (!asked.has(key)) asked.set(key, repository.competitionLines(slug, userIds));
+      return asked.get(key)!;
     },
   };
 }

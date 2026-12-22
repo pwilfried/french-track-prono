@@ -75,12 +75,15 @@ export function listPredictionLeagues(ports: {
           ? await ports.predictionLeagues.leaguesOf(input.userId, input.eventId)
           : [],
       );
-      // Each competition is read once, whatever the number of leagues counting it.
+      // Each competition is read once, whatever the number of leagues counting it; each league
+      // keeps its members' lines.
       const read = new Map<string, Promise<RankingLine[]>>();
       const ranking: RankingRepository = {
-        competitionLines(slug) {
+        async competitionLines(slug, userIds) {
           if (!read.has(slug)) read.set(slug, ports.ranking.competitionLines(slug));
-          return read.get(slug)!;
+          const lines = await read.get(slug)!;
+          const kept = userIds && new Set(userIds);
+          return kept ? lines.filter((l) => kept.has(l.userId)) : lines;
         },
       };
       return Promise.all(
