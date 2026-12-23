@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { FilterGroup, filterChipClass } from "@/components/ui/filter-group";
 import {
   activeCatalogueFilters,
   CATALOGUE_SORTS,
@@ -34,11 +35,9 @@ function Option({
 }) {
   return (
     <label
-      className={cn(
-        "inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-sm font-bold ring-1 ring-inset has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-game-gold-stroke",
-        checked
-          ? "bg-game-gold text-game-night ring-game-gold"
-          : "bg-transparent text-game-ink ring-game-chip-line",
+      className={filterChipClass(
+        checked,
+        "cursor-pointer px-3.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-game-gold-stroke",
       )}
     >
       <input
@@ -51,15 +50,6 @@ function Option({
       />
       {children}
     </label>
-  );
-}
-
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <fieldset className="mt-3.5 first:mt-0">
-      <legend className="text-sm font-bold">{title}</legend>
-      <div className="mt-2 flex flex-wrap gap-2">{children}</div>
-    </fieldset>
   );
 }
 
@@ -178,7 +168,7 @@ export function CatalogueFilterSheet({
           >
             {text.clearFilters}
           </button>
-          <Group title={text.sortLabel}>
+          <FilterGroup title={text.sortLabel}>
             {CATALOGUE_SORTS.map((sort) => (
               <Option
                 key={sort}
@@ -191,9 +181,9 @@ export function CatalogueFilterSheet({
                 {text.sorts[sort]}
               </Option>
             ))}
-          </Group>
+          </FilterGroup>
           {draft.family && disciplines.length > 0 && (
-            <Group title={text.disciplineLabel}>
+            <FilterGroup title={text.disciplineLabel}>
               <Option
                 type="radio"
                 name="epreuve"
@@ -215,9 +205,9 @@ export function CatalogueFilterSheet({
                   {d}
                 </Option>
               ))}
-            </Group>
+            </FilterGroup>
           )}
-          <Group title={text.sexLabel}>
+          <FilterGroup title={text.sexLabel}>
             <Option
               type="radio"
               name="sexe"
@@ -239,8 +229,8 @@ export function CatalogueFilterSheet({
                 {text.sexes[sex]}
               </Option>
             ))}
-          </Group>
-          <Group title={text.participationLabel}>
+          </FilterGroup>
+          <FilterGroup title={text.participationLabel}>
             <Option
               type="radio"
               name="participation"
@@ -262,8 +252,8 @@ export function CatalogueFilterSheet({
                 {text.participationFilters[participation]}
               </Option>
             ))}
-          </Group>
-          <Group title={text.filters}>
+          </FilterGroup>
+          <FilterGroup title={text.filters}>
             {showBudget && (
               <Option
                 type="checkbox"
@@ -294,7 +284,7 @@ export function CatalogueFilterSheet({
                 {text.bidsOnly}
               </Option>
             )}
-          </Group>
+          </FilterGroup>
           <button
             type="submit"
             disabled={navigating}

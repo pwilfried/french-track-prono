@@ -421,6 +421,10 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   tenues par un athlète engagé (`lineupProgress`, `src/domain/manager-lineup.ts`). Aucun athlète
   engagé : la barre le dit (« Aucun de tes athlètes n'est inscrit… ») et ne propose pas de valider. Bandeaux
   « Alignement validé » et « Verrouillé ».
+  Écart de la maquette 1440 (#1459) : à la place de l'anneau, un retour sur la journée aller affiche
+  « Match aller » (Victoire, Nul ou Défaite, « contre <adversaire> : n – m ») une fois l'aller joué.
+  Filtres (#2067) : les feuilles du catalogue et des athlètes partagent `FilterGroup` et `filterChipClass`
+  (`src/components/ui/filter-group.tsx`).
 - **ManagerTutorial** (Manager, #616, #802) : trois écrans plein écran sur le bleu nuit, dans
   les deux thèmes : le principe, la saison (mercato puis journées), l'action. Une idée par écran,
   avec un dessin en formes simples (stade, cartes, dossards ; jamais de photo), sans chiffre (ils

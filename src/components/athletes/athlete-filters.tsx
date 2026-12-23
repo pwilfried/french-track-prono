@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { messages } from "@/app/messages.fr";
 import { Animal } from "@/components/band/animal";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { FilterGroup, filterChipClass } from "@/components/ui/filter-group";
 import {
   activeFilterCount,
   ATHLETE_SORTS,
@@ -42,26 +43,14 @@ function Chip({
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={cn(
-        "inline-flex min-h-11 items-center gap-1.5 rounded-full pr-3.5 text-sm font-bold whitespace-nowrap ring-1 ring-inset",
-        animal ? "pl-1.5" : "pl-3.5",
-        on
-          ? "bg-game-gold text-game-night ring-game-gold"
-          : "bg-transparent text-game-ink ring-game-chip-line",
+      className={filterChipClass(
+        on,
+        cn("gap-1.5 pr-3.5 whitespace-nowrap", animal ? "pl-1.5" : "pl-3.5"),
       )}
     >
       {animal && <Animal kind={animal} className="size-7" />}
       {children}
     </button>
-  );
-}
-
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <fieldset className="mt-3.5 first:mt-0">
-      <legend className="text-sm font-bold">{title}</legend>
-      <div className="mt-2 flex flex-wrap gap-2">{children}</div>
-    </fieldset>
   );
 }
 
@@ -188,7 +177,7 @@ export function AthleteFilters({
           >
             {text.clearFilters}
           </button>
-          <Group title={text.groups.family}>
+          <FilterGroup title={text.groups.family}>
             {FILTER_ANIMALS.map((animal) => (
               <Chip
                 key={animal}
@@ -206,37 +195,37 @@ export function AthleteFilters({
                 {messages.band.families[animal]}
               </Chip>
             ))}
-          </Group>
-          <Group title={text.groups.sex}>
+          </FilterGroup>
+          <FilterGroup title={text.groups.sex}>
             {(["F", "M"] as const).map((sex) => (
               <Chip key={sex} on={draft.sex === sex} onClick={() => toggle("sex", sex)}>
                 {text.sexes[sex]}
               </Chip>
             ))}
-          </Group>
-          <Group title={text.groups.country}>
+          </FilterGroup>
+          <FilterGroup title={text.groups.country}>
             <Chip on={draft.france === true} onClick={() => toggle("france", true)}>
               {text.countries.france}
             </Chip>
             <Chip on={draft.france === false} onClick={() => toggle("france", false)}>
               {text.countries.others}
             </Chip>
-          </Group>
-          <Group title={text.groups.level(season)}>
+          </FilterGroup>
+          <FilterGroup title={text.groups.level(season)}>
             {PLAYER_LEVELS.map((level) => (
               <Chip key={level} on={draft.level === level} onClick={() => toggle("level", level)}>
                 {messages.athleteRow.rateOf[level]}
               </Chip>
             ))}
-          </Group>
-          <Group title={text.groups.more}>
+          </FilterGroup>
+          <FilterGroup title={text.groups.more}>
             <Chip on={draft.regular} onClick={() => toggle("regular", true)}>
               {text.regular}
             </Chip>
             <Chip on={draft.cheap} onClick={() => toggle("cheap", true)}>
               {text.cheap}
             </Chip>
-          </Group>
+          </FilterGroup>
           <button
             type="button"
             disabled={pending}
