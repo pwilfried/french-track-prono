@@ -10,6 +10,7 @@ import {
   joinManagerLeague,
   joinPublicManagerLeague,
   launchManagerMercato,
+  leaveManagerLeague,
   listMyManagerLeagues,
   participantLookup,
   setManagerCompetitions,
@@ -51,6 +52,7 @@ function repository(
     setCompetitions: async () => "set",
     setMercato: async () => "set",
     launchMercato: async () => "launched",
+    leave: async () => "left",
   };
   return { repo, created, codes };
 }
@@ -523,6 +525,42 @@ describe("launchManagerMercato", () => {
         now,
       }),
     ).rejects.toEqual(new UseCaseError("NOT_LEAGUE_OWNER"));
+  });
+});
+
+describe("leaveManagerLeague", () => {
+  function leaving(answer: "left" | "owner" | "mercato_open") {
+    const left: string[] = [];
+    const { repo } = repository();
+    repo.leave = async (id) => {
+      left.push(id);
+      return answer;
+    };
+    return { repo, left };
+  }
+
+  it("lets a participant leave a league whose mercato has not started", async () => {
+    const { repo, left } = leaving("left");
+
+    await leaveManagerLeague({ managerLeagues: repo }).execute({ id: "league-1" });
+
+    expect(left).toEqual(["league-1"]);
+  });
+
+  it("refuses to let a participant leave once the mercato has started", async () => {
+    const { repo } = leaving("mercato_open");
+
+    await expect(
+      leaveManagerLeague({ managerLeagues: repo }).execute({ id: "league-1" }),
+    ).rejects.toEqual(new UseCaseError("MANAGER_LEAVE_MERCATO_OPEN"));
+  });
+
+  it("refuses to let the creator leave: they delete the league instead", async () => {
+    const { repo } = leaving("owner");
+
+    await expect(
+      leaveManagerLeague({ managerLeagues: repo }).execute({ id: "league-1" }),
+    ).rejects.toEqual(new UseCaseError("MANAGER_OWNER_CANNOT_LEAVE"));
   });
 });
 
