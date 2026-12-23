@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { cardToShare } from "@/domain/evening-card";
 import type { EventSummary } from "@/domain/event";
 
 import { getMyEveningCard } from "./evening-card";
@@ -144,10 +145,15 @@ describe("getMyEveningCard", () => {
     // then the points are the league's, the joker shows, Ana went from 2nd to 1st
     expect(card?.total).toBe(12);
     expect(card?.board.finals[0]).toMatchObject({ joker: "double", perfect: true, points: 12 });
-    expect(card?.place).toEqual({ league: "Les Pointes du Mardi", rank: 1, rankBefore: 2 });
+    expect(card?.place).toEqual({
+      league: "Les Pointes du Mardi",
+      rank: 1,
+      rankBefore: 2,
+      ahead: null,
+    });
   });
 
-  it("never carries another player's pseudo", async () => {
+  it("tells who is just ahead and by how many points, for the home recap only", async () => {
     const card = await world({
       lines: [line("ana", "e1", 3), line("bob", "e1", 12)],
       events: [event("e1", "100 m")],
@@ -156,6 +162,16 @@ describe("getMyEveningCard", () => {
       ...query,
       leagues: [{ id: "l1", name: "Ligue démo", competitionSlugs: ["c"] }],
     });
+    expect(card?.place?.ahead).toEqual({ pseudo: "BOB", gap: 9 });
+    expect(JSON.stringify(cardToShare(card!))).not.toContain("BOB");
+  });
+
+  it("never carries another player's pseudo outside a league", async () => {
+    const card = await world({
+      lines: [line("ana", "e1", 3), line("bob", "e1", 12)],
+      events: [event("e1", "100 m")],
+      members: [member("ana"), member("bob")],
+    }).execute(query);
     expect(JSON.stringify(card)).not.toContain("BOB");
   });
 

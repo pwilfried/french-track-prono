@@ -4,6 +4,7 @@ import type { MyEvening, PlayScope } from "@/application/my-predictions";
 import { messages } from "@/app/messages.fr";
 import { myPredictionsHref } from "@/components/my-predictions/href";
 import { EveningCard, OutsideLeagues } from "@/components/my-predictions/to-play";
+import type { Animal as AnimalName } from "@/domain/band";
 import type { EveningCard as EveningCardData } from "@/domain/evening-card";
 import type { NextAction } from "@/domain/home";
 import type { ManagerTodo } from "@/domain/manager-home-todo";
@@ -34,6 +35,8 @@ export type PlayerHomeProps = {
   shareEvening?: boolean;
   /** « Hier soir » (#805): the player's evening of yesterday, scored; shown above everything. */
   morningRecap?: EveningCardData | null;
+  /** The animal of the discipline of the best shot of « Hier soir »; the hare by default. */
+  morningRecapAnimal?: AnimalName;
   /** The scale, for « Comment ça marche ». */
   exactPoints: number;
   perfectPoints: number;
@@ -65,7 +68,7 @@ export function PlayerHome(props: PlayerHomeProps) {
       <div className="flex min-w-0 flex-col gap-5">
         <h1 className="text-lg font-bold text-muted-foreground">{text.hello(pseudo, isNew)}</h1>
         {props.morningRecap ? (
-          <MorningRecap card={props.morningRecap} />
+          <MorningRecap card={props.morningRecap} animal={props.morningRecapAnimal ?? "lievre"} />
         ) : props.shareEvening ? (
           <ShareEvening />
         ) : null}
