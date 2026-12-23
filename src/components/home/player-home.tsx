@@ -4,6 +4,7 @@ import type { MyEvening, PlayScope } from "@/application/my-predictions";
 import { messages } from "@/app/messages.fr";
 import { myPredictionsHref } from "@/components/my-predictions/href";
 import { EveningCard, OutsideLeagues } from "@/components/my-predictions/to-play";
+import type { EveningCard as EveningCardData } from "@/domain/evening-card";
 import type { NextAction } from "@/domain/home";
 import type { ManagerTodo } from "@/domain/manager-home-todo";
 
@@ -11,6 +12,7 @@ import { DismissibleHowItWorks } from "./dismissible-how-it-works";
 import { ManagerTodoBlock } from "./manager-todo";
 import { FriendsBlock, type FriendsChallenge, type FriendsLeague } from "./friends-block";
 import { NextActionCard, type ActionCompetition } from "./next-action-card";
+import { MorningRecap } from "./morning-recap";
 import { ShareEvening } from "./share-evening";
 
 const text = messages.playerHome;
@@ -30,6 +32,8 @@ export type PlayerHomeProps = {
   evening?: { evening: MyEvening; others: number; scope: PlayScope } | null;
   /** « Partager ma soirée » (#1353): the results of the player's evening are in, tonight or last night. */
   shareEvening?: boolean;
+  /** « Hier soir » (#805): the player's evening of yesterday, scored; shown above everything. */
+  morningRecap?: EveningCardData | null;
   /** The scale, for « Comment ça marche ». */
   exactPoints: number;
   perfectPoints: number;
@@ -60,7 +64,11 @@ export function PlayerHome(props: PlayerHomeProps) {
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
       <div className="flex min-w-0 flex-col gap-5">
         <h1 className="text-lg font-bold text-muted-foreground">{text.hello(pseudo, isNew)}</h1>
-        {props.shareEvening ? <ShareEvening /> : null}
+        {props.morningRecap ? (
+          <MorningRecap card={props.morningRecap} />
+        ) : props.shareEvening ? (
+          <ShareEvening />
+        ) : null}
         {props.evening ? (
           <div className="flex flex-col gap-2">
             <EveningCard
