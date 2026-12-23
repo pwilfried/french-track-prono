@@ -32,7 +32,9 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    suivante prend `agent:held` et attend le tag, pour qu'une version n'embarque que son milestone
    (#1062). Ses nouvelles migrations ont un numéro à elles et viennent après la dernière de
    `main` : sinon elle repart à Claude pour les renuméroter, avant même d'y fusionner `main`
-   (2 essais, puis le propriétaire, #1654). Dans la CI de la PR, `tools/migrations.test.ts`
+   (2 essais, puis le propriétaire, #1654). Tant qu'elle porte `agent:held`, ce numéro n'est pas
+   contrôlé (`main` avance jusqu'au tag) : il l'est une fois, au retrait du label, juste avant la
+   fusion (#2191). Dans la CI de la PR, `tools/migrations.test.ts`
    refuse aussi deux migrations au même numéro.
    CI rouge : si les logs montrent une panne de l'outil (GitHub en 5xx, réseau npm, runner perdu),
    les jobs en échec sont relancés une fois, sans Claude ; sinon la PR repart à Claude avec les

@@ -267,9 +267,13 @@ while read -r -u 3 pr; do
     pending | none) continue ;;
   esac
   # Before bringing it up to date (#1654): a migration number main already took would only turn
-  # its CI red after one more run.
-  bad=$(bad_migrations "$pr")
-  if [ -n "$bad" ]; then send_back_migrations "$n" "$sha" "$bad"; continue; fi
+  # its CI red after one more run. Not while it is held (#2191): main moves on until the tag, and
+  # PR #2167 had its migration renumbered four times for nothing; it is checked before its merge.
+  held=$(jq -r '[.labels[].name] | index("agent:held") != null' <<< "$pr")
+  if [ "$held" = false ]; then
+    bad=$(bad_migrations "$pr")
+    if [ -n "$bad" ]; then send_back_migrations "$n" "$sha" "$bad"; continue; fi
+  fi
   # Only the next PR to merge is brought up to date (#1515): the others wait for their turn
   # rather than run their CI again after each merge. Red and conflicting ones are still sent back.
   [ -z "${next_up:-}" ] || { echo "#$n waits for #$next_up"; continue; }
@@ -296,7 +300,12 @@ while read -r -u 3 pr; do
     next_up=$n
     continue
   fi
-  remove_label "$n" agent:held
+  if [ "$held" = true ]; then
+    echo "#$n no longer held: checking its migrations before the merge"
+    remove_label "$n" agent:held
+    bad=$(bad_migrations "$pr")
+    if [ -n "$bad" ]; then send_back_migrations "$n" "$sha" "$bad"; continue; fi
+  fi
   echo "Merging #$n"
   # Our own commit message: GitHub's default one lists every commit author as a co-author, and
   # AGENTS.md wants no Co-Authored-By trailer.

@@ -507,6 +507,35 @@ it("sends back a PR whose new migration takes a number main already has (#1654)"
   expect(out).not.toContain("Merging #70");
 });
 
+const heldLate = {
+  pr: { labels: [{ name: "agent:held" }] },
+  files: [{ path: "supabase/migrations/20261122150000_jokers.sql" }],
+  onMain: "20261122140000_a.sql\n20261122160000_b.sql\n",
+};
+
+it("does not send a held PR back for its migration number while it waits (#2191)", () => {
+  const out = sweep("MERGEABLE", [green], "workflow_run", "", { ...heldLate, behind: 1 });
+  expect(out).not.toContain("agents:migration");
+  expect(out).toContain("merging main in");
+  expect(out).not.toContain("Merging #70");
+});
+
+it("checks the migration number of a held PR once, right before its merge (#2191)", () => {
+  const out = sweep("MERGEABLE", [green], "workflow_run", "", heldLate);
+  expect(out).toContain("#70 no longer held: checking its migrations before the merge");
+  expect(out).toContain("agents:migration sha=abcdef1");
+  expect(out).not.toContain("Merging #70");
+});
+
+it("merges a held PR whose migration still comes after main's last one (#2191)", () => {
+  const out = sweep("MERGEABLE", [green], "workflow_run", "", {
+    ...heldLate,
+    files: [{ path: "supabase/migrations/20261122170000_jokers.sql" }],
+  });
+  expect(out).not.toContain("agents:migration");
+  expect(out).toContain("Merging #70");
+});
+
 const partialE2e: Check = {
   __typename: "CheckRun",
   name: "End-to-end tests (partial)",
