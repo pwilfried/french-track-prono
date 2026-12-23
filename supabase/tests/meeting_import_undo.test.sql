@@ -1,7 +1,7 @@
 -- pgTAP (#2055): the admin undoes the athletes a meeting import created. Only those athletes go,
 -- only while nothing else uses them; the import and the undo are lines of the Historique.
 begin;
-select plan(12);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('d2055000-0000-0000-0000-000000000001', 'admin-undo-imp@example.test'),
@@ -73,6 +73,70 @@ select throws_ok($$select admin_undo_meeting_import(
   'FT070', null, 'an athlete used since is not removed');
 select is((select count(*)::int from athletes where slug = 'fict-gardee'), 1,
   'the athlete used since stays');
+
+-- #2182: rows another meeting wrote for an athlete the import created stop the undo, else the
+-- cascade would remove them with her. Import A creates her, import B links her.
+select admin_import_race_meeting(null, 'Meeting A', date '2025-06-01', 'diamond_league', 'results',
+  '[{"new":0,"event":"100m Women"}]', '[]',
+  '[{"index":0,"name":"Fict Nouvelle","country":"FRA","gender":"F","slug":"fict-nouvelle"}]', '[]');
+select admin_import_race_meeting(null, 'Meeting B', date '2025-06-08', 'diamond_league', 'results',
+  jsonb_build_array(jsonb_build_object('athlete', (select id from athletes where slug = 'fict-nouvelle'),
+                                       'event', '100m Women')), '[]', '[]', '[]');
+select throws_ok($$select admin_undo_meeting_import(
+  (select id from race_history_meetings where name = 'Meeting A'))$$,
+  'FT070', null, 'an athlete with an entry of another meeting is not removed');
+select is((select count(*)::int from race_history_entries e
+  join race_history_meetings m on m.id = e.meeting_id where m.name = 'Meeting B'), 1,
+  'the other meeting keeps its entry');
+
+-- A PB or SB proposed by another meeting stops the undo too.
+reset role;
+delete from race_history_entries where meeting_id =
+  (select id from race_history_meetings where name = 'Meeting B');
+insert into athlete_record_proposals (athlete_id, discipline, kind, mark, meeting_id)
+select a.id, '100 m', 'sb', '11.20', m.id from athletes a, race_history_meetings m
+where a.slug = 'fict-nouvelle' and m.name = 'Meeting B';
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"d2055000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
+select throws_ok($$select admin_undo_meeting_import(
+  (select id from race_history_meetings where name = 'Meeting A'))$$,
+  'FT070', null, 'an athlete with a record proposal of another meeting is not removed');
+select is((select count(*)::int from athlete_record_proposals p
+  join athletes a on a.id = p.athlete_id where a.slug = 'fict-nouvelle'), 1,
+  'the proposal of the other meeting stays');
+
+-- A name variant kept after the import stops the undo too.
+reset role;
+delete from athlete_record_proposals where athlete_id =
+  (select id from athletes where slug = 'fict-nouvelle');
+insert into athlete_name_variants (athlete_id, name, created_at)
+select id, 'NOUVELLE Fict', now() + interval '1 minute' from athletes where slug = 'fict-nouvelle';
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"d2055000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
+select throws_ok($$select admin_undo_meeting_import(
+  (select id from race_history_meetings where name = 'Meeting A'))$$,
+  'FT070', null, 'an athlete with a name variant kept since is not removed');
+select is((select count(*)::int from athlete_name_variants v
+  join athletes a on a.id = v.athlete_id where a.slug = 'fict-nouvelle'), 1,
+  'the variant kept since stays');
+
+-- Only the import's own rows left: the undo removes the athlete with them.
+reset role;
+delete from athlete_name_variants where athlete_id =
+  (select id from athletes where slug = 'fict-nouvelle');
+insert into athlete_record_proposals (athlete_id, discipline, kind, mark, meeting_id)
+select a.id, '100 m', 'pr', '11.10', m.id from athletes a, race_history_meetings m
+where a.slug = 'fict-nouvelle' and m.name = 'Meeting A';
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"d2055000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
+select lives_ok($$select admin_undo_meeting_import(
+  (select id from race_history_meetings where name = 'Meeting A'))$$,
+  'the import whose rows are all its own is undone');
+select is((select count(*)::int from athletes where slug = 'fict-nouvelle'), 0,
+  'its athlete goes with its own entry and proposal');
 
 select * from finish();
 rollback;
