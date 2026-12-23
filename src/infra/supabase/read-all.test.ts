@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readAll } from "./read-all";
+import { readAfter, readAll } from "./read-all";
 
 /** A server that answers at most `cap` rows of `total`, like PostgREST and its max_rows. */
 const server = (total: number, cap: number) => {
@@ -45,5 +45,18 @@ describe("readAll", () => {
         : { data: null, error: { code: "42501" } },
     );
     expect(result).toEqual({ data: null, error: { code: "42501" } });
+  });
+});
+
+describe("readAfter", () => {
+  it("reads each page after the last row of the one before, until a short page", async () => {
+    const rows = Array.from({ length: 25 }, (_, i) => i);
+    const afters: (number | undefined)[] = [];
+    const { data } = await readAfter<number>(async (after, size) => {
+      afters.push(after);
+      return { data: rows.filter((r) => after === undefined || r > after).slice(0, size), error: null };
+    }, 10);
+    expect(data).toEqual(rows);
+    expect(afters).toEqual([undefined, 9, 19]);
   });
 });
