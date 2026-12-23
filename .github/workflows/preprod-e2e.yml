@@ -172,6 +172,8 @@ jobs:
           AGENTS_OWNER: ${{ vars.AGENTS_OWNER }}
           REPORT_URL: ${{ steps.report.outputs.artifact-url }}
           REPORT_WEEKLY: ${{ inputs.weekly && '1' || '' }}
+          # Outside `if`, only job.status knows it: cancelled() is refused here.
+          RUN_CANCELLED: ${{ job.status == 'cancelled' && '1' || '' }}
         run: ci/preprod/regression-report.sh results.json
 
       - name: Fail when a test failed
