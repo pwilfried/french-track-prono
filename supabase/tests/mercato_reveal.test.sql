@@ -3,7 +3,7 @@
 -- finished it (#1084).
 --   Round 1: player 1 bids on athletes 1 (10) and 2 (5), player 2 on athlete 1 (13), player 3 on
 --   athlete 3 (4), player 4 bids nothing. Then everyone finishes the round: it closes at once.
---   Player 4 is in their quiet hours. Athlete 4 stays free: the mercato goes on (#1166).
+--   Athlete 4 stays free: the mercato goes on (#1166).
 -- Rolled back at the end.
 begin;
 select plan(10);
@@ -22,12 +22,9 @@ select pg_temp.player(n), 'Révélé ' || n, now() from generate_series(1, 4) n;
 insert into push_subscriptions (endpoint, user_id, p256dh, auth)
 select 'https://push.example.test/reveal-' || n, pg_temp.player(n), 'key', 'auth'
 from generate_series(1, 4) n;
--- No quiet hours (0 to 0), except for player 4: from the current hour in Paris for two hours.
-insert into reminder_settings (user_id, quiet_from, quiet_to)
-select pg_temp.player(n),
-  case when n = 4 then extract(hour from now() at time zone 'Europe/Paris')::int else 0 end,
-  case when n = 4 then (extract(hour from now() at time zone 'Europe/Paris')::int + 2) % 24 else 0 end
-from generate_series(1, 4) n;
+-- Default settings (every family on), turned off below for one player.
+insert into reminder_settings (user_id)
+select pg_temp.player(n) from generate_series(1, 4) n;
 
 insert into athletes (id, slug, name, country_code, gender, manager_price)
 select pg_temp.athlete(n), 'reveal-athlete-' || n, 'Révélée ' || n, 'FRA', 'F', 3
@@ -74,21 +71,23 @@ select results_eq(
      from due order by user_id $$,
   $$ values (pg_temp.player(1), 'c1093100-0000-0000-0000-0000000000f1:1', '1', '1', '2', 'false'),
             (pg_temp.player(2), 'c1093100-0000-0000-0000-0000000000f1:1', '1', '1', '1', 'false'),
-            (pg_temp.player(3), 'c1093100-0000-0000-0000-0000000000f1:1', '1', '1', '1', 'false') $$,
+            (pg_temp.player(3), 'c1093100-0000-0000-0000-0000000000f1:1', '1', '1', '1', 'false'),
+            (pg_temp.player(4), 'c1093100-0000-0000-0000-0000000000f1:1', '1', '0', '0', 'false') $$,
   'the reveal of the round, to every participant, with how many of their bids they won');
 select is((select payload -> 'lost' from due where user_id = pg_temp.player(1)),
   '{"pseudo": "Révélé 2", "athlete": "Révélée 1", "diff": 3}'::jsonb,
   '…and who took the athlete they missed, for how much more');
 select is((select payload -> 'lost' from due where user_id = pg_temp.player(2)), 'null'::jsonb,
   'nobody took anything from a player who won every bid');
-select is((select count(*)::int from due where user_id = pg_temp.player(4)), 0,
-  'nothing during the quiet hours');
+select is((select payload -> 'lost' from due where user_id = pg_temp.player(4)), 'null'::jsonb,
+  'a participant who bid nothing hears the reveal too, with nothing lost');
 
 -- A reveal already seen in the app, or the « Manager » family off: nothing.
 update manager_members set revealed_round = 1
 where league_id = 'c1093100-0000-0000-0000-0000000000f1' and user_id = pg_temp.player(3);
 update reminder_settings set manager = false where user_id = pg_temp.player(2);
-select is((select array_agg(user_id) from due), array[pg_temp.player(1)],
+select is((select array_agg(user_id order by user_id) from due),
+  array[pg_temp.player(1), pg_temp.player(4)],
   'nothing for a player who saw the reveal, nor with the « Manager » family off');
 update reminder_settings set manager = true where user_id = pg_temp.player(2);
 
@@ -96,7 +95,7 @@ update reminder_settings set manager = true where user_id = pg_temp.player(2);
 select private.reminder_mark_sent((select jsonb_agg(jsonb_build_object(
   'user_id', user_id, 'kind', kind, 'evening', evening, 'ref', ref)) from due));
 select is((select count(*)::int from reminder_log
-           where user_id::text like 'c1093100-%' and kind = 'mercato_reveal'), 2,
+           where user_id::text like 'c1093100-%' and kind = 'mercato_reveal'), 3,
   'what was sent is recorded once');
 select is((select count(*)::int from due), 0, 'no reveal is sent twice');
 select is((select count(*)::int from private.reminder_due(now() + interval '15 minutes') d

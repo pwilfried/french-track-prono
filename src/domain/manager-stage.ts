@@ -43,7 +43,7 @@ export function seasonStage(input: {
   return next.bonus ? "bonus" : "before_matchday";
 }
 
-/** Half as much again: the « Raclée » of the head-to-head, the same rule as its notification (#1093). */
+/** Half as much again: a large win or loss of the head-to-head, the same rule as its notification (#1982). */
 const ROUT_RATIO = 1.5;
 
 export function isRout(myScore: number, theirScore: number): boolean {

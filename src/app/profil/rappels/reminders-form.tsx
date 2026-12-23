@@ -10,13 +10,10 @@ import { saveReminderSettingsAction, type ReminderSettingsState } from "./action
 import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.reminders;
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
 const legend = SECTION_TITLE;
-const select =
-  "min-h-11 w-full rounded-card border-2 border-border bg-card px-3 font-game font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring";
 
-/** « Mes rappels »: a switch per family, the lead before a lock, the quiet hours (#681). */
+/** « Mes rappels »: a switch per family, the lead before a lock (#681). */
 export function RemindersForm({ initial }: { initial: ReminderSettingsState }) {
   const [state, action] = useActionState(saveReminderSettingsAction, initial);
   const { settings } = state;
@@ -81,25 +78,6 @@ export function RemindersForm({ initial }: { initial: ReminderSettingsState }) {
           ))}
         </div>
         <p className="text-sm text-muted-foreground">{text.leadHint}</p>
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-3">
-        <legend className={legend}>{text.quiet}</legend>
-        <div className="grid grid-cols-2 gap-3">
-          {(["quietFrom", "quietTo"] as const).map((name) => (
-            <label key={name} className="flex flex-col gap-1 text-sm font-semibold">
-              {text[name]}
-              <select name={name} defaultValue={settings[name]} className={select}>
-                {HOURS.map((h) => (
-                  <option key={h} value={h}>
-                    {text.hour(h)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-        </div>
-        <p className="text-sm text-muted-foreground">{text.quietHint}</p>
       </fieldset>
 
       {state.error ? (

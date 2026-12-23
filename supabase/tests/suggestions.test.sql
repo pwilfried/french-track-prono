@@ -12,11 +12,11 @@ insert into profiles (id, pseudo, age_confirmed_at, is_admin) values
   ('dddddddd-0000-0000-0000-000000001349', 'Jade', now(), false),
   ('dddddddd-0000-0000-0000-000000001350', 'Kim', now(), false),
   ('dddddddd-0000-0000-0000-000000001351', 'Admin1349', now(), true);
--- Jade has a device and is never quiet.
+-- Jade has a device and the « FrenchTrack » family on.
 insert into push_subscriptions (endpoint, user_id, p256dh, auth) values
   ('https://push.example.test/notify-jade', 'dddddddd-0000-0000-0000-000000001349', 'k', 'a');
-insert into reminder_settings (user_id, quiet_from, quiet_to, frenchtrack) values
-  ('dddddddd-0000-0000-0000-000000001349', 0, 0, true);
+insert into reminder_settings (user_id, frenchtrack) values
+  ('dddddddd-0000-0000-0000-000000001349', true);
 
 create function pg_temp.told() returns int language sql as $$
   select count(*)::int from private.reminder_due()
