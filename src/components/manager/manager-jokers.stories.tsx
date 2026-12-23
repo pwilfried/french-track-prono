@@ -155,7 +155,7 @@ export const ScoutedDark: Story = {
         { athleteId: "m1", name: "Mia Inventée", family: "sprint" },
         { athleteId: "m2", name: "Marie-Charlotte de La Tour-Fictive-Longuenom", family: "throws" },
       ],
-      byFamily: { sprint: 1, distance: 0, jumps: 0, throws: 1 },
+      byFamily: { sprint: 1, distance: 0, field: 0, jumps: 0, throws: 1 },
       captain: false,
     },
   },
@@ -183,7 +183,7 @@ export const ScoutedEmpty: Story = {
     ...ScoutedDark.args,
     scouted: {
       starters: [],
-      byFamily: { sprint: 0, distance: 0, jumps: 0, throws: 0 },
+      byFamily: { sprint: 0, distance: 0, field: 0, jumps: 0, throws: 0 },
       captain: false,
     },
   },

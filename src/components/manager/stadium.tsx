@@ -6,41 +6,59 @@ import type { LineupPlace } from "@/domain/manager-lineup";
 import { managerFamilyOf } from "@/domain/manager-rules";
 import { Animal } from "@/components/band/animal";
 import { managerFamilyAnimal } from "@/domain/manager-band";
-import { Swap } from "@/components/game/icons";
 import { Singlet } from "@/components/game/singlet";
 import { cn } from "@/lib/utils";
 
-import { CARD_WIDTH, STADIUM_RATIO, stadiumSpots } from "./stadium-spots";
+import { stadiumBlocks, stadiumColumns, type StadiumBlock } from "./stadium-spots";
 
-const W = 100;
-const H = W * STADIUM_RATIO;
-/** Where a place beyond the stadium sits: in rows of two under it. */
-const EXTRA_ROW = 116;
+const text = messages.lineup;
 
-/** The oval seen from above: the tartan track with a thin white line, the green field inside. */
-function StadiumDrawing() {
+/** A gap of 0.5 rem between two cards of a row. */
+const GAP_REM = 0.5;
+
+/** One family of the stadium: its name written on the track or the grass, then its cards. */
+function FamilyBlock({
+  block,
+  columns,
+  spots,
+}: {
+  block: StadiumBlock;
+  columns: number;
+  spots: ReactNode[];
+}) {
+  const name = text.zone[block.family];
+  // A card is never wider than half the stadium, even alone on its row.
+  const share = Math.max(columns, 2);
+  const basis = `calc((100% - ${(share - 1) * GAP_REM}rem) / ${share})`;
   return (
-    <svg aria-hidden viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full">
-      <ellipse cx={W / 2} cy={H / 2} rx={W / 2 - 3} ry={H / 2} className="fill-game-tartan" />
-      <ellipse
-        cx={W / 2}
-        cy={H / 2}
-        rx={W / 2 - 5.5}
-        ry={H / 2 - 2.5}
-        fill="none"
-        className="stroke-game-lane/70"
-        strokeWidth={0.4}
-      />
-      <ellipse cx={W / 2} cy={H / 2} rx={W / 2 - 11} ry={H / 2 - 8} className="fill-field" />
-    </svg>
+    <li className="flex flex-col items-center gap-1.5">
+      <p
+        aria-hidden
+        className={cn(
+          "relative px-2 text-center font-game text-xs font-black uppercase tracking-wide text-white",
+          block.zone !== "grass" && "bg-game-tartan",
+        )}
+      >
+        {name}
+      </p>
+      <ul aria-label={name} className="flex w-full flex-wrap justify-center gap-2">
+        {block.places.map((i) => (
+          <li key={i} className="min-w-0" style={{ flexBasis: basis, maxWidth: basis }}>
+            {spots[i]}
+          </li>
+        ))}
+      </ul>
+    </li>
   );
 }
 
 /**
- * The Manager stadium seen from above (#775), as in the validated mock-up: one spot per place of
- * the lineup at its place (races on the track, field events on the grass, `stadium-spots.ts`), the
- * same in the lineup and in both stadiums of a head-to-head. `spots` gives what stands on each
- * place, in their order.
+ * The Manager stadium (#775, #2099), as in the validated mock-up (boards/2099): built from the
+ * places of the lineup, a block per family (`stadium-spots.ts`): sprint and hurdles on the track
+ * at the top, the field events on the grass, middle and long distance on the track at the bottom,
+ * one to three cards per row. The same in the lineup, in both stadiums of a head-to-head and in
+ * the preview of the back-office. `spots` gives what stands on each place, in their order; each
+ * family is a list named after it, so a screen reader says the family of every place.
  */
 export function StadiumMap({
   label,
@@ -51,61 +69,43 @@ export function StadiumMap({
   places: LineupPlace[];
   spots: ReactNode[];
 }) {
-  const positions = stadiumSpots(places);
-  let extras = 0;
-  const style = positions.map((p) => {
-    const width = `${CARD_WIDTH}%`;
-    if (p) return { width, left: `${p.x}%`, top: `${p.y}%` };
-    const k = extras++;
-    return {
-      width,
-      left: `${29 + 42 * (k % 2)}%`,
-      top: `calc(100% + ${EXTRA_ROW / 2 + 8 + Math.floor(k / 2) * EXTRA_ROW}px)`,
-    };
-  });
+  const blocks = stadiumBlocks(places);
+  const columns = stadiumColumns(places);
+  const grass = blocks.filter((b) => b.zone === "grass");
+  const block = (b: StadiumBlock) => (
+    <FamilyBlock key={b.family} block={b} columns={columns} spots={spots} />
+  );
   return (
-    <div
-      className="relative mx-auto w-full max-w-sm"
-      style={{ marginBottom: extras > 0 ? Math.ceil(extras / 2) * EXTRA_ROW + 16 : undefined }}
-    >
-      <div className="relative" style={{ aspectRatio: `${W} / ${H}` }}>
-        <StadiumDrawing />
-        <ul aria-label={label} className="absolute inset-0">
-          {spots.map((spot, i) => (
-            <li key={i} className="absolute -translate-x-1/2 -translate-y-1/2" style={style[i]}>
-              {spot}
-            </li>
-          ))}
-        </ul>
-      </div>
+    <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-[2.5rem] bg-game-tartan px-2 py-4">
+      <span
+        aria-hidden
+        className="absolute inset-1.5 rounded-[2.2rem] border border-game-lane/40"
+      />
+      <span aria-hidden className="absolute inset-3 rounded-[2rem] border border-game-lane/40" />
+      <ul aria-label={label} className="relative flex flex-col gap-3">
+        {blocks.filter((b) => b.zone === "top").map(block)}
+        {grass.length > 0 && (
+          <li>
+            <ul className="flex flex-col gap-3 rounded-[2rem] border-2 border-white bg-field px-2 py-3">
+              {grass.map(block)}
+            </ul>
+          </li>
+        )}
+        {blocks.filter((b) => b.zone === "bottom").map(block)}
+      </ul>
     </div>
   );
 }
 
-const SPOT =
-  "flex min-h-[78px] w-full flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-center";
-
-/** The family tag (SPR, DEM, SAU, LAN) of an athlete, the same on every screen. */
-export function FamilyTag({ family, className }: { family: DisciplineFamily; className?: string }) {
-  const managerFamily = managerFamilyOf(family);
-  return (
-    <span
-      className={cn(
-        "rounded bg-game-night px-1 font-game text-[9px] font-black leading-4 tracking-wide text-game-gold",
-        className,
-      )}
-    >
-      {messages.team.codes[managerFamily ?? "sprint"]}
-    </span>
-  );
-}
+const PLATE =
+  "relative flex w-full flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-center shadow-md";
 
 /**
- * An athlete on their spot (#775, #1440), game direction: their singlet in the colours of their
- * country, the family tag with the discipline in capitals, then the country code and the full
- * name in condensed capitals (never cut, it wraps), and in a head-to-head the points (« à venir »
- * until scored) with a gold frame when they win the duel of their place. With `label`, it reads
- * as an article.
+ * An athlete on their place (#775, #2099), game direction: their singlet in the colours of their
+ * country above a night blue plate with their name and discipline (never cut, they wrap), the
+ * « R » and « T » line when needed, and in a head-to-head the points (« à venir » until scored),
+ * on a gold plate when they win the duel of their place. The family is written on the stadium,
+ * not on the card. With `label`, it reads as an article.
  */
 export function PlacedSpot({
   athlete,
@@ -131,42 +131,34 @@ export function PlacedSpot({
     <span
       role={label ? "article" : undefined}
       aria-label={label}
-      className={cn(
-        SPOT,
-        "bg-card text-card-foreground shadow-md ring-1 ring-border",
-        won && "outline-3 outline-game-gold",
-      )}
+      className="flex w-full flex-col items-center"
     >
-      <span className="flex w-full items-center justify-center gap-1">
-        <FamilyTag family={athlete.family} />
-        <Singlet country={athlete.countryCode ?? null} size={26} />
-      </span>
-      <span className="w-full break-words font-game text-[10px] font-black uppercase leading-tight">
-        {athlete.countryCode && (
-          <span aria-hidden className="mr-0.5 text-muted-foreground">
-            {athlete.countryCode}
+      <Singlet country={athlete.countryCode ?? null} size={40} className="-mb-2" />
+      <span
+        className={cn(PLATE, won ? "bg-game-gold text-game-night" : "bg-game-night text-white")}
+      >
+        {points !== undefined && (
+          <span className="w-full break-words font-game text-lg font-black leading-none tabular-nums">
+            {points === null ? messages.managerDuel.toCome : points}
           </span>
         )}
-        {athlete.name}
-      </span>
-      <span className="flex w-full items-center justify-center gap-0.5 break-words text-[9px] font-bold leading-tight text-muted-foreground">
-        <Animal
-          kind={managerFamilyAnimal(managerFamilyOf(athlete.family) ?? "sprint")}
-          className="size-4 shrink-0"
-        />
-        {athlete.discipline}
-      </span>
-      {note && (
-        <span className="flex w-full items-center justify-center gap-0.5 break-words text-[9px] font-bold leading-tight">
-          <Swap className="size-3 shrink-0" />
-          {note}
+        <span className="w-full break-words text-[11px] font-bold leading-tight">
+          {athlete.name}
         </span>
-      )}
-      {points !== undefined && (
-        <span className="w-full truncate font-game text-[11px] font-bold leading-tight tabular-nums">
-          {points === null ? messages.managerDuel.toCome : points}
+        <span className="w-full break-words text-[10px] leading-tight opacity-80">
+          {athlete.discipline}
         </span>
-      )}
+        {note && (
+          <span
+            className={cn(
+              "mt-0.5 w-full break-words border-t pt-0.5 text-[10px] font-bold leading-tight",
+              won ? "border-game-night/25" : "border-white/25 text-game-gold",
+            )}
+          >
+            {note}
+          </span>
+        )}
+      </span>
     </span>
   );
 }
@@ -182,33 +174,31 @@ export function SpotSwatch({ family }: { family: DisciplineFamily }) {
 }
 
 /**
- * An empty spot, dashed on the track or the grass: « + » and its family, or « Aucun athlète
- * engagé » when no athlete of the team can stand there (#936).
+ * An empty place (#936, #2099): a dashed singlet with « + » and « Choisir », or « Aucun athlète
+ * engagé » when no athlete of the team can stand there.
  */
-export function EmptySpot({
-  label,
-  fillable,
-  children,
-}: {
-  label: string;
-  fillable: boolean;
-  children?: ReactNode;
-}) {
+export function EmptySpot({ fillable, children }: { fillable: boolean; children?: ReactNode }) {
   return (
-    <span
-      className={cn(
-        SPOT,
-        "border-2 border-dashed font-bold text-field-foreground",
-        fillable ? "border-white bg-black/25" : "border-white/40 bg-black/40",
-      )}
-    >
+    <span className="flex w-full flex-col items-center">
       <span
         aria-hidden
-        className={fillable ? "text-lg leading-none" : "w-full text-[9px] leading-tight"}
+        className={cn(
+          "-mb-2 flex h-11 w-10 items-center justify-center rounded-md border-2 border-dashed text-lg font-bold leading-none text-white",
+          fillable ? "border-white bg-black/20" : "border-white/40 bg-black/30",
+        )}
       >
-        {fillable ? messages.lineup.add : messages.lineup.nobody}
+        {fillable ? text.add : null}
       </span>
-      <span className="w-full truncate text-[9px] leading-tight">{label}</span>
+      <span
+        aria-hidden
+        className={cn(
+          PLATE,
+          "text-[10px] font-bold leading-tight text-white",
+          fillable ? "bg-game-night/85" : "bg-black/40",
+        )}
+      >
+        <span className="w-full break-words">{fillable ? text.choose : text.nobody}</span>
+      </span>
       {children}
     </span>
   );

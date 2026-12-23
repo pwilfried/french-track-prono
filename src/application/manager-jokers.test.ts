@@ -213,7 +213,7 @@ describe("« Scout » and « Transfert express » (#1249)", () => {
         { athleteId: "m1", name: "Mia Fictive", family: "sprint" },
         { athleteId: "m2", name: "Max Fictif", family: "throws" },
       ],
-      byFamily: { sprint: 1, distance: 0, jumps: 0, throws: 1 },
+      byFamily: { sprint: 1, distance: 0, field: 0, jumps: 0, throws: 1 },
       captain: true,
     });
   });

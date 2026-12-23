@@ -12,7 +12,7 @@ import { getMyManagerTeam, type MyManagerTeam } from "@/application/manager-team
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { AthleteCard } from "@/components/manager/athlete-card";
-import { MANAGER_FAMILIES, managerFamilyOf } from "@/domain/manager-rules";
+import { inManagerFamily } from "@/domain/manager-rules";
 import { athleteHref } from "@/domain/redirect";
 import {
   createSupabaseManagerBids,
@@ -184,8 +184,8 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
                 {text.empty}
               </p>
             ) : (
-              MANAGER_FAMILIES.map((group) => {
-                const athletes = team.athletes.filter((a) => managerFamilyOf(a.family) === group);
+              team.quotas.map(({ family: group }) => {
+                const athletes = team.athletes.filter((a) => inManagerFamily(group, a.family));
                 if (athletes.length === 0) return null;
                 return (
                   <section

@@ -67,7 +67,7 @@ function Stadium({
         />
       </FlipCard>
     ) : (
-      <EmptySpot label={label} fillable={false}>
+      <EmptySpot fillable={false}>
         <span className="sr-only">{messages.lineup.emptyPlace(label)}</span>
       </EmptySpot>
     );
@@ -78,9 +78,9 @@ function Stadium({
 /**
  * « Confrontation stade contre stade » (#605, #775), as in the validated mock-up: the opponent's
  * stadium at the top, the player's below (« Mon stade »), and between them the two scores in
- * big Barlow figures on the tartan, a finish line between them, the leading one in green (#1484). Both stadiums have the same places as the lineup: races on gold
- * cards, field events on white ones, each with the athlete's points or « à venir »; a
- * thick frame for the card that wins the duel of its place; « R » (a starter without a mark) or
+ * big Barlow figures on a night blue band (#2099), a finish line between them, the leading one in
+ * green (#1484). Both stadiums have the same places as the lineup, each card with the athlete's
+ * points or « à venir »; a gold plate for the card that wins the duel of its place; « R » (a starter without a mark) or
  * « T » (tactical) on the card of a substitute who counted for the place (#1036).
  */
 export function DuelStadium({
@@ -107,7 +107,7 @@ export function DuelStadium({
       <Stadium side={top} other={bottom} places={places} />
       <div
         aria-hidden
-        className="relative -mx-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 bg-game-tartan px-4 py-4 text-center text-white"
+        className="relative -mx-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 bg-game-night px-4 py-4 text-center text-white"
       >
         <span
           className={cn(

@@ -20,7 +20,7 @@ import {
   type ManagerJokerHand,
   type ScoutReport,
 } from "@/domain/manager-jokers";
-import type { Animal as AnimalName } from "@/domain/band";
+import { managerFamilyAnimal } from "@/domain/manager-band";
 import { MANAGER_FAMILIES, type ManagerFamily } from "@/domain/manager-rules";
 import { cn } from "@/lib/utils";
 
@@ -76,6 +76,8 @@ const recordText = ({ value, unit }: { value: number; unit: MarkUnit }) =>
   `${formatMark(value, unit).replace(".", ",")} ${text.recordUnit[unit]}`;
 
 type MatchdayJokersProps = {
+  /** The families of the league, as « Scout » counts the opponent's starters (#2099). */
+  families?: ManagerFamily[];
   /** The head-to-head of the matchday; null on a bonus one. */
   duel: { home: boolean } | null;
   locked: boolean;
@@ -100,17 +102,9 @@ type MatchdayJokersProps = {
   teamHref?: string;
 };
 
-/** The animal of the band that stands for each Manager family (the drawings of « Ma bande »). */
-const FAMILY_ANIMAL: Record<ManagerFamily, AnimalName> = {
-  sprint: "guepard",
-  distance: "lievre",
-  jumps: "kangourou",
-  throws: "ours",
-};
-
 /** The drawing of a family, small, next to a name that says it (decorative). */
 export function FamilyMark({ family }: { family: ManagerFamily | null }) {
-  return family ? <Animal kind={FAMILY_ANIMAL[family]} className="size-6" /> : null;
+  return family ? <Animal kind={managerFamilyAnimal(family)} className="size-6" /> : null;
 }
 
 /** The drawing of each joker (boards/1480 « MJoker »): one object per card. */
@@ -426,7 +420,9 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
             </button>
           </div>
         )}
-        {placed === "scout" && scouting && props.scouted && <ScoutView report={props.scouted} />}
+        {placed === "scout" && scouting && props.scouted && (
+          <ScoutView report={props.scouted} families={props.families} />
+        )}
         {!pending && saved === `${placed}:${target}` && hasTarget(placed) && target && (
           <p role="status" className="text-sm font-semibold">
             {placed === "personal_best"
@@ -451,7 +447,13 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
  * What « Scout » shows (#1249): the opponent's starters of now, counted by family and named, and
  * whether a captain is down; the state of now, which can still change until the lock.
  */
-export function ScoutView({ report }: { report: ScoutReport }) {
+export function ScoutView({
+  report,
+  families = MANAGER_FAMILIES,
+}: {
+  report: ScoutReport;
+  families?: ManagerFamily[];
+}) {
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-background p-3 text-foreground">
       <p className="text-sm font-extrabold break-words">{text.scoutTitle(text.opponentName)}</p>
@@ -463,7 +465,7 @@ export function ScoutView({ report }: { report: ScoutReport }) {
             className="grid grid-cols-2 gap-1.5"
             aria-label={text.scoutCount(report.starters.length)}
           >
-            {MANAGER_FAMILIES.map((family) => (
+            {families.map((family) => (
               <li
                 key={family}
                 className="flex min-h-11 items-center justify-between gap-2 rounded-lg bg-muted px-2.5 text-sm"

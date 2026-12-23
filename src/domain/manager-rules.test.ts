@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { DISCIPLINE_FAMILIES } from "./discipline";
 import {
+  inManagerFamily,
   isPlayableManagerRules,
   MANAGER_FAMILIES,
+  managerFamilies,
   managerFamilyOf,
   type ManagerRules,
 } from "./manager-rules";
@@ -70,7 +72,93 @@ describe("managerFamilyOf", () => {
   });
 });
 
+describe("managerFamilies", () => {
+  it("plays with four families when the rules predate #2099", () => {
+    expect(managerFamilies({})).toEqual(["sprint", "distance", "jumps", "throws"]);
+  });
+
+  it("brings jumps and throws together in three families", () => {
+    expect(managerFamilies({ families: 3 })).toEqual(["sprint", "distance", "field"]);
+  });
+});
+
+describe("managerFamilyOf among three families", () => {
+  const three = managerFamilies({ families: 3 });
+
+  it.each([
+    ["sprint", "sprint"],
+    ["hurdles", "sprint"],
+    ["long", "distance"],
+    ["horizontal_jumps", "field"],
+    ["vertical_jumps", "field"],
+    ["combined", "field"],
+    ["throws", "field"],
+  ] as const)("puts %s in the %s family", (discipline, family) => {
+    expect(managerFamilyOf(discipline, three)).toBe(family);
+  });
+
+  it("puts a jumper and a thrower in the same family only when field events are together", () => {
+    expect(managerFamilyOf("vertical_jumps", three)).toBe(managerFamilyOf("throws", three));
+    expect(managerFamilyOf("vertical_jumps")).not.toBe(managerFamilyOf("throws"));
+  });
+
+  it("tells whether a discipline belongs to a family, whatever the league", () => {
+    expect(inManagerFamily("field", "throws")).toBe(true);
+    expect(inManagerFamily("field", "combined")).toBe(true);
+    expect(inManagerFamily("field", "sprint")).toBe(false);
+    expect(inManagerFamily("jumps", "throws")).toBe(false);
+    expect(inManagerFamily("throws", "throws")).toBe(true);
+  });
+});
+
+/** The default rules of 22 Dec. 2026 (#2099): three families of two places. */
+const three: ManagerRules = {
+  ...rules,
+  budget: 500,
+  minTeamSize: 16,
+  quotas: managerFamilies({ families: 3 }).map((family) => ({
+    family,
+    min: 4,
+    minPerSex: 1,
+    maxPerSex: 5,
+  })),
+  lineup: { max: 6, perFamily: 2, bench: 4, families: 3 },
+};
+
 describe("isPlayableManagerRules", () => {
+  it("accepts the rules of 22 Dec. 2026: three families of two places, a bench of four", () => {
+    expect(isPlayableManagerRules(three)).toBe(true);
+  });
+
+  it.each([1, 2, 3])("accepts three and four families of %i places", (perFamily) => {
+    const lineup = { ...three.lineup, perFamily, max: perFamily * 3 };
+    expect(isPlayableManagerRules({ ...three, lineup })).toBe(true);
+    const four = { ...rules.lineup, perFamily, max: perFamily * 4, bench: 0, families: 4 as const };
+    expect(isPlayableManagerRules({ ...rules, lineup: four })).toBe(true);
+  });
+
+  it.each<[string, ManagerRules]>([
+    ["three families with the quotas of four", { ...rules, lineup: three.lineup }],
+    [
+      "four families with the quotas of three",
+      { ...three, lineup: { ...rules.lineup, families: 4 } },
+    ],
+    [
+      "three families of six starters counted as eight",
+      { ...three, lineup: { ...three.lineup, max: 8 } },
+    ],
+    [
+      "four places per family",
+      { ...three, minTeamSize: 16, lineup: { max: 12, perFamily: 4, bench: 0, families: 3 } },
+    ],
+    [
+      "a family count other than three or four",
+      { ...three, lineup: { ...three.lineup, families: 2 as unknown as 3 } },
+    ],
+  ])("refuses %s", (_, changed) => {
+    expect(isPlayableManagerRules(changed)).toBe(false);
+  });
+
   it("accepts the rules of 16 Nov. 2026: four families of two places, a bench of four", () => {
     expect(isPlayableManagerRules(rules)).toBe(true);
   });

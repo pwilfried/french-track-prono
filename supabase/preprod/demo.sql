@@ -434,7 +434,16 @@ from demo_manager_leagues;
 
 insert into manager_leagues (id, name, is_public, owner_id, rules, competition_ids, player_target,
                              mercato_starts_at, mercato_opened_at, mercato_closed_at)
-select i.id, l.name, l.is_public, o.id, (select rules from manager_rules),
+-- The demo teams are built for the four families of 16 Nov. 2026 (teams of 12, budget 100): the
+-- demo leagues keep those rules, beside the three families of new leagues (#2099).
+select i.id, l.name, l.is_public, o.id,
+       (select rules from manager_rules) || '{
+         "budget": 100, "minTeamSize": 12,
+         "quotas": [{"family": "sprint", "min": 3, "minPerSex": 1, "maxPerSex": 4},
+                    {"family": "distance", "min": 3, "minPerSex": 1, "maxPerSex": 4},
+                    {"family": "jumps", "min": 3, "minPerSex": 1, "maxPerSex": 4},
+                    {"family": "throws", "min": 3, "minPerSex": 1, "maxPerSex": 4}],
+         "lineup": {"max": 8, "perFamily": 2, "bench": 4, "families": 4}}'::jsonb,
        (select array_agg(c.id order by k.k)
         from demo_competitions k join competitions c using (slug) where k.k >= l.first_k),
        4, now() - coalesce(l.opened_days, 1) * interval '1 day',

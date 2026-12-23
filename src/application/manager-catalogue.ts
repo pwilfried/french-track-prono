@@ -9,7 +9,7 @@ import {
   type CatalogueSort,
 } from "@/domain/manager-catalogue";
 
-import { MANAGER_FAMILIES, type ManagerFamily } from "@/domain/manager-rules";
+import { ALL_MANAGER_FAMILIES, type ManagerFamily } from "@/domain/manager-rules";
 
 import { UseCaseError } from "./errors";
 
@@ -52,7 +52,7 @@ export function browseManagerCatalogue(ports: { catalogue: ManagerCatalogueRepos
         ? catalogueDisciplines(athletes, input.filter.family)
         : [];
       const familyCounts = Object.fromEntries(
-        MANAGER_FAMILIES.map((family) => [
+        ALL_MANAGER_FAMILIES.map((family) => [
           family,
           athletes.filter(
             (a) =>

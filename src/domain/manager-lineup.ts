@@ -1,7 +1,8 @@
 import type { DisciplineFamily, MarkUnit } from "./discipline";
 import { isInRange, markRange } from "./mark-range";
 import {
-  MANAGER_FAMILIES,
+  inManagerFamily,
+  managerFamilies,
   managerFamilyOf,
   type ManagerFamily,
   type ManagerRules,
@@ -9,14 +10,14 @@ import {
 
 /**
  * The lineup of a Manager team before an eligible competition (v0.14, #427), a match sheet since
- * #1032. The stadium holds `lineup.perFamily` places for each of the four Manager families
- * (#1017), in their order, and no free place. The starters fill every place their team can fill,
+ * #1032. The stadium holds `lineup.perFamily` places for each Manager family of the league
+ * (three or four, #1017, #2099), in their order, and no free place. The starters fill every place their team can fill,
  * with athletes of the team entered in the competition, each once; at most `lineup.bench`
  * substitutes follow, in order; the rest of the team is the reserve. The same rule runs in SQL
  * (save_manager_lineup, supabase/migrations).
  */
 export type LineupPlace = ManagerFamily;
-export type LineupRules = Pick<ManagerRules["lineup"], "perFamily" | "bench">;
+export type LineupRules = Pick<ManagerRules["lineup"], "perFamily" | "bench" | "families">;
 
 /** An athlete of the team, and whether they are entered in the competition. */
 export type LineupAthlete = { athleteId: string; family: DisciplineFamily; entered: boolean };
@@ -64,12 +65,13 @@ export type LineupProblem =
 export type LineupStatus = "todo" | "validated" | "locked";
 
 /** The places of the stadium: `perFamily` for each family, in the order of the families. */
-export function lineupPlaces(rules: Pick<LineupRules, "perFamily">): LineupPlace[] {
-  return MANAGER_FAMILIES.flatMap((f) => Array.from({ length: rules.perFamily }, () => f));
+export function lineupPlaces(rules: Pick<LineupRules, "perFamily" | "families">): LineupPlace[] {
+  return managerFamilies(rules).flatMap((f) => Array.from({ length: rules.perFamily }, () => f));
 }
 
+/** Whether an athlete of a discipline family can hold a place: a jumper holds a field place. */
 export function fitsPlace(place: LineupPlace, family: DisciplineFamily): boolean {
-  return place === managerFamilyOf(family);
+  return inManagerFamily(place, family);
 }
 
 /** Seats the chosen athletes, in their order, on a place of their family. Who finds none is left out. */
@@ -185,7 +187,8 @@ export function lineupProblem(
   if (new Set(chosen).size !== chosen.length) return "twice";
   if (chosen.some((id) => !byId.get(id)!.entered)) return "absent";
   if (bench.length > rules.bench) return "bench_full";
-  const familyOf = (id: string) => managerFamilyOf(byId.get(id)!.family);
+  const families = managerFamilies(rules);
+  const familyOf = (id: string) => managerFamilyOf(byId.get(id)!.family, families);
   if (bench.some((id) => familyOf(id) === null)) return "does_not_fit";
   const places = lineupPlaces(rules);
   if (placeLineup(places, team, starters).left.length > 0) return "does_not_fit";

@@ -1,7 +1,7 @@
 import type { DisciplineFamily } from "./discipline";
 import {
   MANAGER_SEXES,
-  managerFamilyOf,
+  inManagerFamily,
   type ManagerFamily,
   type ManagerSex,
   type TeamQuota,
@@ -34,7 +34,7 @@ export function shortAthleteName(name: string): string {
 export type UnmetQuota = { family: ManagerFamily; sex: ManagerSex | null };
 
 const count = (team: TeamMember[], family: ManagerFamily, sex?: ManagerSex) =>
-  team.filter((a) => managerFamilyOf(a.family) === family && (!sex || a.sex === sex)).length;
+  team.filter((a) => inManagerFamily(family, a.family) && (!sex || a.sex === sex)).length;
 
 /**
  * The quotas whose minimum the team does not reach, in the order of the rules: for each family,

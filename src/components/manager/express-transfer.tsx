@@ -143,9 +143,11 @@ export function ExpressTransferPanel({
 
   const out = team.find((a) => a.athleteId === outId) ?? null;
   const incoming = free.find((a) => a.athleteId === inId) ?? null;
+  const leagueFamilies = rules.quotas.map((q) => q.family);
+  const groupOf = (f: DisciplineFamily) => managerFamilyOf(f, leagueFamilies);
   const sameGroup = out
     ? free
-        .filter((a) => managerFamilyOf(a.family) === managerFamilyOf(out.family))
+        .filter((a) => groupOf(a.family) === groupOf(out.family))
         .sort((a, b) => b.price - a.price || a.name.localeCompare(b.name, "fr"))
     : [];
   const families = [...new Set(sameGroup.map((a) => a.family))];

@@ -400,7 +400,7 @@ describe("Scout (#1249)", () => {
       ],
       true,
     );
-    expect(report.byFamily).toEqual({ sprint: 2, distance: 0, jumps: 0, throws: 1 });
+    expect(report.byFamily).toEqual({ sprint: 2, distance: 0, field: 0, jumps: 0, throws: 1 });
     expect(report.captain).toBe(true);
     expect(report.starters.map((s) => s.name)).toEqual(["A", "B", "C", "D"]);
   });

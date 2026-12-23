@@ -20,7 +20,7 @@ test("a participant opens their head-to-head from the matchday and sees both lin
     insert into profiles (id, pseudo, age_confirmed_at)
     select id, '${rivalPseudo}', now() from u returning id`);
 
-  // Eight athletes each: a stadium of 8 places, two per family (the default rules, #1030).
+  // Eight athletes each: a stadium of 8 places, two for each of four families (#1030, #2099).
   const disciplines = [
     "100 m",
     "800 m",
@@ -69,7 +69,8 @@ test("a participant opens their head-to-head from the matchday and sees both lin
     return id;
   });
   const league = sql(`insert into manager_leagues (name, owner_id, rules, competition_ids)
-    select 'Confrontation ${tag}', '${playerId}', rules,
+    select 'Confrontation ${tag}', '${playerId}',
+           rules || '{"lineup": {"max": 8, "perFamily": 2, "bench": 4, "families": 4}}',
            array['${competitions.join("','")}']::uuid[]
     from manager_rules returning id`);
   sql(`insert into manager_members (league_id, user_id)
@@ -165,7 +166,7 @@ test("a participant opens their head-to-head from the matchday and sees both lin
   await expect(scores).toContainText("930");
   await expect(scores).toContainText("Victoire");
   await expect(
-    stadium.getByText("Tables ÷ 10 + bonus. Un cadre épais marque le duel gagné à cette place."),
+    stadium.getByText("Tables ÷ 10 + bonus. Une plaque dorée marque le duel gagné à cette place."),
   ).toBeVisible();
   const substituteCard = myList.getByRole("article", {
     name: new RegExp(`^Duelme Remplaçante ${tag}.*entré·e à la place de Duelme Athlete2 ${tag}$`),

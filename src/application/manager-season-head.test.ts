@@ -72,6 +72,7 @@ function world(
   const league = {
     id: "L",
     name: "Ligue des copains",
+    rules: { lineup: { max: 8, perFamily: 2, bench: 4 } },
     participants: [
       participant("zoe", 7),
       participant("max", 12),

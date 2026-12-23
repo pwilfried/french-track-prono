@@ -3,6 +3,7 @@
 import type { AdminActionKind } from "@/domain/admin-log";
 import { eventLabel, keepUnits } from "@/domain/event-label";
 import type { ThresholdSense } from "@/domain/manager-bench";
+import type { ManagerFamily } from "@/domain/manager-rules";
 
 /** « 1er », « 2e »… */
 const ordinal = (rank: number) => (rank === 1 ? "1er" : `${rank}e`);
@@ -818,8 +819,8 @@ export const messages = {
     gameSeason: (season: string) => `Saison ${season}`,
     budget: (n: number) => `${n} crédits de budget`,
     minTeamSize: (n: number) => `Équipes d'au moins ${n} athlètes, sans maximum`,
-    lineup: (starters: number, perFamily: number, bench: number) =>
-      `${starters} titulaires (${perFamily} par famille : sprint, demi-fond et fond, sauts, lancers) et ${bench} remplaçants rangés`,
+    lineup: (starters: number, perFamily: number, bench: number, families: string) =>
+      `${starters} titulaires (${perFamily} par famille : ${families}) et ${bench} remplaçants rangés`,
     reserve: "Le reste de l'équipe est en réserve : il ne joue pas, même en dernier recours.",
     discipline: "Une discipline par athlète aligné : seule celle-là compte.",
     forgotten:
@@ -949,7 +950,13 @@ export const messages = {
         ? `Participation comptée sur la saison ${season}.`
         : `Participation comptée sur la saison ${season} : la saison ${current} n'a pas encore 3 compétitions du jeu.`,
     familyLabel: "Famille",
-    families: { sprint: "Sprint", distance: "Demi-fond/fond", jumps: "Sauts", throws: "Lancers" },
+    families: {
+      sprint: "Sprint",
+      distance: "Demi-fond/fond",
+      field: "Concours",
+      jumps: "Sauts",
+      throws: "Lancers",
+    },
     disciplineLabel: "Épreuve",
     sexLabel: "Sexe",
     /**
@@ -1056,8 +1063,8 @@ export const messages = {
         },
         {
           title: "Couvre toutes les familles",
-          text: (perFamily: number) =>
-            `Le stade a ${perFamily} places par famille : sprint, demi-fond et fond, sauts, lancers. Prends au moins 1 femme et 1 homme dans chaque famille.`,
+          text: (perFamily: number, families: string) =>
+            `Le stade a ${perFamily} places par famille : ${families}. Prends au moins 1 femme et 1 homme dans chaque famille.`,
         },
         {
           title: "Vise 12 athlètes",
@@ -1230,16 +1237,18 @@ export const messages = {
     fixed: "Équipe fixe pour la saison",
     notFixed: "Le mercato n'est pas fini : ton équipe peut encore changer.",
     empty: "Aucun athlète dans ton équipe pour l'instant.",
-    /** The four Manager families (#1017), as the team page groups the cards. */
+    /** The Manager families (#1017, #2099), as the team page groups the cards. */
     groups: {
       sprint: "Sprint et haies",
       distance: "Demi-fond et fond",
+      field: "Concours : sauts et lancers",
       jumps: "Sauts et épreuves combinées",
       throws: "Lancers",
     },
     codes: {
       sprint: "SPR",
       distance: "DEM",
+      field: "CON",
       jumps: "SAU",
       throws: "LAN",
     },
@@ -1254,18 +1263,21 @@ export const messages = {
         F: {
           sprint: "une sprinteuse",
           distance: "une coureuse de demi-fond ou de fond",
+          field: "une sauteuse ou une lanceuse",
           jumps: "une sauteuse",
           throws: "une lanceuse",
         },
         M: {
           sprint: "un sprinteur",
           distance: "un coureur de demi-fond ou de fond",
+          field: "un sauteur ou un lanceur",
           jumps: "un sauteur",
           throws: "un lanceur",
         },
         all: {
           sprint: "des sprinteurs",
           distance: "des coureurs de demi-fond ou de fond",
+          field: "des sauteurs ou des lanceurs",
           jumps: "des sauteurs",
           throws: "des lanceurs",
         },
@@ -1328,9 +1340,21 @@ export const messages = {
     place: {
       sprint: "Sprint",
       distance: "Demi-fond et fond",
+      field: "Concours",
       jumps: "Sauts",
       throws: "Lancers",
     },
+    /** The families of a league in a sentence: « sprint et haies, demi-fond et fond, concours ». */
+    familyList: (names: string[]) => names.join(", ").toLowerCase(),
+    /** The name of a family written on the stadium (#2099). */
+    zone: {
+      sprint: "Sprint et haies",
+      distance: "Demi-fond et fond",
+      field: "Concours",
+      jumps: "Sauts",
+      throws: "Lancers",
+    },
+    choose: "Choisir",
     emptyPlace: (place: string) => `Place ${place}, vide`,
     takenPlace: (place: string, name: string) => `Place ${place} : ${name}, changer`,
     lockedPlace: (place: string, name: string) => `Place ${place} : ${name}`,
@@ -1714,9 +1738,10 @@ export const messages = {
       sprint: (competition: string) => `Aucun sprinteur engagé à ${competition}`,
       distance: (competition: string) =>
         `Aucun coureur de demi-fond ou de fond engagé à ${competition}`,
+      field: (competition: string) => `Aucun sauteur ni lanceur engagé à ${competition}`,
       jumps: (competition: string) => `Aucun sauteur engagé à ${competition}`,
       throws: (competition: string) => `Aucun lanceur engagé à ${competition}`,
-    } as Record<"sprint" | "distance" | "jumps" | "throws", (competition: string) => string>,
+    } as Record<ManagerFamily, (competition: string) => string>,
     calendarTitle: "Calendrier",
     calendarRound: (round: number) => `J${round}`,
     calendarAgainst: (opponent: string, home: boolean) =>
@@ -1812,7 +1837,7 @@ export const messages = {
     won: "gagné",
     wonLabel: "duel gagné à cette place",
     legend: (divisor: number) =>
-      `Tables ÷ ${divisor} + bonus. Un cadre épais marque le duel gagné à cette place.`,
+      `Tables ÷ ${divisor} + bonus. Une plaque dorée marque le duel gagné à cette place.`,
     /** The tag of the result in the header (#1036). */
     result: { win: "Victoire", draw: "Nul", loss: "Défaite" } as Record<
       "win" | "draw" | "loss",
@@ -3477,7 +3502,13 @@ export const messages = {
     scoutNoLineup: "Pas encore d'alignement validé chez lui. Repasse plus tard.",
     scoutCaptain: (down: boolean) => (down ? "Capitaine posé" : "Pas de capitaine posé"),
     scoutNow: "C'est l'état à l'instant : il peut encore tout changer jusqu'au verrou.",
-    familyName: { sprint: "Sprint", distance: "Demi-fond", jumps: "Sauts", throws: "Lancers" },
+    familyName: {
+      sprint: "Sprint",
+      distance: "Demi-fond",
+      field: "Concours",
+      jumps: "Sauts",
+      throws: "Lancers",
+    },
     /** « Transfert express » on the hand of a matchday: played from the team page. */
     transferElsewhere: "Mon équipe",
     transferLink: "Ton Transfert express se joue depuis Mon équipe",
@@ -3778,10 +3809,18 @@ export const messages = {
     quotaBound: { min: "En tout, min", minPerSex: "Par sexe, min", maxPerSex: "Par sexe, max" },
     quotaLabel: (family: string, bound: string) => `${family}, ${bound}`,
     lineup: "Alignement",
-    lineupPerFamily: "Places par famille au stade",
+    lineupFamilies: "Familles d'épreuves",
+    familyChoice: { 3: "3, avec les concours réunis", 4: "4, sauts et lancers séparés" },
+    lineupPerFamily: "Places par famille",
     lineupBench: "Remplaçants sur le banc",
+    lineupSummary: (starters: number, bench: number) =>
+      `${starters} titulaires et ${bench} remplaçants : il faut au moins ${starters + bench} athlètes par équipe.`,
     lineupHint:
-      "Le stade compte autant de places pour chacune des 4 familles, sans place libre. Titulaires et remplaçants tiennent dans la taille minimum d'une équipe.",
+      "Le stade compte autant de places pour chaque famille, sans place libre. Titulaires et remplaçants tiennent dans la taille minimum d'une équipe.",
+    preview: "Ce que verront les joueurs",
+    previewLabel: "Aperçu du stade",
+    newLeaguesOnly:
+      "Seules les nouvelles ligues prennent ces règles. Une ligue déjà créée garde les siennes jusqu'à la fin.",
     mercato: "Mercato",
     firstHours: "Durée des premiers tours (heures)",
     longRounds: "Nombre de premiers tours",

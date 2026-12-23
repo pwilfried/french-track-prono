@@ -29,7 +29,25 @@ test("the admin sets the French Track Manager rules and its eligible competition
       sql("select rules ->> 'minTeamSize' from manager_rules"),
     );
     await page.getByLabel("Sprint et haies, Par sexe, max").fill("3");
-    await expect(page.getByLabel("Places par famille au stade")).toHaveValue("2");
+    // Three families of two places by default (#2099); the preview follows the choice.
+    const families = page.getByRole("group", { name: "Familles d'épreuves" });
+    const places = page.getByRole("group", { name: "Places par famille" });
+    await expect(
+      families.getByRole("radio", { name: "3, avec les concours réunis" }),
+    ).toBeChecked();
+    await expect(places.getByRole("radio", { name: "2", exact: true })).toBeChecked();
+    const preview = page.getByRole("list", { name: "Aperçu du stade" });
+    await expect(preview.getByRole("list", { name: "Concours" })).toBeVisible();
+    await families.getByText("4, sauts et lancers séparés").click();
+    await places.getByText("3", { exact: true }).click();
+    await expect(preview.getByRole("list", { name: "Lancers" }).getByRole("listitem")).toHaveCount(
+      3,
+    );
+    await expect(page.getByText("12 titulaires et 4 remplaçants")).toBeVisible();
+    await expect(page.getByLabel("Lancers, Par sexe, max")).toBeVisible();
+    await families.getByText("3, avec les concours réunis").click();
+    await places.getByText("2", { exact: true }).click();
+    await expect(page.getByText("6 titulaires et 4 remplaçants")).toBeVisible();
     await expect(page.getByLabel("Diviseur des points des tables")).toHaveValue("10");
     await page.getByRole("checkbox", { name: new RegExp(meeting) }).check();
     await page.getByRole("button", { name: "Enregistrer les règles" }).click();
@@ -39,7 +57,8 @@ test("the admin sets the French Track Manager rules and its eligible competition
       sql(`select q ->> 'maxPerSex' from manager_rules, jsonb_array_elements(rules -> 'quotas') q
            where q ->> 'family' = 'sprint'`),
     ).toBe("3");
-    expect(sql("select rules -> 'lineup' ->> 'max' from manager_rules")).toBe("8");
+    expect(sql("select rules -> 'lineup' ->> 'max' from manager_rules")).toBe("6");
+    expect(sql("select rules -> 'lineup' ->> 'families' from manager_rules")).toBe("3");
     expect(
       sql(`select count(*) from manager_competitions mc join competitions c on c.id = mc.competition_id
            where c.slug = 'manager-${tag}'`),
@@ -51,7 +70,7 @@ test("the admin sets the French Track Manager rules and its eligible competition
 
     // Rules whose starters and bench do not fit in the minimum team are refused.
     await openAdminSection(page, "Manager");
-    await page.getByLabel("Remplaçants sur le banc").fill("9");
+    await page.getByLabel("Remplaçants sur le banc").fill("13");
     await page.getByRole("button", { name: "Enregistrer les règles" }).click();
     await expect(page.locator("main").getByRole("alert")).toContainText(
       "ne permettent pas de jouer",

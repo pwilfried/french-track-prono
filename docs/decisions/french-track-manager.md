@@ -279,8 +279,8 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   **0 point** pour la compétition.
 - Pas de mercato secondaire payant : le budget reste en crédits virtuels (#416).
 - Alignement (#427), écran `/manager/<id>/alignement` puis une page par compétition éligible de
-  la ligue. Le stade compte `lineup.perFamily` places pour chacune des 4 familles Manager, sans
-  place « Libre » (#1030 ; avant : des places par famille de `lineup.minPerFamily`, le reste
+  la ligue. Le stade compte `lineup.perFamily` places pour chacune des familles Manager de la
+  ligue (3 ou 4, #2099), sans place « Libre » (#1030 ; avant : des places par famille de `lineup.minPerFamily`, le reste
   « Libre »). Un alignement valide : des athlètes de son équipe, chacun
   une fois, **engagés** dans la compétition (`competition_athletes`, back-office ou liste de
   départ), et toutes les places que l'équipe peut remplir sont remplies ; une place que personne
@@ -423,6 +423,9 @@ les quotas, les 2 places par famille, la taille du banc et le diviseur sont livr
 
 ### Règles Manager à 4 familles (#1030)
 
+Remplacé par défaut par 3 familles depuis #2099 (section suivante) ; les ligues créées avant
+gardent ces règles.
+
 - Familles Manager (`ManagerFamily`, `managerFamilyOf` dans `src/domain/manager-rules.ts` ; en
   SQL `private.manager_family`) : `sprint` (sprint, haies), `distance` (demi-fond, fond),
   `jumps` (sauts horizontaux et verticaux, épreuves combinées), `throws` ; un relais n'en a pas.
@@ -440,6 +443,37 @@ les quotas, les 2 places par famille, la taille du banc et le diviseur sont livr
   par famille, `min` = somme des minimums des deux sexes, `minPerSex` = la plus petite somme d'un
   sexe, `maxPerSex` = la plus grande somme des maximums ; `perFamily` = `lineup.max` ÷ 4 (au moins
   1), `bench` 4, `tablesDivisor` 10.
+
+### Trois familles, six titulaires (décision du propriétaire du 22 déc. 2026, #2099)
+
+- Pourquoi : avec les listes de départ de 2024 à 2026, 4 familles et 8 titulaires laissaient trop
+  de places vides, surtout en sauts et en lancers.
+- **3 familles par défaut** : `sprint`, `distance` et `field` (concours : sauts, lancers et
+  épreuves combinées réunis). L'admin peut revenir à **4 familles** (`jumps` et `throws`
+  séparés). Le réglage vit dans `lineup.families` (3 ou 4) ; des règles sans ce champ (ligues
+  d'avant #2099) se jouent à 4 familles. `managerFamilies(lineup)` donne la liste ;
+  `managerFamilyOf(famille, familles)` range une discipline dans les familles de la ligue ;
+  `inManagerFamily(famille Manager, discipline)` dit si un athlète compte dans un quota.
+- **1 à 3 places par famille** (2 par défaut). `lineup.max` = familles × places, calculé par le
+  back-office, jamais saisi.
+- Valeurs de départ (catalogue de prod du 22 déc. 2026, à ajuster par l'admin) : budget 500,
+  16 athlètes au moins, 4 remplaçants ; à 3 familles, au moins 4 athlètes par famille, 1 femme et
+  1 homme, 5 au plus par sexe. Les ligues de démo de préprod (`supabase/preprod/demo.sql`) gardent
+  les règles à 4 familles du 16 nov. 2026, pour lesquelles leurs équipes sont construites.
+- Une ligue créée garde ses règles, familles comprises : une ligue à 3 familles et une ligue à
+  4 familles se jouent en même temps. Un sauteur peut remplacer un lanceur (remplaçant prévu,
+  coaching, transfert express) seulement quand les concours sont réunis.
+- En base (`20261223080000_manager_three_families.sql`) : `private.manager_family(famille,
+  ligue)` et `private.manager_league_families(ligue)` pour les places et les remplacements,
+  `private.manager_in_family(famille du quota, discipline)` pour les quotas.
+  `admin_set_manager_rules` refuse un alignement injouable (`private.manager_playable_lineup` :
+  3 ou 4 familles, 1 à 3 places, titulaires = familles × places, titulaires et banc dans
+  l'équipe minimum, un quota par famille qui couvre ses places), même par un appel direct.
+- Le stade (`StadiumMap`, `stadium-spots.ts`) se construit à partir des places : piste en haut
+  (sprint et haies), herbe au milieu (concours, ou sauts puis lancers), piste en bas (demi-fond
+  et fond), un bloc par famille, une à trois cartes par rangée. Le même composant sert à
+  l'alignement, aux deux stades de la confrontation et à l'aperçu du back-office. La carte
+  montre le maillot, le nom et l'épreuve ; la famille est écrite sur le stade.
 
 ## 4. Points (v0.15)
 

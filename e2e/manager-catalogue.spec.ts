@@ -65,8 +65,9 @@ test("the admin prices an athlete, who then shows in the catalogue of a Manager 
     const families = page.getByRole("navigation", { name: "Famille" });
     const sexes = page.getByRole("navigation", { name: "Sexe" });
     // The chip of a family says what the team still lacks in it (#1087).
-    await families.getByRole("link", { name: /^Lancers/ }).click();
-    await expect(families.getByRole("link", { name: /^Lancers/ })).toHaveAttribute(
+    // Jumps and throws are one family, « Concours », in a new league (#2099).
+    await families.getByRole("link", { name: /^Concours/ }).click();
+    await expect(families.getByRole("link", { name: /^Concours/ })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -81,7 +82,7 @@ test("the admin prices an athlete, who then shows in the catalogue of a Manager 
         .getByRole("navigation", { name: "Filtres du catalogue" })
         .getByRole("link", { name: "Disponibles" }),
     ).toHaveAttribute("aria-current", "page");
-    await expect(page).toHaveURL(/q=lanceuse.*sexe=F&famille=throws/);
+    await expect(page).toHaveURL(/q=lanceuse.*sexe=F&famille=field/);
     const card = page.getByRole("article", { name });
     await expect(card).toContainText("14 cr.");
     // A free athlete shows no status label since #503: only a taken one says "Recruté".
