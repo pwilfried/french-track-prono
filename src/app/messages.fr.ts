@@ -746,6 +746,19 @@ export const messages = {
     participantsCount: (n: number, target: number) => `${n} / ${target} participants`,
     adminBadge: "admin",
     participants: "Participants",
+    leave: {
+      hint: "Tu peux partir tant que le mercato n'a pas commencé.",
+      locked:
+        "Le mercato a commencé : tu ne peux plus quitter la ligue, mais un autre joueur peut reprendre ton équipe.",
+      button: "Quitter la ligue",
+      title: (league: string) => `Quitter ${league} ?`,
+      confirm: (isPublic: boolean) =>
+        `Ta place se libère pour quelqu'un d'autre et tes brouillons d'enchères sont effacés. Tu pourras revenir ${isPublic ? "depuis les ligues publiques" : "avec le code"}, s'il reste une place, tant que le mercato n'a pas commencé.`,
+      submit: "Quitter la ligue",
+      leaving: "Départ en cours…",
+      stay: "Rester",
+      done: "Tu as quitté la ligue.",
+    },
     ready: "Tout le monde est là : le mercato peut être lancé.",
     awaited: (n: number) => (n <= 1 ? "Encore 1 joueur attendu." : `Encore ${n} joueurs attendus.`),
     opensAt: (when: string) =>
@@ -6954,6 +6967,10 @@ export const messages = {
       "Ces règles ne permettent pas de jouer : vérifie que les quotas remplissent l'équipe, que titulaires et banc y tiennent, que le diviseur est un entier positif et qu'un mode de clôture est coché.",
     MANAGER_RULES_UNAVAILABLE: "Les règles Manager n'ont pas pu être chargées. Réessaie.",
     MERCATO_OPEN: "Le mercato de cette ligue a commencé : les inscriptions sont closes.",
+    MANAGER_LEAVE_MERCATO_OPEN:
+      "Le mercato a commencé : tu ne peux plus quitter la ligue, mais un autre joueur peut reprendre ton équipe.",
+    MANAGER_OWNER_CANNOT_LEAVE:
+      "Tu as créé cette ligue : tu ne peux pas la quitter, mais tu peux la supprimer avant le mercato.",
     MANAGER_LEAGUE_FULL: "Cette ligue est complète : tous les joueurs prévus sont inscrits.",
     MANAGER_COMPETITIONS_TOO_FEW:
       "Il manque des compétitions : il en faut au moins une de moins que le nombre de joueurs.",
