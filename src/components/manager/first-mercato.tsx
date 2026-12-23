@@ -61,7 +61,7 @@ export function FirstMercatoCards({ rules, onClose, initialStep = 0 }: FirstMerc
         if (event.key === "ArrowRight") setIndex(Math.min(index + 1, total - 1));
         if (event.key === "ArrowLeft") setIndex(Math.max(index - 1, 0));
       }}
-      className="flex flex-col gap-5 bg-game-night px-4 pb-6 pt-4 text-white outline-none"
+      className="flex flex-col gap-5 game-night-tokens bg-game-night px-4 pb-6 pt-4 text-white outline-none"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="font-game text-xs font-bold text-game-gold">
@@ -182,7 +182,7 @@ export function FirstMercatoGate({ rules, open = false, returnHref }: FirstMerca
         event.preventDefault();
         close();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-card border-0 bg-game-card ring-1 ring-game-line p-0 text-white backdrop:bg-black/60"
+      className="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-card border-0 game-night-tokens bg-game-card ring-1 ring-game-line p-0 text-white backdrop:bg-black/60"
     >
       <FirstMercatoCards rules={rules} onClose={close} />
     </dialog>

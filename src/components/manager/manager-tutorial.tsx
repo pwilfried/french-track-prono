@@ -45,7 +45,7 @@ export function ManagerTutorial({ onClose, onLeave, initialStep = 0 }: ManagerTu
         if (event.key === "ArrowRight") go(index + 1);
         if (event.key === "ArrowLeft") go(index - 1);
       }}
-      className="flex flex-1 flex-col bg-game-night px-4 pb-8 pt-4 text-white outline-none"
+      className="flex flex-1 flex-col game-night-tokens bg-game-night px-4 pb-8 pt-4 text-white outline-none"
     >
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
         <div className="flex items-center justify-between gap-2">
@@ -230,7 +230,7 @@ export function ManagerTutorialGate({ open = false, hasLeague = false }: Manager
         event.preventDefault();
         close();
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-game-night p-0 text-white backdrop:bg-game-night"
+      className="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto game-night-tokens bg-game-night p-0 text-white backdrop:bg-game-night"
     >
       <div className="flex min-h-full flex-col">
         <ManagerTutorial onClose={close} onLeave={markSeen} />
