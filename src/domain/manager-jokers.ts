@@ -1,7 +1,7 @@
 import { parseMark, type DisciplineFamily, type MarkUnit } from "./discipline";
 import { isCompliantTeam, type BuildRules } from "./manager-build";
 import {
-  MANAGER_FAMILIES,
+  ALL_MANAGER_FAMILIES,
   managerFamilyOf,
   type ManagerFamily,
   type ManagerSex,
@@ -250,7 +250,7 @@ export type ScoutReport = {
 
 export function scoutReport(starters: readonly ScoutStarter[], captain: boolean): ScoutReport {
   const byFamily = Object.fromEntries(
-    MANAGER_FAMILIES.map((f) => [f, starters.filter((s) => s.family === f).length]),
+    ALL_MANAGER_FAMILIES.map((f) => [f, starters.filter((s) => s.family === f).length]),
   ) as Record<ManagerFamily, number>;
   return { starters: [...starters], byFamily, captain };
 }
@@ -285,12 +285,15 @@ export function expressTransferCheck(
     return { budgetAfter: spent, problem: "bad_target" };
   }
   const budgetAfter = spent - out.price + incoming.price;
+  const families = rules.quotas.map((q) => q.family);
+  const sameFamily = (a: DisciplineFamily, b: DisciplineFamily) =>
+    managerFamilyOf(a, families) === managerFamilyOf(b, families);
   if (budgetAfter > rules.budget) return { budgetAfter, problem: "over_budget" };
   // A compliant team stays so; a team already short (the mercato could not fill it) keeps its
   // composition: an athlete of the same family and sex.
   const after = [...team.filter((a) => a.athleteId !== outId), incoming];
   const fits = isCompliantTeam(rules, [...team])
     ? isCompliantTeam(rules, after)
-    : managerFamilyOf(out.family) === managerFamilyOf(incoming.family) && out.sex === incoming.sex;
+    : sameFamily(out.family, incoming.family) && out.sex === incoming.sex;
   return { budgetAfter, problem: fits ? null : "team_not_compliant" };
 }

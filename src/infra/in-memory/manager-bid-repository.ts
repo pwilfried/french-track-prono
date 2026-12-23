@@ -133,6 +133,7 @@ export function createInMemoryManagerBidStore(input: {
   /** The complement gives the teams of `userIds` their missing athletes, in round `round`. */
   const complete = (leagueId: string, userIds: string[], round: number) => {
     const { players } = situation(leagueId);
+    const families = rules.quotas.map((q) => q.family);
     const teams = players
       .filter((p) => userIds.includes(p.userId))
       .map((p) => ({
@@ -140,13 +141,13 @@ export function createInMemoryManagerBidStore(input: {
         left: p.left,
         athletes: wonBy(leagueId, p.userId).flatMap((a) => {
           const { sex, family } = profile(a.athleteId);
-          const managerFamily = managerFamilyOf(family);
+          const managerFamily = managerFamilyOf(family, families);
           return managerFamily ? [{ sex, family: managerFamily }] : [];
         }),
       }));
     const pool = free(leagueId).flatMap((id) => {
       const { sex, family } = profile(id);
-      const managerFamily = managerFamilyOf(family);
+      const managerFamily = managerFamilyOf(family, families);
       return managerFamily ? [{ id, sex, family: managerFamily, price: input.prices[id]! }] : [];
     });
     for (const a of completeTeams(rules, teams, pool, () => 0)) {

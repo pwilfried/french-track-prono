@@ -1,19 +1,91 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 
 import type { ManagerRuleSet } from "@/application/manager-rules";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
-import { MANAGER_BONUSES, MANAGER_FAMILIES, type TeamQuota } from "@/domain/manager-rules";
+import { EmptySpot, StadiumMap } from "@/components/manager/stadium";
+import { lineupPlaces } from "@/domain/manager-lineup";
+import {
+  MANAGER_BONUSES,
+  MANAGER_FAMILY_COUNTS,
+  MAX_PLACES_PER_FAMILY,
+  managerFamilies,
+  type ManagerFamily,
+  type ManagerFamilyCount,
+  type TeamQuota,
+} from "@/domain/manager-rules";
+import { cn } from "@/lib/utils";
 
 import { saveManagerRulesAction, type ManagerRulesState } from "./actions";
 
 const text = messages.managerRules;
-const families = messages.team.groups;
+const familyName = messages.team.groups;
 const QUOTA_BOUNDS = ["min", "minPerSex", "maxPerSex"] as const satisfies (keyof TeamQuota)[];
 const small =
   "min-h-11 w-14 rounded-xl border-2 border-border bg-card px-1.5 text-center font-mono text-base";
+
+/**
+ * The quotas a family starts from when the admin switches the families (#2099): the values of
+ * 22 Dec. 2026, computed on the catalogue, for the field events together; the quotas of 16 Nov.
+ * 2026 for jumps and throws apart.
+ */
+const START_QUOTA: Record<ManagerFamily, Omit<TeamQuota, "family">> = {
+  sprint: { min: 4, minPerSex: 1, maxPerSex: 5 },
+  distance: { min: 4, minPerSex: 1, maxPerSex: 5 },
+  field: { min: 4, minPerSex: 1, maxPerSex: 5 },
+  jumps: { min: 3, minPerSex: 1, maxPerSex: 4 },
+  throws: { min: 3, minPerSex: 1, maxPerSex: 4 },
+};
+
+const PLACE_COUNTS = Array.from({ length: MAX_PLACES_PER_FAMILY }, (_, i) => i + 1);
+
+/** A choice among a few values, as buttons side by side: native radios, one checked. */
+function Segmented<T extends number>({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  legend: string;
+  name: string;
+  options: T[];
+  value: T;
+  onChange: (value: T) => void;
+  label: (option: T) => string;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="pb-2 font-semibold">{legend}</legend>
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
+        {options.map((option) => (
+          <label
+            key={option}
+            className={cn(
+              "flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 px-2 py-1.5 text-center text-sm font-bold has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-ring",
+              option === value
+                ? "border-game-night bg-game-night text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
+                : "border-border bg-card",
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option}
+              checked={option === value}
+              onChange={() => onChange(option)}
+              className="sr-only"
+            />
+            {label(option)}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -61,7 +133,13 @@ export function ManagerRulesForm({
 }) {
   const [state, action] = useActionState<ManagerRulesState, FormData>(saveManagerRulesAction, {});
   const { rules } = initial;
-  const quota = (family: string) => rules.quotas.find((q) => q.family === family);
+  const quota = (family: ManagerFamily) =>
+    rules.quotas.find((q) => q.family === family) ?? START_QUOTA[family];
+  const [familyCount, setFamilyCount] = useState<ManagerFamilyCount>(rules.lineup.families ?? 4);
+  const [perFamily, setPerFamily] = useState(rules.lineup.perFamily);
+  const [bench, setBench] = useState(String(rules.lineup.bench));
+  const families = managerFamilies({ families: familyCount });
+  const places = lineupPlaces({ perFamily, families: familyCount });
 
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -86,17 +164,17 @@ export function ManagerRulesForm({
             </tr>
           </thead>
           <tbody>
-            {MANAGER_FAMILIES.map((family) => (
+            {families.map((family) => (
               <tr key={family}>
                 <th scope="row" className="py-1 pr-1 text-left font-semibold">
-                  {families[family]}
+                  {familyName[family]}
                 </th>
                 {QUOTA_BOUNDS.map((bound) => (
                   <td key={bound} className="py-1 text-center">
                     <input
                       name={`quota.${family}.${bound}`}
-                      aria-label={text.quotaLabel(families[family], text.quotaBound[bound])}
-                      defaultValue={String(quota(family)?.[bound] ?? 0)}
+                      aria-label={text.quotaLabel(familyName[family], text.quotaBound[bound])}
+                      defaultValue={String(quota(family)[bound])}
                       inputMode="numeric"
                       required
                       className={small}
@@ -110,13 +188,46 @@ export function ManagerRulesForm({
       </Section>
 
       <Section title={text.lineup}>
-        <NumberField
-          label={text.lineupPerFamily}
-          name="lineup.perFamily"
-          value={rules.lineup.perFamily}
+        <Segmented
+          legend={text.lineupFamilies}
+          name="lineup.families"
+          options={MANAGER_FAMILY_COUNTS}
+          value={familyCount}
+          onChange={setFamilyCount}
+          label={(n) => text.familyChoice[n]}
         />
-        <NumberField label={text.lineupBench} name="lineup.bench" value={rules.lineup.bench} />
+        <Segmented
+          legend={text.lineupPerFamily}
+          name="lineup.perFamily"
+          options={PLACE_COUNTS}
+          value={perFamily}
+          onChange={setPerFamily}
+          label={String}
+        />
+        <label className="flex items-center justify-between gap-3 font-semibold">
+          {text.lineupBench}
+          <input
+            name="lineup.bench"
+            value={bench}
+            onChange={(e) => setBench(e.target.value)}
+            inputMode="numeric"
+            required
+            className={`${small} w-20 shrink-0`}
+          />
+        </label>
+        <p className="text-sm font-semibold">
+          {text.lineupSummary(places.length, Number(bench) || 0)}
+        </p>
         <p className="text-sm text-muted-foreground">{text.lineupHint}</p>
+        <h2 className="font-game text-lg font-black uppercase">{text.preview}</h2>
+        <StadiumMap
+          label={text.previewLabel}
+          places={places}
+          spots={places.map((_, i) => (
+            <EmptySpot key={i} fillable />
+          ))}
+        />
+        <p className="text-sm text-muted-foreground">{text.newLeaguesOnly}</p>
       </Section>
 
       <Section title={text.mercato}>

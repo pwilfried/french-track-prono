@@ -2,57 +2,50 @@ import { describe, expect, it } from "vitest";
 
 import { lineupPlaces, type LineupPlace } from "@/domain/manager-lineup";
 
-import { CARD_WIDTH, STADIUM_RATIO, STADIUM_SPOTS, stadiumSpots } from "./stadium-spots";
+import { stadiumBlocks, stadiumColumns } from "./stadium-spots";
 
-/** The narrowest stadium (a 320 px screen less its margins) and the height of a card. */
-const NARROWEST = 288;
-const CARD_HEIGHT = 104;
-/** The stadium on a 375 px and a 390 px screen, less their margins. */
-const where = (spot: { x: number; y: number } | null) => {
-  if (!spot) return "outside";
-  if (spot.y < 20) return "sprint-row";
-  if (spot.y < 45) return "jumps-row";
-  if (spot.y < 70) return "throws-row";
-  return "distance-row";
-};
+const CONFIGS = [3, 4].flatMap((families) =>
+  [1, 2, 3].map((perFamily) => ({ families: families as 3 | 4, perFamily })),
+);
 
-describe("stadium spots", () => {
-  it("puts sprint on top, jumps then throws on the grass, distance at the bottom", () => {
-    const places = lineupPlaces({ perFamily: 2 });
-    const rows = stadiumSpots(places).map(where);
-    expect(places.map((p, i) => `${p}:${rows[i]}`)).toEqual([
-      "sprint:sprint-row",
-      "sprint:sprint-row",
-      "distance:distance-row",
-      "distance:distance-row",
-      "jumps:jumps-row",
-      "jumps:jumps-row",
-      "throws:throws-row",
-      "throws:throws-row",
+describe("stadium blocks", () => {
+  it("puts sprint on the track at the top, field events on the grass, distance at the bottom", () => {
+    const blocks = stadiumBlocks(lineupPlaces({ perFamily: 2, families: 3 }));
+    expect(blocks.map((b) => `${b.family}:${b.zone}:${b.places.join(",")}`)).toEqual([
+      "sprint:top:0,1",
+      "field:grass:4,5",
+      "distance:bottom:2,3",
     ]);
   });
 
-  it("never gives two places the same spot, even when a family overflows its zone", () => {
-    const places: LineupPlace[] = Array.from({ length: STADIUM_SPOTS }, () => "sprint");
-    const spots = stadiumSpots(places);
-    expect(spots.every((s) => s !== null)).toBe(true);
-    expect(new Set(spots.map((s) => `${s!.x},${s!.y}`)).size).toBe(STADIUM_SPOTS);
+  it("gives jumps then throws their own block on the grass with four families", () => {
+    const blocks = stadiumBlocks(lineupPlaces({ perFamily: 1, families: 4 }));
+    expect(blocks.map((b) => `${b.family}:${b.zone}`)).toEqual([
+      "sprint:top",
+      "jumps:grass",
+      "throws:grass",
+      "distance:bottom",
+    ]);
   });
 
-  it("leaves the places beyond the stadium outside it", () => {
-    const places: LineupPlace[] = Array.from({ length: STADIUM_SPOTS + 2 }, () => "jumps");
-    expect(stadiumSpots(places).filter((s) => s === null)).toHaveLength(2);
+  it.each(CONFIGS)("seats every place exactly once, %o", ({ families, perFamily }) => {
+    const places = lineupPlaces({ perFamily, families });
+    const seated = stadiumBlocks(places).flatMap((b) => b.places);
+    expect([...seated].sort((a, b) => a - b)).toEqual(places.map((_, i) => i));
+    expect(stadiumColumns(places)).toBe(perFamily);
   });
 
-  it("keeps cards apart on a 320 px screen, inside the stadium's width", () => {
-    const height = (CARD_HEIGHT / (NARROWEST * STADIUM_RATIO)) * 100;
-    const spots = stadiumSpots(lineupPlaces({ perFamily: 2 })).filter((s) => s !== null);
-    for (const a of spots) {
-      expect(a.x - CARD_WIDTH / 2).toBeGreaterThanOrEqual(0);
-      expect(a.x + CARD_WIDTH / 2).toBeLessThanOrEqual(100);
-      for (const b of spots)
-        if (a !== b)
-          expect(Math.abs(a.x - b.x) >= CARD_WIDTH || Math.abs(a.y - b.y) >= height).toBe(true);
-    }
+  it("keeps a family's places in their order within its block", () => {
+    const places: LineupPlace[] = ["distance", "sprint", "distance", "sprint"];
+    expect(stadiumBlocks(places).map((b) => b.places)).toEqual([
+      [1, 3],
+      [0, 2],
+    ]);
+  });
+
+  it("never puts more than three cards in a row", () => {
+    const places: LineupPlace[] = Array.from({ length: 5 }, () => "sprint");
+    expect(stadiumColumns(places)).toBe(3);
+    expect(stadiumColumns([])).toBe(1);
   });
 });

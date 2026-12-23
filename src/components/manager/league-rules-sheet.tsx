@@ -7,6 +7,8 @@ import { messages } from "@/app/messages.fr";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { MANAGER_BONUSES, type ManagerRules } from "@/domain/manager-rules";
 
+import { familyList } from "./family-list";
+
 const text = messages.manager;
 
 export type LeagueRules = Pick<
@@ -57,7 +59,14 @@ export function LeagueRulesSheet({
         <div className="flex flex-col gap-4">
           <Section title={text.rulesSections.competition}>
             <ul className={list}>
-              <li>{text.lineup(rules.lineup.max, rules.lineup.perFamily, rules.lineup.bench)}</li>
+              <li>
+                {text.lineup(
+                  rules.lineup.max,
+                  rules.lineup.perFamily,
+                  rules.lineup.bench,
+                  familyList(rules.lineup),
+                )}
+              </li>
               <li>{text.reserve}</li>
               <li>{text.discipline}</li>
               <li>{text.forgotten}</li>

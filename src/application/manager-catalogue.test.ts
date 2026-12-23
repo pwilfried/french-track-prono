@@ -66,7 +66,7 @@ describe("browseManagerCatalogue", () => {
       page: 1,
     });
 
-    expect(view.familyCounts).toEqual({ sprint: 1, distance: 0, jumps: 0, throws: 1 });
+    expect(view.familyCounts).toEqual({ sprint: 1, distance: 0, field: 1, jumps: 0, throws: 1 });
   });
 
   it("answers LEAGUE_NOT_FOUND to a player who is not in the league", async () => {

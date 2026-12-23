@@ -1,57 +1,44 @@
 import type { LineupPlace } from "@/domain/manager-lineup";
 
 /**
- * Where the places of a lineup sit on the stadium seen from above (#775, #1440), as in the
- * validated game mock-up: in percent of the width (x) and of the height (y) of the stadium, two
- * cards per row. Sprint and hurdles on the track at the top, then jumps and throws on the grass,
- * then middle and long distance on the track at the bottom. Two places per family (#1017) fill the
- * eight spots; a family with more places than its zone takes the next free spot.
+ * How the stadium of a lineup is laid out (#775, #2099), as in the validated mock-up
+ * (boards/2099): built from the places alone, no position typed in. Sprint and hurdles on the
+ * track at the top, the field events on the grass in the middle (together, or jumps then throws),
+ * middle and long distance on the track at the bottom; one block per family, its cards in rows of
+ * one to three, the height follows.
  */
-export type StadiumSpot = { x: number; y: number };
+export type StadiumZone = "top" | "grass" | "bottom";
 
-/** The height of the stadium for a width of 1: an oval taller than wide, four rows of cards. */
-export const STADIUM_RATIO = 1.6;
+/** A family on the stadium, and the indexes of its places in the lineup, in their order. */
+export type StadiumBlock = { family: LineupPlace; zone: StadiumZone; places: number[] };
 
-/** The width of a card, in percent of the stadium: two fit side by side on each row. */
-export const CARD_WIDTH = 40;
-
-const LEFT = 29;
-const RIGHT = 71;
-const SPRINT: StadiumSpot[] = [
-  { x: LEFT, y: 11 },
-  { x: RIGHT, y: 11 },
-];
-const JUMPS: StadiumSpot[] = [
-  { x: LEFT, y: 35 },
-  { x: RIGHT, y: 35 },
-];
-const THROWS: StadiumSpot[] = [
-  { x: LEFT, y: 59 },
-  { x: RIGHT, y: 59 },
-];
-const DISTANCE: StadiumSpot[] = [
-  { x: LEFT, y: 86 },
-  { x: RIGHT, y: 86 },
-];
-
-const ZONES: Record<LineupPlace, StadiumSpot[]> = {
-  sprint: SPRINT,
-  distance: DISTANCE,
-  jumps: JUMPS,
-  throws: THROWS,
+const ZONE: Record<LineupPlace, StadiumZone> = {
+  sprint: "top",
+  field: "grass",
+  jumps: "grass",
+  throws: "grass",
+  distance: "bottom",
 };
 
-/** Every spot, in the order a family that overflows its zone takes them. */
-const ALL: StadiumSpot[] = [...SPRINT, ...JUMPS, ...THROWS, ...DISTANCE];
+const ORDER: StadiumZone[] = ["top", "grass", "bottom"];
 
-export const STADIUM_SPOTS = ALL.length;
+/** The most cards side by side on a row. */
+export const MAX_COLUMNS = 3;
 
-/** One spot per place, in the order of the places; null for a place beyond the stadium. */
-export function stadiumSpots(places: LineupPlace[]): (StadiumSpot | null)[] {
-  const taken = new Set<StadiumSpot>();
-  return places.map((place) => {
-    const spot = ZONES[place].find((s) => !taken.has(s)) ?? ALL.find((s) => !taken.has(s)) ?? null;
-    if (spot) taken.add(spot);
-    return spot;
+/** The blocks of the stadium, top to bottom; on the grass, in the order of the families. */
+export function stadiumBlocks(places: LineupPlace[]): StadiumBlock[] {
+  const blocks: StadiumBlock[] = [];
+  places.forEach((family, i) => {
+    const block = blocks.find((b) => b.family === family);
+    if (block) block.places.push(i);
+    else blocks.push({ family, zone: ZONE[family], places: [i] });
   });
+  return ORDER.flatMap((zone) => blocks.filter((b) => b.zone === zone));
+}
+
+/** How many cards a row holds: the places of the largest family, one to three. */
+export function stadiumColumns(places: LineupPlace[]): number {
+  const counts = new Map<LineupPlace, number>();
+  for (const p of places) counts.set(p, (counts.get(p) ?? 0) + 1);
+  return Math.min(MAX_COLUMNS, Math.max(1, ...counts.values()));
 }

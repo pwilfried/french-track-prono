@@ -1,6 +1,7 @@
 import type { DisciplineFamily } from "./discipline";
 import {
   MANAGER_SEXES,
+  inManagerFamily,
   managerFamilyOf,
   type ManagerFamily,
   type ManagerRules,
@@ -72,7 +73,7 @@ export function teamBuild(
 ): TeamBuild {
   const members = team.filter((a) => managerFamilyOf(a.family) !== null);
   const families = rules.quotas.map((q): FamilyBuild => {
-    const own = members.filter((a) => managerFamilyOf(a.family) === q.family);
+    const own = members.filter((a) => inManagerFamily(q.family, a.family));
     const need = Math.max(q.min, q.minPerSex * 2);
     const sexes = MANAGER_SEXES.map((sex): SexBuild => {
       const have = own.filter((a) => a.sex === sex).length;

@@ -71,7 +71,10 @@ test("a player creates a private French Track Manager league that keeps its rule
     await expect(rules).toContainText("tables World Athletics, puis divisée par 10");
     await expect(rules).toContainText("Les pronos ne comptent pas dans le Manager.");
     await expect(rules).toContainText("victoire 3 points, nul 1, défaite 0");
-    await expect(rules).toContainText("8 titulaires (2 par famille");
+    // Three families since #2099: sprint and hurdles, distance, field events together.
+    await expect(rules).toContainText(
+      "6 titulaires (2 par famille : sprint et haies, demi-fond et fond, concours)",
+    );
     await expect(rules).toContainText("et 4 remplaçants rangés");
     await expect(rules.getByRole("region", { name: "Remplacements" })).toContainText(
       "Remplacement tactique",

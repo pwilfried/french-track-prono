@@ -6,7 +6,13 @@ import { messages } from "@/app/messages.fr";
 import { FirstMercatoCards } from "./first-mercato";
 
 const text = messages.catalogue.firstMercato;
-const rules = { budget: 120, perFamily: 2, starters: 8, bench: 4 };
+const rules = {
+  budget: 500,
+  perFamily: 2,
+  families: "sprint et haies, demi-fond et fond, concours",
+  starters: 6,
+  bench: 4,
+};
 
 const meta = {
   title: "Manager/FirstMercato",
@@ -29,7 +35,7 @@ export const Budget: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.progress(1, 4))).toBeVisible();
-    await expect(canvas.getByText(/120 crédits/)).toBeVisible();
+    await expect(canvas.getByText(/500 crédits/)).toBeVisible();
     await expect(canvas.getByRole("button", { name: text.previous })).toBeDisabled();
   },
 };
@@ -42,7 +48,7 @@ export const ToTheEnd: Story = {
       await userEvent.click(canvas.getByRole("button", { name: text.next }));
     }
     await expect(canvas.getByText(text.progress(4, 4))).toBeVisible();
-    await expect(canvas.getByText(/8 titulaires et 4 remplaçants/)).toBeVisible();
+    await expect(canvas.getByText(/6 titulaires et 4 remplaçants/)).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: text.done }));
     await expect(args.onClose).toHaveBeenCalledOnce();
   },

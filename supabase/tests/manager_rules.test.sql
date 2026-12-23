@@ -13,13 +13,13 @@ update profiles set is_admin = true where id = 'ababab00-0000-0000-0000-00000000
 insert into competitions (slug, name, starts_on, ends_on)
 values ('manager-meeting', 'Meeting Manager', '2027-06-01', '2027-06-01');
 
-select is((select (rules ->> 'budget')::int from manager_rules), 100, 'the rules start with a budget of 100');
+select is((select (rules ->> 'budget')::int from manager_rules), 500, 'the rules start with a budget of 500 (#2099)');
 select is((select array_agg(q ->> 'family' order by n) from manager_rules,
             jsonb_array_elements(rules -> 'quotas') with ordinality q(q, n)),
-          array['sprint', 'distance', 'jumps', 'throws'],
-          'the team has a quota for each of the four families (#1030)');
+          array['sprint', 'distance', 'field'],
+          'the team has a quota for each of the three families (#2099)');
 select is((select rules -> 'lineup' from manager_rules),
-          '{"max": 8, "perFamily": 2, "bench": 4}'::jsonb,
+          '{"max": 6, "perFamily": 2, "bench": 4, "families": 3}'::jsonb,
           'the stadium holds two places per family and the bench four substitutes');
 select is((select (rules ->> 'tablesDivisor')::int from manager_rules), 10,
           'the table points are divided by 10');

@@ -1,5 +1,10 @@
 import type { ManagerRuleSet } from "@/application/manager-rules";
-import { MANAGER_BONUSES, MANAGER_FAMILIES, type ManagerRules } from "@/domain/manager-rules";
+import {
+  MANAGER_BONUSES,
+  managerFamilies,
+  type ManagerFamilyCount,
+  type ManagerRules,
+} from "@/domain/manager-rules";
 
 import { formText } from "../../form-data";
 
@@ -11,20 +16,25 @@ const num = (data: FormData, name: string) => {
 
 /** The rules form of the back-office, field by field; the use case checks the values. */
 export function parseManagerRulesForm(data: FormData): ManagerRuleSet {
+  // Anything but 3 or 4 goes through as typed: the use case refuses it.
+  const familyCount = num(data, "lineup.families") as ManagerFamilyCount;
+  const families = managerFamilies({ families: familyCount === 3 ? 3 : 4 });
+  const perFamily = num(data, "lineup.perFamily");
   const rules: ManagerRules = {
     budget: num(data, "budget"),
     minTeamSize: num(data, "minTeamSize"),
-    quotas: MANAGER_FAMILIES.map((family) => ({
+    quotas: families.map((family) => ({
       family,
       min: num(data, `quota.${family}.min`),
       minPerSex: num(data, `quota.${family}.minPerSex`),
       maxPerSex: num(data, `quota.${family}.maxPerSex`),
     })),
-    // No free place (#1017): the starters are the places of the four families.
+    // No free place (#1017): the starters are the places of the families, computed (#2099).
     lineup: {
-      max: num(data, "lineup.perFamily") * MANAGER_FAMILIES.length,
-      perFamily: num(data, "lineup.perFamily"),
+      max: perFamily * families.length,
+      perFamily,
       bench: num(data, "lineup.bench"),
+      families: familyCount,
     },
     tablesDivisor: num(data, "tablesDivisor"),
     rounds: {

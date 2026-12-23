@@ -1,7 +1,7 @@
 import type { DisciplineFamily } from "./discipline";
 import { matchesWords } from "./list-view";
 import { isRare, isRegular, participationRate } from "./athlete-list";
-import { managerFamilyOf, type ManagerFamily, type ManagerSex } from "./manager-rules";
+import { inManagerFamily, type ManagerFamily, type ManagerSex } from "./manager-rules";
 
 /**
  * An athlete of the mercato catalogue of a league (v0.13, #421). Only athletes the admin gave a
@@ -32,7 +32,7 @@ export type ParticipationFilter = (typeof PARTICIPATION_FILTERS)[number];
 
 export type CatalogueFilter = {
   sex: ManagerSex | null;
-  /** One of the four Manager families (#1017). */
+  /** One of the Manager families of the league (#1017, #2099). */
   family: ManagerFamily | null;
   /** One discipline, e.g. « 200 m »; the page offers it once a family is chosen (#1087). */
   discipline: string | null;
@@ -55,7 +55,7 @@ const inParticipationFilter = (a: CatalogueAthlete, filter: ParticipationFilter 
 /** Whether an athlete passes the filters of the catalogue. */
 export const inCatalogueFilter = (a: CatalogueAthlete, f: CatalogueFilter) =>
   (!f.sex || a.sex === f.sex) &&
-  (!f.family || managerFamilyOf(a.family) === f.family) &&
+  (!f.family || inManagerFamily(f.family, a.family)) &&
   (!f.discipline || a.discipline === f.discipline) &&
   (!f.availableOnly || a.available) &&
   inParticipationFilter(a, f.participation) &&
@@ -87,9 +87,7 @@ export const compareCatalogue =
 /** The disciplines of a family in the catalogue, in alphabetical order, each once. */
 export const catalogueDisciplines = (athletes: CatalogueAthlete[], family: ManagerFamily) =>
   [
-    ...new Set(
-      athletes.filter((a) => managerFamilyOf(a.family) === family).map((a) => a.discipline),
-    ),
+    ...new Set(athletes.filter((a) => inManagerFamily(family, a.family)).map((a) => a.discipline)),
   ].sort((a, b) => a.localeCompare(b, "fr", { numeric: true, sensitivity: "base" }));
 
 /**

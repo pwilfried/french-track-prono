@@ -17,6 +17,7 @@ import { CatalogueCard } from "@/components/manager/catalogue-card";
 import { CatalogueFilters } from "@/components/manager/catalogue-filters";
 import { familyWords } from "@/components/manager/family-gap";
 import { FirstMercatoGate } from "@/components/manager/first-mercato";
+import { familyList } from "@/components/manager/family-list";
 import { MercatoBanner } from "@/components/manager/mercato-banner";
 import { buildSentence, TeamBuildCard } from "@/components/manager/team-build-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,7 +34,12 @@ import {
 } from "@/domain/manager-catalogue";
 import { teamBuild } from "@/domain/manager-build";
 import { athleteHref } from "@/domain/redirect";
-import { MANAGER_FAMILIES, MANAGER_SEXES, type ManagerSex } from "@/domain/manager-rules";
+import {
+  ALL_MANAGER_FAMILIES,
+  MANAGER_SEXES,
+  type ManagerFamily,
+  type ManagerSex,
+} from "@/domain/manager-rules";
 import {
   createPublicSupabaseClient,
   createSupabaseAthleteDirectory,
@@ -119,7 +125,7 @@ export default async function CataloguePage({
   const sex = MANAGER_SEXES.includes(search.sexe as ManagerSex)
     ? (search.sexe as ManagerSex)
     : null;
-  const family = MANAGER_FAMILIES.find((f) => f === search.famille) ?? null;
+  const family = ALL_MANAGER_FAMILIES.find((f) => f === search.famille) ?? null;
   // Available athletes show by default; « libres=0 » shows the taken ones too (#1087).
   const availableOnly = search.libres !== "0";
   const participation = PARTICIPATION_FILTERS.find((p) => p === search.participation) ?? null;
@@ -248,7 +254,7 @@ export default async function CataloguePage({
 
   type Change = Partial<{
     sex: ManagerSex | null;
-    family: (typeof MANAGER_FAMILIES)[number] | null;
+    family: ManagerFamily | null;
     discipline: string | null;
     availableOnly: boolean;
     participation: ParticipationFilter | null;
@@ -308,6 +314,7 @@ export default async function CataloguePage({
           rules={{
             budget: league.rules.budget,
             perFamily: league.rules.lineup.perFamily,
+            families: familyList(league.rules.lineup),
             starters: league.rules.lineup.max,
             bench: league.rules.lineup.bench,
           }}
@@ -428,7 +435,7 @@ export default async function CataloguePage({
           }}
           families={{
             label: text.familyLabel,
-            chips: MANAGER_FAMILIES.map((f) => {
+            chips: (league === "error" ? [] : league.rules.quotas).map(({ family: f }) => {
               const built = build?.families.find((b) => b.family === f);
               return {
                 key: f,

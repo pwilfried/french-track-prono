@@ -6,7 +6,7 @@ import {
   type DuelOutcome,
   type StandingRow,
 } from "@/domain/manager-championship";
-import { MANAGER_FAMILIES, managerFamilyOf, type ManagerFamily } from "@/domain/manager-rules";
+import { managerFamilies, managerFamilyOf, type ManagerFamily } from "@/domain/manager-rules";
 import {
   bestBuy,
   biggestWin,
@@ -386,14 +386,15 @@ export function getSeasonHead(ports: Ports) {
         const { bids, catalogue } = await teamOf(ports, league.id);
         const byId = new Map(catalogue.map((a) => [a.athleteId, a]));
         const entered = new Set(nextCompetition.entered);
+        const families = managerFamilies(league.rules.lineup);
         const familyOf = (athleteId: string) => {
           const a = byId.get(athleteId);
-          return a ? managerFamilyOf(a.family) : null;
+          return a ? managerFamilyOf(a.family, families) : null;
         };
         team = {
           size: bids.team.length,
           competitionName: nextCompetition.name,
-          families: MANAGER_FAMILIES.map((family) => {
+          families: families.map((family) => {
             const ids = bids.team.filter((a) => familyOf(a.athleteId) === family);
             return {
               family,

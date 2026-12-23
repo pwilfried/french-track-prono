@@ -21,13 +21,14 @@ export function JokerPanel({
   leagueId: string;
   competitionId: string;
   slug: string;
-  lineup: Pick<MyLineup, "athletes" | "placed" | "plan" | "status">;
+  lineup: Pick<MyLineup, "athletes" | "places" | "placed" | "plan" | "status">;
   jokers: MyManagerJokers;
 }) {
+  const families = [...new Set(lineup.places)];
   const team: JokerAthlete[] = lineup.athletes.map((a) => ({
     athleteId: a.athleteId,
     name: a.name,
-    family: managerFamilyOf(a.family),
+    family: managerFamilyOf(a.family, families),
   }));
   const starterIds = new Set(lineup.placed.filter((id): id is string => id !== null));
   const onSheet = new Set([...starterIds, ...lineup.plan.bench]);
@@ -39,6 +40,7 @@ export function JokerPanel({
   const { opponent } = jokers;
   return (
     <MatchdayJokers
+      families={families}
       duel={jokers.duel}
       locked={lineup.status === "locked"}
       hand={jokers.hand}

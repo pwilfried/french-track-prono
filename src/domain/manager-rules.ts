@@ -6,14 +6,47 @@ export type ManagerSex = "F" | "M";
 export const MANAGER_SEXES: ManagerSex[] = ["F", "M"];
 
 /**
- * The four families of French Track Manager, the same for the team and the stadium (#1017):
- * sprint (100 to 400 m, hurdles), distance (800 m to the marathon, steeplechase), jumps (all
- * four, combined events included) and throws. A Manager team recruits athletes, not relay teams.
+ * The families of French Track Manager, the same for the team and the stadium (#1017, #2099):
+ * sprint (100 to 400 m, hurdles), distance (800 m to the marathon, steeplechase), then either
+ * the field events together (`field`, three families, the default since #2099) or jumps (all
+ * four, combined events included) and throws apart (four families). A Manager team recruits
+ * athletes, not relay teams.
  */
-export type ManagerFamily = "sprint" | "distance" | "jumps" | "throws";
+export type ManagerFamily = "sprint" | "distance" | "field" | "jumps" | "throws";
 
-/** Every family, in the order the team page and the stadium show them. */
-export const MANAGER_FAMILIES: ManagerFamily[] = ["sprint", "distance", "jumps", "throws"];
+/** How many families a league plays with: field events together (3) or apart (4). */
+export type ManagerFamilyCount = 3 | 4;
+export const MANAGER_FAMILY_COUNTS: ManagerFamilyCount[] = [3, 4];
+
+/** Every family a league may play with, in the order the stadium shows them. */
+export const ALL_MANAGER_FAMILIES: ManagerFamily[] = [
+  "sprint",
+  "distance",
+  "field",
+  "jumps",
+  "throws",
+];
+
+/** The four families, in the order the team page and the stadium show them. */
+export const MANAGER_FAMILIES: Exclude<ManagerFamily, "field">[] = [
+  "sprint",
+  "distance",
+  "jumps",
+  "throws",
+];
+
+const FAMILIES: Record<ManagerFamilyCount, ManagerFamily[]> = {
+  3: ["sprint", "distance", "field"],
+  4: MANAGER_FAMILIES,
+};
+
+/**
+ * The families of a lineup, in the order the team page and the stadium show them. Rules saved
+ * before #2099 have no `families`: they are played with four.
+ */
+export function managerFamilies(lineup: { families?: ManagerFamilyCount }): ManagerFamily[] {
+  return FAMILIES[lineup.families ?? 4];
+}
 
 const FAMILY_OF: Record<DisciplineFamily, ManagerFamily | null> = {
   sprint: "sprint",
@@ -27,9 +60,23 @@ const FAMILY_OF: Record<DisciplineFamily, ManagerFamily | null> = {
   relay: null,
 };
 
-/** The Manager family of a discipline family; none for relays. Same mapping in SQL (private.manager_family). */
-export function managerFamilyOf(family: DisciplineFamily): ManagerFamily | null {
-  return FAMILY_OF[family];
+/**
+ * The Manager family of a discipline family among `families` (four by default); none for
+ * relays. Same mapping in SQL (private.manager_family).
+ */
+export function managerFamilyOf(
+  family: DisciplineFamily,
+  families: ManagerFamily[] = MANAGER_FAMILIES,
+): ManagerFamily | null {
+  const four = FAMILY_OF[family];
+  if (four === null || families.includes(four)) return four;
+  return families.includes("field") ? "field" : null;
+}
+
+/** Whether a discipline family belongs to a Manager family, whatever the families of the league. */
+export function inManagerFamily(target: ManagerFamily, family: DisciplineFamily): boolean {
+  const four = FAMILY_OF[family];
+  return four === target || (target === "field" && (four === "jumps" || four === "throws"));
 }
 
 /** The sporting bonuses, all cumulative. */
@@ -71,10 +118,11 @@ export type ManagerRules = {
   /** One quota per family. */
   quotas: TeamQuota[];
   /**
-   * Before each competition: `max` starters, `perFamily` places for each family (no free place),
-   * and `bench` ordered substitutes; the rest of the team is in reserve.
+   * Before each competition: `max` starters, `perFamily` places (1 to 3) for each of the
+   * `families` (no free place), and `bench` ordered substitutes; the rest of the team is in
+   * reserve. `max` is computed, never typed (#2099).
    */
-  lineup: { max: number; perFamily: number; bench: number };
+  lineup: { max: number; perFamily: number; bench: number; families?: ManagerFamilyCount };
   /** The World Athletics points of an athlete are divided by it, rounded down (#1017). */
   tablesDivisor: number;
   /** The first `longRounds` bidding rounds last `firstHours`, the next ones `nextHours`. */
@@ -91,15 +139,17 @@ const isPositiveCount = (n: number) => Number.isInteger(n) && n > 0;
 const familyMinimum = (q: TeamQuota) => Math.max(q.min, q.minPerSex * 2);
 
 const isQuota = (q: TeamQuota) =>
-  MANAGER_FAMILIES.includes(q.family) &&
   isCount(q.min) &&
   isCount(q.minPerSex) &&
   isPositiveCount(q.maxPerSex) &&
   q.minPerSex <= q.maxPerSex &&
   q.min <= q.maxPerSex * 2;
 
+/** The most places a family has on the stadium (#2099). */
+export const MAX_PLACES_PER_FAMILY = 3;
+
 /**
- * Rules a season can be played with: one quota per family, a team can be completed up to its
+ * Rules a season can be played with: one quota per family of the lineup, a team can be completed up to its
  * minimum within them,
  * the minimum team covers the starters and the bench, every family's minimum covers its places,
  * every duration and bonus makes sense,
@@ -107,18 +157,23 @@ const isQuota = (q: TeamQuota) =>
  */
 export function isPlayableManagerRules(rules: ManagerRules): boolean {
   const { quotas, lineup, rounds } = rules;
+  const families = MANAGER_FAMILY_COUNTS.includes(lineup.families ?? 4)
+    ? managerFamilies(lineup)
+    : [];
   const minTeam = quotas.reduce((sum, q) => sum + familyMinimum(q), 0);
   const maxTeam = quotas.reduce((sum, q) => sum + q.maxPerSex * 2, 0);
   return (
     isPositiveCount(rules.budget) &&
     isPositiveCount(rules.minTeamSize) &&
-    quotas.length === MANAGER_FAMILIES.length &&
-    MANAGER_FAMILIES.every((f) => quotas.some((q) => q.family === f)) &&
+    families.length > 0 &&
+    quotas.length === families.length &&
+    families.every((f) => quotas.some((q) => q.family === f)) &&
     quotas.every(isQuota) &&
     minTeam <= rules.minTeamSize &&
     rules.minTeamSize <= maxTeam &&
     isPositiveCount(lineup.perFamily) &&
-    lineup.max === lineup.perFamily * MANAGER_FAMILIES.length &&
+    lineup.perFamily <= MAX_PLACES_PER_FAMILY &&
+    lineup.max === lineup.perFamily * families.length &&
     isCount(lineup.bench) &&
     lineup.max + lineup.bench <= rules.minTeamSize &&
     quotas.every((q) => familyMinimum(q) >= lineup.perFamily) &&

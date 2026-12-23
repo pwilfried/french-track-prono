@@ -206,7 +206,7 @@ export function LineupBoard({
         }
       />
     ) : (
-      <EmptySpot label={label} fillable={fillable[i] === true} />
+      <EmptySpot fillable={fillable[i] === true} />
     );
     if (!editable) {
       return (
@@ -273,7 +273,8 @@ export function LineupBoard({
     setDrafts((all) => ({ ...all, [a.athleteId]: next }));
 
   const substitutesFor = (a: BoardAthlete): SubstituteChoice[] => {
-    const family = managerFamilyOf(a.family);
+    const familyOf = (f: DisciplineFamily) => managerFamilyOf(f, [...new Set(places)]);
+    const family = familyOf(a.family);
     const designatedFor = (id: string) =>
       starters.find((s) => s !== a.athleteId && plan.settings[s]?.substituteId === id);
     return athletes
@@ -282,7 +283,7 @@ export function LineupBoard({
           b.entered &&
           !placed.includes(b.athleteId) &&
           family !== null &&
-          managerFamilyOf(b.family) === family,
+          familyOf(b.family) === family,
       )
       .map((b) => ({ b, rank: plan.bench.indexOf(b.athleteId) }))
       .sort((x, y) => (x.rank < 0 ? 99 : x.rank) - (y.rank < 0 ? 99 : y.rank))

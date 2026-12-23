@@ -64,6 +64,23 @@ const sheet = (starters: string[], bench: string[] = []): MatchSheet => ({
 });
 
 describe("lineupPlaces", () => {
+  it("gives three families their places when field events are together (#2099)", () => {
+    expect(lineupPlaces({ perFamily: 2, families: 3 })).toEqual([
+      "sprint",
+      "sprint",
+      "distance",
+      "distance",
+      "field",
+      "field",
+    ]);
+  });
+
+  it("seats a jumper or a thrower on a field place", () => {
+    expect(fitsPlace("field", "vertical_jumps")).toBe(true);
+    expect(fitsPlace("field", "throws")).toBe(true);
+    expect(fitsPlace("field", "sprint")).toBe(false);
+  });
+
   it("gives each of the four families its places, in order, and no free place", () => {
     expect(lineupPlaces(RULES)).toEqual([
       "sprint",
@@ -281,6 +298,24 @@ describe("lineupProblem on the match sheet (#1032)", () => {
       bench: [{ athleteId: "m2" }],
     };
     expect(lineupProblem(ONE, runners, sheetOf)).toBe("substitute_other_family");
+  });
+
+  it("lets a jumper replace a thrower only when field events are together (#2099)", () => {
+    const field = [entrant("s1", "sprint"), entrant("m1", "middle"), entrant("t1", "throws")];
+    const squad = [...field, entrant("j1", "horizontal_jumps")];
+    const jumperForThrower = {
+      starters: [{ athleteId: "s1" }, { athleteId: "m1" }, { athleteId: "t1", substituteId: "j1" }],
+      bench: [{ athleteId: "j1" }],
+    };
+    expect(lineupProblem({ ...ONE, families: 3 }, squad, jumperForThrower)).toBeNull();
+    const four = {
+      ...jumperForThrower,
+      starters: [...jumperForThrower.starters, { athleteId: "j2" }],
+    };
+    const squadOfFour = [...squad, entrant("j2", "horizontal_jumps")];
+    expect(lineupProblem({ ...ONE, families: 4 }, squadOfFour, four)).toBe(
+      "substitute_other_family",
+    );
   });
 
   it("takes a man or a woman as substitute: only the family counts", () => {

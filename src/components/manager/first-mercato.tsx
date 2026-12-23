@@ -17,6 +17,8 @@ const outline =
 export type FirstMercatoRules = {
   budget: number;
   perFamily: number;
+  /** The families of the league in a sentence (`familyList`). */
+  families: string;
   starters: number;
   bench: number;
 };
@@ -38,7 +40,7 @@ export function FirstMercatoCards({ rules, onClose, initialStep = 0 }: FirstMerc
   const body = [
     text.steps[0].text(rules.budget),
     text.steps[1].text(),
-    text.steps[2].text(rules.perFamily),
+    text.steps[2].text(rules.perFamily, rules.families),
     text.steps[3].text(rules.starters, rules.bench),
   ][index]!;
 
