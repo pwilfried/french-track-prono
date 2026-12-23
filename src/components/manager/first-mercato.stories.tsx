@@ -12,6 +12,7 @@ const rules = {
   families: "sprint et haies, demi-fond et fond, concours",
   starters: 6,
   bench: 4,
+  minTeamSize: 12,
 };
 
 const meta = {
@@ -51,6 +52,25 @@ export const ToTheEnd: Story = {
     await expect(canvas.getByText(/6 titulaires et 4 remplaçants/)).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: text.done }));
     await expect(args.onClose).toHaveBeenCalledOnce();
+  },
+};
+
+/** The last card quotes the minimum team size of the league: 12 here. */
+export const MinTeamSize12: Story = {
+  args: { initialStep: 3 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: text.steps[3].title(12) })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Vise 12 athlètes" })).toBeVisible();
+  },
+};
+
+/** A league created since #2099 asks for 16. */
+export const MinTeamSize16: Story = {
+  args: { initialStep: 3, rules: { ...rules, minTeamSize: 16 } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: "Vise 16 athlètes" })).toBeVisible();
   },
 };
 
