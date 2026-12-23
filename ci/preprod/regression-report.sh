@@ -23,6 +23,12 @@ if [ -f "${PREPROD_DB_SLOW_FILE:-preprod-db-slow}" ]; then
   echo "The pre-production database was starved: no test ran, nothing reported."
   exit 0
 fi
+# The run was cancelled by hand (RUN_CANCELLED=1, from `cancelled()` in the workflow): the tests
+# did not finish, so a missing report is no failure of the suite (#1603, #1599).
+if [ -n "${RUN_CANCELLED:-}" ]; then
+  echo "The run was cancelled: no test result to report, nothing filed nor closed."
+  exit 0
+fi
 report=${REPORT_URL:-$run_url}
 marker() { printf '<!-- preprod-regression:%s -->' "$(printf '%s' "$1" | sha1sum | cut -c1-12)"; }
 
