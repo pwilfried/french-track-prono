@@ -1,14 +1,15 @@
 -- pgTAP: the creator of a Manager league replaces an inactive player only, after a notice of
 -- 48 hours (#2263, break check v0.63). Inactive: no lineup validated by the player on the last 2
--- matchdays played (a lineup carried over by the app does not count); before 2 matchdays, no
--- lineup validated and no bid. The admin keeps the right without condition. The attacks: invite
+-- matchdays played (a lineup carried over by the app does not count) nor for a matchday not
+-- locked yet; before 2 matchdays, no lineup validated and no bid, even lost (#2277). The admin keeps the right without condition. The attacks: invite
 -- for an active player, take the team before the 48 hours or after a refusal, refuse in the
 -- player's place, read the notices of another.
 --   Players: 1 creator, 2 active, 3 inactive, 4 and 6 invitees, 5 admin, 7 outsider.
 --   League f1: matchdays on c1 and c2 (both started), c3 (later). League f2: no matchday played.
+--   League f3: no matchday played, player 3 lost every bid of the closed round.
 -- Rolled back at the end.
 begin;
-select plan(40);
+select plan(45);
 
 insert into auth.users (id, email)
 select ('c2263c22-0000-0000-0000-00000000000' || n)::uuid, 'ia' || n || '@example.test'
@@ -63,6 +64,8 @@ values
    array[pg_temp.competition(1), pg_temp.competition(2), pg_temp.competition(3)],
    now() - interval '20 days'),
   (pg_temp.league(2), 'Ligue Neuve', pg_temp.player(1), '{}', array[pg_temp.competition(3)],
+   now() - interval '1 day'),
+  (pg_temp.league(3), 'Ligue des Enchères', pg_temp.player(1), '{}', array[pg_temp.competition(3)],
    now() - interval '1 day');
 insert into manager_members (league_id, user_id) values
   (pg_temp.league(1), pg_temp.player(1)),
@@ -70,7 +73,9 @@ insert into manager_members (league_id, user_id) values
   (pg_temp.league(1), pg_temp.player(3)),
   (pg_temp.league(2), pg_temp.player(1)),
   (pg_temp.league(2), pg_temp.player(2)),
-  (pg_temp.league(2), pg_temp.player(3));
+  (pg_temp.league(2), pg_temp.player(3)),
+  (pg_temp.league(3), pg_temp.player(1)),
+  (pg_temp.league(3), pg_temp.player(3));
 insert into manager_matchdays (league_id, round, competition_id, bonus) values
   (pg_temp.league(1), 1, pg_temp.competition(1), false),
   (pg_temp.league(1), 2, pg_temp.competition(2), false),
@@ -79,11 +84,19 @@ insert into manager_matchdays (league_id, round, competition_id, bonus) values
 -- Player 3 bid in league 1 (an athlete won), long ago: it no longer counts after 2 matchdays.
 insert into manager_rounds (league_id, round, ends_at) values
   (pg_temp.league(1), 1, now() - interval '15 days'),
-  (pg_temp.league(2), 1, now());
+  (pg_temp.league(2), 1, now()),
+  (pg_temp.league(3), 1, now() - interval '1 hour');
 insert into manager_awards (league_id, athlete_id, user_id, amount, round) values
   (pg_temp.league(1), pg_temp.athlete(1), pg_temp.player(3), 10, 1),
   (pg_temp.league(2), pg_temp.athlete(1), pg_temp.player(2), 10, 1),
-  (pg_temp.league(2), pg_temp.athlete(2), pg_temp.player(3), 0, 1);
+  (pg_temp.league(2), pg_temp.athlete(2), pg_temp.player(3), 0, 1),
+  (pg_temp.league(3), pg_temp.athlete(1), pg_temp.player(1), 20, 1);
+-- In league 3, the creator outbid player 3: the lost bid left manager_bids at the round's end.
+insert into manager_round_bids (league_id, round, user_id, athlete_id, amount, bid_at, won) values
+  (pg_temp.league(3), 1, pg_temp.player(3), pg_temp.athlete(1), 10, now() - interval '2 hours',
+   false),
+  (pg_temp.league(3), 1, pg_temp.player(1), pg_temp.athlete(1), 20, now() - interval '2 hours',
+   true);
 -- Player 2 validated the lineup of c2; player 3's lineups of c1 and c2 were carried over.
 alter table manager_lineups disable trigger trg_manager_lineup_lock;
 insert into manager_lineups (league_id, competition_id, user_id, athlete_ids, carried_from) values
@@ -115,6 +128,8 @@ select ok(private.manager_inactive(pg_temp.league(2), pg_temp.player(3)),
   'before 2 matchdays, an athlete given at no cost is not a bid');
 select ok(private.manager_inactive(pg_temp.league(2), pg_temp.player(1)),
   'before 2 matchdays, a player without lineup nor bid is inactive');
+select ok(not private.manager_inactive(pg_temp.league(3), pg_temp.player(3)),
+  'before 2 matchdays, a bid lost at a closed round makes the player active');
 
 set local role authenticated;
 
@@ -128,6 +143,9 @@ select throws_ok(format('select * from manager_replacement_place(%L, %L)', pg_te
 select is((select array_agg(user_id order by user_id) from manager_replaceable(pg_temp.league(1))),
   array[pg_temp.player(1), pg_temp.player(3)],
   'the creator may replace themselves and the inactive player only');
+select throws_ok(format('select invite_manager_replacement(%L, %L, %L)', pg_temp.league(3),
+  pg_temp.player(3), 'Absent 4'), 'FT085', null,
+  'the creator cannot outbid a player to replace them');
 select pg_temp.as_player(2);
 select is((select array_agg(user_id) from manager_replaceable(pg_temp.league(1))),
   array[pg_temp.player(2)], 'a participant may replace only themselves');
@@ -197,6 +215,23 @@ reset role;
 insert into manager_lineups (league_id, competition_id, user_id, athlete_ids)
 values (pg_temp.league(1), pg_temp.competition(3), pg_temp.player(3), array[pg_temp.athlete(1)]);
 select is((pg_temp.last(3)).status, 'refused', 'a lineup validated by the player refuses');
+
+-- The lineup validated for c3, not locked yet, keeps the player active: no new invitation (#2277).
+select ok(not private.manager_inactive(pg_temp.league(1), pg_temp.player(3)),
+  'a lineup validated for the next matchday makes the player active');
+set local role authenticated;
+select pg_temp.as_player(1);
+select throws_ok(format('select invite_manager_replacement(%L, %L, %L)', pg_temp.league(1),
+  pg_temp.player(3), 'Absent 6'), 'FT085', null,
+  'the creator cannot invite again once the player validated the next lineup');
+select is((select array_agg(user_id) from manager_replaceable(pg_temp.league(1))),
+  array[pg_temp.player(1)], 'the player who validated the next lineup is not listed');
+reset role;
+-- Back to an absent player 3 for the next case.
+alter table manager_lineups disable trigger trg_manager_lineup_lock;
+delete from manager_lineups where league_id = pg_temp.league(1)
+  and competition_id = pg_temp.competition(3) and user_id = pg_temp.player(3);
+alter table manager_lineups enable trigger trg_manager_lineup_lock;
 
 -- After 48 hours without refusal, the invitee takes the team.
 set local role authenticated;
