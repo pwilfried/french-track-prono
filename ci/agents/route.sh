@@ -81,9 +81,9 @@ add_label "$NUMBER" agent:working-claude
 model=$(model_for "$(labels_of "$NUMBER")")
 echo "Model for #$NUMBER: $model"
 out model "$model"
-# A database issue, or a PR that touches the database: the runner gets a local Supabase (#2221).
+# A database issue, a break check (its attacks are pgTAP tests), or a PR that touches the database: the runner gets a local Supabase (#2221).
 database=false
-if has_label "$NUMBER" zone:db; then database=true
+if has_label "$NUMBER" zone:db || has_label "$NUMBER" break-check; then database=true
 elif [ "$(as_bot gh api "repos/$repo/issues/$NUMBER" --jq '.pull_request != null')" = true ] &&
   grep -qE '^supabase/(migrations|tests)/' <<< "$(as_bot gh api --paginate "repos/$repo/pulls/$NUMBER/files" --jq '.[].filename')"; then
   database=true
