@@ -6382,6 +6382,7 @@ export const messages = {
     activeOf: (members: number) => `actifs sur ${members}`,
     lookalike: (name: string, players: number) =>
       `Un club à valider ressemble à celui-ci : « ${name} », ${players} joueur${players > 1 ? "s" : ""}. Son nom n'est montré qu'à ce joueur tant qu'il n'est pas validé.`,
+    lookalikeLabel: "Club ressemblant",
     looksLike: (name: string) => `Ce club à valider ressemble à « ${name} ».`,
     openIt: "Ouvrir sa fiche",
     validateApart: "Valider à part",
@@ -6389,7 +6390,16 @@ export const messages = {
     validatedApart: "Validé comme un club à part.",
     mergedHere: "Fusionné : son joueur passe à ce club et en est prévenu.",
     pending: "…",
-    editInList: "Modifier ou fusionner dans la liste",
+    undo: "Annuler",
+    undone: "Annulé : le club est revenu comme avant.",
+    edit: "Modifier",
+    mergeInto: "Fusionner dans…",
+    toolsLabel: "Modifier ce club",
+    cancel: "Annuler",
+    mergesTitle: "Fusions",
+    mergeLine: (name: string, date: string, players: number) =>
+      `${name} · fusionné le ${date}, ${players} joueur${players > 1 ? "s" : ""} repris${players > 1 ? "s" : ""}`,
+    noMerges: "Aucun club n'a été fusionné dans celui-ci.",
     settingKicker: "Réglage commun à tous les clubs",
     settingTitle: "Classement des clubs",
     minLabel: "Joueurs actifs minimum pour être classé",
@@ -6681,6 +6691,7 @@ export const messages = {
     CLUB_UNKNOWN: "Ce club n'existe plus dans la liste. Cherche-le à nouveau.",
     PROFILE_DETAILS_EMPTY: "Choisis ton club ou au moins une discipline.",
     CLUB_MERGE_SAME: "Choisis un autre club que celui à fusionner.",
+    CLUB_UNDO_CHANGED: "Trop tard pour annuler : le club a changé depuis. Défais-le à la main.",
     LEAGUE_OWNER_STAYS:
       "Le créateur ne se retire pas : il passe la main, ou supprime la ligue entière.",
     RANKING_UNAVAILABLE:

@@ -15,6 +15,17 @@ export type AdminClub = {
   createdAt: string;
 };
 
+/** A merge made into a club, as the club file lists it (#2054). */
+export type ClubMerge = {
+  /** The line of the admin log. */
+  id: string;
+  /** The name of the club that was merged in. */
+  name: string;
+  players: number;
+  /** ISO 8601. */
+  at: string;
+};
+
 export type ClubFields = { name: string; city: string; department: string };
 
 /**
@@ -38,6 +49,13 @@ export interface ClubAdminRepository {
   remove(id: string): Promise<"done" | "not_admin" | "unknown">;
   /** Moves the players of `fromId` to `intoId` (they get a notice), then deletes `fromId`. */
   merge(fromId: string, intoId: string): Promise<number | "not_admin" | "unknown" | "same">;
+  /** The merges made into a club that nobody undid, newest first (#2054). */
+  merges(clubId: string): Promise<ClubMerge[] | "not_admin">;
+  /**
+   * Undoes the last validation or merge of this club (#2054): "changed" when something happened
+   * since (a player moved on, the club kept is gone), "unknown" when nothing is left to undo.
+   */
+  undo(clubId: string): Promise<"done" | "not_admin" | "unknown" | "changed">;
 }
 
 type Ports = { clubs: ClubAdminRepository };
@@ -111,6 +129,28 @@ export function mergeClub(ports: Ports) {
       if (typeof outcome === "number") return outcome;
       check(outcome);
       throw new UseCaseError("CLUB_UNKNOWN");
+    },
+  };
+}
+
+/** The merges made into a club, for its file (#2054). */
+export function listClubMerges(ports: Ports) {
+  return {
+    async execute(input: { clubId: string }): Promise<ClubMerge[]> {
+      const merges = await ports.clubs.merges(input.clubId);
+      if (merges === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      return merges;
+    },
+  };
+}
+
+/** Undoes the last validation or merge of a club (#2054); the undo is a line of the log. */
+export function undoClubChange(ports: Ports) {
+  return {
+    async execute(input: { clubId: string }): Promise<void> {
+      const outcome = await ports.clubs.undo(input.clubId);
+      if (outcome === "changed") throw new UseCaseError("CLUB_UNDO_CHANGED");
+      check(outcome);
     },
   };
 }

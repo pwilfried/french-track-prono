@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { listAdminClubs, type AdminClub } from "@/application/club-admin";
+import {
+  listAdminClubs,
+  listClubMerges,
+  type AdminClub,
+  type ClubMerge,
+} from "@/application/club-admin";
 import { getClubMinPlayers } from "@/application/club-ranking-settings";
 import { UseCaseError } from "@/application/errors";
 import { getClubStandings } from "@/application/ranking-page";
@@ -19,10 +24,16 @@ import { messages } from "../../../messages.fr";
 import { AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
 import { ClubFileActions } from "./club-file-actions";
+import { ClubFileTools } from "./club-file-tools";
 import { MinPlayersCard } from "./min-players-card";
 
 const text = messages.adminClubFile;
 
+const dayMonth = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Europe/Paris",
+});
 const decimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 
 /** The file of a club (#1321): its place in the ranking, a club that looks like it, the minimum. */
@@ -33,12 +44,16 @@ export default async function AdminClubPage({ params }: { params: Promise<{ id: 
 
   let clubs: AdminClub[];
   let minPlayers: number;
+  let merges: ClubMerge[];
   let everyClub: Awaited<ReturnType<ReturnType<typeof getClubStandings>["execute"]>>;
   try {
     clubs = await listAdminClubs({ clubs: createSupabaseClubAdminRepository(client) }).execute({
       query: "",
       pendingOnly: false,
       all: true,
+    });
+    merges = await listClubMerges({ clubs: createSupabaseClubAdminRepository(client) }).execute({
+      clubId: id,
     });
     minPlayers = await getClubMinPlayers({
       clubSettings: createSupabaseClubRankingSettingsRepository(client),
@@ -115,13 +130,17 @@ export default async function AdminClubPage({ params }: { params: Promise<{ id: 
         </div>
       </dl>
 
-      {lookalike && (
-        <ClubFileActions
-          intro={text.lookalike(lookalike.name, lookalike.playerCount)}
-          clubId={lookalike.id}
-          intoId={club.id}
-        />
-      )}
+      <ClubFileActions
+        lookalike={
+          lookalike
+            ? {
+                intro: text.lookalike(lookalike.name, lookalike.playerCount),
+                clubId: lookalike.id,
+                intoId: club.id,
+              }
+            : null
+        }
+      />
       {twinOfThis && (
         <p className="rounded-card bg-gold-soft p-3.5 text-sm font-semibold text-gold-ink">
           {text.looksLike(twinOfThis.name)}{" "}
@@ -134,12 +153,35 @@ export default async function AdminClubPage({ params }: { params: Promise<{ id: 
         </p>
       )}
 
-      <Link
-        href="/admin/clubs"
-        className="inline-flex min-h-11 items-center font-bold text-brand underline dark:text-secondary"
-      >
-        {text.editInList}
-      </Link>
+      <section aria-labelledby="club-merges" className="flex flex-col gap-2">
+        <h2 id="club-merges" className="text-lg font-bold">
+          {text.mergesTitle}
+        </h2>
+        {merges.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{text.noMerges}</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border rounded-card border border-border px-3.5">
+            {merges.map((merge) => (
+              <li key={merge.id} className="py-2.5 text-sm">
+                {text.mergeLine(merge.name, dayMonth.format(new Date(merge.at)), merge.players)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <ClubFileTools
+        club={club}
+        others={clubs
+          .filter((c) => c.id !== id)
+          .map(({ id: otherId, name, city, department, playerCount }) => ({
+            id: otherId,
+            name,
+            city,
+            department,
+            playerCount,
+          }))}
+      />
 
       {isClubMinPlayers(minPlayers) && (
         <MinPlayersCard

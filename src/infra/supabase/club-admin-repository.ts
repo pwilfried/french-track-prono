@@ -73,5 +73,23 @@ export function createSupabaseClubAdminRepository(client: SupabaseClient): ClubA
       if (error.code === "22023") return "same";
       return outcomeOf(error) as "not_admin" | "unknown";
     },
+
+    async merges(clubId) {
+      const { data, error } = await client.rpc("admin_club_merges", { p_club: clubId });
+      if (error) return error.code === "42501" ? "not_admin" : fail();
+      return (data as { id: string; at: string; name: string; players: number }[]).map((m) => ({
+        id: m.id,
+        name: m.name,
+        players: Number(m.players),
+        at: new Date(m.at).toISOString(),
+      }));
+    },
+
+    async undo(clubId) {
+      const { error } = await client.rpc("admin_undo_club_change", { p_club: clubId });
+      if (error?.code === "FT070" || error?.code === "FT069") return "changed";
+      if (error?.code === "FT068") return "unknown";
+      return outcomeOf(error);
+    },
   };
 }

@@ -1,4 +1,4 @@
-import type { AdminClub, ClubAdminRepository } from "@/application/club-admin";
+import type { AdminClub, ClubAdminRepository, ClubMerge } from "@/application/club-admin";
 import { isBannedName } from "@/domain/banned-names";
 import { matchesClub, searchKey } from "@/domain/club";
 
@@ -13,6 +13,11 @@ export function createInMemoryClubAdminStore(clubs: NewClub[] = []) {
     return id;
   };
   clubs.forEach(add);
+  /** What an undo needs, newest last: a validation, or a merge with the club as it was. */
+  type Change =
+    | { kind: "validate"; id: string }
+    | { kind: "merge"; line: ClubMerge; into: string; club: AdminClub };
+  const changes: Change[] = [];
   return {
     add,
     /** A player chooses this club. */
@@ -48,6 +53,7 @@ export function createInMemoryClubAdminStore(clubs: NewClub[] = []) {
           if (!isAdmin) return "not_admin";
           const found = all.get(id);
           if (!found) return "unknown";
+          if (!found.validated) changes.push({ kind: "validate", id });
           found.validated = true;
           return "done";
         },
@@ -63,7 +69,44 @@ export function createInMemoryClubAdminStore(clubs: NewClub[] = []) {
           if (!from || !into) return "unknown";
           into.playerCount += from.playerCount;
           all.delete(fromId);
+          into.validated = true;
+          changes.push({
+            kind: "merge",
+            into: intoId,
+            club: from,
+            line: {
+              id: crypto.randomUUID(),
+              name: from.name,
+              players: from.playerCount,
+              at: new Date().toISOString(),
+            },
+          });
           return from.playerCount;
+        },
+        async merges(clubId) {
+          if (!isAdmin) return "not_admin";
+          return changes
+            .flatMap((c) => (c.kind === "merge" && c.into === clubId ? [c.line] : []))
+            .reverse();
+        },
+        async undo(clubId) {
+          if (!isAdmin) return "not_admin";
+          const index = changes.findLastIndex((c) =>
+            c.kind === "validate" ? c.id === clubId : c.club.id === clubId,
+          );
+          if (index < 0) return "unknown";
+          const [change] = changes.splice(index, 1);
+          if (change.kind === "validate") {
+            const found = all.get(change.id);
+            if (!found?.validated) return "changed";
+            found.validated = false;
+            return "done";
+          }
+          const into = all.get(change.into);
+          if (!into || all.has(change.club.id)) return "changed";
+          into.playerCount -= change.club.playerCount;
+          all.set(change.club.id, change.club);
+          return "done";
         },
       };
     },
