@@ -305,12 +305,6 @@ export function ManagerRulesForm({
           decimal
         />
         <NumberField
-          label={text.lastSeasonWeight}
-          name="pricing.participation.lastSeasonWeight"
-          value={rules.pricing.participation.lastSeasonWeight}
-          decimal
-        />
-        <NumberField
           label={text.oldMarkPenalty}
           name="pricing.oldMarkPenalty"
           value={rules.pricing.oldMarkPenalty}

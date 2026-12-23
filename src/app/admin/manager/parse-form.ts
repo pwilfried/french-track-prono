@@ -56,7 +56,6 @@ export function parseManagerRulesForm(data: FormData): ManagerRuleSet {
         maxFactor: num(data, "pricing.participation.maxFactor"),
         fullRate: num(data, "pricing.participation.fullRate"),
         unknownFactor: num(data, "pricing.participation.unknownFactor"),
-        lastSeasonWeight: num(data, "pricing.participation.lastSeasonWeight"),
       },
       oldMarkPenalty: num(data, "pricing.oldMarkPenalty"),
       unfitFactor: num(data, "pricing.unfitFactor"),

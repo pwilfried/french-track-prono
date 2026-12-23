@@ -3376,13 +3376,13 @@ export const messages = {
     explain: (event: string) =>
       `Ses courses divisées par les compétitions de chaque type où le ${event} était au programme.`,
     currentNote: (n: number) =>
-      `Saison en cours : ${n} ${n > 1 ? "compétitions jouées" : "compétition jouée"}. Les pourcentages comptent pour la cote à partir de 3.`,
+      `Saison en cours : ${n} ${n > 1 ? "compétitions jouées" : "compétition jouée"}. Elle ne compte pas encore dans la cote.`,
     seasonEmpty: "Aucune compétition classée connue sur cette saison.",
     noRaces:
-      "Aucune course connue sur les trois dernières saisons. Les courses s'ajoutent dès qu'un résultat est saisi.",
+      "Aucune course connue sur les quatre dernières saisons. Les courses s'ajoutent dès qu'un résultat est saisi.",
     price: "Sa cote Manager",
     priceExplain:
-      "Elle tient compte de son niveau, de sa participation aux courses de la saison. Elle change seulement quand l'équipe met les cotes à jour.",
+      "Elle tient compte de son niveau et de sa participation aux courses des trois saisons passées. Elle change seulement quand l'équipe met les cotes à jour.",
     factors: { level: "Niveau", participation: "Participation" },
     levelWord: {
       top: "Très haut",
@@ -3865,7 +3865,7 @@ export const messages = {
     },
     pricing: "Prix proposé des athlètes",
     pricingHint:
-      "Prix = courbe du niveau × participation, arrondi, jamais sous 1. Niveau : points World Athletics de la meilleure marque des 12 derniers mois (sinon le PB dégradé). Participation : courses ÷ compétitions classées où l'épreuve était au programme. L'admin garde le dernier mot.",
+      "Prix = courbe du niveau × participation, arrondi, jamais sous 1. Niveau : points World Athletics de la meilleure marque des 12 derniers mois (sinon le PB dégradé). Participation : courses ÷ compétitions classées où l'épreuve était au programme, sur les trois saisons passées (la dernière compte 3, la précédente 2, la plus ancienne 1 ; la saison en cours ne compte pas). L'admin garde le dernier mot.",
     curveA: "Courbe : prix à 1 000 points (a)",
     curveB: "Courbe : pente (b, en points)",
     curveCap: "Courbe : plafond en crédits",
@@ -3873,7 +3873,6 @@ export const messages = {
     maxFactor: "Participation haute : coefficient",
     fullRate: "Participation haute dès (0,5 = 50 %)",
     unknownFactor: "Aucune course connue : coefficient",
-    lastSeasonWeight: "Poids de la dernière saison (0,67 = 2/3)",
     oldMarkPenalty: "Dégradé d'un PB de plus de 12 mois (0,05 = 5 %)",
     unfitFactor: "Coefficient blessé, incertain ou absent",
     season: "Saison",
@@ -3898,8 +3897,8 @@ export const messages = {
     curveB: "Pente b",
     curveCap: "Plafond",
     credits: (n: number) => `${n} cr.`,
-    seasons: (last: number, previous: number) =>
-      `Participation : dernière saison pour ${last} %, la précédente pour ${previous} %, jusqu'à 3 compétitions du jeu dans la saison en cours.`,
+    seasons:
+      "Participation : les trois saisons passées, la dernière compte 3, la précédente 2, la plus ancienne 1. La saison en cours ne compte pas.",
     views: "Athlètes affichés",
     all: "Toutes",
     changing: "Qui changent",
@@ -4274,7 +4273,7 @@ export const messages = {
     suggestedParticipation: (percent: number | null, seasons: string[], factor: number) =>
       percent === null
         ? `Aucune course connue : × ${decimal(factor)}.`
-        : `Participation ${percent} % (${seasons.join(" et ")}) : × ${decimal(factor)}.`,
+        : `Participation ${percent} % (${seasons.join(", ")}) : × ${decimal(factor)}.`,
     takeSuggestedPrice: "Reprendre ce prix",
     takingSuggestedPrice: "Reprise…",
     noSuggestedPrice:

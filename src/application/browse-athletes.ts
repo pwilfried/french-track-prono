@@ -87,7 +87,7 @@ export function browseAthletes(ports: { athletes: AthleteDirectory }) {
 }
 
 export type AthleteSeasons = {
-  /** The current season and the two before it, oldest first: the tabs of the page. */
+  /** The current season and the three before it, oldest first: the tabs of the page (#1951). */
   seasons: SeasonParticipationView[];
   currentSeason: number;
   gamesPlayed: number;
@@ -105,7 +105,10 @@ export function getAthleteSeasons(ports: { athletes: AthleteDirectory }) {
       ]);
       const { currentSeason, gamesPlayed } = season;
       return {
-        seasons: participationBySeason(rows, [currentSeason - 2, currentSeason - 1, currentSeason]),
+        seasons: participationBySeason(
+          rows,
+          [3, 2, 1, 0].map((back) => currentSeason - back),
+        ),
         currentSeason,
         gamesPlayed,
         referenceSeason: referenceSeason(currentSeason, gamesPlayed, GAMES_BEFORE_CURRENT_SEASON),

@@ -77,19 +77,21 @@ describe("the Athletes view, over the fake", () => {
     expect(page.items.map((i) => i.name)).toEqual(["Bravo"]);
   });
 
-  it("gives the athlete page the last three seasons, the reference one from 3 games played", async () => {
+  it("gives the athlete page the current season and the three before it, the reference one from 3 games played", async () => {
     const seasons = await getAthleteSeasons({
       athletes: createInMemoryAthleteDirectory(
         [athlete("a", "Alpha", 30)],
         [
           { athleteId: "a", season: 2026, level: "diamond_league", races: 6, scheduled: 15 },
           { athleteId: "a", season: 2024, level: "diamond_league", races: 1, scheduled: 2 },
+          { athleteId: "a", season: 2023, level: "diamond_league", races: 4, scheduled: 4 },
         ],
         { currentSeason: 2027, gamesPlayed: 3 },
       ),
     }).execute({ athleteId: "a" });
 
     expect(seasons.seasons.map((s) => [s.season, s.rate])).toEqual([
+      [2024, 50],
       [2025, null],
       [2026, 40],
       [2027, null],

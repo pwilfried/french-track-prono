@@ -5,7 +5,6 @@ import { useState } from "react";
 import { messages } from "@/app/messages.fr";
 import type { AthleteSeasons } from "@/application/browse-athletes";
 import { isRare } from "@/domain/athlete-list";
-import { GAMES_BEFORE_CURRENT_SEASON } from "@/domain/manager-price";
 import { seasonName } from "@/domain/season";
 import { cn } from "@/lib/utils";
 
@@ -13,8 +12,9 @@ const text = messages.athlete;
 
 /**
  * « Sa participation » on the athlete page (#1345, mockup of 19 Dec. 2026): a tab per season (the
- * current one and the two before it, the reference season open), a % per race level with « n sur
- * m » and a bar, then the total of every classed competition and how it is counted.
+ * current one and the three before it, #1951; the reference season open), a % per race level with
+ * « n sur m » and a bar, then the total of every classed competition and how it is counted. The
+ * current season says it does not count in the price yet.
  */
 export function ParticipationTabs({
   participation,
@@ -27,15 +27,13 @@ export function ParticipationTabs({
   const [shown, setShown] = useState(participation.referenceSeason);
   const current =
     participation.seasons.find((s) => s.season === shown) ?? participation.seasons.at(-1)!;
-  const note =
-    current.season === participation.currentSeason &&
-    participation.gamesPlayed < GAMES_BEFORE_CURRENT_SEASON;
+  const note = current.season === participation.currentSeason;
   return (
     <div className="flex flex-col gap-3">
       <div
         role="tablist"
         aria-label={text.seasonTabs}
-        className="grid grid-cols-3 gap-1 rounded-xl bg-game-inset p-1"
+        className="grid grid-cols-4 gap-1 rounded-xl bg-game-inset p-1"
       >
         {participation.seasons.map((s) => {
           const on = s.season === current.season;
@@ -47,7 +45,7 @@ export function ParticipationTabs({
               aria-selected={on}
               onClick={() => setShown(s.season)}
               className={cn(
-                "min-h-11 rounded-lg font-game text-base tabular-nums",
+                "min-h-11 rounded-lg font-game text-sm tabular-nums sm:text-base",
                 on
                   ? "bg-game-tab font-extrabold text-game-tab-ink"
                   : "font-semibold text-game-ink-soft",

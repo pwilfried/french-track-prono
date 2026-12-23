@@ -732,13 +732,17 @@ l'adversaire au verrou. Règles et calcul : `docs/architecture.md`, « Jokers Ma
   1 200 ≈ 12, 1 285 ≈ 26, 1 322 ≈ 36). **Participation** : courses (#1264, niveaux ≠ `other`) ÷
   compétitions classées de la saison où l'épreuve de l'athlète était au programme (un meeting
   passé l'a au programme quand un athlète de même discipline principale et de même sexe y a couru ;
-  une compétition du jeu de la saison en cours, quand elle a l'épreuve). Saison lue : la saison en
-  cours dès 3 compétitions classées du jeu terminées ; avant, la dernière saison × 0,67 et la
-  précédente × 0,33 (une seule connue : elle seule). Coefficient de × 0,4 près de 0 % à × 1,2 dès
+  une compétition du jeu de la saison en cours, quand elle a l'épreuve). Saisons lues (#1951,
+  décision de Prince du 19 déc. 2026) : les trois saisons passées, poids 3 / 2 / 1 (la dernière
+  compte triple) ; une saison où l'épreuve n'était pas au programme est ignorée et les poids restants
+  ramenés à 1. La saison en cours n'entre jamais dans le prix : la fiche athlète la montre (4 onglets
+  dans « Sa participation » : la saison en cours et les trois précédentes, la fenêtre avance seule),
+  avec la mention qu'elle ne compte pas encore. La bascule « 3 compétitions jouées » ne sert plus
+  qu'aux filtres et au tri de l'onglet Athlètes. Coefficient de × 0,4 près de 0 % à × 1,2 dès
   50 % ; aucune course connue (athlète nouveau) : × 0,8. La forme (SB proche du RP) n'entre pas dans
   le prix (décision du 19 déc. 2026). Sans marque ni table : pas de proposition. La fiche porte
   l'état (`fit` par défaut, `doubtful`, `out`), journalisé comme `edit_athlete`, et le détail du
-  calcul (niveau sur la courbe, participation et coefficient). Courbe, coefficients et poids :
+  calcul (niveau sur la courbe, participation et coefficient). Courbe et coefficients :
   règles Manager du back-office (`pricing.curve`, `pricing.participation`), validés (a > 0, b > 0,
   plafond entier > 0). L'écran Manager › Cotes du back-office (admins seulement) montre la courbe, puis chaque
   athlète : cote actuelle, suggérée, écart et détail (Niveau, Participation), avec les puces
