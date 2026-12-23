@@ -59,7 +59,7 @@ export default async function ManagerStandingsPage({
             {view.ended && (
               <div
                 role="status"
-                className="flex flex-col gap-1 rounded-card bg-game-night p-4 text-sm font-semibold text-white ring-1 ring-white/10"
+                className="flex flex-col gap-1 rounded-card game-night-tokens bg-game-night p-4 text-sm font-semibold text-white ring-1 ring-white/10"
               >
                 <p>{text.ended}</p>
                 <Link

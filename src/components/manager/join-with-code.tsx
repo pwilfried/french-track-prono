@@ -36,7 +36,7 @@ export function JoinWithCodeView({
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="min-h-12 min-w-0 flex-1 rounded-xl bg-game-night px-3 font-game text-xl font-black uppercase placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:normal-case placeholder:text-game-ink-soft ring-2 ring-game-line"
+          className="min-h-12 min-w-0 flex-1 rounded-xl game-night-tokens bg-game-night text-game-ink px-3 font-game text-xl font-black uppercase placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:normal-case placeholder:text-game-ink-soft ring-2 ring-game-line"
         />
         <button
           type="submit"
