@@ -74,7 +74,12 @@ test("a player of a Manager league gets replaced once the mercato is open: the i
   ).toBeVisible();
 
   // The invitee sees the invitation on the Manager home, reads the numbers, takes the team.
+  // Without a league yet, the Manager presentation opens first (#616).
   await inviteePage.goto("/manager");
+  await inviteePage
+    .getByRole("dialog", { name: "Comment ça marche" })
+    .getByRole("button", { name: "Passer la présentation" })
+    .click();
   await inviteePage.getByRole("link", { name: "Voir l'invitation" }).click();
   await expect(inviteePage.getByRole("heading", { level: 1 })).toHaveText(
     `${leaver.pseudo} te passe le témoin`,

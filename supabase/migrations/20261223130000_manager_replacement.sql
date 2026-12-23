@@ -325,7 +325,7 @@ begin
     where id = p_invitation;
     return v_row.league_id;
   end if;
-  if is_blocked(auth.uid()) then
+  if private.is_blocked(auth.uid()) then
     raise exception 'no such player' using errcode = 'FT081';
   end if;
   if exists (select 1 from manager_members
