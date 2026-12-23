@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -13,11 +13,13 @@ function route({
   issues = [],
   prs = [],
   pullRequest = false,
+  prFiles = [],
 }: {
   labels: { name: string }[];
   issues?: { number: number; labels: { name: string }[] }[];
   prs?: { number: number; labels: { name: string }[]; body: string; files?: { path: string }[] }[];
   pullRequest?: boolean;
+  prFiles?: string[];
 }) {
   const dir = mkdtempSync(join(tmpdir(), "agents-route-"));
   for (const f of ["route.sh", "lib.sh"]) copyFileSync(`ci/agents/${f}`, join(dir, f));
@@ -25,6 +27,7 @@ function route({
   chmodSync(join(dir, "probe.sh"), 0o755);
   writeFileSync(join(dir, "issues.json"), JSON.stringify([{ number: 90, labels }, ...issues]));
   writeFileSync(join(dir, "prs.json"), JSON.stringify(prs));
+  writeFileSync(join(dir, "pr-files.txt"), prFiles.map((f) => `${f}\n`).join(""));
   writeFileSync(join(dir, "labels.txt"), labels.map((l) => l.name).join(","));
   writeFileSync(
     join(dir, "gh"),
@@ -32,6 +35,7 @@ function route({
 case "$*" in
   *"issue list"*) cat "${dir}/issues.json" ;;
   *"pr list"*) cat "${dir}/prs.json" ;;
+  *"pulls/90/files"*) cat "${dir}/pr-files.txt" ;;
   *"issues/comments?since"*) ;;
   *"issues/90 "*"pull_request"*) echo ${pullRequest} ;;
   *"issues/90 "*"labels"*) cat "${dir}/labels.txt" ;;
@@ -61,7 +65,7 @@ esac
     },
   });
   expect(run.status).toBe(0);
-  return run.stdout + run.stderr;
+  return run.stdout + run.stderr + readFileSync(output, "utf8");
 }
 
 it("holds an @claude comment on a zone:db issue while another one is with Claude (#1654)", () => {
@@ -104,4 +108,24 @@ it("starts an issue outside zone:db while a migration is in progress (#1654)", (
   });
   expect(out).not.toContain("waits for the migration");
   expect(out).toContain("agent:working-claude");
+});
+
+it("asks for a local database for a zone:db issue (#2221)", () => {
+  expect(route({ labels: label("bug", "zone:db") })).toContain("database=true");
+});
+
+it("asks for a local database for a PR that adds a migration without the label (#2221)", () => {
+  const out = route({
+    labels: label("bug"),
+    pullRequest: true,
+    prFiles: ["src/domain/scoring.ts", "supabase/migrations/20261223150000_quit.sql"],
+  });
+  expect(out).toContain("database=true");
+});
+
+it("starts no local database for the other issues and PRs (#2221)", () => {
+  expect(route({ labels: label("bug") })).toContain("database=false");
+  const pr = route({ labels: label("bug"), pullRequest: true, prFiles: ["src/domain/scoring.ts"] });
+  expect(pr).toContain("database=false");
+  expect(pr).not.toContain("database=true");
 });
