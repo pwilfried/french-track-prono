@@ -1141,6 +1141,13 @@ les clés VAPID, des rappels groupés (#681, règles de référence dans `src/do
   compétition finies et les scores Manager calculés depuis moins de 24 h), aux deux joueurs ;
   ouverture du mercato (#1437, `mercato_open`) : une fois à chaque membre de la ligue, avec la fin
   du tour 1 et le lien du catalogue (tag par ligue, sans doublon) ;
+  reprise d'une équipe (#2271, `private.manager_replacement_due()`) : à l'invité, une fois par
+  invitation encore en cours (`replacement_invite` : qui part, la ligue, le délai, rien de
+  l'équipe ; ouvre l'invitation), au joueur que le créateur veut faire remplacer (#2263,
+  `replacement_notice`), puis, la reprise faite, à celui qui a invité et au remplacé
+  (`replacement_done`) ; au plus une invitation (ou un avis) par jour du même expéditeur, même
+  après une annulation ; comptés dans la limite de 3 par jour, jamais garantis (l'invitation reste
+  visible sur l'accueil) ;
   révélation d'un tour de mercato (#1093, `mercato_reveal`) : à chaque participant qui n'a pas
   encore vu la révélation, une fois par tour, y compris quand le tour se clôt plus tôt (#1084) ou
   quand le dernier joueur clôt son mercato (le tour en cours se clôt alors même sans offre, #1166) ;

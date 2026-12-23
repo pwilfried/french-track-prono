@@ -73,6 +73,17 @@ test("a player of a Manager league gets replaced once the mercato is open: the i
     creatorPage.getByRole("link", { name: `Faire remplacer ${leaver.pseudo}` }),
   ).toBeVisible();
 
+  // The invitee sees the invitation from the home page too, without notifications (#2271).
+  await inviteePage.goto("/");
+  const card = inviteePage.getByRole("region", {
+    name: `${leaver.pseudo} te passe le témoin dans ${name}`,
+  });
+  await expect(card.getByText("Réponds avant")).toBeVisible();
+  await expect(card.getByRole("link", { name: "Voir l'invitation" })).toHaveAttribute(
+    "href",
+    /^\/manager\/invitations\/[^/]+$/,
+  );
+
   // The invitee sees the invitation on the Manager home, reads the numbers, takes the team.
   // Without a league yet, the Manager presentation opens first (#616).
   await inviteePage.goto("/manager");

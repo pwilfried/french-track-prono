@@ -848,6 +848,8 @@ export const messages = {
       /** On the Manager home. */
       received: (pseudo: string, league: string) => `${pseudo} te passe le témoin dans ${league}.`,
       see: "Voir l'invitation",
+      /** On the home page, under « received » (#2271). */
+      answerBefore: (when: string) => `Réponds avant ${when}.`,
       /** On the home page of the player the creator wants replaced (#2263). */
       noticeTitle: (league: string) => `Le créateur de ${league} veut te faire remplacer`,
       noticeBody: (invitee: string, when: string) =>

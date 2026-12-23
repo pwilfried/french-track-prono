@@ -39,6 +39,14 @@ const longFinals = [
 const finalOf = { slug: "3000m-steeple-f", discipline: "3000 m steeple", gender: "F" };
 const duel = { ...league, round: 12, home_id: "u9", opponent: PSEUDO };
 const reveal = { ...league, round: 3, won: 2, bids: 4, last: false, lost: null };
+const replacement = {
+  ...league,
+  invitation_id: "i1",
+  leaving_pseudo: PSEUDO,
+  invitee_pseudo: "Antilope des Hauts Bois",
+  expires_at: "2026-12-30T22:30:00Z",
+  takes_over_at: "2026-12-28T22:30:00Z",
+};
 const stolen = { pseudo: PSEUDO, athlete: "Femke Bol-Van der Westhuizen", diff: 125 };
 
 const WORST: Due[] = [
@@ -127,6 +135,14 @@ const WORST: Due[] = [
     evening: "e",
     payload: { ...league, ...p, rank: 49, players: 50 },
   })),
+  // #2271: the replacement of a Manager team, with the longest pseudos and league.
+  ...[
+    { kind: "replacement_invite", payload: { ...replacement, takes_over_at: null } },
+    { kind: "replacement_invite", payload: replacement },
+    { kind: "replacement_notice", payload: replacement },
+    { kind: "replacement_done", payload: { ...replacement, replaced: true } },
+    { kind: "replacement_done", payload: { ...replacement, replaced: false } },
+  ].map((due) => ({ ...due, evening: "e", ref: "i1" })),
   ...[1, 2, 15].map((count) => ({
     kind: "moment_reaction",
     evening: "e",
@@ -455,6 +471,54 @@ describe("what each notification says (#1093, #1982)", () => {
       expect(t).toContain("1 h 30");
       expect(t).toMatch(/[Tt]our 2/);
       expect(t).toMatch(/ · Les Lièvres$/);
+    }
+  });
+
+  it("invites a player to take a Manager team: who goes, the league and the deadline, and opens the invitation (#2271)", () => {
+    const payload = { ...league, league_name: "Les Lièvres", invitation_id: "i1", leaving_pseudo: "Gazelle", invitee_pseudo: "Antilope", expires_at: "2026-11-13T19:00:00Z", takes_over_at: null };
+    const due = { kind: "replacement_invite", evening: "e", ref: "i1", payload };
+    expect(notificationOf(due, now)).toMatchObject({ url: "/manager/invitations/i1", tag: "replacement_invite-i1" });
+    for (const t of texts(due)) {
+      expect(t).toContain("Gazelle");
+      expect(t).toContain("vendredi 13 à 20 h");
+      // The league ends the body even for a player in no league: the invitee is not in it.
+      expect(t).toMatch(/ · Les Lièvres$/);
+      expect(t).not.toMatch(/athlète|budget|alignement|points/i);
+    }
+    // The creator invited (#2263): the team is free only after the notice.
+    const notice = { ...due, payload: { ...payload, takes_over_at: "2026-11-12T19:00:00Z" } };
+    for (const t of texts(notice)) {
+      expect(t).toContain("jeudi 12 à 20 h");
+      expect(t).toMatch(/refus/);
+    }
+  });
+
+  it("tells the player the creator wants replaced who would take the team, and until when to refuse (#2271)", () => {
+    const payload = { ...league, league_name: "Les Lièvres", invitation_id: "i1", leaving_pseudo: "Gazelle", invitee_pseudo: "Antilope", expires_at: "2026-11-14T19:00:00Z", takes_over_at: "2026-11-12T19:00:00Z" };
+    const due = { kind: "replacement_notice", evening: "e", ref: "i1", payload };
+    expect(notificationOf(due, now)).toMatchObject({ url: "/", tag: "replacement_notice-i1" });
+    for (const t of texts(due)) {
+      expect(t).toContain("Antilope");
+      expect(t).toContain("jeudi 12 à 20 h");
+      expect(t).toMatch(/ · Les Lièvres$/);
+    }
+  });
+
+  it("tells the player replaced and the one who invited that the team was taken (#2271)", () => {
+    const payload = { ...league, league_name: "Les Lièvres", invitation_id: "i1", leaving_pseudo: "Gazelle", invitee_pseudo: "Antilope", replaced: true };
+    const replaced = { kind: "replacement_done", evening: "e", ref: "i1", payload };
+    expect(notificationOf(replaced, now)).toMatchObject({ url: "/manager", tag: "replacement_done-i1" });
+    for (const t of texts(replaced)) {
+      expect(t).toContain("Antilope");
+      expect(t).toMatch(/[Tt]on équipe/);
+      expect(t).toMatch(/ · Les Lièvres$/);
+    }
+    const inviter = { ...replaced, payload: { ...payload, replaced: false } };
+    expect(notificationOf(inviter, now)).toMatchObject({ url: "/manager/l1" });
+    for (const t of texts(inviter)) {
+      expect(t).toContain("Antilope");
+      expect(t).toContain("Gazelle");
+      expect(t).not.toMatch(/[Tt]on équipe/);
     }
   });
 
