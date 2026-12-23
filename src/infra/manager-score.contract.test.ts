@@ -130,6 +130,10 @@ if (url && key) {
     sql(`insert into event_performances (event_id, athlete_id, status, place, mark, records)
          values ('${eventId}', '${athleteIds[0]}', 'ok', 1, '10.90', array['pb']),
                 ('${eventId}', '${athleteIds[2]}', 'ok', 2, '11.20', '{}')`);
+    // The official result of the only event, drawn from the sheet: the competition is complete (#1457).
+    sql(`insert into results (event_id, athlete_id, rank, mark)
+         values ('${eventId}', '${athleteIds[0]}', 1, '10.90'),
+                ('${eventId}', '${athleteIds[2]}', 2, '11.20')`);
     return {
       competitionSlug,
       competitionId,
