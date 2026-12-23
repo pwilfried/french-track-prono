@@ -7365,6 +7365,7 @@ export const messages = {
     retry: "Réessayer",
   },
   legal: {
+    back: "Retour à l'accueil",
     footer: {
       notice: "Mentions légales",
       privacy: "Confidentialité",
