@@ -33,6 +33,8 @@ managerReplacementContract("in-memory fake", async () => {
     creatorPseudo: "Créatrice",
     inviteePseudo: "Remplaçant",
     inviteeId: "invitee",
+    participantId: "participant",
+    activate: async (userId: string) => store.activate("league-1", userId),
     leaving: store.session("leaving"),
     creator: store.session("creator"),
     participant: store.session("participant"),
@@ -73,6 +75,14 @@ if (url && key) {
       creatorPseudo: pseudo(creator.userId),
       inviteePseudo: pseudo(invitee.userId),
       inviteeId: invitee.userId,
+      participantId: participant.userId,
+      // A bid won at the mercato: an athlete of the seed, on a round of the league.
+      activate: async (userId: string) => {
+        sql(`insert into manager_rounds (league_id, round, ends_at)
+             values ('${leagueId}', 1, now()) on conflict do nothing`);
+        sql(`insert into manager_awards (league_id, athlete_id, user_id, amount, round)
+             select '${leagueId}', id, '${userId}', 10, 1 from athletes order by id limit 1`);
+      },
       leaving: createSupabaseManagerReplacementRepository(leaving.client),
       creator: createSupabaseManagerReplacementRepository(creator.client),
       participant: createSupabaseManagerReplacementRepository(participant.client),

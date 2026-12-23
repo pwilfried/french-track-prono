@@ -7,7 +7,10 @@ import type {
 } from "@/application/manager-replacement";
 import { bibOf } from "@/domain/bib";
 
-/** The refusals of the replacement functions (migration 20261223130000_manager_replacement). */
+/**
+ * The refusals of the replacement functions (migrations 20261223130000_manager_replacement and
+ * 20261223160000_manager_replacement_inactive).
+ */
 const REFUSALS = {
   "42501": "not_allowed",
   "22P02": "not_allowed",
@@ -18,6 +21,8 @@ const REFUSALS = {
   FT082: "pending",
   FT083: "season_over",
   FT084: "expired",
+  FT085: "active",
+  FT086: "notice",
 } as const;
 type Refusal = (typeof REFUSALS)[keyof typeof REFUSALS];
 
@@ -46,6 +51,7 @@ const numbers = (row: NumbersRow): ReplacementNumbers => ({
 });
 
 const iso = (time: string) => new Date(time).toISOString();
+const isoOrNull = (time: string | null) => (time ? iso(time) : null);
 
 /** The replacement of a Manager participant (#1984), every right checked by the database. */
 export function createSupabaseManagerReplacementRepository(
@@ -86,6 +92,7 @@ export function createSupabaseManagerReplacementRepository(
         invitee_bib_number: number | null;
         invitee_bib_color: string | null;
         expires_at: string | null;
+        takes_over_at: string | null;
       };
       return {
         leagueName: row.league_name,
@@ -105,6 +112,7 @@ export function createSupabaseManagerReplacementRepository(
                   bib: bibOf(row.invitee_bib_number, row.invitee_bib_color),
                 },
                 expiresAt: iso(row.expires_at),
+                takesOverAt: isoOrNull(row.takes_over_at),
               }
             : null,
       };
@@ -119,6 +127,7 @@ export function createSupabaseManagerReplacementRepository(
       if (!error) return "invited";
       return refusal(error, [
         "not_allowed",
+        "active",
         "mercato_not_open",
         "member",
         "unknown_player",
@@ -148,6 +157,7 @@ export function createSupabaseManagerReplacementRepository(
           leaving_bib_color: string;
           leaving_is_owner: boolean;
           expires_at: string;
+          takes_over_at: string | null;
         })[]
       ).map((row) => ({
         id: row.id,
@@ -160,7 +170,42 @@ export function createSupabaseManagerReplacementRepository(
         leavingIsOwner: row.leaving_is_owner,
         numbers: numbers(row),
         expiresAt: iso(row.expires_at),
+        takesOverAt: isoOrNull(row.takes_over_at),
       }));
+    },
+
+    async notices() {
+      const { data, error } = await client.rpc("my_manager_replacement_notices");
+      if (error) throw new UseCaseError("LEAGUES_UNAVAILABLE");
+      return (
+        data as {
+          id: string;
+          league_id: string;
+          league_name: string;
+          invitee_pseudo: string;
+          invitee_bib_number: number;
+          invitee_bib_color: string;
+          notice_until: string;
+        }[]
+      ).map((row) => ({
+        id: row.id,
+        leagueId: row.league_id,
+        leagueName: row.league_name,
+        invitee: {
+          pseudo: row.invitee_pseudo,
+          bib: bibOf(row.invitee_bib_number, row.invitee_bib_color),
+        },
+        noticeUntil: iso(row.notice_until),
+      }));
+    },
+
+    async replaceable(leagueId) {
+      const { data, error } = await client.rpc("manager_replaceable", { p_league: leagueId });
+      if (error) {
+        if (error.code === "22P02") return [];
+        throw new UseCaseError("LEAGUES_UNAVAILABLE");
+      }
+      return (data as { user_id: string }[]).map((row) => row.user_id);
     },
 
     async answer(invitationId, accept) {
@@ -176,6 +221,7 @@ export function createSupabaseManagerReplacementRepository(
         "member",
         "season_over",
         "unknown_player",
+        "notice",
       ]);
       return outcome === "unknown_player" ? "not_allowed" : outcome;
     },

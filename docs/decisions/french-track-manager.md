@@ -721,6 +721,23 @@ les scores déjà stockés (tables ÷ diviseur, pronos à 0).
 Un joker par confrontation, chacun une fois dans la saison, choisi avec l'alignement, découvert par
 l'adversaire au verrou. Règles et calcul : `docs/architecture.md`, « Jokers Manager » et cas M24.
 
+## 8. Remplacer un joueur inactif (décision du propriétaire du 23 déc. 2026, #2263)
+
+Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (#1984).
+
+- **Inactif** : le joueur n'a validé lui-même aucun alignement sur les 2 dernières journées jouées
+  (verrouillées) de la ligue ; un alignement recopié par l'app (#1034) ne compte pas. Avant
+  2 journées jouées : aucun alignement validé et aucune enchère.
+- Le créateur ne peut inviter un remplaçant que pour un joueur inactif ; l'admin garde le droit
+  sans condition, et le lien sur un nom n'apparaît que si la base l'accepterait.
+- Le joueur visé est prévenu sur l'accueil et a 48 h pour refuser (« Garder mon équipe ») ; valider
+  un alignement vaut refus. L'invité ne reprend l'équipe qu'après ces 48 h sans refus ; l'invitation
+  reste valable 48 h de plus pour qu'il le fasse.
+- Un joueur qui demande lui-même à partir, ou que l'admin fait remplacer, l'est dès que l'invité
+  accepte.
+- Les deux nombres vivent seulement dans la base (`private.manager_inactive_matchdays()`,
+  `private.manager_replacement_notice()`, migration `20261223160000_manager_replacement_inactive`).
+
 ## Réponses du propriétaire (#416, 10 novembre 2026)
 
 - **DNS, DNF, DQ**, performance invalide ou résultat officiel manquant : l'athlète reste aligné et

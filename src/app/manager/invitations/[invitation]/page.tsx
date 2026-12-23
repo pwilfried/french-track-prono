@@ -36,6 +36,11 @@ export default async function ReplacementInvitationPage({
     [],
   );
   const invitation = invitations.find((i) => i.id === id);
+  // The creator invited: the player replaced may refuse until then (#2263).
+  const waiting =
+    invitation?.takesOverAt && new Date(invitation.takesOverAt) > new Date()
+      ? invitation.takesOverAt
+      : null;
   // The signed-in player is the invitee: the bib of the right side is theirs.
   const me = await (await getSessionProfiles()).find(ports.userId).catch(() => null);
   return (
@@ -59,10 +64,15 @@ export default async function ReplacementInvitationPage({
               <p className="text-base font-semibold">{text.invitationOwner}</p>
             )}
             <ReplacementNumbersList rows={replacementRows(invitation.numbers, false)} />
+            {waiting && (
+              <p className="text-base font-semibold">
+                {text.invitationNotice(invitation.leaving.pseudo, messages.manager.when(waiting))}
+              </p>
+            )}
             <p className="text-game-ink-soft">
               {text.invitationHidden(messages.manager.when(invitation.expiresAt))}
             </p>
-            <AnswerReplacementForm invitationId={invitation.id} />
+            <AnswerReplacementForm invitationId={invitation.id} canTake={!waiting} />
           </>
         ) : (
           <>

@@ -6,7 +6,7 @@ import { SECTION_TITLE } from "@/components/game/section-title";
 import { hoursLeft, RelayHandover } from "@/components/manager/relay-handover";
 
 import { messages } from "../messages.fr";
-import { CancelReplacementForm } from "./replacement-forms";
+import { CancelReplacementForm, KeepTeamForm } from "./replacement-forms";
 
 const text = messages.manager.replace;
 
@@ -27,6 +27,20 @@ export function ReplacementBlock({
   now: Date;
 }) {
   const pending = place?.pending;
+  // The creator wants the player replaced (#2263): the player keeps the team in one tap.
+  if (place && pending?.takesOverAt) {
+    return (
+      <section aria-labelledby="replacement" className="flex flex-col gap-3">
+        <h2 id="replacement" className={SECTION_TITLE}>
+          {text.noticeTitle(place.leagueName)}
+        </h2>
+        <p className="text-base">
+          {text.noticeBody(pending.invitee.pseudo, messages.manager.when(pending.takesOverAt))}
+        </p>
+        <KeepTeamForm invitationId={pending.id} label={text.keep} />
+      </section>
+    );
+  }
   if (place && pending) {
     const hours = hoursLeft(pending.expiresAt, now);
     return (

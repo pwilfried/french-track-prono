@@ -4,7 +4,8 @@ import type { ManagerReplacementRepository } from "@/application/manager-replace
 
 /**
  * A Manager league whose mercato is open, with three participants (the creator, the player who
- * goes, another one), and two players outside it: the invitee and a stranger.
+ * goes, another one), and two players outside it: the invitee and a stranger. No matchday is
+ * played and nobody bid: every participant is inactive until `activate` (#2263).
  */
 export type ReplacementWorld = {
   leagueId: string;
@@ -14,6 +15,9 @@ export type ReplacementWorld = {
   creatorPseudo: string;
   inviteePseudo: string;
   inviteeId: string;
+  participantId: string;
+  /** Makes a participant active: a bid won at the mercato. */
+  activate(userId: string): Promise<void>;
   leaving: ManagerReplacementRepository;
   creator: ManagerReplacementRepository;
   participant: ManagerReplacementRepository;
@@ -61,7 +65,10 @@ export function managerReplacementContract(name: string, world: () => Promise<Re
         leaving: { pseudo: w.leavingPseudo },
         leavingIsOwner: false,
         numbers: { members: 3 },
+        takesOverAt: null,
       });
+      // The player asked to go: no notice to show them.
+      expect(await w.leaving.notices()).toEqual([]);
       expect(await w.stranger.received()).toEqual([]);
 
       // Nobody else accepts it; the invitee accepts once.
@@ -112,6 +119,44 @@ export function managerReplacementContract(name: string, world: () => Promise<Re
       const place = await w.leaving.place(w.leagueId, w.leavingId);
       expect(place !== "not_allowed" && place.pending).toBeNull();
       expect(await w.creator.takeovers(w.leagueId)).toEqual([]);
+    });
+
+    it("lets the creator replace an inactive player only, after a notice they may refuse", async () => {
+      const w = await world();
+      const everyone = [w.creatorId, w.leavingId, w.participantId].sort();
+      expect((await w.creator.replaceable(w.leagueId)).sort()).toEqual(everyone);
+      expect(await w.participant.replaceable(w.leagueId)).toEqual([w.participantId]);
+      expect(await w.stranger.replaceable(w.leagueId)).toEqual([]);
+
+      // An active player keeps their team.
+      await w.activate(w.participantId);
+      expect((await w.creator.replaceable(w.leagueId)).sort()).toEqual(
+        [w.creatorId, w.leavingId].sort(),
+      );
+      expect(await w.creator.invite(w.leagueId, w.participantId, w.inviteePseudo)).toBe("active");
+
+      // The inactive player is told; the invitee waits for the end of the notice.
+      expect(await w.creator.invite(w.leagueId, w.leavingId, w.inviteePseudo)).toBe("invited");
+      const [received] = await w.invitee.received();
+      expect(received.takesOverAt).not.toBeNull();
+      expect(await w.invitee.answer(received.id, true)).toBe("notice");
+      const place = await w.creator.place(w.leagueId, w.leavingId);
+      expect(place !== "not_allowed" && place.pending?.takesOverAt).toBe(received.takesOverAt);
+      expect(await w.leaving.notices()).toEqual([
+        expect.objectContaining({
+          id: received.id,
+          leagueId: w.leagueId,
+          invitee: expect.objectContaining({ pseudo: w.inviteePseudo }),
+          noticeUntil: received.takesOverAt,
+        }),
+      ]);
+      expect(await w.stranger.notices()).toEqual([]);
+
+      // Only the player refuses; then nobody takes the team.
+      expect(await w.invitee.cancel(received.id)).toBe("not_allowed");
+      expect(await w.leaving.cancel(received.id)).toBe("cancelled");
+      expect(await w.leaving.notices()).toEqual([]);
+      expect(await w.invitee.answer(received.id, true)).toBe("expired");
     });
   });
 }

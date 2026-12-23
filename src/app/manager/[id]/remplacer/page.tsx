@@ -123,7 +123,13 @@ export default async function ReplacePlayerPage({
           <p className="text-base">
             {own
               ? text.pendingLeft(place.pending.invitee.pseudo, hours)
-              : text.pendingLeftOther(place.pending.invitee.pseudo, hours, place.leaving.pseudo)}
+              : place.pending.takesOverAt
+                ? text.pendingNotice(
+                    place.pending.invitee.pseudo,
+                    place.leaving.pseudo,
+                    messages.manager.when(place.pending.takesOverAt),
+                  )
+                : text.pendingLeftOther(place.pending.invitee.pseudo, hours, place.leaving.pseudo)}
           </p>
           <CancelReplacementForm
             leagueId={id}

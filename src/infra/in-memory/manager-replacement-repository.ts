@@ -13,6 +13,8 @@ type League = {
   mercatoOpen: boolean;
   seasonOver: boolean;
   members: string[];
+  /** The participants who still play (a lineup validated, a bid): the creator keeps off. */
+  active: Set<string>;
   /** What the team of each place holds, by participant. */
   teams: Map<string, Omit<ReplacementNumbers, "members">>;
 };
@@ -22,17 +24,22 @@ type Invitation = {
   leavingId: string;
   inviteeId: string;
   invitedBy: string;
-  status: "pending" | "accepted" | "declined" | "cancelled";
+  status: "pending" | "accepted" | "declined" | "cancelled" | "refused";
+  /** Set when the creator invited (#2263): the player may refuse until then. */
+  noticeUntil: number | null;
   expiresAt: number;
   answeredAt: string | null;
 };
 
 const HOURS_48 = 48 * 3600 * 1000;
+/** The notice of a player the creator wants replaced (private.manager_replacement_notice). */
+const NOTICE = HOURS_48;
 const SEARCHES_AN_HOUR = 30;
 
 /**
  * Test double of the ManagerReplacementRepository port: one store, a session per player, with the
- * rights of the database (the player who goes, the creator or the admin; only the invitee answers).
+ * rights of the database (the player who goes, the creator for an inactive player after a notice,
+ * or the admin; only the invitee answers).
  */
 export function createInMemoryManagerReplacementStore(players: Player[], now = () => Date.now()) {
   const leagues: League[] = [];
@@ -47,7 +54,9 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
   const mayReplace = (me: string, league: League | undefined, leavingId: string) =>
     !!league &&
     league.members.includes(leavingId) &&
-    (me === leavingId || league.ownerId === me || !!player(me)?.admin);
+    (me === leavingId ||
+      !!player(me)?.admin ||
+      (league.ownerId === me && !league.active.has(leavingId)));
   const numbers = (league: League, userId: string): ReplacementNumbers => ({
     ...(league.teams.get(userId) ?? {
       rank: league.members.indexOf(userId) + 1,
@@ -58,14 +67,26 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
     }),
     members: league.members.length,
   });
+  const iso = (time: number | null) => (time === null ? null : new Date(time).toISOString());
   const face = (id: string) => {
     const p = player(id)!;
     return { pseudo: p.pseudo, bib: p.bib };
   };
 
   return {
-    addLeague(league: Omit<League, "teams" | "seasonOver"> & { seasonOver?: boolean }) {
-      leagues.push({ seasonOver: false, ...league, teams: new Map() });
+    addLeague(league: Omit<League, "teams" | "seasonOver" | "active"> & { seasonOver?: boolean }) {
+      leagues.push({ seasonOver: false, ...league, active: new Set(), teams: new Map() });
+    },
+    /** The participant validates a lineup (refusing the creator's invitation) or bids. */
+    activate(leagueId: string, userId: string) {
+      leagues.find((l) => l.id === leagueId)!.active.add(userId);
+      for (const i of invitations)
+        if (i.leagueId === leagueId && i.leavingId === userId && i.noticeUntil && pending(i))
+          i.status = "refused";
+    },
+    /** Time has passed: the notice of every pending invitation is over. */
+    endNotices() {
+      for (const i of invitations) if (i.noticeUntil) i.noticeUntil = now() - 1;
     },
     setTeam(leagueId: string, userId: string, team: Omit<ReplacementNumbers, "members">) {
       leagues.find((l) => l.id === leagueId)!.teams.set(userId, team);
@@ -113,12 +134,22 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
                   id: open.id,
                   invitee: face(open.inviteeId),
                   expiresAt: new Date(open.expiresAt).toISOString(),
+                  takesOverAt: iso(open.noticeUntil),
                 }
               : null,
           };
         },
         async invite(leagueId, leavingId, pseudo) {
           const league = leagues.find((l) => l.id === leagueId);
+          const admin = !!player(me)?.admin;
+          if (
+            league?.ownerId === me &&
+            me !== leavingId &&
+            !admin &&
+            league.members.includes(leavingId) &&
+            league.active.has(leavingId)
+          )
+            return "active";
           if (!league || !mayReplace(me, league, leavingId)) return "not_allowed";
           if (!league.mercatoOpen) return "mercato_not_open";
           if (league.seasonOver) return "season_over";
@@ -131,6 +162,7 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
             )
           )
             return "pending";
+          const noticeUntil = me === leavingId || admin ? null : now() + NOTICE;
           invitations.push({
             id: `invitation-${++next}`,
             leagueId,
@@ -138,7 +170,8 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
             inviteeId: invitee.userId,
             invitedBy: me,
             status: "pending",
-            expiresAt: now() + HOURS_48,
+            noticeUntil,
+            expiresAt: (noticeUntil ?? now()) + HOURS_48,
             answeredAt: null,
           });
           return "invited";
@@ -150,10 +183,12 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
           if (
             me !== invitation.leavingId &&
             me !== invitation.invitedBy &&
-            !mayReplace(me, league, invitation.leavingId)
+            league?.ownerId !== me &&
+            !player(me)?.admin
           )
             return "not_allowed";
-          invitation.status = "cancelled";
+          invitation.status =
+            me === invitation.leavingId && invitation.noticeUntil ? "refused" : "cancelled";
           return "cancelled";
         },
         async received() {
@@ -170,8 +205,25 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
                 leavingIsOwner: league.ownerId === i.leavingId,
                 numbers: numbers(league, i.leavingId),
                 expiresAt: new Date(i.expiresAt).toISOString(),
+                takesOverAt: iso(i.noticeUntil),
               };
             });
+        },
+        async notices() {
+          return invitations
+            .filter((i) => i.leavingId === me && i.noticeUntil !== null && pending(i))
+            .sort((a, b) => a.noticeUntil! - b.noticeUntil!)
+            .map((i) => ({
+              id: i.id,
+              leagueId: i.leagueId,
+              leagueName: leagues.find((l) => l.id === i.leagueId)!.name,
+              invitee: face(i.inviteeId),
+              noticeUntil: new Date(i.noticeUntil!).toISOString(),
+            }));
+        },
+        async replaceable(leagueId) {
+          const league = leagues.find((l) => l.id === leagueId);
+          return league ? league.members.filter((id) => mayReplace(me, league, id)) : [];
         },
         async answer(invitationId, accept) {
           const invitation = invitations.find((i) => i.id === invitationId);
@@ -182,6 +234,10 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
           if (!accept) {
             invitation.status = "declined";
             return { leagueId: league.id };
+          }
+          if (invitation.noticeUntil !== null) {
+            if (invitation.noticeUntil > now()) return "notice";
+            if (league.active.has(invitation.leavingId)) return "expired";
           }
           if (league.members.includes(me)) return "member";
           if (league.seasonOver) return "season_over";

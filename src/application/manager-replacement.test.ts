@@ -6,10 +6,13 @@ import {
   cancelReplacement,
   getReplacementPlace,
   inviteReplacement,
+  listReplaceable,
   listReplacementInvitations,
+  listReplacementNotices,
   searchReplacement,
   type ManagerReplacementRepository,
   type ReplacementInvitation,
+  type ReplacementNotice,
 } from "./manager-replacement";
 
 const bib = { number: 27, color: "gold" as const };
@@ -25,6 +28,8 @@ function repository(overrides: Partial<ManagerReplacementRepository> = {}) {
     invite: async (...args) => (calls.push(["invite", ...args]), "invited"),
     cancel: async () => "cancelled",
     received: async () => [],
+    notices: async () => [],
+    replaceable: async () => [],
     answer: async (...args) => (calls.push(["answer", ...args]), { leagueId: "gazelles" }),
     takeovers: async () => [],
     ...overrides,
@@ -87,6 +92,7 @@ describe("inviteReplacement", () => {
 
   it.each([
     ["not_allowed", "MANAGER_REPLACE_NOT_ALLOWED"],
+    ["active", "MANAGER_REPLACE_ACTIVE"],
     ["mercato_not_open", "MANAGER_REPLACE_MERCATO_NOT_OPEN"],
     ["member", "MANAGER_REPLACE_MEMBER"],
     ["unknown_player", "MANAGER_REPLACE_UNKNOWN_PLAYER"],
@@ -116,6 +122,7 @@ describe("answerReplacement", () => {
     ["expired", "MANAGER_REPLACE_EXPIRED"],
     ["member", "MANAGER_REPLACE_MEMBER"],
     ["season_over", "MANAGER_REPLACE_SEASON_OVER"],
+    ["notice", "MANAGER_REPLACE_NOTICE"],
   ] as const)("says why an answer is refused: %s", async (outcome, code) => {
     const { ports } = repository({ answer: async () => outcome });
 
@@ -143,6 +150,7 @@ describe("the place, the invitations and their withdrawal", () => {
       leavingIsOwner: false,
       numbers,
       expiresAt: "2026-12-25T09:30:00.000Z",
+      takesOverAt: null,
     };
     const { ports } = repository({ received: async () => [invitation] });
 
@@ -155,5 +163,28 @@ describe("the place, the invitations and their withdrawal", () => {
     await expect(
       cancelReplacement(ports).execute({ invitationId: "invitation-1" }),
     ).rejects.toEqual(new UseCaseError("MANAGER_REPLACE_NOT_ALLOWED"));
+  });
+});
+
+describe("the notice of a player the creator wants replaced (#2263)", () => {
+  it("lists the creator's invitations the player may refuse", async () => {
+    const notice: ReplacementNotice = {
+      id: "invitation-2",
+      leagueId: "gazelles",
+      leagueName: "Les Gazelles",
+      invitee: { pseudo: "Kenji du 400", bib },
+      noticeUntil: "2026-12-25T09:30:00.000Z",
+    };
+    const { ports } = repository({ notices: async () => [notice] });
+
+    expect(await listReplacementNotices(ports).execute()).toEqual([notice]);
+  });
+
+  it("gives the places the player may hand over in a league", async () => {
+    const { ports } = repository({ replaceable: async () => ["fusee", "me"] });
+
+    expect(await listReplaceable(ports).execute({ leagueId: "gazelles" })).toEqual(
+      new Set(["fusee", "me"]),
+    );
   });
 });

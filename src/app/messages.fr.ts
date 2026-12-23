@@ -810,7 +810,7 @@ export const messages = {
         left <= 1 ? `${left} journée sur ${total}` : `${left} journées sur ${total}`,
       wait: "Il a 48 heures pour accepter. Jusque-là, rien ne change : c'est toi qui joues.",
       waitOther: (pseudo: string) =>
-        `Il a 48 heures pour accepter. Jusque-là, rien ne change : ${pseudo} garde l'équipe.`,
+        `Rien ne change avant sa réponse : ${pseudo} garde l'équipe et peut refuser.`,
       ownerToo: "Tu as créé la ligue : ton remplaçant en devient aussi le créateur.",
       ownerTooOther: (pseudo: string) =>
         `${pseudo} a créé la ligue : son remplaçant en devient aussi le créateur.`,
@@ -821,6 +821,9 @@ export const messages = {
         `${pseudo} a encore ${hours} h pour répondre. En attendant, continue à jouer.`,
       pendingLeftOther: (invitee: string, hours: number, leaving: string) =>
         `${invitee} a encore ${hours} h pour répondre. En attendant, ${leaving} garde l'équipe.`,
+      /** The creator invited (#2263): the player replaced may refuse until then. */
+      pendingNotice: (invitee: string, leaving: string, when: string) =>
+        `${leaving} est prévenu et peut refuser jusqu'au ${when}. Sans refus, ${invitee} pourra alors reprendre l'équipe.`,
       cancel: "Annuler l'invitation",
       cancelling: "Annulation en cours…",
       sent: "Invitation envoyée.",
@@ -833,6 +836,9 @@ export const messages = {
       invitationOwner: "Tu deviens aussi le créateur de la ligue.",
       invitationHidden: (when: string) =>
         `Tu verras ses athlètes et son alignement après avoir accepté. Réponds avant ${when}.`,
+      /** The invitee waits for the end of the notice (#2263). */
+      invitationNotice: (pseudo: string, when: string) =>
+        `${pseudo} est prévenu et peut encore refuser. Tu pourras prendre l'équipe à partir du ${when}.`,
       accept: "Prendre l'équipe",
       accepting: "Reprise en cours…",
       refuse: "Refuser",
@@ -842,6 +848,13 @@ export const messages = {
       /** On the Manager home. */
       received: (pseudo: string, league: string) => `${pseudo} te passe le témoin dans ${league}.`,
       see: "Voir l'invitation",
+      /** On the home page of the player the creator wants replaced (#2263). */
+      noticeTitle: (league: string) => `Le créateur de ${league} veut te faire remplacer`,
+      noticeBody: (invitee: string, when: string) =>
+        `Tu n'as pas validé d'alignement ces dernières journées. Sans refus de ta part, ${invitee} pourra reprendre ton équipe à partir du ${when}.`,
+      keep: "Garder mon équipe",
+      keeping: "Refus en cours…",
+      kept: "C'est noté : tu gardes ton équipe.",
       /** On the league once the team is taken. */
       taken: "L'équipe est à toi : fais ton alignement pour la prochaine journée.",
       takeover: (pseudo: string | null, day: string) =>
@@ -7080,7 +7093,7 @@ export const messages = {
     MANAGER_OWNER_CANNOT_LEAVE:
       "Tu as créé cette ligue : tu ne peux pas la quitter, mais tu peux la supprimer avant le mercato.",
     MANAGER_REPLACE_NOT_ALLOWED:
-      "Tu ne peux pas faire remplacer ce joueur : seuls lui, le créateur de la ligue et l'admin le peuvent.",
+      "Tu ne peux pas faire remplacer ce joueur : seuls lui, l'admin et, s'il ne joue plus, le créateur de la ligue le peuvent.",
     MANAGER_REPLACE_TOO_MANY_SEARCHES: "Trop de recherches d'un coup. Réessaie dans une heure.",
     MANAGER_REPLACE_MERCATO_NOT_OPEN:
       "Le mercato n'a pas commencé : on quitte la ligue, on ne se fait pas remplacer.",
@@ -7091,6 +7104,10 @@ export const messages = {
     MANAGER_REPLACE_SEASON_OVER: "La saison est terminée : plus personne ne reprend d'équipe.",
     MANAGER_REPLACE_EXPIRED:
       "Cette invitation n'est plus valable : elle a expiré ou a été annulée.",
+    MANAGER_REPLACE_ACTIVE:
+      "Ce joueur joue encore : le créateur ne peut faire remplacer qu'un joueur qui ne valide plus ses alignements.",
+    MANAGER_REPLACE_NOTICE:
+      "Pas encore : le joueur a encore le temps de refuser. Reviens à la date indiquée.",
     MANAGER_LEAGUE_FULL: "Cette ligue est complète : tous les joueurs prévus sont inscrits.",
     MANAGER_COMPETITIONS_TOO_FEW:
       "Il manque des compétitions : il en faut au moins une de moins que le nombre de joueurs.",

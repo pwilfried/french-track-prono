@@ -13,7 +13,7 @@ import {
 import { formText } from "../form-data";
 import { managerPorts, replacementPorts } from "./data";
 
-export type ReplacementFormState = { error?: ErrorCode };
+export type ReplacementFormState = { error?: ErrorCode; kept?: boolean };
 
 /** The page of the place: the pending invitation shows there, with « Annuler ». */
 const placePath = (league: string, leaving: string) =>
@@ -59,6 +59,26 @@ export async function cancelReplacementAction(
   }
   refresh();
   redirect(`${placePath(leagueId, leavingId)}&annulee=1`);
+}
+
+/**
+ * « Garder mon équipe », from the home page (#2263): the player the creator wants replaced refuses.
+ * The confirmation shows in place of the button.
+ */
+export async function keepTeamAction(
+  _: ReplacementFormState,
+  data: FormData,
+): Promise<ReplacementFormState> {
+  await managerPorts("/");
+  try {
+    await cancelReplacement(await replacementPorts()).execute({
+      invitationId: formText(data, "invitation"),
+    });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
+  return { kept: true };
 }
 
 /** The invitee takes the team (then lands in the league) or declines (back to Manager). */
