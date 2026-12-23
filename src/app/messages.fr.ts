@@ -52,6 +52,18 @@ const playersCount = (n: number) => `${n} ${n <= 1 ? "joueur" : "joueurs"}`;
 const SEASON_MONTHS = ["juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const seasonMonth = (month: number) => SEASON_MONTHS[month - 7] ?? "";
 const GENDER = { F: "Femmes", M: "Hommes", X: "Mixte" } as const;
+/** The names of the league jokers (#1090), shared by their cards and the evening card (#1353). */
+const LEAGUE_JOKER_NAMES = {
+  double: "Double",
+  all_or_nothing: "Tout ou rien",
+  safety_net: "Filet",
+  spy: "Espion",
+  outsider: "Outsider",
+  sabotage: "Sabotage",
+  mirror: "Miroir",
+  chrono: "Chrono",
+  cocorico: "Cocorico",
+};
 /** A performance without a mark, in a word. */
 const statusWord = (status: string) =>
   ({ dns: "Non-partant", dnf: "Abandon", dq: "Disqualifié·e" })[status] ?? status;
@@ -3847,17 +3859,7 @@ export const messages = {
       `Transfert express joué : ${inName} a remplacé ${outName}. Plus de Transfert express cette saison.`,
   },
   leagueJokers: {
-    name: {
-      double: "Double",
-      all_or_nothing: "Tout ou rien",
-      safety_net: "Filet",
-      spy: "Espion",
-      outsider: "Outsider",
-      sabotage: "Sabotage",
-      mirror: "Miroir",
-      chrono: "Chrono",
-      cocorico: "Cocorico",
-    },
+    name: LEAGUE_JOKER_NAMES,
     explain: {
       double: "Les points de l'épreuve × 2. Rien que ça.",
       all_or_nothing: "Podium parfait : points × 3. Sinon, la gamelle : 0.",
@@ -3965,8 +3967,27 @@ export const messages = {
   },
   rules: {
     title: "Comment jouer",
-    intro:
-      "Avant chaque finale, compose ton podium. Les points tombent quand le résultat officiel est saisi.",
+    back: "Accueil",
+    intro: "Avant chaque finale, choisis la 1re, la 2e et la 3e.",
+    introStrong: "Trois taps et c'est joué.",
+    /** The example podium: invented athletes. */
+    examplePodiumLabel: "Exemple de podium",
+    exampleNames: ["Awa", "Nora", "Lena"],
+    examplePlace: (exact: number) => `+${exact}`,
+    perfectLead: "Podium parfait.",
+    perfect: (exact: number, bonus: number) =>
+      `${exact} point${exact > 1 ? "s" : ""} pour chaque bonne place, et ${bonus} de bonus.`,
+    almostLead: "Presque.",
+    almost: "Ton athlète est sur le podium, mais à une autre place.",
+    moreTitle: "Pour aller plus loin",
+    moreHints: {
+      odds: "Un outsider rapporte plus",
+      marks: "Devine aussi le temps ou la marque",
+      flair: "Tu vois ce que les autres ne voient pas",
+      jokers: "Dans les ligues seulement",
+      faq: "Forfait, ex æquo, oubli, PB et SB",
+    },
+    play: "Aller jouer",
     link: "Comment jouer ?",
     helpLabel: "Comment jouer : les règles",
     help: "Règles",
@@ -3996,7 +4017,6 @@ export const messages = {
     flairTitle: "Le coup de flair",
     flair: (bonus: number, share: number, players: number) =>
       `Tu trouves le vainqueur alors que moins de ${Math.round(share * 100)} % des joueurs l'avaient choisi ? +${bonus} points, dès ${players} pronos sur l'épreuve.`,
-    lockTitle: "Le verrouillage",
     lock: "Tu peux changer ton prono jusqu'au départ de l'épreuve. Ensuite il est figé, et tu découvres ceux de tes amis.",
     faqTitle: "Questions fréquentes",
     faq: [
@@ -5498,6 +5518,50 @@ export const messages = {
     error: "La carte n'a pas pu être créée. Réessaie dans un instant.",
     fileName: "ma-saison-french-track-prono.png",
     shareTitle: "Ma saison sur French Track Prono",
+  },
+  /** « Ma soirée » (#1353): the evening story card, « le dossard devant le tableau ». No emoji. */
+  eveningCard: {
+    title: "MA SOIRÉE",
+    brand: "FRENCH TRACK PRONO",
+    /** « Championnats de France, jeudi 13 août »; `day` is YYYY-MM-DD. */
+    when: (competition: string | null, day: string) => {
+      const date = new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        timeZone: "Europe/Paris",
+      });
+      return competition ? `${competition}, ${date}` : date;
+    },
+    /** The total on the bib: « +23 », « 0 ». */
+    total: (n: number) => (n > 0 ? `+${n}` : `${n}`),
+    unit: "PTS",
+    /** « 3e de Les Pointes du Mardi, deux places de mieux qu'avant la soirée ». */
+    place: (rank: number, league: string, rankBefore: number | null) => {
+      const where = `${ordinal(rank)} de ${league}`;
+      if (rankBefore === null) return where;
+      const moved = rankBefore - rank;
+      const places = (n: number) =>
+        n === 1 ? "une place" : n === 2 ? "deux places" : `${n} places`;
+      if (moved > 0) return `${where}, ${places(moved)} de mieux qu'avant la soirée`;
+      if (moved < 0) return `${where}, ${places(-moved)} de moins qu'avant la soirée`;
+      return `${where}, la même place qu'avant la soirée`;
+    },
+    /** A row of the board: « +12 », « 0 ». */
+    points: (n: number) => (n > 0 ? `+${n}` : "0"),
+    /** The last row of the board past five finals. */
+    others: (n: number) => `${n} ${n <= 1 ? "autre finale" : "autres finales"}`,
+    /** The joker tag of a row: « X2 » for the Double, else its name. */
+    joker: (joker: keyof typeof LEAGUE_JOKER_NAMES) =>
+      joker === "double" ? "X2" : LEAGUE_JOKER_NAMES[joker].toLocaleUpperCase("fr"),
+    best: (event: string, points: number, perfect: boolean, doubled: boolean) =>
+      `Meilleur coup : ${perfect ? `podium parfait au ${event}` : `${pts(points)} au ${event}`}${doubled ? ", points doublés" : ""}.`,
+    noBest: "Pas de point ce soir-là. La prochaine soirée sera la bonne.",
+    share: "Partager ma soirée",
+    preparing: "Préparation de la carte…",
+    error: "La carte n'a pas pu être créée. Réessaie dans un instant.",
+    fileName: "ma-soiree-french-track-prono.png",
+    shareTitle: "Ma soirée sur French Track Prono",
   },
   /** The « Mes pronos » space next to the game (#1347, #1445): to play, placed, scored. No emoji. */
   myPredictions: {
