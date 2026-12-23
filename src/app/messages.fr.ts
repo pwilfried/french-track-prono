@@ -5676,6 +5676,25 @@ export const messages = {
     fileName: "ma-soiree-french-track-prono.png",
     shareTitle: "Ma soirée sur French Track Prono",
   },
+  /** « Hier soir » (#805): the morning-after card on the home page. No emoji. */
+  morningRecap: {
+    title: "Hier soir",
+    youWon: "Tu as gagné",
+    /** The pill: « +23 pts ». */
+    points: (n: number) => `+${n} ${n <= 1 ? "pt" : "pts"}`,
+    zero: "0 pt",
+    /** « 2e de Bureau Athlé, une place gagnée ». */
+    place: (rank: number, league: string, rankBefore: number | null) => {
+      const where = `${ordinal(rank)} de ${league}`;
+      if (rankBefore === null) return where;
+      const moved = rankBefore - rank;
+      const places = (n: number) => (n === 1 ? "une place" : `${n} places`);
+      if (moved > 0) return `${where}, ${places(moved)} gagnée${moved > 1 ? "s" : ""}`;
+      if (moved < 0) return `${where}, ${places(-moved)} perdue${-moved > 1 ? "s" : ""}`;
+      return `${where}, même place qu'avant la soirée`;
+    },
+    detail: "Voir le détail",
+  },
   /** The « Mes pronos » space next to the game (#1347, #1445): to play, placed, scored. No emoji. */
   myPredictions: {
     title: "Mes pronos",
