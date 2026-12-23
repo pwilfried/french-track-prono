@@ -1,5 +1,6 @@
 import { messages } from "@/app/messages.fr";
 import type { SeasonFormat } from "@/domain/manager-league";
+import { seasonRounds } from "@/domain/manager-schedule";
 
 const text = messages.manager;
 
@@ -33,7 +34,7 @@ export function SeasonFormatCard({
       <p className="px-3.5 py-3 text-sm">
         {format
           ? `${text.seasonPhrase(format.legs, format.duelDays, format.bonusDays)} ${text.formatMayChange}`
-          : text.formatTooFew(Math.max(0, players - 1 - competitions))}
+          : text.formatTooFew(Math.max(0, seasonRounds(players, 1) - competitions))}
       </p>
     </section>
   );
