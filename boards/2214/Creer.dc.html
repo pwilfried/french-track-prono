@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Choisir les jokers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="{{ vars }} width: {{ w }}px; min-height: {{ h }}px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line)">
+    <button type="button" aria-label="Retour" style="width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+    <span style="font-size: 14px; font-weight: 700; color: var(--soft)">{{ back }}</span>
+  </header>
+  <div style="display: flex; flex-direction: column; gap: 22px; padding: 18px 16px 28px">
+    <h1 style="margin: 0; font: 900 40px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase; overflow-wrap: anywhere">{{ title }}</h1>
+    <sc-if value="{{ create }}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="lname" style="font-size: 14px; font-weight: 700">Nom de la ligue</label>
+      <input id="lname" maxlength="40" value="Les potes du stade" style="width: 100%; height: 52px; box-sizing: border-box; border-radius: 14px; border: 2px solid var(--edge); background: var(--field); color: var(--ink); font: 500 16px Inter, sans-serif; padding: 0 14px">
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)">
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><label for="lpub" style="font-size: 15px; font-weight: 800">Ligue publique</label><span style="font-size: 13px; line-height: 1.4; color: var(--soft)">Tout le monde peut la rejoindre sans code.</span></span>
+      <button id="lpub" type="button" role="switch" aria-checked="{{ pub }}" onClick="{{ togglePub }}" style="flex: none; width: 60px; height: 44px; border: 0; padding: 6px 4px; background: transparent"><span style="width: 52px; height: 32px; box-sizing: border-box; border-radius: 16px; padding: 3px; display: flex; justify-content: {{ pubJustify }}; background: {{ pubBg }}"><span style="width: 26px; height: 26px; border-radius: 50%; background: #fff; display: block"></span></span></button>
+    </div>
+    </sc-if>
+    <section aria-labelledby="ljok" style="display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <sc-if value="{{ create }}" hint-placeholder-val="{{ true }}"><h2 id="ljok" style="margin: 0; font: 900 24px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Les jokers de la ligue</h2></sc-if>
+        <p style="margin: 0; font-size: 14px; line-height: 1.45; color: var(--soft)">{{ intro }}</p>
+      </div>
+      <sc-if value="{{ modes }}" hint-placeholder-val="{{ true }}"><div role="radiogroup" aria-label="Sélections toutes prêtes" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><button type="button" role="radio" aria-checked="{{ isClassic }}" onClick="{{ setClassic }}" style="position: relative; min-width: 0; padding: 0; text-align: left; border-radius: 18px; overflow: hidden; border: 3px solid {{ classicEdge }}; background: var(--card); display: flex; flex-direction: column"><span aria-hidden="true" style="display: flex; justify-content: center; align-items: flex-end; height: 82px; background: #C24A33 linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6)) 0 calc(100% - 8px) / 100% 2px no-repeat"><svg width="104" height="70" viewBox="0 0 120 80" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display: block; margin-bottom: 6px"><path d="M30 76V40M90 76V40M20 76h20M80 76h20" stroke="#052B5C" stroke-width="4"></path><path d="M14 26h92v15H14z" fill="#fff"></path><path d="M26 26h14v15H26zM53 26h14v15H53zM80 26h14v15H80z" fill="#E03020"></path></svg></span><span style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px"><span style="font: 900 26px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Classique</span><span style="font-size: 13px; line-height: 1.35; color: var(--soft)">Chacun joue pour soi.</span></span><sc-if value="{{ isClassic }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: #FFC857; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#052B5C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4 10-11"></path></svg></span></sc-if></button><button type="button" role="radio" aria-checked="{{ isChaos }}" onClick="{{ setChaos }}" style="position: relative; min-width: 0; padding: 0; text-align: left; border-radius: 18px; overflow: hidden; border: 3px solid {{ chaosEdge }}; background: var(--card); display: flex; flex-direction: column"><span aria-hidden="true" style="display: flex; justify-content: center; align-items: flex-end; height: 82px; background: #C24A33 linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6)) 0 calc(100% - 8px) / 100% 2px no-repeat"><svg width="104" height="70" viewBox="0 0 120 80" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display: block; margin-bottom: 6px"><path d="M34 76V40M86 76V40M24 76h20M76 76h20" stroke="#052B5C" stroke-width="4"></path><g transform="rotate(-13 34 36)"><path d="M18 26h38l-6 7 6 8H18z" fill="#fff"></path><path d="M27 26h12v15H27z" fill="#E03020"></path></g><g transform="rotate(15 88 36)"><path d="M104 26H66l5 8-6 7h39z" fill="#fff"></path><path d="M83 26h12v15H83z" fill="#E03020"></path></g><path d="M60 8v11M47 11l5 9M73 11l-5 9" stroke="#fff" stroke-width="3.5"></path></svg></span><span style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px"><span style="font: 900 26px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Chaos</span><span style="font-size: 13px; line-height: 1.35; color: var(--soft)">On peut gêner les autres.</span></span><sc-if value="{{ isChaos }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: #FFC857; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#052B5C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4 10-11"></path></svg></span></sc-if></button></div></sc-if>
+      <div style="border-radius: 18px; background: #C24A33; padding: 12px 10px 10px; display: flex; flex-direction: column; gap: 8px">
+        <ul aria-label="Les jokers choisis" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: {{ cols }}; gap: 6px">
+          <sc-for list="{{ hand }}" as="j" hint-placeholder-count="5"><li style="min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: stretch">
+            <sc-if value="{{ j.full }}" hint-placeholder-val="{{ true }}"><div style="height: 104px; border-radius: 10px; background: #FFF8E8; color: #052B5C; overflow: hidden; display: flex; flex-direction: column; align-items: center; box-shadow: 0 3px 0 rgba(5,43,92,.35)"><span style="align-self: stretch; height: 8px; flex: none; background: #E03020"></span><span style="padding: 7px 0 4px"><dc-import name="Joker" kind="{{ j.art }}" size="{{ 42 }}" hint-size="42px,42px"></dc-import></span><span style="flex: 1; display: flex; align-items: center; text-align: center; font: {{ nameFont }}; padding: 0 1px 5px">{{ j.name }}</span></div></sc-if>
+            <sc-if value="{{ j.empty }}" hint-placeholder-val="{{ false }}"><div style="height: 104px; box-sizing: border-box; border-radius: 10px; border: 2px dashed rgba(255,255,255,.75); display: flex; align-items: center; justify-content: center; color: #fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="Place libre" role="img"><path d="M12 5v14M5 12h14"></path></svg></div></sc-if>
+            <span aria-hidden="true" style="border-top: 2px solid rgba(255,255,255,.65); padding-top: 4px; text-align: center; color: #fff; font: 900 18px/1 'Barlow Condensed', sans-serif">{{ j.lane }}</span>
+          </li></sc-for>
+        </ul>
+      </div>
+      <sc-if value="{{ closed }}" hint-placeholder-val="{{ false }}"><button type="button" aria-expanded="false" onClick="{{ toggleOpen }}" style="min-height: 48px; border-radius: 14px; border: 2px solid var(--edge); background: transparent; font-weight: 800; font-size: 15px">Voir et changer les cartes</button></sc-if>
+      <sc-if value="{{ list }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px">
+        <p role="status" style="margin: 0; font-size: 15px; font-weight: 800">{{ status }}</p>
+        <sc-if value="{{ canReset }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ reset }}" style="min-height: 44px; padding: 0; border: 0; background: transparent; font-size: 14px; font-weight: 700; text-align: right; text-decoration: underline; text-underline-offset: 4px">Remettre la sélection proposée</button></sc-if>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{ rows }}" as="j" hint-placeholder-count="9"><button type="button" role="checkbox" aria-checked="{{ j.on }}" aria-disabled="{{ j.off }}" onClick="{{ j.toggle }}" style="display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 9px; min-height: 78px; text-align: left; border-radius: 16px; border: 2px solid {{ j.edge }}; background: {{ j.bg }}">
+          <span style="flex: none; width: 52px; border-radius: 10px; background: #FFF8E8; box-shadow: 0 0 0 1px #E0D9C6; overflow: hidden"><span style="display: block; height: 7px; background: #E03020"></span><span style="display: flex; justify-content: center; padding: 5px 0 6px"><dc-import name="Joker" kind="{{ j.art }}" size="{{ 38 }}" hint-size="38px,38px"></dc-import></span></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><b style="font: 900 20px/1.1 'Barlow Condensed', sans-serif; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px">{{ j.name }}<sc-if value="{{ j.isNew }}" hint-placeholder-val="{{ false }}"><span style="padding: 3px 8px; border-radius: 8px; background: #FFC857; color: #052B5C; font: 700 12px/1.2 Inter, sans-serif">Nouveau</span></sc-if></b><span style="font-size: 13px; line-height: 1.35; color: var(--soft)">{{ j.text }}</span><sc-if value="{{ j.full }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; line-height: 1.35; font-weight: 800; color: var(--ink)">Tes 5 places sont prises : retire d'abord une carte.</span></sc-if></span>
+          <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; border: 2px solid {{ j.ring }}; background: {{ j.dot }}; display: flex; align-items: center; justify-content: center"><sc-if value="{{ j.on }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#052B5C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4 10-11"></path></svg></sc-if></span>
+        </button></sc-for><sc-if value="{{ cutList }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ showMore }}" style="min-height: 48px; border-radius: 14px; border: 2px solid var(--edge); background: transparent; font-weight: 800; font-size: 15px">{{ moreLabel }}</button></sc-if>
+      </div>
+      </sc-if>
+      <sc-if value="{{ pubList }}" hint-placeholder-val="{{ false }}"><ul aria-label="Ce que fait chaque joker" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ rowsPub }}" as="j" hint-placeholder-count="4"><li style="display: flex; flex-direction: column; gap: 2px"><b style="font: 900 20px/1.1 'Barlow Condensed', sans-serif">{{ j.name }}</b><span style="font-size: 14px; line-height: 1.4; color: var(--soft)">{{ j.text }}</span></li></sc-for></ul></sc-if>
+      <p style="margin: 0; font-size: 13px; line-height: 1.45; color: var(--soft)">{{ until }}</p>
+    </section>
+    <button type="button" disabled="{{ notReady }}" style="min-height: 56px; border: 0; border-radius: 16px; background: {{ ctaBg }}; color: {{ ctaInk }}; font: 800 17px Inter, sans-serif; box-shadow: {{ ctaShadow }}">{{ cta }}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"game": {"editor": "enum", "options": ["pronos", "manager"], "default": "pronos"}, "theme": {"editor": "enum", "options": ["sombre", "clair"], "default": "sombre"}, "start": {"editor": "enum", "options": ["classique", "chaos"], "default": "classique"}, "$preview": {"width": 390, "height": 1800}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { pick: props.pick0 ? props.pick0.split(',') : null, more: props.more === true, pub: props.pub === true, open: props.open !== false, warn: props.warn || null }; }
+  renderVals() {
+    var t = this.props.theme === 'clair' ? { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', field: '#FFFFFF', line: '#E0D9C6', edge: '#9AA3B5', offEdge: '#E0D9C6', sel: '#FFF4D6', selEdge: '#052B5C', switchOff: '#9AA3B5', ink: '#052B5C', soft: '#4A5A78', on: '#052B5C', onInk: '#FFFFFF' } : { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', field: '#041F45', line: 'rgba(255,255,255,.14)', edge: 'rgba(255,255,255,.4)', offEdge: 'transparent', sel: '#0D4690', selEdge: '#FFC857', switchOff: 'rgba(255,255,255,.22)', ink: '#F8F8F8', soft: '#B7C6E0', on: '#FFC857', onInk: '#052B5C' };
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    var DECK = {
+      pronos: [
+        ['double', 'batons', 'Double', "Tes points de l'épreuve comptent double."],
+        ['tout', 'pistol', 'Tout ou rien', 'Podium parfait : points × 3. Sinon, zéro.'],
+        ['filet', 'mat', 'Filet', 'Bon athlète, mauvaise place : il compte comme bien placé.'],
+        ['espion', 'binoculars', 'Espion', "Avant le verrou, tu vois l'athlète le plus choisi par la ligue à chaque place."],
+        ['outsider', 'blocks', 'Outsider', 'Les points de cote de « Autre athlète » sont doublés.'],
+        ['chrono', 'chrono', 'Chrono', 'Trouve la marque du vainqueur, à peu de chose près : + 15 points.'],
+        ['cocorico', 'cocorico', 'Cocorico', 'Chaque Français bien placé sur ton podium compte double.'],
+        ['sabotage', 'sabotage', 'Sabotage', "Vise un joueur : ses points de l'épreuve sont divisés par 2."],
+        ['miroir', 'mirror', 'Miroir', 'Prends les points du leader, plus 5. Seulement hors du top 3.']
+      ],
+      manager: [
+        ['capitaine', 'armband', 'Capitaine', 'Les points d\'un titulaire comptent double.'],
+        ['banc', 'bench', 'Banc élargi', 'Un titulaire de plus compte cette journée.'],
+        ['coaching', 'board', 'Coaching', "Après le verrou, change un titulaire qui n'a pas encore concouru."],
+        ['terrain', 'stand', 'Avantage terrain', 'À domicile, + 5 % sur ta journée.'],
+        ['transfert', 'jersey', 'Transfert express', 'Échange un de tes athlètes contre un athlète libre.'],
+        ['record', 'stopwatch', 'Record perso', 'Un titulaire bat son record : ses points comptent double.'],
+        ['depart', 'false_start', 'Faux départ', "Vise un athlète adverse à l'aveugle : ses points sont divisés par 2."],
+        ['scout', 'binoculars', 'Scout', "Avant le verrou, vois l'alignement de ton adversaire. Il est prévenu."]
+      ]
+    };
+    var NEW = [['doublew', 'double_win', 'Deux en or', 'Annonce deux finales de la soirée. Tes deux vainqueurs gagnent : + 15 points.'], ['temoin', 'baton_pass', 'Témoin', 'Ton podium marque : ta finale suivante compte × 1,5.'], ['couloir', 'reserved_lane', 'Couloir réservé', 'Un Sabotage reçu se retourne contre son auteur.']];
+    var news = this.props.all ? NEW : NEW.slice(0, 1);
+    DECK.pronos = DECK.pronos.concat(news);
+    var SETS = { classique: ['double', 'tout', 'filet', 'espion', 'outsider'], chaos: ['sabotage', 'miroir', 'double', 'tout', 'chrono'], coach: ['capitaine', 'banc', 'coaching', 'terrain', 'transfert'], pubPronos: ['filet', 'espion', 'outsider', 'cocorico'], pubManager: ['terrain', 'record', 'depart', 'scout'] };
+    var self = this, s = this.state, game = this.props.game === 'manager' ? 'manager' : 'pronos', man = game === 'manager', deck = DECK[game], edit = this.props.mode === 'modifier';
+    var base = man ? SETS.coach : SETS[this.props.start === 'chaos' ? 'chaos' : 'classique'];
+    var pick = s.pick || (this.props.short ? base.slice(0, 4) : base), pub = s.pub && !edit;
+    var shown = pub ? SETS[man ? 'pubManager' : 'pubPronos'] : pick, places = pub ? 4 : 5;
+    var get = function (id) { return deck.filter(function (d) { return d[0] === id; })[0]; };
+    var same = function (a, b) { return a.length === b.length && a.every(function (x) { return b.indexOf(x) > -1; }); };
+    var hand = []; for (var i = 0; i < places; i++) { var d = shown[i] && get(shown[i]); hand.push({ lane: i + 1, full: !!d, empty: !d, art: d ? d[1] : 'batons', name: d ? d[2] : '' }); }
+    var isC = !man && same(pick, SETS.classique), isX = !man && same(pick, SETS.chaos), miss = 5 - pick.length, ready = pub || miss === 0;
+    var first = s.order || base, order = first.concat(news.map(function (d) { return d[0]; }), deck.map(function (d) { return d[0]; })).filter(function (x, i, l) { return l.indexOf(x) === i; });
+    var cut = s.more ? order.length : 8, noSab = pick.indexOf('sabotage') < 0;
+    var rows = order.slice(0, cut).map(get).map(function (d) { var lock = d[0] === 'couloir' && noSab, on = pick.indexOf(d[0]) > -1; return { art: d[1], name: d[2], text: lock ? 'Choisis d\'abord Sabotage : cette carte ne sert que contre lui.' : d[3], isNew: news.indexOf(d) > -1, free: !lock, off: lock, on: on, full: !on && miss === 0 && s.warn === d[0], edge: on ? t.selEdge : (t.offEdge), bg: on ? t.sel : t.card, ring: on ? '#FFC857' : t.edge, dot: on ? '#FFC857' : 'transparent',
+      toggle: function () { if (lock) return; if (on) self.setState({ pick: pick.filter(function (x) { return x !== d[0] && !(d[0] === 'sabotage' && x === 'couloir'); }), warn: null }); else if (miss === 0) self.setState({ warn: d[0] }); else self.setState({ pick: pick.concat([d[0]]), warn: null }); } }; });
+    return { cutList: cut < order.length, showMore: function () { self.setState({ more: true }); }, moreLabel: 'Voir les ' + (order.length - 8) + ' autres cartes', vars: vars, w: this.props.w || 390, h: this.props.h || 1800, nameFont: "900 " + ((this.props.w || 390) < 360 ? 12 : 14) + "px/1 'Barlow Condensed', sans-serif", back: edit ? 'Les potes du stade' : (man ? 'Manager' : 'Ligues'), title: edit ? 'Changer les jokers' : (man ? 'Créer une ligue Manager' : 'Créer une ligue'), create: !edit,
+      intro: pub ? 'Une ligue publique se joue toujours avec ces 4 jokers, pour que ce soit simple entre inconnus.' : 'Choisis 5 cartes. Chaque joueur reçoit les mêmes, à jouer une fois chacune.',
+      modes: !man && !pub, isClassic: isC, isChaos: isX, classicEdge: isC ? t.selEdge : t.offEdge, chaosEdge: isX ? t.selEdge : t.offEdge,
+      setClassic: function () { self.setState({ pick: SETS.classique, order: SETS.classique, warn: null }); }, setChaos: function () { self.setState({ pick: SETS.chaos, order: SETS.chaos, warn: null }); },
+      hand: hand, cols: 'repeat(' + places + ', minmax(0, 1fr))', closed: !pub && !s.open, list: !pub && s.open, pubList: pub, toggleOpen: function () { self.setState({ open: true }); },
+      status: miss === 0 ? '5 cartes sur 5' : pick.length + (pick.length > 1 ? ' cartes sur 5' : ' carte sur 5'), canReset: man && !same(pick, SETS.coach), reset: function () { self.setState({ pick: SETS.coach, warn: null }); },
+      rows: rows, rowsPub: shown.map(get).map(function (d) { return { name: d[2], text: d[3] }; }),
+      until: pub ? 'Les jokers ne comptent que dans la ligue.' : edit ? "Modifiable jusqu'au premier verrou de la ligue, samedi 26 déc. à 19:40. Si un joueur avait posé une carte que tu retires, elle quitte son podium, qui ne bouge pas. Tous les joueurs seront prévenus." : man ? "Tu pourras changer les cartes jusqu'à l'ouverture du mercato." : "Tu pourras changer les cartes jusqu'au premier verrou de la ligue.",
+      pub: pub, pubJustify: pub ? 'flex-end' : 'flex-start', pubBg: pub ? '#E03020' : t.switchOff, togglePub: function () { self.setState({ pub: !s.pub, warn: null }); },
+      notReady: !ready, cta: ready ? (edit ? 'Enregistrer' : 'Créer la ligue') : 'Choisis encore ' + miss + (miss > 1 ? ' cartes' : ' carte'), ctaBg: ready ? '#E03020' : t.card, ctaInk: ready ? '#FFFFFF' : t.soft, ctaShadow: ready ? '0 5px 0 #9E1F14' : 'inset 0 0 0 1px ' + t.ring };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Sabotage renvoyé</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="{{ vars }} width: {{ w }}px; min-height: {{ h }}px; box-sizing: border-box; background: var(--page); color: var(--ink); font-family: Inter, sans-serif; padding: 12px 16px 28px; display: flex; flex-direction: column; gap: 16px"><button type="button" style="align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--soft)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Soirée de finales</button><div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font: 900 38px/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase">Sabotage renvoyé</h1><p style="margin: 0; font-size: 14px; color: var(--soft)">100 m femmes, ligue Les potes du stade</p></div>
+  <div style="border-radius: 18px; background: #C24A33; padding: 18px 12px; display: flex; align-items: center; justify-content: center; gap: 14px"><span style="flex: none; width: 112px; border-radius: 12px; background: #FFF8E8; color: #052B5C; overflow: hidden; display: flex; flex-direction: column; align-items: center; box-shadow: 0 0 0 1px #E0D9C6, 0 4px 0 rgba(5,43,92,.25)"><span style="align-self: stretch; height: 12px; background: #E03020"></span><span style="padding: 10px 0 6px"><dc-import name="Joker" kind="sabotage" size="{{ 72 }}" hint-size="72px,72px"></dc-import></span><span style="padding: 0 6px 10px; text-align: center; font: 900 18px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Sabotage</span></span><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14h22a10 10 0 0 1 0 20H10M18 26l-8 8 8 8"></path></svg><span style="flex: none; width: 112px; border-radius: 12px; background: #FFF8E8; color: #052B5C; overflow: hidden; display: flex; flex-direction: column; align-items: center; box-shadow: 0 0 0 1px #E0D9C6, 0 4px 0 rgba(5,43,92,.25)"><span style="align-self: stretch; height: 12px; background: #E03020"></span><span style="padding: 10px 0 6px"><dc-import name="Joker" kind="reserved_lane" size="{{ 72 }}" hint-size="72px,72px"></dc-import></span><span style="padding: 0 6px 10px; text-align: center; font: 900 18px/1 'Barlow Condensed', sans-serif; text-transform: uppercase">Couloir réservé</span></span></div>
+  <p style="margin: 0; font-size: 16px; line-height: 1.45">Milo t'a saboté, mais tu avais réservé ton couloir. C'est lui qui perd la moitié de ses points.</p>
+  <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px"><li style="display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 0 16px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><b style="font-size: 16px">Toi</b><span style="font: 900 28px/1 'Barlow Condensed', sans-serif; color: var(--on)">18 pts</span></li><li style="display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 0 16px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring)"><span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Milo</b><span style="font-size: 13px; color: var(--soft)">14 pts sans le Sabotage</span></span><span style="font: 900 28px/1 'Barlow Condensed', sans-serif">7 pts</span></li></ul>
+  <button type="button" style="min-height: 48px; border: 2px solid var(--edge); border-radius: 14px; background: transparent; font-size: 15px; font-weight: 800">Voir le classement de la ligue</button></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["sombre", "clair"], "default": "sombre"}, "$preview": {"width": 390, "height": 760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var t = this.props.theme === 'clair' ? { page: '#FDFBF5', card: '#FFFFFF', ring: '#E0D9C6', field: '#FFFFFF', line: '#E0D9C6', edge: '#9AA3B5', offEdge: '#E0D9C6', sel: '#FFF4D6', selEdge: '#052B5C', switchOff: '#9AA3B5', ink: '#052B5C', soft: '#4A5A78', on: '#052B5C', onInk: '#FFFFFF' } : { page: '#052B5C', card: '#0A3A7A', ring: 'transparent', field: '#041F45', line: 'rgba(255,255,255,.14)', edge: 'rgba(255,255,255,.4)', offEdge: 'transparent', sel: '#0D4690', selEdge: '#FFC857', switchOff: 'rgba(255,255,255,.22)', ink: '#F8F8F8', soft: '#B7C6E0', on: '#FFC857', onInk: '#052B5C' };
+    var vars = Object.keys(t).map(function (k) { return '--' + k + ': ' + t[k] + ';'; }).join(' ');
+    return { w: this.props.w || 390, h: this.props.h || 760, vars: vars };
+  }
+}
+</script>
+</body>
+</html>
