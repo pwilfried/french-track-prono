@@ -125,8 +125,8 @@ function Drawing({ step }: { step: number }) {
       key="principle"
       className="flex h-28 w-48 items-center justify-center rounded-full border-[10px] border-game-tartan bg-game-lane"
     >
-      <div className="grid grid-cols-4 gap-2">
-        {Array.from({ length: 8 }, (_, i) => (
+      <div className="grid grid-cols-3 gap-2">
+        {Array.from({ length: 6 }, (_, i) => (
           <span key={i} className="size-3 rounded-full bg-game-gold" />
         ))}
       </div>

@@ -3467,7 +3467,7 @@ export const messages = {
         "Un titulaire voit ses points × 2 (tables et bonus). S'il est remplacé, son remplaçant n'en profite pas.",
       false_start:
         "Vise à l'aveugle un athlète de l'équipe adverse : s'il marque pour l'adversaire cette journée, ses points sont divisés par 2. Sinon, le joker est perdu.",
-      extended_bench: "Un 9e titulaire, de n'importe quelle famille, compte cette journée.",
+      extended_bench: "Un titulaire de plus, de n'importe quelle famille, compte cette journée.",
       coaching:
         "Après le verrou, une seule fois : remplace un titulaire dont l'épreuve n'a pas commencé par un athlète non aligné de la même famille.",
       home_advantage: "+5 % du total de la journée. À domicile seulement.",
@@ -3493,7 +3493,7 @@ export const messages = {
     target: {
       captain: "Qui porte le brassard ?",
       false_start: (opponent: string) => `Qui tu vises chez ${opponent} ? (à l'aveugle)`,
-      extended_bench: "Qui monte en 9e titulaire ?",
+      extended_bench: "Qui monte titulaire en plus ?",
       personal_best: "Record perso : qui va casser son chrono ?",
     },
     /** « Record perso »: a starter and their record, or none known (the chip is greyed). */
