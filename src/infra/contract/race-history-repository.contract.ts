@@ -52,13 +52,57 @@ export function raceHistoryRepositoryContract(
         slug: "zz-inventee-contract",
       };
 
-      expect(await w.player.createAthletes([one])).toBe("not_admin");
-      const made = await w.admin.createAthletes([one]);
-      expect(made).toMatchObject([{ index: 0, athleteId: expect.any(String) }]);
-      expect((await w.admin.catalogue()).some((a) => a.name === unique)).toBe(true);
-      expect(await w.admin.createAthletes([{ ...one, slug: "zz-inventee-contract-bis" }])).toBe(
-        "duplicate",
-      );
+      const withOne = meeting(w, {
+        entries: [{ created: 0, event: "100m Women" }],
+        create: [one],
+      });
+
+      expect(await w.player.saveMeeting(withOne)).toBe("not_admin");
+      const saved = await w.admin.saveMeeting(withOne);
+      expect(saved).toMatchObject({ meetingId: expect.any(String) });
+      const made = (await w.admin.catalogue()).find((a) => a.name === unique);
+      expect(made).toBeDefined();
+      const file = await w.admin.findMeeting((saved as { meetingId: string }).meetingId);
+      expect(file?.entries.map((e) => e.athleteId)).toEqual([made!.athleteId]);
+      expect(
+        await w.admin.saveMeeting(
+          meeting(w, {
+            name: `${w.name} bis`,
+            create: [{ ...one, slug: "zz-inventee-contract-bis" }],
+          }),
+        ),
+      ).toBe("duplicate");
+      expect((await w.admin.listMeetings()).some((m) => m.name === `${w.name} bis`)).toBe(false);
+    });
+
+    it("keeps no athlete nor variant of a meeting it refuses", async () => {
+      const w = await world();
+      const unique = `Zz${w.name.replace(/[^A-Za-z]/g, "").slice(0, 20)} Refusee`;
+      const variant = `Zz${w.name.replace(/[^A-Za-z]/g, "").slice(0, 20)} Variante`;
+      await w.admin.saveMeeting(meeting(w));
+
+      expect(
+        await w.admin.saveMeeting(
+          meeting(w, {
+            kind: "start_list",
+            entries: [{ created: 0, event: "100m Women" }],
+            create: [
+              {
+                index: 0,
+                name: unique,
+                countryCode: "FRA",
+                gender: "F",
+                birthDate: null,
+                slug: "zz-refusee-contract",
+              },
+            ],
+            variants: [{ athleteId: w.athleteIds[1], name: variant }],
+          }),
+        ),
+      ).toBe("results_kept");
+      const names = (await w.admin.catalogue()).map((a) => a.name);
+      expect(names).not.toContain(unique);
+      expect(names).not.toContain(variant);
     });
 
     it("counts one race per meeting for an athlete of several events", async () => {

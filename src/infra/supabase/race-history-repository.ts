@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
-import type { RaceHistoryRepository, RecordProposal } from "@/application/race-history";
+import type {
+  AthleteRef,
+  RaceHistoryRepository,
+  RecordProposal,
+} from "@/application/race-history";
 import type { CountedLevel, MeetingKind, RaceLevel } from "@/domain/race-history";
 
 import { readAll } from "./read-all";
@@ -84,18 +88,24 @@ export function createSupabaseRaceHistoryRepository(client: SupabaseClient): Rac
       });
       return [...athletes, ...extra];
     },
-    async addNameVariants(variants) {
-      const { error } = await client.rpc("admin_add_athlete_name_variants", {
-        p_variants: variants.map((v) => ({ athlete: v.athleteId, name: v.name })),
-      });
-      if (!error) return "saved";
-      if (error.code === "42501") return "not_admin";
-      if (error.code === "22023") return "invalid";
-      return fail();
-    },
-    async createAthletes(athletes) {
-      const { data, error } = await client.rpc("admin_create_athletes", {
-        p_athletes: athletes.map((a) => ({
+    async saveMeeting(meeting) {
+      // One call, one transaction: the athletes, the variants and the meeting, or nothing (#2075).
+      const who = (ref: AthleteRef) =>
+        "athleteId" in ref ? { athlete: ref.athleteId } : { new: ref.created };
+      const { data, error } = await client.rpc("admin_import_race_meeting", {
+        p_meeting: meeting.meetingId,
+        p_name: meeting.name,
+        p_held_on: meeting.heldOn,
+        p_level: meeting.level,
+        p_kind: meeting.kind,
+        p_entries: meeting.entries.map((e) => ({ ...who(e), event: e.event })),
+        p_records: meeting.records.map((r) => ({
+          ...who(r),
+          discipline: r.discipline,
+          kind: r.kind,
+          mark: r.mark,
+        })),
+        p_athletes: (meeting.create ?? []).map((a) => ({
           index: a.index,
           name: a.name,
           country: a.countryCode,
@@ -103,38 +113,14 @@ export function createSupabaseRaceHistoryRepository(client: SupabaseClient): Rac
           birth_date: a.birthDate,
           slug: a.slug,
         })),
-      });
-      if (!error) {
-        return (data as { index: number; athlete: string; slug: string }[]).map((c) => ({
-          index: c.index,
-          athleteId: c.athlete,
-          slug: c.slug,
-        }));
-      }
-      if (error.code === "42501") return "not_admin";
-      if (error.code === "23505") return "duplicate";
-      if (error.code === "22023") return "invalid";
-      return fail();
-    },
-    async saveMeeting(meeting) {
-      const { data, error } = await client.rpc("admin_save_race_meeting", {
-        p_meeting: meeting.meetingId,
-        p_name: meeting.name,
-        p_held_on: meeting.heldOn,
-        p_level: meeting.level,
-        p_kind: meeting.kind,
-        p_entries: meeting.entries.map((e) => ({ athlete: e.athleteId, event: e.event })),
-        p_records: meeting.records.map((r) => ({
-          athlete: r.athleteId,
-          discipline: r.discipline,
-          kind: r.kind,
-          mark: r.mark,
-        })),
+        p_variants: (meeting.variants ?? []).map((v) => ({ athlete: v.athleteId, name: v.name })),
       });
       if (!error) return { meetingId: data as string };
       if (error.code === "42501") return "not_admin";
       if (error.code === "P0002") return "unknown";
       if (error.code === "FT077") return "results_kept";
+      if (error.code === "23505") return "duplicate";
+      if (error.code === "22023") return "invalid";
       return fail();
     },
     async listMeetings() {
