@@ -1,6 +1,11 @@
 import { UseCaseError } from "@/application/errors";
 import { listEvents } from "@/application/list-events";
-import { listReplacementNotices, type ReplacementNotice } from "@/application/manager-replacement";
+import {
+  listReplacementInvitations,
+  listReplacementNotices,
+  type ReplacementInvitation,
+  type ReplacementNotice,
+} from "@/application/manager-replacement";
 import { ClubNotices } from "@/components/account/club-notices";
 import { CommunityCard } from "@/components/home/community-card";
 import { CompleteProfileCard } from "@/components/home/complete-profile-card";
@@ -24,7 +29,7 @@ import {
 } from "../competition";
 import { loadPlayerHome } from "../home-data";
 import { replacementPorts } from "../manager/data";
-import { ReplacementNotices } from "../manager/replacement-notices";
+import { ReplacementInvitationCards, ReplacementNotices } from "../manager/replacement-notices";
 import { readOr } from "../read-or";
 import { loadScale } from "../scale";
 import { getCurrentUser } from "../session";
@@ -84,20 +89,29 @@ export default async function Home() {
   const today = currentDay();
   const now = new Date();
   const user = await getCurrentUser();
-  const [{ coming }, player, scale, community, replacementNotices] = await Promise.all([
-    loadCompetitions(),
-    user ? loadPlayerHome(user.userId, now) : Promise.resolve(null),
-    loadScale(),
-    user ? loadCommunity(COMMUNITY_MOMENTS) : Promise.resolve(null),
-    // The creator of a Manager league wants the player replaced (#2263); its error hides nothing.
-    user
-      ? readOr(
-          "manager replacement notices",
-          replacementPorts().then((p) => listReplacementNotices(p).execute()),
-          [] as ReplacementNotice[],
-        )
-      : Promise.resolve([] as ReplacementNotice[]),
-  ]);
+  const [{ coming }, player, scale, community, replacementNotices, replacementInvitations] =
+    await Promise.all([
+      loadCompetitions(),
+      user ? loadPlayerHome(user.userId, now) : Promise.resolve(null),
+      loadScale(),
+      user ? loadCommunity(COMMUNITY_MOMENTS) : Promise.resolve(null),
+      // The creator of a Manager league wants the player replaced (#2263); its error hides nothing.
+      user
+        ? readOr(
+            "manager replacement notices",
+            replacementPorts().then((p) => listReplacementNotices(p).execute()),
+            [] as ReplacementNotice[],
+          )
+        : Promise.resolve([] as ReplacementNotice[]),
+      // An invitation to take a Manager team (#2271): seen without notifications too.
+      user
+        ? readOr(
+            "manager replacement invitations",
+            replacementPorts().then((p) => listReplacementInvitations(p).execute()),
+            [] as ReplacementInvitation[],
+          )
+        : Promise.resolve([] as ReplacementInvitation[]),
+    ]);
 
   if (!user || !player) {
     return (
@@ -113,6 +127,7 @@ export default async function Home() {
   return (
     <main id="main" className="flex flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6 lg:max-w-5xl">
+        <ReplacementInvitationCards invitations={replacementInvitations} />
         <ReplacementNotices notices={replacementNotices} />
         <ClubNotices notices={clubNotices} />
         <PlayerHome

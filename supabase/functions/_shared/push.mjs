@@ -825,6 +825,91 @@ function suggestionDoneOf(p, tag) {
   };
 }
 
+const parisDay = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "Europe/Paris",
+  weekday: "long",
+  day: "numeric",
+});
+
+/** « vendredi 13 à 20 h », in Paris time. @param {string} iso */
+const dayClockOf = (iso) => `${parisDay.format(new Date(iso))} à ${clockOf(iso)}`;
+
+/**
+ * @typedef {{ league_id: string, league_name: string, invitation_id: string,
+ *             leaving_pseudo: string, invitee_pseudo: string, expires_at?: string,
+ *             takes_over_at?: string | null, replaced?: boolean }} Replacement
+ */
+
+/**
+ * The replacement of a Manager team (#2271, #1984). Always the league name at the end: the invitee
+ * is not in the league yet, and the player replaced no longer is. Nothing of the team (athletes,
+ * budget, lineup): the invitee sees it once they accepted.
+ * @param {"replacement_invite" | "replacement_notice" | "replacement_done"} kind
+ * @param {Replacement} p @param {string} tag
+ * @returns {Variants}
+ */
+function replacementOf(kind, p, tag) {
+  const l = [" · ", name(p.league_name)];
+  const o = name(p.leaving_pseudo);
+  const i = name(p.invitee_pseudo);
+  if (kind === "replacement_invite" && !p.takes_over_at) {
+    const d = dayClockOf(/** @type {string} */ (p.expires_at));
+    return {
+      url: `/manager/invitations/${encodeURIComponent(p.invitation_id)}`,
+      tag,
+      variants: [
+        text(title`${o} te passe le témoin`, body`Reprends son équipe Manager. Réponds avant ${d}${l}`),
+        text(title`Relais : le témoin est pour toi`, body`${o} t'offre son équipe. Réponse avant ${d}${l}`),
+        text(title`Une équipe Manager t'attend`, body`${o} te tend le témoin. Réponds avant ${d}${l}`),
+      ],
+    };
+  }
+  if (kind === "replacement_invite") {
+    // The creator invited (#2263): the player replaced may refuse until then.
+    const d = dayClockOf(p.takes_over_at);
+    return {
+      url: `/manager/invitations/${encodeURIComponent(p.invitation_id)}`,
+      tag,
+      variants: [
+        text(title`Une équipe Manager t'attend`, body`L'équipe de ${o}, à reprendre dès ${d} sauf refus${l}`),
+        text(title`Le témoin de ${o} pour toi`, body`Reprise possible dès ${d}, sauf refus d'ici là${l}`),
+        text(title`Relais en vue pour toi`, body`Équipe de ${o} : à toi dès ${d}, sauf refus${l}`),
+      ],
+    };
+  }
+  if (kind === "replacement_notice") {
+    const d = dayClockOf(/** @type {string} */ (p.takes_over_at));
+    return {
+      url: "/",
+      tag,
+      variants: [
+        text(title`Ton équipe Manager est réclamée`, body`${i} la reprend dès ${d}, sauf refus de ta part${l}`),
+        text(title`Garde ton couloir`, body`Sans refus avant ${d}, ${i} reprend ton équipe${l}`),
+        text(title`Ton témoin va changer de main`, body`Refuse avant ${d} ou ${i} reprend ton équipe${l}`),
+      ],
+    };
+  }
+  if (p.replaced)
+    return {
+      url: "/manager",
+      tag,
+      variants: [
+        text(title`Relais fait : ${i} a le témoin`, body`${i} a repris ton équipe Manager${l}`),
+        text(title`Le témoin est passé`, body`Ton équipe court désormais avec ${i}${l}`),
+        text(title`Passage de témoin réussi`, body`${i} reprend ton équipe. Merci pour ta course${l}`),
+      ],
+    };
+  return {
+    url: `/manager/${p.league_id}`,
+    tag,
+    variants: [
+      text(title`Relais fait : ${i} a le témoin`, body`${i} a repris l'équipe de ${o}${l}`),
+      text(title`Le témoin est passé`, body`L'équipe de ${o} court désormais avec ${i}${l}`),
+      text(title`Passage de témoin réussi`, body`${i} reprend l'équipe de ${o}${l}`),
+    ],
+  };
+}
+
 /**
  * Every variant of a notification due, with its link and tag. `prediction_leagues` and
  * `manager_leagues` (#1982) count the player's leagues of each game: the league name is shown
@@ -864,6 +949,10 @@ export function notificationVariants(due, now = Date.now()) {
       return communityOf(p, tag);
     case "suggestion_done":
       return suggestionDoneOf(p, tag);
+    case "replacement_invite":
+    case "replacement_notice":
+    case "replacement_done":
+      return replacementOf(due.kind, p, tag);
     case "admin_push":
       return adminPushOf(p, tag);
     case "admin_alert":
