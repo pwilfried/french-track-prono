@@ -169,7 +169,7 @@ export type LeaguePorts = {
  * The score lines of a league with its jokers, and a line at 0 for each member: a member without
  * points yet is ranked too, and the members read. LEAGUE_NOT_FOUND when the player cannot see it.
  */
-async function leagueScoreLines(
+export async function leagueScoreLines(
   ports: LeaguePorts,
   input: LeagueScope & { competitionSlugs: string[] },
   /** Lines already read, tagged with their competition: those of the league are kept. */
