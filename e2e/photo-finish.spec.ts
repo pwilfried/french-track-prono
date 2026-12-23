@@ -61,6 +61,8 @@ async function setUp(page: import("@playwright/test").Page, tag: string, lastIsO
          lock_at = ${DAY_START} + interval '2 minutes' where id = '${last}'`);
   }
   // The first final is settled: the friend leads the evening by 2 points.
+  sql(`insert into entries (event_id, athlete_id) select '${first}', id from athletes
+       where slug = 'photo-0-${tag}'`);
   sql(`insert into results (event_id, athlete_id, rank) select '${first}', id, 1 from athletes
        where slug = 'photo-0-${tag}'`);
   sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
