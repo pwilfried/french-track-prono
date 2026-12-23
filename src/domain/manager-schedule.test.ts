@@ -67,6 +67,29 @@ describe("seasonSchedule", () => {
     }
   });
 
+  it.each(SIZES)("plays a single round over n − 1 matchdays with %i players (#2100)", (n) => {
+    const rounds = seasonSchedule(players(n), 1);
+    expect(rounds).toHaveLength(n - 1);
+    expect(seasonRounds(n, 1)).toBe(n - 1);
+    expect(rounds).toEqual(seasonSchedule(players(n)).slice(0, n - 1));
+  });
+
+  it.each(SIZES)("meets each pair once in a single round, %i players (#2100)", (n) => {
+    const pairs = seasonSchedule(players(n), 1)
+      .flat()
+      .map((f) => [f.home, f.away].sort().join("-"));
+    expect(new Set(pairs).size).toBe((n * (n - 1)) / 2);
+    expect(pairs).toHaveLength((n * (n - 1)) / 2);
+  });
+
+  it.each(SIZES)("shares home and away within 1 in a single round, %i players (#2100)", (n) => {
+    const rounds = seasonSchedule(players(n), 1);
+    for (const p of players(n)) {
+      const homes = homeAway(rounds, p).split("H").length - 1;
+      expect(Math.abs(homes - (n - 1 - homes))).toBeLessThanOrEqual(1);
+    }
+  });
+
   it("gives the same schedule for the same players in the same order", () => {
     expect(seasonSchedule(players(8))).toEqual(seasonSchedule(players(8)));
   });

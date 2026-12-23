@@ -54,11 +54,18 @@ const athlete = (athleteId: string, family: CatalogueAthlete["family"]): Catalog
  * Matchday 2 on c2: not locked yet. Matchday 3 on c3: a bonus one.
  */
 function world(
-  options: { userId?: string; scores?: DuelScore[]; locked?: string[]; member?: boolean } = {},
+  options: {
+    userId?: string;
+    scores?: DuelScore[];
+    locked?: string[];
+    member?: boolean;
+    legs?: 1 | 2 | null;
+  } = {},
 ) {
   const league = {
     id: "L",
     name: "Ligue des copains",
+    mercato: { legs: options.legs ?? null },
     rules: { lineup: { max: 4, perFamily: 1, bench: 0 }, tablesDivisor: 10 },
     participants: [participant("zoe", 7), participant("max", 12), participant("ali", 3)],
   } as unknown as ManagerLeagueFile;
@@ -322,6 +329,16 @@ describe("getManagerDuel", () => {
     expect([...view.top.cards, ...view.bottom.cards]).toEqual(Array(8).fill(null));
     expect(view.bottom.home).toBe(false);
     expect(view.leg).toBe("return");
+  });
+
+  it("opens a head-to-head of a single round without a leg (#2100)", async () => {
+    const view = await getManagerDuel(world({ legs: 1 })).execute({
+      leagueId: "L",
+      round: 2,
+      home: "max",
+    });
+
+    expect(view.leg).toBeNull();
   });
 
   it("tells a player without a lineup at the lock", async () => {

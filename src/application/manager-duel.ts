@@ -102,7 +102,8 @@ export type ManagerDuelView = {
   leagueName: string;
   round: number;
   competitionName: string | null;
-  leg: "first" | "return";
+  /** Null in a single round: no « Aller » nor « Retour » (#2100). */
+  leg: "first" | "return" | null;
   /** The table points are divided by it (the league rules, #1031). */
   divisor: number;
   locked: boolean;
@@ -148,8 +149,7 @@ export function getManagerDuel(ports: {
       const { league, season, matchdays, participant } = await loadSeason(ports, input.leagueId);
       const matchday = matchdays.find((m) => m.round === input.round);
       const fixture = season.fixtures.find((f) => f.round === input.round && f.home === input.home);
-      const leg = matchday && legOf(matchday, matchdays);
-      if (!matchday?.competitionId || !leg || !fixture) {
+      if (!matchday?.competitionId || matchday.bonus || !fixture) {
         throw new UseCaseError("MATCHDAY_NOT_FOUND");
       }
       const [lineups, catalogue] = await Promise.all([
@@ -242,7 +242,7 @@ export function getManagerDuel(ports: {
         leagueName: league.name,
         round: matchday.round,
         competitionName: matchday.competitionName,
-        leg,
+        leg: legOf(matchday, matchdays, league.mercato.legs),
         divisor: league.rules.tablesDivisor,
         locked: lineups.locked,
         mine,

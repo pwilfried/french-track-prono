@@ -1,10 +1,10 @@
 import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { chooseSeason, createLeague, test } from "./manager-season";
+import { choosePlayers, chooseSeason, createLeague, test } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
-test("the creator removes 4 of the 10 competitions before the mercato and the target drops to 4 players", async ({
+test("the creator changes the players and the competitions before the mercato, and sees the league go to a single round", async ({
   browser,
   season,
 }) => {
@@ -16,24 +16,38 @@ test("the creator removes 4 of the 10 competitions before the mercato and the ta
   await signUp(creatorPage, newPlayer("mgr-edit"));
   await creatorPage.waitForURL(/\/manager\/creer$/);
   await creatorPage.getByLabel("Nom de la ligue").fill(league);
+  await choosePlayers(creatorPage, 6);
   await chooseSeason(creatorPage, season, 10);
+  await expect(creatorPage.getByText("10 compétitions, 6 joueurs, aller-retour")).toBeVisible();
   await createLeague(creatorPage);
   await expect(creatorPage.getByRole("heading", { level: 1 })).toHaveText(league);
   await expect(creatorPage.getByText("1 / 6 participants, Privée")).toBeVisible();
+  const format = creatorPage.getByRole("region", { name: "Format de la saison" });
+  await expect(format.getByText("Aller-retour")).toBeVisible();
 
-  // The creator takes 4 competitions off, then saves.
+  // The creator takes 1 competition off, then saves: 9 are too few for a home-and-away of 6.
   const form = creatorPage
     .locator("form")
     .filter({ has: creatorPage.getByRole("button", { name: "Enregistrer les compétitions" }) });
   await expect(form.getByText("Compétitions de la saison")).toBeVisible();
   await form.getByRole("searchbox", { name: "Rechercher une compétition" }).fill(season.name);
-  for (const n of [7, 8, 9, 10]) {
+  await form.getByRole("checkbox", { name: new RegExp(`^${season.name} 10( |$)`) }).uncheck();
+  await form.getByRole("button", { name: "Enregistrer les compétitions" }).click();
+  await expect(form.getByText("Compétitions enregistrées.")).toBeVisible();
+  await expect(form.getByText("La ligue est passée en aller simple")).toBeVisible();
+  await expect(
+    form.getByText("Il faut 10 compétitions pour que 6 joueurs s'affrontent deux fois."),
+  ).toBeVisible();
+  await expect(format.getByText("Aller simple")).toBeVisible();
+  await expect(format.getByText("6 joueurs, 9 compétitions")).toBeVisible();
+
+  // Then 4 players over 6 competitions.
+  await choosePlayers(form, 4);
+  for (const n of [7, 8, 9]) {
     await form.getByRole("checkbox", { name: new RegExp(`^${season.name} ${n}( |$)`) }).uncheck();
   }
   await form.getByRole("button", { name: "Enregistrer les compétitions" }).click();
-  await expect(creatorPage.getByText("Compétitions enregistrées.")).toBeVisible();
-
-  // The target follows: 6 competitions, 4 players.
+  await expect(form.getByText("Compétitions enregistrées.")).toBeVisible();
   await creatorPage.reload();
   await expect(creatorPage.getByText("1 / 4 participants, Privée")).toBeVisible();
   expect(
@@ -51,6 +65,10 @@ test("the creator removes 4 of the 10 competitions before the mercato and the ta
   await friend.getByRole("button", { name: "Rejoindre la ligue" }).click();
   await expect(friend.getByRole("heading", { level: 1 })).toHaveText(league);
   await expect(friend.getByText("2 / 4 participants, Privée")).toBeVisible();
+  // The format is shown to every participant.
+  await expect(
+    friend.getByRole("region", { name: "Format de la saison" }).getByText("Aller-retour"),
+  ).toBeVisible();
   await expect(friend.getByText("Compétitions de la saison")).toBeHidden();
   await expect(friend.getByRole("button", { name: "Enregistrer les compétitions" })).toBeHidden();
 });

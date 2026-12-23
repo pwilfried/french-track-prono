@@ -32,6 +32,7 @@ export function managerLeagueRepositoryContract(
           "Les Perchistes",
           true,
           w.competitionIds.slice(0, 6),
+          4,
         );
         if (typeof created === "string") throw new Error("the league is created");
         await w.setBudget(300);
@@ -60,6 +61,7 @@ export function managerLeagueRepositoryContract(
         "Les Haies Basses",
         false,
         w.competitionIds.slice(0, 6),
+        4,
       );
       if (typeof created === "string") throw new Error("the league is created");
       const code = (await w.creator.find(created.id))!.inviteCode;
@@ -74,7 +76,12 @@ export function managerLeagueRepositoryContract(
 
     it("lists a public league with places, joined in one tap until the mercato opens", async () => {
       const w = await world();
-      const created = await w.creator.create("Les Relayeurs", true, w.competitionIds.slice(0, 6));
+      const created = await w.creator.create(
+        "Les Relayeurs",
+        true,
+        w.competitionIds.slice(0, 6),
+        4,
+      );
       if (typeof created === "string") throw new Error("the league is created");
 
       expect(await w.other.listPublic()).toContainEqual({
@@ -82,6 +89,7 @@ export function managerLeagueRepositoryContract(
         name: "Les Relayeurs",
         memberCount: 1,
         target: 4,
+        season: { players: 4, legs: 2, duelDays: 6, bonusDays: 0 },
       });
       expect(await w.other.joinPublic(created.id)).toEqual({
         outcome: "joined",
@@ -89,7 +97,12 @@ export function managerLeagueRepositoryContract(
       });
       expect((await w.other.listPublic()).map((l) => l.id)).not.toContain(created.id);
 
-      const late = await w.creator.create("Les Retardataires", true, w.competitionIds.slice(0, 6));
+      const late = await w.creator.create(
+        "Les Retardataires",
+        true,
+        w.competitionIds.slice(0, 6),
+        4,
+      );
       if (typeof late === "string") throw new Error("the league is created");
       await w.openMercato(late.id);
       expect((await w.creator.find(late.id))?.mercato.openedAt).not.toBeNull();
@@ -99,32 +112,45 @@ export function managerLeagueRepositoryContract(
 
     it("tells an invited player whether the code still lets them in", async () => {
       const w = await world();
-      const created = await w.creator.create("Les Sauteurs", false, w.competitionIds.slice(0, 6));
+      const created = await w.creator.create(
+        "Les Sauteurs",
+        false,
+        w.competitionIds.slice(0, 6),
+        4,
+      );
       if (typeof created === "string") throw new Error("the league is created");
       const code = (await w.creator.find(created.id))!.inviteCode;
 
-      expect(await w.other.inviteStatus(code)).toBe("open");
-      expect(await w.other.inviteStatus("ZZZZZZ")).toBe("unknown");
+      expect(await w.other.inviteStatus(code)).toEqual({
+        status: "open",
+        season: { players: 4, legs: 2, duelDays: 6, bonusDays: 0 },
+      });
+      expect((await w.other.inviteStatus("ZZZZZZ")).status).toBe("unknown");
       await w.openMercato(created.id);
-      expect(await w.other.inviteStatus(code)).toBe("mercato_open");
+      expect((await w.other.inviteStatus(code)).status).toBe("mercato_open");
       expect(await w.other.join(code)).toEqual({ outcome: "mercato_open" });
       // A participant tapping the link again is simply taken to the league.
-      expect(await w.creator.inviteStatus(code)).toBe("open");
+      expect((await w.creator.inviteStatus(code)).status).toBe("open");
     });
 
-    it("offers the competitions a league can be created with, and refuses fewer than 6", async () => {
+    it("offers the competitions a league can be created with, and refuses fewer than N − 1", async () => {
       const w = await world();
       const available = (await w.creator.availableCompetitions()).map((c) => c.id);
       expect(available).toEqual(expect.arrayContaining(w.competitionIds));
 
-      expect(await w.creator.create("Les Marcheurs", false, w.competitionIds.slice(0, 5))).toBe(
+      expect(await w.creator.create("Les Marcheurs", false, w.competitionIds.slice(0, 4), 6)).toBe(
         "competitions_refused",
       );
+      expect(await w.creator.create("Les Marcheurs", false, w.competitionIds, 5)).toBe(
+        "players_refused",
+      );
       expect(
-        await w.creator.create("Les Marcheurs", false, [
-          ...w.competitionIds.slice(0, 5),
-          "00000000-0000-0000-0000-000000000000",
-        ]),
+        await w.creator.create(
+          "Les Marcheurs",
+          false,
+          [...w.competitionIds.slice(0, 5), "00000000-0000-0000-0000-000000000000"],
+          4,
+        ),
       ).toBe("competitions_refused");
     });
 
@@ -145,29 +171,37 @@ export function managerLeagueRepositoryContract(
       expect(second).toMatchObject({ city: null, level: null });
     });
 
-    it("derives the players from the competitions, first one first", async () => {
+    it("keeps the players its creator chose, and the competitions first one first", async () => {
       const w = await world();
       const created = await w.creator.create(
         "Les Hurdlers",
         false,
         [...w.competitionIds.slice(0, 8)].reverse(),
+        6,
       );
       if (typeof created === "string") throw new Error("the league is created");
       const league = await w.creator.find(created.id);
-      expect(league?.mercato.target).toBe(4);
+      expect(league?.mercato.target).toBe(6);
       expect(league?.competitions.map((c) => c.id)).toEqual(w.competitionIds.slice(0, 8));
 
-      // 10 competitions: 6 players; then back to 6 competitions while 2 players are in.
-      expect(await w.creator.setCompetitions(created.id, w.competitionIds)).toBe("set");
-      expect((await w.creator.find(created.id))?.mercato.target).toBe(6);
+      // 4 players over the 10 competitions; then 3 competitions while 2 players are in.
+      expect(await w.creator.setCompetitions(created.id, w.competitionIds, 4)).toBe("set");
+      expect((await w.creator.find(created.id))?.mercato.target).toBe(4);
       const code = (await w.creator.find(created.id))!.inviteCode;
       expect(await w.other.join(code)).toEqual({ outcome: "joined", leagueId: created.id });
-      expect(await w.other.setCompetitions(created.id, w.competitionIds)).toBe("not_owner");
-      expect(await w.creator.setCompetitions(created.id, w.competitionIds.slice(0, 6))).toBe("set");
-      expect((await w.creator.find(created.id))?.competitions).toHaveLength(6);
-      expect((await w.creator.find(created.id))?.mercato.target).toBe(4);
+      expect(await w.other.setCompetitions(created.id, w.competitionIds, 10)).toBe("not_owner");
+      expect(await w.creator.setCompetitions(created.id, w.competitionIds, 7)).toBe(
+        "players_refused",
+      );
+      expect(await w.creator.setCompetitions(created.id, w.competitionIds.slice(0, 2), 4)).toBe(
+        "competitions_refused",
+      );
+      expect(await w.creator.setCompetitions(created.id, w.competitionIds.slice(0, 3), 4)).toBe(
+        "set",
+      );
+      expect((await w.creator.find(created.id))?.competitions).toHaveLength(3);
       await w.openMercato(created.id);
-      expect(await w.creator.setCompetitions(created.id, w.competitionIds)).toBe("mercato_open");
+      expect(await w.creator.setCompetitions(created.id, w.competitionIds, 4)).toBe("mercato_open");
     });
 
     it("keeps the mercato its creator sets, and lets them launch it once the players are in", async () => {
@@ -176,6 +210,7 @@ export function managerLeagueRepositoryContract(
         "Les Lanceurs de Poids",
         false,
         w.competitionIds.slice(0, 6),
+        4,
       );
       if (typeof created === "string") throw new Error("the league is created");
       const code = (await w.creator.find(created.id))!.inviteCode;
@@ -186,6 +221,7 @@ export function managerLeagueRepositoryContract(
         closedAt: null,
         roundMode: "auto",
         closedRounds: [],
+        legs: null,
       });
 
       expect(await w.other.join(code)).toEqual({ outcome: "joined", leagueId: created.id });
@@ -203,6 +239,7 @@ export function managerLeagueRepositoryContract(
         closedAt: null,
         roundMode: "custom",
         closedRounds: [],
+        legs: null,
       });
       expect(set?.rules.rounds).toEqual({ firstHours: 48, longRounds: 1, nextHours: 12 });
 
@@ -221,7 +258,7 @@ export function managerLeagueRepositoryContract(
 
     it("refuses a banned name", async () => {
       const w = await world();
-      expect(await w.creator.create("Ligue FFA", false, w.competitionIds.slice(0, 6))).toBe(
+      expect(await w.creator.create("Ligue FFA", false, w.competitionIds.slice(0, 6), 4)).toBe(
         "banned",
       );
     });

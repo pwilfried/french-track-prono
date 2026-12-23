@@ -11,7 +11,8 @@ import { JoinManagerLeagueForm } from "../join-forms";
 
 /**
  * Joining a Manager league with its code; the invite link fills it in (`?code=K7M2QX`, #420). A
- * league whose mercato is open or that is full says so instead of the button (#781).
+ * league whose mercato is open or that is full says so instead of the button (#781); an open one
+ * tells its format before the player joins (#2100).
  */
 export default async function JoinManagerLeaguePage({
   searchParams,
@@ -26,13 +27,13 @@ export default async function JoinManagerLeaguePage({
       : "/manager/rejoindre",
   );
   // The database refuses anyway: when the status cannot be read, the form stays.
-  const status = initialCode
+  const { status, season } = initialCode
     ? await readOr(
         "manager invite status",
         checkManagerInvite(ports).execute({ code: initialCode }),
-        "open",
+        { status: "open" as const, season: null },
       )
-    : "open";
+    : { status: "open" as const, season: null };
   const closed =
     status === "mercato_open"
       ? messages.errors.MERCATO_OPEN
@@ -63,7 +64,17 @@ export default async function JoinManagerLeaguePage({
             </Link>
           </>
         ) : (
-          <JoinManagerLeagueForm initialCode={initialCode} />
+          <>
+            {status === "open" && season && (
+              <p
+                role="status"
+                className="rounded-card bg-game-card p-4 text-sm ring-1 ring-game-line"
+              >
+                {messages.manager.formatSentence(season.legs, season.duelDays, season.bonusDays)}
+              </p>
+            )}
+            <JoinManagerLeagueForm initialCode={initialCode} />
+          </>
         )}
       </div>
     </main>

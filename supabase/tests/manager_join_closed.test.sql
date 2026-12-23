@@ -1,6 +1,6 @@
 -- pgTAP: a Manager league closes to newcomers (#781) once its mercato is open, launched by the
--- creator or opened by the job at mercato_starts_at, and once it holds the players its
--- competitions call for (player_target, after a change of competitions too). Every way in is
+-- creator or opened by the job at mercato_starts_at, and once it holds the players its creator
+-- chose (player_target, after a change of the number too, #2100). Every way in is
 -- refused (code, link, one tap), closed public leagues leave the list, and the invite status
 -- tells the page why. Rolled back at the end.
 begin;
@@ -38,7 +38,7 @@ set local role authenticated;
 select pg_temp.as_player(1);
 select create_manager_league('Ligue Lancee', true, pg_temp.season(6));
 select create_manager_league('Ligue Programmee', true, pg_temp.season(6));
-select create_manager_league('Ligue Elastique', true, pg_temp.season(10));
+select create_manager_league('Ligue Elastique', true, pg_temp.season(10), 6);
 reset role;
 create temp table t_leagues as select id, name, invite_code from manager_leagues
 where name in ('Ligue Lancee', 'Ligue Programmee', 'Ligue Elastique');
@@ -69,14 +69,14 @@ set local role authenticated;
 select pg_temp.enter(2, 'Ligue Lancee');
 select pg_temp.enter(3, 'Ligue Lancee');
 select pg_temp.as_player(9);
-select is(manager_invite_status(pg_temp.code('Ligue Lancee')), 'open',
+select is((select status from manager_invite_status(pg_temp.code('Ligue Lancee'))), 'open',
   'the invite of a league with a place left is open');
-select is(manager_invite_status('ZZZZZZ'), null, 'an unknown code has no status');
+select is((select status from manager_invite_status('ZZZZZZ')), null, 'an unknown code has no status');
 select pg_temp.enter(4, 'Ligue Lancee');
 select pg_temp.as_player(1);
 select launch_manager_mercato(pg_temp.league('Ligue Lancee'));
 select pg_temp.as_player(9);
-select is(manager_invite_status(pg_temp.code('Ligue Lancee')), 'mercato_open',
+select is((select status from manager_invite_status(pg_temp.code('Ligue Lancee'))), 'mercato_open',
   'the invite says the mercato is open once launched');
 select is(pg_temp.listed('Ligue Lancee'), false, 'a launched league leaves the public list');
 select throws_ok($$select join_manager_league(pg_temp.code('Ligue Lancee'))$$, 'FT015', null,
@@ -84,7 +84,7 @@ select throws_ok($$select join_manager_league(pg_temp.code('Ligue Lancee'))$$, '
 select throws_ok($$select join_public_manager_league(pg_temp.league('Ligue Lancee'))$$, 'FT015',
   null, 'a launched league is not joined in one tap');
 select pg_temp.as_player(4);
-select is(manager_invite_status(pg_temp.code('Ligue Lancee')), 'open',
+select is((select status from manager_invite_status(pg_temp.code('Ligue Lancee'))), 'open',
   'a participant following the link again is taken to the league');
 
 -- The mercato opened by the job at its time, once the target is reached.
@@ -94,7 +94,7 @@ select pg_temp.enter(2, 'Ligue Programmee');
 select pg_temp.enter(3, 'Ligue Programmee');
 select pg_temp.enter(4, 'Ligue Programmee');
 select pg_temp.as_player(9);
-select is(manager_invite_status(pg_temp.code('Ligue Programmee')), 'full',
+select is((select status from manager_invite_status(pg_temp.code('Ligue Programmee'))), 'full',
   'the invite says the league is full at its target');
 select is(pg_temp.listed('Ligue Programmee'), false, 'a full league leaves the public list');
 select throws_ok($$select join_manager_league(pg_temp.code('Ligue Programmee'))$$, '54000', null,
@@ -105,25 +105,25 @@ select isnt((select mercato_opened_at from manager_leagues where id = pg_temp.le
   null, 'the job opens the mercato at its time');
 set local role authenticated;
 select pg_temp.as_player(9);
-select is(manager_invite_status(pg_temp.code('Ligue Programmee')), 'mercato_open',
+select is((select status from manager_invite_status(pg_temp.code('Ligue Programmee'))), 'mercato_open',
   'the invite says the mercato is open once the job opened it');
 select throws_ok($$select join_manager_league(pg_temp.code('Ligue Programmee'))$$, 'FT015', null,
   'a league opened by the job is not joined with its code');
 select throws_ok($$select join_public_manager_league(pg_temp.league('Ligue Programmee'))$$,
   'FT015', null, 'a league opened by the job is not joined in one tap');
 
--- The target follows the competitions: 10 competitions call for 6 players, 6 for 4.
+-- The target is the number the creator chose: 6, then 4.
 reset role;
 select is((select player_target from manager_leagues where id = pg_temp.league('Ligue Elastique')),
-  6, '10 competitions: the league waits for 6 players');
+  6, 'the creator chose 6 players: the league waits for 6');
 set local role authenticated;
 select pg_temp.enter(2, 'Ligue Elastique');
 select pg_temp.enter(3, 'Ligue Elastique');
 select pg_temp.as_player(1);
-select set_manager_competitions(pg_temp.league('Ligue Elastique'), pg_temp.season(6));
+select set_manager_competitions(pg_temp.league('Ligue Elastique'), pg_temp.season(10), 4);
 reset role;
 select is((select player_target from manager_leagues where id = pg_temp.league('Ligue Elastique')),
-  4, 'back to 6 competitions: the league waits for 4 players');
+  4, 'the creator chose 4 players: the league waits for 4');
 set local role authenticated;
 
 -- Two players go for the last place: the first takes it, the second is refused.
@@ -140,9 +140,9 @@ select matches(pg_get_functiondef('private.enter_manager_league(uuid)'::regproce
 set local role authenticated;
 
 select pg_temp.as_player(1);
-select set_manager_competitions(pg_temp.league('Ligue Elastique'), pg_temp.season(10));
+select set_manager_competitions(pg_temp.league('Ligue Elastique'), pg_temp.season(10), 6);
 select is(pg_temp.enter(5, 'Ligue Elastique'), pg_temp.league('Ligue Elastique'),
-  'more competitions: the league takes a 5th player');
+  'more players: the league takes a 5th player');
 select pg_temp.as_player(9);
 select is(pg_temp.listed('Ligue Elastique'), true, 'a league with places again is listed');
 

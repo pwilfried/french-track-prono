@@ -19,17 +19,20 @@ const participant = (userId: string, number: number) => ({
  * A league of four players (zoe signed in): matchdays 1 to 6 head-to-heads on competitions c1 to
  * c6, matchday 7 a bonus one on c7. Matchday 1 is scored: zoe 900 – 700 max, ali 650 – 650 bea.
  */
-function world(options: { scores?: ManagerSeasonData["scores"]; started?: boolean } = {}) {
+function world(
+  options: { scores?: ManagerSeasonData["scores"]; started?: boolean; legs?: 1 | 2 | null } = {},
+) {
   const league = {
     id: "L",
     name: "Ligue des copains",
+    mercato: { legs: options.legs ?? null },
     participants: [
       participant("zoe", 7),
       participant("max", 12),
       participant("ali", 3),
       participant("bea", 99),
     ],
-  } as ManagerLeagueFile;
+  } as unknown as ManagerLeagueFile;
   const managerLeagues: Pick<ManagerLeagueRepository, "find"> = {
     find: async (id) => (id === "L" ? league : null),
   };
@@ -164,6 +167,11 @@ describe("getManagerMatchday", () => {
   it("tells the return leg from the first one", async () => {
     const view = await getManagerMatchday(world()).execute({ leagueId: "L", round: 4 });
     expect(view.leg).toBe("return");
+  });
+
+  it("shows neither first nor return leg in a single round (#2100)", async () => {
+    const view = await getManagerMatchday(world({ legs: 1 })).execute({ leagueId: "L", round: 1 });
+    expect(view.leg).toBeNull();
   });
 
   it("shows a bonus matchday without any head-to-head", async () => {

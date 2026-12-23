@@ -1,34 +1,37 @@
 import { currentRound, roundEndsAt, roundHours, type RoundRules } from "./manager-round";
 
 /**
- * A French Track Manager league plays a home-and-away championship (#644): with N players, each
- * meets the others twice, 2 × (N − 1) matchdays, one competition each. The creator chooses the
- * competitions (at least 6, none finished); the players follow, exactly: the largest even N from 4
- * to 10 whose home-and-away fits. The competitions left over, at the end, are bonus matchdays
- * (Manager points only, no duel). The database does the same in private.manager_player_count().
+ * A French Track Manager league (#2100, replaces the rule of #644): the creator chooses the number
+ * of players, 4, 6, 8 or 10, then the competitions, one per matchday. The app chooses the format:
+ * with N players and J matchdays, a home-and-away (each meets the others twice, 2 × (N − 1)
+ * matchdays) once J ≥ 2 × (N − 1), else a single round (N − 1 matchdays) once J ≥ N − 1; under
+ * N − 1, no launch. The matchdays left over, at the end, are bonus matchdays (Manager points only,
+ * no duel). The format is frozen at the launch of the mercato. The database does the same in
+ * private.manager_season_legs().
  */
-export const MIN_SEASON_COMPETITIONS = 6;
-/** The player counts a league can reach: 4 with the minimum of 6 competitions, 10 at most. */
-export const MANAGER_LEAGUE_MIN = 4;
-export const MANAGER_LEAGUE_MAX = 10;
+export const MANAGER_PLAYER_CHOICES = [4, 6, 8, 10] as const;
 
-/** The matchdays of a home-and-away championship of `players`. */
-const duelDaysOf = (players: number) => 2 * (players - 1);
+export const isManagerPlayerCount = (players: number) =>
+  (MANAGER_PLAYER_CHOICES as readonly number[]).includes(players);
 
-export type SeasonFormat = { players: number; duelDays: number; bonusDays: number };
+/** 1: a single round; 2: a home-and-away. */
+export type SeasonLegs = 1 | 2;
 
-/** The players and matchdays of `competitions`, or null under 6 competitions. */
-export function seasonFormat(competitions: number): SeasonFormat | null {
-  if (!Number.isInteger(competitions) || competitions < MIN_SEASON_COMPETITIONS) return null;
-  const fitting = Math.floor(competitions / 2) + 1;
-  const players = Math.min(MANAGER_LEAGUE_MAX, fitting - (fitting % 2));
-  const duelDays = duelDaysOf(players);
-  return { players, duelDays, bonusDays: competitions - duelDays };
+export type SeasonFormat = {
+  players: number;
+  legs: SeasonLegs;
+  duelDays: number;
+  bonusDays: number;
+};
+
+/** The format of `players` over `competitions` matchdays, or null when the season cannot start. */
+export function seasonFormat(players: number, competitions: number): SeasonFormat | null {
+  if (!isManagerPlayerCount(players) || !Number.isInteger(competitions)) return null;
+  const round = players - 1;
+  if (competitions < round) return null;
+  const legs: SeasonLegs = competitions >= 2 * round ? 2 : 1;
+  return { players, legs, duelDays: legs * round, bonusDays: competitions - legs * round };
 }
-
-/** Competitions the creator may keep: at least 6, never fewer players than already in. */
-export const fitsMembers = (competitions: number, members: number) =>
-  (seasonFormat(competitions)?.players ?? 0) >= members;
 
 /** The round durations a creator may choose, in hours; 6 h for a short mercato (#1166). */
 export const ROUND_HOUR_CHOICES = [6, 12, 24, 48, 72] as const;
@@ -167,9 +170,9 @@ export function seasonStart<C extends { firstEventAt: string }>(
   return { missed: missed ?? null, first: counted[0] ?? null };
 }
 
-/** Whether `counted` competitions hold the home-and-away of `players`. */
+/** Whether `counted` competitions hold at least a single round of `players`. */
 export const hasEnoughCompetitions = (players: number, counted: number) =>
-  counted >= duelDaysOf(players);
+  seasonFormat(players, counted) !== null;
 
 /** What the launch of a mercato reads: the target, the players in, and its times (ISO). */
 export type MercatoLaunch = {
@@ -207,26 +210,21 @@ export const newestArrival = <P>(participants: readonly P[]): P | null =>
   participants.length > 1 ? participants[participants.length - 1]! : null;
 
 /**
- * How to land exactly (#663), under the picker: the competitions missing under 6, else the format,
- * how many more for 2 more players (none at the cap of 10) and how many to remove for a
- * home-and-away without bonus (the bonus matchdays, 0 when it fits exactly).
+ * What the creator reads under the picker (#2100): the competitions missing for a single round,
+ * else the format and how many more make a home-and-away (null once it is one).
  */
 export type SeasonAdvice =
   | { kind: "too-few"; missing: number }
-  | {
-      kind: "format";
-      format: SeasonFormat;
-      next: { players: number; missing: number } | null;
-      trim: number;
-    };
+  | { kind: "format"; format: SeasonFormat; toHomeAndAway: number | null };
 
-export function seasonAdvice(competitions: number): SeasonAdvice {
-  const format = seasonFormat(competitions);
+export function seasonAdvice(players: number, competitions: number): SeasonAdvice {
+  const format = seasonFormat(players, competitions);
   if (!format) {
-    return { kind: "too-few", missing: MIN_SEASON_COMPETITIONS - Math.max(0, competitions) };
+    return { kind: "too-few", missing: Math.max(0, players - 1 - Math.max(0, competitions)) };
   }
-  const players = format.players + 2;
-  const next =
-    players > MANAGER_LEAGUE_MAX ? null : { players, missing: duelDaysOf(players) - competitions };
-  return { kind: "format", format, next, trim: format.bonusDays };
+  return {
+    kind: "format",
+    format,
+    toHomeAndAway: format.legs === 2 ? null : 2 * (players - 1) - competitions,
+  };
 }

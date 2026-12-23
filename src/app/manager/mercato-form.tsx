@@ -12,7 +12,6 @@ import { parisToUtc } from "@/domain/competition";
 import {
   firstRoundEnd,
   mercatoDeadline,
-  MIN_SEASON_COMPETITIONS,
   ROUND_HOUR_CHOICES,
   seasonStart,
   type RoundMode,
@@ -48,18 +47,24 @@ function FormOutcome({ state, saved }: { state: MercatoFormState; saved: string 
 }
 
 /**
- * The competitions of the league, changed by its creator until the mercato (#644): the number of
- * players follows, never under the players already in.
+ * The number of players and the competitions of the league, changed by its creator until the
+ * mercato (#2100): never fewer players than already in; the format follows, and a league that
+ * goes to a single round tells why, where the creator is.
  */
 export function CompetitionsForm({
   leagueId,
   competitions,
   chosen,
+  players,
+  members,
 }: {
   leagueId: string;
   /** The league's competitions and those still available, first one first. */
   competitions: SeasonCompetition[];
   chosen: string[];
+  players: number;
+  /** The players already in. */
+  members: number;
 }) {
   const [state, action] = useActionState<MercatoFormState, FormData>(setCompetitionsAction, {});
   return (
@@ -72,8 +77,7 @@ export function CompetitionsForm({
         competitions={competitions}
         chosen={chosen}
         name="competitions"
-        minimum={MIN_SEASON_COMPETITIONS}
-        withFormat
+        players={{ initial: players, atLeast: members, name: "players" }}
         label={text.competitionsEditLabel}
         hint={text.competitionsEditHint}
         empty={text.competitionsNone}
@@ -81,6 +85,15 @@ export function CompetitionsForm({
         pendingLabel={text.savingMercato}
       />
       <FormOutcome state={state} saved={text.competitionsSaved} />
+      {state.toSingleRound !== undefined && (
+        <div
+          role="status"
+          className="flex flex-col gap-1 rounded-2xl px-3.5 py-3 text-sm ring-2 ring-game-gold-stroke"
+        >
+          <p className="font-bold">{text.toSingleRoundTitle}</p>
+          <p>{text.toSingleRoundBody(state.toSingleRound)}</p>
+        </div>
+      )}
     </form>
   );
 }

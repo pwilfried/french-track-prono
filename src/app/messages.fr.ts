@@ -23,6 +23,10 @@ const points = (n: number) => `${n} ${pointsWord(n)}`;
 const eventsCount = (n: number) => `${n} ${n <= 1 ? "épreuve" : "épreuves"}`;
 const credits = (n: number) => `${n} ${n <= 1 ? "crédit" : "crédits"}`;
 /** A number with a decimal comma, as French writes it. */
+/** The format of a Manager season (#2100): « Aller simple » or « Aller-retour », and what it means. */
+const FORMAT_NAME = { 1: "Aller simple", 2: "Aller-retour" } as Record<1 | 2, string>;
+const seasonPhrase = (legs: 1 | 2, duelDays: number, bonusDays: number) =>
+  `Chacun affronte les autres ${legs === 1 ? "une fois" : "deux fois"} : ${duelDays} journées${bonusDays > 0 ? `, puis ${bonusDays} bonus sans duel` : ""}.`;
 const decimal = (n: number) => String(n).replace(".", ",");
 const athletesCount = (n: number) => `${n} ${n <= 1 ? "athlète" : "athlètes"}`;
 const teamsCount = (n: number) => `${n} ${n <= 1 ? "équipe" : "équipes"}`;
@@ -757,32 +761,53 @@ export const messages = {
     mercatoHint: "Seul le créateur règle le mercato, jusqu'à son lancement.",
     competitionsLabel: "Compétitions de la saison",
     competitionsHint:
-      "Au moins 6, parmi celles qui ne sont pas terminées. Le championnat est un aller-retour : le nombre de joueurs en découle.",
+      "Parmi celles qui ne sont pas terminées. S'il y en a assez, vous vous affrontez deux fois, sinon une seule.",
+    /** The number of players, chosen by the creator before the competitions (#2100). */
+    playersLabel: "Nombre de joueurs",
+    playersHint: "Toi compris. Tu peux le changer jusqu'au lancement du mercato.",
+    playersOption: (n: number) => `${n} joueurs`,
     tileCompetitions: "compétitions",
-    tilePlayers: "joueurs",
-    tileDays: "journées",
+    tileBonus: "bonus",
+    /** The format of a season (#2100): « Aller simple » or « Aller-retour ». */
+    formatName: FORMAT_NAME,
+    formatDuels: (duels: number) => `${duels} ${duels <= 1 ? "duel" : "duels"} chacun`,
+    formatNotYet: "Pas encore",
+    formatMissing: (missing: number) => `il en manque ${missing}`,
     competitionsNone:
-      "Il n'y a pas encore 6 compétitions disponibles : reviens quand le calendrier sera complété.",
+      "Il n'y a pas encore assez de compétitions disponibles : reviens quand le calendrier sera complété.",
     competitionsEditLabel: "Compétitions de la saison",
     competitionsEditHint:
-      "Tu peux en ajouter ou en retirer jusqu'au lancement du mercato. Le nombre de joueurs suit, jamais sous le nombre d'inscrits.",
-    /** « 8 compétitions, 4 joueurs, 6 journées + 2 bonus » (aller-retour, #663). */
-    seasonFormat: (competitions: number, players: number, duelDays: number, bonusDays: number) =>
-      `${competitions} compétitions, ${players} joueurs, ${duelDays} journées${bonusDays > 0 ? ` + ${bonusDays} bonus` : ""}`,
-    /** How to land exactly, under the format (#663). */
-    seasonMore: (missing: number, players: number) =>
-      `Encore ${missing} pour passer à ${players} joueurs.`,
-    seasonTrim: (bonus: number) => `Retires-en ${bonus} pour un aller-retour sans bonus.`,
-    seasonCap: (players: number) => `${players} joueurs au plus.`,
-    seasonTooFew: (competitions: number) =>
-      `${competitions} ${competitions <= 1 ? "compétition" : "compétitions"} : il en faut au moins 6.`,
+      "Tu peux changer le nombre de joueurs et les compétitions jusqu'au lancement du mercato, jamais sous le nombre d'inscrits.",
+    /** « 9 compétitions, 6 joueurs, aller simple » (#2100). */
+    seasonFormat: (competitions: number, players: number, legs: 1 | 2) =>
+      `${competitions} ${competitions <= 1 ? "compétition" : "compétitions"}, ${players} joueurs, ${legs === 1 ? "aller simple" : "aller-retour"}`,
+    /** « Chacun affronte les autres une fois : 5 journées, puis 4 bonus sans duel. » */
+    seasonPhrase,
+    /** How many more competitions make a home-and-away (#2100). */
+    seasonToHomeAndAway: (missing: number) =>
+      `Ajoute ${missing} ${missing <= 1 ? "compétition" : "compétitions"} pour un aller-retour.`,
+    seasonTooFew: (missing: number, players: number) =>
+      `Il manque ${missing} ${missing <= 1 ? "compétition" : "compétitions"} pour que ${players} joueurs s'affrontent.`,
+    /** The league page before the launch (#2100): the format, for every participant. */
+    formatPlayers: (players: number, competitions: number) =>
+      `${players} joueurs, ${competitions} ${competitions <= 1 ? "compétition" : "compétitions"}`,
+    formatTitle: "Format de la saison",
+    formatMayChange: "Ce format peut encore changer jusqu'au lancement du mercato.",
+    /** The same phrase before joining (#2100): « Aller simple. Chacun affronte… ». */
+    formatSentence: (legs: 1 | 2, duelDays: number, bonusDays: number) =>
+      `${FORMAT_NAME[legs]}. ${seasonPhrase(legs, duelDays, bonusDays)}`,
+    formatTooFew: (missing: number) =>
+      `Il manque ${missing} ${missing <= 1 ? "compétition" : "compétitions"} pour lancer le mercato.`,
+    toSingleRoundTitle: "La ligue est passée en aller simple",
+    toSingleRoundBody: (players: number) =>
+      `Il faut ${2 * (players - 1)} compétitions pour que ${players} joueurs s'affrontent deux fois.`,
     saveCompetitions: "Enregistrer les compétitions",
     competitionsSaved: "Compétitions enregistrées.",
     /** The custom mercato ends less than 1 hour before the first competition. */
     seasonMissed: (missed: string, when: string, next: string | null) =>
       `Ton mercato finira après le début de ${missed} (le ${when}). Elle ne comptera pas${next ? ` : la saison commencera à ${next}` : ""}.`,
     seasonShort:
-      "Il ne reste plus assez de compétitions pour l'aller-retour : ajoute une compétition ou raccourcis le mercato pour pouvoir le lancer.",
+      "Il ne reste plus assez de compétitions pour que chacun affronte les autres : ajoute une compétition, baisse le nombre de joueurs ou raccourcis le mercato pour pouvoir le lancer.",
     startsAtLabel: "Début du mercato (heure de Paris)",
     startsAtHint:
       "Le mercato s'ouvre à cette heure si et seulement si tous les joueurs sont là. Laisse vide pour le lancer toi-même.",
@@ -846,7 +871,7 @@ export const messages = {
     },
     bonusValue: (n: number) => `+${pts(n)}`,
     noPredictions: "Les pronos ne comptent pas dans le Manager.",
-    duels: "Confrontations aller-retour : victoire 3 points, nul 1, défaite 0",
+    duels: "Confrontations : victoire 3 points, nul 1, défaite 0",
     competitions: (n: number) =>
       `${n} ${n <= 1 ? "compétition éligible" : "compétitions éligibles"}`,
     /** A day in Paris time: « samedi 10 janvier ». */
@@ -6903,13 +6928,15 @@ export const messages = {
     MANAGER_RULES_UNAVAILABLE: "Les règles Manager n'ont pas pu être chargées. Réessaie.",
     MERCATO_OPEN: "Le mercato de cette ligue a commencé : les inscriptions sont closes.",
     MANAGER_LEAGUE_FULL: "Cette ligue est complète : tous les joueurs prévus sont inscrits.",
-    MANAGER_COMPETITIONS_TOO_FEW: "Choisis au moins 6 compétitions.",
+    MANAGER_COMPETITIONS_TOO_FEW:
+      "Il manque des compétitions : il en faut au moins une de moins que le nombre de joueurs.",
     MANAGER_COMPETITIONS_REFUSED:
       "Une de ces compétitions n'est plus disponible (terminée ou retirée). Recharge la page et choisis à nouveau.",
     MANAGER_COMPETITIONS_UNDER_PLAYERS:
-      "Avec ces compétitions, la ligue compterait moins de joueurs que d'inscrits : garde-en davantage.",
+      "La ligue compte déjà plus d'inscrits que ce nombre de joueurs : choisis-en davantage.",
+    MANAGER_PLAYERS_INVALID: "Choisis 4, 6, 8 ou 10 joueurs.",
     MERCATO_COMPETITIONS_MISSING:
-      "Il ne reste pas assez de compétitions après la fin prévue du mercato : ajoute une compétition ou raccourcis le mercato.",
+      "Il ne reste pas assez de compétitions après la fin prévue du mercato : ajoute une compétition, baisse le nombre de joueurs ou raccourcis le mercato.",
     MERCATO_ROUNDS_INVALID: "Choisis une durée de tour de 12, 24, 48 ou 72 heures.",
     MERCATO_PLAYERS_MISSING:
       "Il manque encore des joueurs : le mercato se lance quand tout le monde est là.",

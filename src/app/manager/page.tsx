@@ -153,6 +153,15 @@ export default async function ManagerPage({
                       <span className="block text-sm text-game-ink-soft">
                         {text.participantsCount(league.memberCount, league.target)}
                       </span>
+                      {league.season && (
+                        <span className="block text-sm text-game-ink-soft">
+                          {text.formatSentence(
+                            league.season.legs,
+                            league.season.duelDays,
+                            league.season.bonusDays,
+                          )}
+                        </span>
+                      )}
                     </span>
                     <JoinPublicManagerLeagueForm id={league.id} name={league.name} />
                   </li>

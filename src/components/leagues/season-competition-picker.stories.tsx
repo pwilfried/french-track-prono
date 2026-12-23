@@ -51,8 +51,7 @@ const meta = {
     competitions: season(20),
     chosen: [],
     name: "competitions",
-    minimum: 6,
-    withFormat: true,
+    players: { initial: 6, atLeast: 1, name: "players" },
     label: manager.competitionsLabel,
     hint: manager.competitionsHint,
     empty: manager.competitionsNone,
@@ -71,29 +70,51 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Manager league: a quick selection replaces the ticks, the format and the advice follow. */
+/**
+ * A Manager league (#2100): the number of players first, then a quick selection replaces the
+ * ticks; the format (home-and-away, single round, not yet) and the advice follow.
+ */
 export const Manager: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const submit = canvas.getByRole("button", { name: manager.submit });
+    await expect(canvas.getByRole("radio", { name: manager.playersOption(6) })).toBeChecked();
     await expect(submit).toBeDisabled();
-    await expect(canvas.getByText(manager.seasonTooFew(0))).toBeVisible();
+    await expect(canvas.getByText(manager.seasonTooFew(5, 6))).toBeVisible();
+    await expect(canvas.getByText(manager.formatNotYet)).toBeVisible();
 
     await userEvent.click(
       canvas.getByRole("button", { name: text.quickLabel(text.quick.season, 20) }),
     );
-    await expect(canvas.getByText(manager.seasonFormat(20, 10, 18, 2))).toBeVisible();
-    await expect(canvas.getByText(/Retires-en 2/)).toBeVisible();
+    await expect(canvas.getByText(manager.seasonFormat(20, 6, 2))).toBeVisible();
+    await expect(canvas.getByText(manager.formatName[2])).toBeVisible();
     await expect(submit).toBeEnabled();
 
-    // Another quick selection replaces the first one.
+    // Another quick selection replaces the first one: too few for 6 players.
     await userEvent.click(canvas.getByRole("button", { name: "Diamond League, 4" }));
-    await expect(canvas.getByText(manager.seasonTooFew(4))).toBeVisible();
+    await expect(canvas.getByText(manager.seasonTooFew(1, 6))).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Diamond League, 4" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     await expect(submit).toBeDisabled();
+
+    // 4 players over 4 competitions: a single round, 2 more for a home-and-away.
+    await userEvent.click(canvas.getByRole("radio", { name: manager.playersOption(4) }));
+    await expect(canvas.getByText(manager.seasonFormat(4, 4, 1))).toBeVisible();
+    await expect(canvas.getByText(manager.formatName[1])).toBeVisible();
+    await expect(canvas.getByText(/Ajoute 2 compétitions pour un aller-retour/)).toBeVisible();
+    await expect(submit).toBeEnabled();
+  },
+};
+
+/** Players already in: the creator cannot pick fewer (#2100). */
+export const PlayersAlreadyIn: Story = {
+  args: { players: { initial: 6, atLeast: 5, name: "players" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("radio", { name: manager.playersOption(4) })).toBeDisabled();
+    await expect(canvas.getByRole("radio", { name: manager.playersOption(8) })).toBeEnabled();
   },
 };
 
@@ -119,7 +140,7 @@ export const Filters: Story = {
     await userEvent.click(canvas.getByRole("button", { name: text.scope.france }));
     await expect(canvas.getByText(text.shown(3, 20))).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: text.checkShown }));
-    await expect(canvas.getByText(manager.seasonTooFew(3))).toBeVisible();
+    await expect(canvas.getByText(manager.seasonTooFew(2, 6))).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: text.scope.all }));
     await userEvent.type(canvas.getByRole("searchbox", { name: text.searchLabel }), "zzz");
@@ -139,7 +160,7 @@ export const Filters: Story = {
 export const NormalLeague: Story = {
   args: {
     competitions: season(42),
-    withFormat: false,
+    players: undefined,
     minimum: 1,
     name: "competition",
     label: messages.leagues.competitionsTitle,

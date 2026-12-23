@@ -749,11 +749,12 @@ Depuis #1307, `admin_manager_score_runs()` donne à l'admin le dernier calcul de
 `set_performances`) : fiche compétition et Manager › Points (« À jour » ou « Recalculer »).
 
 Calendrier Manager (v0.16, issue #432) : à la clôture du mercato, un déclencheur sur
-`manager_leagues.mercato_closed_at` tire une fois le calendrier aller-retour
+`manager_leagues.mercato_closed_at` tire une fois le calendrier, aller-retour ou aller simple
+selon `season_legs`, figé au lancement du mercato (#2100)
 (`private.schedule_manager_season()`, même règle que `src/domain/manager-schedule.ts`) :
 `manager_matchdays` (journée, compétition, bonus) et `manager_fixtures` (confrontations). Les
 compétitions de la ligue dont la première épreuve commence au moins 1 h après la clôture, dans
-l'ordre des dates : une par journée ; celles au-delà des 2 × (n − 1) journées sont des journées
+l'ordre des dates : une par journée ; celles au-delà des 2 × (n − 1) journées (n − 1 en aller simple) sont des journées
 bonus. Lecture par les participants de la ligue, aucune écriture. Détail :
 `docs/decisions/french-track-manager.md`, section 5.
 

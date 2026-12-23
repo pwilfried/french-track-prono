@@ -76,7 +76,7 @@ export default async function ManagerDuelPage({
 
   const { top, bottom } = view;
   const details = [
-    text.leg[view.leg],
+    view.leg && text.leg[view.leg],
     view.mine ? text.venue(bottom.home) : null,
     view.competitionName,
   ].filter(Boolean);

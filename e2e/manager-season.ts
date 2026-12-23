@@ -1,3 +1,5 @@
+import type { Locator } from "@playwright/test";
+
 import { test as base, type Page } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
@@ -75,6 +77,18 @@ export async function chooseSeason(page: Page, season: Season, count = 6): Promi
     await page.getByRole("checkbox", { name: new RegExp(`^${season.name} ${n}( |$)`) }).check();
   }
   await search.fill("");
+}
+
+/**
+ * Picks the number of players of a Manager league (#2100). The radio is hidden under its tile: a
+ * click on the radio itself is caught by the tile or the sticky header, so the tile is tapped, as a
+ * player does.
+ */
+export async function choosePlayers(scope: Page | Locator, players: number): Promise<void> {
+  // A `has` locator is matched inside the label: it starts from the page, never from `scope`.
+  const page = "page" in scope ? scope.page() : scope;
+  const radio = page.getByRole("radio", { name: `${players} joueurs` });
+  await scope.locator("label", { has: radio }).click();
 }
 
 /**

@@ -14,8 +14,8 @@ import {
   participantLookup,
   setManagerCompetitions,
   setManagerMercato,
-  type InviteStatus,
   type JoinOutcome,
+  type ManagerInvite,
   type ManagerLeague,
   type ManagerLeagueFile,
   type ManagerLeagueRepository,
@@ -25,14 +25,15 @@ import {
 function repository(
   leagues: ManagerLeague[] = [],
   joinAnswer: JoinOutcome = { outcome: "unknown" },
-  status: InviteStatus = "unknown",
+  invite: ManagerInvite = { status: "unknown", season: null },
 ) {
   const codes: string[] = [];
-  const created: { name: string; isPublic: boolean; competitionIds: string[] }[] = [];
+  const created: { name: string; isPublic: boolean; competitionIds: string[]; players: number }[] =
+    [];
   const repo: ManagerLeagueRepository = {
     availableCompetitions: async () => [],
-    create: async (name, isPublic, competitionIds) => {
-      created.push({ name, isPublic, competitionIds });
+    create: async (name, isPublic, competitionIds, players) => {
+      created.push({ name, isPublic, competitionIds, players });
       return { id: "league-1" };
     },
     listMine: async () => leagues,
@@ -44,7 +45,7 @@ function repository(
     joinPublic: async () => joinAnswer,
     inviteStatus: async (code) => {
       codes.push(code);
-      return status;
+      return invite;
     },
     listPublic: async () => [],
     setCompetitions: async () => "set",
@@ -63,11 +64,14 @@ describe("createManagerLeague", () => {
     const league = await createManagerLeague({ managerLeagues: repo }).execute({
       name: "  Les   Lanceurs ",
       isPublic: false,
+      players: 4,
       competitionIds: six,
     });
 
     expect(league).toEqual({ id: "league-1" });
-    expect(created).toEqual([{ name: "Les Lanceurs", isPublic: false, competitionIds: six }]);
+    expect(created).toEqual([
+      { name: "Les Lanceurs", isPublic: false, competitionIds: six, players: 4 },
+    ]);
   });
 
   it("creates a league on the competitions chosen, each once", async () => {
@@ -77,22 +81,51 @@ describe("createManagerLeague", () => {
     await createManagerLeague({ managerLeagues: repo }).execute({
       name: "Les Sauteurs",
       isPublic: true,
+      players: 4,
       competitionIds: [...six, "c1"],
     });
     // Then each competition is kept once
     expect(created[0]?.competitionIds).toEqual(six);
   });
 
-  it("refuses fewer than 6 competitions", async () => {
+  it("creates a league of 4 players on 3 competitions, the minimum is N − 1", async () => {
+    const { repo, created } = repository();
+
+    await createManagerLeague({ managerLeagues: repo }).execute({
+      name: "Les Sauteurs",
+      isPublic: true,
+      players: 4,
+      competitionIds: six.slice(0, 3),
+    });
+
+    expect(created[0]).toMatchObject({ players: 4, competitionIds: six.slice(0, 3) });
+  });
+
+  it("refuses 6 players over 4 competitions, fewer than N − 1", async () => {
     const { repo, created } = repository();
 
     await expect(
       createManagerLeague({ managerLeagues: repo }).execute({
         name: "Les Sauteurs",
         isPublic: true,
-        competitionIds: six.slice(1),
+        players: 6,
+        competitionIds: six.slice(0, 4),
       }),
     ).rejects.toEqual(new UseCaseError("MANAGER_COMPETITIONS_TOO_FEW"));
+    expect(created).toEqual([]);
+  });
+
+  it.each([5, 12, 0])("refuses %i players, not a choice", async (players) => {
+    const { repo, created } = repository();
+
+    await expect(
+      createManagerLeague({ managerLeagues: repo }).execute({
+        name: "Les Sauteurs",
+        isPublic: true,
+        players,
+        competitionIds: six,
+      }),
+    ).rejects.toEqual(new UseCaseError("MANAGER_PLAYERS_INVALID"));
     expect(created).toEqual([]);
   });
 
@@ -104,6 +137,7 @@ describe("createManagerLeague", () => {
       createManagerLeague({ managerLeagues: repo }).execute({
         name: "Les Sauteurs",
         isPublic: true,
+        players: 4,
         competitionIds: six,
       }),
     ).rejects.toEqual(new UseCaseError("MANAGER_COMPETITIONS_REFUSED"));
@@ -116,6 +150,7 @@ describe("createManagerLeague", () => {
       createManagerLeague({ managerLeagues: repo }).execute({
         name: "Ligue FFA officielle",
         isPublic: false,
+        players: 4,
         competitionIds: six,
       }),
     ).rejects.toEqual(new UseCaseError("LEAGUE_NAME_BANNED"));
@@ -129,6 +164,7 @@ describe("createManagerLeague", () => {
       createManagerLeague({ managerLeagues: repo }).execute({
         name: "A",
         isPublic: true,
+        players: 4,
         competitionIds: six,
       }),
     ).rejects.toEqual(new UseCaseError("LEAGUE_NAME_INVALID"));
@@ -218,24 +254,27 @@ describe("joinPublicManagerLeague", () => {
 });
 
 describe("checkManagerInvite", () => {
-  it.each(["open", "full", "mercato_open", "unknown"] as const)(
-    "tells an invited player that the league is %s, with the code as typed",
-    async (status) => {
-      const { repo, codes } = repository([], undefined, status);
+  const season = { players: 6, legs: 1, duelDays: 5, bonusDays: 4 } as const;
 
-      expect(await checkManagerInvite({ managerLeagues: repo }).execute({ code: "k7m 2qx" })).toBe(
-        status,
-      );
+  it.each(["open", "full", "mercato_open", "unknown"] as const)(
+    "tells an invited player that the league is %s, and its format, with the code as typed",
+    async (status) => {
+      const { repo, codes } = repository([], undefined, { status, season });
+
+      expect(
+        await checkManagerInvite({ managerLeagues: repo }).execute({ code: "k7m 2qx" }),
+      ).toEqual({ status, season });
       expect(codes).toEqual(["K7M2QX"]);
     },
   );
 
   it("answers unknown without asking for a code that cannot exist", async () => {
-    const { repo, codes } = repository([], undefined, "open");
+    const { repo, codes } = repository([], undefined, { status: "open", season });
 
-    expect(await checkManagerInvite({ managerLeagues: repo }).execute({ code: "OOOOOO" })).toBe(
-      "unknown",
-    );
+    expect(await checkManagerInvite({ managerLeagues: repo }).execute({ code: "OOOOOO" })).toEqual({
+      status: "unknown",
+      season: null,
+    });
     expect(codes).toEqual([]);
   });
 });
@@ -270,7 +309,7 @@ function mercatoRepository(
     competitions,
     participants: [],
     rules: { rounds: { firstHours: 24, longRounds: 1, nextHours: 24 } },
-    mercato: { target, startsAt: null, openedAt, roundMode: "auto" },
+    mercato: { target, startsAt: null, openedAt, roundMode: "auto", legs: null },
   } as unknown as ManagerLeagueFile;
   const settings: MercatoSettings[] = [];
   const chosen: string[][] = [];
@@ -278,8 +317,10 @@ function mercatoRepository(
   const repo: ManagerLeagueRepository = {
     ...repository().repo,
     find: async () => league,
-    setCompetitions: async (_, ids) => {
+    setCompetitions: async (_, ids, players) => {
       chosen.push(ids);
+      league.competitions = competitions.filter((c) => ids.includes(c.id));
+      league.mercato.target = players;
       return "set";
     },
     setMercato: async (_, s) => {
@@ -297,50 +338,73 @@ function mercatoRepository(
 const now = "2027-01-01T08:00:00.000Z";
 
 describe("setManagerCompetitions", () => {
-  it("lets the creator choose 10 competitions for 6 players while 3 are in", async () => {
+  const change = (input: { players: number; competitionIds: string[] }) => ({
+    id: "league-1",
+    now,
+    ...input,
+  });
+
+  it("lets the creator choose 6 players over 10 competitions while 3 are in", async () => {
     // Given a league of 3 players
-    const { repo, chosen } = mercatoRepository(3);
+    const { repo, chosen } = mercatoRepository(3, 4, null, weekly(10));
     const ten = weekly(10).map((c) => c.id);
-    // When its creator chooses 10 competitions
-    await setManagerCompetitions({ managerLeagues: repo, userId: "u1" }).execute({
-      id: "league-1",
-      competitionIds: ten,
-    });
+    // When its creator chooses 6 players over 10 competitions
+    await setManagerCompetitions({ managerLeagues: repo, userId: "u1" }).execute(
+      change({ players: 6, competitionIds: ten }),
+    );
     // Then they are kept
     expect(chosen).toEqual([ten]);
   });
 
-  it("never derives fewer players than those already in", async () => {
+  it("tells the creator the league went to a single round when they removed a competition", async () => {
+    // Given 4 players over 6 competitions: a home-and-away
+    const { repo } = mercatoRepository(2, 4, null, weekly(6));
+    // When the creator removes one
+    const outcome = await setManagerCompetitions({ managerLeagues: repo, userId: "u1" }).execute(
+      change({ players: 4, competitionIds: six.slice(0, 5) }),
+    );
+    // Then the league plays a single round, and the creator is told
+    expect(outcome).toEqual({ toSingleRound: true });
+  });
+
+  it("tells nothing when the format stays", async () => {
+    const { repo } = mercatoRepository(2, 4, null, weekly(10));
+
+    const outcome = await setManagerCompetitions({ managerLeagues: repo, userId: "u1" }).execute(
+      change({ players: 4, competitionIds: weekly(9).map((c) => c.id) }),
+    );
+
+    expect(outcome).toEqual({ toSingleRound: false });
+  });
+
+  it("never sets fewer players than those already in", async () => {
     const { repo, chosen } = mercatoRepository(5, 6, null, weekly(10));
 
     await expect(
-      setManagerCompetitions({ managerLeagues: repo, userId: "u1" }).execute({
-        id: "league-1",
-        competitionIds: six,
-      }),
+      setManagerCompetitions({ managerLeagues: repo, userId: "u1" }).execute(
+        change({ players: 4, competitionIds: six }),
+      ),
     ).rejects.toEqual(new UseCaseError("MANAGER_COMPETITIONS_UNDER_PLAYERS"));
     expect(chosen).toEqual([]);
   });
 
-  it("refuses fewer than 6 competitions", async () => {
+  it("refuses fewer than N − 1 competitions", async () => {
     const { repo } = mercatoRepository(1);
 
     await expect(
-      setManagerCompetitions({ managerLeagues: repo, userId: "u1" }).execute({
-        id: "league-1",
-        competitionIds: six.slice(1),
-      }),
+      setManagerCompetitions({ managerLeagues: repo, userId: "u1" }).execute(
+        change({ players: 8, competitionIds: six }),
+      ),
     ).rejects.toEqual(new UseCaseError("MANAGER_COMPETITIONS_TOO_FEW"));
   });
 
-  it("does not let another participant choose them", async () => {
+  it("does not let another participant change them", async () => {
     const { repo } = mercatoRepository(3);
 
     await expect(
-      setManagerCompetitions({ managerLeagues: repo, userId: "u2" }).execute({
-        id: "league-1",
-        competitionIds: six,
-      }),
+      setManagerCompetitions({ managerLeagues: repo, userId: "u2" }).execute(
+        change({ players: 4, competitionIds: six }),
+      ),
     ).rejects.toEqual(new UseCaseError("NOT_LEAGUE_OWNER"));
   });
 });
@@ -429,12 +493,7 @@ describe("launchManagerMercato", () => {
 
   it("refuses to launch when the first round would end after the first competition of 6", async () => {
     // Given 6 competitions, the first one 12 hours away: the first round of 24 hours ends after it
-    const { repo, launched } = mercatoRepository(
-      4,
-      4,
-      null,
-      competitionsFrom([0.5, 10, 17, 24, 31, 38]),
-    );
+    const { repo, launched } = mercatoRepository(4, 4, null, competitionsFrom([0.5, 10, 17]));
     // When its creator launches the mercato, then it is refused
     await expect(
       launchManagerMercato({ managerLeagues: repo, userId: "u1" }).execute({
@@ -446,12 +505,7 @@ describe("launchManagerMercato", () => {
   });
 
   it("launches when a competition left over replaces the one the mercato misses", async () => {
-    const { repo, launched } = mercatoRepository(
-      4,
-      4,
-      null,
-      competitionsFrom([0.5, 10, 17, 24, 31, 38, 45]),
-    );
+    const { repo, launched } = mercatoRepository(4, 4, null, competitionsFrom([0.5, 10, 17, 24]));
 
     await launchManagerMercato({ managerLeagues: repo, userId: "u1" }).execute({
       id: "league-1",

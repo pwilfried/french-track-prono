@@ -1,11 +1,11 @@
--- pgTAP: the competitions and the mercato of a Manager league (#619, #644). The creator chooses
--- at least 6 available competitions (eligible, not finished); the number of players follows
--- (2 × (N − 1) ≤ competitions), never under the players already in. Only the creator sets the
+-- pgTAP: the competitions and the mercato of a Manager league (#619, #644, #2100). The creator
+-- chooses the number of players (4, 6, 8 or 10) and at least N − 1 available competitions
+-- (eligible, not finished); never fewer players than already in. Only the creator sets the
 -- competitions and the mercato, and launches it; launch only once the target is reached and
 -- enough competitions start at least 1 hour after the planned end of the mercato; the job opens
 -- the mercato at its time on the same conditions; nobody joins once it is open. Rolled back.
 begin;
-select plan(33);
+select plan(38);
 
 insert into auth.users (id, email)
 select ('a619a619-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'l' || n || '@example.test'
@@ -48,8 +48,12 @@ select pg_temp.as_player(1);
 select is((select array_agg(competition_id) from list_manager_available_competitions()),
   array[pg_temp.comp('tap-soon')] || pg_temp.season(10),
   'the competitions available are the eligible ones not finished, first one first');
-select throws_ok($$select create_manager_league('Trop Courte', false, pg_temp.season(5))$$,
-  'FT027', null, 'a league of 5 competitions is refused');
+select throws_ok($$select create_manager_league('Trop Courte', false, pg_temp.season(4), 6)$$,
+  'FT027', null, 'a league of 6 players over 4 competitions is refused');
+select throws_ok($$select create_manager_league('Impaire', false, pg_temp.season(10), 5)$$,
+  'FT025', null, 'a league of 5 players is refused');
+select throws_ok($$select create_manager_league('Trop Grande', false, pg_temp.season(10), 12)$$,
+  'FT025', null, 'a league of 12 players is refused');
 select throws_ok(
   $$select create_manager_league('Finie', false, pg_temp.season(5) || pg_temp.comp('tap-finished'))$$,
   'FT027', null, 'a finished competition is refused');
@@ -57,13 +61,13 @@ select throws_ok(
   $$select create_manager_league('Autre', false, pg_temp.season(5) || pg_temp.comp('tap-other'))$$,
   'FT027', null, 'a competition that is not eligible is refused');
 select throws_ok(
-  $$select create_manager_league('Double', false, pg_temp.season(5) || pg_temp.season(1))$$,
-  'FT027', null, 'a competition chosen twice counts once');
+  $$select create_manager_league('Double', false, pg_temp.season(2) || pg_temp.season(1))$$,
+  'FT027', null, 'a competition chosen twice counts once: 2 distinct competitions are too few for 4 players');
 
-select create_manager_league('Ligue Lancee', false, pg_temp.season(10));
-select create_manager_league('Ligue Programmee', false, pg_temp.season(8));
+select create_manager_league('Ligue Lancee', false, pg_temp.season(10), 6);
+select create_manager_league('Ligue Programmee', false, pg_temp.season(3));
 select create_manager_league('Ligue Pressee', false,
-  pg_temp.season(5) || pg_temp.comp('tap-soon'));
+  pg_temp.season(2) || pg_temp.comp('tap-soon'), 4);
 reset role;
 create temp table t_leagues as select id, name, invite_code from manager_leagues
 where name in ('Ligue Lancee', 'Ligue Programmee', 'Ligue Pressee');
@@ -81,32 +85,32 @@ create function pg_temp.target(p_name text) returns int language sql as $$
   select player_target from manager_leagues where id = pg_temp.league(p_name)
 $$;
 
-select is(pg_temp.target('Ligue Lancee'), 6, '10 competitions: 6 players');
-select is(pg_temp.target('Ligue Programmee'), 4, '8 competitions: 4 players, 2 bonus matchdays');
+select is(pg_temp.target('Ligue Lancee'), 6, 'the creator chose 6 players');
+select is(pg_temp.target('Ligue Programmee'), 4, '4 players by default, over 3 competitions');
 select is((select competition_ids from manager_leagues where id = pg_temp.league('Ligue Pressee')),
-  array[pg_temp.comp('tap-soon')] || pg_temp.season(5),
+  array[pg_temp.comp('tap-soon')] || pg_temp.season(2),
   'the competitions of a league are kept first one first');
 select is((select round_mode from manager_leagues where id = pg_temp.league('Ligue Lancee')), 'auto',
   'its rounds follow French Track rules by default');
 
 set local role authenticated;
--- The competitions: changed by the creator only, the target follows.
+-- The players and the competitions: changed by the creator only.
 select pg_temp.as_player(1);
 select lives_ok(
-  $$select set_manager_competitions(pg_temp.league('Ligue Lancee'), pg_temp.season(6))$$,
-  'the creator keeps 6 competitions');
+  $$select set_manager_competitions(pg_temp.league('Ligue Lancee'), pg_temp.season(6), 4)$$,
+  'the creator keeps 6 competitions for 4 players');
 reset role;
 select is(pg_temp.target('Ligue Lancee'), 4, 'the league now waits for 4 players');
 set local role authenticated;
 select lives_ok(
-  $$select set_manager_competitions(pg_temp.league('Ligue Lancee'), pg_temp.season(10))$$,
-  'the creator adds 4 competitions');
+  $$select set_manager_competitions(pg_temp.league('Ligue Lancee'), pg_temp.season(10), 6)$$,
+  'the creator goes back to 6 players over 10 competitions');
 reset role;
 select is(pg_temp.target('Ligue Lancee'), 6, 'the league waits for 6 players again');
 set local role authenticated;
 select throws_ok(
-  $$select set_manager_competitions(pg_temp.league('Ligue Lancee'), pg_temp.season(5))$$,
-  'FT027', null, 'fewer than 6 competitions are refused');
+  $$select set_manager_competitions(pg_temp.league('Ligue Lancee'), pg_temp.season(4))$$,
+  'FT027', null, 'fewer than N − 1 competitions are refused');
 
 -- The rounds.
 select throws_ok(
@@ -129,6 +133,9 @@ select throws_ok($$select set_manager_mercato(pg_temp.league('Ligue Lancee'), nu
 select throws_ok(
   $$select set_manager_competitions(pg_temp.league('Ligue Lancee'), pg_temp.season(6))$$,
   '42501', null, 'another participant does not choose the competitions');
+select throws_ok(
+  $$select set_manager_competitions(pg_temp.league('Ligue Lancee'), pg_temp.season(10), 10)$$,
+  '42501', null, 'another participant does not change the number of players');
 select throws_ok($$select launch_manager_mercato(pg_temp.league('Ligue Lancee'))$$,
   '42501', null, 'another participant does not launch it');
 
@@ -136,8 +143,8 @@ select pg_temp.as_player(1);
 select throws_ok($$select launch_manager_mercato(pg_temp.league('Ligue Lancee'))$$,
   'FT026', null, 'the creator does not launch with 5 players out of 6');
 select throws_ok(
-  $$select set_manager_competitions(pg_temp.league('Ligue Lancee'), pg_temp.season(8))$$,
-  'FT027', null, 'the players never go under the players already in');
+  $$select set_manager_competitions(pg_temp.league('Ligue Lancee'), pg_temp.season(10), 4)$$,
+  'FT025', null, 'the players never go under the players already in');
 select lives_ok($$select set_manager_mercato(pg_temp.league('Ligue Lancee'), null, 'auto')$$,
   'back to the French Track rounds');
 select is((select rules -> 'rounds' from manager_leagues where id = pg_temp.league('Ligue Lancee')),
@@ -155,6 +162,13 @@ select is((select round from private.manager_open_round(pg_temp.league('Ligue La
 set local role authenticated;
 select throws_ok($$select set_manager_mercato(pg_temp.league('Ligue Lancee'), null, 'auto')$$,
   'FT015', null, 'the mercato is not set again once open');
+select throws_ok(
+  $$select set_manager_competitions(pg_temp.league('Ligue Lancee'), pg_temp.season(10), 8)$$,
+  'FT015', null, 'the number of players does not change once the mercato is open');
+reset role;
+select is((select season_legs from manager_leagues where id = pg_temp.league('Ligue Lancee')),
+  2::smallint, 'launched with 6 players over 10 competitions: a home-and-away, frozen');
+set local role authenticated;
 
 -- A competition tomorrow does not count: the mercato ends after it.
 select pg_temp.enter(2, 'Ligue Pressee');
