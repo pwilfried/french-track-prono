@@ -576,8 +576,7 @@ de « Ton résultat ». Le mot est « PB », jamais « RP ».
 - **Photo-finish** (#1839) : après le verrouillage de la dernière finale d'une soirée, « Il me
   faut quoi pour gagner ? » compare le joueur au joueur juste devant lui dans la ligue
   (`src/domain/photo-finish.ts`, `src/application/photo-finish.ts`, bloc de `/epreuves/[slug]`).
-  Calculé sur tous les résultats encore possibles, jamais écrit. Les finales du joueur viennent du
-  port `MyFinalsReader`.
+  Calculé sur tous les résultats encore possibles, jamais écrit.
 
 ## Modèle de données
 
