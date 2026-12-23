@@ -81,6 +81,7 @@ function world(lineup: ScoringLineup = starters("a1", "a2")) {
   };
   let stored: ManagerScoreLine[] = [];
   const scores = (who: { isAdmin: boolean; userId?: string }): ManagerScoreRepository => ({
+    season: async () => [],
     sheet: async (slug) =>
       who.isAdmin ? (slug === "meeting" ? structuredClone(sheet) : null) : "not_admin",
     replace: async (_, lines) => {

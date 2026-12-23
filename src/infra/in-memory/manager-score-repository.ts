@@ -11,6 +11,8 @@ export type ManagerScoreFixture = Omit<ManagerScoringSheet, "competitionId"> & {
   slug: string;
   /** The name of the competition; its slug when absent. */
   name?: string;
+  /** The first day of the competition (`YYYY-MM-DD`), to order the season; stored order when absent. */
+  startsOn?: string;
   names: Record<string, string>;
 };
 
@@ -65,6 +67,26 @@ export function createInMemoryManagerScoreStore(competitions: ManagerScoreFixtur
           stored.set(competitionId, structuredClone(lines));
           computedAt.set(competitionId, new Date().toISOString());
           return "saved";
+        },
+        async season(leagueId) {
+          return [...competitions]
+            .sort((a, b) => (a.startsOn ?? "").localeCompare(b.startsOn ?? ""))
+            .flatMap((c) => {
+              const mine = (stored.get(c.competitionId) ?? []).find(
+                (l) => l.leagueId === leagueId && l.userId === options.userId,
+              );
+              return mine
+                ? [
+                    {
+                      athletes: mine.athletes.map(({ athleteId, status, total }) => ({
+                        athleteId,
+                        status,
+                        total,
+                      })),
+                    },
+                  ]
+                : [];
+            });
         },
         async mine(leagueId, competitionId) {
           const competition = competitions.find((c) => c.competitionId === competitionId);

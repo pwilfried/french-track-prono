@@ -42,6 +42,7 @@ import {
 } from "./place-settings";
 import { Singlet } from "@/components/game/singlet";
 
+import type { AthleteForm } from "@/domain/manager-athlete-form";
 import { EmptySpot, PlacedSpot, SpotSwatch, StadiumMap } from "./stadium";
 
 const text = messages.lineup;
@@ -98,6 +99,7 @@ export function LineupBoard({
   initialPlan = EMPTY_PLAN,
   benchSize = 0,
   divisor = 10,
+  forms,
   status,
   error,
   onValidate,
@@ -112,6 +114,8 @@ export function LineupBoard({
   benchSize?: number;
   /** Table points are divided by it (#1031): the threshold says what it is worth. */
   divisor?: number;
+  /** The average and the form of each athlete over the season (#1457); none when unknown. */
+  forms?: Record<string, AthleteForm>;
   status: LineupStatus;
   error?: string;
   /** Saves the match sheet; true once it is validated. */
@@ -201,6 +205,7 @@ export function LineupBoard({
       <PlacedSpot
         athlete={shown}
         note={note || undefined}
+        form={forms?.[shown.athleteId]}
         label={
           editable ? undefined : messages.team.cardLabel(shown.name, shown.discipline, shown.paid)
         }

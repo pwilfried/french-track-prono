@@ -174,6 +174,23 @@ export function managerScoreContract(name: string, world: () => Promise<ManagerS
       });
     });
 
+    it("gives the player their own season: who counted, with status and points (#1457)", async () => {
+      const w = await world();
+      expect(await w.player.season(w.leagueId)).toEqual([]);
+
+      await w.admin.replace(w.competitionId, [line(w, 900)]);
+
+      expect(await w.player.season(w.leagueId)).toEqual([
+        {
+          athletes: [
+            { athleteId: w.athleteIds[0], status: "ok", total: 900 },
+            { athleteId: w.athleteIds[2], status: "ok", total: 0 },
+          ],
+        },
+      ]);
+      expect(await w.outsider.season(w.leagueId)).toEqual([]);
+    });
+
     it("keeps what the jokers changed, with the name of their target (#1091)", async () => {
       const w = await world();
       const captain = w.athleteIds[0]!;
