@@ -4,12 +4,14 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { messages } from "@/app/messages.fr";
 
 import { FirstMercatoCards } from "./first-mercato";
+import { quotaSentence } from "./quota-sentence";
 
 const text = messages.catalogue.firstMercato;
 const rules = {
   budget: 500,
   perFamily: 2,
   families: "sprint et haies, demi-fond et fond, concours",
+  quota: "Prends au moins 1 femme et 1 homme dans chaque famille.",
   starters: 6,
   bench: 4,
   minTeamSize: 12,
@@ -71,6 +73,45 @@ export const MinTeamSize16: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { name: "Vise 16 athlètes" })).toBeVisible();
+  },
+};
+
+/** Quotas that differ from one family to the next are named family by family (#2219). */
+export const DifferentQuotas: Story = {
+  args: {
+    initialStep: 2,
+    rules: {
+      ...rules,
+      quota: quotaSentence([
+        { family: "sprint", min: 2, minPerSex: 1 },
+        { family: "distance", min: 4, minPerSex: 2 },
+        { family: "field", min: 3, minPerSex: 0 },
+      ]),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/Au moins : sprint et haies, 1 femme et 1 homme/)).toBeVisible();
+    await expect(canvas.getByText(/concours, 3 athlètes/)).toBeVisible();
+  },
+};
+
+/** No quota by sex: the card says nothing about women or men. */
+export const NoSexQuota: Story = {
+  args: {
+    initialStep: 2,
+    rules: {
+      ...rules,
+      quota: quotaSentence([
+        { family: "sprint", min: 2, minPerSex: 0 },
+        { family: "distance", min: 2, minPerSex: 0 },
+      ]),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/Prends au moins 2 athlètes dans chaque famille/)).toBeVisible();
+    await expect(canvas.queryByText(/femme|homme/)).toBeNull();
   },
 };
 

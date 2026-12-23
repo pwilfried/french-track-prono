@@ -18,6 +18,7 @@ import { CatalogueFilters } from "@/components/manager/catalogue-filters";
 import { familyWords } from "@/components/manager/family-gap";
 import { FirstMercatoGate } from "@/components/manager/first-mercato";
 import { familyList } from "@/components/manager/family-list";
+import { quotaSentence } from "@/components/manager/quota-sentence";
 import { MercatoBanner } from "@/components/manager/mercato-banner";
 import { buildSentence, TeamBuildCard } from "@/components/manager/team-build-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -315,6 +316,7 @@ export default async function CataloguePage({
             budget: league.rules.budget,
             perFamily: league.rules.lineup.perFamily,
             families: familyList(league.rules.lineup),
+            quota: quotaSentence(league.rules.quotas),
             starters: league.rules.lineup.max,
             bench: league.rules.lineup.bench,
             minTeamSize: league.rules.minTeamSize,
