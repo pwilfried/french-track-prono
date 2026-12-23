@@ -81,7 +81,9 @@ select set_eq(
     -- The Athletes view and the athlete page (#1345): the columns shown only.
     'athlete_list(text,text[],text,boolean,text,boolean,integer,text,integer,integer)',
     'athlete_participation(uuid)',
-    'athlete_game_season()'
+    'athlete_game_season()',
+    -- The general Manager rules of the public « Comment jouer » page (#2105): no league, no player.
+    'public_manager_rules()'
   ],
   'anon executes only the functions of the list');
 

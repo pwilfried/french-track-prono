@@ -3,7 +3,11 @@ import { describe, it } from "vitest";
 import { lockSharedRow, sql } from "./contract/database";
 import { managerRuleRepositoryContract } from "./contract/manager-rule-repository.contract";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
-import { createInMemoryManagerRuleStore, createSupabaseManagerRuleRepository } from "./index";
+import {
+  createInMemoryManagerRuleStore,
+  createPublicSupabaseClient,
+  createSupabaseManagerRuleRepository,
+} from "./index";
 
 managerRuleRepositoryContract("in-memory fake", async () => {
   const store = createInMemoryManagerRuleStore(
@@ -44,6 +48,7 @@ managerRuleRepositoryContract("in-memory fake", async () => {
   return {
     admin: store.session({ isAdmin: true }),
     player: store.session({ isAdmin: false }),
+    visitor: store.session({ isAdmin: false }),
     competitionSlug: "meeting-manager",
     restore: async () => {},
   };
@@ -69,6 +74,7 @@ if (url && key) {
     return {
       admin: createSupabaseManagerRuleRepository(admin.client),
       player: createSupabaseManagerRuleRepository(player.client),
+      visitor: createSupabaseManagerRuleRepository(createPublicSupabaseClient()),
       competitionSlug: slug,
       restore: async () => {
         try {
