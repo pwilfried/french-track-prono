@@ -98,6 +98,8 @@ function ports(overrides: Partial<AdminTodoPorts> = {}): AdminTodoPorts {
       validate: async () => "unknown",
       remove: async () => "unknown",
       merge: async () => "unknown",
+      merges: async () => [],
+      undo: async () => "unknown",
     },
     moderation: {
       list: async () => [league("l1", 2), league("l2", 0)],
@@ -182,6 +184,8 @@ describe("admin to-do counters", () => {
           validate: async () => "unknown",
           remove: async () => "unknown",
           merge: async () => "unknown",
+          merges: async () => [],
+          undo: async () => "unknown",
         },
         feedReports: { reports: async () => "not_admin" },
         suggestions: { listAll: async () => "not_admin" },

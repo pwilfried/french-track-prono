@@ -101,6 +101,8 @@ function ports(world: World = {}): AdminAgendaPorts {
       validate: async () => "unknown",
       remove: async () => "unknown",
       merge: async () => "unknown",
+      merges: async () => [],
+      undo: async () => "unknown",
     },
     moderation: {
       list: async () =>

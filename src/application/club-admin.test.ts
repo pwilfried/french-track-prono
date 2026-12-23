@@ -4,6 +4,8 @@ import {
   deleteClub,
   mergeClub,
   listAdminClubs,
+  listClubMerges,
+  undoClubChange,
   saveClub,
   validateClub,
   type AdminClub,
@@ -71,6 +73,13 @@ function fakeClubs(isAdmin = true) {
       into.playerCount += from.playerCount;
       all.splice(all.indexOf(from), 1);
       return from.playerCount;
+    },
+    async merges() {
+      return isAdmin ? [] : "not_admin";
+    },
+    async undo(clubId) {
+      if (!isAdmin) return "not_admin";
+      return clubId === "changed" ? "changed" : clubId === "done" ? "done" : "unknown";
     },
   };
   return { clubs, all };
@@ -151,6 +160,27 @@ describe("the admin manages clubs", () => {
     );
     await expect(mergeClub(world).execute({ fromId: "c1", intoId: "zz" })).rejects.toThrow(
       new UseCaseError("CLUB_UNKNOWN"),
+    );
+  });
+
+  it("undoes the last change of a club, or says it is too late", async () => {
+    const world = fakeClubs();
+    await expect(undoClubChange(world).execute({ clubId: "done" })).resolves.toBeUndefined();
+    await expect(undoClubChange(world).execute({ clubId: "changed" })).rejects.toThrow(
+      new UseCaseError("CLUB_UNDO_CHANGED"),
+    );
+    await expect(undoClubChange(world).execute({ clubId: "none" })).rejects.toThrow(
+      new UseCaseError("CLUB_UNKNOWN"),
+    );
+    await expect(undoClubChange(fakeClubs(false)).execute({ clubId: "done" })).rejects.toThrow(
+      new UseCaseError("NOT_ADMIN"),
+    );
+  });
+
+  it("lists the merges of a club only for an admin", async () => {
+    await expect(listClubMerges(fakeClubs()).execute({ clubId: "c1" })).resolves.toEqual([]);
+    await expect(listClubMerges(fakeClubs(false)).execute({ clubId: "c1" })).rejects.toThrow(
+      new UseCaseError("NOT_ADMIN"),
     );
   });
 });

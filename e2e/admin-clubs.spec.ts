@@ -103,3 +103,82 @@ test("the admin merges a typed club into the imported one and its player is told
   await expect(playerPage.getByText(`Ton club « ${typed} » existait déjà`)).toBeVisible();
   sql(`delete from clubs where name = '${real}'`);
 });
+
+test("the club file undoes a merge, lists past merges, edits and merges the club", async ({
+  page,
+  browser,
+}) => {
+  const tag = `${Date.now() % 1000000}`;
+  const typed = `AC Zfile${tag}`;
+  const real = `Athletic Club de Zfile${tag}`;
+  const renamed = `Athletic Zfile Club ${tag}`;
+  const other = `Stade Zother${tag}`;
+  const player = newPlayer("filed");
+  const admin = newPlayer("filer");
+  sql(`insert into clubs (name, city, department, source, validated)
+       values ('${real}', 'Zfile${tag}', '92', 'import', true),
+              ('${other}', 'Zother${tag}', '75', 'import', true)`);
+
+  const playerPage = await (await browser.newContext()).newPage();
+  await playerPage.goto("/profil");
+  await signUp(playerPage, player);
+  await playerPage.waitForURL(/\/profil$/);
+  sql(`insert into clubs (name, city, department, source, created_by)
+       select '${typed}', 'Zfile${tag}', '92', 'player', id from profiles where pseudo = '${player.pseudo}'`);
+  sql(`update profiles set club_id = (select id from clubs where name = '${typed}')
+       where pseudo = '${player.pseudo}'`);
+
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
+  const realId = sql(`select id from clubs where name = '${real}'`);
+  await page.goto(`/admin/clubs/${realId}`);
+
+  // A club to validate looks like this one: merge it here, then change one's mind.
+  const card = page.getByRole("region", { name: "Club ressemblant" });
+  await card.getByRole("button", { name: "Fusionner ici" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Fusionné" })).toBeVisible();
+  expect(sql(`select count(*) from clubs where name = '${typed}'`)).toBe("0");
+  await card.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Annulé" })).toBeVisible();
+  expect(sql(`select count(*) from clubs where name = '${typed}'`)).toBe("1");
+  expect(
+    sql(
+      `select c.name from profiles p join clubs c on c.id = p.club_id where p.pseudo = '${player.pseudo}'`,
+    ),
+  ).toBe(typed);
+  // The undo is a line of the Historique.
+  expect(
+    sql(`select count(*) from admin_actions where payload->>'action' = 'undo_merge'
+         and payload->>'name' = '${typed}'`),
+  ).toBe("1");
+
+  // Merged for good, the merge appears under « Fusions ».
+  await card.getByRole("button", { name: "Fusionner ici" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Fusionné" })).toBeVisible();
+  await page.reload();
+  const merges = page.getByRole("region", { name: "Fusions" });
+  await expect(merges).toContainText(typed);
+  await expect(merges).toContainText("1 joueur repris");
+
+  // « Modifier » renames the club in place.
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  await page.getByLabel("Nom", { exact: true }).fill(renamed);
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "C'est fait." })).toBeVisible();
+  expect(sql(`select count(*) from clubs where name = '${renamed}'`)).toBe("1");
+
+  // « Fusionner dans… » merges it into another club and opens that club's file.
+  await page.getByRole("button", { name: "Fusionner dans…" }).click();
+  await page.getByLabel("Club où fusionner").fill(`Zother${tag}`);
+  await page.getByRole("button", { name: new RegExp(other) }).click();
+  await page.getByRole("button", { name: "Fusionner", exact: true }).click();
+  await page.waitForURL(
+    new RegExp(`/admin/clubs/${sql(`select id from clubs where name = '${other}'`)}$`),
+  );
+  expect(sql(`select count(*) from clubs where name = '${renamed}'`)).toBe("0");
+
+  sql(`delete from clubs where name = '${other}'`);
+});
