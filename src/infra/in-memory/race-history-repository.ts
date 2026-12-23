@@ -1,4 +1,6 @@
 import type {
+  AthleteRef,
+  AthleteToCreate,
   RaceHistoryRepository,
   RaceMeetingSave,
   RaceMeetingSummary,
@@ -32,7 +34,8 @@ export type RaceHistoryFixture = {
 
 /**
  * Test double of the RaceHistoryRepository port, with the rules of the database
- * (20261218190000_athlete_race_counts.sql): only an admin writes, results replace a start list of
+ * (20261218190000_athlete_race_counts.sql, 20261223030000_admin_import_race_meeting.sql: a save
+ * creates its athletes and variants with the meeting, or nothing): only an admin writes, results replace a start list of
  * the same meeting (same name, any case, same day) but not the other way round, a meeting counts
  * once per athlete, unknown athletes are skipped, a correction is kept apart.
  */
@@ -74,6 +77,65 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
     return [...rows.values()];
   };
 
+  /** The athletes to create, checked as admin_create_athletes does; none written yet. */
+  const stageAthletes = (
+    list: AthleteToCreate[],
+  ): { athletes: CatalogueAthlete[]; ids: Map<number, string> } | "invalid" | "duplicate" => {
+    const staged: CatalogueAthlete[] = [];
+    const ids = new Map<number, string>();
+    if (list.length > 100) return "invalid";
+    const key = (name: string) =>
+      name
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+    for (const a of list) {
+      if (!/^[A-Z]{3}$/.test(a.countryCode) || a.name.length < 2 || a.name.length > 120) {
+        return "invalid";
+      }
+      const twin = [...athletes, ...staged].some(
+        (o) =>
+          key(o.name) === key(a.name) &&
+          (!o.birthDate || !a.birthDate || o.birthDate === a.birthDate),
+      );
+      if (twin) return "duplicate";
+      let slug = a.slug;
+      for (let n = 2; [...athletes, ...staged].some((o) => o.slug === slug); n++) {
+        slug = `${a.slug}-${n}`;
+      }
+      const athleteId = `athlete-new-${athletes.length + staged.length + 1}`;
+      staged.push({
+        athleteId,
+        slug,
+        name: a.name,
+        countryCode: a.countryCode,
+        birthDate: a.birthDate,
+      });
+      ids.set(a.index, athleteId);
+    }
+    return { athletes: staged, ids };
+  };
+
+  /** The variants to keep, checked as admin_add_athlete_name_variants does. */
+  const stageVariants = (
+    list: { athleteId: string; name: string }[],
+    created: CatalogueAthlete[],
+  ): { athleteId: string; name: string }[] | "invalid" => {
+    if (list.length > 100) return "invalid";
+    const staged = list.map((v) => ({
+      athleteId: v.athleteId,
+      name: v.name.trim().replace(/\s+/g, " "),
+    }));
+    const valid = staged.every(
+      (v) =>
+        v.name.length >= 2 &&
+        v.name.length <= 120 &&
+        [...athletes, ...created].some((a) => a.athleteId === v.athleteId),
+    );
+    return valid ? staged : "invalid";
+  };
+
   return {
     session(userId: string | null): RaceHistoryRepository {
       const isAdmin = () => userId !== null && (fixture.admins ?? []).includes(userId);
@@ -85,62 +147,13 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
           });
           return structuredClone([...athletes, ...extra]);
         },
-        async addNameVariants(list) {
-          if (!isAdmin()) return "not_admin";
-          if (list.length < 1 || list.length > 100) return "invalid";
-          for (const v of list) {
-            const name = v.name.trim().replace(/\s+/g, " ");
-            if (name.length < 2 || name.length > 120) return "invalid";
-            if (!athletes.some((a) => a.athleteId === v.athleteId)) return "invalid";
-          }
-          for (const v of list) {
-            const name = v.name.trim().replace(/\s+/g, " ");
-            if (!variants.some((o) => o.athleteId === v.athleteId && o.name === name)) {
-              variants.push({ athleteId: v.athleteId, name });
-            }
-          }
-          return "saved";
-        },
-        async createAthletes(list) {
-          if (!isAdmin()) return "not_admin";
-          if (list.length < 1 || list.length > 100) return "invalid";
-          const key = (name: string) =>
-            name
-              .normalize("NFD")
-              .replace(/\p{M}/gu, "")
-              .toLowerCase()
-              .replace(/[^a-z0-9]/g, "");
-          const made: { index: number; athleteId: string; slug: string }[] = [];
-          const staged: CatalogueAthlete[] = [];
-          for (const a of list) {
-            if (!/^[A-Z]{3}$/.test(a.countryCode) || a.name.length < 2 || a.name.length > 120) {
-              return "invalid";
-            }
-            const twin = [...athletes, ...staged].some(
-              (o) =>
-                key(o.name) === key(a.name) &&
-                (!o.birthDate || !a.birthDate || o.birthDate === a.birthDate),
-            );
-            if (twin) return "duplicate";
-            let slug = a.slug;
-            for (let n = 2; [...athletes, ...staged].some((o) => o.slug === slug); n++) {
-              slug = `${a.slug}-${n}`;
-            }
-            const athleteId = `athlete-new-${athletes.length + staged.length + 1}`;
-            staged.push({
-              athleteId,
-              slug,
-              name: a.name,
-              countryCode: a.countryCode,
-              birthDate: a.birthDate,
-            });
-            made.push({ index: a.index, athleteId, slug });
-          }
-          athletes.push(...staged);
-          return made;
-        },
         async saveMeeting(input: RaceMeetingSave) {
           if (!isAdmin()) return "not_admin";
+          // Everything is checked and staged first: one refused step keeps nothing (#2075).
+          const staged = stageAthletes(input.create ?? []);
+          if (typeof staged === "string") return staged;
+          const newVariants = stageVariants(input.variants ?? [], staged.athletes);
+          if (newVariants === "invalid") return "invalid";
           const same = input.meetingId
             ? meetings.get(input.meetingId)
             : [...meetings.values()].find(
@@ -149,13 +162,24 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
               );
           if (input.meetingId && !same) return "unknown";
           if (same?.kind === "results" && input.kind === "start_list") return "results_kept";
+
+          athletes.push(...staged.athletes);
+          for (const v of newVariants) {
+            if (!variants.some((o) => o.athleteId === v.athleteId && o.name === v.name)) {
+              variants.push(v);
+            }
+          }
+          const idOf = (who: AthleteRef) =>
+            "athleteId" in who ? who.athleteId : (staged.ids.get(who.created) ?? "");
           const meetingId = same?.meetingId ?? `meeting-${next++}`;
           const known = new Set(athletes.map((a) => a.athleteId));
-          const entries = input.entries.filter(
-            (e, i, all) =>
-              known.has(e.athleteId) &&
-              all.findIndex((o) => o.athleteId === e.athleteId && o.event === e.event) === i,
-          );
+          const entries = input.entries
+            .map((e) => ({ athleteId: idOf(e), event: e.event }))
+            .filter(
+              (e, i, all) =>
+                known.has(e.athleteId) &&
+                all.findIndex((o) => o.athleteId === e.athleteId && o.event === e.event) === i,
+            );
           meetings.set(meetingId, {
             meetingId,
             name: input.name,
@@ -166,9 +190,10 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
           });
           for (const [key, p] of proposals) if (p.meetingId === meetingId) proposals.delete(key);
           for (const r of input.records) {
-            if (!known.has(r.athleteId) || !disciplines.has(r.discipline)) continue;
-            proposals.set(`${r.athleteId}|${r.discipline}|${r.kind}`, {
-              athleteId: r.athleteId,
+            const athleteId = idOf(r);
+            if (!known.has(athleteId) || !disciplines.has(r.discipline)) continue;
+            proposals.set(`${athleteId}|${r.discipline}|${r.kind}`, {
+              athleteId,
               discipline: r.discipline,
               kind: r.kind,
               mark: r.mark,

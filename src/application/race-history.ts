@@ -55,7 +55,13 @@ export type RecordProposal = {
   meetingName: string;
 };
 
-/** What the admin saves: a meeting and its list, replacing the list it had. */
+/** An athlete of the catalogue, or one created by the same save (its line in `create`). */
+export type AthleteRef = { athleteId: string } | { created: number };
+
+/**
+ * What the admin saves: a meeting and its list, replacing the list it had, with the athletes to
+ * create and the name variants to keep. All or nothing (#2075).
+ */
 export type RaceMeetingSave = {
   /** The meeting reopened; null: the one of the same name and day, or a new one. */
   meetingId: string | null;
@@ -63,8 +69,12 @@ export type RaceMeetingSave = {
   heldOn: string;
   level: RaceLevel;
   kind: MeetingKind;
-  entries: { athleteId: string; event: string }[];
-  records: { athleteId: string; discipline: string; kind: "pr" | "sb"; mark: string }[];
+  entries: (AthleteRef & { event: string })[];
+  records: (AthleteRef & { discipline: string; kind: "pr" | "sb"; mark: string })[];
+  /** Unknown athletes to create, without a price (#1914). */
+  create?: AthleteToCreate[];
+  /** Names read in files, kept as variants of an athlete so they link by themselves next time. */
+  variants?: { athleteId: string; name: string }[];
 };
 
 /** An unknown athlete to create from an import line (#1914). */
@@ -88,22 +98,15 @@ export interface RaceHistoryRepository {
   /** Every athlete, to link the names of a file. */
   catalogue(): Promise<CatalogueAthlete[]>;
   /**
-   * Creates the athletes, all or none, without a price: "duplicate" when one is already in the
-   * catalogue, "invalid" when a field is out of bounds. Only an admin of the app.
+   * Creates the athletes, keeps the variants and saves the meeting, all or nothing (#2075).
+   * "results_kept": a start list cannot replace the results of the same meeting; "duplicate": an
+   * athlete to create is already in the catalogue; "invalid": a field is out of bounds.
    */
-  createAthletes(
-    athletes: AthleteToCreate[],
-  ): Promise<
-    { index: number; athleteId: string; slug: string }[] | "not_admin" | "duplicate" | "invalid"
-  >;
-  /** Keeps names read in files as variants of an athlete, so they link by themselves next time. */
-  addNameVariants(
-    variants: { athleteId: string; name: string }[],
-  ): Promise<"saved" | "not_admin" | "invalid">;
-  /** "results_kept": a start list cannot replace the results of the same meeting. */
   saveMeeting(
     meeting: RaceMeetingSave,
-  ): Promise<{ meetingId: string } | "not_admin" | "unknown" | "results_kept">;
+  ): Promise<
+    { meetingId: string } | "not_admin" | "unknown" | "results_kept" | "duplicate" | "invalid"
+  >;
   /** The meetings of the past, latest first. */
   listMeetings(): Promise<RaceMeetingSummary[]>;
   findMeeting(meetingId: string): Promise<RaceMeetingFile | null>;
@@ -183,19 +186,6 @@ function planCreations(lines: MeetingLine[], indexes: number[]): AthleteToCreate
   });
 }
 
-async function createConfirmed(
-  ports: ImportPorts,
-  toCreate: AthleteToCreate[],
-): Promise<Map<number, string>> {
-  if (toCreate.length === 0) return new Map();
-  const created = await ports.races.createAthletes(toCreate);
-  if (created === "not_admin") throw new UseCaseError("NOT_ADMIN");
-  if (created === "duplicate" || created === "invalid") {
-    throw new UseCaseError("MEETING_CREATE_INVALID");
-  }
-  return new Map(created.map((c) => [c.index, c.athleteId]));
-}
-
 /**
  * Reads the source and links its names to the catalogue: the report before saving (linked,
  * unknown with suggestions, duplicates counted once).
@@ -247,7 +237,6 @@ export function saveRaceMeeting(ports: ImportPorts) {
       const header = meetingHeader(input);
       const rows = await readSource(input.source, ports.documents);
       const lines = linkMeetingRows(rows, await ports.races.catalogue());
-      // Every check comes before the first write: a refused save leaves nothing behind (#2075).
       const toCreate = planCreations(lines, input.creates ?? []);
       const creating = new Set(toCreate.map((a) => a.index));
       const nearLinked = new Map<number, CatalogueAthlete>();
@@ -265,59 +254,43 @@ export function saveRaceMeeting(ports: ImportPorts) {
           line.suggestions.some((a) => a.athleteId === input.links[i]),
       );
       if (!hasLink) throw new UseCaseError("MEETING_NONE_LINKED");
-      if (toCreate.length > 0 || nearLinked.size > 0) {
-        const meetings = await ports.races.listMeetings();
-        const same = input.meetingId
-          ? meetings.find((m) => m.meetingId === input.meetingId)
-          : meetings.find(
-              (m) =>
-                m.name.toLowerCase() === header.name.toLowerCase() && m.heldOn === header.heldOn,
-            );
-        if (input.meetingId && !same) throw new UseCaseError("MEETING_NOT_FOUND");
-        if (same?.kind === "results" && header.kind === "start_list") {
-          throw new UseCaseError("MEETING_RESULTS_KEPT");
-        }
-      }
-      const created = await createConfirmed(ports, toCreate);
-      if (nearLinked.size > 0) {
-        const stored = await ports.races.addNameVariants(
-          [...nearLinked].map(([index, a]) => ({
-            athleteId: a.athleteId,
-            name: lines[index]!.name,
-          })),
-        );
-        if (stored === "not_admin") throw new UseCaseError("NOT_ADMIN");
-        if (stored === "invalid") throw new UseCaseError("MEETING_CREATE_INVALID");
-      }
-      const kept = lines.flatMap((line, i): { line: MeetingLine; athleteId: string }[] => {
-        if (line.status === "linked") return [{ line, athleteId: line.athlete.athleteId }];
-        const madeId = created.get(i);
-        if (madeId) return [{ line, athleteId: madeId }];
+      const kept = lines.flatMap((line, i): { line: MeetingLine; who: AthleteRef }[] => {
+        if (line.status === "linked") return [{ line, who: { athleteId: line.athlete.athleteId } }];
+        if (creating.has(i)) return [{ line, who: { created: i } }];
         const near = nearLinked.get(i);
-        if (near) return [{ line, athleteId: near.athleteId }];
+        if (near) return [{ line, who: { athleteId: near.athleteId } }];
         const chosen = line.suggestions.find((a) => a.athleteId === input.links[i]);
-        return chosen ? [{ line, athleteId: chosen.athleteId }] : [];
+        return chosen ? [{ line, who: { athleteId: chosen.athleteId } }] : [];
       });
-      const entries = kept.flatMap(({ line, athleteId }) =>
-        (line.events.length > 0 ? line.events : [""]).map((event) => ({ athleteId, event })),
+      const entries = kept.flatMap(({ line, who }) =>
+        (line.events.length > 0 ? line.events : [""]).map((event) => ({ ...who, event })),
       );
-      const records = kept.flatMap(({ line, athleteId }) => {
+      const records = kept.flatMap(({ line, who }) => {
         const discipline = line.events.length === 1 ? eventDiscipline(line.events[0]!) : null;
         if (!discipline) return [];
         return (["pr", "sb"] as const).flatMap((kind) => {
           const mark = kind === "pr" ? line.pb : line.sb;
-          return mark ? [{ athleteId, discipline, kind, mark }] : [];
+          return mark ? [{ ...who, discipline, kind, mark }] : [];
         });
       });
+      // One write: the athletes, the variants and the meeting are kept together or not at all.
       const saved = await ports.races.saveMeeting({
         meetingId: input.meetingId,
         ...header,
         entries,
         records,
+        create: toCreate,
+        variants: [...nearLinked].map(([index, a]) => ({
+          athleteId: a.athleteId,
+          name: lines[index]!.name,
+        })),
       });
       if (saved === "not_admin") throw new UseCaseError("NOT_ADMIN");
       if (saved === "unknown") throw new UseCaseError("MEETING_NOT_FOUND");
       if (saved === "results_kept") throw new UseCaseError("MEETING_RESULTS_KEPT");
+      if (saved === "duplicate" || saved === "invalid") {
+        throw new UseCaseError("MEETING_CREATE_INVALID");
+      }
       return saved.meetingId;
     },
   };

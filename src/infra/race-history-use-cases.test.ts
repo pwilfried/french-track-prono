@@ -259,6 +259,39 @@ describe("importing a meeting of the past", () => {
       expect((await ports.races.catalogue()).length).toBe(athletes.length);
     });
 
+    it("leaves no athlete nor variant behind when the meeting is refused at the last write", async () => {
+      // Another admin saves the results in between: the meetings read earlier are stale (#2075).
+      const { store, ports } = given();
+      const other = { races: store.session("adm"), documents: ports.documents };
+      const stale = { ...other, races: { ...other.races, listMeetings: async () => [] } };
+      await saveRaceMeeting(other).execute({
+        meetingId: null,
+        name: "Meeting fictif",
+        heldOn: "2025-06-01",
+        level: "diamond_league",
+        kind: "results",
+        links: {},
+        source: text("Oblique Sevillane;100m Women;JAM"),
+      });
+
+      await expect(
+        saveRaceMeeting(stale).execute({
+          meetingId: null,
+          name: "Meeting fictif",
+          heldOn: "2025-06-01",
+          level: "diamond_league",
+          kind: "start_list",
+          links: {},
+          creates: [0],
+          nearLinks: [1],
+          source: text("Inconnu Total;100m Women;FRA\nLea Ecolie;100m Women;FRA"),
+        }),
+      ).rejects.toEqual(new UseCaseError("MEETING_RESULTS_KEPT"));
+
+      const catalogue = await ports.races.catalogue();
+      expect(catalogue.map((a) => a.name).sort()).toEqual(athletes.map((a) => a.name).sort());
+    });
+
     it("refuses a line number outside the report", async () => {
       const { save } = given();
 
