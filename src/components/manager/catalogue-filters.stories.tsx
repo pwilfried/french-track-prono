@@ -27,6 +27,7 @@ const base = {
 
 const meta = {
   title: "Manager/CatalogueFilters",
+  parameters: { nextjs: { appDirectory: true } },
   component: CatalogueFilters,
   decorators: [
     (Story) => (

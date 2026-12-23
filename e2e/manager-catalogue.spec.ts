@@ -81,7 +81,8 @@ test("the admin prices an athlete, who then shows in the catalogue of a Manager 
     await applyFilters(async (sheet) => {
       // The available athletes are picked by default.
       await expect(sheet.getByLabel("Disponibles")).toBeChecked();
-      await sheet.getByLabel("Femmes").check();
+      await sheet.getByText("Femmes", { exact: true }).click();
+      await expect(sheet.getByLabel("Femmes")).toBeChecked();
     });
     await expect(page.getByRole("button", { name: "Filtres, 1 actif" })).toBeVisible();
     await expect(page).toHaveURL(/q=lanceuse.*sexe=F&famille=field/);
@@ -99,7 +100,8 @@ test("the admin prices an athlete, who then shows in the catalogue of a Manager 
     await expect(page.getByRole("button", { name: "Enchérir" })).toHaveCount(0);
 
     await applyFilters(async (sheet) => {
-      await sheet.getByLabel("Hommes").check();
+      await sheet.getByText("Hommes", { exact: true }).click();
+      await expect(sheet.getByLabel("Hommes")).toBeChecked();
     });
     await expect(page.getByText("Aucun athlète ne correspond.")).toBeVisible();
 
