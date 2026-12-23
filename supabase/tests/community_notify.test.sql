@@ -13,13 +13,13 @@ insert into profiles (id, pseudo, age_confirmed_at, is_admin) values
   ('eeee1216-0000-0000-0000-000000000001', 'Anna', now(), false),
   ('eeee1216-0000-0000-0000-000000000002', 'Bob', now(), false),
   ('eeee1216-0000-0000-0000-000000000003', 'Cleo', now(), true);
--- Anna and Bob have a device, never quiet; Bob switched « FrenchTrack » off.
+-- Anna and Bob have a device; Bob switched « FrenchTrack » off.
 insert into push_subscriptions (endpoint, user_id, p256dh, auth) values
   ('https://push.example.test/notify-anna', 'eeee1216-0000-0000-0000-000000000001', 'k', 'a'),
   ('https://push.example.test/notify-bob', 'eeee1216-0000-0000-0000-000000000002', 'k', 'a');
-insert into reminder_settings (user_id, quiet_from, quiet_to, frenchtrack) values
-  ('eeee1216-0000-0000-0000-000000000001', 0, 0, true),
-  ('eeee1216-0000-0000-0000-000000000002', 0, 0, false);
+insert into reminder_settings (user_id, frenchtrack) values
+  ('eeee1216-0000-0000-0000-000000000001', true),
+  ('eeee1216-0000-0000-0000-000000000002', false);
 
 create function pg_temp.told(p_user text) returns int language sql as $$
   select count(*)::int from private.reminder_due()

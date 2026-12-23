@@ -14,12 +14,10 @@ insert into profiles (id, pseudo, age_confirmed_at, is_admin) values
   ('ad128400-0000-0000-0000-000000000001', 'AdminA', now(), true),
   ('ad128400-0000-0000-0000-000000000002', 'AdminB', now(), true),
   ('ad128400-0000-0000-0000-000000000003', 'PlayerC', now(), false);
--- AdminA and PlayerC have a device; AdminB has none yet. Nobody has quiet hours.
+-- AdminA and PlayerC have a device; AdminB has none yet.
 insert into push_subscriptions (endpoint, user_id, p256dh, auth) values
   ('https://push.example.test/admin-a', 'ad128400-0000-0000-0000-000000000001', 'k', 'a'),
   ('https://push.example.test/player-c', 'ad128400-0000-0000-0000-000000000003', 'k', 'a');
-insert into reminder_settings (user_id, quiet_from, quiet_to)
-select id, 0, 0 from profiles where id::text like 'ad128400-%';
 
 insert into competitions (id, slug, name, starts_on, ends_on, odds_enabled) values
   ('ad128400-0000-0000-0000-0000000000c1', 'alert-odds-test', 'Avec cotes', current_date, current_date + 2, true),

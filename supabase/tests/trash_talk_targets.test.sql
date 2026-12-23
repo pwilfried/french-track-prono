@@ -11,7 +11,7 @@
 --              4:    0       0       0    -
 --   So 1 is overtaken by 2: 2nd of 4, counted with the members without a device.
 --   League « Cible Deux » (players 5 to 7): 6 passes 5, but nobody is to notify (5 turned
---   « Chambrage » off, 6 is in their quiet hours, 7 has no device): nothing.
+--   « Chambrage » off, 6 and 7 have no device): nothing.
 -- Rolled back at the end.
 begin;
 select plan(4);
@@ -35,13 +35,10 @@ insert into profiles (id, pseudo, age_confirmed_at)
 select pg_temp.player(n), 'Cible ' || n, now() from generate_series(1, 7) n;
 insert into push_subscriptions (endpoint, user_id, p256dh, auth)
 select 'https://push.example.test/cible-' || n, pg_temp.player(n), 'key', 'auth'
-from unnest(array[1, 4, 5, 6]) n;
--- No quiet hours (0 to 0), but for player 6; « Chambrage » off for player 5.
-insert into reminder_settings (user_id, quiet_from, quiet_to, trash_talk)
-select pg_temp.player(n), 0, 0, n <> 5 from generate_series(1, 7) n where n <> 6;
-insert into reminder_settings (user_id, quiet_from, quiet_to) values
-  (pg_temp.player(6), extract(hour from now() at time zone 'Europe/Paris')::int,
-   (extract(hour from now() at time zone 'Europe/Paris')::int + 2) % 24);
+from unnest(array[1, 4, 5]) n;
+-- « Chambrage » off for player 5.
+insert into reminder_settings (user_id, trash_talk)
+select pg_temp.player(n), n <> 5 from generate_series(1, 7) n;
 
 insert into athletes (id, slug, name, country_code, gender)
 select pg_temp.athlete(n), 'cible-athlete-' || n, 'Cible Athlete ' || n, 'FRA', 'F'
@@ -114,10 +111,8 @@ select results_eq(
 select is((select count(*)::int from due where payload ->> 'league_name' = 'Cible Deux'), 0,
   'nothing from a league without any player to notify');
 
--- Player 1 in their quiet hours too: nobody left to notify in « Cible Une » either.
-update reminder_settings set quiet_from = extract(hour from now() at time zone 'Europe/Paris')::int,
-  quiet_to = (extract(hour from now() at time zone 'Europe/Paris')::int + 2) % 24
-where user_id = pg_temp.player(1);
+-- Player 1 turns « Chambrage » off too: nobody left to notify in « Cible Une » either.
+update reminder_settings set trash_talk = false where user_id = pg_temp.player(1);
 select is((select count(*)::int from due), 0, 'nothing when nobody is to notify');
 
 -- The app still cannot run it.

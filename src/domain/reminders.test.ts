@@ -6,7 +6,6 @@ import {
   eveningPoints,
   groupForgotten,
   isEveningRecapDue,
-  isQuietTime,
   parseReminderSettings,
   playersToRemind,
   SHOWN_REMINDER_FAMILIES,
@@ -32,7 +31,7 @@ const candidate = (change: Partial<ReminderCandidate> = {}): ReminderCandidate =
 });
 
 describe("reminder settings", () => {
-  it("has every family on, one hour before a lock, quiet from 23 h to 8 h by default", () => {
+  it("has every family on, one hour before a lock by default, with no quiet hours", () => {
     expect(DEFAULT_REMINDER_SETTINGS).toEqual({
       families: {
         forgotten: true,
@@ -43,8 +42,6 @@ describe("reminder settings", () => {
         frenchtrack: true,
       },
       leadMinutes: 60,
-      quietFrom: 23,
-      quietTo: 8,
     });
   });
 
@@ -52,12 +49,7 @@ describe("reminder settings", () => {
     const current = settings({
       families: { ...DEFAULT_REMINDER_SETTINGS.families, frenchtrack: false },
     });
-    expect(
-      parseReminderSettings(
-        { families: ["forgotten"], lead: "180", quietFrom: "22", quietTo: "7" },
-        current,
-      ),
-    ).toEqual({
+    expect(parseReminderSettings({ families: ["forgotten"], lead: "180" }, current)).toEqual({
       families: {
         forgotten: true,
         eveningResults: false,
@@ -67,8 +59,6 @@ describe("reminder settings", () => {
         frenchtrack: false,
       },
       leadMinutes: 180,
-      quietFrom: 22,
-      quietTo: 7,
     });
   });
 
@@ -83,34 +73,11 @@ describe("reminder settings", () => {
   });
 
   it.each([
-    { lead: "45", quietFrom: "23", quietTo: "8", families: [] },
-    { lead: "60", quietFrom: "24", quietTo: "8", families: [] },
-    { lead: "60", quietFrom: "23", quietTo: "", families: [] },
-    { lead: "60", quietFrom: "7.5", quietTo: "8", families: [] },
-    { lead: "60", quietFrom: "23", quietTo: "8", families: ["spam"] },
+    { lead: "45", families: [] },
+    { lead: "", families: [] },
+    { lead: "60", families: ["spam"] },
   ])("refuses an implausible value: %o", (input) => {
     expect(parseReminderSettings(input)).toBeNull();
-  });
-});
-
-describe("quiet hours", () => {
-  it("are read in Paris time, across midnight", () => {
-    const quiet = { quietFrom: 23, quietTo: 8 };
-    expect(isQuietTime(at("2026-11-14T21:59:00Z"), quiet)).toBe(false); // 22:59
-    expect(isQuietTime(at("2026-11-14T22:00:00Z"), quiet)).toBe(true); // 23:00
-    expect(isQuietTime(at("2026-11-15T06:59:00Z"), quiet)).toBe(true); // 07:59
-    expect(isQuietTime(at("2026-11-15T07:00:00Z"), quiet)).toBe(false); // 08:00
-  });
-
-  it("can sit within one day, or be none at all", () => {
-    expect(isQuietTime(at("2026-11-14T12:30:00Z"), { quietFrom: 13, quietTo: 15 })).toBe(true);
-    expect(isQuietTime(at("2026-11-14T15:00:00Z"), { quietFrom: 13, quietTo: 15 })).toBe(false);
-    expect(isQuietTime(at("2026-11-14T22:30:00Z"), { quietFrom: 0, quietTo: 0 })).toBe(false);
-  });
-
-  it("follow summer time", () => {
-    // July: Paris is UTC+2, 21:00Z is 23:00 in Paris.
-    expect(isQuietTime(at("2026-07-14T21:00:00Z"), { quietFrom: 23, quietTo: 8 })).toBe(true);
   });
 });
 
@@ -157,13 +124,10 @@ describe("players to remind of forgotten predictions", () => {
     ).toEqual([]);
   });
 
-  it("sends nothing during the quiet hours", () => {
-    const late = at("2026-11-14T22:10:00Z"); // 23:10 in Paris
-    const missing = [final("marathon", "2026-11-14T22:40:00Z")];
-    expect(playersToRemind([candidate({ missing })], late)).toEqual([]);
-    expect(
-      playersToRemind([candidate({ missing, settings: settings({ quietFrom: 0 }) })], late),
-    ).toHaveLength(1);
+  it("sends at any hour, even in the middle of the night (#1982)", () => {
+    const late = at("2026-11-15T02:10:00Z"); // 03:10 in Paris
+    const missing = [final("marathon", "2026-11-15T02:40:00Z")];
+    expect(playersToRemind([candidate({ missing })], late)).toHaveLength(1);
   });
 
   it("sends nothing to a player who turned the family off", () => {
@@ -208,23 +172,20 @@ describe("evening results", () => {
   ];
 
   it("is due once every final predicted that evening has its points", () => {
-    expect(isEveningRecapDue({ settings: settings(), predictions, alreadySent: false, now })).toBe(
-      true,
-    );
+    expect(isEveningRecapDue({ settings: settings(), predictions, alreadySent: false })).toBe(true);
     expect(
       isEveningRecapDue({
         settings: settings(),
         predictions: [...predictions, { eventSlug: "long-f", points: null }],
         alreadySent: false,
-        now,
       }),
     ).toBe(false);
   });
 
-  it("is sent once, outside the quiet hours, if the family is on", () => {
-    const base = { settings: settings(), predictions, alreadySent: false, now };
+  it("is sent once, if the family is on", () => {
+    const base = { settings: settings(), predictions, alreadySent: false };
+    expect(isEveningRecapDue(base)).toBe(true);
     expect(isEveningRecapDue({ ...base, alreadySent: true })).toBe(false);
-    expect(isEveningRecapDue({ ...base, now: at("2026-11-14T23:00:00Z") })).toBe(false);
     expect(
       isEveningRecapDue({
         ...base,

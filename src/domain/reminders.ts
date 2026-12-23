@@ -35,12 +35,9 @@ export type ReminderLead = (typeof REMINDER_LEADS)[number];
 export type ReminderSettings = {
   families: Record<ReminderFamily, boolean>;
   leadMinutes: ReminderLead;
-  /** Quiet hours, in Paris time: from this hour (included) to that one (excluded). */
-  quietFrom: number;
-  quietTo: number;
 };
 
-/** Every family on, one hour before a lock, quiet from 23 h to 8 h (Paris time). */
+/** Every family on, one hour before a lock. No quiet hours (#1982): a push may leave at any hour. */
 export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = {
   families: {
     forgotten: true,
@@ -51,25 +48,18 @@ export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = {
     frenchtrack: true,
   },
   leadMinutes: 60,
-  quietFrom: 23,
-  quietTo: 8,
 };
-
-const isHour = (n: number) => Number.isInteger(n) && n >= 0 && n <= 23;
 
 /**
  * The settings sent by the form, or null when one value is not plausible. A family not sent is
  * off, except the hidden ones, which keep their current value.
  */
 export function parseReminderSettings(
-  input: { families: string[]; lead: string; quietFrom: string; quietTo: string },
+  input: { families: string[]; lead: string },
   current: ReminderSettings = DEFAULT_REMINDER_SETTINGS,
 ): ReminderSettings | null {
   const lead = Number(input.lead);
-  const quietFrom = input.quietFrom.trim() === "" ? NaN : Number(input.quietFrom);
-  const quietTo = input.quietTo.trim() === "" ? NaN : Number(input.quietTo);
   if (!REMINDER_LEADS.includes(lead as ReminderLead)) return null;
-  if (!isHour(quietFrom) || !isHour(quietTo)) return null;
   if (input.families.some((f) => !SHOWN_REMINDER_FAMILIES.includes(f as ReminderFamily))) {
     return null;
   }
@@ -79,26 +69,12 @@ export function parseReminderSettings(
       SHOWN_REMINDER_FAMILIES.includes(f) ? input.families.includes(f) : current.families[f],
     ]),
   ) as Record<ReminderFamily, boolean>;
-  return { families, leadMinutes: lead as ReminderLead, quietFrom, quietTo };
-}
-
-/** Paris time of an instant: the hour (0–23) and the date (YYYY-MM-DD). */
-function parisClock(at: Date): { hour: number; date: string } {
-  const local = utcToParis(at.toISOString());
-  return { hour: Number(local.slice(11, 13)), date: local.slice(0, 10) };
-}
-
-/** Within the quiet hours (Paris time)? The same hour twice means no quiet hours. */
-export function isQuietTime(at: Date, settings: Pick<ReminderSettings, "quietFrom" | "quietTo">) {
-  const { quietFrom: from, quietTo: to } = settings;
-  if (from === to) return false;
-  const { hour } = parisClock(at);
-  return from < to ? hour >= from && hour < to : hour >= from || hour < to;
+  return { families, leadMinutes: lead as ReminderLead };
 }
 
 /** The evening of an instant: its date in Paris time. */
 export function eveningOf(at: Date): string {
-  return parisClock(at).date;
+  return utcToParis(at.toISOString()).slice(0, 10);
 }
 
 /** A final the player has not predicted yet. */
@@ -121,14 +97,13 @@ export type ReminderCandidate = {
 export type ForgottenReminder = { userId: string; evening: string; events: ForgottenEvent[] };
 
 /**
- * Who gets « Pronos oubliés » now: the family on, outside the quiet hours (the window is read
- * again when they end), finals locking within the player's lead time, one message per evening
- * for all of them, and never a second one the same evening.
+ * Who gets « Pronos oubliés » now: the family on, finals locking within the player's lead time,
+ * one message per evening for all of them, and never a second one the same evening.
  */
 export function playersToRemind(candidates: ReminderCandidate[], now: Date): ForgottenReminder[] {
   const reminders: ForgottenReminder[] = [];
   for (const c of candidates) {
-    if (!c.settings.families.forgotten || isQuietTime(now, c.settings)) continue;
+    if (!c.settings.families.forgotten) continue;
     const until = now.getTime() + c.settings.leadMinutes * 60_000;
     const inWindow = c.missing
       .filter((e) => e.lockAt.getTime() > now.getTime() && e.lockAt.getTime() <= until)
@@ -164,16 +139,15 @@ export type EveningPrediction = { eventSlug: string; points: number | null };
 
 /**
  * « Résultats du soir » is due once every final the player predicted that evening has its points,
- * if the family is on, outside the quiet hours, and not already sent for that evening.
+ * if the family is on and not already sent for that evening.
  */
 export function isEveningRecapDue(input: {
   settings: ReminderSettings;
   predictions: EveningPrediction[];
   alreadySent: boolean;
-  now: Date;
 }): boolean {
-  const { settings, predictions, alreadySent, now } = input;
-  if (!settings.families.eveningResults || alreadySent || isQuietTime(now, settings)) return false;
+  const { settings, predictions, alreadySent } = input;
+  if (!settings.families.eveningResults || alreadySent) return false;
   return predictions.length > 0 && predictions.every((p) => p.points !== null);
 }
 

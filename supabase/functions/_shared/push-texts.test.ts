@@ -7,14 +7,16 @@ import {
   notificationOf,
   notificationVariants,
   programVariants,
+  testNotifications,
 } from "./push.mjs";
 
-// #1093: every notification in the « chambrage » tone, with the rules of the issue.
+// #1093, #1982: every notification in the « meeting » tone, with the rules of the issues.
 const now = new Date("2026-11-11T18:00:00Z").getTime();
 const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
 const segmenter = new Intl.Segmenter("fr", { granularity: "grapheme" });
 const graphemes = (text: string) => Array.from(segmenter.segment(text), (s) => s.segment);
 const isEmoji = (g: string) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(g);
+const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
 type Due = { user_id?: string; kind: string; evening: string; ref?: string; payload: unknown };
 
@@ -199,13 +201,17 @@ const WORST: Due[] = [
   })),
 ];
 
+/** #1982: the worst case shows the league name, as for a player in two leagues of each game. */
+const inTwoLeagues = (due: Due) => ({ ...due, prediction_leagues: 2, manager_leagues: 2 });
+
 const allVariants = () => [
+  ...WORST.map((due) => notificationVariants(inTwoLeagues(due), now).variants),
   ...WORST.map((due) => notificationVariants(due, now).variants),
   programVariants({ competition_slug: "c", competition_name: "Championnats d'Europe en salle 2027" })
     .variants,
 ];
 
-describe("notification texts (#1093)", () => {
+describe("notification texts (#1093, #1982)", () => {
   it("keeps every variant within 35 characters for the title and 80 for the body", () => {
     for (const { title, body } of allVariants().flat()) {
       expect(lengthOf(title), title).toBeLessThanOrEqual(TITLE_MAX);
@@ -214,12 +220,26 @@ describe("notification texts (#1093)", () => {
   });
 
   it("writes no emoji, and ends a body with « · » then the league when it has one (#1851)", () => {
-    for (const { title, body } of allVariants().flat()) {
+    const samples = [...allVariants().flat(), ...testNotifications(now)];
+    for (const { title, body } of samples) {
       expect(graphemes(title).some(isEmoji), title).toBe(false);
       expect(graphemes(body).some(isEmoji), body).toBe(false);
+      expect(title, title).not.toMatch(EMOJI);
+      expect(body, body).not.toMatch(EMOJI);
+    }
+    for (const { body } of allVariants().flat()) {
       const [, after] = body.split(" · ");
       // The league comes last, maybe shortened; nothing else after it.
       expect(after === undefined || LEAGUE.startsWith(after.replace(/…$/, "")), body).toBe(true);
+    }
+  });
+
+  it("never genders the player (the admin alert aside)", () => {
+    const players = WORST.filter((due) => due.kind !== "admin_alert").map(inTwoLeagues);
+    for (const { title, body } of players.flatMap((due) => notificationVariants(due, now).variants)) {
+      expect(`${title} ${body}`, `${title} | ${body}`).not.toMatch(
+        /(?<!\p{L})(il|elle|seule?|prête?|aligné|restée?|doublée?|dernière? ce soir)(?!\p{L})/iu,
+      );
     }
   });
 
@@ -241,7 +261,13 @@ describe("notification texts (#1093)", () => {
 
   it("shortens a name too long for the line with an ellipsis, and only then", () => {
     const short = { ...league, league_name: "Les Lièvres" };
-    const due = { kind: "mercato_round", evening: "e", ref: "r", payload: { ...short, round: 2, ends_at: at(90) } };
+    const due = {
+      kind: "mercato_round",
+      evening: "e",
+      ref: "r",
+      manager_leagues: 2,
+      payload: { ...short, round: 2, ends_at: at(90) },
+    };
     for (const { body } of notificationVariants(due, now).variants) expect(body).toMatch(/Les Lièvres$/);
     const long = { ...due, payload: { ...due.payload, league_name: "L".repeat(60) } };
     for (const { body } of notificationVariants(long, now).variants) {
@@ -249,13 +275,35 @@ describe("notification texts (#1093)", () => {
       expect(lengthOf(body)).toBeLessThanOrEqual(BODY_MAX);
     }
   });
+
+  it("shows the league name only to a player in more than one league of the game (#1982)", () => {
+    const short = { ...league, league_name: "Les Lièvres" };
+    const manager = { kind: "duel_over", evening: "e", ref: "r", payload: { ...duel, ...short, opponent: "Gazelle", my_score: 5, their_score: 4 } };
+    const predictions = { kind: "trash_talk", evening: "e", payload: { ...short, trigger: "last", rank: 8, players: 8 } };
+    const bodies = (due: object) =>
+      notificationVariants(due as Due, now).variants.map((v: { body: string }) => v.body);
+    for (const b of bodies({ ...manager, manager_leagues: 2 })) expect(b).toMatch(/ · Les Lièvres$/);
+    for (const b of bodies({ ...predictions, prediction_leagues: 2 })) expect(b).toMatch(/ · Les Lièvres$/);
+    for (const due of [
+      manager,
+      { ...manager, manager_leagues: 1 },
+      { ...manager, manager_leagues: null, prediction_leagues: 3 },
+      predictions,
+      { ...predictions, prediction_leagues: 1 },
+      { ...predictions, manager_leagues: 3 },
+    ])
+      for (const b of bodies(due)) {
+        expect(b).not.toContain(" · ");
+        expect(b).not.toContain("Les Lièvres");
+      }
+  });
 });
 
 /** Every variant of a due notification, title and body together. */
 const texts = (due: Due) =>
   notificationVariants(due, now).variants.map((v: { title: string; body: string }) => `${v.title} | ${v.body}`);
 
-describe("what each notification says (#1093)", () => {
+describe("what each notification says (#1093, #1982)", () => {
   it("tells the author their suggestion is done, and opens « Mes suggestions » (#1349)", () => {
     const due = {
       kind: "suggestion_done",
@@ -307,6 +355,7 @@ describe("what each notification says (#1093)", () => {
       kind: "sabotaged",
       evening: "e",
       ref: "l1:e1:u1",
+      prediction_leagues: 2,
       payload: {
         ...league,
         league_name: "Les Lièvres",
@@ -319,7 +368,7 @@ describe("what each notification says (#1093)", () => {
     });
     const all = texts(due);
     expect(all[0]).toBe(
-      "Boum. T'as été saboté | Quelqu'un a posé une bombe sur ton 100 m F. Points coupés en deux · Les Lièvres",
+      "Haie cassée dans ton couloir | 100 m F saboté : tes points sont coupés en deux · Les Lièvres",
     );
     for (const t of all) {
       expect(t).toContain("100 m F");
@@ -332,6 +381,7 @@ describe("what each notification says (#1093)", () => {
       kind: "scout",
       evening: "e",
       ref: "l1:c1:u1",
+      manager_leagues: 2,
       payload: {
         ...league,
         league_name: "Les Lièvres",
@@ -346,7 +396,7 @@ describe("what each notification says (#1093)", () => {
     });
     const all = texts(due);
     expect(all[0]).toBe(
-      "Y'a un scout dans les tribunes | Gazelle a espionné ton équipe. Brouille les pistes avant 18 h 30 · Les Lièvres",
+      "Gazelle regarde ton échauffement | Ton équipe est espionnée. Change tout avant 18 h 30 · Les Lièvres",
     );
     for (const t of all) {
       expect(t).toContain("Gazelle");
@@ -379,23 +429,40 @@ describe("what each notification says (#1093)", () => {
       payload: { points: 9, finals: 2, rank: 4, players: 120, competition_slug: "meeting-paris", ...p },
     });
     expect(notificationOf(recap({}))).toMatchObject({ url: "/mes-points?competition=meeting-paris", tag: "recap-2026-11-11" });
-    for (const t of texts(recap({}))) expect(t).toMatch(/\+9 pts.*\| 4e sur 120, 2 finales\. /);
-    for (const t of texts(recap({ points: 12, rank: 1 }))) expect(t).toMatch(/\+12 pts.*\| 1er sur 120/);
-    for (const t of texts(recap({ points: 1 }))) expect(t).toContain("+1 pt");
-    for (const t of texts(recap({ points: 0, rank: 1 }))) expect(t).toMatch(/0 pt.*\| 1er sur 120/);
+    expect(texts(recap({}))[0]).toBe("À l'affichage : 4e, 9 pts | 4e sur 120, 2 finales. Les séries, pas encore la finale");
+    for (const t of texts(recap({}))) expect(t).toMatch(/9 pts.*\| 4e sur 120, 2 finales\. /);
+    for (const t of texts(recap({ points: 12, rank: 1 }))) expect(t).toMatch(/12 pts.*\| 1er sur 120/);
+    for (const t of texts(recap({ points: 12, rank: 2 }))) {
+      expect(t).toMatch(/12 pts.*\| 2e sur 120/);
+      expect(t).toMatch(/podium|l'or|Médaille/);
+    }
+    expect(texts(recap({ points: 12, rank: 3 })).some((t) => t.includes("Médaille de bronze"))).toBe(true);
+    for (const t of texts(recap({ points: 1 }))) expect(t).toMatch(/1 pt(?!s)/);
+    for (const t of texts(recap({ points: 0, rank: 1 }))) {
+      expect(t).toContain("0 pt");
+      expect(t).toContain("| 1er sur 120, 2 finales. ");
+    }
+    expect(texts(recap({ points: 0 }))[0]).toBe("NM : aucune marque | 4e sur 120, 2 finales. 0 pt, aucun essai mesuré");
     for (const t of texts(recap({ finals: 1, rank: null }))) expect(t).toContain("| Ta finale est calculée.");
+    for (const t of texts(recap({ finals: 1, rank: null }))) expect(t).not.toMatch(/undefined|null/);
   });
 
   it("tells the end of a mercato round in hours and minutes, with its league", () => {
-    const due = { kind: "mercato_round", evening: "e", ref: "l1:2", payload: { ...league, league_name: "Les Lièvres", round: 2, ends_at: at(90) } };
+    const due = { kind: "mercato_round", evening: "e", ref: "l1:2", manager_leagues: 2, payload: { ...league, league_name: "Les Lièvres", round: 2, ends_at: at(90) } };
     expect(notificationOf(due, now)).toMatchObject({ url: "/manager/l1/catalogue", tag: "mercato_round-l1:2" });
-    for (const t of texts(due)) expect(t).toMatch(/1 h 30.*Tour 2.*Les Lièvres$/);
+    expect(texts(due)[0]).toBe("Mercato : la cloche a sonné | Plus que 1 h 30 pour tes enchères du tour 2 · Les Lièvres");
+    for (const t of texts(due)) {
+      expect(t).toContain("1 h 30");
+      expect(t).toMatch(/[Tt]our 2/);
+      expect(t).toMatch(/ · Les Lièvres$/);
+    }
   });
 
   it("tells the opening of the mercato with the end of the first round and the catalogue link (#1437)", () => {
-    const due = { kind: "mercato_open", evening: "e", ref: "l1", payload: { ...league, league_name: "Les Lièvres", ends_at: "2026-11-11T20:00:00Z" } };
+    const due = { kind: "mercato_open", evening: "e", ref: "l1", manager_leagues: 2, payload: { ...league, league_name: "Les Lièvres", ends_at: "2026-11-11T20:00:00Z" } };
     expect(notificationOf(due, now)).toMatchObject({ url: "/manager/l1/catalogue", tag: "mercato_open-l1" });
-    for (const t of texts(due)) expect(t).toMatch(/Tour 1 jusqu'à 21 h.* · Les Lièvres$/);
+    for (const t of texts(due)) expect(t).toMatch(/[Tt]our 1 jusqu'à 21 h.* · Les Lièvres$/);
+    expect(texts(due)[0]).toBe("Les engagements sont ouverts | Mercato, tour 1 jusqu'à 21 h. Recrute tes athlètes · Les Lièvres");
   });
 
   it("tells the place in the main league on the evening and leads to its result (#1156)", () => {
@@ -415,13 +482,24 @@ describe("what each notification says (#1093)", () => {
         league_players: 8,
         ...p,
       },
+      prediction_leagues: 2,
     });
     expect(notificationOf(recap({}))).toMatchObject({ url: "/ligues/l1/epreuves/800m-h", tag: "recap-2026-11-11" });
-    for (const t of texts(recap({}))) expect(t).toMatch(/\+9 pts.*\| 2e sur 8 ce soir.*Les Lièvres$/);
+    for (const t of texts(recap({}))) expect(t).toMatch(/9 pts.*\| 2e sur 8 ce soir.* · Les Lièvres$/);
+    expect(texts(recap({})).some((t) => t.includes("Médaille d'argent"))).toBe(true);
     for (const t of texts(recap({}))) expect(t).not.toContain("40e");
-    for (const t of texts(recap({ league_rank: 1 }))) expect(t).toMatch(/(roi|gagné|à toi).*\| 1er sur 8/);
+    expect(texts(recap({ league_rank: 1 }))[0]).toBe(
+      "À l'affichage : 1er, 9 pts | 1er sur 8 ce soir, 2 finales. Le speaker ne cite que toi · Les Lièvres",
+    );
+    for (const t of texts(recap({ league_rank: 1 }))) expect(t).toMatch(/9 pts.*\| 1er sur 8/);
     for (const t of texts(recap({ league_rank: 6 }))) expect(t).toMatch(/\| 6e sur 8/);
-    for (const t of texts(recap({ points: 0, league_rank: 1 }))) expect(t).toMatch(/0 pt.*\| 1er sur 8/);
+    for (const t of texts(recap({ points: 0, league_rank: 1 }))) {
+      expect(t).toContain("0 pt");
+      expect(t).toContain("| 1er sur 8");
+    }
+    expect(texts(recap({ points: 0, league_rank: 1 }))[0]).toMatch(/^NM : aucune marque \| .*aucun essai mesuré/);
+    for (const { body } of notificationVariants({ ...recap({}), prediction_leagues: 1 }, now).variants)
+      expect(body).not.toContain("Les Lièvres");
     expect(notificationOf(recap({ league_event_slug: null })).url).toBe("/ligues/l1");
   });
 
@@ -440,10 +518,18 @@ describe("what each notification says (#1093)", () => {
       kind: "lineup",
       evening: "e",
       ref: "l1:c1",
+      manager_leagues: 2,
       payload: { ...league, league_name: "Les Lièvres", competition_slug: "meeting-paris", competition_name: "Meeting de Paris", lock_at: at(45) },
     };
     expect(notificationOf(due, now)).toMatchObject({ url: "/manager/l1/alignement/meeting-paris", tag: "lineup-l1:c1" });
-    for (const t of texts(due)) expect(t).toMatch(/45 min.*Meeting de Paris.*Les Lièvres$/);
+    expect(texts(due)[0]).toBe(
+      "DNS : ton équipe n'est pas alignée | Meeting de Paris : pas d'équipe, pas de départ. Verrou dans 45 min · Les Lièvres",
+    );
+    for (const t of texts(due)) {
+      expect(t).toContain("45 min");
+      expect(t).toContain("Meeting de Paris");
+      expect(t).toMatch(/ · Les Lièvres$/);
+    }
   });
 
   it("tells a head-to-head won, lost, drawn, and a rout when the winner has half as much again", () => {
@@ -454,13 +540,21 @@ describe("what each notification says (#1093)", () => {
       payload: { ...duel, round: 3, opponent: "Gazelle", my_score: my, their_score: their },
     });
     expect(notificationOf(due(2310, 1980))).toMatchObject({ url: "/manager/l1/confrontation/3/u9", tag: "duel_over-l1:3" });
-    for (const t of texts(due(2310, 1980))) expect(t).toMatch(/Victoire 2310-1980, journée 3.*Gazelle/);
-    for (const t of texts(due(1980, 2310))) expect(t).toMatch(/Défaite 1980-2310, journée 3.*Gazelle/);
-    for (const t of texts(due(40, 40))) expect(t).toMatch(/Nul 40-40, journée 3.*Gazelle/);
-    for (const t of texts(due(52, 18))) expect(t).toMatch(/Raclée 52-18.*Gazelle/);
-    for (const t of texts(due(18, 52))) expect(t).toMatch(/Raclée 18-52.*Gazelle/);
-    for (const t of texts(due(5, 4))) expect(t).toMatch(/Victoire 5-4/);
-    for (const t of texts(due(3, 0))) expect(t).toMatch(/Raclée 3-0/);
+    expect(texts(due(2310, 1980))[0]).toBe(
+      "Victoire 2310-1980 contre Gazelle | Journée 3. Ton dos, c'est tout ce que Gazelle a vu",
+    );
+    for (const t of texts(due(2310, 1980))) expect(t).toMatch(/^Victoire 2310-1980.*Journée 3\..*Gazelle/);
+    for (const t of texts(due(1980, 2310))) expect(t).toMatch(/^Défaite 1980-2310.*Journée 3\..*Gazelle/);
+    for (const t of texts(due(40, 40))) expect(t).toMatch(/^(Ex aequo|Photo-finish :|Égalité) 40-40.*Journée 3\./);
+    for (const t of texts(due(40, 40))) expect(t).toContain("Gazelle");
+    for (const t of texts(due(52, 18))) expect(t).toMatch(/(Large victoire|avance|Victoire) .*52-18.*Gazelle/);
+    for (const t of texts(due(18, 52))) expect(t).toMatch(/(Lourde défaite|retard|Défaite) .*18-52.*Gazelle/);
+    for (const t of texts(due(5, 4))) expect(t).toMatch(/^Victoire 5-4/);
+    expect(texts(due(52, 18))[0]).toBe("Large victoire 52-18 | Journée 3. Un tour d'avance sur Gazelle à l'arrivée");
+    expect(texts(due(18, 52))[0]).toBe("Lourde défaite 18-52 | Journée 3. Gazelle te prend un tour entier");
+    expect(texts(due(40, 40))[0]).toBe("Ex aequo 40-40 | Journée 3. Même chrono que Gazelle, au millième");
+    for (const t of texts(due(3, 0))) expect(t).toMatch(/(Large victoire|avance|Victoire) .*3-0/);
+    expect(texts(due(3, 0)).some((t) => t.startsWith("Large victoire 3-0"))).toBe(true);
   });
 
   it("tells who reacted to my moment, and how many others", () => {
@@ -477,13 +571,19 @@ describe("what each notification says (#1093)", () => {
   it("tells the reveal of a mercato round from my side: all, some, none, no bid, the end", () => {
     const due = (p: object) => ({ kind: "mercato_reveal", evening: "e", ref: "l1:2", payload: { ...reveal, round: 2, ...p } });
     expect(notificationOf(due({}))).toMatchObject({ url: "/manager/l1/tour/2", tag: "mercato_reveal-l1:2" });
-    for (const t of texts(due({ won: 3, bids: 3 }))) expect(t).toMatch(/3 sur 3/);
-    for (const t of texts(due({ won: 0, bids: 3 }))) expect(t).toMatch(/0 sur 3/);
+    for (const t of texts(due({ won: 3, bids: 3 }))) expect(t).toMatch(/3 recrues sur 3/);
+    for (const t of texts(due({ won: 0, bids: 3 }))) expect(t).toMatch(/0 recrue sur 3/);
+    for (const t of texts(due({ won: 1, bids: 3 }))) expect(t).toMatch(/1 recrue sur 3/);
     const lost = { pseudo: "Gazelle", athlete: "Athlète Démo", diff: 3 };
-    for (const t of texts(due({ lost }))) expect(t).toMatch(/2 sur 4 \|.*(Gazelle.*Athlète Démo|Athlète Démo.*Gazelle).*\+3 cr\./);
-    for (const t of texts(due({ lost: { ...lost, diff: 0 } }))) expect(t).not.toContain("+0");
-    for (const t of texts(due({ won: 0, bids: 0 }))) expect(t).toContain("Tour 2 révélé");
-    for (const t of texts(due({ last: true }))) expect(t).toMatch(/Mercato|mercato.*2 sur 4 au dernier tour/);
+    expect(texts(due({ lost }))[0]).toBe("Mercato : 2 recrues sur 4 | Gazelle te souffle Athlète Démo pour 3 cr. de plus");
+    for (const t of texts(due({ lost }))) {
+      expect(t).toMatch(/^Mercato : 2 recrues sur 4 \| /);
+      for (const part of ["Gazelle", "Athlète Démo", "3 cr."]) expect(t).toContain(part);
+    }
+    for (const t of texts(due({ lost: { ...lost, diff: 0 } }))) expect(t).not.toMatch(/0 cr\./);
+    for (const t of texts(due({ won: 0, bids: 0 }))) expect(t).toMatch(/[Tt]our 2/);
+    for (const t of texts(due({ last: true }))) expect(t).toMatch(/\| 2 recrues sur 4 au dernier tour\. /);
+    for (const t of texts(due({ last: true, won: 0, bids: 0 }))) expect(t).not.toContain("recrue");
   });
 
   it("tells each trash talk with the league, the place, the other player or the final", () => {
@@ -491,15 +591,22 @@ describe("what each notification says (#1093)", () => {
       kind: "trash_talk",
       evening: "2026-11-11",
       payload: { ...league, league_name: "Les Lièvres", rank: 4, players: 8, ...p },
+      prediction_leagues: 2,
     });
     expect(notificationOf(due({ trigger: "last" }))).toMatchObject({ url: "/ligues/l1", tag: "trash_talk-2026-11-11" });
+    expect(texts(due({ trigger: "overtaken", other: "Gazelle", rank: 3 }))[0]).toBe(
+      "Gazelle te passe à la corde | Te voilà 3e sur 8, Gazelle juste devant · Les Lièvres",
+    );
     for (const t of texts(due({ trigger: "overtaken", other: "Gazelle" }))) expect(t).toMatch(/Gazelle.*4e sur 8.*Les Lièvres$/);
     for (const t of texts(due({ trigger: "overtook", other: "Gazelle" }))) expect(t).toMatch(/Gazelle.*4e sur 8.*Les Lièvres$/);
-    for (const t of texts(due({ trigger: "last", rank: 8 }))) expect(t).toMatch(/[Ll]anterne rouge.*8e sur 8.*Les Lièvres$/);
-    for (const t of texts(due({ trigger: "lone_miss", event: { slug: "800m-h", discipline: "800 m", gender: "M" } })))
-      expect(t).toMatch(/\| 800 m H.*Les Lièvres$|\| …sauf toi : 800 m H/);
-    for (const t of texts(due({ trigger: "lone_find", event: { slug: "800m-h", discipline: "800 m", gender: "M" } })))
-      expect(t).toMatch(/\| 800 m H : .*Les Lièvres$/);
+    for (const t of texts(due({ trigger: "last", rank: 8 }))) expect(t).toMatch(/\| 8e sur 8.*Les Lièvres$/);
+    for (const t of texts(due({ trigger: "last", rank: 8 }))) expect(t).toContain("0 pt");
+    const e800 = { slug: "800m-h", discipline: "800 m", gender: "M" };
+    expect(texts(due({ trigger: "lone_miss", event: e800 }))[0]).toBe(
+      "Témoin tombé : le tien | 800 m H : tout le monde avait le vainqueur, sauf toi · Les Lièvres",
+    );
+    for (const t of texts(due({ trigger: "lone_miss", event: e800 }))) expect(t).toMatch(/\| 800 m H : .*Les Lièvres$/);
+    for (const t of texts(due({ trigger: "lone_find", event: e800 }))) expect(t).toMatch(/\| 800 m H : .*Les Lièvres$/);
   });
 
   it("tells a trophy won with its statuette, its place, its points and its league, and opens the profile", () => {
@@ -508,11 +615,18 @@ describe("what each notification says (#1093)", () => {
       evening: "e",
       ref: "n1",
       payload: { ...league, season: 2026, metal: null, animal: null, points: null, ...p },
+      prediction_leagues: 2,
     });
     const podium = texts(trophy({ trophy: "league", metal: "gold", animal: "guepard" }));
-    expect(podium.some((t) => t.includes("Guépard d'or"))).toBe(true);
+    expect(podium[0]).toBe(`La plus haute marche | Guépard d'or : 1er au classement final · ${LEAGUE}`);
     for (const t of podium) expect(t).toMatch(/1er au classement final.*Les Lièvres/);
-    expect(texts(trophy({ trophy: "manager", metal: "silver" }))[0]).toContain("Lièvre d'argent");
+    expect(texts(trophy({ trophy: "league", metal: "bronze", animal: "ours" }))[0]).toMatch(
+      /^Troisième marche du podium \| Ours de bronze : 3e/,
+    );
+    const manager = texts(trophy({ trophy: "manager", metal: "silver" }));
+    expect(manager[0]).toContain("Lièvre d'argent");
+    // A Manager trophy counts the Manager leagues: one here, so no league name.
+    for (const t of manager) expect(t).not.toContain(" · ");
     for (const t of texts(trophy({ trophy: "chrono", points: 84 }))) expect(t).toContain("84 pts");
     for (const t of texts(trophy({ trophy: "record", points: 212 }))) expect(t).toContain("212 pts");
     const general = texts(

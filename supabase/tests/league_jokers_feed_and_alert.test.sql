@@ -49,7 +49,7 @@ insert into league_predictions (league_id, user_id, event_id)
 select 'eeee1262-0000-0000-0000-0000000000a1', p.user_id, p.event_id
 from predictions p where p.event_id = 'eeee1262-0000-0000-0000-0000000000e1';
 
--- Anna sabotages Bob, then Cleo too (her sabotage will miss). Bob has a device, never quiet.
+-- Anna sabotages Bob, then Cleo too (her sabotage will miss). Bob has a device.
 insert into league_joker_plays (league_id, user_id, event_id, kind, target_id, played_at) values
   ('eeee1262-0000-0000-0000-0000000000a1', 'eeee1262-0000-0000-0000-000000000001',
    'eeee1262-0000-0000-0000-0000000000e1', 'sabotage', 'eeee1262-0000-0000-0000-000000000002',
@@ -59,8 +59,6 @@ insert into league_joker_plays (league_id, user_id, event_id, kind, target_id, p
    now() - interval '1 hour');
 insert into push_subscriptions (endpoint, user_id, p256dh, auth)
 values ('https://push.example.test/sabotaged-bob', 'eeee1262-0000-0000-0000-000000000002', 'k', 'a');
-insert into reminder_settings (user_id, quiet_from, quiet_to)
-values ('eeee1262-0000-0000-0000-000000000002', 0, 0);
 
 create function pg_temp.sabotaged() returns setof jsonb language sql as $$
   select payload from private.reminder_due()

@@ -21,8 +21,6 @@ export function reminderSettingsContract(
       const mine: ReminderSettings = {
         families: { ...DEFAULT_REMINDER_SETTINGS.families, manager: false, league: false },
         leadMinutes: 180,
-        quietFrom: 22,
-        quietTo: 7,
       };
       await w.player.save(DEFAULT_REMINDER_SETTINGS);
       await w.player.save(mine);

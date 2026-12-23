@@ -58,6 +58,47 @@ describe("parseAthletesCsv", () => {
   });
 });
 
+describe("parseAthletesCsv on a start list", () => {
+  const startList = [
+    "Women 100m",
+    "Heat 1 Start Time 19:05",
+    "Rank Name Country Date of birth PB SB",
+    "1 INVENTEE Zélie FRA 9 AUG 1997 11.02 11.10",
+    "2 EXEMPLE Zoé FRA 1 MAR 1999 11.20 11.35",
+    "Men Long Jump",
+    "Ranking",
+    "1 TESTEUR Léo FRA 2000 8.10 8.20",
+  ].join("\n");
+
+  it("reads the athletes of a start list and skips titles and headers without noise", () => {
+    const parsed = parseAthletesCsv(startList);
+    expect(parsed).toEqual({
+      rows: [
+        row({ name: "INVENTEE Zélie", pb: "11.02", sb: "11.10" }),
+        row({ name: "EXEMPLE Zoé", pb: "11.20", sb: "11.35" }),
+        row({
+          name: "TESTEUR Léo",
+          gender: "M",
+          mainDiscipline: "Saut en longueur",
+        }),
+      ],
+    });
+  });
+
+  it("proposes the record and the season best when the header has both columns", () => {
+    const parsed = parseAthletesCsv("100m Women\nPB SB\n1 INVENTEE Zélie FRA 11.02 11.10");
+    expect(parsed).toEqual({
+      rows: [row({ name: "INVENTEE Zélie", pb: "11.02", sb: "11.10" })],
+    });
+  });
+
+  it("leaves a semicolon list to the column reader", () => {
+    expect(parseAthletesCsv("Zélie Inventée;FRA;F;100 m")).toEqual({
+      rows: [row({})],
+    });
+  });
+});
+
 describe("athleteImportReport", () => {
   const known = [
     { athleteId: "1", slug: "zelie-inventee", name: "Zélie Inventée", countryCode: "FRA" },

@@ -30,12 +30,10 @@ insert into auth.users (id, email)
 select pg_temp.player(n), 'own-' || n || '@example.test' from generate_series(1, 3) n;
 insert into profiles (id, pseudo, age_confirmed_at)
 select pg_temp.player(n), 'Clôture ' || n, now() from generate_series(1, 3) n;
--- Devices and no quiet hours, for the reminders and the reveals.
+-- Devices, for the reminders and the reveals.
 insert into push_subscriptions (endpoint, user_id, p256dh, auth)
 select 'https://push.example.test/own-' || n, pg_temp.player(n), 'key', 'auth'
 from generate_series(1, 3) n;
-insert into reminder_settings (user_id, quiet_from, quiet_to)
-select pg_temp.player(n), 0, 0 from generate_series(1, 3) n;
 
 -- Sprinters: 1 F 10, 2 M 20, 3 F 30, 4 M 10, 5 F 10, 6 M 10.
 insert into athletes (id, slug, name, country_code, gender, manager_price)

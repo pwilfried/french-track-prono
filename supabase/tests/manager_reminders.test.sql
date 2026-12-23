@@ -3,7 +3,7 @@
 --   League B: season under way. Matchday 1 (c1) locks in 30 min, matchday 2 (c2) is over and
 --   scored: player 1 (120) beats player 2 (90).
 --   Player 1 validated their lineup of c1, player 2 did not, player 3 turned the family off,
---   player 4 is in their quiet hours. All have a device.
+--   player 4 has no device. The others have one.
 -- Rolled back at the end.
 begin;
 select plan(10);
@@ -25,13 +25,10 @@ from generate_series(1, 4) n;
 insert into push_subscriptions (endpoint, user_id, p256dh, auth)
 select 'https://push.example.test/manager-' || n, ('ac830000-0000-0000-0000-00000000000' || n)::uuid,
   'key', 'auth'
-from generate_series(1, 4) n;
--- No quiet hours (0 to 0), except for player 4: from the current hour in Paris for two hours, so
--- that they still cover the later run of the cron (now + 15 min) even near the end of an hour.
-insert into reminder_settings (user_id, manager, quiet_from, quiet_to)
-select ('ac830000-0000-0000-0000-00000000000' || n)::uuid, n <> 3,
-  case when n = 4 then extract(hour from now() at time zone 'Europe/Paris')::int else 0 end,
-  case when n = 4 then (extract(hour from now() at time zone 'Europe/Paris')::int + 2) % 24 else 0 end
+from generate_series(1, 3) n;
+-- The « Manager » family off for player 3.
+insert into reminder_settings (user_id, manager)
+select ('ac830000-0000-0000-0000-00000000000' || n)::uuid, n <> 3
 from generate_series(1, 4) n;
 
 create function pg_temp.player(p_n int) returns uuid language sql immutable as $$
@@ -98,7 +95,7 @@ select is((select concat_ws('/', payload ->> 'my_score', payload ->> 'their_scor
   '120/90/Rappel Deux/2', 'a head-to-head over, told to each player from their side');
 select is((select count(*)::int from due
            where user_id in (pg_temp.player(3), pg_temp.player(4))),
-  0, 'nothing when the Manager family is off, nor during the quiet hours');
+  0, 'nothing when the Manager family is off, nor without a device');
 
 update events set status = 'live' where slug = 'rappel-e2';
 select is((select count(*)::int from due where kind = 'duel_over'), 0,

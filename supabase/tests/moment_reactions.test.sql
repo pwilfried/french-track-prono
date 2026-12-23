@@ -139,7 +139,7 @@ select is((select count(*) from league_feed_reactions((select league from ctx)))
   'a hidden message is read by no member, not even its author');
 reset role;
 
--- Bob reacts again: Ana, with a device and no quiet hours, gets one grouped notification.
+-- Bob reacts again: Ana, with a device, gets one grouped notification.
 select set_config('request.jwt.claims',
   json_build_object('sub', 'f6720000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
@@ -148,8 +148,7 @@ select add_moment_reaction((select league from ctx), 'new_leader:e1:ana', 'photo
 reset role;
 insert into push_subscriptions (endpoint, user_id, p256dh, auth)
 values ('https://push.example.test/ana672', 'f6720000-0000-0000-0000-000000000001', 'k', 'a');
-insert into reminder_settings (user_id, quiet_from, quiet_to)
-values ('f6720000-0000-0000-0000-000000000001', 0, 0);
+insert into reminder_settings (user_id) values ('f6720000-0000-0000-0000-000000000001');
 select results_eq(
   $$ select kind, payload ->> 'count', payload ->> 'pseudo', payload ->> 'league_name'
      from private.reminder_due()

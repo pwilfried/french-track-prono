@@ -14,8 +14,6 @@ insert into push_subscriptions (endpoint, user_id, p256dh, auth)
 select 'https://push.example.test/open-' || n, ('ac870000-0000-0000-0000-00000000000' || n)::uuid,
   'key', 'auth'
 from generate_series(1, 3) n;
-insert into reminder_settings (user_id, quiet_from, quiet_to)
-select ('ac870000-0000-0000-0000-00000000000' || n)::uuid, 0, 0 from generate_series(1, 3) n;
 
 -- Players 1 and 2 are members; player 3 is not. The mercato opened 1 hour ago.
 insert into manager_leagues (id, name, owner_id, rules, mercato_opened_at) values

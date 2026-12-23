@@ -27,7 +27,7 @@ describe("reminder settings (#681)", () => {
     // When they open it
     const settings = await getReminderSettings(store).execute();
 
-    // Then every family is on, one hour before a lock, quiet from 23 h to 8 h
+    // Then every family is on, one hour before a lock, at any hour
     expect(settings).toEqual(DEFAULT_REMINDER_SETTINGS);
   });
 
@@ -35,12 +35,10 @@ describe("reminder settings (#681)", () => {
     // Given a player
     const store = settingsStore();
 
-    // When they keep only « Pronos oubliés », three hours before, quiet from 22 h to 9 h
+    // When they keep only « Pronos oubliés », three hours before
     await saveReminderSettings(store).execute({
       families: ["forgotten"],
       lead: "180",
-      quietFrom: "22",
-      quietTo: "9",
     });
 
     // Then they find these settings when they come back
@@ -54,8 +52,6 @@ describe("reminder settings (#681)", () => {
         frenchtrack: false,
       },
       leadMinutes: 180,
-      quietFrom: 22,
-      quietTo: 9,
     });
   });
 
@@ -67,8 +63,6 @@ describe("reminder settings (#681)", () => {
     await saveReminderSettings(store).execute({
       families: ["forgotten", "eveningResults", "manager", "trashTalk", "frenchtrack"],
       lead: "60",
-      quietFrom: "23",
-      quietTo: "8",
     });
 
     // Then « Ma ligue » is off (the cron reads it for reactions), « FrenchTrack » stays on
@@ -86,8 +80,6 @@ describe("reminder settings (#681)", () => {
     await saveReminderSettings(store).execute({
       families: ["forgotten", "eveningResults", "manager", "league", "frenchtrack"],
       lead: "60",
-      quietFrom: "23",
-      quietTo: "8",
     });
 
     // Then « Chambrage » is off (the cron reads it), the rest is unchanged
@@ -105,8 +97,6 @@ describe("reminder settings (#681)", () => {
     const saving = saveReminderSettings(store).execute({
       families: [],
       lead: "5",
-      quietFrom: "23",
-      quietTo: "8",
     });
 
     // Then it is refused and nothing changes
