@@ -154,6 +154,8 @@ export const MAX_PLACES_PER_FAMILY = 3;
  * the minimum team covers the starters and the bench, every family's minimum covers its places,
  * every duration and bonus makes sense,
  * a pricing the back-office can suggest prices with.
+ * The database checks the lineup, quotas and minimum team the same way
+ * (private.manager_playable_rules, #2225).
  */
 export function isPlayableManagerRules(rules: ManagerRules): boolean {
   const { quotas, lineup, rounds } = rules;
