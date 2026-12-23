@@ -167,3 +167,39 @@ export function nextDuel(
   }
   return null;
 }
+
+export type FirstLegResult = {
+  opponent: string;
+  myScore: number;
+  theirScore: number;
+  outcome: DuelOutcome;
+};
+
+/**
+ * The first leg against the opponent of the player's head-to-head on `competitionId` (#1459): the
+ * earlier played head-to-head of the same two players, from the player's side. Null on the first
+ * leg, in a single round, when it is not played yet, or when the player has no head-to-head.
+ */
+export function firstLegAgainst(
+  userId: string,
+  competitionId: string,
+  matchdays: readonly SeasonMatchday[],
+  fixtures: readonly SeasonFixture[],
+  scores: readonly SeasonScore[],
+): FirstLegResult | null {
+  const day = matchdays.find((m) => !m.bonus && m.competitionId === competitionId);
+  const now =
+    day && fixtures.find((f) => f.round === day.round && (f.home === userId || f.away === userId));
+  if (!day || !now) return null;
+  const opponent = now.home === userId ? now.away : now.home;
+  const earlier = seasonDuels(matchdays, fixtures, scores).find(
+    (d) =>
+      d.round < day.round &&
+      ((d.home === userId && d.away === opponent) || (d.home === opponent && d.away === userId)),
+  );
+  if (!earlier) return null;
+  const home = earlier.home === userId;
+  const myScore = home ? earlier.homeScore : earlier.awayScore;
+  const theirScore = home ? earlier.awayScore : earlier.homeScore;
+  return { opponent, myScore, theirScore, outcome: duelOutcome(myScore, theirScore).outcome };
+}
