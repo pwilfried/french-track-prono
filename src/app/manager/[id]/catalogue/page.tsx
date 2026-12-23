@@ -14,6 +14,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHead } from "@/components/manager/league-head";
 import { BidsRecapBar } from "@/components/manager/bids-recap";
 import { CatalogueCard } from "@/components/manager/catalogue-card";
+import { CatalogueFilterSheet } from "@/components/manager/catalogue-filter-sheet";
 import { CatalogueFilters } from "@/components/manager/catalogue-filters";
 import { familyWords } from "@/components/manager/family-gap";
 import { FirstMercatoGate } from "@/components/manager/first-mercato";
@@ -27,20 +28,15 @@ import { SEARCH_MAX_LENGTH } from "@/domain/list-view";
 import { GAMES_BEFORE_CURRENT_SEASON } from "@/domain/manager-price";
 import { seasonName } from "@/domain/season";
 import {
-  CATALOGUE_SORTS,
+  catalogueQuery,
   DEFAULT_CATALOGUE_SORT,
-  PARTICIPATION_FILTERS,
+  parseCatalogueParams,
   type CatalogueSort,
   type ParticipationFilter,
 } from "@/domain/manager-catalogue";
 import { teamBuild } from "@/domain/manager-build";
 import { athleteHref } from "@/domain/redirect";
-import {
-  ALL_MANAGER_FAMILIES,
-  MANAGER_SEXES,
-  type ManagerFamily,
-  type ManagerSex,
-} from "@/domain/manager-rules";
+import { type ManagerFamily, type ManagerSex } from "@/domain/manager-rules";
 import {
   createPublicSupabaseClient,
   createSupabaseAthleteDirectory,
@@ -53,6 +49,7 @@ import {
 import { messages } from "../../../messages.fr";
 import { getSessionClient } from "../../../session";
 import { BidForm } from "../../bid-form";
+import { countCatalogueAction } from "../../catalogue-actions";
 import { managerPorts } from "../../data";
 import { DraftPanel, DraftValidated } from "../../draft-panel";
 import { MyBidsPanel } from "../../my-bids-panel";
@@ -123,17 +120,8 @@ export default async function CataloguePage({
   const { id } = await params;
   const search = await searchParams;
   const ports = await managerPorts(`/manager/${id}/catalogue`);
-  const sex = MANAGER_SEXES.includes(search.sexe as ManagerSex)
-    ? (search.sexe as ManagerSex)
-    : null;
-  const family = ALL_MANAGER_FAMILIES.find((f) => f === search.famille) ?? null;
-  // Available athletes show by default; « libres=0 » shows the taken ones too (#1087).
-  const availableOnly = search.libres !== "0";
-  const participation = PARTICIPATION_FILTERS.find((p) => p === search.participation) ?? null;
-  const sort = CATALOGUE_SORTS.find((t) => t === search.tri) ?? DEFAULT_CATALOGUE_SORT;
-  const discipline = family ? (search.epreuve?.slice(0, 60) ?? null) : null;
-  const inBudget = search.budget === "1";
-  const myBids = search.encheres === "1";
+  const { sex, family, discipline, availableOnly, participation, inBudget, myBids, sort } =
+    parseCatalogueParams(search);
   const query = search.q ?? "";
 
   const client = await getSessionClient();
@@ -280,18 +268,7 @@ export default async function CataloguePage({
     };
     // Another family has other disciplines.
     if (change.family !== undefined && !("discipline" in change)) next.discipline = null;
-    const params = new URLSearchParams({
-      ...(query && { q: query }),
-      ...(next.sex && { sexe: next.sex }),
-      ...(next.family && { famille: next.family }),
-      ...(next.family && next.discipline && { epreuve: next.discipline }),
-      ...(!next.availableOnly && { libres: "0" }),
-      ...(next.participation && { participation: next.participation }),
-      ...(next.inBudget && { budget: "1" }),
-      ...(next.myBids && { encheres: "1" }),
-      ...(next.sort !== DEFAULT_CATALOGUE_SORT && { tri: next.sort }),
-      ...(next.page > 1 && { page: String(next.page) }),
-    }).toString();
+    const params = catalogueQuery(query, next, next.page);
     return `/manager/${id}/catalogue${params && `?${params}`}`;
   };
   const pageHref = (page: number) => href({ page });
@@ -405,37 +382,50 @@ export default async function CataloguePage({
             </ul>
           </nav>
         )}
-        {/* The search applies on Enter and keeps the other filters (#497). */}
-        <form role="search">
-          <input
-            type="search"
-            name="q"
-            aria-label={text.search}
-            defaultValue={query}
-            placeholder={text.searchPlaceholder}
-            maxLength={SEARCH_MAX_LENGTH}
-            autoComplete="off"
-            className={field}
+        {/* The search applies on Enter and keeps the other filters (#497); the « Filtres » button
+            opens the sheet with the rest (#2067). */}
+        <div className="flex items-start gap-2">
+          <form role="search" className="min-w-0 flex-1">
+            <input
+              type="search"
+              name="q"
+              aria-label={text.search}
+              defaultValue={query}
+              placeholder={text.searchPlaceholder}
+              maxLength={SEARCH_MAX_LENGTH}
+              autoComplete="off"
+              className={field}
+            />
+            {sex && <input type="hidden" name="sexe" value={sex} />}
+            {family && <input type="hidden" name="famille" value={family} />}
+            {discipline && <input type="hidden" name="epreuve" value={discipline} />}
+            {!availableOnly && <input type="hidden" name="libres" value="0" />}
+            {participation && <input type="hidden" name="participation" value={participation} />}
+            {inBudget && <input type="hidden" name="budget" value="1" />}
+            {myBids && <input type="hidden" name="encheres" value="1" />}
+            {sort !== DEFAULT_CATALOGUE_SORT && <input type="hidden" name="tri" value={sort} />}
+          </form>
+          <CatalogueFilterSheet
+            leagueId={id}
+            query={query}
+            params={{
+              sex,
+              family,
+              discipline,
+              availableOnly,
+              participation,
+              inBudget,
+              myBids,
+              sort,
+            }}
+            total={view === "error" ? null : view.total}
+            disciplines={view === "error" ? [] : view.disciplines}
+            showBudget={mine !== "error" && mine.mercatoOpen && !mine.mercatoDone}
+            countAction={countCatalogueAction}
+            showBids={mine !== "error" && (mine.mercatoOpen || mine.mercatoClosed)}
           />
-          {sex && <input type="hidden" name="sexe" value={sex} />}
-          {family && <input type="hidden" name="famille" value={family} />}
-          {discipline && <input type="hidden" name="epreuve" value={discipline} />}
-          {!availableOnly && <input type="hidden" name="libres" value="0" />}
-          {participation && <input type="hidden" name="participation" value={participation} />}
-          {inBudget && <input type="hidden" name="budget" value="1" />}
-          {myBids && <input type="hidden" name="encheres" value="1" />}
-          {sort !== DEFAULT_CATALOGUE_SORT && <input type="hidden" name="tri" value={sort} />}
-        </form>
+        </div>
         <CatalogueFilters
-          sort={{
-            label: text.sortLabel,
-            options: CATALOGUE_SORTS.map((t) => ({
-              key: t,
-              name: text.sorts[t],
-              active: sort === t,
-              href: href({ sort: t }),
-            })),
-          }}
           families={{
             label: text.familyLabel,
             chips: (league === "error" ? [] : league.rules.quotas).map(({ family: f }) => {
@@ -450,75 +440,6 @@ export default async function CataloguePage({
                 href: href({ family: family === f ? null : f }),
               };
             }),
-          }}
-          disciplines={{
-            label: text.disciplineLabel,
-            chips:
-              view === "error"
-                ? []
-                : view.disciplines.map((d) => ({
-                    key: d,
-                    name: d,
-                    active: discipline === d,
-                    href: href({ discipline: discipline === d ? null : d }),
-                  })),
-          }}
-          sexes={{
-            label: text.sexLabel,
-            chips: MANAGER_SEXES.map((s) => ({
-              key: s,
-              name: text.sexShort[s],
-              active: sex === s,
-              href: href({ sex: sex === s ? null : s }),
-            })),
-          }}
-          participation={{
-            label: text.participationLabel,
-            chips: [
-              {
-                key: "all",
-                name: text.participationFilters.all,
-                active: participation === null,
-                href: href({ participation: null }),
-              },
-              ...PARTICIPATION_FILTERS.map((p) => ({
-                key: p,
-                name: text.participationFilters[p],
-                active: participation === p,
-                href: href({ participation: participation === p ? null : p }),
-              })),
-            ],
-          }}
-          toggles={{
-            label: text.filters,
-            chips: [
-              ...(mine !== "error" && mine.mercatoOpen && !mine.mercatoDone
-                ? [
-                    {
-                      key: "budget",
-                      name: text.inBudget,
-                      active: inBudget,
-                      href: href({ inBudget: !inBudget }),
-                    },
-                  ]
-                : []),
-              {
-                key: "available",
-                name: text.availableOnly,
-                active: availableOnly,
-                href: href({ availableOnly: !availableOnly }),
-              },
-              ...(mine !== "error" && (mine.mercatoOpen || mine.mercatoClosed)
-                ? [
-                    {
-                      key: "bids",
-                      name: text.bidsOnly,
-                      active: myBids,
-                      href: href({ myBids: !myBids }),
-                    },
-                  ]
-                : []),
-            ],
           }}
           clear={
             filtered
