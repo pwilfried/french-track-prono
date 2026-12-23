@@ -22,3 +22,24 @@ export async function readAll<T>(
     rows.push(...data);
   }
 }
+
+/**
+ * Reads every row of a query a page at a time, each page after the last row read (keyset, #2162).
+ * Unlike an offset, it survives rows that are deleted and inserted again between two pages (a final
+ * scored again gives its score lines new random ids): `page(after, size)` is the query for the
+ * `size` rows that follow `after` (the first rows when it is undefined), in an order the key of
+ * which a re-write keeps and which is unique.
+ */
+export async function readAfter<T>(
+  page: (after: T | undefined, size: number) => Page<T>,
+  size = PAGE_ROWS,
+): Promise<{ data: T[]; error: null } | { data: null; error: { code?: string } }> {
+  const rows: T[] = [];
+  for (;;) {
+    const { data, error } = await page(rows.at(-1), size);
+    if (error) return { data: null, error };
+    if (!data || data.length === 0) return { data: rows, error: null };
+    rows.push(...data);
+    if (data.length < size) return { data: rows, error: null };
+  }
+}

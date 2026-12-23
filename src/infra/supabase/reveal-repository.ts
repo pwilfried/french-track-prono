@@ -9,6 +9,7 @@ import { isReaction } from "@/domain/reveal";
 import type { ScoreReason } from "@/domain/scoring";
 
 import { slotFromRow } from "./podium-slot";
+import { readAfter, readAll } from "./read-all";
 
 type Row = {
   id: string;
@@ -28,26 +29,35 @@ export function createSupabaseRevealRepository(client: SupabaseClient): RevealRe
       if (event.error) throw new UseCaseError("REVEAL_UNAVAILABLE");
       if (!event.data || Date.parse(event.data.lock_at) > Date.now()) return { locked: false, predictions: [] };
 
-      const { data, error } = await client
-        .from("predictions")
-        .select("id, user_id, p1, p2, p3, profiles!predictions_user_id_fkey!inner(pseudo, bib_number, bib_color), reactions(user_id, emoji)")
-        .eq("event_id", eventId)
-        .returns<Row[]>();
+      // PostgREST cuts every answer at max_rows (1 000): a final with more podiums is read page by
+      // page, in a stable order (#2147).
+      const { data, error } = await readAll<Row>((from, to) =>
+        client
+          .from("predictions")
+          .select("id, user_id, p1, p2, p3, profiles!predictions_user_id_fkey!inner(pseudo, bib_number, bib_color), reactions(user_id, emoji)")
+          .eq("event_id", eventId)
+          .order("id")
+          .range(from, to)
+          .returns<Row[]>(),
+      );
       if (error) throw new UseCaseError("REVEAL_UNAVAILABLE");
       // The computed points of each prediction, with their reasons (#1155; the rules live in the
       // database, the points are never computed a second time here).
-      const scores = await client
-        .from("score_events")
-        .select("user_id, points, detail")
-        .eq("event_id", eventId)
-        .eq("source", "prediction")
-        .returns<
-          {
-            user_id: string;
-            points: number;
-            detail: { reasons?: ScoreReason[]; jokers?: Partial<JokerPoints> };
-          }[]
-        >();
+      // Each page after the last player read: scoring the final again gives its lines new random
+      // ids, but the same player (#2162).
+      const scores = await readAfter<{
+        user_id: string;
+        points: number;
+        detail: { reasons?: ScoreReason[]; jokers?: Partial<JokerPoints> };
+      }>((after, size) => {
+        let query = client
+          .from("score_events")
+          .select("user_id, points, detail")
+          .eq("event_id", eventId)
+          .eq("source", "prediction");
+        if (after) query = query.gt("user_id", after.user_id);
+        return query.order("user_id").limit(size);
+      });
       if (scores.error) throw new UseCaseError("REVEAL_UNAVAILABLE");
       const scoreOf = new Map(
         scores.data.map((s): [string, PredictionScore] => [

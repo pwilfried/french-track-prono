@@ -115,7 +115,8 @@ l'interface, à regarder en préprod), reste la vérification humaine.
 - Chaque milestone contient quatre issues de pilotage : `milestone-plan` (découper la version),
   `refactor-check` (revue des doublons et du code mort), `break-check` (contrôle adversarial :
   voir « Closing a milestone »), `docs-check` (docs à jour). Exception : le milestone correctif
-  des actions d'un REX (`vX.Y.1 Actions du REX vX.Y.0`, voir « REX after the tag ») n'en a aucune.
+  des actions d'un REX (`vX.Y.1 Actions du REX vX.Y.0`, voir « REX after the tag ») n'en a aucune,
+  et celui des failles d'une version (`vX.Y.1 Correctifs vX.Y.0`) n'a que `break-check`.
 - Labels : type (`feature`, `bug`, `chore`, `docs`, `spike`), zone (`zone:domain`,
   `zone:application`, `zone:infra`, `zone:app`, `zone:db`, `zone:ci`), composant métier
   (`c:scoring`, `c:predictions`, `c:leagues`, `c:leaderboard`, `c:auth`, `c:admin`),
@@ -329,7 +330,14 @@ milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté
    lancement » (sans numéro : le rang change), pas dans la version en cours : le tag de la version ne l'attend pas (décision
    du propriétaire du 16 déc. 2026). Une faille qui casse le critère de la version, sans être à
    régler avant le lancement, reste dans le milestone en cours (le tag attend) ; toute autre
-   faille va dans le milestone suivant.
+   faille va dans le milestone correctif `vX.Y.1 Correctifs vX.Y.0` (décision du propriétaire du
+   22 déc. 2026, comme pour les actions d'un REX), traité et tagué avant la version suivante.
+   L'agent de `break-check` crée ce milestone s'il n'existe pas, au prochain numéro correctif
+   libre : description avec son critère « It works when… », sans « Go prod : donné », et une seule
+   issue de pilotage, un `break-check` limité aux correctifs. Sans faille de ce genre, pas de
+   milestone. Une faille trouvée par le `break-check` d'un milestone correctif n'en ouvre un
+   autre que si elle vient de ces correctifs ; sinon elle va dans la version suivante. Sans cela,
+   chaque milestone correctif en ouvrirait un autre, sans fin.
 4. **Écrire le bilan** dans le commentaire de clôture de `break-check` : attaques tentées,
    résultat, issues ouvertes.
 

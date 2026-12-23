@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 
 import type { RankingLine, RankingRepository } from "@/application/rankings";
@@ -143,6 +143,55 @@ if (url && key) {
         bob.userId,
       ]);
       expect(members).toHaveLength(1200);
+    });
+
+    it("counts every line once when the finals are scored again between two pages (#2146)", async () => {
+      // given Ana and Bob with a line on each of 600 locked finals: 1 200 lines, two pages
+      const [ana, bob] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
+      const { eventId } = createTestEvent();
+      sql(`update events set lock_at = now() - interval '1 hour' where id = '${eventId}'`);
+      sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+        select competition_id, slug || '-' || g, discipline, gender, starts_at, lock_at
+        from events, generate_series(1, 599) g where id = '${eventId}'`);
+      const competitionId = sql(`select competition_id from events where id = '${eventId}'`);
+      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+        select u.id, e.competition_id, e.id, 'prediction', u.points, 'prediction'
+        from events e, (values ('${ana.userId}'::uuid, 2), ('${bob.userId}'::uuid, 1)) u(id, points)
+        where e.competition_id = '${competitionId}'`);
+      const slug = sql(`select slug from competitions where id = '${competitionId}'`);
+      // and a reader whose finals are all scored again (delete, then insert: new random ids)
+      // right after the first page of score lines comes back, as set_event_scores does
+      const { data } = await bob.client.auth.getSession();
+      let pages = 0;
+      const client = createClient(url, key, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: {
+          headers: { Authorization: `Bearer ${data.session!.access_token}` },
+          fetch: async (input, init) => {
+            const response = await fetch(input, init);
+            if (String(input).includes("/score_events") && pages++ === 0) {
+              sql(`with gone as (delete from score_events
+                  where competition_id = '${competitionId}' and source = 'prediction' returning *)
+                insert into score_events (user_id, competition_id, event_id, source, points, reason)
+                select user_id, competition_id, event_id, source, points, reason from gone`);
+            }
+            return response;
+          },
+        },
+      });
+      // when Bob reads the lines of the competition, then of a league of the two
+      const repository = createSupabaseRankingRepository(client);
+      const read = await repository.competitionLines(slug);
+      pages = 0;
+      const members = await repository.competitionLines(slug, [ana.userId, bob.userId]);
+      // then no line is read twice nor skipped: each player keeps the right total
+      for (const lines of [read, members]) {
+        const total = (id: string) =>
+          lines.filter((l) => l.userId === id).reduce((sum, l) => sum + l.points, 0);
+        expect(new Set(lines.map((l) => `${l.eventId}:${l.userId}`)).size).toBe(1200);
+        expect(lines).toHaveLength(1200);
+        expect([total(ana.userId), total(bob.userId)]).toEqual([1200, 600]);
+      }
     });
   });
 } else {
