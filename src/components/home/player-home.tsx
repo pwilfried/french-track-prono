@@ -11,6 +11,7 @@ import { DismissibleHowItWorks } from "./dismissible-how-it-works";
 import { ManagerTodoBlock } from "./manager-todo";
 import { FriendsBlock, type FriendsChallenge, type FriendsLeague } from "./friends-block";
 import { NextActionCard, type ActionCompetition } from "./next-action-card";
+import { ShareEvening } from "./share-evening";
 
 const text = messages.playerHome;
 
@@ -27,6 +28,8 @@ export type PlayerHomeProps = {
    * (#1495); `others` counts the open finals outside it. Null: the next action card.
    */
   evening?: { evening: MyEvening; others: number; scope: PlayScope } | null;
+  /** « Partager ma soirée » (#1353): the results of the player's evening are in, tonight or last night. */
+  shareEvening?: boolean;
   /** The scale, for « Comment ça marche ». */
   exactPoints: number;
   perfectPoints: number;
@@ -57,6 +60,7 @@ export function PlayerHome(props: PlayerHomeProps) {
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
       <div className="flex min-w-0 flex-col gap-5">
         <h1 className="text-lg font-bold text-muted-foreground">{text.hello(pseudo, isNew)}</h1>
+        {props.shareEvening ? <ShareEvening /> : null}
         {props.evening ? (
           <div className="flex flex-col gap-2">
             <EveningCard
