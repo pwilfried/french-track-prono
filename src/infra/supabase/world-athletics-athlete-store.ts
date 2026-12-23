@@ -36,7 +36,7 @@ export function createSupabaseWorldAthleticsAthleteStore(
     async listAthletes() {
       const { data, error } = await readAll<AthleteRow>((from, to) =>
         client
-          .from("athletes")
+          .from("admin_athletes")
           .select(
             "id, name, country_code, world_athletics_status, world_athletics_id, wikidata_id, athlete_disciplines(discipline)",
           )
