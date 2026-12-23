@@ -9,7 +9,12 @@ import {
   type ManagerLeague,
   type PublicManagerLeague,
 } from "@/application/manager-leagues";
+import {
+  listReplacementInvitations,
+  type ReplacementInvitation,
+} from "@/application/manager-replacement";
 import { ErrorNotice } from "@/components/error-notice";
+import { GAME_ACTION_BUTTON } from "@/components/game/game-buttons";
 import { ManagerStart } from "@/components/manager/manager-home";
 import { ManagerLeagueCard } from "@/components/manager/manager-league-card";
 import { ManagerTutorialGate } from "@/components/manager/manager-tutorial";
@@ -19,7 +24,8 @@ import { createSupabaseManagerLineups, createSupabaseManagerSeasonRepository } f
 
 import { messages } from "../messages.fr";
 import { getCurrentUser, getSessionClient } from "../session";
-import { managerPorts } from "./data";
+import { readOr } from "../read-or";
+import { managerPorts, replacementPorts } from "./data";
 import { JoinPublicManagerLeagueForm, JoinWithCodeForm } from "./join-forms";
 
 const text = messages.manager;
@@ -37,7 +43,11 @@ const TUTORIAL_HREF = "/manager?tutoriel=1";
 export default async function ManagerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tutoriel?: string | string[]; quittee?: string | string[] }>;
+  searchParams: Promise<{
+    tutoriel?: string | string[];
+    quittee?: string | string[];
+    refusee?: string | string[];
+  }>;
 }) {
   if (!(await getCurrentUser())) {
     return (
@@ -47,11 +57,17 @@ export default async function ManagerPage({
     );
   }
   const ports = await managerPorts("/manager");
-  const { tutoriel, quittee } = await searchParams;
+  const { tutoriel, quittee, refusee } = await searchParams;
   let leagues: ManagerLeague[] | "error";
   let publics: PublicManagerLeague[] = [];
   let seasons: MySeason[] | "error" = [];
   const now = new Date();
+  // An invitation to take a team (#1984) shows above the leagues; its error hides nothing.
+  const invitations = readOr(
+    "manager replacement invitations",
+    replacementPorts().then((p) => listReplacementInvitations(p).execute()),
+    [] as ReplacementInvitation[],
+  );
   try {
     [leagues, publics, seasons] = await Promise.all([
       listMyManagerLeagues(ports).execute(),
@@ -75,6 +91,28 @@ export default async function ManagerPage({
         <p className="text-sm text-game-ink-soft">{text.slogan}</p>
       </header>
       <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-6">
+        {refusee !== undefined && (
+          <p
+            role="status"
+            className="rounded-card bg-game-card p-4 text-sm font-semibold ring-1 ring-game-line"
+          >
+            {text.replace.refused}
+          </p>
+        )}
+        {(await invitations).map((invitation) => (
+          <section
+            key={invitation.id}
+            aria-label={text.replace.received(invitation.leaving.pseudo, invitation.leagueName)}
+            className="flex flex-col gap-3 rounded-card bg-game-card p-4 ring-2 ring-game-gold-stroke"
+          >
+            <p className="font-semibold">
+              {text.replace.received(invitation.leaving.pseudo, invitation.leagueName)}
+            </p>
+            <Link href={`/manager/invitations/${invitation.id}`} className={GAME_ACTION_BUTTON}>
+              {text.replace.see}
+            </Link>
+          </section>
+        ))}
         {quittee !== undefined && (
           <p
             role="status"

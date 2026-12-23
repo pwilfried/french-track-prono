@@ -16,6 +16,12 @@ import {
   type ManagerLeagueFile,
   type SeasonCompetition,
 } from "@/application/manager-leagues";
+import {
+  getReplacementPlace,
+  listTakeovers,
+  type ReplacementPlace,
+  type Takeover,
+} from "@/application/manager-replacement";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueFeed } from "@/components/leagues/league-feed";
 import { LeagueHead } from "@/components/manager/league-head";
@@ -51,8 +57,9 @@ import {
 import { loadSeasonCutover } from "../../competition";
 import { messages } from "../../messages.fr";
 import { getSessionClient } from "../../session";
-import { managerPorts } from "../data";
+import { managerPorts, replacementPorts } from "../data";
 import { LeaveManagerLeagueForm } from "../leave-form";
+import { ReplacementBlock } from "../replacement-block";
 import { CompetitionsForm, LaunchMercatoForm, MercatoSettingsForm } from "../mercato-form";
 
 const text = messages.manager;
@@ -80,7 +87,7 @@ export default async function ManagerLeaguePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ onglet?: string; introuvable?: string }>;
+  searchParams: Promise<{ onglet?: string; introuvable?: string; reprise?: string }>;
 }) {
   const { id } = await params;
   const query = await searchParams;
@@ -161,6 +168,12 @@ export default async function ManagerLeaguePage({
   const short = !open && !seasonFits(league, new Date().toISOString());
   // Once the mercato is closed, what only served it leaves the page (#1169).
   const closed = mercato.closedAt !== null;
+  // Once the mercato is open, nobody leaves: a player gets replaced (#1984).
+  const [myPlace, takeovers] =
+    tab === "saison" && open
+      ? await replacementState(league.id, ports.userId)
+      : [null, [] as Takeover[]];
+  const takenFrom = new Map(takeovers.map((t) => [t.userId, t]));
   const stagedHead =
     head && head !== "error" && (HEAD_STAGES as readonly string[]).includes(head.stage)
       ? head
@@ -183,6 +196,14 @@ export default async function ManagerLeaguePage({
         back={{ href: "/manager", label: text.back }}
       />
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
+        {query.reprise !== undefined && (
+          <p
+            role="status"
+            className="rounded-2xl bg-game-card px-3.5 py-3 font-semibold text-game-ink ring-2 ring-game-gold-stroke"
+          >
+            {text.replace.taken}
+          </p>
+        )}
         {query.introuvable && (
           <p
             role="status"
@@ -396,7 +417,28 @@ export default async function ManagerLeaguePage({
                       size="sm"
                       tone={p.userId === ports.userId ? "me" : "plain"}
                     />
-                    <span className="min-w-0 flex-1 break-words font-semibold">{p.pseudo}</span>
+                    <span className="flex min-w-0 flex-1 flex-col py-1.5">
+                      {/* The creator replaces an inactive player from their name (#1984). */}
+                      {isOwner && open && p.userId !== ports.userId ? (
+                        <Link
+                          href={`/manager/${league.id}/remplacer?joueur=${encodeURIComponent(p.userId)}`}
+                          aria-label={text.replace.other(p.pseudo)}
+                          className="break-words font-semibold underline decoration-game-edge-strong underline-offset-4 focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none"
+                        >
+                          {p.pseudo}
+                        </Link>
+                      ) : (
+                        <span className="break-words font-semibold">{p.pseudo}</span>
+                      )}
+                      {takenFrom.has(p.userId) && (
+                        <span className="text-xs text-game-ink-soft">
+                          {text.replace.takeover(
+                            takenFrom.get(p.userId)!.fromPseudo,
+                            text.day(takenFrom.get(p.userId)!.at),
+                          )}
+                        </span>
+                      )}
+                    </span>
                     {p.userId === league.ownerId && (
                       <span className="rounded-full px-2 py-0.5 text-xs font-bold text-game-gold-text ring-1 ring-game-gold-stroke">
                         {text.adminBadge}
@@ -428,19 +470,25 @@ export default async function ManagerLeaguePage({
               />
             </section>
 
-            {/* The creator deletes the league instead (#1985); once open, a player gets replaced (#1984). */}
-            {!isOwner && (
-              <section aria-label={text.leave.button} className="flex flex-col gap-2">
-                {open ? (
-                  <p className="text-sm text-game-ink-soft">{text.leave.locked}</p>
-                ) : (
+            {/* Once open, a player gets replaced, the creator too (#1984); before, one leaves
+                and the creator deletes the league instead (#1985). */}
+            {open ? (
+              <ReplacementBlock
+                leagueId={league.id}
+                userId={ports.userId}
+                place={myPlace}
+                now={now}
+              />
+            ) : (
+              !isOwner && (
+                <section aria-label={text.leave.button} className="flex flex-col gap-2">
                   <LeaveManagerLeagueForm
                     leagueId={league.id}
                     leagueName={league.name}
                     isPublic={league.isPublic}
                   />
-                )}
-              </section>
+                </section>
+              )
             )}
           </>
         )}
@@ -491,6 +539,25 @@ function leagueScreens(
       : []),
     ...(over ? [{ href: `${base}/mercato`, label: messages.mercatoReview.title }] : []),
   ];
+}
+
+/**
+ * The player's own place to hand over, and who took over which team (#1984); their error hides
+ * neither the league nor « Me faire remplacer ».
+ */
+async function replacementState(
+  leagueId: string,
+  userId: string,
+): Promise<[ReplacementPlace | null, Takeover[]]> {
+  const ports = await replacementPorts();
+  return Promise.all([
+    getReplacementPlace(ports)
+      .execute({ leagueId, leavingId: userId })
+      .catch(() => null),
+    listTakeovers(ports)
+      .execute({ leagueId })
+      .catch(() => []),
+  ]);
 }
 
 /** The feed of the league (#875); its own error does not hide the league. */

@@ -161,6 +161,8 @@ export { createInMemoryManagerRuleStore } from "./in-memory/manager-rule-reposit
 export { createSupabaseManagerRuleRepository } from "./supabase/manager-rule-repository";
 export { createInMemoryManagerLeagueStore } from "./in-memory/manager-league-repository";
 export { createSupabaseManagerLeagueRepository } from "./supabase/manager-league-repository";
+export { createInMemoryManagerReplacementStore } from "./in-memory/manager-replacement-repository";
+export { createSupabaseManagerReplacementRepository } from "./supabase/manager-replacement-repository";
 export { createInMemoryManagerCatalogue } from "./in-memory/manager-catalogue-repository";
 export { createSupabaseManagerCatalogue } from "./supabase/manager-catalogue-repository";
 export { createInMemoryManagerBidStore } from "./in-memory/manager-bid-repository";

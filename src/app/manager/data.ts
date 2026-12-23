@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 
-import { createSupabaseManagerLeagueRepository } from "@/infra";
+import {
+  createSupabaseManagerLeagueRepository,
+  createSupabaseManagerReplacementRepository,
+} from "@/infra";
 
 import { getCurrentUser, getSessionClient } from "../session";
 
@@ -12,6 +15,11 @@ export async function managerPorts(back: string) {
     userId: user.userId,
     managerLeagues: createSupabaseManagerLeagueRepository(await getSessionClient()),
   };
+}
+
+/** The replacement of a Manager participant (#1984), every right checked by the database. */
+export async function replacementPorts() {
+  return { replacements: createSupabaseManagerReplacementRepository(await getSessionClient()) };
 }
 
 /**
