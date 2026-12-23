@@ -263,8 +263,13 @@ Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
 Quand tu tournes là-bas :
 
 - Travaille sur la branche donnée, dans le périmètre de l'issue. Avant de pousser :
-  `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Pas de Supabase local sur
-  le runner : pgTAP, adaptateurs et e2e tournent dans la CI de la PR ; écris-les quand même.
+  `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Issue `zone:db`,
+  ou PR qui touche `supabase/migrations/` ou `supabase/tests/` : une base Supabase locale, vide et
+  jetable, tourne sur le runner (#2221). Lance `npm run test:db` (pgTAP, contrôle SQL, adaptateurs ;
+  environ 4 min, donc avec un délai de 10 min) avant de pousser, et donne son résultat dans ton
+  résumé. Pendant que tu corriges, un seul fichier : `npm run test:db -- supabase/tests/x.test.sql`.
+  Si la commande dit qu'il n'y a pas de base ici, ou pour les e2e, la CI de la PR s'en charge ;
+  écris ces tests quand même.
 - Tu changes un texte, un nom d'onglet ou de bouton, un rôle ARIA ou la place d'un bouton : cherche
   l'ancien texte dans **tous** les tests e2e et dans le test de fumée de préprod
   (`grep -rn "<ancien texte>" e2e/ scripts/smoke.sh`) et mets-les à jour dans la même PR, pas
@@ -385,6 +390,7 @@ Disponibles : `npm run dev`, `npm run build`, `npm run start`, `npm run lint`,
 `npm run storybook` (composants), `npm run test:storybook` (play functions, navigateur Chromium),
 `npm run build-storybook`, `npm run test:e2e` (Playwright, Supabase local + `npm run build`),
 `supabase start`, `supabase db reset`, `supabase test db` (pgTAP),
+`npm run test:db` (base locale remise à zéro, puis pgTAP, contrôle SQL et adaptateurs),
 `npm run db:open-events`, `npm run db:demo-players`, `npm run db:test-points`,
 `npm run db:load-euro`, `npm run db:euro-results` et `npm run db:demo-full` (données de test
 locales, voir `docs/SETUP.md`).

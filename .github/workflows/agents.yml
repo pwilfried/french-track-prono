@@ -45,6 +45,7 @@ jobs:
       claude: ${{ steps.route.outputs.claude }}
       auto: ${{ steps.route.outputs.auto }}
       model: ${{ steps.route.outputs.model }}
+      database: ${{ steps.route.outputs.database }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -88,6 +89,23 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # A database issue or PR (#2221): Claude runs `npm run test:db` before it pushes. An empty local
+      # database, no remote project and no secret. If it does not start, Claude works without it
+      # and the CI of the PR runs these tests, as before.
+      - name: Reserve the local Supabase ports
+        if: needs.route.outputs.database == 'true'
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      # Pinned to a commit: this job can write to the repository.
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        if: needs.route.outputs.database == 'true'
+        continue-on-error: true
+        with:
+          version: 3.0.0
+      - name: Start local Supabase
+        if: needs.route.outputs.database == 'true'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - id: claude
         uses: anthropics/claude-code-action@v1
         continue-on-error: true
