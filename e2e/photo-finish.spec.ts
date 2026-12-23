@@ -56,7 +56,8 @@ async function setUp(page: import("@playwright/test").Page, tag: string, lastIsO
        ('${friendId}', '${last}', '${ids[0]}', '${ids[1]}', '${ids[2]}'),
        ('${ownerId}', '${last}', '${ids[1]}', '${ids[0]}', '${ids[2]}')`);
   sql(`insert into league_predictions (league_id, user_id, event_id) values
-       ('${league}', '${friendId}', '${last}'), ('${league}', '${ownerId}', '${last}')`);
+       ('${league}', '${friendId}', '${last}'), ('${league}', '${ownerId}', '${last}'),
+       ('${league}', '${friendId}', '${first}'), ('${league}', '${ownerId}', '${first}')`);
   if (!lastIsOpen) {
     sql(`update events set starts_at = ${DAY_START} + interval '2 minutes',
          lock_at = ${DAY_START} + interval '2 minutes' where id = '${last}'`);
