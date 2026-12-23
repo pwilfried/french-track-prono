@@ -3,6 +3,7 @@
 import type { AdminActionKind } from "@/domain/admin-log";
 import { eventLabel, keepUnits } from "@/domain/event-label";
 import type { ThresholdSense } from "@/domain/manager-bench";
+import { seasonRounds } from "@/domain/manager-schedule";
 import type { ManagerFamily } from "@/domain/manager-rules";
 
 /** « 1er », « 2e »… */
@@ -800,7 +801,7 @@ export const messages = {
       `Il manque ${missing} ${missing <= 1 ? "compétition" : "compétitions"} pour lancer le mercato.`,
     toSingleRoundTitle: "La ligue est passée en aller simple",
     toSingleRoundBody: (players: number) =>
-      `Il faut ${2 * (players - 1)} compétitions pour que ${players} joueurs s'affrontent deux fois.`,
+      `Il faut ${seasonRounds(players, 2)} compétitions pour que ${players} joueurs s'affrontent deux fois.`,
     saveCompetitions: "Enregistrer les compétitions",
     competitionsSaved: "Compétitions enregistrées.",
     /** The custom mercato ends less than 1 hour before the first competition. */

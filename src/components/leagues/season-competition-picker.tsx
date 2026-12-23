@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/account/submit-button";
 import type { CompetitionScope, CompetitionVenue } from "@/domain/competition";
 import { SEARCH_MAX_LENGTH } from "@/domain/list-view";
 import { MANAGER_PLAYER_CHOICES, seasonAdvice } from "@/domain/manager-league";
+import { seasonRounds } from "@/domain/manager-schedule";
 import {
   filterCompetitions,
   groupByMonth,
@@ -283,7 +284,7 @@ export function SeasonCompetitionPicker({
 }) {
   const [ids, setIds] = useState(() => new Set(chosen));
   const [players, setPlayers] = useState(manager?.initial ?? null);
-  const needed = players === null ? minimum : players - 1;
+  const needed = players === null ? minimum : seasonRounds(players, 1);
   const [filters, setFilters] = useState<PickerFilters>(NO_FILTERS);
   const quick = useMemo(() => quickSelections(competitions), [competitions]);
   const levels = useMemo(() => levelsOf(competitions), [competitions]);

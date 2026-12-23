@@ -494,6 +494,28 @@ gardent ces règles.
   l'alignement, aux deux stades de la confrontation et à l'aperçu du back-office. La carte
   montre le maillot, le nom et l'épreuve ; la famille est écrite sur le stade.
 
+### Où vit chaque règle (refactor v0.62, #2141)
+
+Une seule source par règle ; tout le reste la lit.
+
+- **Familles et places** : `ALL_MANAGER_FAMILIES`, `managerFamilies(lineup)` et `lineupPlaces`
+  (`src/domain/manager-rules.ts`, `manager-lineup.ts`) ; en base `private.manager_family` et
+  `private.manager_league_families`. Le stade (`stadium-spots.ts`) ne connaît que la zone de
+  chaque famille (piste du haut, herbe, piste du bas) et se construit des places : aucune position
+  n'y est écrite.
+- **Quotas, budget, nombre de joueurs** : `ManagerRules` (budget, `minTeamSize`, un quota par
+  famille, `lineup`), copiées dans la ligue à sa création. Le nombre de joueurs (4, 6, 8 ou 10) est
+  choisi par le créateur (#2100) ; l'ancienne règle de #644 (minimum de 6 compétitions, nombre de
+  joueurs déduit des compétitions) n'existe plus.
+- **Format** : `seasonFormat` (aller simple dès N − 1 compétitions, aller-retour dès 2 × (N − 1),
+  le reste en journées bonus) et `seasonAdvice` (`src/domain/manager-league.ts`), avec
+  `seasonRounds` (`manager-schedule.ts`) pour compter les journées. La création, la page de ligue,
+  l'invitation, le message de passage en aller simple et la base (`private.manager_season_legs()`)
+  les partagent ; aucun « N − 1 » écrit ailleurs.
+- **Prix** : `PAST_SEASON_WEIGHTS` (3, 2, 1, `src/domain/manager-price.ts`), la saison la plus
+  récente pèse le plus ; une saison inconnue est écartée et les poids restants se partagent
+  (#1951).
+
 ## 4. Points (v0.15)
 
 **Score d'une compétition = points des tables ÷ `tablesDivisor` (10, entier inférieur, par

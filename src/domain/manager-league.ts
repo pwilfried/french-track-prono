@@ -1,4 +1,5 @@
 import { currentRound, roundEndsAt, roundHours, type RoundRules } from "./manager-round";
+import { seasonRounds } from "./manager-schedule";
 
 /**
  * A French Track Manager league (#2100, replaces the rule of #644): the creator chooses the number
@@ -27,10 +28,10 @@ export type SeasonFormat = {
 /** The format of `players` over `competitions` matchdays, or null when the season cannot start. */
 export function seasonFormat(players: number, competitions: number): SeasonFormat | null {
   if (!isManagerPlayerCount(players) || !Number.isInteger(competitions)) return null;
-  const round = players - 1;
-  if (competitions < round) return null;
-  const legs: SeasonLegs = competitions >= 2 * round ? 2 : 1;
-  return { players, legs, duelDays: legs * round, bonusDays: competitions - legs * round };
+  if (competitions < seasonRounds(players, 1)) return null;
+  const legs: SeasonLegs = competitions >= seasonRounds(players, 2) ? 2 : 1;
+  const duelDays = seasonRounds(players, legs);
+  return { players, legs, duelDays, bonusDays: competitions - duelDays };
 }
 
 /** The round durations a creator may choose, in hours; 6 h for a short mercato (#1166). */
@@ -220,11 +221,14 @@ export type SeasonAdvice =
 export function seasonAdvice(players: number, competitions: number): SeasonAdvice {
   const format = seasonFormat(players, competitions);
   if (!format) {
-    return { kind: "too-few", missing: Math.max(0, players - 1 - Math.max(0, competitions)) };
+    return {
+      kind: "too-few",
+      missing: Math.max(0, seasonRounds(players, 1) - Math.max(0, competitions)),
+    };
   }
   return {
     kind: "format",
     format,
-    toHomeAndAway: format.legs === 2 ? null : 2 * (players - 1) - competitions,
+    toHomeAndAway: format.legs === 2 ? null : seasonRounds(players, 2) - competitions,
   };
 }
