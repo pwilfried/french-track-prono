@@ -11,7 +11,8 @@ dans le dépôt le 9 novembre 2026. Elles remplacent les propositions du spike #
 Un mode de gestion d'équipe d'athlétisme dans French Track Prono. Chaque participant recrute son
 équipe aux enchères secrètes, aligne une sélection avant chaque compétition, marque des points
 avec les performances réelles de ses athlètes (barème hongrois), des bonus sportifs et ses
-pronostics classiques, et affronte les autres dans un championnat aller-retour.
+pronostics classiques, et affronte les autres dans un championnat, en aller-retour ou en aller
+simple selon le nombre de compétitions (#2100).
 
 Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'achat, pas de lot.
 
@@ -20,24 +21,35 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
 - Un joueur crée une ligue, en devient l'administrateur, choisit son nom et sa visibilité :
   **publique** (inscription libre dans la limite des places) ou **privée** (sur invitation du
   créateur). Il voit la liste des participants.
-- **Le nombre de joueurs vient des compétitions** (décision du propriétaire du 13 nov. 2026, #644,
-  qui remplace le choix d'un nombre pair de 4 à 10 de #619) : le championnat est un aller-retour,
-  avec N joueurs **2 × (N − 1) journées**, une journée = une compétition (4 → 6, 6 → 10, 8 → 14,
-  10 → 18). À la création, le créateur choisit **au moins 6 compétitions** parmi les compétitions
-  éligibles (back-office) qui ne sont pas terminées. N = le plus grand nombre pair de 4 à 10 tel que
-  2 × (N − 1) ≤ nombre de compétitions, exactement (10 compétitions → 6 joueurs). Les compétitions
-  en trop, à la fin, sont des **journées bonus** (points du Manager seulement, sans confrontation) :
-  8 compétitions → 4 joueurs, 6 journées + 2 bonus ; au-delà de 18, 10 joueurs et le reste en
-  bonus. L'écran affiche le calcul en direct (« 8 compétitions → 4 joueurs · 6 journées
-  aller-retour + 2 bonus »). La ligue est complète à ce nombre. Le créateur peut ajouter ou retirer
-  des compétitions tant que le mercato n'est pas ouvert ; le nombre suit, jamais sous les inscrits.
+- **Le créateur choisit le nombre de joueurs, l'app choisit le format** (décision du
+  propriétaire du 22 déc. 2026, #2100, qui remplace la règle de #644 : nombre de joueurs déduit
+  des compétitions, toujours en aller-retour). Une ligue peut être lancée en cours de saison :
+  avec 9 compétitions, un groupe de 6 amis doit pouvoir jouer. Le créateur choisit **4, 6, 8 ou
+  10 joueurs**, puis les compétitions parmi les éligibles (back-office) qui ne sont pas terminées.
+  Avec N joueurs et J journées (une journée = une compétition) :
+  - J ≥ 2 × (N − 1) : **aller-retour** (chacun affronte les autres deux fois) ;
+  - N − 1 ≤ J < 2 × (N − 1) : **aller simple** (une fois ; domicile et extérieur à 1 près) ;
+  - J < N − 1 : lancement refusé, avec le nombre de compétitions qui manquent.
+
+  Le minimum de 6 compétitions disparaît : il en faut N − 1 (3 pour 4 joueurs). Les journées en
+  trop, à la fin, sont des **journées bonus** (points du Manager seulement, sans confrontation).
+  Avec 9 journées : 4 joueurs → aller-retour, 6 duels + 3 bonus ; 6 → aller simple, 5 + 4 ;
+  8 → aller simple, 7 + 2 ; 10 → aller simple, 9 + 0. L'écran de création affiche « Nombre de
+  joueurs » avant les compétitions, puis trois cases « compétitions, format, bonus » en direct et
+  un conseil (« Ajoute 1 compétition pour un aller-retour »). Le format est annoncé à tous les
+  membres sur la page de la ligue avant le lancement, et avant de rejoindre (invitation, ligues
+  publiques). Il est recalculé si les compétitions ou le nombre de joueurs changent, ou si le
+  mercato est repoussé, puis **figé au lancement** du mercato (`season_legs`). Le créateur peut
+  changer le nombre de joueurs et les compétitions tant que le mercato n'est pas ouvert, jamais
+  sous le nombre d'inscrits ; si la ligue passe en aller simple, il le voit. La ligue est complète
+  à ce nombre. « Aller » et « Retour » ne s'affichent qu'en aller-retour.
 - **Fin du mercato et première compétition** (#644, #1166) : une compétition ne compte que si le
   mercato finit **au moins 1 h avant sa première épreuve**. Un mercato dure au moins son premier
   tour (`firstRoundEnd`) : avant l'ouverture, la saison compte les compétitions qui commencent au
   moins 1 h après lui. En durée personnalisée, si le premier tour finit moins de 1 h avant la
   première compétition, la page prévient le créateur (« Ton mercato finira après le début de …
   Elle ne comptera pas : la saison commencera à … »). S'il ne reste plus assez de compétitions pour
-  l'aller-retour, le mercato ne se lance pas (ni à la main, ni à sa date) tant que le créateur n'a
+  un aller simple (N − 1), le mercato ne se lance pas (ni à la main, ni à sa date) tant que le créateur n'a
   pas ajouté une compétition ou raccourci le premier tour (`private.manager_season_fits`). Le calendrier des journées se génèrera à la fin du mercato, avec les compétitions qui
   remplissent la condition (`seasonCompetitions`), quand le championnat sera construit.
 - **Réglages du mercato (créateur seulement, #619)** : durée des tours « automatique » (celle des
@@ -47,21 +59,28 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   **si et seulement si** la cible est atteinte et qu'il reste assez de compétitions (#644), sinon
   il attend (la tâche des tours l'ouvre dès que c'est le cas). Le créateur peut aussi le lancer tout de suite, seulement quand la
   cible est atteinte. Les inscriptions ferment au lancement. Écran : la page de la ligue.
-- En base (#619, #644) : `manager_leagues.player_target` (pair, 4 à 10, déduit des compétitions
-  par `private.manager_player_count`), `competition_ids` (les compétitions choisies, la première
-  d'abord), `mercato_starts_at` et `round_mode` (`auto` ou `custom`).
+- En base (#619, #644, #2100) : `manager_leagues.player_target` (4, 6, 8 ou 10, choisi par le
+  créateur), `season_legs` (1 aller simple, 2 aller-retour, figé à l'ouverture du mercato ; nul
+  avant, 2 pour les ligues ouvertes avant #2100), `competition_ids` (les compétitions choisies, la
+  première d'abord), `mercato_starts_at` et `round_mode` (`auto` ou `custom`). Le format vient de
+  `private.manager_season_legs(joueurs, compétitions)` sur les compétitions comptées
+  (`private.manager_counted_competitions`) ; avant l'ouverture, `private.manager_planned_legs`
+  donne celui de l'ouverture prévue (à sa date, sinon maintenant), lu par
+  `list_public_manager_leagues` et `manager_invite_status` (qui rendent aussi la cible et les
+  compétitions comptées).
   `list_manager_available_competitions` liste les compétitions éligibles non terminées, avec leur
   première épreuve (`private.manager_first_event`) ; `create_manager_league(nom, publique,
-  compétitions)` et `set_manager_competitions` (créateur seul, avant le mercato) vérifient le
-  choix et recalculent la cible. `set_manager_mercato` enregistre les réglages (créateur seul) et
+  compétitions, joueurs)` et `set_manager_competitions(ligue, compétitions, joueurs)` (créateur
+  seul, avant le mercato, verrou sur la ligue) vérifient le choix. `set_manager_mercato` enregistre les réglages (créateur seul) et
   récrit `rules.rounds` : en `auto`, les tours des règles French Track ; en `custom`, le 1er tour
   puis les suivants (`longRounds = 1`). `launch_manager_mercato` ouvre le mercato tout de suite ;
   `private.open_manager_mercatos`, lancé chaque minute par le job pg_cron `manager-rounds`, ouvre ceux dont la date est
   passée ; tous deux exigent la cible atteinte et assez de compétitions après la fin prévue
-  (`private.manager_season_fits`). Codes : FT015 mercato déjà ouvert, FT026 joueurs manquants,
-  FT027 compétitions refusées (moins de 6, indisponibles, ou moins de joueurs que d'inscrits),
-  FT028 pas assez de compétitions après la fin prévue du mercato. Les ligues créées avant gardent
-  leurs compétitions et leur cible. Règles pures : `seasonFormat`, `seasonCompetitions`,
+  (`private.manager_season_fits`), et figent `season_legs`. Codes : FT015 mercato déjà ouvert,
+  FT025 nombre de joueurs refusé (pas 4, 6, 8 ou 10, ou sous les inscrits), FT026 joueurs
+  manquants, FT027 compétitions refusées (moins de N − 1, ou indisponibles), FT028 pas assez de
+  compétitions après la fin prévue du mercato. Les ligues créées avant gardent leurs compétitions
+  et leur cible. Règles pures : `seasonFormat`, `seasonAdvice`, `seasonCompetitions`,
   `hasEnoughCompetitions`, `src/domain/manager-league.ts`.
 - **Présentation du mode** (#618, #616, puis #802) : à sa première visite de `/manager`, le
   joueur voit trois écrans par-dessus la page, qu'il peut passer à tout moment : le principe
@@ -78,8 +97,8 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   composition des équipes (ex. sprinteurs hommes et femmes, demi-fond, fond, lancers), règles de
   recrutement, notation, bonus sportifs, compétitions éligibles, calendrier, durée des enchères,
   clôture du mercato, règles d'alignement.
-- Le créateur d'une ligue choisit ses compétitions parmi les compétitions éligibles non terminées
-  (#644, voir plus haut).
+- Le créateur d'une ligue choisit son nombre de joueurs puis ses compétitions parmi les
+  compétitions éligibles non terminées (#2100, voir plus haut).
 - **Sélecteur de compétitions** (#663, création de la ligue et réglages avant le mercato) : un seul
   écran pour la saison, `SeasonCompetitionPicker`. En tête, des sélections rapides qui cochent
   d'un geste (« Toute la saison », « Saison en salle », un niveau, « Grands championnats »,
@@ -562,7 +581,9 @@ les scores déjà stockés (tables ÷ diviseur, pronos à 0).
 ## 5. Championnat (v0.16)
 
 - **Aller-retour** : chaque participant affronte tous les autres deux fois, à domicile puis à
-  l'extérieur ; calendrier généré au lancement de la saison, fixe ensuite.
+  l'extérieur ; calendrier généré au lancement de la saison, fixe ensuite. **Aller simple** quand
+  les compétitions manquent pour l'aller-retour (#2100, format figé au lancement du mercato) :
+  l'aller seul, chaque paire une fois, domicile et extérieur répartis à 1 près.
 - Calendrier (#432) : tiré à la **clôture du mercato** (début de la saison), quelle que soit la
   façon dont il se clôt (déclencheur sur `manager_leagues.mercato_closed_at`), une seule fois :
   une ligue qui a un calendrier le garde. Tables `manager_matchdays` (journée, compétition,
@@ -574,16 +595,19 @@ les scores déjà stockés (tables ÷ diviseur, pronos à 0).
   adversaire par journée, chaque paire deux fois, une fois à domicile chacun ; jamais trois
   journées de suite à domicile ou à l'extérieur, jamais le même adversaire deux journées de
   suite. Le retour reprend les paires de l'aller, domicile et extérieur inversés, en commençant
-  par la 2e journée de l'aller (la 1re vient en dernier). Rien avec un nombre impair de joueurs.
+  par la 2e journée de l'aller (la 1re vient en dernier). En aller simple (`season_legs = 1`,
+  `seasonSchedule(joueurs, 1)`), l'aller seul : n − 1 journées. Une ligue ouverte avant #2100
+  garde son aller-retour. Rien avec un nombre impair de joueurs.
 - **Compétitions de la saison** (règle du propriétaire, 13 nov. 2026, #432) : celles de la
   ligue dont la **première épreuve commence au moins 1 h après la fin du mercato** (une
   compétition sans épreuve compte à partir de minuit, heure de Paris, de sa date de début), dans l'ordre des
   dates (première épreuve, puis nom). Une compétition qui commence plus tôt ne compte pas.
 - **Une compétition = une journée** (réponse du propriétaire, 10 nov. 2026, #440) : les
-  compétitions de la saison vont aux journées 1, 2, 3… Les 2 × (n − 1) premières sont des
-  journées de confrontation ; **les compétitions en trop, à la fin, sont des journées bonus**
-  (`bonus`) : points du Manager seulement, sans confrontation ni points de classement. Le nombre
-  de joueurs vient des compétitions (#644) : il y en a toujours assez au lancement. Si la règle
+  compétitions de la saison vont aux journées 1, 2, 3… Les 2 × (n − 1) premières (aller-retour)
+  ou les n − 1 premières (aller simple, #2100) sont des journées de confrontation ; **les
+  compétitions en trop, à la fin, sont des journées bonus** (`bonus`) : points du Manager
+  seulement, sans confrontation ni points de classement. Le format est figé au lancement avec les
+  compétitions comptées (#2100) : il y en a toujours assez au lancement. Si la règle
   de la fin du mercato en retire trop, une journée de confrontation au-delà de la dernière
   compétition n'en a pas (`competition_id` nul) et ne se joue pas.
 - **Une confrontation par compétition éligible** : le score total le plus haut gagne, égalité =
@@ -771,7 +795,8 @@ l'adversaire au verrou. Règles et calcul : `docs/architecture.md`, « Jokers Ma
 - **Compétitions et journées** : une compétition éligible = une journée, chaque participant y a
   un adversaire. Il en faut au moins 2 × (n − 1) pour n participants (#644 en déduit le nombre de
   joueurs). Les autres options (une compétition pour plusieurs journées, aller simple quand les
-  compétitions manquent) sont écartées.
+  compétitions manquent) sont écartées. Revu le 22 déc. 2026 (#2100) : l'aller simple revient
+  quand les compétitions manquent pour l'aller-retour (section 1).
 - **Compétitions en trop** (13 novembre 2026, #432) : des journées bonus à la fin, sans
   confrontation (section 5).
 

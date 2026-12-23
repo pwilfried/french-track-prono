@@ -15,7 +15,12 @@ import type { RoundMode } from "@/domain/manager-league";
 import { formText, formTexts } from "../form-data";
 import { managerPorts } from "./data";
 
-export type MercatoFormState = { error?: ErrorCode; saved?: boolean };
+export type MercatoFormState = {
+  error?: ErrorCode;
+  saved?: boolean;
+  /** The league went from a home-and-away to a single round: the players chosen (#2100). */
+  toSingleRound?: number;
+};
 
 /** The creator sets the mercato of their league (#619); the start is typed in Paris time. */
 export async function setMercatoAction(
@@ -52,24 +57,31 @@ export async function setMercatoAction(
   return { saved: true };
 }
 
-/** The creator adds or removes competitions before the mercato (#644): the players follow. */
+/**
+ * The creator changes the number of players and the competitions before the mercato (#2100): the
+ * format follows; a league that goes to a single round says so.
+ */
 export async function setCompetitionsAction(
   _: MercatoFormState,
   data: FormData,
 ): Promise<MercatoFormState> {
   const id = formText(data, "league");
   const ports = await managerPorts(`/manager/${id}`);
+  const players = Number(formText(data, "players"));
+  let toSingleRound: boolean;
   try {
-    await setManagerCompetitions(ports).execute({
+    ({ toSingleRound } = await setManagerCompetitions(ports).execute({
       id,
+      players,
       competitionIds: formTexts(data, "competitions"),
-    });
+      now: new Date().toISOString(),
+    }));
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
   }
   revalidatePath(`/manager/${id}`);
-  return { saved: true };
+  return toSingleRound ? { saved: true, toSingleRound: players } : { saved: true };
 }
 
 /** The creator launches the mercato now, once the players are all in: round 1 opens. */

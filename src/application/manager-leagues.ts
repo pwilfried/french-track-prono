@@ -4,14 +4,16 @@ import { normalizeInviteCode, validateLeagueName } from "@/domain/league";
 import type { PickableCompetition } from "@/domain/season-picker";
 import {
   canLaunchMercato,
-  fitsMembers,
   hasEnoughCompetitions,
+  isManagerPlayerCount,
   isRoundHours,
   firstRoundEnd,
   seasonCompetitions,
   seasonFormat,
   type MercatoLaunch,
   type RoundMode,
+  type SeasonFormat,
+  type SeasonLegs,
 } from "@/domain/manager-league";
 import type { ManagerRules } from "@/domain/manager-rules";
 
@@ -25,7 +27,7 @@ export type ManagerLeague = {
   inviteCode: string;
   ownerId: string;
   memberCount: number;
-  /** The players the league waits for, derived from its competitions (#644). */
+  /** The players the league waits for, as its creator chose (#2100). */
   target: number;
 };
 
@@ -43,8 +45,8 @@ export function participantLookup(participants: readonly ManagerParticipant[]) {
 }
 
 /**
- * The mercato of a league, as its creator set it (#619): the players it waits for (derived from
- * its competitions, #644), when it opens by itself (ISO, null: only when launched), when it
+ * The mercato of a league, as its creator set it (#619): the players it waits for (chosen by its
+ * creator, #2100), when it opens by itself (ISO, null: only when launched), when it
  * opened and closed, and whether its rounds follow French Track rules. The durations are in
  * `rules.rounds`. `closedRounds` holds the real closes of its closed rounds, in order: a round
  * closes early once every participant has finished it (#1084).
@@ -57,6 +59,8 @@ export type ManagerMercato = {
   closedAt: string | null;
   roundMode: RoundMode["mode"];
   closedRounds: string[];
+  /** The format frozen at the opening of the mercato (#2100); null before. */
+  legs: SeasonLegs | null;
 };
 
 export type MercatoSettings = { startsAt: string | null; rounds: RoundMode };
@@ -72,11 +76,23 @@ export type ManagerLeagueFile = ManagerLeague & {
   participants: ManagerParticipant[];
 };
 
-/** A public league the player can still join. */
-export type PublicManagerLeague = { id: string; name: string; memberCount: number; target: number };
+/**
+ * A public league the player can still join, with the format it would play (#2100): null while
+ * it has too few competitions.
+ */
+export type PublicManagerLeague = {
+  id: string;
+  name: string;
+  memberCount: number;
+  target: number;
+  season: SeasonFormat | null;
+};
 
 /** Whether an invite code still lets a player in (#781): the database answers, members or not. */
 export type InviteStatus = "open" | "full" | "mercato_open" | "unknown";
+
+/** What the invite link tells before joining (#781, #2100): the status, and the format. */
+export type ManagerInvite = { status: InviteStatus; season: SeasonFormat | null };
 
 export type JoinOutcome =
   | { outcome: "joined"; leagueId: string }
@@ -86,29 +102,35 @@ export type JoinOutcome =
 export interface ManagerLeagueRepository {
   /** The competitions a league can be created with: eligible, not finished, first one first. */
   availableCompetitions(): Promise<SeasonCompetition[]>;
-  /** The database checks the competitions again: available, at least 6. */
+  /**
+   * The database checks the players (4, 6, 8 or 10) and the competitions again: available, at
+   * least N − 1.
+   */
   create(
     name: string,
     isPublic: boolean,
     competitionIds: string[],
-  ): Promise<{ id: string } | "banned" | "competitions_refused">;
+    players: number,
+  ): Promise<{ id: string } | "banned" | "competitions_refused" | "players_refused">;
   /** With a code; joining a league twice simply answers it. */
   join(code: string): Promise<JoinOutcome>;
   joinPublic(id: string): Promise<JoinOutcome>;
   /** An unknown code counts as a wrong code, as when joining; a participant reads « open ». */
-  inviteStatus(code: string): Promise<InviteStatus>;
+  inviteStatus(code: string): Promise<ManagerInvite>;
   listPublic(): Promise<PublicManagerLeague[]>;
   listMine(): Promise<ManagerLeague[]>;
   /** Null for a league the player is not in. */
   find(id: string): Promise<ManagerLeagueFile | null>;
   /**
-   * The creator only, while the mercato is not open: the players are derived again. The database
-   * checks them again: available, at least 6, never fewer players than already in.
+   * The creator only, while the mercato is not open: the players and the competitions. The
+   * database checks them again: never fewer players than already in, at least N − 1 available
+   * competitions.
    */
   setCompetitions(
     id: string,
     competitionIds: string[],
-  ): Promise<"set" | "not_owner" | "mercato_open" | "competitions_refused">;
+    players: number,
+  ): Promise<"set" | "not_owner" | "mercato_open" | "competitions_refused" | "players_refused">;
   /** The creator only, while the mercato is not open. */
   setMercato(id: string, settings: MercatoSettings): Promise<"set" | "not_owner" | "mercato_open">;
   /**
@@ -130,30 +152,45 @@ export function listSeasonCompetitions(ports: Ports) {
   return { execute: () => ports.managerLeagues.availableCompetitions() };
 }
 
-/** The competitions chosen, each once; at least 6 of them. */
-function chosenCompetitions(ids: readonly string[]): string[] {
+/** The players chosen: 4, 6, 8 or 10. */
+function chosenPlayers(players: number): number {
+  if (!isManagerPlayerCount(players)) throw new UseCaseError("MANAGER_PLAYERS_INVALID");
+  return players;
+}
+
+/** The competitions chosen, each once; at least N − 1 of them for `players` (#2100). */
+function chosenCompetitions(ids: readonly string[], players: number): string[] {
   const unique = [...new Set(ids.filter((id) => id !== ""))];
-  if (!seasonFormat(unique.length)) throw new UseCaseError("MANAGER_COMPETITIONS_TOO_FEW");
+  if (!seasonFormat(players, unique.length)) throw new UseCaseError("MANAGER_COMPETITIONS_TOO_FEW");
   return unique;
 }
 
 /**
  * Any player creates a league and is its admin; every name is moderated, public or not. They
- * choose its competitions, at least 6: the number of players follows (#644).
+ * choose its number of players (4, 6, 8 or 10), then its competitions, at least N − 1: the format
+ * follows (#2100).
  */
 export function createManagerLeague(ports: Ports) {
   return {
     async execute(input: {
       name: string;
       isPublic: boolean;
+      players: number;
       competitionIds: string[];
     }): Promise<{ id: string }> {
       const name = validateLeagueName(input.name);
       if (!name.ok) throw new UseCaseError(name.code);
       if (isBannedName(name.name)) throw new UseCaseError("LEAGUE_NAME_BANNED");
-      const competitions = chosenCompetitions(input.competitionIds);
-      const created = await ports.managerLeagues.create(name.name, input.isPublic, competitions);
+      const players = chosenPlayers(input.players);
+      const competitions = chosenCompetitions(input.competitionIds, players);
+      const created = await ports.managerLeagues.create(
+        name.name,
+        input.isPublic,
+        competitions,
+        players,
+      );
       if (created === "banned") throw new UseCaseError("LEAGUE_NAME_BANNED");
+      if (created === "players_refused") throw new UseCaseError("MANAGER_PLAYERS_INVALID");
       if (created === "competitions_refused") {
         throw new UseCaseError("MANAGER_COMPETITIONS_REFUSED");
       }
@@ -217,9 +254,9 @@ export function joinPublicManagerLeague(ports: Ports) {
  */
 export function checkManagerInvite(ports: Ports) {
   return {
-    async execute(input: { code: string }): Promise<InviteStatus> {
+    async execute(input: { code: string }): Promise<ManagerInvite> {
       const code = normalizeInviteCode(input.code);
-      return code ? ports.managerLeagues.inviteStatus(code) : "unknown";
+      return code ? ports.managerLeagues.inviteStatus(code) : { status: "unknown", season: null };
     },
   };
 }
@@ -250,10 +287,12 @@ function refused(
     | "not_owner"
     | "mercato_open"
     | "competitions_refused"
+    | "players_refused"
     | "players_missing"
     | "competitions_missing",
 ) {
   if (outcome === "not_owner") return new UseCaseError("NOT_LEAGUE_OWNER");
+  if (outcome === "players_refused") return new UseCaseError("MANAGER_COMPETITIONS_UNDER_PLAYERS");
   if (outcome === "mercato_open") return new UseCaseError("MERCATO_OPEN");
   if (outcome === "competitions_refused") return new UseCaseError("MANAGER_COMPETITIONS_REFUSED");
   if (outcome === "competitions_missing") return new UseCaseError("MERCATO_COMPETITIONS_MISSING");
@@ -261,26 +300,38 @@ function refused(
 }
 
 /**
- * The creator adds or removes competitions while the mercato has not started (#644): the number
- * of players is derived again, never under the players already in.
+ * The creator changes the number of players and the competitions while the mercato has not
+ * started (#2100): never fewer players than already in, at least N − 1 competitions. Tells
+ * whether the league went from a home-and-away to a single round, so the creator sees why.
  */
 export function setManagerCompetitions(ports: OwnerPorts) {
   return {
-    async execute(input: { id: string; competitionIds: string[] }): Promise<void> {
+    async execute(input: {
+      id: string;
+      players: number;
+      competitionIds: string[];
+      now: string;
+    }): Promise<{ toSingleRound: boolean }> {
       const league = await ownLeagueBeforeMercato(ports, input.id);
-      const competitions = chosenCompetitions(input.competitionIds);
-      if (!fitsMembers(competitions.length, league.memberCount)) {
+      const players = chosenPlayers(input.players);
+      if (players < league.memberCount) {
         throw new UseCaseError("MANAGER_COMPETITIONS_UNDER_PLAYERS");
       }
-      const outcome = await ports.managerLeagues.setCompetitions(input.id, competitions);
+      const competitions = chosenCompetitions(input.competitionIds, players);
+      const before = plannedFormat(league, input.now);
+      const outcome = await ports.managerLeagues.setCompetitions(input.id, competitions, players);
       if (outcome !== "set") throw refused(outcome);
+      const after = await ports.managerLeagues.find(input.id);
+      return {
+        toSingleRound: before?.legs === 2 && !!after && plannedFormat(after, input.now)?.legs === 1,
+      };
     },
   };
 }
 
 /**
  * The creator sets the mercato (#619): when it opens by itself; rounds as French Track rules or
- * 12 to 72 hours. The number of players comes from the competitions (#644).
+ * 12 to 72 hours.
  */
 export function setManagerMercato(ports: OwnerPorts) {
   return {
@@ -315,6 +366,31 @@ const countedCompetitions = (league: ManagerLeagueFile, start: string) =>
 /** Whether a mercato opening at `start` leaves the league enough competitions (#644). */
 export const seasonFits = (league: ManagerLeagueFile, start: string) =>
   hasEnoughCompetitions(league.mercato.target, countedCompetitions(league, start));
+
+/**
+ * How many competitions the season of the league counts (#2100): once the mercato is open, from
+ * its opening; before, if it opened as planned (at its time, else `now`).
+ */
+export function plannedCompetitions(league: ManagerLeagueFile, now: string): number {
+  const { openedAt, startsAt } = league.mercato;
+  const start =
+    openedAt ?? (startsAt !== null && Date.parse(startsAt) > Date.parse(now) ? startsAt : now);
+  return countedCompetitions(league, start);
+}
+
+/**
+ * The format of the league (#2100): once the mercato is open, the one frozen then; before, the
+ * one it would play over plannedCompetitions(). Null while the competitions are too few. The
+ * database tells the same in private.manager_planned_legs().
+ */
+export function plannedFormat(league: ManagerLeagueFile, now: string): SeasonFormat | null {
+  const { target, legs } = league.mercato;
+  const counted = plannedCompetitions(league, now);
+  const format = seasonFormat(target, counted);
+  if (legs === null || !format) return format;
+  const duelDays = legs * (target - 1);
+  return { players: target, legs, duelDays, bonusDays: Math.max(0, counted - duelDays) };
+}
 
 /**
  * The creator launches the mercato now, once every player it waits for is in and enough

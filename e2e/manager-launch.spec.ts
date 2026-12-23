@@ -15,20 +15,25 @@ test("the creator of a league of 6 competitions launches the mercato once 3 frie
   const creatorPage = await (await browser.newContext()).newPage();
   await skipFirstMercatoGuide(creatorPage);
 
-  // 6 competitions: 4 players, a home-and-away of 6 matchdays (#644).
+  // 4 players (#2100): 2 competitions are too few; 6 make a home-and-away of 6 matchdays.
   await creatorPage.goto("/manager/creer");
   await signUp(creatorPage, creator);
   await creatorPage.waitForURL(/\/manager\/creer$/);
   await creatorPage.getByLabel("Nom de la ligue").fill(league);
-  await chooseSeason(creatorPage, season, 5);
-  await expect(creatorPage.getByText("5 compétitions : il en faut au moins 6.")).toBeVisible();
-  await chooseSeason(creatorPage, season, 6);
+  await chooseSeason(creatorPage, season, 2);
   await expect(
-    creatorPage.getByText("6 compétitions, 4 joueurs, 6 journées", { exact: true }),
+    creatorPage.getByText("Il manque 1 compétition pour que 4 joueurs s'affrontent."),
   ).toBeVisible();
+  await expect(creatorPage.getByRole("button", { name: "Créer la ligue" })).toBeDisabled();
+  await chooseSeason(creatorPage, season, 6);
+  await expect(creatorPage.getByText("6 compétitions, 4 joueurs, aller-retour")).toBeVisible();
   await createLeague(creatorPage);
   await expect(creatorPage.getByRole("heading", { level: 1 })).toHaveText(league);
   await expect(creatorPage.getByText("1 / 4 participants, Privée")).toBeVisible();
+  // The format, told to every participant before the launch (#2100).
+  const format = creatorPage.getByRole("region", { name: "Format de la saison" });
+  await expect(format.getByText("Aller-retour")).toBeVisible();
+  await expect(format.getByText("4 joueurs, 6 compétitions")).toBeVisible();
   await expect(creatorPage.getByRole("heading", { name: "Inviter des amis" })).toBeVisible();
   await expect(
     creatorPage.getByRole("button", { name: "Encore 3 joueurs attendus" }),
@@ -97,8 +102,11 @@ test("the creator is told when a custom mercato ends after the first competition
     await page.getByRole("searchbox", { name: "Rechercher une compétition" }).fill(soon);
     await page.getByRole("checkbox", { name: new RegExp(`^${soon}( |$)`) }).check();
     await chooseSeason(page, season, 6);
-    // 7 competitions: 4 players, one competition left over as a bonus matchday.
-    await expect(page.getByText("7 compétitions, 4 joueurs, 6 journées + 1 bonus")).toBeVisible();
+    // 7 competitions for 4 players: one competition left over as a bonus matchday.
+    await expect(page.getByText("7 compétitions, 4 joueurs, aller-retour")).toBeVisible();
+    await expect(
+      page.getByText("Chacun affronte les autres deux fois : 6 journées, puis 1 bonus sans duel."),
+    ).toBeVisible();
     await createLeague(page);
     await expect(page.getByText("1 / 4 participants, Privée")).toBeVisible();
 

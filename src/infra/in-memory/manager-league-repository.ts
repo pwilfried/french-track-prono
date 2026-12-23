@@ -1,4 +1,5 @@
 import {
+  plannedFormat,
   seasonFits,
   type JoinOutcome,
   type ManagerLeagueFile,
@@ -8,7 +9,7 @@ import {
 } from "@/application/manager-leagues";
 import type { ManagerRuleSet } from "@/application/manager-rules";
 import { isBannedName } from "@/domain/banned-names";
-import { fitsMembers, mercatoRounds, seasonFormat } from "@/domain/manager-league";
+import { isManagerPlayerCount, mercatoRounds, seasonFormat } from "@/domain/manager-league";
 
 /**
  * Test double of the ManagerLeagueRepository port: one store, a session per player. `rules` is
@@ -67,11 +68,13 @@ export function createInMemoryManagerLeagueStore(
         async availableCompetitions() {
           return pick(available.map((c) => c.id))!;
         },
-        async create(name, isPublic, competitionIds) {
+        async create(name, isPublic, competitionIds, players) {
           if (isBannedName(name)) return "banned";
+          if (!isManagerPlayerCount(players)) return "players_refused";
           const competitions = pick(competitionIds);
-          const format = seasonFormat(competitions?.length ?? 0);
-          if (!competitions || !format) return "competitions_refused";
+          if (!competitions || !seasonFormat(players, competitions.length)) {
+            return "competitions_refused";
+          }
           const id = `manager-league-${++next}`;
           leagues.push({
             id,
@@ -82,12 +85,13 @@ export function createInMemoryManagerLeagueStore(
             rules: structuredClone(rules.current.rules),
             competitions,
             mercato: {
-              target: format.players,
+              target: players,
               startsAt: null,
               openedAt: null,
               closedAt: null,
               roundMode: "auto",
               closedRounds: [],
+              legs: null,
             },
             members: [{ ...player }],
           });
@@ -103,10 +107,14 @@ export function createInMemoryManagerLeagueStore(
         },
         async inviteStatus(code) {
           const league = leagues.find((l) => l.inviteCode === code);
-          if (!league) return "unknown";
-          if (league.members.some((m) => m.userId === player.userId)) return "open";
-          if (isOpen(league)) return "mercato_open";
-          return league.members.length >= league.mercato.target ? "full" : "open";
+          if (!league) return { status: "unknown", season: null };
+          const season = plannedFormat(view(league), new Date().toISOString());
+          if (league.members.some((m) => m.userId === player.userId)) {
+            return { status: "open", season };
+          }
+          if (isOpen(league)) return { status: "mercato_open", season };
+          const full = league.members.length >= league.mercato.target;
+          return { status: full ? "full" : "open", season };
         },
         async listPublic() {
           return leagues
@@ -122,6 +130,7 @@ export function createInMemoryManagerLeagueStore(
               name: l.name,
               memberCount: l.members.length,
               target: l.mercato.target,
+              season: plannedFormat(view(l), new Date().toISOString()),
             }));
         },
         async listMine() {
@@ -139,15 +148,18 @@ export function createInMemoryManagerLeagueStore(
           const league = mine().find((l) => l.id === id);
           return league ? view(league) : null;
         },
-        async setCompetitions(id, competitionIds) {
+        async setCompetitions(id, competitionIds, players) {
           const league = own(id);
           if (typeof league === "string") return league;
+          if (!isManagerPlayerCount(players) || players < league.members.length) {
+            return "players_refused";
+          }
           const competitions = pick(competitionIds);
-          if (!competitions || !fitsMembers(competitions.length, league.members.length)) {
+          if (!competitions || !seasonFormat(players, competitions.length)) {
             return "competitions_refused";
           }
           league.competitions = competitions;
-          league.mercato.target = seasonFormat(competitions.length)!.players;
+          league.mercato.target = players;
           return "set";
         },
         async setMercato(id, settings) {
@@ -167,6 +179,7 @@ export function createInMemoryManagerLeagueStore(
           if (league.members.length !== league.mercato.target) return "players_missing";
           const now = new Date().toISOString();
           if (!seasonFits(view(league), now)) return "competitions_missing";
+          league.mercato.legs = plannedFormat(view(league), now)!.legs;
           league.mercato.openedAt = now;
           return "launched";
         },

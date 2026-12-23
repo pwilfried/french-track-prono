@@ -48,6 +48,10 @@ test("a player joins a public Manager league in one tap and a private one by its
   await expect(publics.getByRole("listitem").filter({ hasText: open })).toContainText(
     "1 / 4 participants",
   );
+  // The format is told before joining (#2100): 4 players over 6 competitions.
+  await expect(publics.getByRole("listitem").filter({ hasText: open })).toContainText(
+    "Aller-retour. Chacun affronte les autres deux fois : 6 journées.",
+  );
   await expect(publics).not.toContainText(closed);
   await publics.getByRole("button", { name: `Rejoindre la ligue ${open}` }).click();
   await expect(joinerPage.getByRole("heading", { level: 1 })).toHaveText(open, {

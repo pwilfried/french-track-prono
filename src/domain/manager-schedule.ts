@@ -1,6 +1,7 @@
 /**
  * The championship of a French Track Manager league (v0.16, #432): each participant meets every
- * other one twice, once at home and once away. The schedule is drawn when the season starts (the
+ * other one twice, once at home and once away; or once, in a single round, when the league has
+ * too few competitions for that (#2100, frozen at the launch of the mercato). The schedule is drawn when the season starts (the
  * close of the mercato) and never changes. One eligible competition is one matchday (#440). The
  * database draws the same schedule in private.schedule_manager_season().
  */
@@ -8,8 +9,8 @@
 /** One head-to-head of a matchday. */
 export type Fixture = { home: string; away: string };
 
-/** How many matchdays a home-and-away season of `players` participants lasts. */
-export const seasonRounds = (players: number) => 2 * (players - 1);
+/** How many duel matchdays a season of `players` lasts, in 1 or 2 legs (home-and-away). */
+export const seasonRounds = (players: number, legs: 1 | 2 = 2) => legs * (players - 1);
 
 /**
  * The matchdays of the season, first one first, for an even number of players (none otherwise).
@@ -19,9 +20,10 @@ export const seasonRounds = (players: number) => 2 * (players - 1);
  * n − 1). Home and away alternate so that nobody plays three home or three away matchdays in a
  * row. Return leg: the same pairs with home and away swapped, starting from the second matchday
  * of the first leg (the first one comes last), so that the junction of the two legs keeps that
- * rule and nobody meets the same opponent twice in a row.
+ * rule and nobody meets the same opponent twice in a row. A single round is the first leg alone:
+ * each plays n − 1 matchdays, home and away within 1 of each other.
  */
-export function seasonSchedule(players: readonly string[]): Fixture[][] {
+export function seasonSchedule(players: readonly string[], legs: 1 | 2 = 2): Fixture[][] {
   const n = players.length;
   if (n < 2 || n % 2 !== 0) return [];
   const m = n - 1;
@@ -38,6 +40,7 @@ export function seasonSchedule(players: readonly string[]): Fixture[][] {
     }
     firstLeg.push(round);
   }
+  if (legs === 1) return firstLeg;
   const returnLeg = [...firstLeg.slice(1), firstLeg[0]!].map((round) =>
     round.map(({ home, away }) => ({ home: away, away: home })),
   );

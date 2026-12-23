@@ -5,15 +5,13 @@ import fc from "fast-check";
 import {
   canLaunchMercato,
   firstRoundEnd,
-  fitsMembers,
   hasEnoughCompetitions,
+  isManagerPlayerCount,
   isRoundHours,
+  MANAGER_PLAYER_CHOICES,
   mercatoCalendar,
   mercatoDeadline,
   mercatoStatus,
-  MANAGER_LEAGUE_MAX,
-  MANAGER_LEAGUE_MIN,
-  MIN_SEASON_COMPETITIONS,
   mercatoRounds,
   newestArrival,
   playersAwaited,
@@ -25,51 +23,70 @@ import {
 
 describe("seasonFormat", () => {
   it.each([
-    [6, { players: 4, duelDays: 6, bonusDays: 0 }],
-    [7, { players: 4, duelDays: 6, bonusDays: 1 }],
-    [8, { players: 4, duelDays: 6, bonusDays: 2 }],
-    [10, { players: 6, duelDays: 10, bonusDays: 0 }],
-    [14, { players: 8, duelDays: 14, bonusDays: 0 }],
-    [18, { players: 10, duelDays: 18, bonusDays: 0 }],
-    [25, { players: 10, duelDays: 18, bonusDays: 7 }],
-  ])("derives the players of %i competitions", (competitions, format) => {
-    expect(seasonFormat(competitions)).toEqual(format);
+    // The table of the issue (#2100): 9 matchdays.
+    [4, 9, { players: 4, legs: 2, duelDays: 6, bonusDays: 3 }],
+    [6, 9, { players: 6, legs: 1, duelDays: 5, bonusDays: 4 }],
+    [8, 9, { players: 8, legs: 1, duelDays: 7, bonusDays: 2 }],
+    [10, 9, { players: 10, legs: 1, duelDays: 9, bonusDays: 0 }],
+  ])("plays %i players over %i competitions as the table of #2100", (players, days, format) => {
+    expect(seasonFormat(players, days)).toEqual(format);
   });
 
-  it("spans the league sizes, from the minimum of competitions to the cap", () => {
-    expect(seasonFormat(MIN_SEASON_COMPETITIONS)?.players).toBe(MANAGER_LEAGUE_MIN);
-    expect(seasonFormat(100)?.players).toBe(MANAGER_LEAGUE_MAX);
+  it.each([
+    [4, 3, 1],
+    [4, 5, 1],
+    [4, 6, 2],
+    [6, 5, 1],
+    [6, 9, 1],
+    [6, 10, 2],
+    [8, 7, 1],
+    [8, 13, 1],
+    [8, 14, 2],
+    [10, 9, 1],
+    [10, 17, 1],
+    [10, 18, 2],
+  ])("around the thresholds, %i players over %i competitions play %i leg(s)", (n, j, legs) => {
+    expect(seasonFormat(n, j)?.legs).toBe(legs);
   });
 
-  it.each([0, 1, 5])("refuses %i competitions, fewer than 6", (competitions) => {
-    expect(seasonFormat(competitions)).toBeNull();
+  it.each([
+    [4, 2],
+    [6, 4],
+    [8, 6],
+    [10, 8],
+    [4, 0],
+  ])("refuses %i players over %i competitions, fewer than N − 1", (players, days) => {
+    expect(seasonFormat(players, days)).toBeNull();
   });
 
-  it("always gives an even count from 4 to 10 whose home-and-away fits the competitions", () => {
+  it.each([3, 5, 12, 2])("refuses %i players, not a choice", (players) => {
+    expect(seasonFormat(players, 30)).toBeNull();
+  });
+
+  it("plays a duel on every matchday it can, the rest as bonus", () => {
     fc.assert(
-      fc.property(fc.integer({ min: 6, max: 60 }), (competitions) => {
-        const format = seasonFormat(competitions)!;
-        expect(format.players % 2).toBe(0);
-        expect(format.players).toBeGreaterThanOrEqual(4);
-        expect(format.players).toBeLessThanOrEqual(10);
-        expect(format.duelDays).toBe(2 * (format.players - 1));
-        expect(format.duelDays + format.bonusDays).toBe(competitions);
-        // Exact: two more players would not fit, unless 10 is reached.
-        if (format.players < 10) expect(2 * (format.players + 1)).toBeGreaterThan(competitions);
-      }),
+      fc.property(
+        fc.constantFrom(...MANAGER_PLAYER_CHOICES),
+        fc.integer({ min: 0, max: 60 }),
+        (players, days) => {
+          const format = seasonFormat(players, days);
+          if (days < players - 1) {
+            expect(format).toBeNull();
+            return;
+          }
+          expect(format!.duelDays).toBe(format!.legs * (players - 1));
+          expect(format!.duelDays + format!.bonusDays).toBe(days);
+          expect(format!.legs === 2).toBe(days >= 2 * (players - 1));
+        },
+      ),
     );
   });
 });
 
-describe("fitsMembers", () => {
-  it("accepts competitions whose player count is not under the players already in", () => {
-    expect(fitsMembers(6, 4)).toBe(true);
-    expect(fitsMembers(10, 6)).toBe(true);
-  });
-
-  it("refuses fewer than 6 competitions, or a player count under the players already in", () => {
-    expect(fitsMembers(5, 1)).toBe(false);
-    expect(fitsMembers(8, 5)).toBe(false);
+describe("isManagerPlayerCount", () => {
+  it("accepts 4, 6, 8 or 10 players only", () => {
+    expect(MANAGER_PLAYER_CHOICES.every(isManagerPlayerCount)).toBe(true);
+    expect([0, 2, 5, 7, 12, 4.5].some(isManagerPlayerCount)).toBe(false);
   });
 });
 
@@ -137,14 +154,14 @@ describe("seasonStart", () => {
 });
 
 describe("hasEnoughCompetitions", () => {
-  it("lets 4 players launch with 6 competitions counted, not 5", () => {
-    expect(hasEnoughCompetitions(4, 6)).toBe(true);
-    expect(hasEnoughCompetitions(4, 5)).toBe(false);
+  it("lets 4 players launch with 3 competitions counted, not 2", () => {
+    expect(hasEnoughCompetitions(4, 3)).toBe(true);
+    expect(hasEnoughCompetitions(4, 2)).toBe(false);
   });
 
-  it("asks 18 competitions of 10 players", () => {
-    expect(hasEnoughCompetitions(10, 18)).toBe(true);
-    expect(hasEnoughCompetitions(10, 17)).toBe(false);
+  it("asks 9 competitions of 10 players", () => {
+    expect(hasEnoughCompetitions(10, 9)).toBe(true);
+    expect(hasEnoughCompetitions(10, 8)).toBe(false);
   });
 });
 
@@ -337,34 +354,30 @@ describe("newestArrival", () => {
 
 describe("seasonAdvice", () => {
   it.each([
-    [0, { kind: "too-few", missing: 6 }],
-    [5, { kind: "too-few", missing: 1 }],
-  ])("asks for the competitions missing under 6 (%i)", (competitions, advice) => {
-    expect(seasonAdvice(competitions)).toEqual(advice);
+    [6, 0, 5],
+    [6, 4, 1],
+    [10, 3, 6],
+  ])("asks %i players for the competitions missing (%i chosen)", (players, days, missing) => {
+    expect(seasonAdvice(players, days)).toEqual({ kind: "too-few", missing });
   });
 
   it.each([
-    [6, { players: 6, missing: 4 }, 0],
-    [7, { players: 6, missing: 3 }, 1],
-    [8, { players: 6, missing: 2 }, 2],
-    [18, null, 0],
-    [25, null, 7],
-  ])("tells how to land exactly with %i competitions", (competitions, nextStep, trim) => {
-    expect(seasonAdvice(competitions)).toEqual({
+    [6, 9, 1],
+    [6, 5, 5],
+    [10, 9, 9],
+  ])("tells %i players over %i competitions how many more make a home-and-away", (n, j, more) => {
+    expect(seasonAdvice(n, j)).toEqual({
       kind: "format",
-      format: seasonFormat(competitions),
-      next: nextStep,
-      trim,
+      format: seasonFormat(n, j),
+      toHomeAndAway: more,
     });
   });
 
-  it("never suggests more than the cap of players", () => {
-    fc.assert(
-      fc.property(fc.integer({ min: 6, max: 200 }), (n) => {
-        const advice = seasonAdvice(n);
-        if (advice.kind !== "format") return false;
-        return (advice.next?.players ?? 0) <= MANAGER_LEAGUE_MAX && advice.trim >= 0;
-      }),
-    );
+  it("gives no advice once the home-and-away fits", () => {
+    expect(seasonAdvice(4, 9)).toEqual({
+      kind: "format",
+      format: seasonFormat(4, 9),
+      toHomeAndAway: null,
+    });
   });
 });

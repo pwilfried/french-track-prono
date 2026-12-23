@@ -10,6 +10,8 @@ import {
   getManagerLeague,
   listSeasonCompetitions,
   mercatoLaunch,
+  plannedCompetitions,
+  plannedFormat,
   seasonFits,
   type ManagerLeagueFile,
   type SeasonCompetition,
@@ -20,6 +22,7 @@ import { LeagueHead } from "@/components/manager/league-head";
 import { LeagueTabs } from "@/components/leagues/league-tabs";
 import { ShareInvite } from "@/components/leagues/share-invite";
 import { LeagueRulesSheet } from "@/components/manager/league-rules-sheet";
+import { SeasonFormatCard } from "@/components/manager/season-format-card";
 import { MySeasonCard } from "@/components/manager/manager-home";
 import { HEAD_STAGES, SeasonHeadBlocks } from "@/components/manager/season-head";
 import { managerPhase } from "@/components/manager/manager-league-card";
@@ -34,7 +37,6 @@ import {
   mercatoDeadline,
   mercatoStatus,
   playersAwaited,
-  seasonFormat,
 } from "@/domain/manager-league";
 import {
   createSupabaseEventReader,
@@ -137,7 +139,9 @@ export default async function ManagerLeaguePage({
     closed: mercato.closedRounds,
     deadline,
   });
-  const format = seasonFormat(league.competitions.length);
+  // The format the league plays, or would play if the mercato opened as planned (#2100).
+  const format = plannedFormat(league, now.toISOString());
+  const counted = plannedCompetitions(league, now.toISOString());
   // The season of the game (#1225): the one of its last competition, else today's.
   const lastStart = league.competitions.reduce(
     (max, c) => (c.firstEventAt > max ? c.firstEventAt : max),
@@ -246,6 +250,10 @@ export default async function ManagerLeaguePage({
               </div>
             )}
 
+            {!open && (
+              <SeasonFormatCard players={mercato.target} competitions={counted} format={format} />
+            )}
+
             {isOwner && !open && (
               <section aria-labelledby="mercato" className="flex flex-col gap-3">
                 <h2 id="mercato" className={SECTION_TITLE}>
@@ -256,6 +264,8 @@ export default async function ManagerLeaguePage({
                   leagueId={league.id}
                   competitions={competitionChoices(league.competitions, available)}
                   chosen={league.competitions.map((c) => c.id)}
+                  players={mercato.target}
+                  members={count}
                 />
                 <MercatoSettingsForm
                   leagueId={league.id}
@@ -402,12 +412,7 @@ export default async function ManagerLeaguePage({
                 gameSeason={gameSeason}
                 season={
                   format
-                    ? text.seasonFormat(
-                        league.competitions.length,
-                        format.players,
-                        format.duelDays,
-                        format.bonusDays,
-                      )
+                    ? text.formatSentence(format.legs, format.duelDays, format.bonusDays)
                     : text.competitions(league.competitions.length)
                 }
               />

@@ -19,6 +19,7 @@ import { managerPorts } from "./data";
 export type ManagerLeagueFormState = {
   value: string;
   isPublic: boolean;
+  players: number;
   competitionIds: string[];
   error?: ErrorCode;
 };
@@ -29,14 +30,17 @@ export async function createManagerLeagueAction(
 ): Promise<ManagerLeagueFormState> {
   const value = formText(data, "name");
   const isPublic = formText(data, "public") === "1";
+  const players = Number(formText(data, "players"));
   const competitionIds = formTexts(data, "competitions");
   const ports = await managerPorts("/manager/creer");
   let id: string;
   try {
-    id = (await createManagerLeague(ports).execute({ name: value, isPublic, competitionIds })).id;
+    id = (
+      await createManagerLeague(ports).execute({ name: value, isPublic, players, competitionIds })
+    ).id;
   } catch (error) {
     if (error instanceof UseCaseError) {
-      return { value, isPublic, competitionIds, error: error.code };
+      return { value, isPublic, players, competitionIds, error: error.code };
     }
     throw error;
   }

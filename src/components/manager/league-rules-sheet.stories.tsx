@@ -31,7 +31,7 @@ const meta = {
       },
     },
     gameSeason: "2026-27",
-    season: text.seasonFormat(14, 8, 14, 0),
+    season: text.formatSentence(2, 14, 0),
   },
   decorators: [
     (Story) => (

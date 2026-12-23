@@ -66,7 +66,7 @@ export type ManagerMatchdayView = {
   round: number;
   competitionName: string | null;
   state: MatchdayState;
-  /** First or return leg; null on a bonus matchday. */
+  /** First or return leg; null on a bonus matchday or in a single round (#2100). */
   leg: "first" | "return" | null;
   /** The player's head-to-head first; none on a bonus matchday. */
   duels: MatchdayDuel[];
@@ -106,12 +106,16 @@ export async function loadSeason(ports: Omit<Ports, "userId">, leagueId: string)
   return { league, season, matchdays, current, participant, scored };
 }
 
-/** First or return leg of a head-to-head matchday; null on a bonus one. */
+/**
+ * First or return leg of a head-to-head matchday; null on a bonus one, and in a single round,
+ * where there is no return (#2100). A league opened before has no legs frozen: a home-and-away.
+ */
 export function legOf(
   matchday: SeasonMatchday,
   matchdays: readonly SeasonMatchday[],
+  legs: 1 | 2 | null,
 ): "first" | "return" | null {
-  if (matchday.bonus) return null;
+  if (matchday.bonus || legs === 1) return null;
   const duelDays = matchdays.filter((m) => !m.bonus).length;
   return matchday.round <= duelDays / 2 ? "first" : "return";
 }
@@ -174,7 +178,7 @@ export function getManagerMatchday(ports: Ports) {
         round: matchday.round,
         competitionName: matchday.competitionName,
         state,
-        leg: legOf(matchday, matchdays),
+        leg: legOf(matchday, matchdays, league.mercato.legs),
         duels,
       };
     },
