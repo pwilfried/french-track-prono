@@ -142,6 +142,11 @@ export interface ManagerLeagueRepository {
   ): Promise<
     "launched" | "not_owner" | "mercato_open" | "players_missing" | "competitions_missing"
   >;
+  /**
+   * The player leaves the league while its mercato is not open (#1983): their place frees up,
+   * their drafts go. Not the creator (they delete it, #1985). Leaving twice simply answers « left ».
+   */
+  leave(id: string): Promise<"left" | "owner" | "mercato_open">;
 }
 
 type Ports = { managerLeagues: ManagerLeagueRepository };
@@ -406,6 +411,21 @@ export function launchManagerMercato(ports: OwnerPorts) {
       if (!seasonFits(league, input.now)) throw new UseCaseError("MERCATO_COMPETITIONS_MISSING");
       const outcome = await ports.managerLeagues.launchMercato(input.id);
       if (outcome !== "launched") throw refused(outcome);
+    },
+  };
+}
+
+/**
+ * A participant leaves a league before its mercato (#1983): they may come back with the code (or
+ * in one tap if it is public) while a place is left. Once the mercato is open, they get replaced
+ * instead (#1984); the creator deletes the league (#1985).
+ */
+export function leaveManagerLeague(ports: Ports) {
+  return {
+    async execute(input: { id: string }): Promise<void> {
+      const outcome = await ports.managerLeagues.leave(input.id);
+      if (outcome === "owner") throw new UseCaseError("MANAGER_OWNER_CANNOT_LEAVE");
+      if (outcome === "mercato_open") throw new UseCaseError("MANAGER_LEAVE_MERCATO_OPEN");
     },
   };
 }
