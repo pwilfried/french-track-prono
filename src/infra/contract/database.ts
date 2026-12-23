@@ -365,7 +365,9 @@ export function createFictionalPlayers(count: number): string {
     )
     insert into profiles (id, pseudo, age_confirmed_at)
     select id, 'P${tag}' || split_part(split_part(email, '@', 1), '-', 3), now() from u`);
-  return `select p.id from profiles p join auth.users u on u.id = p.id where u.email like 'many-${tag}-%'`;
+  // One table only: with a join, the delete below became three nested full scans when the statistics
+  // still said the tables were empty, and held the CI for 25 minutes (#2167).
+  return `select id from profiles where pseudo like 'P${tag}%'`;
 }
 
 /** Deletes those players once a file is done: left behind, they slow every later test that reads the
