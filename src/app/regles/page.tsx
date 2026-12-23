@@ -1,8 +1,20 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError } from "@/application/errors";
-import { RulesSection, ScaleRules } from "@/components/rules/scale-rules";
+import { BackHeader } from "@/components/game/back-header";
+import { GAME_ACTION_BUTTON } from "@/components/game/game-buttons";
+import { GOLD_POINTS } from "@/components/game/gold-points";
+import { Podium } from "@/components/game/podium";
+import { SECTION_TITLE } from "@/components/game/section-title";
+import { RulesFold } from "@/components/rules/fold";
+import {
+  FlairRulesBody,
+  JokerRulesBody,
+  MarksRulesBody,
+  OddsRulesBody,
+} from "@/components/rules/scale-rules";
 import type { Discipline } from "@/domain/discipline";
 
 import { messages } from "../messages.fr";
@@ -24,39 +36,91 @@ async function loadTolerances(): Promise<Discipline[]> {
   }
 }
 
-/** « Comment jouer » (#263): the rules with the current scale and worked examples, then a FAQ. */
+/**
+ * « Comment jouer » (#263, #2104): the game in a podium and two lines for a beginner, then the
+ * rest (odds, marks, flair, jokers, questions) in folded blocks. Every number is read from the scale.
+ */
 export default async function RulesPage() {
   const [scale, tolerances] = await Promise.all([loadScale(), loadTolerances()]);
   const t = messages.rules;
+  const exact = scale["exact_slot"] ?? 0;
+  const wrong = scale["wrong_place"] ?? 0;
+  const bonus = scale["perfect_podium"] ?? 0;
 
   return (
-    <main
-      id="main"
-      className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-6 leading-relaxed"
-    >
-      <div className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl font-extrabold leading-tight">{t.title}</h1>
-        <p className="text-muted-foreground">{t.intro}</p>
+    <main id="main" className="game-surface flex flex-1 flex-col">
+      <div className="mx-auto w-full max-w-md px-4 pt-3">
+        <BackHeader href="/" label={t.back} title={t.title} />
       </div>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-4 pb-7 leading-relaxed">
+        <p>
+          {t.intro} <strong>{t.introStrong}</strong>
+        </p>
 
-      <ScaleRules scale={scale} tolerances={tolerances} />
+        <Podium
+          label={t.examplePodiumLabel}
+          steps={t.exampleNames.map((name, i) => ({
+            key: name,
+            rank: i + 1,
+            name,
+            score: t.examplePlace(exact),
+          }))}
+        />
 
-      <RulesSection id="lock" title={t.lockTitle}>
+        <ul className="flex flex-col divide-y divide-border rounded-card border border-border bg-card">
+          <li className="flex items-center gap-4 p-4">
+            <span className={`font-game text-3xl font-black tabular-nums ${GOLD_POINTS}`}>
+              {3 * exact + bonus}
+            </span>
+            <p>
+              <strong>{t.perfectLead}</strong> {t.perfect(exact, bonus)}
+            </p>
+          </li>
+          <li className="flex items-center gap-4 p-4">
+            <span className={`font-game text-3xl font-black tabular-nums ${GOLD_POINTS}`}>
+              {wrong}
+            </span>
+            <p>
+              <strong>{t.almostLead}</strong> {t.almost}
+            </p>
+          </li>
+        </ul>
+
         <p>{t.lock}</p>
-      </RulesSection>
 
-      <RulesSection id="faq" title={t.faqTitle}>
-        <div className="flex flex-col gap-2">
-          {t.faq.map((item) => (
-            <details key={item.q} className="rounded-2xl border border-border bg-card px-3.5 py-2">
-              <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
-                {item.q}
-              </summary>
-              <p className="pb-2 text-sm text-muted-foreground">{item.a}</p>
-            </details>
-          ))}
-        </div>
-      </RulesSection>
+        <section aria-labelledby="more" className="flex flex-col gap-3">
+          <h2 id="more" className={SECTION_TITLE}>
+            {t.moreTitle}
+          </h2>
+          <div className="rounded-card border border-border bg-card">
+            <RulesFold id="odds" title={t.oddsTitle} hint={t.moreHints.odds}>
+              <OddsRulesBody scale={scale} />
+            </RulesFold>
+            <RulesFold id="marks" title={t.marksTitle} hint={t.moreHints.marks}>
+              <MarksRulesBody scale={scale} tolerances={tolerances} />
+            </RulesFold>
+            <RulesFold id="flair" title={t.flairTitle} hint={t.moreHints.flair}>
+              <FlairRulesBody scale={scale} />
+            </RulesFold>
+            <RulesFold id="joker" title={t.jokerTitle} hint={t.moreHints.jokers}>
+              <JokerRulesBody />
+            </RulesFold>
+            <RulesFold id="faq" title={t.faqTitle} hint={t.moreHints.faq}>
+              <ul className="flex flex-col gap-2 text-sm">
+                {t.faq.map((item) => (
+                  <li key={item.q}>
+                    <strong>{item.q}</strong> {item.a}
+                  </li>
+                ))}
+              </ul>
+            </RulesFold>
+          </div>
+        </section>
+
+        <Link href="/competitions" className={GAME_ACTION_BUTTON}>
+          {t.play}
+        </Link>
+      </div>
     </main>
   );
 }

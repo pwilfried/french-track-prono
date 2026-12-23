@@ -726,8 +726,9 @@ l'adversaire au verrou. Règles et calcul : `docs/architecture.md`, « Jokers Ma
 Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (#1984).
 
 - **Inactif** : le joueur n'a validé lui-même aucun alignement sur les 2 dernières journées jouées
-  (verrouillées) de la ligue ; un alignement recopié par l'app (#1034) ne compte pas. Avant
-  2 journées jouées : aucun alignement validé et aucune enchère.
+  (verrouillées) de la ligue, ni pour une journée pas encore verrouillée ; un alignement recopié
+  par l'app (#1034) ne compte pas. Avant 2 journées jouées : aucun alignement validé et aucune
+  enchère, même perdue à un tour fermé (#2277).
 - Le créateur ne peut inviter un remplaçant que pour un joueur inactif ; l'admin garde le droit
   sans condition, et le lien sur un nom n'apparaît que si la base l'accepterait.
 - Le joueur visé est prévenu sur l'accueil et a 48 h pour refuser (« Garder mon équipe ») ; valider

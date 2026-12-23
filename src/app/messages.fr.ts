@@ -3880,8 +3880,27 @@ export const messages = {
   },
   rules: {
     title: "Comment jouer",
-    intro:
-      "Avant chaque finale, compose ton podium. Les points tombent quand le résultat officiel est saisi.",
+    back: "Accueil",
+    intro: "Avant chaque finale, choisis la 1re, la 2e et la 3e.",
+    introStrong: "Trois taps et c'est joué.",
+    /** The example podium: invented athletes. */
+    examplePodiumLabel: "Exemple de podium",
+    exampleNames: ["Awa", "Nora", "Lena"],
+    examplePlace: (exact: number) => `+${exact}`,
+    perfectLead: "Podium parfait.",
+    perfect: (exact: number, bonus: number) =>
+      `${exact} point${exact > 1 ? "s" : ""} pour chaque bonne place, et ${bonus} de bonus.`,
+    almostLead: "Presque.",
+    almost: "Ton athlète est sur le podium, mais à une autre place.",
+    moreTitle: "Pour aller plus loin",
+    moreHints: {
+      odds: "Un outsider rapporte plus",
+      marks: "Devine aussi le temps ou la marque",
+      flair: "Tu vois ce que les autres ne voient pas",
+      jokers: "Dans les ligues seulement",
+      faq: "Forfait, ex æquo, oubli, PB et SB",
+    },
+    play: "Aller jouer",
     link: "Comment jouer ?",
     helpLabel: "Comment jouer : les règles",
     help: "Règles",
@@ -3911,7 +3930,6 @@ export const messages = {
     flairTitle: "Le coup de flair",
     flair: (bonus: number, share: number, players: number) =>
       `Tu trouves le vainqueur alors que moins de ${Math.round(share * 100)} % des joueurs l'avaient choisi ? +${bonus} points, dès ${players} pronos sur l'épreuve.`,
-    lockTitle: "Le verrouillage",
     lock: "Tu peux changer ton prono jusqu'au départ de l'épreuve. Ensuite il est figé, et tu découvres ceux de tes amis.",
     faqTitle: "Questions fréquentes",
     faq: [
