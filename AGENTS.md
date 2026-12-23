@@ -465,6 +465,14 @@ Base de données : toute nouvelle fonction SQL commence par `revoke execute … 
 PR ; un `security definer` fixe `search_path`. Une tâche `pg_cron` sort tout de suite quand elle
 n'a rien à faire et ne se chevauche pas avec elle-même (#1410).
 
+Beaucoup de joueurs fictifs (REX v0.61.0, #2189) : un test (pgTAP, contrat, e2e) qui crée plus de
+100 joueurs fictifs les crée une fois par fichier, pas à chaque test, et les supprime à la fin par
+pseudo dans la seule table `profiles`, sans jointure avec `auth.users`. La PR le dit, avec le temps
+mesuré du test. En v0.61.0, le nettoyage de #2174 (jointure `auth.users` / `profiles` /
+`auth.users`) s'est figé jusqu'à 55 s et le job « Database » a été annulé ou coupé 3 fois (#2179) ;
+un test à 1 100 joueurs (#2165) avait déjà fait dépasser sa limite à
+`player-moderation.contract.test.ts`.
+
 ## Données de test
 
 - **Dans le dépôt** : le jeu de données public de l'Ultimate Championship 2026 (`supabase/seed.sql`),
