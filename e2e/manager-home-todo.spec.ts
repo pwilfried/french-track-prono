@@ -16,6 +16,13 @@ test("the home lists a Manager league waiting for bids and opens it in one tap; 
   // No Manager league: no « Manager » block on the home.
   await expect(page.getByRole("heading", { name: "Manager", exact: true })).toHaveCount(0);
 
+  // The schedule is drawn when the mercato closes, which takes a rival: alone, no matchday.
+  const rivalId = sql(`with u as (
+      insert into auth.users (id, email)
+      values (gen_random_uuid(), 'e2e-mtodo-rival-${tag}@example.test') returning id
+    )
+    insert into profiles (id, pseudo, age_confirmed_at)
+    select id, 'Rival ${tag}', now() from u returning id`);
   const competitions = [3, 10, 17].map((day) => {
     const id = sql(`insert into competitions (slug, name, starts_on, ends_on)
       values ('test-mtodo-${day}-${tag}', 'Meeting Todo ${day} ${tag}', current_date + ${day},
@@ -29,7 +36,8 @@ test("the home lists a Manager league waiting for bids and opens it in one tap; 
     select 'Todo ${tag}', '${playerId}', rules, array['${competitions.join("','")}']::uuid[]
     from manager_rules returning id`);
   try {
-    sql(`insert into manager_members (league_id, user_id) values ('${league}', '${playerId}')`);
+    sql(`insert into manager_members (league_id, user_id)
+         values ('${league}', '${playerId}'), ('${league}', '${rivalId}')`);
     sql(`update manager_leagues set mercato_opened_at = now() - interval '1 hour'
          where id = '${league}'`);
 
@@ -54,5 +62,6 @@ test("the home lists a Manager league waiting for bids and opens it in one tap; 
     sql(`delete from competitions where id = any(array['${competitions.join("','")}']::uuid[])`, {
       idempotent: true,
     });
+    sql(`delete from auth.users where id = '${rivalId}'`, { idempotent: true });
   }
 });
