@@ -57,6 +57,7 @@ import { ForgetPodium } from "./forget-podium";
 import { PredictionForm } from "./prediction-form";
 import { PreviousRounds } from "./previous-rounds";
 import { FinalResultSection } from "./final-result-section";
+import { PhotoFinishSection } from "./photo-finish-section";
 import { RevealHidden, RevealSection } from "./reveal-section";
 import { WhatIsIt } from "./what-is-it";
 import { publicEventReader } from "../../public-data";
@@ -461,10 +462,14 @@ export default async function EventPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ ligue?: string | string[]; soiree?: string | string[] }>;
+  searchParams: Promise<{
+    ligue?: string | string[];
+    soiree?: string | string[];
+    duel?: string | string[];
+  }>;
 }) {
   const { slug } = await params;
-  const { ligue, soiree } = await searchParams;
+  const { ligue, soiree, duel } = await searchParams;
   const requestedLeague = typeof ligue === "string" && ligue !== "" ? ligue : undefined;
   const chainNext = eveningChainNext(paramText(soiree), slug);
   // The player is read while the event is.
@@ -612,6 +617,9 @@ export default async function EventPage({
           </span>
         </div>
       </div>
+      {user && (
+        <PhotoFinishSection event={event} userId={user.userId} requested={paramText(duel)} />
+      )}
       <header className="px-4 pt-4">
         <div className="mx-auto flex max-w-md flex-col gap-4 lg:max-w-5xl">
           <div className="flex items-center gap-3">
