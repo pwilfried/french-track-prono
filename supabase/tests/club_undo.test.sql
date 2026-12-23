@@ -1,6 +1,6 @@
 -- pgTAP: the admin undoes a club merge or validation, and lists the merges of a club (#2054).
 begin;
-select plan(12);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('cdcdcdcd-0000-0000-0000-000000000001', 'admin-undo@example.test'),
@@ -65,6 +65,30 @@ select set_config('request.jwt.claims',
 select admin_undo_club_change('cdcdcdcd-1111-0000-0000-000000000001');
 select is((select club_id from profiles where id = 'cdcdcdcd-0000-0000-0000-000000000002'), null,
   'a player who left the club kept is not dragged back');
+
+-- #2184: the club merged had a SIREN, taken since by another club (the official list loaded again).
+reset role;
+update profiles set club_id = 'cdcdcdcd-1111-0000-0000-000000000001'
+  where id = 'cdcdcdcd-0000-0000-0000-000000000002';
+update clubs set siren = '900000184' where id = 'cdcdcdcd-1111-0000-0000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"cdcdcdcd-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
+select admin_merge_club('cdcdcdcd-1111-0000-0000-000000000001', 'cdcdcdcd-1111-0000-0000-000000000002');
+reset role;
+insert into clubs (id, name, city, department, siren, source, validated) values
+  ('cdcdcdcd-1111-0000-0000-000000000004', 'AC Zundo Officiel', 'Zundo', '92', '900000184',
+   'import', true);
+set local role authenticated;
+select throws_ok($$select admin_undo_club_change('cdcdcdcd-1111-0000-0000-000000000001')$$,
+  'FT070', null, 'a merge whose SIREN is taken since is changed since, not already undone');
+reset role;
+select is((select count(*)::int from clubs where id = 'cdcdcdcd-1111-0000-0000-000000000001'), 0,
+  'the refused undo does not bring the club back');
+select is((select club_id from profiles where id = 'cdcdcdcd-0000-0000-0000-000000000002'),
+  'cdcdcdcd-1111-0000-0000-000000000002'::uuid, 'the refused undo moves no player');
+select is((select count(*)::int from admin_club_merges('cdcdcdcd-1111-0000-0000-000000000002')), 1,
+  'the refused merge is still listed, not marked undone');
 
 select * from finish();
 rollback;
