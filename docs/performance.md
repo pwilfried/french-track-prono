@@ -166,7 +166,10 @@ Restent signalés par les conseillers, sans changement ici :
 - **Clés étrangères sans index** (niveau INFO) : aucune n'apparaît dans une requête lente ; un index
   sur `predictions (competition_id)` ne gagne que 5 ms sur la suppression d'une compétition.
 - **`auth_rls_initplan`** sur une quarantaine d'autres politiques : seules celles de `score_events`
-  et `admin_actions` sont dans une requête lente mesurée.
+  et `admin_actions` sont dans une requête lente mesurée. Réglé depuis par #1961
+  (`20261223010000_rls_initplan.sql`) : toutes les politiques appellent `auth.uid()`, `auth.jwt()`
+  et `is_admin()` une fois par requête, mêmes règles ; `supabase/tests/rls_initplan.test.sql`
+  refuse un appel ligne par ligne.
 
 ### Chambrage (#2123, 22 déc. 2026)
 

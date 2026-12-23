@@ -367,3 +367,9 @@ export function createFictionalPlayers(count: number): string {
     select id, 'P${tag}' || split_part(split_part(email, '@', 1), '-', 3), now() from u`);
   return `select p.id from profiles p join auth.users u on u.id = p.id where u.email like 'many-${tag}-%'`;
 }
+
+/** Deletes those players once a file is done: left behind, they slow every later test that reads the
+ * whole list of players (#2169). `players` is the query createFictionalPlayers returned. */
+export function deleteFictionalPlayers(players: string): void {
+  sql(`delete from auth.users where id in (${players})`);
+}

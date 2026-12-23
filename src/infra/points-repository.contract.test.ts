@@ -1,10 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 import { DEFAULT_RULES } from "@/domain/scoring";
 
 import {
   createFictionalPlayers,
+  deleteFictionalPlayers,
   createTestCompetition,
   createTestEvent,
   sql,
@@ -72,6 +73,9 @@ if (url && key) {
     // the 1 100 players are created once for the file: every test keeps its own competition
     let manyPlayers: string | undefined;
     const players1100 = () => (manyPlayers ??= createFictionalPlayers(1100));
+    afterAll(() => {
+      if (manyPlayers) deleteFictionalPlayers(manyPlayers);
+    });
 
     it("counts every scored final and reads every score line of a final past 1 000 lines", async () => {
       // given a competition of two finals: 1 100 score lines on the first, then one on the second
