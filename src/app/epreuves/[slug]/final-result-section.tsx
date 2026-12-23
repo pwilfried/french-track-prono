@@ -2,6 +2,7 @@ import { getEventConsensus } from "@/application/consensus";
 import { UseCaseError } from "@/application/errors";
 import { getMyPoints } from "@/application/get-my-points";
 import { listMyLeagues, type League } from "@/application/leagues";
+import { getNewPersonalBest } from "@/application/personal-bests";
 import { getMyPredictionsToDo } from "@/application/my-predictions";
 import { getMyEventStandings, type MyEventStandings } from "@/application/rankings";
 import { getMyPrediction } from "@/application/save-prediction";
@@ -9,6 +10,7 @@ import { Community, type CommunityView } from "@/components/final-result/communi
 import { LeagueRows, type LeagueRow } from "@/components/final-result/league-rows";
 import { MyResult, NoResult, type MyResultLine } from "@/components/final-result/my-result";
 import { ErrorNotice } from "@/components/error-notice";
+import { PersonalBestBanner } from "@/components/personal-bests/personal-best-banner";
 import type { Consensus } from "@/domain/consensus";
 import type { EventDetail } from "@/domain/event";
 import { eventPointsStats, pointsBreakdown, type BreakdownLine } from "@/domain/event-result";
@@ -19,6 +21,7 @@ import {
   createSupabaseConsensusRepository,
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueRepository,
+  createSupabaseMyFinalsReader,
   createSupabaseMyPredictionsReader,
   createSupabasePointsRepository,
   createSupabasePredictionRepository,
@@ -28,6 +31,7 @@ import {
 import { messages } from "../../messages.fr";
 import { breakdownRules } from "../../points-labels";
 import { playerRanking } from "../../player-ranking";
+import { readOr } from "../../read-or";
 import { loadScale } from "../../scale";
 import { getSessionClient } from "../../session";
 import { nameOfAthlete } from "./final-result-names";
@@ -88,7 +92,7 @@ async function MyResultBlock({
 }) {
   const loaded = await attempt(async () => {
     const client = await getSessionClient();
-    const [mine, points, scale] = await Promise.all([
+    const [mine, points, scale, personalBest] = await Promise.all([
       getMyPrediction({ predictions: createSupabasePredictionRepository(client) }).execute({
         userId: user.userId,
         eventId: event.id,
@@ -98,6 +102,14 @@ async function MyResultBlock({
         competitionSlug: event.competitionSlug ?? "",
       }),
       loadScale(),
+      // « PB ! » (#1828): on its own, a PB that cannot be read only hides the banner.
+      readOr(
+        "new personal best",
+        getNewPersonalBest({ finals: createSupabaseMyFinalsReader(client) }).execute({
+          eventId: event.id,
+        }),
+        null,
+      ),
     ]);
     const next = mine
       ? null
@@ -111,11 +123,12 @@ async function MyResultBlock({
       points: points.events.find((e) => e.eventId === event.id) ?? null,
       scale,
       next,
+      personalBest,
     };
   });
   if (loaded === "error")
     return <BlockError slug={slug} message={messages.errors.POINTS_UNAVAILABLE} />;
-  const { mine, points, scale, next } = loaded;
+  const { mine, points, scale, next, personalBest } = loaded;
   if (!mine) return <NoResult nextHref={next ? `/epreuves/${next.eventSlug}` : null} />;
 
   const nameOf = nameOfAthlete(event);
@@ -149,7 +162,12 @@ async function MyResultBlock({
             },
           ];
         });
-  return <MyResult points={points?.points ?? null} picks={picks} lines={lines} jokers={jokers} />;
+  return (
+    <>
+      {personalBest && <PersonalBestBanner {...personalBest} />}
+      <MyResult points={points?.points ?? null} picks={picks} lines={lines} jokers={jokers} />
+    </>
+  );
 }
 
 function communityOf(

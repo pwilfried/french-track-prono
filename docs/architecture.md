@@ -548,6 +548,19 @@ famille de la bande du joueur, plus « Autre famille » (`OtherFamilySheet`). Le
 famille ne montre que les joueurs qui ont accepté d'y paraître (`src/application/family-ranking.ts`,
 règle dans `src/domain/family-ranking.ts`) et attend assez de joueurs (`FamilyNotEnough`).
 
+### Mes PB (#1828)
+
+Le PB d'un joueur est son meilleur score sur une finale, discipline par discipline, femmes et
+hommes ensemble, en points du classement général (sans les jokers de ligue). Rien n'est stocké :
+la fonction SQL `my_finals()` (`security definer`, lit `auth.uid()` seul, compétitions brouillon
+exclues) rend les finales du joueur connecté avec leurs points, et `src/domain/personal-best.ts`
+en tire les PB, le SB de la saison et l'annonce « PB ! » à chaque lecture : une finale corrigée
+change le PB tout de suite. Privé : aucune autre lecture ne montre les PB d'un joueur. L'annonce
+vient à partir de la 2e finale de la discipline ; égaler n'est pas battre. Écrans : entrée « Mes
+PB » dans Mon profil, `/profil/pb` (par animal de la bande, trois familles puis un bouton),
+`/profil/pb/discipline?nom=…` (PB, SB, finales par 7 puis « Voir plus »), bandeau « PB ! » au-dessus
+de « Ton résultat ». Le mot est « PB », jamais « RP ».
+
 ## Modèle de données
 
 Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.

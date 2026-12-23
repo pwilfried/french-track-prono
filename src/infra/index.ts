@@ -180,6 +180,11 @@ export {
   type InMemorySeasonWorld,
 } from "./in-memory/my-season-reader";
 export { createSupabaseMySeasonReader } from "./supabase/my-season-reader";
+export {
+  createInMemoryMyFinalsReader,
+  type InMemoryFinalsWorld,
+} from "./in-memory/my-finals-reader";
+export { createSupabaseMyFinalsReader } from "./supabase/my-finals-reader";
 export { createInMemoryFunFactStore } from "./in-memory/fun-fact-repository";
 export { createSupabaseFunFactRepository } from "./supabase/fun-fact-repository";
 export {
