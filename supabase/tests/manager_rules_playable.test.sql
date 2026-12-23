@@ -1,9 +1,9 @@
 -- pgTAP: an admin cannot save general Manager rules that cannot be played, even by calling the
 -- database (#2225, break check of v0.62): no lineup, a quota nobody can fill, a minimum team
--- outside the quotas. Same rules as isPlayableManagerRules (src/domain/manager-rules.ts).
+-- outside the quotas, a count too large for the game (#2236). Same rules as isPlayableManagerRules (src/domain/manager-rules.ts).
 -- Rolled back at the end.
 begin;
-select plan(11);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('22250000-0000-0000-0000-000000000001', 'admin@example.test');
@@ -49,6 +49,32 @@ select throws_ok($$select admin_set_manager_rules((select rules from manager_rul
     || jsonb_build_object('quotas', (select jsonb_agg(q || '{"min": 6}')
          from manager_rules, jsonb_array_elements(rules -> 'quotas') q)), '{}')$$,
   '22023', null, 'family minimums above the minimum team are refused');
+
+-- 4. Counts too large for the game (#2236): refused with 22023, never 22003.
+select throws_ok($$select admin_set_manager_rules(
+    jsonb_set((select rules from manager_rules), '{quotas,0,maxPerSex}', '10000000000'), '{}')$$,
+  '22023', null, 'a quota of ten billion athletes of each sex is refused');
+select throws_ok($$select admin_set_manager_rules(
+    jsonb_set((select rules from manager_rules), '{quotas,0,maxPerSex}',
+      ('1' || repeat('0', 400))::jsonb), '{}')$$,
+  '22023', null, 'a quota above what JavaScript can hold is refused');
+select throws_ok($$select admin_set_manager_rules(
+    jsonb_set((select rules from manager_rules), '{quotas,0,maxPerSex}', '501'), '{}')$$,
+  '22023', null, 'a quota above 500 athletes of each sex is refused');
+select throws_ok($$select admin_set_manager_rules(
+    jsonb_set((select rules from manager_rules), '{minTeamSize}', '10000000000'), '{}')$$,
+  '22023', null, 'a minimum team too large for an int is refused as invalid');
+select throws_ok($$select admin_set_manager_rules(
+    jsonb_set((select rules from manager_rules), '{lineup,perFamily}', '10000000000'), '{}')$$,
+  '22023', null, 'places per family too large for an int are refused as invalid');
+select throws_ok($$select admin_set_manager_rules(
+    jsonb_set((select rules from manager_rules), '{lineup,bench}', '10000000000'), '{}')$$,
+  '22023', null, 'a bench too large for an int is refused as invalid');
+
+-- 5. The family count is a number, as in the domain.
+select throws_ok($$select admin_set_manager_rules(
+    jsonb_set((select rules from manager_rules), '{lineup,families}', '"3"'), '{}')$$,
+  '22023', null, 'a family count written as text is refused');
 
 -- The default rules stay playable, and nothing refused was saved.
 select lives_ok($$select admin_set_manager_rules((select rules from manager_rules), '{}')$$,

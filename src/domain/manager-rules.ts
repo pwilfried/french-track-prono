@@ -135,13 +135,22 @@ export type ManagerRules = {
 const isCount = (n: number) => Number.isInteger(n) && n >= 0;
 const isPositiveCount = (n: number) => Number.isInteger(n) && n > 0;
 
+/**
+ * The most athletes any count of the rules may hold (quotas, minimum team, bench): far above a
+ * real team, and every count fits the `int` the database plays them with (#2236). Same bound in
+ * SQL (private.manager_playable_rules).
+ */
+export const MAX_RULE_COUNT = 500;
+const isAthleteCount = (n: number) => isCount(n) && n <= MAX_RULE_COUNT;
+const isPositiveAthleteCount = (n: number) => isPositiveCount(n) && n <= MAX_RULE_COUNT;
+
 /** The fewest athletes of a family a team needs: its minimum, or a minimum of each sex. */
 const familyMinimum = (q: TeamQuota) => Math.max(q.min, q.minPerSex * 2);
 
 const isQuota = (q: TeamQuota) =>
-  isCount(q.min) &&
-  isCount(q.minPerSex) &&
-  isPositiveCount(q.maxPerSex) &&
+  isAthleteCount(q.min) &&
+  isAthleteCount(q.minPerSex) &&
+  isPositiveAthleteCount(q.maxPerSex) &&
   q.minPerSex <= q.maxPerSex &&
   q.min <= q.maxPerSex * 2;
 
@@ -166,7 +175,7 @@ export function isPlayableManagerRules(rules: ManagerRules): boolean {
   const maxTeam = quotas.reduce((sum, q) => sum + q.maxPerSex * 2, 0);
   return (
     isPositiveCount(rules.budget) &&
-    isPositiveCount(rules.minTeamSize) &&
+    isPositiveAthleteCount(rules.minTeamSize) &&
     families.length > 0 &&
     quotas.length === families.length &&
     families.every((f) => quotas.some((q) => q.family === f)) &&
@@ -176,7 +185,7 @@ export function isPlayableManagerRules(rules: ManagerRules): boolean {
     isPositiveCount(lineup.perFamily) &&
     lineup.perFamily <= MAX_PLACES_PER_FAMILY &&
     lineup.max === lineup.perFamily * families.length &&
-    isCount(lineup.bench) &&
+    isAthleteCount(lineup.bench) &&
     lineup.max + lineup.bench <= rules.minTeamSize &&
     quotas.every((q) => familyMinimum(q) >= lineup.perFamily) &&
     isPositiveCount(rules.tablesDivisor) &&

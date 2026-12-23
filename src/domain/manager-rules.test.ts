@@ -8,6 +8,7 @@ import {
   managerFamilies,
   managerFamilyOf,
   type ManagerRules,
+  MAX_RULE_COUNT,
 } from "./manager-rules";
 
 /** The rules decided by the owner on 16 Nov. 2026 (#1017). */
@@ -195,6 +196,20 @@ describe("isPlayableManagerRules", () => {
     ],
   ])("refuses %s", (_, changed) => {
     expect(isPlayableManagerRules(changed)).toBe(false);
+  });
+
+  it.each([10000000000, Infinity, MAX_RULE_COUNT + 1])(
+    "refuses a quota of %s athletes of each sex, too many for the game",
+    (maxPerSex) => {
+      expect(isPlayableManagerRules(withQuota({ maxPerSex }))).toBe(false);
+    },
+  );
+
+  it("accepts a minimum team up to the bound of the game, not above", () => {
+    const wide = rules.quotas.map((q) => ({ ...q, maxPerSex: MAX_RULE_COUNT }));
+    const at = { ...rules, quotas: wide, minTeamSize: MAX_RULE_COUNT };
+    expect(isPlayableManagerRules(at)).toBe(true);
+    expect(isPlayableManagerRules({ ...at, minTeamSize: MAX_RULE_COUNT + 1 })).toBe(false);
   });
 
   it("never accepts a lineup larger than the minimum team", () => {
