@@ -53,6 +53,7 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
   const [creates, setCreates] = useState<number[]>([]);
   const [nearLinks, setNearLinks] = useState<number[]>([]);
   const [notNear, setNotNear] = useState<number[]>([]);
+  const [takeRecords, setTakeRecords] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [reading, startRead] = useTransition();
   const [saving, startSave] = useTransition();
@@ -87,17 +88,36 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
       data.set("links", JSON.stringify(links));
       data.set("creates", JSON.stringify(creates));
       data.set("nearLinks", JSON.stringify(nearLinks));
+      data.set("takeRecords", takeRecords ? "1" : "0");
       const outcome = await saveMeetingAction(data);
       if ("error" in outcome) {
         setError(outcome.error);
         return;
       }
-      router.push(`/admin/meetings/${outcome.meetingId}?enregistre=1`);
+      const made = outcome.created > 0 ? `&crees=${outcome.created}` : "";
+      router.push(`/admin/meetings/${outcome.meetingId}?enregistre=1${made}`);
     });
 
-  const linked = (lines ?? []).filter((l) => l.status === "linked").length;
-  const unknown = (lines ?? []).length - linked;
+  const pending = pendingNearIndexes(lines ?? [], nearLinks, notNear);
+  const known = (lines ?? []).filter((l, i) => l.status === "linked" || nearLinks.includes(i));
+  const stillUnknown = (lines ?? []).filter(
+    (l, i) =>
+      l.status !== "linked" &&
+      !nearLinks.includes(i) &&
+      !creates.includes(i) &&
+      !pending.includes(i),
+  );
   const duplicates = (lines ?? []).filter((l) => l.lines > 1).length;
+  const withRecords = (lines ?? []).filter((l) => l.pb || l.sb).length;
+  const tiles = [
+    { n: known.length, label: text.tileKnown(known.length), tone: "" },
+    {
+      n: stillUnknown.length,
+      label: text.tileUnknown(stillUnknown.length),
+      tone: "text-accent-text",
+    },
+    { n: pending.length, label: text.tileCheck, tone: "text-[var(--game-gold-text)]" },
+  ];
 
   return (
     <form
@@ -205,15 +225,45 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
 
       {lines && (
         <>
-          <p className="rounded-2xl bg-muted px-3.5 py-3 text-sm font-semibold">
-            {text.summary(linked, unknown, duplicates)}
-          </p>
+          <ul aria-label={text.summaryTitle} className="grid grid-cols-3 gap-2">
+            {tiles.map((tile) => (
+              <li
+                key={tile.label}
+                className="flex flex-col gap-0.5 rounded-xl bg-muted px-3 py-2.5"
+              >
+                <span className={`font-mono text-2xl font-bold leading-none ${tile.tone}`}>
+                  {tile.n}
+                </span>{" "}
+                <span className="text-sm text-muted-foreground">{tile.label}</span>
+              </li>
+            ))}
+          </ul>
+          {duplicates > 0 && (
+            <p className="text-sm text-muted-foreground">{text.duplicates(duplicates)}</p>
+          )}
+          {withRecords > 0 && (
+            <label className="flex items-start gap-3 rounded-card border border-border p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={takeRecords}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  setTakeRecords(e.target.checked);
+                }}
+                className="mt-0.5 size-6 shrink-0"
+              />
+              <span className="flex flex-col gap-0.5">
+                <span className="font-semibold">{text.takeRecords}</span>
+                <span className="text-muted-foreground">{text.takeRecordsHint(withRecords)}</span>
+              </span>
+            </label>
+          )}
           <CreateAllUnknown
             lines={lines}
             selected={creates}
             onChange={setCreates}
             disabled={saving || reading}
-            held={pendingNearIndexes(lines, nearLinks, notNear)}
+            held={pending}
           />
           <ol aria-label={text.report} className="flex flex-col gap-2">
             {lines.map((line, i) => (

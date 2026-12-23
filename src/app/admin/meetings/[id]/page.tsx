@@ -8,7 +8,7 @@ import { createSupabaseRaceHistoryRepository } from "@/infra";
 import { messages } from "../../../messages.fr";
 import { ActionNotice, AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
-import { deleteMeetingAction } from "../actions";
+import { deleteMeetingAction, undoMeetingImportAction } from "../actions";
 import { MeetingImport } from "../meeting-import";
 
 const text = messages.adminRaces;
@@ -19,11 +19,12 @@ export default async function AdminMeetingPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ enregistre?: string; erreur?: string }>;
+  searchParams: Promise<{ enregistre?: string; crees?: string; annule?: string; erreur?: string }>;
 }) {
   const { client } = await adminOnly();
   const { id } = await params;
-  const { enregistre, erreur } = await searchParams;
+  const { enregistre, crees, annule, erreur } = await searchParams;
+  const created = /^\d{1,3}$/.test(crees ?? "") ? Number(crees) : 0;
   const error = erreur && erreur in messages.errors ? messages.errors[erreur as ErrorCode] : null;
   let meeting;
   try {
@@ -38,7 +39,19 @@ export default async function AdminMeetingPage({
 
   return (
     <AdminShell title={meeting.name} back={{ href: "/admin/meetings", label: text.title }}>
-      <ActionNotice saved={Boolean(enregistre)} error={error} />
+      <ActionNotice saved={Boolean(enregistre) || Boolean(annule)} error={error} />
+      {enregistre && created > 0 && (
+        <form
+          action={undoMeetingImportAction}
+          className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+        >
+          <input type="hidden" name="meetingId" value={meeting.meetingId} />
+          <p className="text-sm text-muted-foreground">{text.importUndoHint}</p>
+          <SubmitButton variant="outline" pendingLabel={text.importUndoing}>
+            {text.importUndo(created)}
+          </SubmitButton>
+        </form>
+      )}
       <p className="text-sm text-muted-foreground">
         {text.day(meeting.heldOn)} · {text.levels[meeting.level]} · {text.kinds[meeting.kind]}
       </p>

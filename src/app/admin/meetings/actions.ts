@@ -12,6 +12,7 @@ import {
   saveRaceMeeting,
   setAthleteRaceCount,
   setCompetitionRaceLevel,
+  undoMeetingImport,
   type ManualLinks,
   type MeetingSource,
 } from "@/application/race-history";
@@ -73,7 +74,9 @@ export async function previewMeetingAction(
 }
 
 /** Reads the source again, saves the meeting with the links chosen by hand. */
-export async function saveMeetingAction(data: FormData): Promise<Outcome<{ meetingId: string }>> {
+export async function saveMeetingAction(
+  data: FormData,
+): Promise<Outcome<{ meetingId: string; created: number }>> {
   const p = await ports();
   const outcome = await run(async () => {
     let links: ManualLinks = {};
@@ -111,14 +114,34 @@ export async function saveMeetingAction(data: FormData): Promise<Outcome<{ meeti
       links,
       creates,
       nearLinks,
+      takeRecords: formText(data, "takeRecords") === "1",
     });
-    return { meetingId };
+    return { meetingId, created: creates.length };
   });
   if ("meetingId" in outcome) {
     revalidatePath("/admin/meetings");
     revalidatePath(`/admin/meetings/${outcome.meetingId}`);
   }
   return outcome;
+}
+
+/**
+ * Undoes the athletes the last import of a meeting created (#2055). The database removes only
+ * those the import wrote down, and only while nothing else uses them.
+ */
+export async function undoMeetingImportAction(data: FormData) {
+  const { races } = await ports();
+  const meetingId = formText(data, "meetingId");
+  let target = `/admin/meetings/${meetingId}?annule=1`;
+  try {
+    await undoMeetingImport({ races }).execute({ meetingId });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    target = `/admin/meetings/${meetingId}?erreur=${error.code}`;
+  }
+  revalidatePath("/admin/meetings");
+  revalidatePath(`/admin/meetings/${meetingId}`);
+  redirect(target);
 }
 
 export async function deleteMeetingAction(data: FormData) {

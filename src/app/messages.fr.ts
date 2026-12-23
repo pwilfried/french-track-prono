@@ -3960,8 +3960,19 @@ export const messages = {
     pastePlaceholder: "Prénom NOM;100 m",
     preview: "Voir l'aperçu",
     previewing: "Lecture en cours…",
-    summary: (linked: number, unknown: number, duplicates: number) =>
-      `${linked} relié${linked > 1 ? "s" : ""} · ${unknown} inconnu${unknown > 1 ? "s" : ""} · ${duplicates} doublon${duplicates > 1 ? "s" : ""}`,
+    summaryTitle: "Résumé de la lecture",
+    tileKnown: (n: number) => `reconnu${n > 1 ? "s" : ""}, relié${n > 1 ? "s" : ""}`,
+    tileUnknown: (n: number) => `inconnu${n > 1 ? "s" : ""}`,
+    tileCheck: "à vérifier",
+    duplicates: (n: number) => `${n} doublon${n > 1 ? "s" : ""} : une seule course chacun.`,
+    takeRecords: "Reprendre PB et SB lus dans la liste",
+    takeRecordsHint: (n: number) =>
+      `${n} athlète${n > 1 ? "s" : ""} ${n > 1 ? "ont" : "a"} un PB ou un SB. Ils sont proposés sur la fiche de l'athlète, rien n'est écrit sans ton accord.`,
+    importUndo: (n: number) => `Annuler la création de ${n} athlète${n > 1 ? "s" : ""}`,
+    importUndoHint:
+      "Retire seulement les athlètes créés par cet enregistrement ; le meeting reste. La trace est dans l'Historique.",
+    importUndoing: "Annulation en cours…",
+    importUndone: "Création annulée.",
     report: "Athlètes lus",
     linkedTo: (name: string) => `Relié à ${name}`,
     unknown: "Inconnu du catalogue",
@@ -6822,6 +6833,7 @@ export const messages = {
     MEETING_NOT_FOUND: "Ce meeting n'existe plus.",
     MEETING_RESULTS_KEPT:
       "Ce meeting a déjà ses résultats : une liste de départ ne les remplace pas.",
+    MEETING_UNDO_CHANGED: "Annulation impossible : un athlète créé est déjà utilisé ailleurs.",
     RACE_COUNT_INVALID: "Le nombre de courses va de 0 à 30.",
     RACE_HISTORY_UNAVAILABLE: "Les courses n'ont pas pu être chargées. Réessaie.",
     ATHLETE_WIKIDATA_TAKEN: "Cet élément Wikidata est déjà relié à un autre athlète.",
