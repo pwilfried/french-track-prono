@@ -52,13 +52,13 @@ create temp table lot as
     jsonb_build_object('athlete_id', '51f51f51-aaaa-0000-0000-000000000001', 'wikidata_id', 'Q910001')));
 grant select on lot to authenticated;
 select is((select applied from lot), 1, 'the sure link is written');
-select is((select wikidata_id from athletes where id = '51f51f51-aaaa-0000-0000-000000000001'),
+select is((select wikidata_id from admin_athletes where id = '51f51f51-aaaa-0000-0000-000000000001'),
   'Q910001', 'the athlete holds the item');
-select is((select wikidata_status from athletes where id = '51f51f51-aaaa-0000-0000-000000000001'),
+select is((select wikidata_status from admin_athletes where id = '51f51f51-aaaa-0000-0000-000000000001'),
   'linked', 'and is linked');
 select is((select count(*)::int from athlete_wikidata_candidates
   where athlete_id = '51f51f51-aaaa-0000-0000-000000000001'), 0, 'their candidates are gone');
-select is((select count(*)::int from athletes
+select is((select count(*)::int from admin_athletes
   where id in ('51f51f51-aaaa-0000-0000-000000000002', '51f51f51-aaaa-0000-0000-000000000003',
                '51f51f51-aaaa-0000-0000-000000000004') and wikidata_status = 'to_review'),
   3, 'the others stay in the queue');
@@ -66,7 +66,7 @@ select is((select applied from admin_link_safe_wikidata(jsonb_build_array(
   jsonb_build_object('athlete_id', '51f51f51-aaaa-0000-0000-000000000001', 'wikidata_id', 'Q910001')))),
   0, 'a double send touches nobody');
 select is(admin_undo_safe_wikidata_links((select batch from lot)), 1, 'Annuler unlinks the batch');
-select is((select wikidata_status from athletes where id = '51f51f51-aaaa-0000-0000-000000000001'),
+select is((select wikidata_status from admin_athletes where id = '51f51f51-aaaa-0000-0000-000000000001'),
   'unknown', 'the athlete is searched again');
 select is(admin_undo_safe_wikidata_links((select batch from lot)), 0, 'and only once');
 
