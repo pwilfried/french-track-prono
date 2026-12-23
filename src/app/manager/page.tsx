@@ -37,7 +37,7 @@ const TUTORIAL_HREF = "/manager?tutoriel=1";
 export default async function ManagerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tutoriel?: string | string[] }>;
+  searchParams: Promise<{ tutoriel?: string | string[]; quittee?: string | string[] }>;
 }) {
   if (!(await getCurrentUser())) {
     return (
@@ -47,7 +47,7 @@ export default async function ManagerPage({
     );
   }
   const ports = await managerPorts("/manager");
-  const { tutoriel } = await searchParams;
+  const { tutoriel, quittee } = await searchParams;
   let leagues: ManagerLeague[] | "error";
   let publics: PublicManagerLeague[] = [];
   let seasons: MySeason[] | "error" = [];
@@ -75,6 +75,14 @@ export default async function ManagerPage({
         <p className="text-sm text-game-ink-soft">{text.slogan}</p>
       </header>
       <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-6">
+        {quittee !== undefined && (
+          <p
+            role="status"
+            className="rounded-card bg-game-card p-4 text-sm font-semibold ring-1 ring-game-line"
+          >
+            {text.leave.done}
+          </p>
+        )}
         {leagues !== "error" && leagues.length === 0 ? (
           // The empty state: the mode in one line, « Créer » and « Rejoindre », the steps (#606).
           <ManagerStart />

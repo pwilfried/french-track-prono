@@ -8,6 +8,7 @@ import {
   createManagerLeague,
   joinManagerLeague,
   joinPublicManagerLeague,
+  leaveManagerLeague,
 } from "@/application/manager-leagues";
 
 import { formText, formTexts } from "../form-data";
@@ -84,4 +85,23 @@ export async function joinPublicManagerLeagueAction(
   }
   refresh();
   redirect(`/manager/${id}`);
+}
+
+export type LeaveManagerLeagueState = { error?: ErrorCode };
+
+/** Leaves a league before its mercato (#1983); the Manager home then says it is done. */
+export async function leaveManagerLeagueAction(
+  _: LeaveManagerLeagueState,
+  data: FormData,
+): Promise<LeaveManagerLeagueState> {
+  const leagueId = formText(data, "league");
+  const ports = await managerPorts(`/manager/${leagueId}`);
+  try {
+    await leaveManagerLeague(ports).execute({ id: leagueId });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
+  refresh();
+  redirect("/manager?quittee=1");
 }
