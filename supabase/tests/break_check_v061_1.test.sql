@@ -68,10 +68,13 @@ select admin_import_race_meeting(null, 'Meeting Fix A', date '2025-06-01', 'diam
   '[{"index":0,"name":"Fixa Reprise","country":"FRA","gender":"F","slug":"fixa-reprise"},
     {"index":1,"name":"Fixa Seule","country":"FRA","gender":"F","slug":"fixa-seule"}]', '[]');
 -- Import A happened an hour ago, in its own transaction (its line and its own rows share that
--- moment); the next imports are later.
+-- moment); the next imports are later. The log is append only: its trigger is off for this one
+-- fixture update only, and the whole test is rolled back.
 reset role;
+alter table admin_actions disable trigger append_only;
 update admin_actions set at = at - interval '1 hour'
 where action = 'edit_athlete' and payload ->> 'name' = 'Meeting Fix A';
+alter table admin_actions enable trigger append_only;
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"b2185000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
