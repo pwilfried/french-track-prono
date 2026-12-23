@@ -500,7 +500,7 @@ d'erreur. Chaque nouvelle tentative est journalisée (réussie ou non).
 un `loading.tsx` (squelette, `PageSkeleton` de `src/components/shell/page-skeleton.tsx`) ; la ligue,
 l'épreuve d'une ligue, la compétition, l'athlète, Mes points et les pages du Manager en ont un aussi
 (#1933). Les squelettes des onglets sont dessinés dans la direction « Jeu » (`game-skeleton.tsx`,
-#1855) ; ceux de #1933 gardent des blocs gris (`SkeletonBlock`) et attendent leur redessin (#1969) ; celui
+#1855) ; ceux de #1933 aussi (#1969, plus de blocs gris) ; celui
 de l'accueil vit dans le groupe `src/app/(accueil)/`, pas à la racine : un squelette racine
 envelopperait toutes les pages, et une page introuvable répondrait 200 au lieu de 404. Le routeur du navigateur garde une page
 visitée 30 s (`experimental.staleTimes.dynamic`, `next.config.ts`) : revenir sur un onglet ne
@@ -1099,7 +1099,7 @@ l'élément (`admin_hide_moment_reaction()`, il disparaît pour tous, noté dans
 le signalement. Plafond (#913) : 20 signalements (ligues et fil confondus) par joueur et par
 24 h, au-delà `FT035` (`REPORT_LIMIT`) ; resignaler le même élément ne compte pas. Le joueur concerné par un moment reçoit une notification push regroupée quand
 d'autres y réagissent (`private.moment_reaction_due()`, famille `league` de `reminder_settings`,
-interrupteur « Ma ligue » de « Mes rappels », #903 ; au plus une par heure, mêmes heures calmes).
+interrupteur « Ma ligue » de « Mes rappels », #903 ; au plus une par heure).
 
 Fil d'une ligue Manager et badges (v0.19, #875) : l'onglet « Fil » de la page d'une ligue Manager
 (`?onglet=fil`, à côté de « Saison ») raconte les athlètes gagnés à la révélation de chaque tour
@@ -1174,17 +1174,26 @@ soir, Manager, Ma ligue — les réactions d'autres joueurs à mes moments du fi
 #1093 ; « FrenchTrack »
 est stockée mais masquée tant qu'aucune notification ne l'utilise ; une famille masquée garde sa
 valeur à l'enregistrement), le
-délai avant verrou, les heures calmes (23 h–8 h par défaut, heure de Paris). Rien ne part pendant
-les heures calmes : ce qui reste dû part à leur fin. Réglages dans `reminder_settings` (sans ligne :
+délai avant verrou. Pas d'heures calmes (supprimées par #1982) : un push part à toute heure. Réglages dans `reminder_settings` (sans ligne :
 valeurs par défaut), écrite seulement par `save_reminder_settings()` ; ce qui est parti est noté
 dans `reminder_log` (joueur, type, soirée, et pour le Manager la ligue et son tour ou sa
 compétition), jamais deux fois. Rien pour un joueur bloqué.
+
+Limite quotidienne (#1982) : 3 push au plus par joueur et par jour de Paris, appliquée en un seul
+endroit (`private.push_due()`, lu par `private.reminder_due()` et `private.program_due()`). Passent
+toujours, et comptent : pronos oubliés, résultats du soir, fin de tour du mercato, alignement à
+valider ; une grosse journée peut donc dépasser 3, mais rien d'autre ne s'ajoute ensuite. Les autres
+(programme publié, annonces, push manuel du back-office compris) sont abandonnés une fois la limite
+atteinte : notés `dropped` dans `reminder_log` ou `program_alerts`, ils ne repartent jamais, pas même
+le lendemain. Au même passage, les garantis passent d'abord, puis les autres dans un ordre fixe.
+L'alerte admin et le push de test de l'admin ne sont ni limités ni comptés. Le nombre de joueurs
+touchés affiché avant un push manuel ne compte pas ceux qui ont atteint leur limite.
 
 Alerte admin (#1284) : quand une finale se verrouille dans les 24 h sans liste de départ, ou sans
 cote si sa compétition joue avec des cotes, les appareils des admins reçoivent une notification
 qui ouvre `/admin/<épreuve>/depart` (ou `/cotes`). Une seule par épreuve
 (`private.admin_alert_due()`, notée dans `reminder_log` sous `admin_alert`, réf. l'épreuve), même
-pour un admin abonné après coup ; heures calmes respectées. Coupée en préprod
+pour un admin abonné après coup ; hors de la limite quotidienne. Coupée en préprod
 (`private.push_settings.admin_alerts`, mis à faux par `supabase/preprod/demo.sql`) ; le mode test
 (#977) en montre un exemple.
 
@@ -1195,21 +1204,20 @@ s'abonne (`program_alerts`, écrite seulement par `turn_on_program_alert()` et
 notification par joueur et par compétition (« 📣 Le programme de … est en ligne », lien vers
 l'onglet), notée par `private.program_mark_sent()` ; rien pour un joueur bloqué ou sans appareil.
 
-Textes des notifications (#1093, ton « chambrage » pour toutes les familles, remplace la direction
-« speaker du stade » de #1016 ; `supabase/functions/_shared/push.mjs`) : titre de 35 caractères au plus,
-qui porte la vanne ou l'info clé ; corps de 80 caractères au plus, l'info utile (temps restant,
-points, place, score) en tête, puis « · » et le nom de la ligue, jamais en premier ; aucun emoji
-(#1851, vérifié par `src/components/game/no-emoji.test.ts`) ; au-delà de deux épreuves, « + n autres ». Trois ou
-quatre variantes par cas, choisies par un hash du joueur et de ce dont parle la notification (le même
-message relu donne le même texte) ; un nom trop long pour la ligne (pseudo, ligue, athlète, épreuve)
-est raccourci avec « … ». Vocabulaire de piste (starter, faux départ, corde, ligne droite,
-photo-finish, chambre d'appel, DQ, planche, lièvre, cloche, SB/PB, tour d'honneur), taquin entre amis,
-jamais blessant, on ne vise que le jeu. Exemples : « 🚨⏱️ Verrou dans 45 min ! » / « Podium du 100 m F
-vide. Les starters s'impatientent 🧦 » ; « 👑🔥 +12 pts, t'es en tête ! » / « 1er sur 18, 3 finales.
-Tour d'honneur, drapeau sur les épaules 🇫🇷 » ; « 🧹😵 Raclée 18-52, journée 4 » (le gagnant a au moins
-une fois et demie les points de l'autre) ; « 🔨😏 Mercato : 2 sur 4 » / « X t'a soufflé Y pour +3 cr. 💸
-Ma Ligue » ; « 🏃💨 X t'a doublé ! » / « Te voilà 4e sur 8. Tu dormais à la corde ? 😴 Ma Ligue ».
-Un test vérifie toutes les variantes avec un pseudo de 20 caractères et une ligue de 30
+Textes des notifications (#1982, remplace le ton « chambrage » de #1093 ;
+`supabase/functions/_shared/push.mjs`) : chaque type de notification est un moment d'un meeting
+(chambre d'appel, affichage des résultats, cloche, engagements, speaker…). Le jargon est expliqué :
+un sigle (DNS, NM) a toujours son sens dans le titre ou le message. Titre de 35 caractères au plus,
+corps de 80 au plus ; aucun emoji (#1851, vérifié par `src/components/game/no-emoji.test.ts` et les
+tests de `push.mjs`) ; jamais accordé selon le genre d'un joueur. « · » et le nom de la ligue
+finissent le message seulement quand le joueur est dans plus d'une ligue du même jeu (pronos ou
+Manager ; `private.reminder_due()` donne `prediction_leagues` et `manager_leagues`), sinon rien.
+Plusieurs variantes par cas, choisies par un hash du joueur et de ce dont parle la notification (le
+même message relu donne le même texte) ; un nom trop long pour la ligne (pseudo, ligue, athlète,
+épreuve) est raccourci avec « … ». Exemples : « Chambre d'appel : 100 m F » / « Verrou dans 1 h.
+Sans podium, tu restes au vestiaire » ; « NM : aucune marque » / « 0 pt sur 3 finales, aucun essai
+mesuré » ; « DNS : ton équipe n'est pas alignée » / « Sans alignement, pas de départ. Verrou dans
+1 h ». Un test vérifie toutes les variantes avec un pseudo de 20 caractères et une ligue de 30
 (`push-texts.test.ts`). Le service worker passe `badge`
 (`public/icons/badge-96.png`, silhouette blanche du lapin) et tient la pastille de l'icône de l'app à jour
 (`setAppBadge` = notifications affichées, effacée à l'ouverture de l'app ; sans l'API, rien). Le test du

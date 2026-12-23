@@ -1,6 +1,12 @@
 -- pgTAP: smart reminders (#681), settings and what the cron sends (private.reminder_due()).
 begin;
-select plan(16);
+select plan(19);
+
+-- No quiet hours any more (#1982): a reminder can go at any hour.
+select hasnt_function('private', 'is_quiet', array['timestamp with time zone', 'integer', 'integer'],
+  'the quiet hours check is gone');
+select hasnt_column('public', 'reminder_settings', 'quiet_from', 'no start of quiet hours');
+select hasnt_column('public', 'reminder_settings', 'quiet_to', 'no end of quiet hours');
 
 -- The clock of the test: the next 18:00 in Paris, so that the evening never spans midnight
 -- whatever the hour the suite runs at. Locks stay in the future, points scored now are recent.
@@ -37,8 +43,8 @@ create function pg_temp.predict(p_user uuid, p_n int) returns void language sql 
   where f.n = p_n
 $$;
 
--- A misses finals 1 and 2, B posted all three, C turned « Pronos oubliés » off, D is in their
--- quiet hours, E chose 30 minutes. All play the competition (final 3) and have a device.
+-- A and D miss finals 1 and 2, B posted all three, C turned « Pronos oubliés » off, E chose
+-- 30 minutes. All play the competition (final 3) and have a device.
 insert into auth.users (id, email)
 select ('abab0000-0000-0000-0000-00000000000' || c)::uuid, 'remind-' || c || '@example.test'
 from unnest(array['a', 'b', 'c', 'd', 'e']) c;
@@ -54,33 +60,28 @@ from unnest(array['a', 'b', 'c', 'd', 'e']) c;
 select pg_temp.predict('abab0000-0000-0000-0000-00000000000b', 1);
 select pg_temp.predict('abab0000-0000-0000-0000-00000000000b', 2);
 
--- Settings, saved by each player for themself. No quiet hours (0 to 0) except for D.
+-- Settings, saved by each player for themself.
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"abab0000-0000-0000-0000-00000000000a","role":"authenticated","aal":"aal2"}', true);
-select lives_ok($$select save_reminder_settings(true, true, true, true, true, 60, 0, 0, true)$$,
+select lives_ok($$select save_reminder_settings(true, true, true, true, true, 60, true)$$,
   'a player saves their reminder settings');
-select lives_ok($$select save_reminder_settings(true, true, true, true, true, 60, 0, 0, true)$$,
+select lives_ok($$select save_reminder_settings(true, true, true, true, true, 60, true)$$,
   'saving again replaces them');
-select throws_ok($$select save_reminder_settings(true, true, true, true, true, 5, 0, 0, true)$$,
+select throws_ok($$select save_reminder_settings(true, true, true, true, true, 5, true)$$,
   '23514', null, 'a lead not offered is refused');
-select throws_ok($$select save_reminder_settings(true, true, true, true, true, 60, 24, 0, true)$$,
-  '23514', null, 'an hour that does not exist is refused');
 select throws_ok($$insert into reminder_settings (user_id) values (auth.uid())$$,
   '42501', null, 'the table is not written directly');
 select throws_ok($$select * from private.reminder_due()$$, '42501', null,
   'the app cannot read what is due');
 select set_config('request.jwt.claims', '{"sub":"abab0000-0000-0000-0000-00000000000b","role":"authenticated","aal":"aal2"}', true);
-select save_reminder_settings(true, true, true, true, true, 60, 0, 0, true);
+select save_reminder_settings(true, true, true, true, true, 60, true);
 select is((select count(*)::int from reminder_settings), 1, 'a player only reads their own settings');
 select set_config('request.jwt.claims', '{"sub":"abab0000-0000-0000-0000-00000000000c","role":"authenticated","aal":"aal2"}', true);
-select save_reminder_settings(false, true, true, true, true, 60, 0, 0, true);
+select save_reminder_settings(false, true, true, true, true, 60, true);
 select set_config('request.jwt.claims', '{"sub":"abab0000-0000-0000-0000-00000000000d","role":"authenticated","aal":"aal2"}', true);
--- Quiet from the hour of the test clock in Paris to the next one.
-select save_reminder_settings(true, true, true, true, true, 60,
-  extract(hour from (select t0 from clock) at time zone 'Europe/Paris')::int,
-  (extract(hour from (select t0 from clock) at time zone 'Europe/Paris')::int + 1) % 24, true);
+select save_reminder_settings(true, true, true, true, true, 60, true);
 select set_config('request.jwt.claims', '{"sub":"abab0000-0000-0000-0000-00000000000e","role":"authenticated","aal":"aal2"}', true);
-select save_reminder_settings(true, true, true, true, true, 30, 0, 0, true);
+select save_reminder_settings(true, true, true, true, true, 30, true);
 reset role;
 
 create temp view due as
@@ -93,9 +94,12 @@ select is((select jsonb_path_query_array(payload, '$.events[*].slug') from due
   'one message for every final of the evening locking within the hour');
 select is((select count(*)::int from due where user_id = 'abab0000-0000-0000-0000-00000000000b'),
   0, 'a player who posted every podium gets nothing');
-select is((select count(*)::int from due
-           where user_id in ('abab0000-0000-0000-0000-00000000000c', 'abab0000-0000-0000-0000-00000000000d')),
-  0, 'nothing for a player who turned the family off, nor during their quiet hours');
+select is((select count(*)::int from due where user_id = 'abab0000-0000-0000-0000-00000000000c'),
+  0, 'nothing for a player who turned the family off');
+select is((select jsonb_path_query_array(payload, '$.events[*].slug') from due
+           where user_id = 'abab0000-0000-0000-0000-00000000000d' and kind = 'forgotten'),
+  (select jsonb_agg(slug order by n) from finals where n in (1, 2)),
+  'no quiet hours hold a reminder back');
 select is((select jsonb_path_query_array(payload, '$.events[*].slug') from due
            where user_id = 'abab0000-0000-0000-0000-00000000000e'),
   (select jsonb_agg(slug) from finals where n = 1), 'the lead chosen by the player');
@@ -107,11 +111,12 @@ select private.reminder_mark_sent((select jsonb_agg(jsonb_build_object(
 select private.reminder_mark_sent((select jsonb_agg(jsonb_build_object(
   'user_id', d.user_id, 'kind', d.kind, 'evening', d.evening))
   from private.reminder_due((select t0 from clock)) d where d.user_id::text like 'abab0000-%'));
-select is((select count(*)::int from reminder_log where user_id::text like 'abab0000-%'), 2,
+select is((select count(*)::int from reminder_log where user_id::text like 'abab0000-%'), 3,
   'what was sent is recorded once');
 select is((select count(*)::int
            from private.reminder_due((select t0 from clock) + interval '15 minutes') d
            where d.user_id in ('abab0000-0000-0000-0000-00000000000a',
+                               'abab0000-0000-0000-0000-00000000000d',
                                'abab0000-0000-0000-0000-00000000000e')),
   0, 'at most one « Pronos oubliés » per player and evening');
 

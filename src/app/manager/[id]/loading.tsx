@@ -1,4 +1,5 @@
-import { PageSkeleton, SkeletonBlock } from "@/components/shell/page-skeleton";
+import { SkeletonBib, SkeletonCard, SkeletonTabs } from "@/components/shell/game-skeleton";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 import { messages } from "../../messages.fr";
 
@@ -9,16 +10,13 @@ import { messages } from "../../messages.fr";
 export default function Loading() {
   return (
     <PageSkeleton label={messages.loading.managerTeam}>
-      <SkeletonBlock className="h-16" />
-      <div className="grid grid-cols-3 gap-3 rounded-card bg-muted/40 p-4">
+      <SkeletonCard className="h-16" />
+      <SkeletonCard className="grid grid-cols-3 gap-3 p-4">
         {Array.from({ length: 6 }, (_, i) => (
-          <SkeletonBlock key={i} className="h-24" />
+          <SkeletonBib key={i} className="h-24 w-full" />
         ))}
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <SkeletonBlock className="h-11" />
-        <SkeletonBlock className="h-11" />
-      </div>
+      </SkeletonCard>
+      <SkeletonTabs count={2} />
     </PageSkeleton>
   );
 }

@@ -24,12 +24,7 @@ export function getReminderSettings(ports: { settings: ReminderSettingsRepositor
 /** The player saves the form of « Mes rappels »; an implausible value saves nothing. */
 export function saveReminderSettings(ports: { settings: ReminderSettingsRepository }) {
   return {
-    async execute(input: {
-      families: string[];
-      lead: string;
-      quietFrom: string;
-      quietTo: string;
-    }): Promise<ReminderSettings> {
+    async execute(input: { families: string[]; lead: string }): Promise<ReminderSettings> {
       const current = (await ports.settings.load()) ?? DEFAULT_REMINDER_SETTINGS;
       const settings = parseReminderSettings(input, current);
       if (!settings) throw new UseCaseError("REMINDER_SETTINGS_INVALID");

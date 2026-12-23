@@ -39,9 +39,9 @@ select pg_temp.player(n), 'Chambreur ' || n, now() from generate_series(1, 6) n;
 insert into push_subscriptions (endpoint, user_id, p256dh, auth)
 select 'https://push.example.test/chambre-' || n, pg_temp.player(n), 'key', 'auth'
 from generate_series(1, 6) n;
--- No quiet hours (0 to 0).
-insert into reminder_settings (user_id, quiet_from, quiet_to)
-select pg_temp.player(n), 0, 0 from generate_series(1, 6) n;
+-- Default settings (every family on), turned off below for one player.
+insert into reminder_settings (user_id)
+select pg_temp.player(n) from generate_series(1, 6) n;
 
 insert into athletes (id, slug, name, country_code, gender)
 select pg_temp.athlete(n), 'chambre-athlete-' || n, 'Chambre Athlete ' || n, 'FRA', 'F'
@@ -127,16 +127,11 @@ select is((select count(*)::int from due where user_id = pg_temp.player(6)), 0,
 select is((select count(*)::int from due group by user_id order by 1 desc limit 1), 1,
   'at most one per player and evening, over all their leagues');
 
--- Turned off, quiet hours.
+-- Turned off.
 update reminder_settings set trash_talk = false where user_id = pg_temp.player(2);
-update reminder_settings
-set quiet_from = extract(hour from now() at time zone 'Europe/Paris')::int,
-    quiet_to = (extract(hour from now() at time zone 'Europe/Paris')::int + 2) % 24
-where user_id = pg_temp.player(1);
-select is((select count(*)::int from due where user_id in (pg_temp.player(1), pg_temp.player(2))),
-  0, 'nothing when « Chambrage » is off, nor during the quiet hours');
-update reminder_settings set trash_talk = true, quiet_from = 0, quiet_to = 0
-where user_id in (pg_temp.player(1), pg_temp.player(2));
+select is((select count(*)::int from due where user_id = pg_temp.player(2)),
+  0, 'nothing when « Chambrage » is off');
+update reminder_settings set trash_talk = true where user_id = pg_temp.player(2);
 
 -- An event of the evening not finished: the evening is not over.
 update events set status = 'live' where id = pg_temp.event(2);

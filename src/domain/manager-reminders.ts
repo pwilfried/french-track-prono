@@ -1,9 +1,9 @@
 // Manager reminders (#836), in the « Manager » family of « Mes rappels » (#681): the end of a
 // mercato round in 2 h, a lineup not validated before its lock, a head-to-head over. These rules
 // are the reference; the cron reads them in SQL (private.reminder_due(), migration
-// 20261114090000_manager_reminders.sql), tested with the same cases in pgTAP. Same quiet hours as
-// the other families; each reminder is sent once (league and round, or league and competition).
-import { isQuietTime, type ReminderSettings } from "./reminders";
+// 20261114090000_manager_reminders.sql), tested with the same cases in pgTAP. Each reminder is
+// sent once (league and round, or league and competition), at any hour (#1982).
+import type { ReminderSettings } from "./reminders";
 
 /** How long before the end of a mercato round its reminder may be sent. */
 export const MERCATO_ROUND_LEAD_MINUTES = 120;
@@ -21,8 +21,7 @@ export type ManagerReminderCandidate = {
   sent: string[];
 };
 
-const listens = (c: ManagerReminderCandidate, now: Date) =>
-  c.settings.families.manager && !isQuietTime(now, c.settings);
+const listens = (c: ManagerReminderCandidate) => c.settings.families.manager;
 
 /**
  * The open round of a league's mercato, the participants who can still recruit and those who
@@ -57,7 +56,7 @@ export function mercatoRoundReminders(
     if (r.endsAt.getTime() <= now.getTime() || r.endsAt.getTime() > until) continue;
     for (const c of candidates) {
       if (!r.recruiters.includes(c.userId) || r.finished.includes(c.userId)) continue;
-      if (!listens(c, now)) continue;
+      if (!listens(c)) continue;
       if (c.sent.includes(mercatoRoundKey(r.leagueId, r.round))) continue;
       reminders.push({ userId: c.userId, leagueId: r.leagueId, round: r.round });
     }
@@ -95,7 +94,7 @@ export function lineupReminders(
       const until = now.getTime() + c.settings.leadMinutes * MINUTE;
       if (m.lockAt.getTime() <= now.getTime() || m.lockAt.getTime() > until) continue;
       if (!m.members.includes(c.userId) || m.validated.includes(c.userId)) continue;
-      if (!listens(c, now) || c.sent.includes(lineupKey(m.leagueId, m.competitionId))) continue;
+      if (!listens(c) || c.sent.includes(lineupKey(m.leagueId, m.competitionId))) continue;
       reminders.push({ userId: c.userId, leagueId: m.leagueId, competitionId: m.competitionId });
     }
   }
@@ -146,7 +145,7 @@ export function duelOverReminders(
     ];
     for (const side of sides) {
       const c = candidates.find((x) => x.userId === side.userId);
-      if (!c || !listens(c, now) || c.sent.includes(duelKey(d.leagueId, d.round))) continue;
+      if (!c || !listens(c) || c.sent.includes(duelKey(d.leagueId, d.round))) continue;
       reminders.push({ ...side, leagueId: d.leagueId, round: d.round });
     }
   }

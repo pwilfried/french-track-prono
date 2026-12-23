@@ -2,7 +2,7 @@
 begin;
 select plan(5);
 
--- The clock of the test: the next 18:00 in Paris (outside the default quiet hours), as in
+-- The clock of the test: the next 18:00 in Paris (the evening never spans midnight), as in
 -- reminders.test.sql.
 create temp table clock as
   select case when t >= now() then t else t + interval '1 day' end as t0

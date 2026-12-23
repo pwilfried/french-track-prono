@@ -28,8 +28,6 @@ export async function saveReminderSettingsAction(
     }).execute({
       families: formTexts(data, "family"),
       lead: formText(data, "lead"),
-      quietFrom: formText(data, "quietFrom"),
-      quietTo: formText(data, "quietTo"),
     });
     refresh();
     return { settings, saved: true, error: null };

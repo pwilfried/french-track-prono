@@ -5531,12 +5531,6 @@ export const messages = {
     lead: "Prévenir avant le verrou",
     leadHint: "Pour « Pronos oubliés ». Au plus un message par soirée.",
     leadOption: (minutes: number) => (minutes < 60 ? `${minutes} min` : `${minutes / 60} h`),
-    quiet: "Heures calmes",
-    quietHint:
-      "Heure de Paris. Rien n'arrive pendant ce créneau : ce qui reste à dire arrive à la fin.",
-    quietFrom: "Début",
-    quietTo: "Fin",
-    hour: (h: number) => `${h} h`,
     save: "Enregistrer mes rappels",
     saving: "Enregistrement…",
     saved: "Tes rappels sont enregistrés.",
@@ -6579,7 +6573,7 @@ export const messages = {
     SEASON_UNAVAILABLE: "La date de début de saison n'a pas pu être enregistrée. Réessaie.",
     CLUB_MIN_PLAYERS_INVALID: "Choisis un nombre de joueurs entre 2 et 10.",
     CLUB_MIN_PLAYERS_UNAVAILABLE: "Le minimum de joueurs n'a pas pu être enregistré. Réessaie.",
-    REMINDER_SETTINGS_INVALID: "Choisis un délai et des heures calmes parmi ceux proposés.",
+    REMINDER_SETTINGS_INVALID: "Choisis un délai parmi ceux proposés.",
     REMINDER_SETTINGS_UNAVAILABLE:
       "Tes rappels n'ont pas pu être enregistrés. Réessaie dans un instant.",
     ANNOUNCEMENT_INVALID:

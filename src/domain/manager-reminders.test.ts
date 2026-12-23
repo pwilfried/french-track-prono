@@ -14,7 +14,7 @@ import {
 } from "./manager-reminders";
 import { DEFAULT_REMINDER_SETTINGS, type ReminderSettings } from "./reminders";
 
-// November: Paris is UTC+1. 18:00Z is 19:00 in Paris, outside the default quiet hours.
+// November: Paris is UTC+1. 18:00Z is 19:00 in Paris.
 const at = (iso: string) => new Date(iso);
 const now = at("2026-11-14T18:00:00Z");
 const awake: ReminderSettings = { ...DEFAULT_REMINDER_SETTINGS };
@@ -27,8 +27,6 @@ const managerOff = (userId: string) =>
   manager(userId, {
     settings: { ...awake, families: { ...awake.families, manager: false } },
   });
-const asleep = (userId: string) =>
-  manager(userId, { settings: { ...awake, quietFrom: 19, quietTo: 20 } });
 
 describe("mercato round reminders", () => {
   const round = (change: Partial<OpenRound> = {}): OpenRound => ({
@@ -63,9 +61,9 @@ describe("mercato round reminders", () => {
     ).toEqual([{ userId: "u2", leagueId: "l1", round: 2 }]);
   });
 
-  it("sends nothing with the Manager family off, during the quiet hours, nor twice", () => {
+  it("sends nothing with the Manager family off, nor twice", () => {
     const sent = manager("u1", { sent: [mercatoRoundKey("l1", 2)] });
-    expect(mercatoRoundReminders([managerOff("u1"), asleep("u2")], [round()], now)).toEqual([]);
+    expect(mercatoRoundReminders([managerOff("u1")], [round()], now)).toEqual([]);
     expect(mercatoRoundReminders([sent], [round()], now)).toEqual([]);
   });
 });
@@ -105,9 +103,9 @@ describe("lineup reminders", () => {
     expect(lineupReminders([manager("u9")], [matchday()], now)).toEqual([]);
   });
 
-  it("sends nothing with the Manager family off, during the quiet hours, nor twice", () => {
+  it("sends nothing with the Manager family off, nor twice", () => {
     const sent = manager("u1", { sent: [lineupKey("l1", "c1")] });
-    expect(lineupReminders([managerOff("u1"), asleep("u2")], [matchday()], now)).toEqual([]);
+    expect(lineupReminders([managerOff("u1")], [matchday()], now)).toEqual([]);
     expect(lineupReminders([sent], [matchday()], now)).toEqual([]);
   });
 });
@@ -139,9 +137,9 @@ describe("duel over reminders", () => {
     expect(duelOverReminders([manager("u1")], [live, unscored, old], now)).toEqual([]);
   });
 
-  it("sends nothing with the Manager family off, during the quiet hours, nor twice", () => {
+  it("sends nothing with the Manager family off, nor twice", () => {
     const sent = manager("u1", { sent: [duelKey("l1", 3)] });
-    expect(duelOverReminders([managerOff("u1"), asleep("u2")], [duel()], now)).toEqual([]);
+    expect(duelOverReminders([managerOff("u1")], [duel()], now)).toEqual([]);
     expect(duelOverReminders([sent], [duel()], now)).toEqual([]);
   });
 

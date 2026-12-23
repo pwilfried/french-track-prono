@@ -38,7 +38,7 @@ après les points d'une soirée, dans une ligue où l'on a au moins un adversair
 au plus : un ami vient de te doubler (ou tu l'as doublé), tu finis lanterne rouge avec 0 pt, tu es
 le seul à avoir raté (ou trouvé) le vainqueur d'une finale. Côté Manager, la révélation de chaque
 tour de mercato dit combien d'athlètes tu as eus et qui t'en a soufflé un ; une confrontation
-perdue ou gagnée de loin devient une « raclée ». Heures calmes respectées, jamais deux fois le même
+perdue ou gagnée de loin devient une « raclée ». Au plus 3 push par jour, jamais deux fois le même
 message. Détails : `docs/architecture.md`, « Notifications push ».
 
 ### Prévu après la V1
