@@ -12,7 +12,7 @@ import { pbDay, pbHref } from "./format";
 const text = messages.personalBests;
 
 /** Families shown at once; the others wait behind one button (« Penser joueur », rule 8). */
-export const FAMILIES_SHOWN = 3;
+const FAMILIES_SHOWN = 3;
 
 function FamilyCard({ group }: { group: PersonalBestGroup }) {
   const id = `pb-${group.key}`;

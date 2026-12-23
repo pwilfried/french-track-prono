@@ -561,6 +561,24 @@ PB » dans Mon profil, `/profil/pb` (par animal de la bande, trois familles puis
 `/profil/pb/discipline?nom=…` (PB, SB, finales par 7 puis « Voir plus »), bandeau « PB ! » au-dessus
 de « Ton résultat ». Le mot est « PB », jamais « RP ».
 
+### Premiers pas et soirées (v0.64)
+
+- **Course d'essai** (#2101) : sur l'accueil du visiteur, un 100 m de cinq couloirs joué sur le
+  téléphone seul (`src/domain/trial-race.ts`, `src/components/home/trial-race.tsx`). Le visiteur
+  touche trois couloirs, l'arrivée est tirée au hasard, le podium est compté par le vrai barème
+  (`scorePrediction`) sans cotes, flair ni joker. Rien n'est envoyé ni stocké.
+- **Carte de la soirée** (#1353, #805) : `src/domain/evening-card.ts` calcule les points du joueur
+  sur une soirée, sa place avant et après dans la ligue montrée, son meilleur coup (rien n'est
+  stocké). Elle sert la carte « Hier soir » de l'accueil le lendemain
+  (`src/components/home/morning-recap.tsx`) et l'image partagée (`/profil/soiree`). Le bouton de
+  partage d'une image est commun à cette carte et à la carte de saison
+  (`src/components/share/share-image-button.tsx`).
+- **Photo-finish** (#1839) : après le verrouillage de la dernière finale d'une soirée, « Il me
+  faut quoi pour gagner ? » compare le joueur au joueur juste devant lui dans la ligue
+  (`src/domain/photo-finish.ts`, `src/application/photo-finish.ts`, bloc de `/epreuves/[slug]`).
+  Calculé sur tous les résultats encore possibles, jamais écrit. Les finales du joueur viennent du
+  port `MyFinalsReader`.
+
 ## Modèle de données
 
 Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
