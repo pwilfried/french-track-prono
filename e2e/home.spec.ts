@@ -20,8 +20,9 @@ test("a visitor sees one main action above the fold, how to play and the next co
   await expect(play).toHaveAttribute("href", /^\/connexion\?next=%2Fepreuves%2F.+$/);
   await expect(page.getByRole("navigation", { name: "Types de compétition" })).toHaveCount(0);
 
-  await expect(page.getByRole("heading", { name: "Comment ça marche" })).toBeVisible();
-  await expect(page.locator("main ol > li")).toHaveCount(3);
+  const steps = page.getByRole("region", { name: "Et pour de vrai ?" });
+  await expect(steps.locator("ol > li")).toHaveCount(3);
+  await expect(page.getByRole("figure", { name: "Les copains du stade" })).toContainText("Exemple");
   await expect(page.getByRole("link", { name: "Créer une ligue" })).toBeVisible();
   // No podcast block for a visitor: the footer keeps FrenchTrack's accounts (#711).
   await expect(
@@ -31,6 +32,51 @@ test("a visitor sees one main action above the fold, how to play and the next co
   await expect(page).toHaveURL(
     new RegExp(`/competitions\\?competition=${defaultCompetitionSlug()}$`),
   );
+});
+
+test("a visitor plays the trial race on the phone, scored by the scale, and plays again", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Without motion the result shows at once (#2101).
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const race = page.getByRole("list", { name: "Course d'essai : 100 m femmes" });
+  const status = page.getByRole("status").filter({ hasText: /Qui finit|À vos marques|pts?/ });
+  await expect(status).toHaveText("Qui finit 1re ?");
+
+  // The race stays on the phone: nothing goes to the server from the first tap on (the
+  // prefetch of a link by Next.js is not the race).
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const headers = request.headers();
+    if (!headers["next-router-prefetch"] && request.resourceType() !== "image")
+      requests.push(`${request.method()} ${request.url()}`);
+  });
+  await race.getByRole("button", { name: /^Nora,/ }).click();
+  await expect(race.getByRole("button", { name: /^Nora,/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await race.getByRole("button", { name: /^Nora,/ }).click();
+  await expect(race.getByRole("button", { name: /^Nora,/ })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  for (const name of ["Zoé", "Kim", "Awa"])
+    await race.getByRole("button", { name: new RegExp(`^${name},`) }).click();
+  await expect(status).toHaveText("À vos marques");
+  const start = page.getByRole("button", { name: "Donner le départ" });
+  await expect(start).toBeInViewport();
+  await start.click();
+  await expect(status).toContainText(/\d+\spts?/);
+  await expect(status).toContainText(/(Le podium parfait vaut \d+ points|Il n'y a pas mieux)\./);
+  expect(requests).toEqual([]);
+
+  const play = page.getByRole("link", { name: "Faire mon premier prono" });
+  await expect(play).toHaveAttribute("href", /^\/connexion/);
+  await page.getByRole("button", { name: "Refaire la course" }).click();
+  await expect(status).toHaveText("Qui finit 1re ?");
 });
 
 test("a visitor sees a competition, its next events and reaches the full list", async ({

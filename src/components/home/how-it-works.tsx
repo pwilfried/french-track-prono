@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { PAGE_TITLE } from "@/components/game/section-title";
 import { cn } from "@/lib/utils";
 
 const text = messages.howItWorks;
@@ -12,38 +13,51 @@ export type HowItWorksProps = {
   perfectPoints: number;
   /** The three steps on one line, titles only (the player's home, #526). */
   compact?: boolean;
+  /** The title: « Comment ça marche » unless told (« Et pour de vrai ? » after the trial race). */
+  title?: string;
   /** Shown next to the title: the player's home puts its × there. */
   action?: ReactNode;
 };
 
 /**
- * « Comment ça marche » (#439): three steps and a link to the rules. The visitor's home shows it,
- * and so does the player's until a first prediction (#476), on one line (#526).
+ * « Comment ça marche » (#439), game direction (#2101): three steps with their big gold figure in
+ * one card, and a link to the rules. The visitor's home shows it, and so does the player's until a
+ * first prediction (#476), on one line (#526).
  */
-export function HowItWorks({ exactPoints, perfectPoints, compact, action }: HowItWorksProps) {
+export function HowItWorks({
+  exactPoints,
+  perfectPoints,
+  compact,
+  title = text.title,
+  action,
+}: HowItWorksProps) {
   return (
     <section aria-labelledby="how-it-works" className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2 border-b border-border">
-        <h2
-          id="how-it-works"
-          className="pb-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground"
-        >
-          {text.title}
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="how-it-works" className={`${PAGE_TITLE} text-2xl`}>
+          {title}
         </h2>
         {action}
       </div>
-      <ol className={cn(compact ? "grid grid-cols-3 gap-2" : "flex flex-col gap-3")}>
+      <ol
+        className={cn(
+          "rounded-2xl border border-game-edge bg-game-card text-game-ink",
+          compact
+            ? "grid grid-cols-3 divide-x divide-game-edge"
+            : "flex flex-col divide-y divide-game-edge",
+        )}
+      >
         {text.steps(exactPoints, perfectPoints).map((step, i) => (
           <li
             key={step.title}
             className={cn(
-              "flex rounded-card border border-border bg-card",
-              compact ? "flex-col items-center gap-2 p-3 text-center" : "items-start gap-3 p-3.5",
+              "flex",
+              compact ? "flex-col items-center gap-1 p-3 text-center" : "items-start gap-4 p-4",
             )}
           >
             <span
               aria-hidden="true"
-              className="flex size-9 flex-none items-center justify-center rounded-full bg-brand font-display text-lg font-extrabold text-brand-foreground"
+              className="w-6 flex-none text-center font-game text-4xl font-black leading-none text-game-gold-text"
             >
               {i + 1}
             </span>
@@ -51,7 +65,7 @@ export function HowItWorks({ exactPoints, perfectPoints, compact, action }: HowI
               <h3 className={cn("font-bold", compact ? "text-sm leading-snug" : "text-base")}>
                 {step.title}
               </h3>
-              <p className={cn("text-sm leading-snug text-muted-foreground", compact && "sr-only")}>
+              <p className={cn("text-sm leading-snug text-game-ink-soft", compact && "sr-only")}>
                 {step.text}
               </p>
             </div>

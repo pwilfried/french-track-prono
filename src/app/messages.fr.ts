@@ -480,35 +480,148 @@ export const messages = {
     },
   },
   visitorHome: {
-    eyebrow: "Pronostics d'athlétisme",
     title: "Devine le podium. Bats tes amis.",
-    intro:
-      "Avant chaque finale, tu choisis le 1er, le 2e et le 3e. Plus tu vises juste, plus tu marques de points.",
+    intro: "Essaie tout de suite : touche celles que tu vois finir 1re, 2e et 3e de ce 100 m.",
     play: "Faire mon premier prono",
     free: "Gratuit, sans argent en jeu. Un e-mail suffit pour jouer.",
+    stepsTitle: "Et pour de vrai ?",
     nextTitle: "Prochaine compétition",
+    days: (n: number) => (n <= 1 ? "jour" : "jours"),
+    today: "En cours",
+    venue: { indoor: "en salle", outdoor: "plein air" },
     seeEvents: "Voir les épreuves",
     friendsTitle: "Encore mieux entre amis",
     friends:
       "Crée une ligue, partage le code, et regarde le classement bouger après chaque finale.",
     createLeague: "Créer une ligue",
   },
-  /** The Leagues and Manager tabs for a visitor (#934): what it is, an example, « Se connecter ». */
+  /**
+   * The trial race of the visitor's home (#2101): a women's 100 m of five made-up athletes (a first
+   * name and a country, never a real one), played on the phone only.
+   */
+  trialRace: {
+    label: "Course d'essai : 100 m femmes",
+    athletes: [
+      { name: "Nora", country: "JAM", countryName: "Jamaïque" },
+      { name: "Zoé", country: "FRA", countryName: "France" },
+      { name: "Kim", country: "USA", countryName: "États-Unis" },
+      { name: "Awa", country: "CIV", countryName: "Côte d'Ivoire" },
+      { name: "Lena", country: "POL", countryName: "Pologne" },
+    ],
+    place: (slot: number) => (slot === 1 ? "1re" : `${slot}e`),
+    ask: (slot: number) => `Qui finit ${slot === 1 ? "1re" : `${slot}e`} ?`,
+    ready: "À vos marques",
+    running: "C'est parti",
+    start: "Donner le départ",
+    again: "Refaire la course",
+    /** What a lane says to a screen reader. */
+    lane: {
+      pick: (name: string, country: string, slot: number) =>
+        `${name}, ${country}, choisir ${slot === 1 ? "1re" : `${slot}e`}`,
+      picked: (name: string, country: string, slot: number) =>
+        `${name}, ${country}, choisie ${slot === 1 ? "1re" : `${slot}e`}, retirer`,
+      full: (name: string, country: string) => `${name}, ${country}, podium complet`,
+      finished: (name: string, rank: number, outcome: string) =>
+        `${name}, ${rank === 1 ? "1re" : `${rank}e`}${outcome ? `, ${outcome}` : ""}`,
+    },
+    outcome: {
+      exact: (n: number) => `${gain(n)}, à la bonne place`,
+      on_podium: (n: number) => `${gain(n)}, sur le podium`,
+      off_podium: "pas sur le podium",
+    },
+    verdict: {
+      perfect: "Podium parfait",
+      great: "Joli coup",
+      good: "Bien vu",
+      close: "Presque",
+    },
+    /** The explanation under the points: what counted, then what the perfect podium is worth. */
+    detail: (exact: number, onPodium: number, perfectPoints: number) => {
+      const parts: string[] = [];
+      if (exact > 0) parts.push(`${athletesCount(exact)} à la bonne place`);
+      if (onPodium > 0) parts.push(`${onPodium} sur le podium mais pas à la bonne place`);
+      const counted = parts.length > 0 ? `${parts.join(", ")}. ` : "";
+      return exact === 3
+        ? `${counted}Il n'y a pas mieux.`
+        : `${counted}Le podium parfait vaut ${points(perfectPoints)}.`;
+    },
+    /** Read out once the race is over. */
+    result: (total: number, verdict: string, detail: string) =>
+      `${pts(total)}, ${verdict}. ${detail}`,
+  },
+  /** The Leagues and Manager tabs for a visitor (#934, #2101): what it is, an example, « Jouer gratuitement ». */
   visitorTeaser: {
     demo: "Exemple",
+    play: "Jouer gratuitement",
     leagues: {
       text: "Crée une ligue entre amis, partage son code et suivez votre classement après chaque finale.",
       demoTitle: "Les copains du stade",
+      /** Made-up players, named after the animals of the band. */
       demoRows: [
-        { pseudo: "Léa", points: 42 },
-        { pseudo: "Toi", points: 37, me: true },
-        { pseudo: "Max", points: 30 },
+        { pseudo: "Agile Puma", animal: "chat", points: 42 },
+        { pseudo: "Toi", animal: "renard", points: 37, me: true },
+        { pseudo: "Petit Ours", animal: "ours", points: 30 },
       ],
+      demoLead: "Agile Puma a 5 points d'avance sur toi.",
+      demoLeft: "Il reste 3 finales ce soir.",
     },
     manager: {
       text: "Recrute tes athlètes, aligne ton équipe et affronte un autre manager de ta ligue à chaque journée.",
-      demoHome: { name: "Ton équipe", points: 54 },
-      demoAway: { name: "Les Fusées", points: 48 },
+      teamTitle: "Ton équipe",
+      /** Made-up athletes, in the order of the stadium places (sprint, distance, field). */
+      demoAthletes: [
+        {
+          name: "Nora Vale",
+          discipline: "100 m",
+          family: "sprint",
+          country: "JAM",
+          points: 118,
+          won: true,
+        },
+        {
+          name: "Kofi Badu",
+          discipline: "200 m",
+          family: "sprint",
+          country: "GHA",
+          points: 112,
+          won: false,
+        },
+        {
+          name: "Abel Tessa",
+          discipline: "5000 m",
+          family: "long",
+          country: "ETH",
+          points: 115,
+          won: true,
+        },
+        {
+          name: "Faith Koros",
+          discipline: "1500 m",
+          family: "middle",
+          country: "KEN",
+          points: 117,
+          won: true,
+        },
+        {
+          name: "Lena Krol",
+          discipline: "Hauteur",
+          family: "vertical_jumps",
+          country: "POL",
+          points: 121,
+          won: true,
+        },
+        {
+          name: "Axel Lind",
+          discipline: "Perche",
+          family: "vertical_jumps",
+          country: "SWE",
+          points: 109,
+          won: true,
+        },
+      ],
+      demoResult: "Victoire contre Grand Lièvre",
+      demoRound: "Journée 7, 3 points au classement",
+      demoScore: "692 à 679",
     },
   },
   /** The three steps, on the visitor's home and on the player's until a first prediction. */
@@ -517,7 +630,7 @@ export const messages = {
     steps: (exact: number, perfect: number) => [
       {
         title: "Choisis une finale",
-        text: "Chaque épreuve affiche son compte à rebours avant le départ.",
+        text: "De vrais athlètes, de vraies compétitions. Chaque épreuve affiche le temps qu'il te reste.",
       },
       {
         title: "Compose ton podium",
