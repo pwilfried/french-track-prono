@@ -274,7 +274,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
 
     async find(slug) {
       const { data, error } = await client
-        .from("athletes")
+        .from("admin_athletes")
         .select(
           "id, slug, name, country_code, gender, manager_price, manager_condition, wikidata_id, wikidata_status, world_athletics_id, world_athletics_status, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, source, verified)",
         )
@@ -339,7 +339,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
     async listToReview() {
       const { data, error } = await readAll((from, to) =>
         client
-          .from("athletes")
+          .from("admin_athletes")
           .select(
             "id, slug, name, country_code, gender, athlete_wikidata_candidates(wikidata_id, label, description, birth_date, country_code)",
           )
@@ -423,7 +423,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
     async listWorldAthleticsToReview() {
       const { data, error } = await readAll((from, to) =>
         client
-          .from("athletes")
+          .from("admin_athletes")
           .select(
             "id, slug, name, country_code, gender, athlete_world_athletics_candidates(world_athletics_id, name, country_code)",
           )
