@@ -193,10 +193,11 @@ select pg_temp.as_player(4);
 select throws_ok(format('select answer_manager_replacement(%L, true)', pg_temp.invitation()),
   'FT084', null, 'a withdrawn invitation cannot be accepted');
 
--- The creator invites for the inactive player 2; player 4 accepts.
-select pg_temp.as_player(1);
+-- The admin invites for player 2 (the creator may not: player 2 is active, #2263); player 4
+-- accepts.
+select pg_temp.as_player(7);
 select lives_ok(format('select invite_manager_replacement(%L, %L, %L)', pg_temp.league(),
-  pg_temp.player(2), 'Relayeur 4'), 'the creator invites a replacement for an inactive player');
+  pg_temp.player(2), 'Relayeur 4'), 'the admin invites a replacement for player 2');
 reset role;
 delete from t_invitation;
 insert into t_invitation

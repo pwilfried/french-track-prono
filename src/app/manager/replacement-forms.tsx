@@ -10,6 +10,7 @@ import {
   answerReplacementAction,
   cancelReplacementAction,
   inviteReplacementAction,
+  keepTeamAction,
   type ReplacementFormState,
 } from "./replacement-actions";
 
@@ -81,8 +82,38 @@ export function CancelReplacementForm({
   );
 }
 
-/** « Prendre l'équipe » or « Refuser », for the invitee only. */
-export function AnswerReplacementForm({ invitationId }: { invitationId: string }) {
+/** « Garder mon équipe »: one tap, then the confirmation in its place (#2263). */
+export function KeepTeamForm({ invitationId, label }: { invitationId: string; label: string }) {
+  const [state, action] = useActionState<ReplacementFormState, FormData>(keepTeamAction, {});
+  if (state.kept) {
+    return (
+      <p role="status" className="text-sm font-semibold">
+        {text.kept}
+      </p>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="invitation" value={invitationId} />
+      <Refusal state={state} />
+      <SubmitButton pendingLabel={text.keeping} ariaLabel={label}>
+        {text.keep}
+      </SubmitButton>
+    </form>
+  );
+}
+
+/**
+ * « Prendre l'équipe » or « Refuser », for the invitee only. While the player replaced may still
+ * refuse (#2263), « Refuser » alone.
+ */
+export function AnswerReplacementForm({
+  invitationId,
+  canTake = true,
+}: {
+  invitationId: string;
+  canTake?: boolean;
+}) {
   const [state, action] = useActionState<ReplacementFormState, FormData>(
     answerReplacementAction,
     {},
@@ -91,9 +122,11 @@ export function AnswerReplacementForm({ invitationId }: { invitationId: string }
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="invitation" value={invitationId} />
       <Refusal state={state} />
-      <SubmitButton pendingLabel={text.accepting} variant="game" intent="accept">
-        {text.accept}
-      </SubmitButton>
+      {canTake && (
+        <SubmitButton pendingLabel={text.accepting} variant="game" intent="accept">
+          {text.accept}
+        </SubmitButton>
+      )}
       <SubmitButton
         pendingLabel={text.refusing}
         variant="outline"

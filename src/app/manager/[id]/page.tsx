@@ -18,6 +18,7 @@ import {
 } from "@/application/manager-leagues";
 import {
   getReplacementPlace,
+  listReplaceable,
   listTakeovers,
   type ReplacementPlace,
   type Takeover,
@@ -170,10 +171,10 @@ export default async function ManagerLeaguePage({
   // Once the mercato is closed, what only served it leaves the page (#1169).
   const closed = mercato.closedAt !== null;
   // Once the mercato is open, nobody leaves: a player gets replaced (#1984).
-  const [myPlace, takeovers] =
+  const [myPlace, takeovers, replaceable] =
     tab === "saison" && open
       ? await replacementState(league.id, ports.userId)
-      : [null, [] as Takeover[]];
+      : [null, [] as Takeover[], new Set<string>()];
   const takenFrom = new Map(takeovers.map((t) => [t.userId, t]));
   const stagedHead =
     head && head !== "error" && (HEAD_STAGES as readonly string[]).includes(head.stage)
@@ -419,8 +420,9 @@ export default async function ManagerLeaguePage({
                       tone={p.userId === ports.userId ? "me" : "plain"}
                     />
                     <span className="flex min-w-0 flex-1 flex-col py-1.5">
-                      {/* The creator replaces an inactive player from their name (#1984). */}
-                      {isOwner && open && p.userId !== ports.userId ? (
+                      {/* The creator replaces an inactive player from their name (#1984), the
+                          admin anyone: only when the database would accept it (#2263). */}
+                      {replaceable.has(p.userId) && p.userId !== ports.userId ? (
                         <Link
                           href={`/manager/${league.id}/remplacer?joueur=${encodeURIComponent(p.userId)}`}
                           aria-label={text.replace.other(p.pseudo)}
@@ -549,13 +551,13 @@ function leagueScreens(
 }
 
 /**
- * The player's own place to hand over, and who took over which team (#1984); their error hides
- * neither the league nor « Me faire remplacer ».
+ * The player's own place to hand over, who took over which team (#1984) and whose place the
+ * player may hand over (#2263); their error hides neither the league nor « Me faire remplacer ».
  */
 async function replacementState(
   leagueId: string,
   userId: string,
-): Promise<[ReplacementPlace | null, Takeover[]]> {
+): Promise<[ReplacementPlace | null, Takeover[], Set<string>]> {
   const ports = await replacementPorts();
   return Promise.all([
     getReplacementPlace(ports)
@@ -564,6 +566,9 @@ async function replacementState(
     listTakeovers(ports)
       .execute({ leagueId })
       .catch(() => []),
+    listReplaceable(ports)
+      .execute({ leagueId })
+      .catch(() => new Set<string>()),
   ]);
 }
 

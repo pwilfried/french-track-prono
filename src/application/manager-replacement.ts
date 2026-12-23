@@ -23,7 +23,13 @@ export type ReplacementPlace = {
   leavingIsOwner: boolean;
   mercatoOpen: boolean;
   numbers: ReplacementNumbers;
-  pending: { id: string; invitee: { pseudo: string; bib: Bib }; expiresAt: string } | null;
+  pending: {
+    id: string;
+    invitee: { pseudo: string; bib: Bib };
+    expiresAt: string;
+    /** When the invitee may take the team (ISO 8601): null without notice (#2263). */
+    takesOverAt: string | null;
+  } | null;
 };
 
 /** An invitation received, which the invitee may still answer. */
@@ -36,6 +42,21 @@ export type ReplacementInvitation = {
   numbers: ReplacementNumbers;
   /** ISO 8601. */
   expiresAt: string;
+  /**
+   * The creator invited: the player replaced has until then to refuse, and the invitee takes the
+   * team only after it (ISO 8601, #2263). Null when the player asked to go, or for the admin.
+   */
+  takesOverAt: string | null;
+};
+
+/** An invitation the creator sent for the signed-in player's place, which they may refuse. */
+export type ReplacementNotice = {
+  id: string;
+  leagueId: string;
+  leagueName: string;
+  invitee: { pseudo: string; bib: Bib };
+  /** The end of the notice (ISO 8601). */
+  noticeUntil: string;
 };
 
 /** « a repris l'équipe de <pseudo> le <date> »: the pseudo is null once that account is gone. */
@@ -43,6 +64,7 @@ export type Takeover = { userId: string; fromPseudo: string | null; at: string }
 
 type Refusal =
   | "not_allowed"
+  | "active"
   | "mercato_not_open"
   | "member"
   | "unknown_player"
@@ -52,7 +74,8 @@ type Refusal =
 
 /**
  * Replacing a participant of a Manager league once its mercato is open (#1984). Every right is
- * checked by the database (the player who goes, the creator, the admin; only the invitee answers).
+ * checked by the database (the player who goes, the creator for an inactive player after a notice,
+ * the admin; only the invitee answers, #2263).
  */
 export interface ManagerReplacementRepository {
   search(
@@ -62,13 +85,22 @@ export interface ManagerReplacementRepository {
   ): Promise<ReplacementCandidate[] | "not_allowed" | "too_many">;
   place(leagueId: string, leavingId: string): Promise<ReplacementPlace | "not_allowed">;
   invite(leagueId: string, leavingId: string, pseudo: string): Promise<"invited" | Refusal>;
-  /** Withdrawing an invitation already answered does nothing. */
+  /**
+   * Withdrawing an invitation already answered does nothing. The player replaced withdrawing the
+   * creator's invitation refuses it.
+   */
   cancel(invitationId: string): Promise<"cancelled" | "not_allowed">;
   received(): Promise<ReplacementInvitation[]>;
+  /** The creator's invitations for the signed-in player's places, which they may refuse. */
+  notices(): Promise<ReplacementNotice[]>;
+  /** The participants whose place the signed-in player may hand over, themselves included. */
+  replaceable(leagueId: string): Promise<string[]>;
   answer(
     invitationId: string,
     accept: boolean,
-  ): Promise<{ leagueId: string } | "not_allowed" | "expired" | "member" | "season_over">;
+  ): Promise<
+    { leagueId: string } | "not_allowed" | "expired" | "member" | "season_over" | "notice"
+  >;
   takeovers(leagueId: string): Promise<Takeover[]>;
 }
 
@@ -78,8 +110,10 @@ type Ports = { replacements: ManagerReplacementRepository };
 export const REPLACEMENT_QUERY_MIN = 3;
 const QUERY_MAX = 24;
 
-const REFUSALS: Record<Refusal | "too_many", ErrorCode> = {
+const REFUSALS: Record<Refusal | "too_many" | "notice", ErrorCode> = {
   not_allowed: "MANAGER_REPLACE_NOT_ALLOWED",
+  active: "MANAGER_REPLACE_ACTIVE",
+  notice: "MANAGER_REPLACE_NOTICE",
   too_many: "MANAGER_REPLACE_TOO_MANY_SEARCHES",
   mercato_not_open: "MANAGER_REPLACE_MERCATO_NOT_OPEN",
   member: "MANAGER_REPLACE_MEMBER",
@@ -89,7 +123,7 @@ const REFUSALS: Record<Refusal | "too_many", ErrorCode> = {
   expired: "MANAGER_REPLACE_EXPIRED",
 };
 
-const refuse = (outcome: Refusal | "too_many"): never => {
+const refuse = (outcome: Refusal | "too_many" | "notice"): never => {
   throw new UseCaseError(REFUSALS[outcome]);
 };
 
@@ -150,6 +184,24 @@ export function listReplacementInvitations(ports: Ports) {
   return {
     async execute(): Promise<ReplacementInvitation[]> {
       return ports.replacements.received();
+    },
+  };
+}
+
+/** The creator's invitations for the player's places, the soonest notice to end first. */
+export function listReplacementNotices(ports: Ports) {
+  return {
+    async execute(): Promise<ReplacementNotice[]> {
+      return ports.replacements.notices();
+    },
+  };
+}
+
+/** Whose place the player may hand over in a league: the link on a name shows only for them. */
+export function listReplaceable(ports: Ports) {
+  return {
+    async execute(input: { leagueId: string }): Promise<Set<string>> {
+      return new Set(await ports.replacements.replaceable(input.leagueId));
     },
   };
 }
