@@ -45,6 +45,8 @@ const meta = {
     myLeagueSlugs: ["ligue"],
     selected: "meeting-fictif",
     today: "2027-01-15",
+    cutover: { month: 10, day: 1 },
+    preferredSeason: 2027,
   },
 } satisfies Meta<typeof CompetitionSheet>;
 
@@ -160,5 +162,40 @@ export const LongNames: Story = {
     const dialog = await sheet().findByRole("dialog");
     const line = within(dialog).getByRole("link");
     await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1);
+  },
+};
+
+const finished = (n: number, startsOn: string) =>
+  competition(`fini-${n}`, `Meeting fini ${n}`, startsOn, { city: "Liévin" });
+
+/** One season at a time: 10 finished competitions, « Voir plus », the season sheet, a search on all seasons. */
+export const BySeason: Story = {
+  args: {
+    competitions: [
+      ...Array.from({ length: 12 }, (_, i) =>
+        finished(i, `2026-11-${String(i + 1).padStart(2, "0")}`),
+      ),
+      finished(20, "2026-03-05"),
+    ],
+    myLeagueSlugs: [],
+    selected: "fini-0",
+    today: "2027-01-15",
+    preferredSeason: 2027,
+  },
+  play: async () => {
+    const dialog = await sheet().findByRole("dialog", { name: "Choisir une compétition" });
+    const inSheet = within(dialog);
+    await expect(inSheet.getAllByRole("link")).toHaveLength(10);
+    await userEvent.click(inSheet.getByRole("button", { name: "Voir plus (2)" }));
+    await expect(inSheet.getAllByRole("link")).toHaveLength(12);
+    await expect(inSheet.queryByText("Meeting fini 20")).toBeNull();
+
+    await userEvent.click(inSheet.getByRole("button", { name: "Saison 2026-27" }));
+    await userEvent.click(await sheet().findByRole("button", { name: "Saison 2025-26" }));
+    await expect(await sheet().findByText("Meeting fini 20")).toBeVisible();
+
+    await userEvent.type(sheet().getByRole("searchbox"), "fini 3");
+    await expect(await sheet().findByText("1 résultat, toutes saisons")).toBeVisible();
+    await expect(sheet().getByText("Terminée, saison 2026-27")).toBeVisible();
   },
 };
