@@ -49,17 +49,23 @@ test("the admin saves one results sheet: prediction points and the Manager head-
 
   // A Manager league of two: closing the mercato draws one head-to-head on the competition. The
   // admin lines up Alpha, the rival Delta; then the event starts.
-  const league = sql(`insert into manager_leagues (name, owner_id, rules, competition_ids,
-                        mercato_opened_at)
+  const league = sql(`insert into manager_leagues (name, owner_id, rules, competition_ids)
     select 'Feuille ${tag}', '${adminId}',
            rules || '{"bonuses": {"first": 50, "second": 30, "third": 20, "personal_best": 20,
                                   "season_best": 10, "national_record": 40, "area_record": 60,
                                   "world_record": 100}}',
-           array['${competition}']::uuid[], now() - interval '3 days'
+           array['${competition}']::uuid[]
     from manager_rules returning id`);
   sql(`insert into manager_members (league_id, user_id)
        values ('${league}', '${adminId}'), ('${league}', '${rivalId}')`);
-  sql(`update manager_leagues set mercato_closed_at = now() where id = '${league}'`);
+  // Opened and closed in one statement, once both players are in: a mercato opened in the past
+  // while the league is still empty is closed by the minute cron (manager-rounds), which draws an
+  // empty schedule and leaves « La journée » without a head-to-head (#2223, as in #1239).
+  sql(`update manager_leagues set mercato_opened_at = now() - interval '3 days',
+         mercato_closed_at = now() where id = '${league}'`);
+  expect(
+    sql(`select count(*) from manager_fixtures where league_id = '${league}' and round = 1`),
+  ).toBe("1");
   sql(`insert into manager_lineups (league_id, competition_id, user_id, athlete_ids)
        values ('${league}', '${competition}', '${adminId}', array['${idOf(0)}']::uuid[]),
               ('${league}', '${competition}', '${rivalId}', array['${idOf(3)}']::uuid[])`);
