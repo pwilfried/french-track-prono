@@ -34,6 +34,7 @@ const sheet: AthleteSheet = {
 const participation: AthleteSeasons = {
   seasons: participationBySeason(
     [
+      { season: 2024, level: "diamond_league", races: 4, scheduled: 13 },
       { season: 2025, level: "diamond_league", races: 5, scheduled: 14 },
       { season: 2025, level: "championship", races: 1, scheduled: 2 },
       { season: 2026, level: "diamond_league", races: 6, scheduled: 15 },
@@ -42,7 +43,7 @@ const participation: AthleteSeasons = {
       { season: 2026, level: "france_elite", races: 1, scheduled: 1 },
       { season: 2027, level: "diamond_league", races: 1, scheduled: 1 },
     ],
-    [2025, 2026, 2027],
+    [2024, 2025, 2026, 2027],
   ),
   currentSeason: 2027,
   gamesPlayed: 1,
@@ -100,14 +101,19 @@ export const Default: Story = {
   },
 };
 
-/** The season tabs: the current season says how many games count. */
+/** The season tabs: four seasons; the current one says it does not count in the price yet. */
 export const CurrentSeason: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const tab = canvas.getByRole("tab", { name: "2026-27" });
     await userEvent.click(tab);
     await expect(tab).toHaveAttribute("aria-selected", "true");
-    await expect(canvas.getByText(/Saison en cours : 1 compétition jouée/)).toBeVisible();
+    await expect(canvas.getAllByRole("tab")).toHaveLength(4);
+    await expect(
+      canvas.getByText(
+        /Saison en cours : 1 compétition jouée\. Elle ne compte pas encore dans la cote\./,
+      ),
+    ).toBeVisible();
   },
 };
 
@@ -165,14 +171,17 @@ export const Empty: Story = {
   args: {
     sheet: { ...sheet, managerPrice: 6, records: [] },
     level: "unknown",
-    participation: { ...participation, seasons: participationBySeason([], [2025, 2026, 2027]) },
+    participation: {
+      ...participation,
+      seasons: participationBySeason([], [2024, 2025, 2026, 2027]),
+    },
     back: { href: "/manager/l1/catalogue", to: "mercato" },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Aucune marque enregistrée")).toBeVisible();
     await expect(
-      canvas.getByText(/Aucune course connue sur les trois dernières saisons/),
+      canvas.getByText(/Aucune course connue sur les quatre dernières saisons/),
     ).toBeVisible();
     await expect(canvas.getByText("Inconnu")).toBeVisible();
     await expect(canvas.getByText("aucune course connue")).toBeVisible();

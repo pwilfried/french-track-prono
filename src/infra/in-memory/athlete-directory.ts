@@ -79,7 +79,7 @@ export function createInMemoryAthleteDirectory(
         .filter(
           (p) =>
             p.athleteId === athleteId &&
-            p.season >= season.currentSeason - 2 &&
+            p.season >= season.currentSeason - 3 &&
             p.season <= season.currentSeason,
         )
         .map(({ season, level, races, scheduled }) => ({ season, level, races, scheduled }));

@@ -19,7 +19,6 @@ const pricing: ManagerPricing = {
     maxFactor: 1.2,
     fullRate: 0.5,
     unknownFactor: 0.8,
-    lastSeasonWeight: 0.67,
   },
   oldMarkPenalty: 0.05,
   unfitFactor: 0.5,
@@ -220,35 +219,55 @@ describe("participationFactor", () => {
     expect(participationFactor(ran(16), settings).factor).toBeCloseTo(1.2);
   });
 
-  it("weighs the last season 2/3 and the one before 1/3 before the current season counts", () => {
+  it("weighs the three past seasons 3, 2 and 1, the latest the most", () => {
     const detail = participationFactor(
       {
         seasons: [
-          { season: 2025, races: 4, scheduled: 10 },
-          { season: 2024, races: 1, scheduled: 10 },
+          { season: 2025, races: 6, scheduled: 10 },
+          { season: 2024, races: 3, scheduled: 10 },
+          { season: 2023, races: 0, scheduled: 10 },
         ],
-        currentSeason: 2026,
-        gamesPlayed: 2,
-      },
-      { ...settings, lastSeasonWeight: 2 / 3 },
-    );
-    expect(detail.rate).toBeCloseTo(0.3);
-    expect(detail.seasons).toEqual([2025, 2024]);
-  });
-
-  it("reads the only season known alone", () => {
-    const detail = participationFactor(
-      {
-        seasons: [{ season: 2024, races: 3, scheduled: 10 }],
         currentSeason: 2026,
         gamesPlayed: 0,
       },
       settings,
     );
-    expect(detail).toMatchObject({ rate: 0.3, seasons: [2024] });
+    // (3 × 0.6 + 2 × 0.3 + 1 × 0) / 6
+    expect(detail.rate).toBeCloseTo(0.4);
+    expect(detail.seasons).toEqual([2025, 2024, 2023]);
   });
 
-  it("reads the current season once the game has played 3 classed competitions in it", () => {
+  it("ignores a season where the event was not on the programme and shares the weights left", () => {
+    const detail = participationFactor(
+      {
+        seasons: [
+          { season: 2025, races: 6, scheduled: 10 },
+          { season: 2024, races: 0, scheduled: 0 },
+          { season: 2023, races: 0, scheduled: 10 },
+        ],
+        currentSeason: 2026,
+        gamesPlayed: 0,
+      },
+      settings,
+    );
+    // (3 × 0.6 + 1 × 0) / 4
+    expect(detail.rate).toBeCloseTo(0.45);
+    expect(detail.seasons).toEqual([2025, 2023]);
+  });
+
+  it("reads the only season known alone", () => {
+    const detail = participationFactor(
+      {
+        seasons: [{ season: 2023, races: 3, scheduled: 10 }],
+        currentSeason: 2026,
+        gamesPlayed: 0,
+      },
+      settings,
+    );
+    expect(detail).toMatchObject({ rate: 0.3, seasons: [2023] });
+  });
+
+  it("never reads the current season, however many competitions the game has played in it", () => {
     const detail = participationFactor(
       {
         seasons: [
@@ -256,11 +275,46 @@ describe("participationFactor", () => {
           { season: 2025, races: 10, scheduled: 10 },
         ],
         currentSeason: 2026,
-        gamesPlayed: 3,
+        gamesPlayed: 12,
       },
       settings,
     );
-    expect(detail).toMatchObject({ rate: 0.25, seasons: [2026] });
+    expect(detail).toMatchObject({ rate: 1, seasons: [2025] });
+  });
+
+  it("never reads a season older than the three past ones", () => {
+    const detail = participationFactor(
+      {
+        seasons: [{ season: 2022, races: 10, scheduled: 10 }],
+        currentSeason: 2026,
+        gamesPlayed: 0,
+      },
+      settings,
+    );
+    expect(detail).toEqual({ rate: null, factor: 0.8, seasons: [] });
+  });
+
+  it("keeps the rate between 0 and 1 whatever the seasons", () => {
+    const season = fc.record({
+      races: fc.integer({ min: -3, max: 30 }),
+      scheduled: fc.integer({ min: 0, max: 20 }),
+    });
+    fc.assert(
+      fc.property(fc.array(season, { minLength: 3, maxLength: 3 }), (known) => {
+        const detail = participationFactor(
+          {
+            seasons: known.map((s, i) => ({ ...s, season: 2025 - i })),
+            currentSeason: 2026,
+            gamesPlayed: 0,
+          },
+          settings,
+        );
+        if (detail.rate !== null) {
+          expect(detail.rate).toBeGreaterThanOrEqual(0);
+          expect(detail.rate).toBeLessThanOrEqual(1);
+        }
+      }),
+    );
   });
 });
 
@@ -345,7 +399,6 @@ describe("isValidManagerPricing", () => {
     ["a top factor under the bottom one", participation({ maxFactor: 0.3 })],
     ["a bottom factor of 0", participation({ minFactor: 0 })],
     ["a full rate of 0", participation({ fullRate: 0 })],
-    ["a season weight above 1", participation({ lastSeasonWeight: 1.5 })],
     ["a penalty of 100 %", { oldMarkPenalty: 1 }],
     ["a factor of 0", { unfitFactor: 0 }],
     ["a factor above 1", { unfitFactor: 1.2 }],

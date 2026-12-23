@@ -123,7 +123,6 @@ function Prices({
     sans: t.missing,
   };
   const listed = rows.filter(inView(view, changingIds));
-  const last = Math.round(pricing.participation.lastSeasonWeight * 100);
 
   return (
     <>
@@ -154,7 +153,7 @@ function Prices({
             </div>
           ))}
         </dl>
-        <p className="text-sm text-muted-foreground">{t.seasons(last, 100 - last)}</p>
+        <p className="text-sm text-muted-foreground">{t.seasons}</p>
       </section>
 
       <nav aria-label={t.views} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">

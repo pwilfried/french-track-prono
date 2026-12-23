@@ -29,7 +29,6 @@ const rules: ManagerRules = {
       maxFactor: 1.2,
       fullRate: 0.5,
       unknownFactor: 0.8,
-      lastSeasonWeight: 0.67,
     },
     oldMarkPenalty: 0.05,
     unfitFactor: 0.5,
