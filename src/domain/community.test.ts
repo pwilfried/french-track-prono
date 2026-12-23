@@ -10,6 +10,8 @@ import {
   removeInstant,
   checkPoll,
   communityMoments,
+  leagueNews,
+  type CommunityMoment,
   homeCommunityCard,
   latestEpisode,
   pollPhase,
@@ -362,5 +364,37 @@ describe("announcement schedule", () => {
   it("gives the share of viewers who opened it", () => {
     expect(openRate({ views: 0, clicks: 0 })).toBe(0);
     expect(openRate({ views: 1812, clicks: 264 })).toBe(15);
+  });
+});
+
+describe("leagueNews (#1989)", () => {
+  const now = new Date("2026-12-01T10:00:00Z");
+  const at = (hoursAgo: number) => new Date(now.getTime() - hoursAgo * 3_600_000).toISOString();
+  const moment = (key: string, leagueId: string, hoursAgo: number): CommunityMoment => ({
+    key,
+    kind: "new_leader",
+    happenedAt: at(hoursAgo),
+    pseudo: "Démo Foulée",
+    leagueId,
+    leagueName: leagueId === "a" ? "Alpha" : "Bravo",
+  });
+
+  it("counts the moments of the last 24 hours per league, busiest first", () => {
+    const news = leagueNews(
+      [moment("1", "a", 2), moment("2", "b", 3), moment("3", "b", 5), moment("4", "a", 30)],
+      now,
+    );
+    expect(news.map((n) => [n.leagueId, n.count])).toEqual([
+      ["b", 2],
+      ["a", 1],
+    ]);
+  });
+
+  it("leaves out a league with nothing in the last 24 hours", () => {
+    expect(leagueNews([moment("1", "a", 25)], now)).toEqual([]);
+  });
+
+  it("returns nothing for a player without moments", () => {
+    expect(leagueNews([], now)).toEqual([]);
   });
 });

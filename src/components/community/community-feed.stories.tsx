@@ -1,44 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 
-import type { Announcement, CommunityMoment, Poll } from "@/domain/community";
-import { leagueFeedItems } from "@/domain/community";
+import type { Announcement, LeagueNews, Poll } from "@/domain/community";
+
+import { messages } from "@/app/messages.fr";
 
 import { CommunityFeed } from "./community-feed";
 
 const now = new Date("2026-12-01T10:00:00Z");
-const day = (iso: string) => iso.slice(0, 10);
 const vote = async () => ({});
 
-const moment = (over: Partial<CommunityMoment> & { key: string }): CommunityMoment => ({
-  kind: "new_leader",
-  happenedAt: "2026-11-30T21:00:00Z",
-  pseudo: "Démo Foulée",
-  leagueId: "a",
-  leagueName: "Démos du Dimanche",
-  ...over,
-});
-const seasonEnd = moment({
-  key: "end",
-  kind: "trophy",
-  trophy: {
-    kind: "league",
-    animal: "guepard",
-    podium: [
-      { pseudo: "Démo Foulée", metal: "gold" },
-      { pseudo: "Démo Sprint", metal: "silver" },
-      { pseudo: "Démo Haie", metal: "bronze" },
-    ],
-  },
-});
-const awards = [
-  moment({ key: "b1", kind: "badge", pseudo: "Démo Sprint" }),
-  moment({
-    key: "t1",
-    kind: "trophy",
-    pseudo: "Démo Haie",
-    trophy: { kind: "chrono", points: 40 },
-  }),
+const leagueNews: LeagueNews[] = [
+  { leagueId: "a", leagueName: "Démos du Dimanche", count: 3, at: "2026-12-01T08:00:00Z" },
+  { leagueId: "b", leagueName: "Les copains", count: 1, at: "2026-12-01T07:00:00Z" },
 ];
 const poll: Poll = {
   id: "p1",
@@ -69,10 +43,7 @@ const meta = {
   title: "Community/CommunityFeed",
   component: CommunityFeed,
   args: {
-    items: leagueFeedItems(
-      [seasonEnd, ...awards, moment({ key: "m", leagueId: "b", leagueName: "Les copains" })],
-      day,
-    ),
+    leagueNews,
     announcements: [episode, announcement],
     polls: [poll],
     now,
@@ -82,32 +53,60 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** An open poll first, then one line per league with news, then FrenchTrack; no filter. */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "FrenchTrack" }));
-    await expect(canvas.queryByText("Démos du Dimanche")).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Ligues" })).toBeNull();
+    await expect(canvas.getByText("Démos du Dimanche : 3 nouveautés")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: /Les copains : 1 nouveauté/ })).toHaveAttribute(
+      "href",
+      "/ligues/b?onglet=fil",
+    );
     await expect(canvas.getByText("Épisode 42 : le bilan")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Ligues" }));
-    await expect(canvas.getByText("Démos du Dimanche")).toBeVisible();
-    await expect(canvas.queryByText("Épisode 42 : le bilan")).toBeNull();
   },
 };
 
-export const AwardsUnfolded: Story = {
+/** Four leagues moved: three lines, then « Voir mes ligues ». */
+export const ManyLeagues: Story = {
+  args: {
+    leagueNews: [
+      ...leagueNews,
+      { leagueId: "c", leagueName: "Troisième", count: 1, at: "2026-12-01T06:00:00Z" },
+      { leagueId: "d", leagueName: "Quatrième", count: 1, at: "2026-12-01T05:00:00Z" },
+    ],
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const summary = canvas.getByText("2 trophées et badges de la soirée");
-    await userEvent.click(summary);
-    await expect(canvas.getAllByText("Démo Haie", { exact: false })[0]).toBeVisible();
+    await expect(canvas.queryByText(/Quatrième/)).toBeNull();
+    await expect(canvas.getByRole("link", { name: "Voir mes ligues" })).toBeVisible();
   },
 };
 
-export const SimpleMomentsOnly: Story = {
+/** A long league name wraps at 390 px. */
+export const LongLeagueName: Story = {
   args: {
-    items: leagueFeedItems([moment({ key: "m" })], day),
-    announcements: [],
-    polls: [],
+    leagueNews: [
+      {
+        leagueId: "a",
+        leagueName: "Les Pointes Dorées du Dimanche Soir de la Section Athlétisme du Quartier",
+        count: 12,
+        at: "2026-12-01T08:00:00Z",
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth + 1);
+  },
+};
+
+/** No league, or nothing new: no « Dans tes ligues » section, no empty block. */
+export const NoLeagueNews: Story = {
+  args: { leagueNews: [] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByText(messages.community.feed.leaguesTitle)).toBeNull();
+    await expect(canvas.getByText("Épisode 42 : le bilan")).toBeVisible();
   },
 };
 
@@ -115,4 +114,4 @@ export const ClosedPoll: Story = {
   args: { polls: [{ ...poll, closesAt: "2026-11-20T20:00:00Z", myChoice: 0, votes: [3, 1] }] },
 };
 
-export const Empty: Story = { args: { items: [], announcements: [], polls: [] } };
+export const Empty: Story = { args: { leagueNews: [], announcements: [], polls: [] } };

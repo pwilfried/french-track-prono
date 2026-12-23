@@ -95,11 +95,18 @@ test("a result entered tells « podium parfait » in the feed of the player's le
 
   // The feed of the league tells the perfect podium, under tonight's competition.
   await page.goto(`/ligues/${league}?onglet=fil`);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Les moments de la ligue" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Le vestiaire" })).toBeVisible();
   const moment = page.getByRole("article").filter({ hasText: "Podium parfait" });
   await expect(moment).toContainText(`${player.pseudo} trouve le podium parfait du 100 m`);
+
+  // « Ma communauté » does not list the moment: one line for the league opens its vestiaire (#1989).
+  await page.goto("/communaute");
+  await expect(page.getByText("Podium parfait")).toHaveCount(0);
+  await page
+    .getByRole("link", { name: new RegExp(`^Ligue Fil ${tag} : \\d+ nouveautés?$`) })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/ligues/${league}\\?onglet=fil$`));
+  await expect(page.getByRole("heading", { level: 1, name: "Le vestiaire" })).toBeVisible();
 
   sql(`delete from leagues where id = '${league}'`);
   sql(`delete from competitions where id = '${competition}'`);
