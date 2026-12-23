@@ -14,9 +14,10 @@ import { readOr } from "../../read-or";
 import { getCurrentUser, getSessionClient, getSessionProfiles } from "../../session";
 
 const text = messages.consent.mine;
-const CARD = "flex flex-col divide-y divide-border rounded-card border border-border bg-card";
+const CARD =
+  "flex flex-col divide-y divide-game-line rounded-card bg-game-card ring-1 ring-game-line";
 const ROW = "flex min-h-[60px] items-center justify-between gap-3 px-4 py-3";
-const LINK = "font-bold text-primary underline underline-offset-4";
+const LINK = "font-bold text-game-ink underline underline-offset-4";
 const HREF: Record<LegalText, string> = {
   terms: "/conditions-utilisation",
   privacy: "/confidentialite",
@@ -41,7 +42,10 @@ export default async function MyConsentsPage() {
   );
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-6">
+    <main
+      id="main"
+      className="game-surface mx-auto flex w-full max-w-md flex-1 flex-col gap-5 bg-game-page px-4 py-6 text-game-ink"
+    >
       <BackHeader
         href="/profil/reglages"
         label={text.back}
@@ -57,7 +61,7 @@ export default async function MyConsentsPage() {
                 <Link href={HREF[legal]} className={LINK}>
                   {text[legal]}
                 </Link>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-game-ink-soft">
                   {last ? text.acceptedOn(legal, last.acceptedAt) : text.never(legal)}
                 </p>
               </div>
@@ -69,12 +73,15 @@ export default async function MyConsentsPage() {
           <li className={ROW}>
             <div className="min-w-0">
               <p className="font-bold">{text.age}</p>
-              <p className="text-sm text-muted-foreground">{text.ageValue}</p>
+              <p className="text-sm text-game-ink-soft">{text.ageValue}</p>
             </div>
           </li>
         </ul>
       ) : (
-        <p role="alert" className="rounded-card bg-muted p-4 font-semibold">
+        <p
+          role="alert"
+          className="rounded-card bg-game-card p-4 font-semibold ring-1 ring-game-line"
+        >
           {text.unavailable}
         </p>
       )}
@@ -83,13 +90,13 @@ export default async function MyConsentsPage() {
         <h2 id="cookies-title" className="font-bold">
           {text.cookiesTitle}
         </h2>
-        <p className="text-sm text-muted-foreground">{text.cookies}</p>
+        <p className="text-sm text-game-ink-soft">{text.cookies}</p>
       </section>
 
       {/* « Télécharger mes données » joins here with the export (#1325). */}
       <Link
         href="/profil/supprimer"
-        className="flex min-h-11 items-center justify-center text-sm font-semibold text-accent-text underline underline-offset-4"
+        className="flex min-h-11 items-center justify-center text-sm font-semibold text-game-alert-text underline underline-offset-4"
       >
         {text.delete}
       </Link>
