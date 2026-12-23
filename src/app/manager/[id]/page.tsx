@@ -348,17 +348,26 @@ export default async function ManagerLeaguePage({
               </section>
             )}
 
-            {isOwner && !open && !league.isPublic && (
+            {!open && !league.isPublic && (
               <section aria-labelledby="invite" className="flex flex-col gap-2">
                 <h2 id="invite" className={SECTION_TITLE}>
                   {text.inviteTitle}
                 </h2>
-                <ShareInvite
-                  code={league.inviteCode}
-                  leagueName={league.name}
-                  path={`/manager/rejoindre?code=${league.inviteCode}`}
-                  shareText={text.shareText(league.name)}
-                />
+                {count >= mercato.target ? (
+                  <p
+                    role="status"
+                    className="rounded-2xl bg-game-card px-3.5 py-3 text-sm font-semibold text-game-ink ring-1 ring-game-line"
+                  >
+                    {text.inviteFull}
+                  </p>
+                ) : (
+                  <ShareInvite
+                    code={league.inviteCode}
+                    leagueName={league.name}
+                    path={`/manager/rejoindre?code=${league.inviteCode}`}
+                    shareText={text.shareText(league.name)}
+                  />
+                )}
               </section>
             )}
 

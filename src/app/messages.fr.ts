@@ -852,6 +852,8 @@ export const messages = {
         timeZone: "Europe/Paris",
       }),
     inviteTitle: "Inviter des amis",
+    /** Shown in place of the code when every place is taken (#2204). */
+    inviteFull: "Ligue complète",
     mercatoTitle: "Régler le mercato",
     mercatoHint: "Seul le créateur règle le mercato, jusqu'à son lancement.",
     competitionsLabel: "Compétitions de la saison",
