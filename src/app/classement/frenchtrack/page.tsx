@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
 import { getChallengeSeason } from "@/application/frenchtrack";
-import { AccountHero } from "@/components/account/account-hero";
+import { BackHeader } from "@/components/game/back-header";
 import { ErrorNotice } from "@/components/error-notice";
 import { Bib } from "@/components/game/bib";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
@@ -13,7 +12,6 @@ import { cn } from "@/lib/utils";
 import { loadSeasonCutover } from "../../competition";
 import { messages } from "../../messages.fr";
 import { getCurrentUser, getSessionClient } from "../../session";
-import { ChevronLeft } from "@/components/game/icons";
 
 const text = messages.challenge;
 const HERE = "/classement/frenchtrack";
@@ -38,28 +36,28 @@ export default async function FrenchTrackSeasonPage() {
   }
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <div className="mx-auto w-full max-w-md px-4 pt-4">
-        <Link
+    <main id="main" className="game-surface flex flex-1 flex-col bg-game-page text-game-ink">
+      <div className="mx-auto w-full max-w-md px-4 pt-3">
+        <BackHeader
           href="/classement"
-          className="inline-flex min-h-11 items-center font-semibold text-brand dark:text-secondary"
-        >
-          <ChevronLeft className="size-5" />
-          {text.seasonBack}
-        </Link>
+          label={text.seasonBack}
+          title={text.seasonTitle}
+          subtitle={String(year)}
+        />
       </div>
-      <AccountHero title={text.seasonTitle} subtitle={String(year)} />
       <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-4">
-        <p className="text-sm text-muted-foreground">{text.seasonIntro}</p>
+        <p className="text-sm text-game-ink-soft">{text.seasonIntro}</p>
         {season === "error" ? (
           <ErrorNotice retryHref={HERE} message={messages.errors.FRENCHTRACK_UNAVAILABLE} />
         ) : season.standings.length === 0 ? (
-          <p className="rounded-card bg-muted p-4 text-muted-foreground">{text.seasonEmpty}</p>
+          <p className="rounded-card bg-game-card p-4 text-game-ink-soft ring-1 ring-game-line">
+            {text.seasonEmpty}
+          </p>
         ) : (
           <>
             <p
               data-my-challenge-place
-              className="rounded-card border border-white/15 bg-nuit p-4 font-bold text-white"
+              className="rounded-card bg-game-night p-4 font-bold text-white"
             >
               {season.mine
                 ? `${text.myPlace(season.mine.rank)}, ${text.wins(season.mine.wins, season.mine.played)}`
@@ -72,8 +70,8 @@ export default async function FrenchTrackSeasonPage() {
                   <li
                     key={row.userId}
                     className={cn(
-                      "flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2",
-                      me && "border-2 border-brand dark:border-secondary",
+                      "flex min-h-14 items-center gap-3 rounded-2xl bg-game-card px-3 py-2 ring-1 ring-game-line",
+                      me && "ring-2 ring-game-gold-stroke",
                     )}
                   >
                     <span className="w-7 shrink-0 text-center font-game text-sm font-bold">
@@ -82,7 +80,7 @@ export default async function FrenchTrackSeasonPage() {
                     <Bib number={String(row.bib.number)} band={row.bib.color} size="sm" />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="break-words font-bold">{row.pseudo}</span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-xs text-game-ink-soft">
                         {text.wins(row.wins, row.played)}
                       </span>
                     </span>
