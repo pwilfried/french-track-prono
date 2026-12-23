@@ -24,6 +24,7 @@ begin
 exception when others then
   return true;
 end $$;
+grant execute on function pg_temp.refused(text) to authenticated;
 
 set local role authenticated;
 
