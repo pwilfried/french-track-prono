@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { viewList } from "./list-view";
 import {
+  activeCatalogueFilters,
+  catalogueQuery,
+  DEFAULT_CATALOGUE_PARAMS,
   inCatalogueFilter,
+  parseCatalogueParams,
   matchesCatalogueSearch,
   catalogueDisciplines,
   compareCatalogue,
@@ -161,5 +165,56 @@ describe("missesCatalogueForMainDiscipline", () => {
     expect(missesCatalogueForMainDiscipline({ managerPrice: null, mainDiscipline: null })).toBe(
       false,
     );
+  });
+});
+
+describe("the catalogue address (#2067)", () => {
+  it("reads the defaults from an empty address", () => {
+    expect(parseCatalogueParams({})).toEqual(DEFAULT_CATALOGUE_PARAMS);
+  });
+
+  it("ignores unknown values and a discipline without a family", () => {
+    const parsed = parseCatalogueParams({ sexe: "X", famille: "nope", epreuve: "100 m", tri: "?" });
+    expect(parsed).toEqual(DEFAULT_CATALOGUE_PARAMS);
+  });
+
+  it("writes back what it reads", () => {
+    const search = {
+      sexe: "F",
+      famille: "sprint",
+      epreuve: "100 m",
+      libres: "0",
+      participation: "regular",
+      budget: "1",
+      encheres: "1",
+      tri: "name",
+    };
+    const query = catalogueQuery("ana", parseCatalogueParams(search));
+    expect(Object.fromEntries(new URLSearchParams(query))).toEqual({ q: "ana", ...search });
+  });
+
+  it("writes nothing for the default filters, and a page from the second", () => {
+    expect(catalogueQuery("", DEFAULT_CATALOGUE_PARAMS)).toBe("");
+    expect(catalogueQuery("", DEFAULT_CATALOGUE_PARAMS, 2)).toBe("page=2");
+  });
+
+  it("counts the filters of the sheet, not the search, the family or the sort", () => {
+    expect(activeCatalogueFilters(DEFAULT_CATALOGUE_PARAMS)).toBe(0);
+    expect(
+      activeCatalogueFilters({
+        ...DEFAULT_CATALOGUE_PARAMS,
+        family: "sprint",
+        sort: "name",
+      }),
+    ).toBe(0);
+    expect(
+      activeCatalogueFilters({
+        ...DEFAULT_CATALOGUE_PARAMS,
+        sex: "F",
+        discipline: "100 m",
+        availableOnly: false,
+        inBudget: true,
+      }),
+    ).toBe(4);
   });
 });

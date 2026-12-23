@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -63,7 +63,14 @@ test("the admin prices an athlete, who then shows in the catalogue of a Manager 
     await page.getByLabel("Rechercher un athlète").fill(`lanceuse ${tag}`);
     await page.getByLabel("Rechercher un athlète").press("Enter");
     const families = page.getByRole("navigation", { name: "Famille" });
-    const sexes = page.getByRole("navigation", { name: "Sexe" });
+    // The sex, the participation and the toggles sit behind one « Filtres » sheet (#2067).
+    const applyFilters = async (pick: (sheet: Locator) => Promise<void>) => {
+      await page.getByRole("button", { name: /^Filtres/ }).click();
+      const sheet = page.getByRole("dialog", { name: "Filtres" });
+      await pick(sheet);
+      await sheet.getByRole("button", { name: /^Voir les/ }).click();
+      await expect(sheet).toBeHidden();
+    };
     // The chip of a family says what the team still lacks in it (#1087).
     // Jumps and throws are one family, « Concours », in a new league (#2099).
     await families.getByRole("link", { name: /^Concours/ }).click();
@@ -71,17 +78,12 @@ test("the admin prices an athlete, who then shows in the catalogue of a Manager 
       "aria-current",
       "page",
     );
-    await sexes.getByRole("link", { name: "F", exact: true }).click();
-    await expect(sexes.getByRole("link", { name: "F", exact: true })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    // The available athletes show by default.
-    await expect(
-      page
-        .getByRole("navigation", { name: "Filtres du catalogue" })
-        .getByRole("link", { name: "Disponibles" }),
-    ).toHaveAttribute("aria-current", "page");
+    await applyFilters(async (sheet) => {
+      // The available athletes are picked by default.
+      await expect(sheet.getByLabel("Disponibles")).toBeChecked();
+      await sheet.getByLabel("Femmes").check();
+    });
+    await expect(page.getByRole("button", { name: "Filtres, 1 actif" })).toBeVisible();
     await expect(page).toHaveURL(/q=lanceuse.*sexe=F&famille=field/);
     const card = page.getByRole("article", { name });
     await expect(card).toContainText("14 cr.");
@@ -96,7 +98,9 @@ test("the admin prices an athlete, who then shows in the catalogue of a Manager 
     await expect(card).toContainText("PB pas encore");
     await expect(page.getByRole("button", { name: "Enchérir" })).toHaveCount(0);
 
-    await sexes.getByRole("link", { name: "H", exact: true }).click();
+    await applyFilters(async (sheet) => {
+      await sheet.getByLabel("Hommes").check();
+    });
     await expect(page.getByText("Aucun athlète ne correspond.")).toBeVisible();
 
     // The back link is named after the league and leads to its page (#987).
