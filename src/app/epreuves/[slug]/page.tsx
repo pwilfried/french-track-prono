@@ -59,6 +59,7 @@ import { PreviousRounds } from "./previous-rounds";
 import { FinalResultSection } from "./final-result-section";
 import { PhotoFinishSection } from "./photo-finish-section";
 import { RevealHidden, RevealSection } from "./reveal-section";
+import { WhatIsIt } from "./what-is-it";
 import { publicEventReader } from "../../public-data";
 import { playerRanking } from "../../player-ranking";
 
@@ -632,6 +633,11 @@ export default async function EventPage({
               <h1 className="font-game text-[46px] leading-[0.92] font-black break-words uppercase">
                 {messages.events.name(event.discipline, event.gender)}
               </h1>
+              <WhatIsIt
+                event={event}
+                family={event.markFamily}
+                className="mt-1 self-start bg-game-card"
+              />
             </div>
             {/* The animal of its family (#800), the hare for a relay; decorative. */}
             <Animal kind={animalOrHare(event.markFamily)} className="size-[72px] shrink-0" />

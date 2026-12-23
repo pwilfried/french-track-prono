@@ -35,6 +35,7 @@ import { paramText } from "../../search-params";
 import { getCurrentUser, getSessionClient } from "../../session";
 import { ProgramAlertButton } from "../program-alert-button";
 import { publicEventReader } from "../../public-data";
+import { WhatIsIt } from "../../epreuves/[slug]/what-is-it";
 
 const text = messages.competitions;
 const filterList: EventFilter[] = ["todo", "posed", "done", "all"];
@@ -262,6 +263,11 @@ export default async function CompetitionsPage({
                       event={event}
                       family={families.get(event.discipline)}
                       now={now}
+                      whatIsIt={
+                        event.status === "finished" ? undefined : (
+                          <WhatIsIt event={event} family={families.get(event.discipline)} />
+                        )
+                      }
                       mine={mine ? (mine.get(event.id) ?? { predicted: false }) : undefined}
                     />
                   ))}

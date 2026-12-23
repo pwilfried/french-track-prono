@@ -4,6 +4,7 @@ import { expect, within } from "storybook/test";
 import { DISCIPLINE_FAMILIES } from "@/domain/discipline";
 import type { EventSummary } from "@/domain/event";
 
+import { DisciplineSheetButton } from "./discipline-sheet";
 import { EventCard } from "./event-card";
 
 const now = new Date("2026-09-11T18:00:00.000Z");
@@ -55,6 +56,31 @@ export const ToDo: Story = {
     await expect(canvas.getByText("100 m femmes")).toBeInTheDocument();
     await expect(canvas.getByText("Ferme dans 3 h")).toBeInTheDocument();
     await expect(canvas.queryByText("Finale")).toBeNull();
+    await expect(canvas.getByRole("link")).toHaveAccessibleName(/^100\sm femmes, \d\d:\d\d Jouer$/);
+  },
+};
+
+/**
+ * « C'est quoi ? » (#1352) under the name, outside the link: it opens the sheet of the discipline
+ * and the link still leads to the event.
+ */
+export const WithWhatIsIt: Story = {
+  args: {
+    event: baseEvent,
+    mine: { predicted: false },
+    whatIsIt: (
+      <DisciplineSheetButton
+        discipline="100 m"
+        gender="F"
+        family="sprint"
+        load={async () => null}
+      />
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole("button", { name: /^C'est quoi \?/ });
+    await expect(canvas.getByRole("link")).not.toContainElement(button);
     await expect(canvas.getByRole("link")).toHaveAccessibleName(/^100\sm femmes, \d\d:\d\d Jouer$/);
   },
 };

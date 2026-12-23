@@ -17,6 +17,7 @@ import { loadFamilies, loadMyEventStates } from "../../event-cards";
 import { messages } from "../../messages.fr";
 import { getCurrentUser, getSessionClient } from "../../session";
 import { publicEventReader } from "../../public-data";
+import { WhatIsIt } from "../../epreuves/[slug]/what-is-it";
 
 async function loadEvents(competitionSlug: string): Promise<EventSummary[]> {
   try {
@@ -153,6 +154,11 @@ export default async function CompetitionPage({ params }: { params: Promise<{ sl
                 event={event}
                 family={families.get(event.discipline)}
                 now={now}
+                whatIsIt={
+                  event.status === "finished" ? undefined : (
+                    <WhatIsIt event={event} family={families.get(event.discipline)} />
+                  )
+                }
                 mine={player ? (player.mine.get(event.id) ?? { predicted: false }) : undefined}
               />
             ))}

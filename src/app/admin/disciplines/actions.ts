@@ -2,9 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
+import { setDisciplineRecord, setDisciplineTexts } from "@/application/discipline-sheets";
 import { createDiscipline, setDisciplineTolerance } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
-import { createSupabaseDisciplineRepository } from "@/infra";
+import {
+  createSupabaseDisciplineRepository,
+  createSupabaseDisciplineSheetRepository,
+} from "@/infra";
 
 import { formText } from "../../form-data";
 import { publicDataChanged } from "../../public-data";
@@ -57,4 +61,43 @@ export async function createDisciplineAction(
   publicDataChanged("discipline");
   revalidatePath("/admin/disciplines");
   return { created: name.replace(/\s+/g, " ").trim() };
+}
+
+export type SheetState = { error?: ErrorCode; saved?: boolean };
+
+/** The texts of the sheet of a discipline: what it is, a prediction tip (#1352). */
+export async function saveSheetTextsAction(_: SheetState, data: FormData): Promise<SheetState> {
+  const { client } = await adminOnly();
+  try {
+    await setDisciplineTexts({ sheets: createSupabaseDisciplineSheetRepository(client) }).execute({
+      name: formText(data, "name"),
+      description: formText(data, "description"),
+      tip: formText(data, "tip"),
+    });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
+  revalidatePath("/admin/disciplines");
+  return { saved: true };
+}
+
+/** One record of a discipline (world or France, for one sex); an empty mark removes it (#1352). */
+export async function saveRecordAction(_: SheetState, data: FormData): Promise<SheetState> {
+  const { client } = await adminOnly();
+  try {
+    await setDisciplineRecord({ sheets: createSupabaseDisciplineSheetRepository(client) }).execute({
+      name: formText(data, "name"),
+      gender: formText(data, "gender"),
+      scope: formText(data, "scope"),
+      mark: formText(data, "mark"),
+      holder: formText(data, "holder"),
+      year: formText(data, "year"),
+    });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
+  revalidatePath("/admin/disciplines");
+  return { saved: true };
 }

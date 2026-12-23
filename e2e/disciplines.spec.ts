@@ -46,12 +46,17 @@ test("an admin creates a discipline, then uses it for an event", async ({ page }
 
   await page.goto("/admin/disciplines");
   await page.getByText("+ Nouvelle discipline").click();
-  await page.getByLabel("Nom", { exact: true }).fill(name);
-  await page.getByLabel("Famille").selectOption("middle");
-  await page.getByLabel("Unité").selectOption("time");
-  await page.getByLabel("Le meilleur").selectOption("lower");
-  await page.getByLabel("Tolérance du prono de performance").fill("0,5");
-  await page.getByRole("button", { name: "Créer la discipline" }).click();
+  // The page also lists each discipline's sheet form, whose fields can share words with these
+  // labels: look only inside the creation form.
+  const create = page
+    .locator("form")
+    .filter({ has: page.getByRole("button", { name: "Créer la discipline" }) });
+  await create.getByLabel("Nom", { exact: true }).fill(name);
+  await create.getByLabel("Famille").selectOption("middle");
+  await create.getByLabel("Unité").selectOption("time");
+  await create.getByLabel("Le meilleur").selectOption("lower");
+  await create.getByLabel("Tolérance du prono de performance").fill("0,5");
+  await create.getByRole("button", { name: "Créer la discipline" }).click();
   await expect(page.getByRole("status")).toContainText(`${name} est créée`);
   await expect(page.getByLabel(`Tolérance du ${name}`)).toHaveValue("0.5");
 

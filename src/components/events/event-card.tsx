@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 
 import type { AthleteName } from "@/application/get-athlete";
 import type { PodiumHits } from "@/application/list-my-predictions";
@@ -42,6 +42,7 @@ export function EventCard({
   mine,
   now = new Date(),
   tick = true,
+  whatIsIt,
 }: {
   event: EventSummary;
   /** The family of its discipline; unknown or a relay: the hare, the mascot. */
@@ -50,6 +51,11 @@ export function EventCard({
   now?: Date;
   /** False in stories and screenshots, so the countdown stays on `now`. */
   tick?: boolean;
+  /**
+   * « C'est quoi ? » (#1352): the button of the sheet of the discipline, under the name. Outside
+   * the link (a button cannot sit in a link), placed over the bottom of the card.
+   */
+  whatIsIt?: ReactNode;
 }) {
   const clock = (iso: string) =>
     new Intl.DateTimeFormat("fr-FR", {
@@ -145,11 +151,12 @@ export function EventCard({
   const winner = finished ? event.winner : null;
 
   return (
-    <li>
+    <li className={whatIsIt ? "relative" : undefined}>
       <Link
         href={`/epreuves/${event.slug}`}
         className={cn(
           "flex min-h-16 items-center gap-3 rounded-[18px] bg-game-card p-3 text-game-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-game-gold",
+          whatIsIt && "pb-14",
           !predicted && !finished && imminent
             ? "shadow-[inset_0_0_0_2px_var(--game-action)]"
             : "shadow-[inset_0_0_0_1px_var(--game-edge)]",
@@ -196,6 +203,7 @@ export function EventCard({
           <span aria-hidden />
         )}
       </Link>
+      {whatIsIt && <div className="absolute bottom-2 left-[76px]">{whatIsIt}</div>}
     </li>
   );
 }
