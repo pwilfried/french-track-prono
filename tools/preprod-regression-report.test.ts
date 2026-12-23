@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -176,6 +176,13 @@ it("files nothing when the run was cancelled before the tests finished (#1603)",
   expect(out).toContain("run was cancelled");
   expect(opened(out)).toBeNull();
   expect(comments(out)).toBeNull();
+});
+
+it("tells the report that the run was cancelled, with an expression allowed outside `if` (#1603)", () => {
+  // GitHub refuses the whole workflow file when cancelled() stands in an `env` block.
+  expect(readFileSync(".github/workflows/preprod-e2e.yml", "utf8")).toContain(
+    "RUN_CANCELLED: ${{ job.status == 'cancelled' && '1' || '' }}",
+  );
 });
 
 it("files nothing when the pass stopped on a starved database before any test (#2084)", () => {

@@ -1,9 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 import type { RevealedPrediction } from "@/application/reveal";
 
-import { createFictionalPlayers, createTestCompetition, sql } from "./contract/database";
+import {
+  createFictionalPlayers,
+  createTestCompetition,
+  deleteFictionalPlayers,
+  sql,
+} from "./contract/database";
 import { revealRepositoryContract } from "./contract/reveal-repository.contract";
 import { signedInPlayer } from "./contract/test-player";
 import { createInMemoryRevealRepository, createSupabaseRevealRepository } from "./index";
@@ -82,6 +87,9 @@ if (url && key) {
     // the 1 100 players are created once for the file: every test keeps its own competition
     let manyPlayers: string | undefined;
     const players1100 = () => (manyPlayers ??= createFictionalPlayers(1100));
+    afterAll(() => {
+      if (manyPlayers) deleteFictionalPlayers(manyPlayers);
+    });
 
     it("shows every podium of a locked final with more than 1 000 of them, each with its points", async () => {
       // given 1 100 players with a podium and their points on one final, then locked
