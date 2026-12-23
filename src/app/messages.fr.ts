@@ -1065,6 +1065,15 @@ export const messages = {
       committed: (engaged: number, budget: number) => `Budget engagé : ${engaged} / ${budget} cr.`,
       overBudget: "Budget dépassé : retire une offre.",
     },
+    /** The quotas of the league in a sentence (#2219). */
+    quota: {
+      women: (n: number) => `${n} femme${n > 1 ? "s" : ""}`,
+      men: (n: number) => `${n} homme${n > 1 ? "s" : ""}`,
+      athletes: (n: number) => `${n} athlète${n > 1 ? "s" : ""}`,
+      same: (what: string) => `Prends au moins ${what} dans chaque famille.`,
+      differ: (parts: string[]) => `Au moins : ${parts.join(" ; ")}.`,
+      family: (family: string, what: string) => `${family}, ${what}`,
+    },
     /** The four cards of the first mercato (#1037); then on demand from « Comment ça marche ? ». */
     firstMercato: {
       label: "Premier mercato",
@@ -1088,8 +1097,9 @@ export const messages = {
         },
         {
           title: "Couvre toutes les familles",
-          text: (perFamily: number, families: string) =>
-            `Le stade a ${perFamily} places par famille : ${families}. Prends au moins 1 femme et 1 homme dans chaque famille.`,
+          /** `quota`: the sentence of `quotaSentence`, empty when no family asks for anyone. */
+          text: (perFamily: number, families: string, quota: string) =>
+            `Le stade a ${perFamily} places par famille : ${families}.${quota ? ` ${quota}` : ""}`,
         },
         {
           title: (minTeamSize: number) => `Vise ${minTeamSize} athlètes`,

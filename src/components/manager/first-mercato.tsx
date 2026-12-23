@@ -19,6 +19,8 @@ export type FirstMercatoRules = {
   perFamily: number;
   /** The families of the league in a sentence (`familyList`). */
   families: string;
+  /** The quotas of the league in a sentence (`quotaSentence`), empty when there is none. */
+  quota: string;
   starters: number;
   bench: number;
   /** The minimum team size of the league (`rules.minTeamSize`). */
@@ -47,7 +49,7 @@ export function FirstMercatoCards({ rules, onClose, initialStep = 0 }: FirstMerc
   const body = [
     text.steps[0].text(rules.budget),
     text.steps[1].text(),
-    text.steps[2].text(rules.perFamily, rules.families),
+    text.steps[2].text(rules.perFamily, rules.families, rules.quota),
     text.steps[3].text(rules.starters, rules.bench),
   ][index]!;
 
