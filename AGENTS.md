@@ -273,6 +273,13 @@ Quand tu tournes là-bas :
   l'écran changé (#1585), et chaque renvoi coûte un passage de Claude. Le test de fumée ne tourne
   qu'après la fusion, en préprod : en v0.47, le nouveau titre de `/connexion` y a annulé un
   déploiement (#1704).
+- Tu changes une valeur par défaut, une borne ou un nombre du jeu (constante de `src/domain/`,
+  défaut d'une fonction SQL) : cherche l'ancienne valeur et ce qui en découle (texte « trois »,
+  total calculé, nombre de lignes attendu) dans `supabase/tests/`, `e2e/`, les `*.stories.tsx` et
+  `src/**/*.test.ts`, et corrige dans la même PR. En v0.62.0, 3 PR sur 8 ont eu une CI rouge pour
+  cela : #2206 (e2e « 3 manquants », minimum par famille passé à 4), #2217 (pgTAP qui supposait
+  5 compétitions pour 4 joueurs par défaut), #2218 (story qui attendait « trois dernières
+  saisons ») (REX v0.62.0, #2231).
 - Ta migration supprime ou renomme une colonne : cherche-la partout hors migrations
   (`grep -rn <colonne> supabase/ ci/ scripts/ src/ e2e/ | grep -v supabase/migrations/`) et
   corrige tous les usages dans la même PR, scripts de données compris. En v0.54.0, #1870 a supprimé
@@ -464,6 +471,10 @@ Base de données : toute nouvelle fonction SQL commence par `revoke execute … 
 (et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
 PR ; un `security definer` fixe `search_path`. Une tâche `pg_cron` sort tout de suite quand elle
 n'a rien à faire et ne se chevauche pas avec elle-même (#1410).
+Dans un test pgTAP, une fonction `pg_temp` appelée après `set local role anon` (ou
+`authenticated`) reçoit `grant execute on function pg_temp.<nom>(…) to <rôle>;` juste après sa
+création (modèle : `supabase/tests/manager_jokers.test.sql`) ; sans ce droit, le fichier s'arrête
+net (« Bad plan ») : #2218 en v0.62.0, #2237 en v0.62.1 (#2241).
 
 Beaucoup de joueurs fictifs (REX v0.61.0, #2189) : un test (pgTAP, contrat, e2e) qui crée plus de
 100 joueurs fictifs les crée une fois par fichier, pas à chaque test, et les supprime à la fin par
