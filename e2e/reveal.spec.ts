@@ -99,6 +99,8 @@ test("a player cannot see a podium before the lock, sees it in a shared league a
   await clap.click();
   await expect(clap).toHaveAttribute("aria-pressed", "true");
   await expect(clap).toHaveAccessibleName("Clap rythmé, 1");
+  // Shown at once (#1857), before it is saved: the button is enabled again when it is.
+  await expect(clap).toBeEnabled();
   await annaPage.reload();
   await expect(
     annaPage.getByRole("list", { name: "tes réactions reçues" }).getByText("Clap rythmé, 1"),
