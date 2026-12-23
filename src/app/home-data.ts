@@ -44,6 +44,7 @@ import { loadScale } from "./scale";
 import { getSessionClient, getSessionProfiles } from "./session";
 import { publicEventReader } from "./public-data";
 import { playerRanking } from "./player-ranking";
+import { loadEveningCard } from "./profil/soiree/evening-card-data";
 
 /** Everything the signed-in player's home shows (#526); each part empty when it cannot be read. */
 export type PlayerHome = Omit<
@@ -251,6 +252,13 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     );
   });
 
+  // « Partager ma soirée » (#1353): only the player's own lines, the image reads the rest.
+  const eveningCard = await loadEveningCard(
+    { userId, pseudo: profile.pseudo, bib: profile.bib },
+    now,
+    false,
+  );
+
   const friends = leagues.flatMap((league) => {
     const recap = evenings?.[league.id];
     return recap
@@ -272,6 +280,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     },
     action,
     evening,
+    shareEvening: eveningCard !== null,
     managerTodo: managerTodo ?? [],
     competitionSlug:
       (action?.kind === "predict" && slugOf.get(action.final.id)) || competition.slug,
