@@ -471,6 +471,10 @@ Base de données : toute nouvelle fonction SQL commence par `revoke execute … 
 (et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
 PR ; un `security definer` fixe `search_path`. Une tâche `pg_cron` sort tout de suite quand elle
 n'a rien à faire et ne se chevauche pas avec elle-même (#1410).
+Dans un test pgTAP, une fonction `pg_temp` appelée après `set local role anon` (ou
+`authenticated`) reçoit `grant execute on function pg_temp.<nom>(…) to <rôle>;` juste après sa
+création (modèle : `supabase/tests/manager_jokers.test.sql`) ; sans ce droit, le fichier s'arrête
+net (« Bad plan ») : #2218 en v0.62.0, #2237 en v0.62.1 (#2241).
 
 Beaucoup de joueurs fictifs (REX v0.61.0, #2189) : un test (pgTAP, contrat, e2e) qui crée plus de
 100 joueurs fictifs les crée une fois par fichier, pas à chaque test, et les supprime à la fin par
