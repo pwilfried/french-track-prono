@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
 import { getFirstLegResult } from "@/application/manager-championship";
+import { getMyAthleteForms } from "@/application/manager-scores";
 import { getMyLineup, type MyLineup } from "@/application/manager-lineup";
 import { getMyManagerJokers, type MyManagerJokers } from "@/application/manager-jokers";
 import { LockLine } from "@/components/countdown/lock-line";
@@ -15,6 +16,7 @@ import {
   createSupabaseManagerJokerRepository,
   createSupabaseManagerSeasonRepository,
   createSupabaseManagerLineups,
+  createSupabaseManagerScoreRepository,
 } from "@/infra";
 
 import { messages } from "../../../../messages.fr";
@@ -64,6 +66,18 @@ export default async function LineupPage({
     } catch (error) {
       if (!(error instanceof UseCaseError)) throw error;
       jokers = "error";
+    }
+  }
+
+  // The average and the form of each athlete (#1457): the lineup stays usable without them.
+  let forms: Awaited<ReturnType<ReturnType<typeof getMyAthleteForms>["execute"]>> | undefined;
+  if (lineup !== "error" && lineup.mercatoClosed) {
+    try {
+      forms = await getMyAthleteForms({
+        scores: createSupabaseManagerScoreRepository(client),
+      }).execute({ leagueId: id, athleteIds: lineup.athletes.map((a) => a.athleteId) });
+    } catch (error) {
+      if (!(error instanceof UseCaseError)) throw error;
     }
   }
 
@@ -153,6 +167,7 @@ export default async function LineupPage({
               initialPlan={lineup.plan}
               benchSize={lineup.benchSize}
               divisor={lineup.divisor}
+              forms={forms}
               status={lineup.status}
             />
             {jokers === "error" ? (

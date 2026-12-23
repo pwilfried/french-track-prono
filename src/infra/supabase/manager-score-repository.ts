@@ -175,6 +175,33 @@ export function createSupabaseManagerScoreRepository(
       throw new UseCaseError("MANAGER_SCORES_UNAVAILABLE");
     },
 
+    async season(leagueId) {
+      const { data: auth } = await client.auth.getUser();
+      if (!auth.user) return [];
+      const { data, error } = await client
+        .from("manager_scores")
+        .select("athletes, competition:competitions(starts_on)")
+        .eq("league_id", leagueId)
+        .eq("user_id", auth.user.id)
+        // A competition counts once every event has its result (#665).
+        .eq("complete", true);
+      if (error) throw new UseCaseError("MANAGER_SCORES_UNAVAILABLE");
+      return (
+        (data ?? []) as unknown as {
+          athletes: AthleteScoreRow[];
+          competition: { starts_on: string } | null;
+        }[]
+      )
+        .sort((a, b) => (a.competition?.starts_on ?? "").localeCompare(b.competition?.starts_on ?? ""))
+        .map((row) => ({
+          athletes: row.athletes.map((a) => ({
+            athleteId: a.athlete_id,
+            status: a.status ?? null,
+            total: a.total,
+          })),
+        }));
+    },
+
     async mine(leagueId, competitionId) {
       const { data, error } = await client.rpc("my_manager_score", {
         p_league: leagueId,

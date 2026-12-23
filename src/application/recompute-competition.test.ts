@@ -58,6 +58,7 @@ function world(options: { isAdmin?: boolean; managerPlayers?: number } = {}) {
     },
   };
   const scores: ManagerScoreRepository = {
+    season: async () => [],
     sheet: async (slug) => {
       if (!isAdmin) return "not_admin";
       if (slug !== "europe") return null;

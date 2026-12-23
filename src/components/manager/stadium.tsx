@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { DisciplineFamily } from "@/domain/discipline";
+import type { AthleteForm } from "@/domain/manager-athlete-form";
 import type { LineupPlace } from "@/domain/manager-lineup";
 import { managerFamilyOf } from "@/domain/manager-rules";
 import { Animal } from "@/components/band/animal";
@@ -97,6 +98,39 @@ export function StadiumMap({
   );
 }
 
+/**
+ * The average of an athlete in a gold pastille and their form over the last matchdays (#1457):
+ * a bar per matchday, as high as the points against the best of the five, a flat dot where they
+ * did not run. Nothing before their first matchday played.
+ */
+function FormLine({ form }: { form: AthleteForm }) {
+  if (form.average === null) return null;
+  const best = Math.max(1, ...form.form.map((p) => p ?? 0));
+  return (
+    <span
+      role="img"
+      aria-label={text.formLabel(form.average, form.form)}
+      className="mt-0.5 flex w-full items-end justify-between gap-1 border-t border-white/25 pt-1"
+    >
+      <span
+        aria-hidden
+        className="rounded-full bg-game-gold px-1.5 font-game text-[11px] font-black leading-4 tabular-nums text-game-night"
+      >
+        {form.average}
+      </span>
+      <span aria-hidden className="flex h-4 items-end gap-0.5">
+        {form.form.map((p, i) => (
+          <span
+            key={i}
+            className={cn("w-1 rounded-sm", p === null ? "bg-white/30" : "bg-game-gold")}
+            style={{ height: p === null ? 3 : `${Math.max(15, (p / best) * 100)}%` }}
+          />
+        ))}
+      </span>
+    </span>
+  );
+}
+
 const PLATE =
   "relative flex w-full flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-center shadow-md";
 
@@ -113,6 +147,7 @@ export function PlacedSpot({
   won = false,
   label,
   note,
+  form,
 }: {
   athlete: {
     name: string;
@@ -122,6 +157,8 @@ export function PlacedSpot({
   };
   /** In a lineup (#1035): « R » the designated substitute, « T » the tactical threshold. */
   note?: string;
+  /** In a lineup (#1457): the average and the form of the athlete over the season. */
+  form?: AthleteForm;
   /** In a head-to-head: the athlete's points, null until scored. */
   points?: number | null;
   won?: boolean;
@@ -148,6 +185,7 @@ export function PlacedSpot({
         <span className="w-full break-words text-[10px] leading-tight opacity-80">
           {athlete.discipline}
         </span>
+        {form && <FormLine form={form} />}
         {note && (
           <span
             className={cn(
