@@ -55,7 +55,9 @@ export const EmptyStadium: Story = {
     await expect(canvas.getByRole("list", { name: text.stadium })).toBeVisible();
     await expect(canvas.getByLabelText(text.placesLabel(0, 4))).toBeVisible();
     await expect(canvas.getByRole("button", { name: text.validate })).toBeDisabled();
-    await expect(canvas.getByText("À remplir : Sprint, Demi-fond et fond, Sauts")).toBeVisible();
+    await expect(
+      canvas.getByText("À remplir : Sprint et haies, Demi-fond et fond, Sauts"),
+    ).toBeVisible();
     await expect(canvas.getByText(text.unfillable(1))).toBeVisible();
     // The bar sits right under the stadium, never over it (#929): not stuck to the screen's bottom.
     const validate = canvas.getByRole("button", { name: text.validate });
@@ -81,14 +83,16 @@ export const Editing: Story = {
     const validate = canvas.getByRole("button", { name: text.validate });
 
     // The sprint spot: only the sprinter is listed, not the others nor the absent thrower (#937).
-    await userEvent.click(canvas.getByRole("button", { name: text.emptyPlace("Sprint") }));
-    await expect(page.getByRole("dialog", { name: text.sheetTitle("Sprint") })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: text.emptyPlace("Sprint et haies") }));
+    await expect(
+      page.getByRole("dialog", { name: text.sheetTitle("Sprint et haies") }),
+    ).toBeVisible();
     await expect(sheet().getAllByRole("listitem")).toHaveLength(1);
     await expect(sheet().queryByRole("button", { name: /Inès Démo/ })).toBeNull();
     await expect(sheet().queryByRole("button", { name: /Anna Modèle/ })).toBeNull();
     await userEvent.click(sheet().getByRole("button", { name: /Léa Fictive/ }));
     await expect(
-      canvas.getByRole("button", { name: text.takenPlace("Sprint", "Léa Fictive") }),
+      canvas.getByRole("button", { name: text.takenPlace("Sprint et haies", "Léa Fictive") }),
     ).toBeVisible();
 
     await userEvent.click(
@@ -209,7 +213,9 @@ export const Locked: Story = {
     await expect(canvas.getByRole("status")).toHaveTextContent(text.locked);
     await expect(canvas.queryByRole("button", { name: text.validate })).toBeNull();
     await expect(canvas.queryAllByRole("button", { name: /^Place / })).toHaveLength(0);
-    await expect(canvas.getByText(text.lockedPlace("Sprint", "Léa Fictive"))).toBeInTheDocument();
+    await expect(
+      canvas.getByText(text.lockedPlace("Sprint et haies", "Léa Fictive")),
+    ).toBeInTheDocument();
     await expect(canvas.getByText(text.unfillablePlace("Lancers"))).toBeInTheDocument();
     // The place nobody can fill says why, not « Personne » (#936).
     await expect(canvas.getByText(text.nobody)).toBeVisible();
@@ -262,18 +268,18 @@ export const DefaultRules: Story = {
       2,
     );
     await userEvent.click(
-      canvas.getByRole("button", { name: text.takenPlace("Sprint", "Léa Fictive") }),
+      canvas.getByRole("button", { name: text.takenPlace("Sprint et haies", "Léa Fictive") }),
     );
     await userEvent.click(
       within(page.getByRole("dialog")).getByRole("button", { name: /Quia Fictive/ }),
     );
     await expect(
       canvas
-        .getAllByRole("button", { name: /^Place Sprint/ })
+        .getAllByRole("button", { name: /^Place Sprint et haies/ })
         .map((b) => b.getAttribute("aria-label")),
     ).toEqual([
-      text.takenPlace("Sprint", "Quia Fictive"),
-      text.takenPlace("Sprint", "Léa Fictive"),
+      text.takenPlace("Sprint et haies", "Quia Fictive"),
+      text.takenPlace("Sprint et haies", "Léa Fictive"),
     ]);
   },
 };
@@ -435,10 +441,11 @@ export const PlaceSheet: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
-    const sheet = () => within(page.getByRole("dialog", { name: text.starterTitle("Sprint") }));
+    const sheet = () =>
+      within(page.getByRole("dialog", { name: text.starterTitle("Sprint et haies") }));
     const open = () =>
       userEvent.click(
-        canvas.getByRole("button", { name: text.takenPlace("Sprint", "Léa Fictive") }),
+        canvas.getByRole("button", { name: text.takenPlace("Sprint et haies", "Léa Fictive") }),
       );
 
     await open();
@@ -477,7 +484,7 @@ export const PlaceSheet: Story = {
 
     // A starter on one start list only: no choice of discipline.
     await userEvent.click(
-      canvas.getByRole("button", { name: text.takenPlace("Sprint", "Quia Fictive") }),
+      canvas.getByRole("button", { name: text.takenPlace("Sprint et haies", "Quia Fictive") }),
     );
     await expect(sheet().queryByRole("radiogroup")).toBeNull();
     await expect(sheet().getByText(text.onlyDiscipline("400 m"))).toBeVisible();
