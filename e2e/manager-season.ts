@@ -85,7 +85,9 @@ export async function chooseSeason(page: Page, season: Season, count = 6): Promi
  * player does.
  */
 export async function choosePlayers(scope: Page | Locator, players: number): Promise<void> {
-  const radio = scope.getByRole("radio", { name: `${players} joueurs` });
+  // A `has` locator is matched inside the label: it starts from the page, never from `scope`.
+  const page = "page" in scope ? scope.page() : scope;
+  const radio = page.getByRole("radio", { name: `${players} joueurs` });
   await scope.locator("label", { has: radio }).click();
 }
 
