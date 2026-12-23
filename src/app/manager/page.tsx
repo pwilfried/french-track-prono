@@ -15,6 +15,7 @@ import {
 } from "@/application/manager-replacement";
 import { ErrorNotice } from "@/components/error-notice";
 import { GAME_ACTION_BUTTON } from "@/components/game/game-buttons";
+import { FinishedLeagues } from "@/components/leagues/finished-leagues";
 import { ManagerStart, RulesLink } from "@/components/manager/manager-home";
 import { ManagerLeagueCard } from "@/components/manager/manager-league-card";
 import { ManagerTutorialGate } from "@/components/manager/manager-tutorial";
@@ -80,6 +81,17 @@ export default async function ManagerPage({
     if (!(error instanceof UseCaseError)) throw error;
     leagues = "error";
   }
+  // A Manager league is finished once its season is over: the champion is known (#2045).
+  const seasonOf = (id: string) =>
+    seasons === "error" ? null : (seasons.find((s) => s.leagueId === id) ?? null);
+  const isFinished = (league: ManagerLeague) => seasonOf(league.id)?.step === "champion";
+  const renderLeague = (league: ManagerLeague) => (
+    <li key={league.id}>
+      <ManagerLeagueCard league={league} season={seasonOf(league.id)} now={now} />
+    </li>
+  );
+  const ongoing = leagues === "error" ? [] : leagues.filter((l) => !isFinished(l));
+  const finished = leagues === "error" ? [] : leagues.filter(isFinished);
   return (
     <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       {/* A new instance each time « Comment ça marche ? » asks for it again. */}
@@ -148,20 +160,13 @@ export default async function ManagerPage({
                   />
                 )}
                 <ul aria-label={text.mine} className="flex flex-col gap-2">
-                  {leagues.map((league) => (
-                    <li key={league.id}>
-                      <ManagerLeagueCard
-                        league={league}
-                        season={
-                          seasons === "error"
-                            ? null
-                            : (seasons.find((s) => s.leagueId === league.id) ?? null)
-                        }
-                        now={now}
-                      />
-                    </li>
-                  ))}
+                  {ongoing.map(renderLeague)}
                 </ul>
+                <FinishedLeagues
+                  title={messages.leagues.seasons.closedGroup}
+                  moreLabel={messages.leagues.seasons.closedMore}
+                  items={finished.map(renderLeague)}
+                />
               </>
             )}
             <section aria-labelledby="join-code" className="flex flex-col gap-2 pt-4">

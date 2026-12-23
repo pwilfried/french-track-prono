@@ -2784,7 +2784,8 @@ export const messages = {
       closedMine: (rank: number, total: number) =>
         `Tu termines ${ordinal(rank)} avec ${pts(total)}. La ligue reste consultable, mais plus aucun prono n'y compte.`,
       closedReadOnly: "La ligue reste consultable, mais plus aucun prono n'y compte.",
-      closedGroup: "Ligues terminées",
+      closedGroup: (count: number) => `Terminées (${count})`,
+      closedMore: "Voir plus",
       close: "Clôturer la ligue",
       closing: "Clôture…",
       closeTitle: (league: string) => `Clôturer ${league} ?`,
