@@ -107,7 +107,7 @@ export function DuelStadium({
       <Stadium side={top} other={bottom} places={places} />
       <div
         aria-hidden
-        className="relative -mx-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 bg-game-night px-4 py-4 text-center text-white"
+        className="relative -mx-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 game-night-tokens bg-game-night px-4 py-4 text-center text-white"
       >
         <span
           className={cn(
