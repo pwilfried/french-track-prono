@@ -1,4 +1,5 @@
-import { PageSkeleton, SkeletonBlock } from "@/components/shell/page-skeleton";
+import { SkeletonCard, SkeletonLanes, SkeletonTabs } from "@/components/shell/game-skeleton";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 import { messages } from "../../messages.fr";
 
@@ -6,11 +7,9 @@ import { messages } from "../../messages.fr";
 export default function Loading() {
   return (
     <PageSkeleton label={messages.loading.competition}>
-      <SkeletonBlock className="h-20" />
-      <SkeletonBlock className="h-11" />
-      {Array.from({ length: 4 }, (_, i) => (
-        <SkeletonBlock key={i} className="h-16" />
-      ))}
+      <SkeletonCard className="h-20" />
+      <SkeletonTabs count={3} />
+      <SkeletonLanes count={4} rowClassName="h-16" withPill />
     </PageSkeleton>
   );
 }
