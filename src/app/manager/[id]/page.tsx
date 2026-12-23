@@ -52,6 +52,7 @@ import { loadSeasonCutover } from "../../competition";
 import { messages } from "../../messages.fr";
 import { getSessionClient } from "../../session";
 import { managerPorts } from "../data";
+import { LeaveManagerLeagueForm } from "../leave-form";
 import { CompetitionsForm, LaunchMercatoForm, MercatoSettingsForm } from "../mercato-form";
 
 const text = messages.manager;
@@ -417,6 +418,21 @@ export default async function ManagerLeaguePage({
                 }
               />
             </section>
+
+            {/* The creator deletes the league instead (#1985); once open, a player gets replaced (#1984). */}
+            {!isOwner && (
+              <section aria-label={text.leave.button} className="flex flex-col gap-2">
+                {open ? (
+                  <p className="text-sm text-game-ink-soft">{text.leave.locked}</p>
+                ) : (
+                  <LeaveManagerLeagueForm
+                    leagueId={league.id}
+                    leagueName={league.name}
+                    isPublic={league.isPublic}
+                  />
+                )}
+              </section>
+            )}
           </>
         )}
       </div>
