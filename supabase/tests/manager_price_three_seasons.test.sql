@@ -22,15 +22,10 @@ insert into race_history_entries (meeting_id, athlete_id, event) values
 create temp table now_season as select season_of(private.paris_today()) as yr;
 grant select on now_season to anon, authenticated;
 
--- How long a call takes, run with the rights of the caller.
-create function pg_temp.participation_ms(p_athlete uuid) returns numeric
-language plpgsql as $$
-declare
-  v_start timestamptz := clock_timestamp();
-begin
-  perform count(*) from athlete_participation(p_athlete);
-  return extract(epoch from clock_timestamp() - v_start) * 1000;
-end $$;
+-- How long a call takes, run with the rights of the caller: two clock readings in a temp table
+-- (a temp function is not executable by anon).
+create temp table call_clock (label text primary key, at timestamptz not null);
+grant select, insert on call_clock to anon, authenticated;
 
 select ok(not (select rules #> '{pricing,participation}' ? 'lastSeasonWeight' from manager_rules),
   'the general rules have no weight of the last season any more');
@@ -54,7 +49,15 @@ select is(
   0, 'nor a season after the current one');
 select is((select count(*)::int from athlete_participation(null)), 0,
   'the participation of every athlete at once stays out of reach');
-select cmp_ok(pg_temp.participation_ms('dede1951-0000-0000-0000-0000000000a1'), '<', 3000::numeric,
+insert into call_clock values ('start', clock_timestamp());
+-- The count finishes before the outer row (and its clock reading) is produced.
+insert into call_clock
+select 'end', clock_timestamp()
+from (select count(*) from athlete_participation('dede1951-0000-0000-0000-0000000000a1')) c;
+select cmp_ok(
+  (select extract(epoch from max(at) filter (where label = 'end')
+                           - max(at) filter (where label = 'start')) * 1000 from call_clock),
+  '<', 3000::numeric,
   'a visitor reads the four seasons in under 3 s');
 
 reset role;

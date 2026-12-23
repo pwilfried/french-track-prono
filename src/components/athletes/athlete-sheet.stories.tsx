@@ -181,7 +181,7 @@ export const Empty: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Aucune marque enregistrée")).toBeVisible();
     await expect(
-      canvas.getByText(/Aucune course connue sur les trois dernières saisons/),
+      canvas.getByText(/Aucune course connue sur les quatre dernières saisons/),
     ).toBeVisible();
     await expect(canvas.getByText("Inconnu")).toBeVisible();
     await expect(canvas.getByText("aucune course connue")).toBeVisible();
