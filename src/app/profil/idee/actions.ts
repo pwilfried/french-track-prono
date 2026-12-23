@@ -31,5 +31,5 @@ export async function sendSuggestionAction(
     throw error;
   }
   revalidatePath("/profil/suggestions");
-  return { sent: true };
+  return { sent: true, values };
 }

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 import type { MySuggestion } from "@/application/suggestions";
@@ -31,15 +31,16 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** One suggestion per status, the team's reply on the one done, the legend below. */
+/** One suggestion per status: a track with its text step, « Pas pour l'instant » as text. */
 export const EveryStatus: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.list.summary(5, 4))).toBeInTheDocument();
-    for (const status of SUGGESTION_STATUSES) {
-      // Once on its card, once in the legend.
-      await expect(canvas.getAllByText(text.status[status])).toHaveLength(2);
+    for (const status of SUGGESTION_STATUSES.filter((s) => s !== "declined")) {
+      await expect(canvas.getByLabelText(text.list.step(text.status[status]))).toBeInTheDocument();
     }
+    await expect(canvas.getByText(text.status.declined)).toBeVisible();
+    await expect(canvas.queryAllByTestId("baton")).toHaveLength(4);
     await expect(canvas.getByText(text.list.reply)).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: text.list.propose })).toHaveAttribute(
       "href",
@@ -87,5 +88,17 @@ export const LongText: Story = {
         reply: "r".repeat(280),
       },
     ],
+  },
+};
+
+/** Twelve suggestions: ten, then « Voir plus » shows the rest. */
+export const SeeMore: Story = {
+  args: { suggestions: Array.from({ length: 12 }, (_, i) => suggestion("received", i)) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(10);
+    await userEvent.click(canvas.getByRole("button", { name: text.list.more }));
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(12);
+    await expect(canvas.queryByRole("button", { name: text.list.more })).toBeNull();
   },
 };

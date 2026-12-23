@@ -4,11 +4,15 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
-import { Check } from "@/components/game/icons";
+import { GAME_ACTION_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import type { ErrorCode } from "@/application/errors";
 import { SubmitButton } from "@/components/account/submit-button";
+import { SuggestionBib } from "./suggestion-bib";
+import { SuggestionTrack } from "./suggestion-track";
+import { suggestionPageKey } from "@/domain/suggestion-page";
 import {
   SUGGESTION_KINDS,
+  type SuggestionKind,
   SUGGESTION_PAGE_MAX,
   SUGGESTION_TEXT_MAX,
   SUGGESTION_TEXT_MIN,
@@ -30,7 +34,7 @@ export type SuggestionFormProps = {
   initialPage: string;
   /** How many suggestions the player already sent. */
   mineCount: number;
-  /** Five sent today: the form says so and cannot be sent. */
+  /** Five sent today: the limit is announced in place of the form. */
   limitReached: boolean;
   /** The state shown first (stories). */
   initialState?: SuggestionFormState;
@@ -62,97 +66,157 @@ function Form({
 }: SuggestionFormProps & { another: () => void }) {
   const [state, action] = useActionState(send, initialState);
   const values = state.values ?? { kind: SUGGESTION_KINDS[0], text: "", page: initialPage };
-  const [length, setLength] = useState(values.text.length);
+  const [kind, setKind] = useState<SuggestionKind>(
+    (SUGGESTION_KINDS as readonly string[]).includes(values.kind)
+      ? (values.kind as SuggestionKind)
+      : SUGGESTION_KINDS[0],
+  );
+  const [message, setMessage] = useState(values.text);
+  const [page, setPage] = useState(values.page);
+  const [editingPage, setEditingPage] = useState(false);
+  const [short, setShort] = useState(false);
 
-  if (state.sent) return <Thanks another={another} />;
+  if (state.sent) return <Thanks kind={kind} message={message} another={another} />;
 
-  const blocked = limitReached || state.error === "SUGGESTION_LIMIT";
+  if (limitReached || state.error === "SUGGESTION_LIMIT") {
+    return (
+      <div className="flex flex-col gap-3">
+        <p role="status" className="text-game-ink-soft">
+          {text.limit.text}
+        </p>
+        <Link href="/profil/suggestions" className={GAME_ACTION_BUTTON}>
+          {text.limit.see}
+        </Link>
+      </div>
+    );
+  }
+
+  const pageKey = suggestionPageKey(page);
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form
+      action={action}
+      noValidate
+      className="flex flex-col gap-5"
+      onSubmit={(event) => {
+        // Too short: say so under the form, keep what was typed, send nothing.
+        if ([...message.trim()].length < SUGGESTION_TEXT_MIN) {
+          event.preventDefault();
+          setShort(true);
+        }
+      }}
+    >
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-bold">{text.kindLegend}</legend>
+        <legend className="sr-only">{text.kindGroup}</legend>
         <div className="grid grid-cols-3 gap-2">
-          {SUGGESTION_KINDS.map((kind, i) => (
+          {SUGGESTION_KINDS.map((k) => (
             <label
-              key={kind}
-              className="flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border-2 border-border bg-card px-2 text-center text-sm font-bold has-[:checked]:border-secondary has-[:checked]:bg-secondary has-[:checked]:text-nuit has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+              key={k}
+              className="flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border-2 border-game-edge-strong bg-transparent px-2 text-center text-[15px] font-extrabold text-game-ink has-[:checked]:border-game-gold has-[:checked]:bg-game-gold has-[:checked]:text-game-night has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-game-gold"
             >
               <input
                 type="radio"
                 name="kind"
-                value={kind}
-                defaultChecked={values.kind === kind || (i === 0 && !state.values)}
+                value={k}
+                checked={kind === k}
+                onChange={() => setKind(k)}
                 className="sr-only"
               />
-              {text.kind[kind]}
+              {text.kind[k]}
             </label>
           ))}
         </div>
       </fieldset>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="suggestion-text" className="font-bold">
-          {text.message}
-        </label>
-        <textarea
-          id="suggestion-text"
-          name="text"
-          rows={6}
-          required
-          minLength={SUGGESTION_TEXT_MIN}
-          maxLength={SUGGESTION_TEXT_MAX}
-          placeholder={text.placeholder}
-          defaultValue={values.text}
-          aria-describedby="suggestion-note suggestion-counter"
-          onChange={(event) => setLength(event.target.value.length)}
-          className="w-full rounded-2xl border-2 border-border bg-card px-3.5 py-3 text-base focus-visible:border-ring focus-visible:outline-none"
-        />
-        <div className="flex items-start justify-between gap-3 text-sm">
-          <p id="suggestion-note" className="text-muted-foreground">
-            {text.noPersonalData}
-          </p>
+        <SuggestionBib
+          kind={kind}
+          band={<label htmlFor="suggestion-text">{text.kind[kind]}</label>}
+        >
+          <textarea
+            id="suggestion-text"
+            name="text"
+            rows={7}
+            maxLength={SUGGESTION_TEXT_MAX}
+            placeholder={text.placeholder[kind]}
+            value={message}
+            aria-label={text.message}
+            aria-describedby="suggestion-note suggestion-counter"
+            onChange={(event) => {
+              setMessage(event.target.value);
+              setShort(false);
+            }}
+            className="block w-full resize-none border-0 bg-transparent px-5 pt-4 pb-1 text-[17px] leading-[1.45] text-game-bib-ink placeholder:text-game-ink-soft focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-game-night"
+          />
           <p
             id="suggestion-counter"
-            aria-label={text.counterLabel(SUGGESTION_TEXT_MAX - length)}
-            className="shrink-0 font-mono tabular-nums text-muted-foreground"
+            aria-label={text.counterLabel(SUGGESTION_TEXT_MAX - [...message].length)}
+            className="pb-3 text-center font-game text-[17px] leading-tight font-extrabold text-game-ink-soft tabular-nums"
           >
-            {text.counter(length, SUGGESTION_TEXT_MAX)}
+            {text.counter([...message].length, SUGGESTION_TEXT_MAX)}
           </p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="suggestion-page" className="font-bold">
-          {text.page}
-        </label>
-        <input
-          id="suggestion-page"
-          name="page"
-          defaultValue={values.page}
-          maxLength={SUGGESTION_PAGE_MAX}
-          aria-describedby="suggestion-page-hint"
-          className="min-h-12 w-full rounded-2xl border-2 border-border bg-card px-3.5 text-base focus-visible:border-ring focus-visible:outline-none"
-        />
-        <p id="suggestion-page-hint" className="text-sm text-muted-foreground">
-          {text.pageHint}
+        </SuggestionBib>
+        <p id="suggestion-note" className="text-sm text-game-ink-soft">
+          {text.noPersonalData}
         </p>
       </div>
 
-      {(blocked || state.error) && (
+      <div className="flex min-h-14 flex-col justify-center gap-1 rounded-2xl bg-game-card px-3.5 py-1 ring-1 ring-game-edge">
+        <div className="flex items-center gap-2.5">
+          <span className="min-w-0 flex-1">
+            <label htmlFor="suggestion-page" className="block text-[13px] text-game-ink-soft">
+              {text.page}
+            </label>
+            {editingPage ? (
+              <input
+                id="suggestion-page"
+                name="page"
+                value={page}
+                onChange={(event) => setPage(event.target.value)}
+                maxLength={SUGGESTION_PAGE_MAX}
+                aria-describedby="suggestion-page-hint"
+                className="min-h-11 w-full bg-transparent font-bold text-game-ink focus-visible:outline-2 focus-visible:outline-game-night"
+              />
+            ) : (
+              <>
+                <input type="hidden" name="page" value={page} />
+                <b id="suggestion-page" className="block break-words text-game-ink">
+                  {pageKey ? text.pageNames[pageKey] : text.pageNames.other}
+                </b>
+              </>
+            )}
+          </span>
+          {!editingPage && (
+            <button
+              type="button"
+              onClick={() => setEditingPage(true)}
+              className="min-h-11 px-1 text-sm font-bold text-game-ink underline underline-offset-4"
+            >
+              {text.pageChange}
+            </button>
+          )}
+        </div>
+        {editingPage && (
+          <p id="suggestion-page-hint" className="pb-1 text-sm text-game-ink-soft">
+            {text.pageHint}
+          </p>
+        )}
+      </div>
+
+      {(short || state.error) && (
         <p
           role="alert"
-          className="rounded-2xl bg-muted px-3.5 py-3 text-sm font-semibold text-accent-text"
+          className="rounded-2xl bg-game-card px-3.5 py-3 text-sm font-semibold text-game-ink ring-2 ring-game-alert-text"
         >
-          {blocked ? text.limitReached : messages.errors[state.error!]}
+          {short ? text.tooShort : messages.errors[state.error!]}
         </p>
       )}
 
-      <SubmitButton pendingLabel={text.sending} disabled={blocked}>
+      <SubmitButton pendingLabel={text.sending} variant="game">
         {text.send}
       </SubmitButton>
       <Link
         href="/profil/suggestions"
-        className="inline-flex min-h-11 items-center justify-center font-semibold text-primary underline underline-offset-4"
+        className="inline-flex min-h-11 items-center justify-center font-bold text-game-ink underline underline-offset-4"
       >
         {text.mine(mineCount)}
       </Link>
@@ -160,33 +224,37 @@ function Form({
   );
 }
 
-/** « Merci ! », where the player is, with the way to follow the idea. */
-function Thanks({ another }: { another: () => void }) {
+/** « Merci, c'est parti ! »: the bib that was sent, with its start on the track. */
+function Thanks({
+  kind,
+  message,
+  another,
+}: {
+  kind: SuggestionKind;
+  message: string;
+  another: () => void;
+}) {
   return (
-    <section
-      role="status"
-      aria-labelledby="suggestion-thanks"
-      className="flex flex-col items-center gap-3 rounded-card border border-border bg-card px-4 py-8 text-center"
-    >
-      <Check aria-hidden="true" className="size-14 text-primary" />
-      <h2
-        id="suggestion-thanks"
-        className="font-display text-3xl font-extrabold uppercase leading-none"
-      >
-        {text.thanks.title}
-      </h2>
-      <p className="text-muted-foreground">{text.thanks.text}</p>
-      <Link
-        href="/profil/suggestions"
-        className="inline-flex min-h-12 w-full items-center justify-center rounded-full border-2 border-border bg-background px-6 font-bold"
-      >
+    <section role="status" aria-labelledby="suggestion-thanks" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <h2
+          id="suggestion-thanks"
+          className="font-game text-4xl leading-[0.94] font-black uppercase"
+        >
+          {text.thanks.title}
+        </h2>
+        <p className="text-game-ink-soft">{text.thanks.text}</p>
+      </div>
+      <SuggestionBib kind={kind}>
+        <p className="px-[22px] pt-[18px] pb-6 text-[17px] leading-[1.45] break-words whitespace-pre-line">
+          {message.trim()}
+        </p>
+      </SuggestionBib>
+      <SuggestionTrack status="received" />
+      <Link href="/profil/suggestions" className={GAME_ACTION_BUTTON}>
         {text.thanks.see}
       </Link>
-      <button
-        type="button"
-        onClick={another}
-        className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
-      >
+      <button type="button" onClick={another} className={GAME_OUTLINE_BUTTON}>
         {text.thanks.another}
       </button>
     </section>
