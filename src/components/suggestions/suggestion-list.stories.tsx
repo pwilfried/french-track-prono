@@ -91,14 +91,14 @@ export const LongText: Story = {
   },
 };
 
-/** Twelve suggestions: ten, then « Voir plus » shows the rest. */
+/** Twelve suggestions: ten cards (not the track steps, which are in an `ol`), then « Voir plus ». */
 export const SeeMore: Story = {
   args: { suggestions: Array.from({ length: 12 }, (_, i) => suggestion("received", i)) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("listitem")).toHaveLength(10);
+    await expect(canvasElement.querySelectorAll("ul > li")).toHaveLength(10);
     await userEvent.click(canvas.getByRole("button", { name: text.list.more }));
-    await expect(canvas.getAllByRole("listitem")).toHaveLength(12);
+    await expect(canvasElement.querySelectorAll("ul > li")).toHaveLength(12);
     await expect(canvas.queryByRole("button", { name: text.list.more })).toBeNull();
   },
 };
