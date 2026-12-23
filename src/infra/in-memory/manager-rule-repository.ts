@@ -12,6 +12,10 @@ export function createInMemoryManagerRuleStore(
         async get() {
           return structuredClone(stored);
         },
+        async getPublic() {
+          const { budget, minTeamSize, quotas, lineup, tablesDivisor, bonuses } = stored.rules;
+          return structuredClone({ budget, minTeamSize, quotas, lineup, tablesDivisor, bonuses });
+        },
         async save(set) {
           if (!options.isAdmin) return "not_admin";
           if (!set.competitionSlugs.every((s) => competitionSlugs.includes(s))) {

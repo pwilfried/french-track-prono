@@ -15,7 +15,7 @@ import {
 } from "@/application/manager-replacement";
 import { ErrorNotice } from "@/components/error-notice";
 import { GAME_ACTION_BUTTON } from "@/components/game/game-buttons";
-import { ManagerStart } from "@/components/manager/manager-home";
+import { ManagerStart, RulesLink } from "@/components/manager/manager-home";
 import { ManagerLeagueCard } from "@/components/manager/manager-league-card";
 import { ManagerTutorialGate } from "@/components/manager/manager-tutorial";
 import { ManagerDemo, VisitorTeaser } from "@/components/shell/visitor-teaser";
@@ -54,6 +54,7 @@ export default async function ManagerPage({
     return (
       <VisitorTeaser title={text.title} intro={messages.visitorTeaser.manager.text} back="/manager">
         <ManagerDemo />
+        <RulesLink />
       </VisitorTeaser>
     );
   }

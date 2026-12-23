@@ -28,3 +28,32 @@ test("a visitor opens « Comment jouer » from the home page and reads the scale
   await page.goto("/regles#faq");
   await expect(page.getByText(/Faut-il une ligue pour jouer/)).toBeVisible();
 });
+
+test("a visitor reads the Manager tab of « Comment jouer » at its own address", async ({
+  page,
+}) => {
+  await page.goto("/regles");
+  const tabs = page.getByRole("navigation", { name: "Choisis un jeu" });
+  await expect(tabs.getByRole("link", { name: "Les pronos" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await tabs.getByRole("link", { name: "Le Manager" }).click();
+
+  await expect(page).toHaveURL(/\/regles\/manager$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comment jouer");
+  await expect(tabs.getByRole("link", { name: "Le Manager" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  // The three steps read the rules in force: budget, places per family, duels.
+  await expect(page.getByText(/Tu as \d+ crédits? pour recruter/)).toBeVisible();
+  await expect(page.getByText(/titulaires sur le stade/)).toBeVisible();
+  await expect(page.getByText(/victoire 3 points, nul 1, défaite 0/)).toBeVisible();
+
+  // A folded block opens by its title and holds the bonus table of the league sheet.
+  await page.getByText("Les points d'un athlète", { exact: true }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+  await page.goto("/regles/manager#substitutes");
+  await expect(page.getByText(/Remplacement tactique \(T\)/)).toBeVisible();
+});

@@ -5,8 +5,9 @@ import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { messages } from "@/app/messages.fr";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { MANAGER_BONUSES, type ManagerRules } from "@/domain/manager-rules";
+import type { ManagerRules } from "@/domain/manager-rules";
 
+import { BonusTable } from "./bonus-table";
 import { familyList } from "./family-list";
 
 const text = messages.manager;
@@ -81,23 +82,7 @@ export function LeagueRulesSheet({
           </Section>
           <Section title={text.rulesSections.points}>
             <p className="text-sm">{text.tables(rules.tablesDivisor)}</p>
-            <table className="w-full text-sm">
-              <caption className="pb-1 text-left text-xs font-semibold text-muted-foreground">
-                {text.bonusTable}
-              </caption>
-              <tbody>
-                {MANAGER_BONUSES.map((b) => (
-                  <tr key={b} className="border-b border-border last:border-0">
-                    <th scope="row" className="py-1.5 pr-2 text-left font-normal">
-                      {text.bonusName[b]}
-                    </th>
-                    <td className="py-1.5 text-right font-game font-bold tabular-nums text-gold-ink">
-                      {text.bonusValue(rules.bonuses[b])}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <BonusTable bonuses={rules.bonuses} />
             <p className="text-sm font-semibold">{text.noPredictions}</p>
           </Section>
           <Section title={text.rulesSections.season}>

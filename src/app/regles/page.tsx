@@ -9,6 +9,7 @@ import { GOLD_POINTS } from "@/components/game/gold-points";
 import { Podium } from "@/components/game/podium";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { RulesFold } from "@/components/rules/fold";
+import { RulesTabs } from "@/components/rules/rules-tabs";
 import {
   FlairRulesBody,
   JokerRulesBody,
@@ -53,6 +54,8 @@ export default async function RulesPage() {
         <BackHeader href="/" label={t.back} title={t.title} />
       </div>
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-4 pb-7 leading-relaxed">
+        <RulesTabs current="pronos" />
+
         <p>
           {t.intro} <strong>{t.introStrong}</strong>
         </p>

@@ -17,6 +17,18 @@ const text = messages.managerHome;
 export const soft = "text-game-ink-soft";
 export const eyebrow = `${SECTION_TITLE} ${soft}`;
 
+/** « Comment jouer au Manager ? »: the Manager tab of the rules page (#2105). */
+export function RulesLink() {
+  return (
+    <Link
+      href="/regles/manager"
+      className="inline-flex min-h-11 items-center self-start font-semibold text-brand dark:text-secondary"
+    >
+      {messages.rules.manager.link} ›
+    </Link>
+  );
+}
+
 /**
  * The empty Manager tab (#606, #774): the mode in one line, « Créer » and « Rejoindre », then the
  * steps of the season, the league one in progress.
@@ -25,6 +37,7 @@ export function ManagerStart() {
   return (
     <div className="flex flex-col gap-5">
       <StartCard />
+      <RulesLink />
       <SeasonSteps current="league" />
     </div>
   );

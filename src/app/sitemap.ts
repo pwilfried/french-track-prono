@@ -7,6 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/",
     "/competitions",
     "/regles",
+    "/regles/manager",
     "/connexion",
     "/mentions-legales",
     "/confidentialite",
