@@ -338,10 +338,13 @@ export type MyLeague = {
  * competition are read once for all the leagues (#1385). A league that cannot be read is left out,
  * as is one where `of` gives null.
  */
-async function eachOfMyLeagues<T>(
+export async function eachOfMyLeagues<T>(
   ports: LeaguePorts,
   leagues: MyLeague[],
-  of: (lines: RankingLine[]) => T | null,
+  of: (
+    lines: RankingLine[],
+    league: MyLeague & { members: LeagueMember[]; plays: LeaguePlay[] },
+  ) => T | null,
 ): Promise<Record<string, T>> {
   const slugs = [...new Set(leagues.flatMap((l) => l.competitionSlugs))];
   const read = await linesOf(ports.ranking, slugs);
@@ -349,8 +352,12 @@ async function eachOfMyLeagues<T>(
   await Promise.all(
     leagues.map(async (league) => {
       try {
-        const { lines } = await leagueScoreLines(ports, { ...league, leagueId: league.id }, read);
-        const value = of(lines);
+        const { lines, members, plays } = await leagueScoreLines(
+          ports,
+          { ...league, leagueId: league.id },
+          read,
+        );
+        const value = of(lines, { ...league, members, plays });
         if (value !== null) found[league.id] = value;
       } catch (error) {
         if (!(error instanceof UseCaseError)) throw error;

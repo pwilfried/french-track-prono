@@ -6462,6 +6462,42 @@ export const messages = {
     },
     entries: (n: number) => `Engagés (${n})`,
   },
+  /** « Il me faut quoi pour gagner ? » (#1839): the duel of the evening, after the last lock. */
+  photoFinish: {
+    title: "Il me faut quoi pour gagner ?",
+    leagueLabel: "Dans quelle ligue ?",
+    me: "Toi",
+    lane: (pseudo: string, pointsOfEvening: number) => `${pseudo} : ${pts(pointsOfEvening)}`,
+    headline: (gap: number, leads: boolean) =>
+      gap === 0 ? "À égalité" : leads ? `${points(gap)} d'avance` : `${points(gap)} derrière`,
+    decided: "C'est joué",
+    decidedAhead: (pseudo: string) =>
+      `Tu finis devant ${pseudo}, quoi qu'il arrive sur cette finale.`,
+    decidedBehind: (pseudo: string) =>
+      `${pseudo} reste devant, quoi qu'il arrive sur cette finale.`,
+    frozen: (pseudo: string) =>
+      `Vous avez le même podium, ${pseudo} et toi : l'écart ne bougera plus.`,
+    unsure: "Le résultat de la finale dira qui l'emporte.",
+    /** « Tu passes devant si … » / « Tu restes devant si … », then the conditions. */
+    ifLead: (leads: boolean) => (leads ? "Tu restes devant si" : "Tu passes devant si"),
+    winsViewer: (athlete: string) => `${athlete} gagne`,
+    perfectViewer: "ton podium tombe pile",
+    missesTarget: (athlete: string) => `${athlete} rate le podium`,
+    notWinsTarget: (athlete: string) => `${athlete} ne gagne pas`,
+    podiumsLabel: "Les podiums",
+    place: (step: 1 | 2 | 3) => String(step),
+    caption: "Points de ce soir dans la ligue, jokers compris.",
+    settledAhead: "Tu finis devant",
+    settledTied: "À égalité",
+    settledBehind: "Tu finis derrière",
+    settledText: (gap: number, ahead: boolean, pseudo: string) =>
+      gap === 0
+        ? `Tu finis la soirée à égalité avec ${pseudo}.`
+        : `Tu finis la soirée ${points(gap)} ${ahead ? "devant" : "derrière"} ${pseudo}.`,
+    onFinal: "Toi, sur cette finale",
+    gain: (n: number) => gain(n),
+    seeRanking: "Voir le classement de la ligue",
+  },
   reveal: {
     title: "Les pronos",
     filtersLabel: "Voir les pronos de",
