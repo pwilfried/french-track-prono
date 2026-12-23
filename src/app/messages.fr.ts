@@ -244,6 +244,13 @@ export const messages = {
     evening: {
       others: (n: number) => `${n} ${n <= 1 ? "autre finale" : "autres finales"} dans Mes pronos`,
     },
+    /** « Manager » of the home (#1988): one line per league where something waits. */
+    manager: {
+      title: "Manager",
+      seeAll: (count: number) => `Tout voir (${count})`,
+      line: (league: string, opponent: string | null) =>
+        opponent ? `${league}, contre ${opponent}` : league,
+    },
     action: {
       label: "Ta prochaine action",
       yourTurn: "À toi de jouer",
