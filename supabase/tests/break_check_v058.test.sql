@@ -20,7 +20,7 @@ insert into athletes (id, slug, name, country_code, gender) values
   ('b5b80000-aaaa-0000-0000-000000000001', 'fictbreak-heloise', 'Héloïse Fictbreak', 'FRA', 'F');
 
 -- 1. A visitor: no function of the milestone is callable.
-select ok(not has_function_privilege('anon', 'admin_create_athletes(jsonb)', 'execute')
+select ok(not has_function_privilege('anon', 'admin_create_athletes(jsonb, text)', 'execute')
           and not has_function_privilege('anon', 'admin_add_athlete_name_variants(jsonb)', 'execute')
           and not has_function_privilege('anon', 'admin_link_safe_wikidata(jsonb)', 'execute')
           and not has_function_privilege('anon', 'admin_undo_safe_wikidata_links(uuid)', 'execute')

@@ -14,6 +14,8 @@ import type {
 } from "@/domain/race-history";
 import { DEFAULT_CUTOVER, seasonOf } from "@/domain/season";
 
+import { isValidNewAthlete, MAX_NEW_ATHLETES, nameKey } from "./new-athlete";
+
 export type RaceHistoryFixture = {
   admins?: string[];
   athletes?: CatalogueAthlete[];
@@ -85,20 +87,12 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
   ): { athletes: CatalogueAthlete[]; ids: Map<number, string> } | "invalid" | "duplicate" => {
     const staged: CatalogueAthlete[] = [];
     const ids = new Map<number, string>();
-    if (list.length > 100) return "invalid";
-    const key = (name: string) =>
-      name
-        .normalize("NFD")
-        .replace(/\p{M}/gu, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "");
+    if (list.length > MAX_NEW_ATHLETES) return "invalid";
     for (const a of list) {
-      if (!/^[A-Z]{3}$/.test(a.countryCode) || a.name.length < 2 || a.name.length > 120) {
-        return "invalid";
-      }
+      if (!isValidNewAthlete(a)) return "invalid";
       const twin = [...athletes, ...staged].some(
         (o) =>
-          key(o.name) === key(a.name) &&
+          nameKey(o.name) === nameKey(a.name) &&
           (!o.birthDate || !a.birthDate || o.birthDate === a.birthDate),
       );
       if (twin) return "duplicate";

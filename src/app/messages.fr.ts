@@ -6769,6 +6769,10 @@ export const messages = {
     START_LIST_UNAVAILABLE: "La liste de départ n'a pas pu être enregistrée. Réessaie.",
     IMPORT_COUNTRY_MISSING:
       "Chaque nouvel athlète a besoin d'un nom et d'un code pays à trois lettres (FRA, USA…).",
+    IMPORT_ATHLETE_INVALID:
+      "Un nouvel athlète a un nom invalide : 2 à 120 caractères, en lettres latines, sans « < » ni « > ».",
+    IMPORT_ATHLETE_DUPLICATE:
+      "Un nouvel athlète est déjà dans le catalogue, ou deux fois dans le collage : choisis l'athlète existant.",
     ADMIN_LOG_UNAVAILABLE: "L'historique n'a pas pu être chargé. Réessaie.",
     ATHLETE_NOT_FOUND: "Cet athlète n'existe pas.",
     TOLERANCE_INVALID: "La tolérance doit être un nombre supérieur à 0.",

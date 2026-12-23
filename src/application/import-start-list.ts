@@ -1,28 +1,66 @@
-import type { EventGender } from "@/domain/event";
 import { MAX_START_LIST } from "@/domain/start-list";
 import { athleteSlug } from "@/domain/start-list-import";
 
 import { UseCaseError } from "./errors";
-import type { AthleteAdminRepository } from "./edit-athlete";
-import { setStartList, type StartListRepository } from "./set-start-list";
+import type { StartListOutcome } from "./set-start-list";
 
 /** One line the admin confirmed: a known athlete, or one to add. */
 export type ImportEntry =
   | { athleteId: string; seasonBest: string | null }
   | { newAthlete: { name: string; countryCode: string }; seasonBest: string | null };
 
+/** A line of the start list sent to the database: a known athlete, or the new athlete `index`. */
+export type StartListImportLine =
+  | { athleteId: string; seasonBest: string | null }
+  | { newIndex: number; seasonBest: string | null };
+
+/** An athlete the import creates; it takes the gender of the event. */
+export type StartListNewAthlete = {
+  index: number;
+  name: string;
+  countryCode: string;
+  slug: string;
+};
+
 /**
- * Applies a pasted start list: adds the athletes unknown so far, then replaces the start list of
- * the event (same rules as entering it by hand).
+ * "invalid": a new athlete is out of bounds (name, country, slug, more than 100) or a line is
+ * malformed; "duplicate": a new athlete is already in the catalogue, or twice in the paste.
  */
-export function importStartList(ports: {
-  startLists: StartListRepository;
-  athletes: AthleteAdminRepository;
-}) {
+export type StartListImportOutcome = StartListOutcome | "invalid" | "duplicate";
+
+/** Port: the start list import. Real adapter = Supabase (one call), fake = in memory. */
+export interface StartListImportRepository {
+  /**
+   * Creates the new athletes and replaces the start list of the event in one go: any refusal
+   * leaves no new athlete and the start list unchanged.
+   */
+  importList(
+    eventId: string,
+    lines: StartListImportLine[],
+    athletes: StartListNewAthlete[],
+  ): Promise<StartListImportOutcome>;
+}
+
+/** The bounds of a new athlete's name, as admin_create_athletes checks them. */
+const MIN_NAME = 2;
+const MAX_NAME = 120;
+const FORBIDDEN = /[<>\u0000-\u001f\u007f]/;
+
+const CODES = {
+  not_admin: "NOT_ADMIN",
+  athlete_in_use: "START_LIST_IN_USE",
+  invalid: "IMPORT_ATHLETE_INVALID",
+  duplicate: "IMPORT_ATHLETE_DUPLICATE",
+} as const;
+
+/**
+ * Applies a pasted start list: adds the athletes unknown so far and replaces the start list of
+ * the event (same rules as entering it by hand), all or nothing.
+ */
+export function importStartList(ports: { startLists: StartListImportRepository }) {
   return {
-    async execute(input: { eventId: string; gender: EventGender; entries: ImportEntry[] }) {
+    async execute(input: { eventId: string; entries: ImportEntry[] }) {
       const known = input.entries.flatMap((e) => ("athleteId" in e ? [e.athleteId] : []));
-      // Checked before adding anyone, so a refusal leaves no new athlete behind.
       if (
         input.entries.length === 0 ||
         input.entries.length > MAX_START_LIST ||
@@ -30,27 +68,24 @@ export function importStartList(ports: {
       ) {
         throw new UseCaseError("START_LIST_INVALID");
       }
-      const toCreate = input.entries.flatMap((e) => ("newAthlete" in e ? [e.newAthlete] : []));
-      if (toCreate.some((a) => !/^[A-Za-z]{3}$/.test(a.countryCode.trim()) || !a.name.trim())) {
-        throw new UseCaseError("IMPORT_COUNTRY_MISSING");
-      }
-      const entries = [];
-      for (const entry of input.entries) {
-        if (!("newAthlete" in entry)) {
-          entries.push(entry);
-          continue;
+      const athletes: StartListNewAthlete[] = [];
+      const lines = input.entries.map((entry): StartListImportLine => {
+        const seasonBest = entry.seasonBest?.trim() || null;
+        if ("athleteId" in entry) return { athleteId: entry.athleteId, seasonBest };
+        const name = entry.newAthlete.name.replace(/\s+/g, " ").trim();
+        const countryCode = entry.newAthlete.countryCode.trim().toUpperCase();
+        if (!/^[A-Z]{3}$/.test(countryCode) || !name) {
+          throw new UseCaseError("IMPORT_COUNTRY_MISSING");
         }
-        const name = entry.newAthlete.name.trim();
-        const created = await ports.athletes.create({
-          name,
-          countryCode: entry.newAthlete.countryCode.trim().toUpperCase(),
-          gender: input.gender,
-          slug: athleteSlug(name),
-        });
-        if (created === "not_admin") throw new UseCaseError("NOT_ADMIN");
-        entries.push({ athleteId: created.athleteId, seasonBest: entry.seasonBest });
-      }
-      return setStartList(ports).execute({ eventId: input.eventId, entries });
+        const slug = athleteSlug(name);
+        if (name.length < MIN_NAME || name.length > MAX_NAME || FORBIDDEN.test(name) || !slug) {
+          throw new UseCaseError("IMPORT_ATHLETE_INVALID");
+        }
+        athletes.push({ index: athletes.length, name, countryCode, slug });
+        return { newIndex: athletes.length - 1, seasonBest };
+      });
+      const outcome = await ports.startLists.importList(input.eventId, lines, athletes);
+      if (outcome !== "saved") throw new UseCaseError(CODES[outcome]);
     },
   };
 }
