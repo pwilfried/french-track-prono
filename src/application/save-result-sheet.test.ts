@@ -128,6 +128,7 @@ function world(
       },
     };
     const scores: ManagerScoreRepository = {
+      season: async () => [],
       sheet: async (slug) => {
         if (!isAdmin) return "not_admin";
         if (slug !== "meeting") return null;
