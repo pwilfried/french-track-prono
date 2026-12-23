@@ -6,7 +6,7 @@
 # A comment starts no zone:db issue while another migration is in progress (#1654).
 # Before starting, a one-word probe checks the plan has usage left; if not, the issue waits
 # (agent:waiting-quota) and agents-merge retries it every hour.
-# Writes claude, auto and model (model_for, #1012) to $GITHUB_OUTPUT. Env: EVENT, ACTION, LABEL, BODY, SENDER, NUMBER,
+# Writes claude, auto, model (model_for, #1012) and database (local Supabase, #2221) to $GITHUB_OUTPUT. Env: EVENT, ACTION, LABEL, BODY, SENDER, NUMBER,
 # BOT_TOKEN, PAT_TOKEN, plus the probe's env.
 set -euo pipefail
 here=$(dirname "$0")
@@ -81,6 +81,14 @@ add_label "$NUMBER" agent:working-claude
 model=$(model_for "$(labels_of "$NUMBER")")
 echo "Model for #$NUMBER: $model"
 out model "$model"
+# A database issue, or a PR that touches the database: the runner gets a local Supabase (#2221).
+database=false
+if has_label "$NUMBER" zone:db; then database=true
+elif [ "$(as_bot gh api "repos/$repo/issues/$NUMBER" --jq '.pull_request != null')" = true ] &&
+  grep -qE '^supabase/(migrations|tests)/' <<< "$(as_bot gh api --paginate "repos/$repo/pulls/$NUMBER/files" --jq '.[].filename')"; then
+  database=true
+fi
+out database "$database"
 out claude true
 comment as_bot "$NUMBER" "**Claude** prend cette tâche.
 
