@@ -34,7 +34,7 @@ export function createSupabaseWikidataAthleteStore(client: SupabaseClient): Wiki
     async listAthletes() {
       const { data, error } = await readAll<AthleteRow>((from, to) =>
         client
-          .from("athletes")
+          .from("admin_athletes")
           .select("id, name, country_code, gender, wikidata_status, wikidata_id")
           .eq("kind", "athlete")
           .order("id")

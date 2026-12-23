@@ -44,7 +44,7 @@ export function createSupabaseRaceHistoryRepository(client: SupabaseClient): Rac
     async catalogue() {
       const { data, error } = await readAll((from, to) =>
         client
-          .from("athletes")
+          .from("admin_athletes")
           .select("id, slug, name, country_code, birth_date")
           .order("id")
           .range(from, to)
