@@ -1,0 +1,239 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-23T22:27:33Z"
+ },
+ "title": "Le menu du back-office regroupé",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 1000,
+   "title": "À faire, tableau de bord (sombre)",
+   "is_interactive": true
+  },
+  "Menu.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 860,
+   "title": "Menu ouvert (sombre)",
+   "is_interactive": true
+  },
+  "Soirees.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 860,
+   "title": "À faire, onglet Soirées (sombre)",
+   "is_interactive": true
+  },
+  "Athletes.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 1000,
+   "title": "Athlètes, 3 onglets (sombre)",
+   "is_interactive": true
+  },
+  "Messages.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 860,
+   "title": "Messages, 4 onglets (sombre)",
+   "is_interactive": true
+  },
+  "Regles.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 860,
+   "title": "Règles du jeu, onglet Récompenses (sombre)",
+   "is_interactive": true
+  },
+  "MainClair.dc.html": {
+   "x": 0,
+   "y": 1320,
+   "w": 390,
+   "h": 1000,
+   "title": "À faire, tableau de bord (clair)",
+   "is_interactive": true
+  },
+  "MenuClair.dc.html": {
+   "x": 470,
+   "y": 1320,
+   "w": 390,
+   "h": 860,
+   "title": "Menu ouvert (clair)",
+   "is_interactive": true
+  },
+  "SoireesClair.dc.html": {
+   "x": 940,
+   "y": 1320,
+   "w": 390,
+   "h": 860,
+   "title": "À faire, onglet Soirées (clair)",
+   "is_interactive": true
+  },
+  "AthletesClair.dc.html": {
+   "x": 1410,
+   "y": 1320,
+   "w": 390,
+   "h": 1000,
+   "title": "Athlètes, 3 onglets (clair)",
+   "is_interactive": true
+  },
+  "MessagesClair.dc.html": {
+   "x": 1880,
+   "y": 1320,
+   "w": 390,
+   "h": 860,
+   "title": "Messages, 4 onglets (clair)",
+   "is_interactive": true
+  },
+  "ReglesClair.dc.html": {
+   "x": 2350,
+   "y": 1320,
+   "w": 390,
+   "h": 860,
+   "title": "Règles du jeu, onglet Récompenses (clair)",
+   "is_interactive": true
+  },
+  "Compet.dc.html": {
+   "x": 3620,
+   "y": 0,
+   "w": 390,
+   "h": 860,
+   "title": "Une compétition, avec les pages prévues (sombre)",
+   "is_interactive": true
+  },
+  "CompetClair.dc.html": {
+   "x": 3220,
+   "y": 1320,
+   "w": 390,
+   "h": 860,
+   "title": "Une compétition, avec les pages prévues (clair)",
+   "is_interactive": true
+  },
+  "Menu320.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 320,
+   "h": 860,
+   "title": "Menu à 320 px (sombre)",
+   "is_interactive": true
+  },
+  "Messages320.dc.html": {
+   "x": 2820,
+   "y": 1320,
+   "w": 320,
+   "h": 860,
+   "title": "Messages à 320 px (clair)",
+   "is_interactive": true
+  },
+  "Athletes320.dc.html": {
+   "x": 3220,
+   "y": 0,
+   "w": 320,
+   "h": 1000,
+   "title": "Athlètes à 320 px (sombre)",
+   "is_interactive": true
+  },
+  "Ordi.dc.html": {
+   "x": 0,
+   "y": 2660,
+   "w": 1280,
+   "h": 1000,
+   "title": "Ordinateur (sombre)",
+   "is_interactive": true
+  },
+  "OrdiClair.dc.html": {
+   "x": 1360,
+   "y": 2660,
+   "w": 1280,
+   "h": 1000,
+   "title": "Ordinateur (clair)",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Menu.dc.html",
+  "Soirees.dc.html",
+  "Athletes.dc.html",
+  "Messages.dc.html",
+  "Regles.dc.html",
+  "MainClair.dc.html",
+  "MenuClair.dc.html",
+  "SoireesClair.dc.html",
+  "AthletesClair.dc.html",
+  "MessagesClair.dc.html",
+  "ReglesClair.dc.html",
+  "Compet.dc.html",
+  "CompetClair.dc.html",
+  "Menu320.dc.html",
+  "Messages320.dc.html",
+  "Athletes320.dc.html",
+  "Ordi.dc.html",
+  "OrdiClair.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -760,
+   "text": "Le menu du back-office : 19 entrées deviennent 10",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t2": {
+   "x": 0,
+   "y": 1100,
+   "text": "Mode clair",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t3": {
+   "x": 0,
+   "y": 2440,
+   "text": "Sur ordinateur",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "n1": {
+   "x": 0,
+   "y": -560,
+   "w": 560,
+   "size": "s",
+   "text": "Où sont passées les pages\nÀ faire : Tableau de bord, Soirées\nAthlètes : Athlètes, Meetings passés (onglet « Meetings »), Disciplines\nJoueurs : Joueurs, Clubs\nMessages : Annonces, Sondages, Push, Le saviez-vous\nRègles du jeu : Barème, Jokers, Récompenses\nAdministration : Équipe, Historique\nCompétitions, Ligues, Manager et Boîte à idées gardent leur entrée."
+  },
+  "n2": {
+   "x": 620,
+   "y": -560,
+   "w": 560,
+   "size": "s",
+   "text": "Comment ça marche\n1. Le menu tient sur un écran de téléphone, sans défiler.\n2. Le chiffre or suit la page : 2 clubs à valider se voient sur Joueurs, puis sur l'onglet Clubs.\n3. Une ligne de « À traiter » ouvre directement le bon onglet.\n4. Jamais deux rangées d'onglets : dans Soirées, « À venir » et « Terminées » se déplient ; dans Récompenses, Trophées, Badges et Témoin d'or s'ouvrent depuis une liste."
+  },
+  "n3": {
+   "x": 1240,
+   "y": -560,
+   "w": 560,
+   "size": "s",
+   "text": "À savoir\nLe contenu des pages est simplifié : seuls le menu et les onglets sont à valider. Données inventées.\nCe qui coûte : une page rangée dans un onglet demande un tap de plus depuis le menu.\nSécurité : aucun droit ne change, chaque page vérifie toujours que tu es admin. Les anciennes adresses mènent à la bonne page.\nIssue #2308."
+  },
+  "n4": {
+   "x": 1860,
+   "y": -560,
+   "w": 560,
+   "size": "s",
+   "text": "Où iront les pages prévues\nManager express et pentathlon : dans la fiche de la compétition concernée.\nSignalements à la suite : dans Ligues.\nTricheur à exclure : Récompenses, Trophées.\nMercatos : 4e onglet de Manager.\nFiche joueur, export de ses données : Joueurs.\nActivation des jokers, simulateur du barème : Règles du jeu.\nProgramme et résultats collés : Compétitions et Soirées."
+  }
+ },
+ "designSystems": []
+}

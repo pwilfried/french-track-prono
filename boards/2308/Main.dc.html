@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Back-office, menu regroupé</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.95;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:3px solid #FFC857;outline-offset:-3px}
+</style>
+</helmet>
+<div style="width: 100%; min-height: {{minH}}; position: relative; box-sizing: border-box; background: {{c.page}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 16px; background: #041F45; color: #B7C6E0; font-size: 13px">
+    <span>back-office, préprod</span>
+    <a href="#" style="min-height: 44px; display: flex; align-items: center; color: #F8F8F8; font-weight: 600">Retour à l'app</a>
+  </div>
+
+  <div style="display: flex; align-items: stretch">
+    <sc-if value="{{wide}}" hint-placeholder-val="{{ false }}">
+      <nav aria-label="Menu du back-office" style="flex: none; width: 264px; box-sizing: border-box; padding: 20px 12px; border-right: 1px solid {{c.line}}; min-height: {{sideH}}">
+        <sc-for list="{{menu}}" as="i" hint-placeholder-count="10">
+          <button type="button" aria-current="{{i.cur}}" onClick="{{i.go}}" style="width: 100%; min-height: 56px; margin-bottom: 4px; display: flex; align-items: center; gap: 12px; padding: 4px 12px; border: 0; border-radius: 12px; background: {{i.bg}}; color: {{i.color}}">
+            <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600; font-size: 15px; line-height: 20px">{{i.label}}</span><span style="display: block; font-size: 12px; line-height: 16px; color: {{i.sub}}">{{i.help}}</span></span>
+            <sc-if value="{{i.n}}" hint-placeholder-val="{{ false }}"><span class="num" aria-label="{{i.nLabel}}" style="min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; background: #FFC857; color: #052B5C; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">{{i.n}}</span></sc-if>
+          </button>
+        </sc-for>
+        <button type="button" style="width: 100%; min-height: 44px; margin-top: 12px; padding: 0 12px; border: 1px dashed {{c.line}}; border-radius: 12px; background: transparent; font-size: 13px; color: {{c.sub}}">Outils de test, préprod seulement</button>
+      </nav>
+    </sc-if>
+
+    <main style="flex: 1; min-width: 0; box-sizing: border-box; max-width: {{mainW}}; padding: {{mainPad}}">
+      <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}">
+        <button type="button" aria-expanded="{{open}}" onClick="{{openMenu}}" style="min-height: 44px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 600">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>Menu
+          <span class="num" aria-label="14 à traiter" style="min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; background: #FFC857; color: #052B5C; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">14</span>
+        </button>
+      </sc-if>
+
+      <h1 class="ttl" style="font-size: 40px">{{title}}</h1>
+
+      <sc-if value="{{hasTabs}}" hint-placeholder-val="{{ true }}">
+        <div role="tablist" aria-label="{{title}}" style="margin-top: 16px; max-width: 560px; display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: {{c.track}}">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+            <button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="flex: 1 1 auto; min-height: 44px; padding: 0 4px; border: 0; border-radius: 8px; background: {{t.bg}}; color: {{t.color}}; font-size: 14px; font-weight: {{t.weight}}; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap">{{t.label}}<sc-if value="{{t.n}}" hint-placeholder-val="{{ false }}"><span class="num" style="min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border-radius: 10px; background: #FFC857; color: #052B5C; font-size: 15px; line-height: 20px; font-weight: 700; text-align: center">{{t.n}}</span></sc-if></button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{back}}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{goBack}}" style="min-height: 44px; margin-top: 8px; padding: 0; display: flex; align-items: center; gap: 4px; border: 0; background: transparent; font-weight: 600; color: {{c.sub}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>{{backTo}}</button>
+        <h2 class="ttl" style="font-size: 28px; margin-top: 4px">{{back}}</h2>
+      </sc-if>
+
+
+      <sc-if value="{{lock}}" hint-placeholder-val="{{ true }}">
+        <section style="margin-top: 16px; padding: 16px; border-radius: 16px; background: {{c.card}}">
+          <p style="margin: 0; font-size: 13px; color: {{c.sub}}">prochain verrou, ce soir 20 h 40</p>
+          <div style="margin-top: 4px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+            <div style="min-width: 0"><p style="margin: 0; font-size: 17px; font-weight: 700">1500 m femmes</p><p style="margin: 0; font-size: 13px; color: {{c.sub}}">Meeting de Rivemont, cotes à valider</p></div>
+            <p class="num" style="margin: 0; flex: none; font-size: 40px; line-height: 40px; font-weight: 700; color: {{c.gold}}">1 h 12</p>
+          </div>
+          <button type="button" onClick="{{toEvening}}" style="margin-top: 16px; width: 100%; max-width: 340px; min-height: 48px; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; font-weight: 700; text-align: center">Préparer la soirée</button>
+        </section>
+      </sc-if>
+
+      <sc-for list="{{blocks}}" as="b" hint-placeholder-count="2">
+        <section style="margin-top: 20px">
+          <sc-if value="{{b.fold}}" hint-placeholder-val="{{ false }}">
+            <button type="button" aria-expanded="{{b.open}}" onClick="{{b.toggle}}" style="width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; border-top: 1px solid {{c.line}}; background: transparent">
+              <span style="flex: 1; min-width: 0; font-weight: 700; font-size: 16px">{{b.head}}</span>
+              <span class="num" style="font-size: 18px; font-weight: 700; color: {{c.sub}}">{{b.total}}</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: {{b.rot}}; color: {{c.sub}}"><path d="M6 9l6 6 6-6"></path></svg>
+            </button>
+          </sc-if>
+          <sc-if value="{{b.plain}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px"><h2 style="margin: 0; font-size: 16px; font-weight: 700">{{b.head}}</h2><span class="num" style="font-size: 18px; font-weight: 700; color: {{c.sub}}">{{b.total}}</span></div>
+          </sc-if>
+          <sc-if value="{{b.open}}" hint-placeholder-val="{{ true }}">
+            <ul style="list-style: none; margin: 0; padding: 0; background: {{c.card}}; border-radius: 16px; overflow: hidden">
+              <sc-for list="{{b.rows}}" as="r" hint-placeholder-count="5">
+                <li style="border-top: {{r.sep}}">
+                  <sc-if value="{{r.link}}" hint-placeholder-val="{{ false }}">
+                    <button type="button" onClick="{{r.go}}" style="width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 0; background: transparent">
+                      <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{r.t}}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{r.s}}</span></span>
+                      <span class="num" style="flex: none; font-size: 20px; font-weight: 700; color: {{r.color}}">{{r.v}}</span>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: {{c.sub}}"><path d="M9 6l6 6-6 6"></path></svg>
+                    </button>
+                  </sc-if>
+                  <sc-if value="{{r.text}}" hint-placeholder-val="{{ true }}">
+                    <div style="min-height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 8px 12px">
+                      <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{r.t}}</span><span style="display: block; font-size: 13px; color: {{c.sub}}">{{r.s}}</span></span>
+                      <span style="flex: none; font-size: 13px; font-weight: 600; color: {{r.color}}">{{r.v}}</span>
+                    </div>
+                  </sc-if>
+                </li>
+              </sc-for>
+            </ul>
+            <sc-if value="{{b.more}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{b.showMore}}" style="margin-top: 8px; width: 100%; min-height: 44px; border: 1px solid {{c.line}}; border-radius: 12px; background: transparent; font-weight: 600; text-align: center">Voir plus</button></sc-if>
+          </sc-if>
+        </section>
+      </sc-for>
+    </main>
+  </div>
+
+  <sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
+    <div role="dialog" aria-label="Menu du back-office" style="position: absolute; inset: 0; background: {{c.page}}">
+      <div style="display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 8px 0 24px; border-bottom: 1px solid {{c.line}}">
+        <h2 class="ttl" style="font-size: 28px">Back-office</h2>
+        <button type="button" aria-label="Fermer le menu" onClick="{{closeMenu}}" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <nav aria-label="Menu du back-office" style="padding: 12px">
+        <sc-for list="{{menu}}" as="i" hint-placeholder-count="10">
+          <button type="button" aria-current="{{i.cur}}" onClick="{{i.go}}" style="width: 100%; min-height: 60px; margin-bottom: 4px; display: flex; align-items: center; gap: 12px; padding: 4px 12px; border: 0; border-radius: 12px; background: {{i.bg}}; color: {{i.color}}">
+            <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600; font-size: 17px; line-height: 22px">{{i.label}}</span><span style="display: block; font-size: 13px; line-height: 18px; color: {{i.sub}}">{{i.help}}</span></span>
+            <sc-if value="{{i.n}}" hint-placeholder-val="{{ false }}"><span class="num" aria-label="{{i.nLabel}}" style="min-width: 28px; height: 28px; padding: 0 8px; box-sizing: border-box; border-radius: 14px; background: #FFC857; color: #052B5C; font-size: 18px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">{{i.n}}</span></sc-if>
+          </button>
+        </sc-for>
+        <button type="button" style="width: 100%; min-height: 44px; margin-top: 8px; padding: 0 12px; border: 1px dashed {{c.line}}; border-radius: 12px; background: transparent; font-size: 14px; color: {{c.sub}}">Outils de test, préprod seulement</button>
+      </nav>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"section":{"editor":null},"tab":{"editor":null},"menu":{"editor":null},"wide":{"editor":null},"h":{"editor":null},"sub":{"editor":null},"$preview":{"width":390,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sec: p.section || 'todo', tab: Number(p.tab || 0), open: !!p.menu, sub: p.sub || null, folds: {}, shown: {} }; }
+  renderVals() {
+    var s = this.state, self = this, dark = this.props.dark ?? true, wide = !!this.props.wide;
+    var c = dark
+      ? { page: '#052B5C', card: '#0A3A7A', text: '#F8F8F8', sub: '#B7C6E0', line: 'rgba(255,255,255,.18)', sep: '1px solid rgba(255,255,255,.08)', track: '#0A3A7A', onBg: '#F8F8F8', onTx: '#052B5C', onSub: '#4A5D7E', red: '#FF8A7D', gold: '#FFC857' }
+      : { page: '#F3F5F9', card: '#FFFFFF', text: '#052B5C', sub: '#4A5D7E', line: 'rgba(5,43,92,.22)', sep: '1px solid rgba(5,43,92,.08)', track: '#E1E7F0', onBg: '#052B5C', onTx: '#FFFFFF', onSub: '#B7C6E0', red: '#C42818', gold: '#8A5A00' };
+    var FIRST = ['Inès', 'Malo', 'Léna', 'Yanis', 'Camille', 'Noé', 'Maëlle', 'Ilyes', 'Romane', 'Sacha', 'Anouk', 'Timéo'];
+    var LAST = ['Valadier', 'Kerbrat', 'Dubreuil', 'Lacombe', 'Fourcade', 'Rivière', 'Castagné', 'Ollivier', 'Marchetti', 'Le Goff', 'Bellanger'];
+    var DISC = ['100 m', '400 m haies', '1500 m', 'Perche', 'Longueur', 'Marteau', '800 m', 'Hauteur'];
+    var many = function (n, f) { var a = []; for (var k = 0; k < n; k++) a.push(f(k)); return a; };
+    var B = function (head, items, o) { return Object.assign({ head: head, items: items }, o || {}); };
+    var T = function (label, blocks, o) { return Object.assign({ label: label, blocks: blocks }, o || {}); };
+    var P = {
+      todo: ['À faire', 'Tableau de bord, soirées', 14, [
+        T('Tableau de bord', [B('À traiter', [
+          ['2 finales à saisir', 'Meeting de Rivemont', '', 'red', 'todo', 1], ['4 épreuves sans cotes', 'Meeting de Rivemont', '', 'red', 'todo', 1], ['1 ligue signalée', 'nom de ligue déplacé', '', '', 'leagues', 0], ['2 athlètes à compléter', 'discipline manquante', '', '', 'athletes', 0], ['2 clubs à valider', 'proposés par des joueurs', '', '', 'players', 1], ['3 idées à lire', 'reçues cette semaine', '', '', 'ideas', 0]], { all: true, total: 14 }),
+          B('Le jeu cette semaine', [['Joueurs actifs', '38 de plus que la semaine dernière', '412', 'gold'], ['Pronos par soirée', '3 de plus que la dernière soirée', '1 206', 'gold']], { total: '' })], { n: 14, lock: true }),
+        T('Soirées', [B('Ce soir, Meeting de Rivemont', [['Longueur hommes', '19 h 05, finale terminée', 'à saisir', 'red'], ['400 m haies femmes', '19 h 20, finale terminée', 'à saisir', 'red'], ['1500 m femmes', '20 h 40', 'cotes à valider', ''], ['Perche hommes', '20 h 50', 'cotes à valider', ''], ['200 m femmes', '21 h 10', 'cotes à valider', ''], ['800 m hommes', '21 h 25', 'cotes à valider', '']], { all: true }),
+          B('À venir', [['Meeting de Valcourt', 'samedi 9 janvier, 8 finales', 'prête', ''], ['Meeting de Brissac-Mer', 'mercredi 13 janvier, 7 finales', 'liste de départ', ''], ['Championnats régionaux', 'samedi 16 janvier, 12 finales', 'à préparer', '']], { fold: true }),
+          B('Terminées', many(12, function (k) { return ['Meeting de ' + ['Rivemont', 'Valcourt', 'Montclair', 'Brissac-Mer'][k % 4], (28 - k * 2) + ' décembre, ' + (6 + k % 5) + ' finales', 'corrigée', '']; }), { fold: true })], { n: 6 })]],
+      comps: ['Compétitions', 'Épreuves, engagés, cotes', 0, [T('', [B('À la une', [['Meeting de Rivemont', 'ce soir, 6 finales', '', '', 'sub'], ['Grand championnat de la saison', 'août 2027, programme à coller', '', '', 'sub']]), B('Prochaines', many(31, function (k) { return ['Meeting de ' + ['Rivemont', 'Valcourt', 'Montclair', 'Brissac-Mer', 'Port-Lauzan'][k % 5], (k % 28 + 1) + ' ' + ['janvier', 'février', 'mars', 'mai', 'juin', 'juillet', 'août'][Math.floor(k / 5)] + ' 2027, ' + (6 + k % 7) + ' finales', 'publiée', '']; }))])]],
+      athletes: ['Athlètes', 'Fiches, meetings, disciplines', 2, [
+        T('Athlètes', [B('À compléter', [['Malo Kerbrat', 'sans discipline principale', 'à compléter', 'red'], ['Anouk Rivière', 'sans pays', 'à compléter', 'red']]), B('Toutes les fiches', many(696, function (k) { return [FIRST[k % 12] + ' ' + LAST[k % 11], DISC[k % 8], ['FRA', 'BEL', 'GUA', 'SUI'][k % 4], '']; }))], { n: 2 }),
+        T('Meetings', [B('Saison 2025-26', many(48, function (k) { return ['Meeting de ' + ['Montclair', 'Port-Lauzan', 'Valcourt', 'Rivemont'][k % 4], (30 - k % 28) + ' août 2026', (96 - k) + ' présents', '']; }))]),
+        T('Disciplines', [B('Courses', [['100 m', 'pronos et Manager', '142 fiches', ''], ['200 m', 'pronos et Manager', '118 fiches', ''], ['400 m', 'pronos et Manager', '96 fiches', ''], ['800 m', 'pronos et Manager', '88 fiches', ''], ['1500 m', 'pronos et Manager', '91 fiches', ''], ['5000 m', 'pronos seulement', '64 fiches', ''], ['110 m haies', 'pronos et Manager', '72 fiches', '']]), B('Sauts et lancers', [['Hauteur', 'pronos et Manager', '58 fiches', ''], ['Perche', 'pronos et Manager', '61 fiches', ''], ['Longueur', 'pronos et Manager', '70 fiches', ''], ['Marteau', 'pronos et Manager', '44 fiches', '']])])]],
+      players: ['Joueurs', 'Comptes, modération, clubs', 2, [
+        T('Joueurs', [B('Tous les comptes', many(1240, function (k) { return [['Foulée', 'Starter', 'Couloir', 'Relais', 'Chrono'][k % 5] + (k * 37 % 900 + 10), 'inscrit en ' + ['décembre', 'novembre', 'octobre'][k % 3], (4 + k % 9) + ' ligues', '']; }))]),
+        T('Clubs', [B('À valider', [['AC Rivemont', 'proposé par Foulée47', 'à valider', 'red'], ['Rivemont AC', 'ressemble à AC Rivemont', 'à fusionner', 'red']]), B('Tous les clubs', many(86, function (k) { return [['Stade', 'AC', 'Entente', 'US'][k % 4] + ' ' + ['Valcourt', 'Montclair', 'Port-Lauzan', 'Brissac-Mer'][Math.floor(k / 4) % 4], 'validé', (31 - k % 29) + ' joueurs', '']; }))], { n: 2 })]],
+      leagues: ['Ligues', 'Pronos, Manager, signalements', 1, [
+        T('Pronos', [B('Signalées', [['Les Pointes de Montclair', 'nom de ligue déplacé', '', '', 'sub']]), B('Toutes les ligues', many(214, function (k) { return ['Ligue ' + ['du tartan', 'des copains', 'du couloir 4', 'des auditeurs', 'du bureau'][k % 5], k % 3 ? 'privée' : 'publique', (24 - k % 19) + ' joueurs', '']; }))], { n: 1 }),
+        T('Manager', [B('Toutes les ligues', many(31, function (k) { return ['Manager ' + ['Rivemont', 'du dimanche', 'des sprinteurs', 'Valcourt'][k % 4], 'journée ' + (k % 6 + 1) + ' sur 8', (4 + k % 7) + ' joueurs', '']; }))])]],
+      manager: ['Manager', 'Règles, cotes, mercatos, points', 0, [
+        T('Règles', [B('Équipe', [['Budget', 'crédits par joueur', '500', 'gold'], ['Titulaires', '2 par famille', '6', 'gold'], ['Joueurs par ligue', 'au choix du créateur', '4 à 10', 'gold']], { total: '' })]),
+        T('Cotes', [B('Prix des athlètes', many(312, function (k) { return [FIRST[(k + 3) % 12] + ' ' + LAST[k % 11], DISC[k % 8], (62 - k % 55) + ' crédits', '']; }))]),
+        T('Mercatos', [B('En cours', [['Manager Rivemont', 'tour 2 sur 3, 6 enchères sur 6', 'fin à 21 h', ''], ['Manager du dimanche', 'tour 1 sur 3, 4 enchères sur 5', 'fin demain', '']])]),
+        T('Points', [B('Par place', [['1re place', '', '10', 'gold'], ['2e place', '', '8', 'gold'], ['3e place', '', '6', 'gold']], { total: '' })])]],
+      messages: ['Messages', 'Annonces, sondages, push, anecdotes', 0, [
+        T('Annonces', [B('En ligne', [['Championnats en salle : pronos ouverts', 'depuis 2 jours', '940 vues', '']]), B('Programmées', [['Programme de janvier publié', 'lundi 4 janvier, 7 h', '', ''], ['La ligue des auditeurs repart', 'samedi 9 janvier, 12 h', '', '']])]),
+        T('Sondages', [B('En cours', [['Quelle finale attends-tu le plus ?', 'jusqu\'à dimanche', '286 votes', '']])]),
+        T('Push', [B('Déjà envoyées', many(7, function (k) { return [['Les pronos ferment dans 1 h', 'Le programme de la semaine est là'][k % 2], (20 - k * 2) + ' décembre, 18 h', (402 - k * 9) + ' reçues', '']; }))]),
+        T('Anecdotes', [B('Le saviez-vous ?', many(42, function (k) { return [['Pourquoi on tourne à gauche', 'Le poids exact du javelot', 'La planche d\'appel au triple saut', 'Les trois essais à la perche'][k % 4], 'affichée sur l\'accueil', k % 5 ? 'active' : 'brouillon', '']; }))])]],
+      ideas: ['Boîte à idées', 'Les suggestions des joueurs', 3, [T('', [B('À lire', [['Voir les résultats de l\'an dernier', 'Foulée47, hier', 'nouvelle', 'gold'], ['Un classement par club', 'Starter212, mardi', 'nouvelle', 'gold'], ['Changer la couleur du dossard', 'Relais88, lundi', 'nouvelle', 'gold']]), B('Déjà lues', many(27, function (k) { return [['Revoir ses vieux pronos', 'Partager son podium', 'Trier les ligues'][k % 3], 'il y a ' + (k + 2) + ' semaines', ['gardée', 'faite', 'écartée'][k % 3], '']; }))])]],
+      rules: ['Règles du jeu', 'Barème, jokers, récompenses', 0, [
+        T('Barème', [B('Points d\'un prono', [['Vainqueur trouvé', '', '10', 'gold'], ['2e trouvé', '', '6', 'gold'], ['3e trouvé', '', '4', 'gold'], ['Podium dans l\'ordre', 'en plus', '8', 'gold']], { total: '' })]),
+        T('Jokers', [B('Pronos', many(9, function (k) { return [['Coup double', 'Sabotage', 'Photo-finish', 'Faux départ', 'Dernier tour', 'Vent dans le dos', 'Outsider', 'Tour d\'honneur', 'Carton plein'][k], 'actif dans ' + (214 - k * 11) + ' ligues', (640 - k * 58) + ' joués', '']; })), B('Manager', many(8, function (k) { return [['Capitaine', 'Remplaçant', 'Blessure', 'Prolongation', 'Entraîneur', 'Transfert', 'Vestiaire', 'Tribune'][k], 'actif dans 31 ligues', (120 - k * 13) + ' joués', '']; }))]),
+        T('Récompenses', [B('Ce que gagnent les joueurs', [['Trophées', '1 podium à vérifier', '', '', 'sub'], ['Badges', '24 badges', '', '', 'sub'], ['Témoin d\'or', 'décembre à attribuer', '', '', 'sub']], { total: '' })])]],
+      admin: ['Administration', 'Équipe, historique', 0, [
+        T('Équipe', [B('Administrateurs', [['Couloir4', 'double vérification active', 'propriétaire', ''], ['Chrono118', 'double vérification active', 'admin', '']])]),
+        T('Historique', [B('Dernières actions', many(180, function (k) { return [['Résultat saisi', 'Cotes validées', 'Club fusionné', 'Annonce publiée'][k % 4], ['Couloir4', 'Chrono118'][k % 2] + ', il y a ' + (k + 1) + ' h', '', '']; }))])]]
+    };
+    var SUB = {
+      'Meeting de Rivemont': [B('La compétition', [['Épreuves', '6 finales, 2 à saisir', '6', 'red'], ['Engagés', 'liste de départ reçue', '71', '']], { total: '' }), B('À préparer en plus', [['Manager express', '3 épreuves, 30 crédits par joueur', 'à publier', 'red']], { total: '' })],
+      'Grand championnat de la saison': [B('La compétition', [['Épreuves', 'programme à coller', '0', ''], ['Engagés', 'pas encore de liste', '0', '']], { total: '' }), B('À préparer en plus', [['Pentathlon', '5 questions, puis leurs réponses', 'brouillon', ''], ['Manager express', 'pas prévu', 'à créer', '']], { total: '' })],
+      'Les Pointes de Montclair': [B('Signalement 1 sur 1', [['Motif', 'nom de ligue déplacé', '2 joueurs', ''], ['Sanction proposée', 'première fois pour ce créateur', 'renommer', 'gold']], { total: '' })],
+      'Trophées': [B('À vérifier', [['Coupe d\'automne', '1. Foulée47  2. Relais88  3. Chrono118', 'à vérifier', 'red']]), B('Attribués', many(14, function (k) { return [['Meeting de Rivemont', 'Meeting de Valcourt'][k % 2], (28 - k) + ' décembre', '3 statuettes', '']; }))],
+      'Badges': [B('Tous les badges', many(24, function (k) { return [['Premier podium', 'Dix pronos de suite', 'Sans faute', 'Lève-tôt'][k % 4], 'niveau ' + (Math.floor(k / 4) + 1), (410 - k * 16) + ' joueurs', '']; }))],
+      'Témoin d\'or': [B('Décembre', [['Porteur du mois', 'choisi parmi l\'équipe FrenchTrack', 'à attribuer', 'red']], { total: '' })]
+    };
+    var go = function (sec, tab) { self.setState({ sec: sec, tab: tab || 0, open: false, sub: null, folds: {}, shown: {} }); };
+    var page = P[s.sec], T0 = page[3][s.tab] || page[3][0];
+    var menu = Object.keys(P).map(function (k) { var p = P[k], on = k === s.sec; return { label: p[0], help: p[1], n: p[2] || null, nLabel: p[2] + ' à traiter', cur: on ? 'page' : null, bg: on ? c.onBg : 'transparent', color: on ? c.onTx : c.text, sub: on ? c.onSub : c.sub, go: function () { go(k, 0); } }; });
+    var tabs = page[3].map(function (t, i) { var on = page[3][s.tab] === t; return { label: t.label, n: t.n || null, on: on, bg: on ? c.onBg : 'transparent', color: on ? c.onTx : c.sub, weight: on ? 700 : 600, pick: function () { go(s.sec, i); } }; });
+    var blocks = (s.sub ? SUB[s.sub] : T0.blocks).map(function (b, bi) {
+      var max = b.all ? 99 : (s.shown[bi] || 5), open = !b.fold || !!s.folds[bi];
+      return { head: b.head, total: b.total !== undefined ? b.total : b.items.length.toLocaleString('fr-FR'), fold: !!b.fold, plain: !b.fold, open: open, rot: open ? 'rotate(180deg)' : 'none',
+        toggle: function () { var f = Object.assign({}, s.folds); f[bi] = !f[bi]; self.setState({ folds: f }); },
+        more: b.items.length > max, showMore: function () { var m = Object.assign({}, s.shown); m[bi] = max + 10; self.setState({ shown: m }); },
+        rows: b.items.slice(0, max).map(function (r, k) { return { t: r[0], s: r[1], v: r[2], color: r[3] ? c[r[3]] : c.sub, sep: k ? c.sep : '0', link: !!r[4], text: !r[4], go: r[4] === 'sub' ? function () { self.setState({ sub: r[0], shown: {}, folds: {} }); } : function () { go(r[4], r[5]); } }; }) };
+    });
+    return { c: c, wide: wide, phone: !wide, minH: (this.props.h || (wide ? 1000 : 860)) + 'px', sideH: '956px', mainW: wide ? '880px' : 'none', mainPad: wide ? '32px 40px' : '12px 16px 32px', title: page[0], hasTabs: page[3].length > 1, tabs: tabs, menu: menu, blocks: blocks, lock: !!T0.lock, back: s.sub, backTo: s.sec === 'rules' ? 'Récompenses' : page[0],
+      goBack: function () { self.setState({ sub: null, shown: {}, folds: {} }); }, toEvening: function () { go('todo', 1); }, open: s.open && !wide, openMenu: function () { self.setState({ open: true }); }, closeMenu: function () { self.setState({ open: false }); } };
+  }
+}
+</script>
+</body>
+</html>
