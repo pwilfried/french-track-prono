@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { UseCaseError } from "./errors";
 import {
+  getFirstLegResult,
   getManagerMatchday,
   getManagerStandings,
   type ManagerSeasonData,
@@ -269,5 +270,49 @@ describe("getManagerStandings", () => {
       [1, 0],
       [1, 0],
     ]);
+  });
+});
+
+describe("getFirstLegResult", () => {
+  // Matchday 4 is the return of matchday 1: max hosts zoe.
+  function returnWorld(userId = "zoe") {
+    const w = world();
+    const season: ManagerSeasonRepository = {
+      season: async () => {
+        const data = await w.season.season("L");
+        return { ...data, fixtures: [...data.fixtures, { round: 4, home: "max", away: "zoe" }] };
+      },
+    };
+    return { ...w, season, userId };
+  }
+
+  it("shows the first leg result against the opponent of the return leg", async () => {
+    const result = await getFirstLegResult(returnWorld()).execute({
+      leagueId: "L",
+      competitionId: "c4",
+    });
+    expect(result).toMatchObject({
+      opponent: "max",
+      opponentPseudo: "Joueur max",
+      myScore: 900,
+      theirScore: 700,
+      outcome: "win",
+    });
+  });
+
+  it("shows nothing on the first leg", async () => {
+    const result = await getFirstLegResult(returnWorld()).execute({
+      leagueId: "L",
+      competitionId: "c1",
+    });
+    expect(result).toBeNull();
+  });
+
+  it("refuses a player who is not in the league", async () => {
+    const w = returnWorld();
+    const ports = { ...w, managerLeagues: { find: async () => null } };
+    await expect(
+      getFirstLegResult(ports).execute({ leagueId: "L", competitionId: "c4" }),
+    ).rejects.toMatchObject({ code: "LEAGUE_NOT_FOUND" });
   });
 });

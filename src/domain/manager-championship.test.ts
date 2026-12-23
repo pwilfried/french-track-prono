@@ -5,6 +5,7 @@ import {
   CHAMPIONSHIP_POINTS,
   duelOutcome,
   duelResult,
+  firstLegAgainst,
   managerStandings,
   matchdayState,
   nextDuel,
@@ -270,5 +271,58 @@ describe("nextDuel", () => {
 
   it("skips the bonus matchdays and is null once every head-to-head is played", () => {
     expect(nextDuel("ana", matchdays, fixtures, new Set(["c1", "c2"]))).toBeNull();
+  });
+});
+
+describe("firstLegAgainst", () => {
+  const days: SeasonMatchday[] = [
+    { round: 1, competitionId: "c1", bonus: false },
+    { round: 2, competitionId: "c2", bonus: false },
+  ];
+  const games = [
+    { round: 1, home: "ana", away: "bob" },
+    { round: 2, home: "bob", away: "ana" },
+  ];
+  const first = (hs: number, as: number) => [
+    { competitionId: "c1", userId: "ana", total: hs },
+    { competitionId: "c1", userId: "bob", total: as },
+  ];
+
+  it("shows a win of the first leg from the point of view of the player", () => {
+    expect(firstLegAgainst("ana", "c2", days, games, first(900, 700))).toEqual({
+      opponent: "bob",
+      myScore: 900,
+      theirScore: 700,
+      outcome: "win",
+    });
+  });
+
+  it("shows a loss when the player was away and scored less", () => {
+    expect(firstLegAgainst("bob", "c2", days, games, first(900, 700))).toEqual({
+      opponent: "ana",
+      myScore: 700,
+      theirScore: 900,
+      outcome: "loss",
+    });
+  });
+
+  it("shows a draw", () => {
+    expect(firstLegAgainst("ana", "c2", days, games, first(800, 800))?.outcome).toBe("draw");
+  });
+
+  it("shows nothing while the first leg is not played", () => {
+    expect(firstLegAgainst("ana", "c2", days, games, [])).toBeNull();
+  });
+
+  it("shows nothing on the first leg itself", () => {
+    expect(firstLegAgainst("ana", "c1", days, games, first(900, 700))).toBeNull();
+  });
+
+  it("shows nothing in a single round, where nobody is met twice", () => {
+    expect(firstLegAgainst("ana", "c2", days, [games[0]!], first(900, 700))).toBeNull();
+  });
+
+  it("shows nothing for a player who has no head-to-head that matchday", () => {
+    expect(firstLegAgainst("zed", "c2", days, games, first(900, 700))).toBeNull();
   });
 });
