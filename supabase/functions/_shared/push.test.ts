@@ -231,7 +231,7 @@ describe("sendTest", () => {
 });
 
 describe("testNotifications", () => {
-  it("gives one example of every case, chambrage and mercato reveal included, each with its own tag", () => {
+  it("gives one example of every case, trash talk and mercato reveal included, each with its own tag", () => {
     const now = new Date("2026-11-16T18:00:00Z").getTime();
     const samples = testNotifications(now);
     expect(samples).toHaveLength(33);

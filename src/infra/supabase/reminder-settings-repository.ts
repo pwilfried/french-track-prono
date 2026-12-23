@@ -14,7 +14,7 @@ export function createSupabaseReminderSettingsRepository(
       const { data, error } = await client
         .from("reminder_settings")
         .select(
-          "forgotten, evening_results, manager, league, trash_talk, frenchtrack, lead_minutes, quiet_from, quiet_to",
+          "forgotten, evening_results, manager, league, trash_talk, frenchtrack, lead_minutes",
         )
         .maybeSingle();
       if (error) throw new UseCaseError("REMINDER_SETTINGS_UNAVAILABLE");
@@ -30,8 +30,6 @@ export function createSupabaseReminderSettingsRepository(
           frenchtrack: data.frenchtrack,
         },
         leadMinutes: lead as ReminderLead,
-        quietFrom: data.quiet_from,
-        quietTo: data.quiet_to,
       };
     },
     async save(settings) {
@@ -43,8 +41,6 @@ export function createSupabaseReminderSettingsRepository(
         p_trash_talk: settings.families.trashTalk,
         p_frenchtrack: settings.families.frenchtrack,
         p_lead_minutes: settings.leadMinutes,
-        p_quiet_from: settings.quietFrom,
-        p_quiet_to: settings.quietTo,
       });
       if (error) throw new UseCaseError("REMINDER_SETTINGS_UNAVAILABLE");
     },

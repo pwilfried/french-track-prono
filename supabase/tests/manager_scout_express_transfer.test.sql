@@ -77,11 +77,10 @@ insert into manager_lineups (league_id, competition_id, user_id, athlete_ids) va
    array[pg_temp.athlete(1), pg_temp.athlete(2)]);
 insert into manager_joker_plays (league_id, user_id, competition_id, kind, athlete_id) values
   (pg_temp.league(), pg_temp.player(1), pg_temp.competition(1), 'captain', pg_temp.athlete(1));
--- Player 1 has a device, never quiet: the scout reaches them at any hour.
+-- Player 1 has a device: the scout reaches them at any hour.
 insert into push_subscriptions (endpoint, user_id, p256dh, auth)
 values ('https://push.example.test/scout-1', pg_temp.player(1), 'k', 'a');
-insert into reminder_settings (user_id, quiet_from, quiet_to)
-values (pg_temp.player(1), 0, 0);
+insert into reminder_settings (user_id) values (pg_temp.player(1));
 
 create function pg_temp.as_player(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub',
