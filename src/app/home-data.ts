@@ -7,6 +7,8 @@ import { getProfile } from "@/application/get-profile";
 import { listEvents } from "@/application/list-events";
 import { countPredictions, listMyPredictions } from "@/application/list-my-predictions";
 import { askToCompleteProfile } from "@/application/profile-reminder";
+import { listMySeasons } from "@/application/manager-home";
+import { listMyManagerLeagues } from "@/application/manager-leagues";
 import { getMyLeagueEvenings } from "@/application/rankings";
 import type { PlayerHomeProps } from "@/components/home/player-home";
 import type { Bib } from "@/domain/bib";
@@ -14,12 +16,16 @@ import { competitionDay } from "@/domain/competition";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
 import type { FunFact } from "@/domain/fun-facts";
 import { eveningNews, mainLeague, nextAction } from "@/domain/home";
+import { managerTodos } from "@/domain/manager-home-todo";
 import {
   createSupabaseClubNoticeRepository,
   createSupabaseFrenchTrackRepository,
   createSupabaseFunFactRepository,
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueRepository,
+  createSupabaseManagerLeagueRepository,
+  createSupabaseManagerLineups,
+  createSupabaseManagerSeasonRepository,
   createSupabasePlayerDetailsRepository,
   createSupabasePredictionRepository,
   createSupabaseProfileReminderRepository,
@@ -213,6 +219,38 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
       }
     : null;
 
+  // « Manager » (#1988): the same reads and calculation as the Manager tab; none when unreadable.
+  const managerTodo = await safely(async () => {
+    const managerLeagues = createSupabaseManagerLeagueRepository(client);
+    const mine = await listMyManagerLeagues({ managerLeagues }).execute();
+    if (mine.length === 0) return [];
+    const seasons = await listMySeasons({
+      managerLeagues,
+      userId,
+      season: createSupabaseManagerSeasonRepository(client),
+      lineups: createSupabaseManagerLineups(client),
+    }).execute({ now: now.toISOString() });
+    return managerTodos(
+      seasons.flatMap((season) => {
+        const league = mine.find((l) => l.id === season.leagueId);
+        return league
+          ? [
+              {
+                leagueId: league.id,
+                leagueName: league.name,
+                step: season.step,
+                mercato: season.mercato,
+                lineup: season.lineup,
+                round: season.round,
+                opponent: season.next?.opponent.pseudo ?? null,
+              },
+            ]
+          : [];
+      }),
+      now.toISOString(),
+    );
+  });
+
   const friends = leagues.flatMap((league) => {
     const recap = evenings?.[league.id];
     return recap
@@ -234,6 +272,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     },
     action,
     evening,
+    managerTodo: managerTodo ?? [],
     competitionSlug:
       (action?.kind === "predict" && slugOf.get(action.final.id)) || competition.slug,
     friends: leagues.length > 0 ? { leagues: friends, initialId: mainLeague(friends) } : null,
