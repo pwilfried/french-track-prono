@@ -234,6 +234,8 @@ export const messages = {
       `Ton club « ${club} » existait déjà : tu es maintenant au club « ${name} ».`,
     pseudoRenamed: (pseudo: string) =>
       `Ton pseudo ne respectait pas les règles : tu t'appelles maintenant « ${pseudo} ». Tu peux le changer dans ton profil.`,
+    managerLeagueDeleted: (league: string) =>
+      `La ligue Manager « ${league} » a été supprimée par son créateur avant le mercato.`,
     dismiss: "OK",
     dismissing: "En cours…",
   },
@@ -758,6 +760,19 @@ export const messages = {
       leaving: "Départ en cours…",
       stay: "Rester",
       done: "Tu as quitté la ligue.",
+    },
+    remove: {
+      hint: "Tu as créé cette ligue. Tu peux la supprimer tant que le mercato n'a pas commencé.",
+      button: "Supprimer la ligue",
+      title: (league: string) => `Supprimer ${league} ?`,
+      confirm: (others: number) =>
+        others === 0
+          ? "La ligue disparaît, et son code ne marchera plus. C'est définitif."
+          : `La ligue disparaît pour ${others === 1 ? "l'autre participant, qui sera prévenu" : `les ${others} autres participants, qui seront prévenus`}. Son code ne marchera plus. C'est définitif.`,
+      submit: "Supprimer la ligue",
+      deleting: "Suppression en cours…",
+      keep: "Garder la ligue",
+      done: "La ligue est supprimée.",
     },
     /** Replacing a participant once the mercato is open (#1984). */
     replace: {
@@ -7061,6 +7076,7 @@ export const messages = {
     MERCATO_OPEN: "Le mercato de cette ligue a commencé : les inscriptions sont closes.",
     MANAGER_LEAVE_MERCATO_OPEN:
       "Le mercato a commencé : tu ne peux plus quitter la ligue, mais un autre joueur peut reprendre ton équipe.",
+    MANAGER_DELETE_MERCATO_OPEN: "Le mercato a commencé : la ligue ne peut plus être supprimée.",
     MANAGER_OWNER_CANNOT_LEAVE:
       "Tu as créé cette ligue : tu ne peux pas la quitter, mais tu peux la supprimer avant le mercato.",
     MANAGER_REPLACE_NOT_ALLOWED:

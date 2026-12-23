@@ -192,6 +192,15 @@ export function createInMemoryManagerLeagueStore(
           league.members.splice(at, 1);
           return "left";
         },
+        async remove(id) {
+          const at = leagues.findIndex((l) => l.id === id);
+          if (at < 0) return "deleted";
+          const league = leagues[at]!;
+          if (league.ownerId !== player.userId) return "not_owner";
+          if (isOpen(league)) return "mercato_open";
+          leagues.splice(at, 1);
+          return "deleted";
+        },
       };
     },
   };

@@ -58,6 +58,7 @@ import { loadSeasonCutover } from "../../competition";
 import { messages } from "../../messages.fr";
 import { getSessionClient } from "../../session";
 import { managerPorts, replacementPorts } from "../data";
+import { DeleteManagerLeagueForm } from "../delete-form";
 import { LeaveManagerLeagueForm } from "../leave-form";
 import { ReplacementBlock } from "../replacement-block";
 import { CompetitionsForm, LaunchMercatoForm, MercatoSettingsForm } from "../mercato-form";
@@ -471,7 +472,7 @@ export default async function ManagerLeaguePage({
             </section>
 
             {/* Once open, a player gets replaced, the creator too (#1984); before, one leaves
-                and the creator deletes the league instead (#1985). */}
+                (#1983) and the creator deletes the league instead (#1985). */}
             {open ? (
               <ReplacementBlock
                 leagueId={league.id}
@@ -479,16 +480,22 @@ export default async function ManagerLeaguePage({
                 place={myPlace}
                 now={now}
               />
+            ) : isOwner ? (
+              <section aria-label={text.remove.button} className="flex flex-col gap-2">
+                <DeleteManagerLeagueForm
+                  leagueId={league.id}
+                  leagueName={league.name}
+                  others={league.memberCount - 1}
+                />
+              </section>
             ) : (
-              !isOwner && (
-                <section aria-label={text.leave.button} className="flex flex-col gap-2">
-                  <LeaveManagerLeagueForm
-                    leagueId={league.id}
-                    leagueName={league.name}
-                    isPublic={league.isPublic}
-                  />
-                </section>
-              )
+              <section aria-label={text.leave.button} className="flex flex-col gap-2">
+                <LeaveManagerLeagueForm
+                  leagueId={league.id}
+                  leagueName={league.name}
+                  isPublic={league.isPublic}
+                />
+              </section>
             )}
           </>
         )}
