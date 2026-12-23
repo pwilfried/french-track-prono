@@ -114,6 +114,10 @@ it("asks for a local database for a zone:db issue (#2221)", () => {
   expect(route({ labels: label("bug", "zone:db") })).toContain("database=true");
 });
 
+it("asks for a local database for a break check, which replays its attacks in pgTAP (#2221)", () => {
+  expect(route({ labels: label("break-check") })).toContain("database=true");
+});
+
 it("asks for a local database for a PR that adds a migration without the label (#2221)", () => {
   const out = route({
     labels: label("bug"),

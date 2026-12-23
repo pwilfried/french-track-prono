@@ -263,8 +263,8 @@ Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
 Quand tu tournes là-bas :
 
 - Travaille sur la branche donnée, dans le périmètre de l'issue. Avant de pousser :
-  `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Issue `zone:db`,
-  ou PR qui touche `supabase/migrations/` ou `supabase/tests/` : une base Supabase locale, vide et
+  `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Issue `zone:db` ou
+  `break-check`, ou PR qui touche `supabase/migrations/` ou `supabase/tests/` : une base Supabase locale, vide et
   jetable, tourne sur le runner (#2221). Lance `npm run test:db` (pgTAP, contrôle SQL, adaptateurs ;
   environ 4 min, donc avec un délai de 10 min) avant de pousser, et donne son résultat dans ton
   résumé. Pendant que tu corriges, un seul fichier : `npm run test:db -- supabase/tests/x.test.sql`.
