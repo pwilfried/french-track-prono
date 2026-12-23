@@ -27,6 +27,10 @@ $$;
 create function pg_temp.competition() returns uuid language sql immutable as $$
   select 'b2070b20-0000-0000-0000-0000000000c1'::uuid
 $$;
+-- A second matchday, not scored yet: the season is not over.
+create function pg_temp.competition2() returns uuid language sql immutable as $$
+  select 'b2070b20-0000-0000-0000-0000000000c2'::uuid
+$$;
 create function pg_temp.as_player(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub',
     'b2070b20-0000-0000-0000-00000000000' || p_n, 'role', 'authenticated', 'aal', 'aal2')::text,
@@ -48,16 +52,19 @@ grant execute on function pg_temp.player(int), pg_temp.league(), pg_temp.competi
 
 insert into competitions (id, slug, name, starts_on, ends_on) values
   (pg_temp.competition(), 'break-v063-c1', 'Meeting du Casseur', current_date + 20,
-   current_date + 20);
+   current_date + 20),
+  (pg_temp.competition2(), 'break-v063-c2', 'Finale du Casseur', current_date + 40,
+   current_date + 40);
 insert into manager_leagues (id, name, owner_id, rules, competition_ids, mercato_opened_at)
 values (pg_temp.league(), 'Ligue du Casseur', pg_temp.player(1), '{}',
-        array[pg_temp.competition()], now() - interval '1 day');
+        array[pg_temp.competition(), pg_temp.competition2()], now() - interval '1 day');
 insert into manager_members (league_id, user_id) values
   (pg_temp.league(), pg_temp.player(1)),
   (pg_temp.league(), pg_temp.player(2)),
   (pg_temp.league(), pg_temp.player(3));
 insert into manager_matchdays (league_id, round, competition_id, bonus) values
-  (pg_temp.league(), 1, pg_temp.competition(), false);
+  (pg_temp.league(), 1, pg_temp.competition(), false),
+  (pg_temp.league(), 2, pg_temp.competition2(), false);
 insert into manager_fixtures (league_id, round, home_id, away_id) values
   (pg_temp.league(), 1, pg_temp.player(2), pg_temp.player(1));
 insert into manager_scores (league_id, competition_id, user_id, lined_up, total, hungarian, bonus,
