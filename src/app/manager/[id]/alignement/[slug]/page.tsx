@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
+import { getFirstLegResult } from "@/application/manager-championship";
 import { getMyLineup, type MyLineup } from "@/application/manager-lineup";
 import { getMyManagerJokers, type MyManagerJokers } from "@/application/manager-jokers";
 import { LockLine } from "@/components/countdown/lock-line";
@@ -12,6 +13,7 @@ import {
   createSupabaseManagerBids,
   createSupabaseManagerCatalogue,
   createSupabaseManagerJokerRepository,
+  createSupabaseManagerSeasonRepository,
   createSupabaseManagerLineups,
 } from "@/infra";
 
@@ -65,6 +67,20 @@ export default async function LineupPage({
     }
   }
 
+  // The first leg against this opponent (#1459): the lineup stays usable when it cannot be read.
+  let firstLeg: Awaited<ReturnType<ReturnType<typeof getFirstLegResult>["execute"]>> = null;
+  if (lineup !== "error" && lineup.mercatoClosed) {
+    try {
+      firstLeg = await getFirstLegResult({
+        managerLeagues: ports.managerLeagues,
+        season: createSupabaseManagerSeasonRepository(client),
+        userId: ports.userId,
+      }).execute({ leagueId: id, competitionId: lineup.competitionId });
+    } catch (error) {
+      if (!(error instanceof UseCaseError)) throw error;
+    }
+  }
+
   return (
     <main id="main" className="game-surface flex flex-1 flex-col">
       <LeagueHero
@@ -109,6 +125,22 @@ export default async function LineupPage({
               >
                 {messages.managerPoints.link} ›
               </Link>
+            )}
+            {firstLeg && (
+              <section
+                aria-label={text.firstLeg.title}
+                className="rounded-card bg-muted p-4 text-sm"
+              >
+                <h2 className="font-bold">{text.firstLeg.title}</h2>
+                <p>
+                  <span className="font-semibold">{text.firstLeg.outcome[firstLeg.outcome]}</span>{" "}
+                  {text.firstLeg.line(
+                    firstLeg.opponentPseudo,
+                    firstLeg.myScore,
+                    firstLeg.theirScore,
+                  )}
+                </p>
+              </section>
             )}
             <LineupForm
               leagueId={id}
