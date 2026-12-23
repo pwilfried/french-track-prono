@@ -1,8 +1,9 @@
-import { describe, it } from "vitest";
+import { createClient } from "@supabase/supabase-js";
+import { describe, expect, it } from "vitest";
 
 import type { RevealedPrediction } from "@/application/reveal";
 
-import { createTestCompetition, sql } from "./contract/database";
+import { createFictionalPlayers, createTestCompetition, sql } from "./contract/database";
 import { revealRepositoryContract } from "./contract/reveal-repository.contract";
 import { signedInPlayer } from "./contract/test-player";
 import { createInMemoryRevealRepository, createSupabaseRevealRepository } from "./index";
@@ -75,6 +76,78 @@ if (url && key) {
       lockedEventId: locked.eventId,
       bob: createSupabaseRevealRepository(bob.client),
     };
+  });
+
+  describe("Supabase reveal repository past PostgREST's 1 000 rows (#2147)", () => {
+    // the 1 100 players are created once for the file: every test keeps its own competition
+    let manyPlayers: string | undefined;
+    const players1100 = () => (manyPlayers ??= createFictionalPlayers(1100));
+
+    it("shows every podium of a locked final with more than 1 000 of them, each with its points", async () => {
+      // given 1 100 players with a podium and their points on one final, then locked
+      const reader = await signedInPlayer(url, key);
+      const players = players1100();
+      const { events } = createTestCompetition({ open: 1 });
+      const { eventId, athleteIds } = events[0]!;
+      const [a, b, c] = athleteIds as [string, string, string];
+      sql(`insert into predictions (user_id, event_id, p1, p2, p3)
+        select id, '${eventId}', '${a}', '${b}', '${c}' from (${players}) p`);
+      sql(`update events set lock_at = now() - interval '1 minute' where id = '${eventId}'`);
+      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
+        select p.id, e.competition_id, e.id, 'prediction', 12, 'prediction',
+               '{"reasons":[{"kind":"perfect_podium"}]}'::jsonb
+        from (${players}) p, events e where e.id = '${eventId}'`);
+
+      // when another player opens the reveal
+      const reveal = await createSupabaseRevealRepository(reader.client).listForEvent(eventId);
+
+      // then none is cut, and none misses its points
+      expect(reveal.predictions).toHaveLength(1100);
+      expect(new Set(reveal.predictions.map((p) => p.predictionId)).size).toBe(1100);
+      expect(reveal.predictions.filter((p) => p.score?.points !== 12)).toEqual([]);
+    });
+
+    it("gives every podium its points when the final is scored again between two pages (#2162)", async () => {
+      // given 1 100 podiums with their points on a locked final, and a reader whose final is
+      // scored again (delete, then insert: new random ids) after the first page of score lines
+      const reader = await signedInPlayer(url, key);
+      const players = players1100();
+      const { events } = createTestCompetition({ open: 1 });
+      const { eventId, athleteIds } = events[0]!;
+      const [a, b, c] = athleteIds as [string, string, string];
+      sql(`insert into predictions (user_id, event_id, p1, p2, p3)
+        select id, '${eventId}', '${a}', '${b}', '${c}' from (${players}) p`);
+      sql(`update events set lock_at = now() - interval '1 minute' where id = '${eventId}'`);
+      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
+        select p.id, e.competition_id, e.id, 'prediction', 12, 'prediction',
+               '{"reasons":[{"kind":"perfect_podium"}]}'::jsonb
+        from (${players}) p, events e where e.id = '${eventId}'`);
+      const { data } = await reader.client.auth.getSession();
+      let pages = 0;
+      const client = createClient(url, key, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: {
+          headers: { Authorization: `Bearer ${data.session!.access_token}` },
+          fetch: async (input, init) => {
+            const response = await fetch(input, init);
+            if (String(input).includes("/score_events") && pages++ === 0) {
+              sql(`with gone as (delete from score_events
+                  where event_id = '${eventId}' and source = 'prediction' returning *)
+                insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
+                select user_id, competition_id, event_id, source, points, reason, detail from gone`);
+            }
+            return response;
+          },
+        },
+      });
+
+      // when the reveal is opened
+      const reveal = await createSupabaseRevealRepository(client).listForEvent(eventId);
+
+      // then every podium has its points
+      expect(reveal.predictions).toHaveLength(1100);
+      expect(reveal.predictions.filter((p) => p.score?.points !== 12)).toEqual([]);
+    });
   });
 } else {
   describe("Supabase reveal repository", () => {

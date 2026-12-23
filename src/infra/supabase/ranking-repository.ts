@@ -48,18 +48,28 @@ export function createSupabaseRankingRepository(client: SupabaseClient): Ranking
       if (!competition.data) return [];
       const id = competition.data.id;
       // PostgREST cuts every answer at max_rows (1 000, supabase/config.toml): past that, a league
-      // or a final missed lines without a word (#1953). Read page by page, in a stable order.
+      // or a final missed lines without a word (#1953). Read page by page, each page after the last
+      // (final, player) read: scoring a final again deletes its lines and inserts them with new
+      // random ids, but the same (final, player), so a line is never read twice nor skipped (#2146).
       const readAll = async (players?: readonly string[]) => {
         const rows: Row[] = [];
-        for (let from = 0; ; from += PAGE) {
+        for (;;) {
           let query = client
             .from("score_events")
             .select("user_id, event_id, points, detail, profiles!inner(pseudo, bib_number, bib_color, club:clubs(id, name)), events!inner(starts_at, lock_at, disciplines(family))")
-            .eq("competition_id", id);
+            .eq("competition_id", id)
+            .eq("source", "prediction");
           if (players) query = query.in("user_id", players);
+          const last = rows.at(-1);
+          if (last) {
+            query = query.or(
+              `event_id.gt.${last.event_id},and(event_id.eq.${last.event_id},user_id.gt.${last.user_id})`,
+            );
+          }
           const page = await query
-            .order("id")
-            .range(from, from + PAGE - 1)
+            .order("event_id")
+            .order("user_id")
+            .limit(PAGE)
             .returns<Row[]>();
           if (page.error) throw new UseCaseError("RANKING_UNAVAILABLE");
           rows.push(...page.data);

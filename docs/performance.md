@@ -117,6 +117,19 @@ des clés étrangères sans index (niveau INFO, par exemple `athlete_record_prop
 joueur n'a aucun prono : un joueur actif sera plus lent). Toutes les autres pages affichent leur
 contenu en 1,0 à 1,5 s (1,4 à 2,0 s sur téléphone lent).
 
+### 22 déc. 2026 : classement et profil avant le go de la v0.60
+
+Passage « Pre-production speed » sur le commit `9bd92c9`, `pages` = Classement et Profil, `active` = 1 :
+le joueur a joué toutes les épreuves terminées, avec la charge de volume (5 000 joueurs fictifs).
+Médiane de 3 visites, en ms. Objectif du propriétaire pour `/classement` : moins de 2 s, tenu.
+
+| Page | TTFB | Contenu | Interactive | TTFB lent | Contenu lent | Interactive lent |
+|---|---:|---:|---:|---:|---:|---:|
+| Classement | 43 | 1676 | 1114 | 179 | 1916 | 1721 |
+| Profil | 40 | 1908 | 1030 | 179 | 2156 | 2005 |
+
+Le joueur du 19 déc. était neuf, sans prono : les deux tableaux ne se comparent pas directement.
+
 ## Décision (19 déc. 2026, après la mesure)
 
 - **Gardées, sans attendre** : #1853 (Profil : la seule page qui sort de la mesure) et #1854
@@ -203,4 +216,6 @@ attentes, plus quatre cas d'égalité (passés aussi par l'ancienne version).
 
 `ranking_page` garde sa lecture : elle classe tous les joueurs et affiche leurs podiums parfaits et
 vainqueurs trouvés, donc compte les deux sur chaque ligne ; c'est aussi l'essentiel de son temps.
-Mesure en préprod après la mise en ligne : à recopier ici.
+Mesure en préprod après la mise en ligne (22 déc. 2026, 8 appels de la mesure ci-dessous, par
+différence des totaux de `pg_stat_statements`) : `my_season` prend environ 0,2 s par appel, contre
+3,5 s avant ; `ranking_page` reste à environ 2 s (9 appels).

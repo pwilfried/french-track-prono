@@ -351,3 +351,19 @@ export function managerSeasonCompetitions(count = 6): string[] {
       select id, starts_on from c order by starts_on limit ${count}
     ) s`).split(",");
 }
+
+/**
+ * `count` fictional players made in SQL, without a session (addresses in @example.test): enough of
+ * them to go past PostgREST's 1 000 rows (#2147). Returns a query of their ids, to use in SQL.
+ */
+export function createFictionalPlayers(count: number): string {
+  const tag = crypto.randomUUID().slice(0, 8);
+  sql(`with u as (
+      insert into auth.users (id, email)
+      select gen_random_uuid(), 'many-${tag}-' || g || '@example.test' from generate_series(1, ${count}) g
+      returning id, email
+    )
+    insert into profiles (id, pseudo, age_confirmed_at)
+    select id, 'P${tag}' || split_part(split_part(email, '@', 1), '-', 3), now() from u`);
+  return `select p.id from profiles p join auth.users u on u.id = p.id where u.email like 'many-${tag}-%'`;
+}

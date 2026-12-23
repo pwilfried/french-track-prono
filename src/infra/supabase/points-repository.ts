@@ -8,6 +8,7 @@ import type { EventOdds } from "@/domain/odds";
 import type { ScoreReason, ScoringRules } from "@/domain/scoring";
 
 import { slotFromRow } from "./podium-slot";
+import { readAfter } from "./read-all";
 
 type PredictionRow = {
   user_id: string;
@@ -151,12 +152,17 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
     },
 
     async findEventScores(eventId) {
-      const { data, error } = await client
-        .from("score_events")
-        .select("user_id, points, detail")
-        .eq("event_id", eventId)
-        .eq("source", "prediction")
-        .returns<ScoreRow[]>();
+      // Page by page past PostgREST's 1 000 rows, each page after the last player read: scoring
+      // the final again gives its lines new random ids, but the same player (#2162).
+      const { data, error } = await readAfter<Omit<ScoreRow, "event_id">>((after, size) => {
+        let query = client
+          .from("score_events")
+          .select("user_id, points, detail")
+          .eq("event_id", eventId)
+          .eq("source", "prediction");
+        if (after) query = query.gt("user_id", after.user_id);
+        return query.order("user_id").limit(size);
+      });
       if (error) fail();
       return data!.map(
         (row): ScoreLine => ({
@@ -175,12 +181,22 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
       if (ids.length === 0) return { withResult: [], scored: [] };
       const [results, scores] = await Promise.all([
         withResult(ids),
-        client
-          .from("score_events")
-          .select("event_id")
-          .eq("source", "prediction")
-          .in("event_id", ids)
-          .returns<{ event_id: string }[]>(),
+        // Every score line of the competition, page by page: past 1 000 of them, scored finals
+        // were undercounted (#2147).
+        // Each page after the last (final, player) read, which a re-scoring keeps (#2162).
+        readAfter<{ event_id: string; user_id: string }>((after, size) => {
+          let query = client
+            .from("score_events")
+            .select("event_id, user_id")
+            .eq("source", "prediction")
+            .in("event_id", ids);
+          if (after) {
+            query = query.or(
+              `event_id.gt.${after.event_id},and(event_id.eq.${after.event_id},user_id.gt.${after.user_id})`,
+            );
+          }
+          return query.order("event_id").order("user_id").limit(size);
+        }),
       ]);
       if (scores.error) fail();
       return { withResult: [...results], scored: [...new Set(scores.data!.map((r) => r.event_id))] };

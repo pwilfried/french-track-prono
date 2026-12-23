@@ -1,8 +1,14 @@
-import { describe, it } from "vitest";
+import { createClient } from "@supabase/supabase-js";
+import { describe, expect, it } from "vitest";
 
 import { DEFAULT_RULES } from "@/domain/scoring";
 
-import { createTestEvent, sql } from "./contract/database";
+import {
+  createFictionalPlayers,
+  createTestCompetition,
+  createTestEvent,
+  sql,
+} from "./contract/database";
 import { pointsRepositoryContract } from "./contract/points-repository.contract";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryPointsStore, createSupabasePointsRepository } from "./index";
@@ -60,6 +66,78 @@ if (url && key) {
       admin: createSupabasePointsRepository(admin.client),
       player: createSupabasePointsRepository(player.client),
     };
+  });
+
+  describe("Supabase points repository past PostgREST's 1 000 rows (#2147)", () => {
+    // the 1 100 players are created once for the file: every test keeps its own competition
+    let manyPlayers: string | undefined;
+    const players1100 = () => (manyPlayers ??= createFictionalPlayers(1100));
+
+    it("counts every scored final and reads every score line of a final past 1 000 lines", async () => {
+      // given a competition of two finals: 1 100 score lines on the first, then one on the second
+      const admin = await signedInPlayer(url, key);
+      await promoteToAdmin(admin);
+      const players = players1100();
+      const { competitionSlug, events } = createTestCompetition({ open: 0, locked: 2 });
+      const [first, second] = events.map((e) => e.eventId) as [string, string];
+      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+        select p.id, e.competition_id, e.id, 'prediction', 3, 'prediction'
+        from (${players}) p, events e where e.id = '${first}'`);
+      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+        select p.id, e.competition_id, e.id, 'prediction', 3, 'prediction'
+        from (${players} limit 1) p, events e where e.id = '${second}'`);
+      const repository = createSupabasePointsRepository(admin.client);
+
+      // when the back-office reads where the competition stands, and the lines of the first final
+      const progress = await repository.progress(competitionSlug);
+      const lines = await repository.findEventScores(first);
+
+      // then both finals count as scored, and no line of the first is cut
+      expect([...progress.scored].sort()).toEqual([first, second].sort());
+      expect(lines).toHaveLength(1100);
+    });
+
+    it("reads every player's line once when the final is scored again between two pages (#2162)", async () => {
+      // given a final with 1 100 score lines, and a reader whose final is scored again (delete,
+      // then insert: new random ids) right after the first page comes back
+      const admin = await signedInPlayer(url, key);
+      await promoteToAdmin(admin);
+      const players = players1100();
+      const { competitionSlug, events } = createTestCompetition({ open: 0, locked: 1 });
+      const eventId = events[0]!.eventId;
+      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+        select p.id, e.competition_id, e.id, 'prediction', 3, 'prediction'
+        from (${players}) p, events e where e.id = '${eventId}'`);
+      const { data } = await admin.client.auth.getSession();
+      let pages = 0;
+      const client = createClient(url, key, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: {
+          headers: { Authorization: `Bearer ${data.session!.access_token}` },
+          fetch: async (input, init) => {
+            const response = await fetch(input, init);
+            if (String(input).includes("/score_events") && pages++ === 0) {
+              sql(`with gone as (delete from score_events
+                  where event_id = '${eventId}' and source = 'prediction' returning *)
+                insert into score_events (user_id, competition_id, event_id, source, points, reason)
+                select user_id, competition_id, event_id, source, points, reason from gone`);
+            }
+            return response;
+          },
+        },
+      });
+      const repository = createSupabasePointsRepository(client);
+
+      // when the back-office reads the lines of the final, then where the competition stands
+      const lines = await repository.findEventScores(eventId);
+      pages = 0;
+      const progress = await repository.progress(competitionSlug);
+
+      // then every player has one line, and the final counts as scored
+      expect(lines).toHaveLength(1100);
+      expect(new Set(lines.map((l) => l.userId)).size).toBe(1100);
+      expect(progress.scored).toEqual([eventId]);
+    });
   });
 } else {
   describe("Supabase points repository", () => {
