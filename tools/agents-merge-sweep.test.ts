@@ -206,6 +206,18 @@ it("reruns a check that failed on a GitHub outage once, without Claude (#1012)",
   expect(out).not.toContain("agents:fix");
 });
 
+it("reruns a check whose runner had a port already in use once, without Claude (#2288)", () => {
+  const out = sweep(
+    "MERGEABLE",
+    [red],
+    "workflow_run",
+    "Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint supabase_db: failed to bind host port 0.0.0.0:54322/tcp: address already in use",
+  );
+  expect(out).toContain("gh run rerun 4321 --failed");
+  expect(out).toContain("agents:rerun sha=abcdef1");
+  expect(out).not.toContain("agents:fix");
+});
+
 it("sends a check that failed on the code back to Claude (#1012)", () => {
   const out = sweep("MERGEABLE", [red], "workflow_run", "AssertionError: expected 2 to be 3");
   expect(out).toContain("agents:fix sha=abcdef1");

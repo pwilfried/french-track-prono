@@ -43,8 +43,9 @@ model_for() {
 }
 
 # A failed check that is the tool's fault, not the code's (#1012): GitHub or the npm registry
-# down, the network cut, the runner lost. Rerunning the job fixes it; Claude would not.
-infra_re='The requested URL returned error: 5[0-9][0-9]|code (ECONNRESET|ETIMEDOUT|EAI_AGAIN)|runner has received a shutdown signal|lost communication with the server|HTTP 50[234]: |Bad Gateway|Service Unavailable'
+# down, the network cut, the runner lost, or a port of the runner already taken when local
+# Supabase starts (#2288). Rerunning the job fixes it; Claude would not.
+infra_re='The requested URL returned error: 5[0-9][0-9]|code (ECONNRESET|ETIMEDOUT|EAI_AGAIN)|runner has received a shutdown signal|lost communication with the server|HTTP 50[234]: |Bad Gateway|Service Unavailable|failed to bind host port|address already in use'
 
 # The open "vX.Y …" milestones that hold issues, oldest first, one line "<title>\t<open issues>".
 # A tagged milestone is closed by release.sh: the first line is the version to tag next (#1062).

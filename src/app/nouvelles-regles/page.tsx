@@ -10,6 +10,7 @@ import { createSupabaseConsentRepository } from "@/infra";
 
 import { messages } from "../messages.fr";
 import { DocCheck } from "@/components/game/icons";
+import { PAGE_TITLE, SECTION_TITLE } from "@/components/game/section-title";
 import { getCurrentUser, getSessionClient, getSessionProfiles } from "../session";
 import { AcceptForm } from "./accept-form";
 
@@ -50,64 +51,61 @@ export default async function RulesChangedPage({
   const latest = versions[versions.length - 1];
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-8">
-      <div className="flex flex-col items-center gap-2 text-center">
-        <DocCheck aria-hidden="true" className="size-12" />
-        <h1 className="font-display text-3xl font-extrabold uppercase leading-none">
-          {text.rulesChanged.title}
-        </h1>
-        <p className="text-muted-foreground">{text.rulesChanged.intro}</p>
-      </div>
-
-      <section
-        aria-labelledby="changes-title"
-        className="flex flex-col gap-3 rounded-card border border-border bg-card p-4"
-      >
-        <h2
-          id="changes-title"
-          className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-        >
-          {text.rulesChanged.changesTitle(text.versionDate(latest))}
-        </h2>
-        {changes.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {changes.map((line) => (
-              <li key={line} className="flex gap-2">
-                <span aria-hidden="true">•</span>
-                <span>{line}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <div className="flex flex-wrap gap-x-4">
-          <a
-            href="/conditions-utilisation"
-            target="_blank"
-            rel="noopener"
-            aria-label={text.opensNewTab(text.termsLink)}
-            className={LINK}
-          >
-            {text.mine.terms}
-          </a>
-          <a
-            href="/confidentialite"
-            target="_blank"
-            rel="noopener"
-            aria-label={text.opensNewTab(text.privacyLink)}
-            className={LINK}
-          >
-            {text.mine.privacy}
-          </a>
+    <main id="main" className="game-surface flex flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-8">
+        <div className="flex flex-col gap-2">
+          <DocCheck aria-hidden="true" className="size-12 text-game-ink" />
+          <h1 className={`${PAGE_TITLE} text-4xl`}>{text.rulesChanged.title}</h1>
+          <p className="text-game-ink-soft">{text.rulesChanged.intro}</p>
         </div>
-      </section>
 
-      <AcceptForm next={next} />
-      <Link
-        href="/profil/supprimer"
-        className="flex min-h-11 items-center justify-center text-sm text-muted-foreground underline underline-offset-4"
-      >
-        {text.rulesChanged.refuse}
-      </Link>
+        <section
+          aria-labelledby="changes-title"
+          className="flex flex-col gap-3 rounded-card border border-border bg-card p-4"
+        >
+          <h2 id="changes-title" className={SECTION_TITLE}>
+            {text.rulesChanged.changesTitle(text.versionDate(latest))}
+          </h2>
+          {changes.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {changes.map((line) => (
+                <li key={line} className="flex gap-2">
+                  <span aria-hidden="true">•</span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="flex flex-wrap gap-x-4">
+            <a
+              href="/conditions-utilisation"
+              target="_blank"
+              rel="noopener"
+              aria-label={text.opensNewTab(text.termsLink)}
+              className={LINK}
+            >
+              {text.mine.terms}
+            </a>
+            <a
+              href="/confidentialite"
+              target="_blank"
+              rel="noopener"
+              aria-label={text.opensNewTab(text.privacyLink)}
+              className={LINK}
+            >
+              {text.mine.privacy}
+            </a>
+          </div>
+        </section>
+
+        <AcceptForm next={next} />
+        <Link
+          href="/profil/supprimer"
+          className="flex min-h-11 items-center justify-center text-sm text-muted-foreground underline underline-offset-4"
+        >
+          {text.rulesChanged.refuse}
+        </Link>
+      </div>
     </main>
   );
 }
