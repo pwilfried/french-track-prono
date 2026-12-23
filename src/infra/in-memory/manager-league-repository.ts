@@ -183,6 +183,15 @@ export function createInMemoryManagerLeagueStore(
           league.mercato.openedAt = now;
           return "launched";
         },
+        async leave(id) {
+          const league = leagues.find((l) => l.id === id);
+          const at = league?.members.findIndex((m) => m.userId === player.userId) ?? -1;
+          if (!league || at < 0) return "left";
+          if (league.ownerId === player.userId) return "owner";
+          if (isOpen(league)) return "mercato_open";
+          league.members.splice(at, 1);
+          return "left";
+        },
       };
     },
   };
