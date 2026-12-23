@@ -3,6 +3,7 @@ import { MAX_START_LIST } from "@/domain/start-list";
 import { athleteSlug } from "@/domain/start-list-import";
 
 import { UseCaseError } from "./errors";
+import type { AthleteAdminRepository } from "./edit-athlete";
 import { setStartList, type StartListRepository } from "./set-start-list";
 
 /** One line the admin confirmed: a known athlete, or one to add. */
@@ -14,7 +15,10 @@ export type ImportEntry =
  * Applies a pasted start list: adds the athletes unknown so far, then replaces the start list of
  * the event (same rules as entering it by hand).
  */
-export function importStartList(ports: { startLists: StartListRepository }) {
+export function importStartList(ports: {
+  startLists: StartListRepository;
+  athletes: AthleteAdminRepository;
+}) {
   return {
     async execute(input: { eventId: string; gender: EventGender; entries: ImportEntry[] }) {
       const known = input.entries.flatMap((e) => ("athleteId" in e ? [e.athleteId] : []));
@@ -37,7 +41,7 @@ export function importStartList(ports: { startLists: StartListRepository }) {
           continue;
         }
         const name = entry.newAthlete.name.trim();
-        const created = await ports.startLists.createAthlete({
+        const created = await ports.athletes.create({
           name,
           countryCode: entry.newAthlete.countryCode.trim().toUpperCase(),
           gender: input.gender,

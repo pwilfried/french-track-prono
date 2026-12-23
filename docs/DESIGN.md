@@ -461,6 +461,12 @@ Tout le texte en français, tutoiement.
 Contrastes AA minimum, cibles tactiles de 44 px, glisser-déposer toujours doublé d'une
 alternative au tap, animations réduites si `prefers-reduced-motion`.
 
+Survol et tactile : un style de survol ne doit jamais rester collé après un tap. Tailwind v4 enveloppe
+déjà chaque utilitaire `hover:` dans `@media (hover: hover)` ; on n'écrit donc pas de `:hover` à la
+main, sauf dans la même requête média. Un état qu'un joueur doit voir sur téléphone (sélection,
+appui) passe par `active:`, `aria-pressed` ou `aria-current`, jamais par le survol seul. Pas
+d'info-bulle (`title`) comme seule source d'un libellé : un doigt ne survole pas.
+
 Toute saisie du joueur est bornée (#712) : longueur maximale sur chaque champ (`maxLength`),
 reprise côté serveur, et perfs plausibles pour la discipline (#702) avec le message à côté du
 champ. Un champ de perf (#927, #931, #935) porte un nom lu par les lecteurs d'écran, montre en

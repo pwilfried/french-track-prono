@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { UseCaseError } from "./errors";
 import { importStartList, type ImportEntry } from "./import-start-list";
-import type { NewAthlete, StartListEntry, StartListRepository } from "./set-start-list";
+import type { AthleteAdminRepository } from "./edit-athlete";
+import type { StartListEntry, StartListRepository } from "./set-start-list";
+
+type NewAthlete = { name: string; countryCode: string; gender: string; slug: string };
 
 function repository(isAdmin = true) {
   const created: NewAthlete[] = [];
@@ -16,13 +19,16 @@ function repository(isAdmin = true) {
       return "saved";
     },
     promote: async () => "not_admin",
-    createAthlete: async (athlete) => {
+  };
+  // Only `create` is used by the import: the rest of the admin port is not needed here.
+  const athletes = {
+    create: async (athlete: NewAthlete) => {
       if (!isAdmin) return "not_admin";
       created.push(athlete);
-      return { athleteId: `new-${created.length}` };
+      return { athleteId: `new-${created.length}`, slug: athlete.slug };
     },
-  };
-  return { startLists, created, stored };
+  } as unknown as AthleteAdminRepository;
+  return { startLists, athletes, created, stored };
 }
 
 const codeOf = async (promise: Promise<unknown>) => {
@@ -36,13 +42,17 @@ const codeOf = async (promise: Promise<unknown>) => {
 
 describe("importStartList", () => {
   it("creates the new athletes, then saves the whole start list with season bests", async () => {
-    const { startLists, created, stored } = repository();
+    const { startLists, athletes, created, stored } = repository();
     const entries: ImportEntry[] = [
       { athleteId: "a1", seasonBest: "10.71" },
       { newAthlete: { name: "Gémima Joseph", countryCode: "fra" }, seasonBest: null },
     ];
 
-    await importStartList({ startLists }).execute({ eventId: "e1", gender: "F", entries });
+    await importStartList({ startLists, athletes }).execute({
+      eventId: "e1",
+      gender: "F",
+      entries,
+    });
 
     expect(created).toEqual([
       { name: "Gémima Joseph", countryCode: "FRA", gender: "F", slug: "gemima-joseph" },
@@ -54,11 +64,11 @@ describe("importStartList", () => {
   });
 
   it("refuses a new athlete without a three-letter country, and creates nobody", async () => {
-    const { startLists, created } = repository();
+    const { startLists, athletes, created } = repository();
 
     expect(
       await codeOf(
-        importStartList({ startLists }).execute({
+        importStartList({ startLists, athletes }).execute({
           eventId: "e1",
           gender: "F",
           entries: [{ newAthlete: { name: "Sans Pays", countryCode: "" }, seasonBest: null }],
@@ -69,21 +79,25 @@ describe("importStartList", () => {
   });
 
   it("refuses an empty import with START_LIST_INVALID", async () => {
-    const { startLists } = repository();
+    const { startLists, athletes } = repository();
 
     expect(
       await codeOf(
-        importStartList({ startLists }).execute({ eventId: "e1", gender: "F", entries: [] }),
+        importStartList({ startLists, athletes }).execute({
+          eventId: "e1",
+          gender: "F",
+          entries: [],
+        }),
       ),
     ).toBe("START_LIST_INVALID");
   });
 
   it("refuses a player who is not admin with NOT_ADMIN", async () => {
-    const { startLists } = repository(false);
+    const { startLists, athletes } = repository(false);
 
     expect(
       await codeOf(
-        importStartList({ startLists }).execute({
+        importStartList({ startLists, athletes }).execute({
           eventId: "e1",
           gender: "F",
           entries: [{ newAthlete: { name: "X", countryCode: "FRA" }, seasonBest: null }],
