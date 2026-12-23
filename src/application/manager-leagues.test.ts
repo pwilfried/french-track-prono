@@ -11,6 +11,7 @@ import {
   joinPublicManagerLeague,
   launchManagerMercato,
   leaveManagerLeague,
+  deleteManagerLeague,
   listMyManagerLeagues,
   participantLookup,
   setManagerCompetitions,
@@ -53,6 +54,7 @@ function repository(
     setMercato: async () => "set",
     launchMercato: async () => "launched",
     leave: async () => "left",
+    remove: async () => "deleted",
   };
   return { repo, created, codes };
 }
@@ -561,6 +563,42 @@ describe("leaveManagerLeague", () => {
     await expect(
       leaveManagerLeague({ managerLeagues: repo }).execute({ id: "league-1" }),
     ).rejects.toEqual(new UseCaseError("MANAGER_OWNER_CANNOT_LEAVE"));
+  });
+});
+
+describe("deleteManagerLeague", () => {
+  function deleting(answer: "deleted" | "not_owner" | "mercato_open") {
+    const deleted: string[] = [];
+    const { repo } = repository();
+    repo.remove = async (id) => {
+      deleted.push(id);
+      return answer;
+    };
+    return { repo, deleted };
+  }
+
+  it("lets the creator delete a league whose mercato has not started", async () => {
+    const { repo, deleted } = deleting("deleted");
+
+    await deleteManagerLeague({ managerLeagues: repo }).execute({ id: "league-1" });
+
+    expect(deleted).toEqual(["league-1"]);
+  });
+
+  it("refuses to delete a league once its mercato has started", async () => {
+    const { repo } = deleting("mercato_open");
+
+    await expect(
+      deleteManagerLeague({ managerLeagues: repo }).execute({ id: "league-1" }),
+    ).rejects.toEqual(new UseCaseError("MANAGER_DELETE_MERCATO_OPEN"));
+  });
+
+  it("refuses to let a participant who did not create the league delete it", async () => {
+    const { repo } = deleting("not_owner");
+
+    await expect(
+      deleteManagerLeague({ managerLeagues: repo }).execute({ id: "league-1" }),
+    ).rejects.toEqual(new UseCaseError("NOT_LEAGUE_OWNER"));
   });
 });
 

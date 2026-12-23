@@ -284,6 +284,50 @@ export function managerLeagueRepositoryContract(
       expect((await w.creator.find(created.id))?.memberCount).toBe(2);
     });
 
+    it("lets the creator delete a league before the mercato, and nobody else", async () => {
+      const w = await world();
+      const kept = await w.other.create("Les Sauteurs", false, w.competitionIds.slice(0, 6), 4);
+      const created = await w.creator.create(
+        "Les Lanceurs",
+        false,
+        w.competitionIds.slice(0, 6),
+        4,
+      );
+      if (typeof created === "string" || typeof kept === "string") {
+        throw new Error("the leagues are created");
+      }
+      const code = (await w.creator.find(created.id))!.inviteCode;
+      expect(await w.other.join(code)).toEqual({ outcome: "joined", leagueId: created.id });
+
+      expect(await w.other.remove(created.id)).toBe("not_owner");
+      await w.openMercato(created.id);
+      expect(await w.creator.remove(created.id)).toBe("mercato_open");
+      expect((await w.creator.find(created.id))?.memberCount).toBe(2);
+    });
+
+    it("deletes a league before its mercato: gone from every list, its code dead", async () => {
+      const w = await world();
+      const kept = await w.other.create("Les Sauteurs", false, w.competitionIds.slice(0, 6), 4);
+      const created = await w.creator.create(
+        "Les Lanceurs",
+        false,
+        w.competitionIds.slice(0, 6),
+        4,
+      );
+      if (typeof created === "string" || typeof kept === "string") {
+        throw new Error("the leagues are created");
+      }
+      const code = (await w.creator.find(created.id))!.inviteCode;
+      expect(await w.other.join(code)).toEqual({ outcome: "joined", leagueId: created.id });
+
+      expect(await w.creator.remove(created.id)).toBe("deleted");
+      // A second tap changes nothing.
+      expect(await w.creator.remove(created.id)).toBe("deleted");
+      expect(await w.creator.find(created.id)).toBeNull();
+      expect((await w.other.listMine()).map((l) => l.id)).toEqual([kept.id]);
+      expect((await w.other.join(code)).outcome).not.toBe("joined");
+    });
+
     it("refuses a banned name", async () => {
       const w = await world();
       expect(await w.creator.create("Ligue FFA", false, w.competitionIds.slice(0, 6), 4)).toBe(

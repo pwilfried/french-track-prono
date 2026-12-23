@@ -46,6 +46,7 @@ export default async function ManagerPage({
   searchParams: Promise<{
     tutoriel?: string | string[];
     quittee?: string | string[];
+    supprimee?: string | string[];
     refusee?: string | string[];
   }>;
 }) {
@@ -57,7 +58,7 @@ export default async function ManagerPage({
     );
   }
   const ports = await managerPorts("/manager");
-  const { tutoriel, quittee, refusee } = await searchParams;
+  const { tutoriel, quittee, supprimee, refusee } = await searchParams;
   let leagues: ManagerLeague[] | "error";
   let publics: PublicManagerLeague[] = [];
   let seasons: MySeason[] | "error" = [];
@@ -119,6 +120,14 @@ export default async function ManagerPage({
             className="rounded-card bg-game-card p-4 text-sm font-semibold ring-1 ring-game-line"
           >
             {text.leave.done}
+          </p>
+        )}
+        {supprimee !== undefined && (
+          <p
+            role="status"
+            className="rounded-card bg-game-card p-4 text-sm font-semibold ring-1 ring-game-line"
+          >
+            {text.remove.done}
           </p>
         )}
         {leagues !== "error" && leagues.length === 0 ? (

@@ -8,6 +8,7 @@ import {
   createManagerLeague,
   joinManagerLeague,
   joinPublicManagerLeague,
+  deleteManagerLeague,
   leaveManagerLeague,
 } from "@/application/manager-leagues";
 
@@ -104,4 +105,23 @@ export async function leaveManagerLeagueAction(
   }
   refresh();
   redirect("/manager?quittee=1");
+}
+
+export type DeleteManagerLeagueState = { error?: ErrorCode };
+
+/** The creator deletes a league before its mercato (#1985); the Manager home then says it is done. */
+export async function deleteManagerLeagueAction(
+  _: DeleteManagerLeagueState,
+  data: FormData,
+): Promise<DeleteManagerLeagueState> {
+  const leagueId = formText(data, "league");
+  const ports = await managerPorts(`/manager/${leagueId}`);
+  try {
+    await deleteManagerLeague(ports).execute({ id: leagueId });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
+  refresh();
+  redirect("/manager?supprimee=1");
 }

@@ -147,6 +147,11 @@ export interface ManagerLeagueRepository {
    * their drafts go. Not the creator (they delete it, #1985). Leaving twice simply answers « left ».
    */
   leave(id: string): Promise<"left" | "owner" | "mercato_open">;
+  /**
+   * The creator deletes the league while its mercato is not open (#1985): everything of it goes,
+   * the other participants are told. Deleting a league already gone answers « deleted ».
+   */
+  remove(id: string): Promise<"deleted" | "not_owner" | "mercato_open">;
 }
 
 type Ports = { managerLeagues: ManagerLeagueRepository };
@@ -426,6 +431,20 @@ export function leaveManagerLeague(ports: Ports) {
       const outcome = await ports.managerLeagues.leave(input.id);
       if (outcome === "owner") throw new UseCaseError("MANAGER_OWNER_CANNOT_LEAVE");
       if (outcome === "mercato_open") throw new UseCaseError("MANAGER_LEAVE_MERCATO_OPEN");
+    },
+  };
+}
+
+/**
+ * The creator deletes a league before its mercato (#1985): it leaves the lists of its
+ * participants, who are told, and its code no longer works. Once the mercato is open, it stays.
+ */
+export function deleteManagerLeague(ports: Ports) {
+  return {
+    async execute(input: { id: string }): Promise<void> {
+      const outcome = await ports.managerLeagues.remove(input.id);
+      if (outcome === "not_owner") throw new UseCaseError("NOT_LEAGUE_OWNER");
+      if (outcome === "mercato_open") throw new UseCaseError("MANAGER_DELETE_MERCATO_OPEN");
     },
   };
 }

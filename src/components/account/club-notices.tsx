@@ -7,8 +7,8 @@ import { Check, Info } from "@/components/game/icons";
 const text = messages.clubNotices;
 
 /**
- * What the admin did to the player's club (#372) or pseudo (#1213), shown until the player closes
- * it.
+ * What the admin did to the player's club (#372) or pseudo (#1213), or a Manager league deleted by
+ * its creator (#1985), shown until the player closes it.
  */
 export function ClubNotices({ notices }: { notices: ClubNotice[] }) {
   if (notices.length === 0) return null;
@@ -20,7 +20,9 @@ export function ClubNotices({ notices }: { notices: ClubNotice[] }) {
           role="status"
           className="flex items-center gap-3 rounded-card border border-border bg-card p-3.5"
         >
-          {notice.kind === "removed" || notice.kind === "pseudo_renamed" ? (
+          {notice.kind === "removed" ||
+          notice.kind === "pseudo_renamed" ||
+          notice.kind === "manager_league_deleted" ? (
             <Info aria-hidden="true" className="size-6 shrink-0" />
           ) : (
             <Check aria-hidden="true" className="size-6 shrink-0 text-primary" />
@@ -34,7 +36,9 @@ export function ClubNotices({ notices }: { notices: ClubNotice[] }) {
                   ? text.merged(notice.clubName, notice.newName ?? "")
                   : notice.kind === "pseudo_renamed"
                     ? text.pseudoRenamed(notice.newName ?? "")
-                    : text.removed(notice.clubName)}
+                    : notice.kind === "manager_league_deleted"
+                      ? text.managerLeagueDeleted(notice.clubName)
+                      : text.removed(notice.clubName)}
           </p>
           <form action={dismissClubNoticeAction}>
             <input type="hidden" name="id" value={notice.id} />

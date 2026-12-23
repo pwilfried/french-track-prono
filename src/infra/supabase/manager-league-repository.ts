@@ -251,5 +251,13 @@ export function createSupabaseManagerLeagueRepository(client: SupabaseClient): M
       if (error.code === "FT015") return "mercato_open";
       throw new UseCaseError("LEAGUES_UNAVAILABLE");
     },
+
+    async remove(id) {
+      const { error } = await client.rpc("delete_manager_league", { p_league: id });
+      if (!error || error.code === "22P02") return "deleted";
+      if (error.code === "42501") return "not_owner";
+      if (error.code === "FT015") return "mercato_open";
+      throw new UseCaseError("LEAGUES_UNAVAILABLE");
+    },
   };
 }
