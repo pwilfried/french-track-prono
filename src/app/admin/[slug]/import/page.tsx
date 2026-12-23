@@ -52,12 +52,7 @@ export default async function ImportPage({ params }: { params: Promise<{ slug: s
         />
       ) : (
         <div className="-mx-4 pb-5">
-          <ImportForm
-            eventId={loaded.event.id}
-            slug={slug}
-            gender={loaded.event.gender}
-            candidates={loaded.candidates}
-          />
+          <ImportForm eventId={loaded.event.id} slug={slug} candidates={loaded.candidates} />
         </div>
       )}
     </AdminShell>

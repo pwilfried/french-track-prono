@@ -20,7 +20,7 @@ insert into clubs (id, name, city, department, source, validated) values
   ('b2068000-1111-0000-0000-000000000001', 'Break Club', 'Cassis', '13', 'player', false);
 
 -- 1. A visitor calls nothing.
-select ok(not has_function_privilege('anon', 'admin_create_athletes(jsonb)', 'execute'),
+select ok(not has_function_privilege('anon', 'admin_create_athletes(jsonb, text)', 'execute'),
   'anon cannot create athletes');
 select ok(not has_function_privilege('anon',
   'admin_import_race_meeting(uuid, text, date, text, text, jsonb, jsonb, jsonb, jsonb)', 'execute'),

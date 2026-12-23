@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import type {
+  StartListImportRepository,
+  StartListNewAthlete,
+} from "@/application/import-start-list";
 import type { StartListEntry, StartListRepository } from "@/application/set-start-list";
 import type { EventGender } from "@/domain/event";
+import { athleteSlug } from "@/domain/start-list-import";
 
 /**
  * An event of its own with four athletes on its start list, an athlete on none, an athlete of a
@@ -23,8 +28,17 @@ export type StartListWorld = {
   markInUse: (athleteId: string) => void;
   /** Makes the event a round leading to a new event, ranks its first three athletes 1 to 3. */
   makeRound: () => Promise<string>;
-  admin: StartListRepository;
-  player: StartListRepository;
+  admin: StartListRepository & StartListImportRepository;
+  player: StartListRepository & StartListImportRepository;
+};
+
+/** A new athlete with a name of its own, so a run never meets a twin of an earlier one. */
+const newAthlete = (index: number, name: string): StartListNewAthlete => {
+  const unique = `${name} ${crypto
+    .randomUUID()
+    .replace(/[^a-f]/g, "")
+    .slice(0, 8)}`;
+  return { index, name: unique, countryCode: "FRA", slug: athleteSlug(unique) };
 };
 
 const byId = (a: StartListEntry, b: StartListEntry) => a.athleteId.localeCompare(b.athleteId);
@@ -97,6 +111,46 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
           w.eventId,
           w.athleteIds.slice(1).map((athleteId) => ({ athleteId, seasonBest: null })),
         ),
+      ).toBe("athlete_in_use");
+
+      expect((await w.admin.find(w.eventId)).sort(byId)).toEqual(before);
+    });
+
+    it("imports a start list with a new athlete in one go (#2183)", async () => {
+      const w = await world();
+
+      expect(
+        await w.admin.importList(
+          w.eventId,
+          [
+            { athleteId: w.athleteIds[0]!, seasonBest: "10.80" },
+            { newIndex: 0, seasonBest: null },
+          ],
+          [newAthlete(0, "Contrat Nouvelle")],
+        ),
+      ).toBe("saved");
+
+      const list = await w.player.find(w.eventId);
+      expect(list).toHaveLength(2);
+      expect(list).toContainEqual({ athleteId: w.athleteIds[0]!, seasonBest: "10.80" });
+    });
+
+    it("refuses an import by a player, a twin in the paste or an athlete in use, and keeps the start list", async () => {
+      const w = await world();
+      const before = (await w.admin.find(w.eventId)).sort(byId);
+      const twin = newAthlete(0, "Contrat Jumelle");
+      const lines = [
+        { newIndex: 0, seasonBest: null },
+        { newIndex: 1, seasonBest: null },
+      ];
+
+      expect(await w.player.importList(w.eventId, lines.slice(0, 1), [twin])).toBe("not_admin");
+      expect(await w.admin.importList(w.eventId, lines, [twin, { ...twin, index: 1 }])).toBe(
+        "duplicate",
+      );
+      w.markInUse(w.athleteIds[0]!);
+      expect(
+        await w.admin.importList(w.eventId, lines.slice(0, 1), [newAthlete(0, "Contrat Perdue")]),
       ).toBe("athlete_in_use");
 
       expect((await w.admin.find(w.eventId)).sort(byId)).toEqual(before);

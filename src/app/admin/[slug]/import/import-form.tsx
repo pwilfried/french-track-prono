@@ -5,7 +5,6 @@ import { useActionState, useState } from "react";
 import type { ImportEntry } from "@/application/import-start-list";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
-import type { EventGender } from "@/domain/event";
 import { importReport, parseStartListCsv, type ImportLine } from "@/domain/start-list-import";
 
 import { importStartListAction, type AdminActionState } from "../actions";
@@ -28,12 +27,10 @@ function initialDecision(line: ImportLine): Decision {
 export function ImportForm({
   eventId,
   slug,
-  gender,
   candidates,
 }: {
   eventId: string;
   slug: string;
-  gender: EventGender;
   candidates: Athlete[];
 }) {
   const [state, action] = useActionState<AdminActionState, FormData>(importStartListAction, {});
@@ -104,7 +101,6 @@ export function ImportForm({
         <form action={action} className="flex flex-col gap-3">
           <input type="hidden" name="eventId" value={eventId} />
           <input type="hidden" name="slug" value={slug} />
-          <input type="hidden" name="gender" value={gender} />
           <input type="hidden" name="entries" value={JSON.stringify(entries)} />
           <p role="status" className="rounded-2xl bg-muted px-3.5 py-3 text-sm font-semibold">
             {messages.import.summary(count("matched"), count("ambiguous"), count("new"))}

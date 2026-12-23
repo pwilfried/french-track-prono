@@ -13,7 +13,6 @@ import { importStartList, type ImportEntry } from "@/application/import-start-li
 import { recomputeResultSheet } from "@/application/save-result-sheet";
 import { setStartList, type StartListEntry } from "@/application/set-start-list";
 import {
-  createSupabaseAthleteAdminRepository,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
   createSupabaseOddsRepository,
@@ -134,14 +133,10 @@ export async function importStartListAction(
 ): Promise<AdminActionState> {
   const { client } = await adminOnly();
   const slug = formText(data, "slug");
-  const gender = formText(data, "gender");
   try {
-    await importStartList({
-      startLists: createSupabaseStartListRepository(client),
-      athletes: createSupabaseAthleteAdminRepository(client),
-    }).execute({
+    // The new athletes take the gender of the event, read by the database.
+    await importStartList({ startLists: createSupabaseStartListRepository(client) }).execute({
       eventId: formText(data, "eventId"),
-      gender: gender === "M" || gender === "X" ? gender : "F",
       entries: importOf(data),
     });
   } catch (error) {

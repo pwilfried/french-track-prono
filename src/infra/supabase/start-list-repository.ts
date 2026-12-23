@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
+import type { StartListImportRepository } from "@/application/import-start-list";
 import type {
   Candidate,
   StartListEntry,
@@ -11,7 +12,9 @@ import type {
 const PAGE = 1000;
 
 /** The client must carry the admin's session: row level security decides who can write. */
-export function createSupabaseStartListRepository(client: SupabaseClient): StartListRepository {
+export function createSupabaseStartListRepository(
+  client: SupabaseClient,
+): StartListRepository & StartListImportRepository {
   return {
     async candidates(gender, discipline, eventId) {
       const event = await client
@@ -101,6 +104,31 @@ export function createSupabaseStartListRepository(client: SupabaseClient): Start
       if (error.code === "42501") return "not_admin";
       // 23503: a removed athlete is predicted or in the result.
       if (error.code === "23503") return "athlete_in_use";
+      throw new UseCaseError("START_LIST_UNAVAILABLE");
+    },
+
+    async importList(eventId, lines, athletes) {
+      const { error } = await client.rpc("admin_import_start_list", {
+        p_event: eventId,
+        p_entries: lines.map((l) =>
+          "newIndex" in l
+            ? { new: l.newIndex, season_best: l.seasonBest }
+            : { athlete_id: l.athleteId, season_best: l.seasonBest },
+        ),
+        p_athletes: athletes.map((a) => ({
+          index: a.index,
+          name: a.name,
+          country: a.countryCode,
+          slug: a.slug,
+        })),
+      });
+      if (!error) return "saved";
+      // 42501: not an admin; 23503: a removed athlete is predicted or in the result.
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "23503") return "athlete_in_use";
+      // 23505: a new athlete is already in the catalogue or twice; 22023: out of bounds.
+      if (error.code === "23505") return "duplicate";
+      if (error.code === "22023") return "invalid";
       throw new UseCaseError("START_LIST_UNAVAILABLE");
     },
   };
