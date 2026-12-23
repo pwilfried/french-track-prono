@@ -111,6 +111,12 @@ export interface RaceHistoryRepository {
   listMeetings(): Promise<RaceMeetingSummary[]>;
   findMeeting(meetingId: string): Promise<RaceMeetingFile | null>;
   deleteMeeting(meetingId: string): Promise<"saved" | "not_admin" | "unknown">;
+  /**
+   * Removes the athletes the last import of the meeting created (#2055), nobody else's.
+   * "unknown": no such meeting, or nothing left to undo; "changed": one of them is used elsewhere
+   * since.
+   */
+  undoImport(meetingId: string): Promise<"saved" | "not_admin" | "unknown" | "changed">;
   /** The races of an athlete, by season and level (seasons with none left out). */
   counts(athleteId: string): Promise<RaceCountRow[]>;
   /** Sets the races of a season and level to `count`: the difference is kept apart. */
@@ -217,7 +223,7 @@ function meetingHeader(input: { name: string; heldOn: string; level: string; kin
 /**
  * Reads the source again (nothing of the browser is trusted), links the names, adds the links the
  * admin chose by hand among the suggestions, then replaces the meeting's list. The PB and SB read
- * are only proposed. Returns the meeting.
+ * are proposed only when the admin took them (#2055). Returns the meeting.
  */
 export function saveRaceMeeting(ports: ImportPorts) {
   return {
@@ -233,6 +239,8 @@ export function saveRaceMeeting(ports: ImportPorts) {
       creates?: number[];
       /** Unknown lines the admin confirmed as their near match (#1914): linked, name kept. */
       nearLinks?: number[];
+      /** The admin ticked « take the PB and SB read in the list » (#2055); else none is kept. */
+      takeRecords?: boolean;
     }): Promise<string> {
       const header = meetingHeader(input);
       const rows = await readSource(input.source, ports.documents);
@@ -265,7 +273,7 @@ export function saveRaceMeeting(ports: ImportPorts) {
       const entries = kept.flatMap(({ line, who }) =>
         (line.events.length > 0 ? line.events : [""]).map((event) => ({ ...who, event })),
       );
-      const records = kept.flatMap(({ line, who }) => {
+      const records = (input.takeRecords ? kept : []).flatMap(({ line, who }) => {
         const discipline = line.events.length === 1 ? eventDiscipline(line.events[0]!) : null;
         if (!discipline) return [];
         return (["pr", "sb"] as const).flatMap((kind) => {
@@ -329,6 +337,18 @@ export function deleteRaceMeeting(ports: { races: RaceHistoryRepository }) {
       const outcome = await ports.races.deleteMeeting(input.meetingId);
       if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
       if (outcome === "unknown") throw new UseCaseError("MEETING_NOT_FOUND");
+    },
+  };
+}
+
+/** Undoes the athletes created by the last import of a meeting (#2055). */
+export function undoMeetingImport(ports: { races: RaceHistoryRepository }) {
+  return {
+    async execute(input: { meetingId: string }) {
+      const outcome = await ports.races.undoImport(input.meetingId);
+      if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (outcome === "unknown") throw new UseCaseError("MEETING_NOT_FOUND");
+      if (outcome === "changed") throw new UseCaseError("MEETING_UNDO_CHANGED");
     },
   };
 }

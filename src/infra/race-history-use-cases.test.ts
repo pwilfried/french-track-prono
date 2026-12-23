@@ -47,6 +47,7 @@ function given(fixture: Parameters<typeof createInMemoryRaceHistoryStore>[0] = {
     links: {},
     creates: [] as number[],
     nearLinks: [] as number[],
+    takeRecords: false,
   };
   const save = (source: MeetingSource, more: Partial<typeof header> = {}) =>
     saveRaceMeeting(ports).execute({ ...header, ...more, source });
@@ -445,7 +446,7 @@ describe("the PB and SB read in a PDF", () => {
   it("are proposed on the athlete page, never written alone", async () => {
     const { save, ports, athleteAdmin } = world();
 
-    await save({ kind: "pdf", bytes: pdf });
+    await save({ kind: "pdf", bytes: pdf }, { takeRecords: true });
 
     expect((await getAthleteRaces(ports).execute({ athleteId: "a1" })).proposals).toEqual([
       { discipline: "100 m", kind: "pr", mark: "10.82", meetingName: "Meeting fictif" },
@@ -454,9 +455,17 @@ describe("the PB and SB read in a PDF", () => {
     expect((await athleteAdmin.find("oblique"))?.records).toEqual([]);
   });
 
+  it("are not kept unless the admin ticked the box", async () => {
+    const { save, ports } = world();
+
+    await save({ kind: "pdf", bytes: pdf });
+
+    expect((await getAthleteRaces(ports).execute({ athleteId: "a1" })).proposals).toEqual([]);
+  });
+
   it("are written when the admin takes one, and the proposal goes", async () => {
     const { save, ports, athleteAdmin } = world();
-    await save({ kind: "pdf", bytes: pdf });
+    await save({ kind: "pdf", bytes: pdf }, { takeRecords: true });
 
     await handleRecordProposal({ races: ports.races, athletes: athleteAdmin }).execute({
       athleteId: "a1",

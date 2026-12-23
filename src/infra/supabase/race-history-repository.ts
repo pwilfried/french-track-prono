@@ -166,6 +166,15 @@ export function createSupabaseRaceHistoryRepository(client: SupabaseClient): Rac
       UUID.test(meetingId)
         ? call("admin_delete_race_meeting", { p_meeting: meetingId })
         : Promise.resolve("unknown" as const),
+    async undoImport(meetingId) {
+      if (!UUID.test(meetingId)) return "unknown";
+      const { error } = await client.rpc("admin_undo_meeting_import", { p_meeting: meetingId });
+      if (!error) return "saved";
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "P0002") return "unknown";
+      if (error.code === "FT070") return "changed";
+      return fail();
+    },
     async counts(athleteId) {
       const { data, error } = await client.rpc("athlete_race_counts", { p_athlete: athleteId });
       if (error) return fail();

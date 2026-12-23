@@ -75,6 +75,41 @@ export function raceHistoryRepositoryContract(
       expect((await w.admin.listMeetings()).some((m) => m.name === `${w.name} bis`)).toBe(false);
     });
 
+    it("undoes the athletes an import created, and only those", async () => {
+      const w = await world();
+      const unique = `Zz${w.name.replace(/[^A-Za-z]/g, "").slice(0, 20)} Annulee`;
+      const saved = (await w.admin.saveMeeting(
+        meeting(w, {
+          entries: [
+            { athleteId: w.athleteIds[0], event: "100m Women" },
+            { created: 0, event: "100m Women" },
+          ],
+          create: [
+            {
+              index: 0,
+              name: unique,
+              countryCode: "FRA",
+              gender: "F",
+              birthDate: null,
+              slug: "zz-annulee-contract",
+            },
+          ],
+        }),
+      )) as { meetingId: string };
+      expect((await w.admin.catalogue()).map((a) => a.name)).toContain(unique);
+
+      expect(await w.player.undoImport(saved.meetingId)).toBe("not_admin");
+      expect(await w.admin.undoImport(saved.meetingId)).toBe("saved");
+
+      const after = await w.admin.catalogue();
+      expect(after.map((a) => a.name)).not.toContain(unique);
+      expect(after.map((a) => a.athleteId)).toContain(w.athleteIds[0]);
+      expect((await w.admin.findMeeting(saved.meetingId))?.entries.map((e) => e.athleteId)).toEqual(
+        [w.athleteIds[0]],
+      );
+      expect(await w.admin.undoImport(saved.meetingId)).toBe("unknown");
+    });
+
     it("keeps no athlete nor variant of a meeting it refuses", async () => {
       const w = await world();
       const unique = `Zz${w.name.replace(/[^A-Za-z]/g, "").slice(0, 20)} Refusee`;

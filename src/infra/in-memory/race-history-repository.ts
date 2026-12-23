@@ -51,6 +51,8 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
   const variants: { athleteId: string; name: string }[] = [];
   const adjustments = new Map<string, number>();
   const proposals = new Map<string, RecordProposal & { athleteId: string; meetingId: string }>();
+  /** The athletes the last import of a meeting created, until it is undone (#2055). */
+  const created = new Map<string, string[]>();
   let next = 1;
 
   const counted = (athleteId: string): RaceCountRow[] => {
@@ -201,7 +203,31 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
               meetingName: input.name,
             });
           }
+          if (staged.athletes.length > 0) {
+            created.set(
+              meetingId,
+              staged.athletes.map((a) => a.athleteId),
+            );
+          }
           return { meetingId };
+        },
+        async undoImport(meetingId) {
+          if (!isAdmin()) return "not_admin";
+          const ids = created.get(meetingId);
+          if (!ids) return "unknown";
+          created.delete(meetingId);
+          const gone = new Set(ids);
+          for (let i = athletes.length - 1; i >= 0; i--) {
+            if (gone.has(athletes[i]!.athleteId)) athletes.splice(i, 1);
+          }
+          for (let i = variants.length - 1; i >= 0; i--) {
+            if (gone.has(variants[i]!.athleteId)) variants.splice(i, 1);
+          }
+          for (const m of meetings.values()) {
+            m.entries = m.entries.filter((e) => !gone.has(e.athleteId));
+          }
+          for (const [key, p] of proposals) if (gone.has(p.athleteId)) proposals.delete(key);
+          return "saved";
         },
         async listMeetings() {
           if (!isAdmin()) return [];

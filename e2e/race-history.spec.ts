@@ -42,7 +42,10 @@ test("the admin drops a meeting of the past and sees the race on the athlete pag
     const report = upload.getByRole("list", { name: "Athlètes lus" });
     await expect(report).toContainText(`Relié à ${name}`);
     await expect(report).toContainText("Inconnu du catalogue");
-    await expect(upload.getByText("1 relié · 1 inconnu · 1 doublon")).toBeVisible();
+    const tiles = upload.getByRole("list", { name: "Résumé de la lecture" });
+    await expect(tiles).toContainText("1 reconnu, relié");
+    await expect(tiles).toContainText("1 inconnu");
+    await expect(upload.getByText("1 doublon : une seule course chacun.")).toBeVisible();
     await upload.getByRole("button", { name: "Enregistrer le meeting" }).click();
     await expect(page).toHaveURL(/\/admin\/meetings\/[0-9a-f-]+\?enregistre=1$/);
     await expect(page.getByRole("heading", { name: meeting })).toBeVisible();
@@ -96,8 +99,13 @@ test("the admin creates an unknown athlete from the preview of a meeting", async
     await upload.getByRole("button", { name: `Créer ${name}` }).click();
     await expect(upload.getByText("Créé, compté dans la course")).toBeVisible();
     await upload.getByRole("button", { name: "Enregistrer le meeting" }).click();
-    await expect(page).toHaveURL(/\/admin\/meetings\/[0-9a-f-]+\?enregistre=1$/);
+    await expect(page).toHaveURL(/\/admin\/meetings\/[0-9a-f-]+\?enregistre=1&crees=1$/);
     expect(sql(`select count(*) from athletes where name = '${name}'`)).toBe("1");
+
+    // « Annuler » takes back the athlete this save created, and the Historique keeps the trace.
+    await page.getByRole("button", { name: "Annuler la création de 1 athlète" }).click();
+    await expect(page).toHaveURL(/\?annule=1$/);
+    expect(sql(`select count(*) from athletes where name = '${name}'`)).toBe("0");
   } finally {
     sql(`delete from race_history_meetings where name = '${meeting}'`);
     sql(`delete from athletes where name = '${name}'`);
