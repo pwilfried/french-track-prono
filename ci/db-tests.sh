@@ -34,5 +34,5 @@ export REQUIRE_SUPABASE_TESTS=1
 # Same order as the CI: the prediction contract needs open events, and reopening removes the results
 # another test reads. The rest of the suite is `npm test`.
 npx vitest run src/infra --exclude src/infra/prediction-repository.contract.test.ts
-supabase db query --file supabase/dev/open_events.sql > /dev/null
+npm run --silent db:open-events
 npx vitest run src/infra/prediction-repository.contract.test.ts
