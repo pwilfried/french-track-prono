@@ -256,7 +256,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
   const eveningCard = await loadEveningCard(
     { userId, pseudo: profile.pseudo, bib: profile.bib },
     now,
-    false,
+    true,
   );
 
   const friends = leagues.flatMap((league) => {
@@ -281,6 +281,8 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     action,
     evening,
     shareEvening: eveningCard !== null,
+    // « Hier soir » (#805): from the morning after an evening played; tonight, only the share button.
+    morningRecap: eveningCard !== null && eveningCard.day < day ? eveningCard : null,
     managerTodo: managerTodo ?? [],
     competitionSlug:
       (action?.kind === "predict" && slugOf.get(action.final.id)) || competition.slug,
