@@ -35,13 +35,16 @@ select throws_ok($$update manager_rules set rules = '{"budget": 999}'$$, '42501'
 
 select set_config('request.jwt.claims',
   '{"sub":"ababab00-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
-select lives_ok($$select admin_set_manager_rules('{"budget": 150}', '{manager-meeting}')$$,
+select lives_ok($$select admin_set_manager_rules(
+    (select rules from manager_rules) || '{"budget": 150}', '{manager-meeting}')$$,
   'an admin sets the rules and the eligible competitions');
 select is((select (rules ->> 'budget')::int from manager_rules), 150, 'the new budget is kept');
 select is((select count(*)::int from manager_competitions), 1, 'the competition is eligible');
-select throws_ok($$select admin_set_manager_rules('{"budget": 0}', '{}')$$, '22023', null,
+select throws_ok($$select admin_set_manager_rules(
+    (select rules from manager_rules) || '{"budget": 0}', '{}')$$, '22023', null,
   'rules without a positive budget are refused');
-select throws_ok($$select admin_set_manager_rules('{"budget": 150}', '{no-such-meeting}')$$, 'P0002', null,
+select throws_ok($$select admin_set_manager_rules(
+    (select rules from manager_rules), '{no-such-meeting}')$$, 'P0002', null,
   'an unknown competition is refused');
 
 select * from finish();
