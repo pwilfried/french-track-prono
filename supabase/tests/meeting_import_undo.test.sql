@@ -1,7 +1,7 @@
 -- pgTAP (#2055): the admin undoes the athletes a meeting import created. Only those athletes go,
 -- only while nothing else uses them; the import and the undo are lines of the Historique.
 begin;
-select plan(13);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('d2055000-0000-0000-0000-000000000001', 'admin-undo-imp@example.test'),
