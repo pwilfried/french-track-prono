@@ -68,6 +68,31 @@ test("a player joins a public Manager league in one tap and a private one by its
   await joinerPage.getByRole("button", { name: "Rejoindre la ligue" }).click();
   await expect(joinerPage.getByRole("heading", { level: 1 })).toHaveText(closed);
   await expect(joinerPage.getByText("2 / 4 participants, Privée")).toBeVisible();
+  // A member who is not the creator shares the link too (#2204).
+  const share = joinerPage.getByRole("button", { name: "Partager le lien", exact: true });
+  await expect(share).toBeVisible();
+  // The league is full: the code gives way to « Ligue complète » for everyone.
+  const league = `(select id from manager_leagues where name = '${closed}')`;
+  sql(`insert into manager_members (league_id, user_id)
+       select ${league}, p.id from profiles p
+       where p.id not in (select user_id from manager_members where league_id = ${league})
+       order by p.created_at desc limit 2`);
+  await joinerPage.reload();
+  await expect(joinerPage.getByText("Ligue complète", { exact: true })).toBeVisible();
+  await expect(share).toHaveCount(0);
+  await creatorPage.reload();
+  await expect(creatorPage.getByText("Ligue complète", { exact: true })).toBeVisible();
+  await expect(
+    creatorPage.getByRole("button", { name: "Partager le lien", exact: true }),
+  ).toHaveCount(0);
+  // A place freed again brings the code back.
+  sql(`delete from manager_members where league_id = ${league}
+       and user_id not in (select user_id from manager_members where league_id = ${league}
+                           order by joined_at limit 3)`);
+  await creatorPage.reload();
+  await expect(
+    creatorPage.getByRole("button", { name: "Partager le lien", exact: true }),
+  ).toBeVisible();
 });
 
 test("joining a Manager league whose mercato is launched is refused", async ({
