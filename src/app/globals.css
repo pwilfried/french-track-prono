@@ -439,6 +439,26 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* No grey flash at tap (#1461); a short :active dip replaces it. Zoom and text selection stay untouched.
+   Tailwind v4 already wraps every hover: utility in @media (hover: hover), so hover never sticks on touch. */
+a,
+button,
+summary,
+[role="button"],
+input,
+select,
+textarea,
+label {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a:active,
+button:not(:disabled):active,
+summary:active,
+[role="button"]:active {
+  opacity: 0.8;
+}
+
 /* Hero: logo blue gradient with track lanes */
 .hero {
   background-color: var(--nuit);
