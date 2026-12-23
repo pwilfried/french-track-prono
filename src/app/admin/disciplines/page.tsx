@@ -1,22 +1,31 @@
+import { listDisciplineSheets, type DisciplineSheetData } from "@/application/discipline-sheets";
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError } from "@/application/errors";
 import { ErrorNotice } from "@/components/error-notice";
 import type { Discipline } from "@/domain/discipline";
-import { createSupabaseDisciplineRepository } from "@/infra";
+import {
+  createSupabaseDisciplineRepository,
+  createSupabaseDisciplineSheetRepository,
+} from "@/infra";
 
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
 import { CreateDisciplineForm } from "./create-discipline-form";
+import { SheetForm } from "./sheet-form";
 import { ToleranceForm } from "./tolerance-form";
 
 export default async function DisciplinesPage() {
   const { client } = await adminOnly();
   let disciplines: Discipline[] | "error";
+  let sheets = new Map<string, DisciplineSheetData>();
   try {
-    disciplines = await listDisciplines({
-      disciplines: createSupabaseDisciplineRepository(client),
-    }).execute();
+    const [list, all] = await Promise.all([
+      listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
+      listDisciplineSheets({ sheets: createSupabaseDisciplineSheetRepository(client) }).execute(),
+    ]);
+    disciplines = list;
+    sheets = new Map(all.map((sheet) => [sheet.name, sheet]));
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     disciplines = "error";
@@ -54,6 +63,7 @@ export default async function DisciplinesPage() {
                         : messages.disciplines.direction.higher}
                     </p>
                     <ToleranceForm name={d.name} unit={d.unit} tolerance={d.tolerance} />
+                    {sheets.has(d.name) && <SheetForm sheet={sheets.get(d.name)!} />}
                   </li>
                 ))}
             </ul>

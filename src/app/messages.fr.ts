@@ -537,6 +537,93 @@ export const messages = {
     /** The finals of a competition, or « programme à venir » before any (never « 0 épreuve »). */
     program: (finals: number) => (finals > 0 ? eventsCount(finals) : "programme à venir"),
   },
+  /** The sheet of a discipline for a beginner (#1352), over the event card or page. */
+  disciplineSheet: {
+    open: "C'est quoi ?",
+    openLabel: (event: string) => `C'est quoi ? ${event}`,
+    loading: "Chargement de la fiche…",
+    error: "La fiche n'a pas pu être chargée.",
+    retry: "Réessayer",
+    empty: "Pas encore de fiche pour cette discipline.",
+    records: "Les records",
+    record: { world: "Record du monde", france: "Record de France" },
+    holder: (holder: string, year: number) => `${holder}, ${year}`,
+    updatedOn: (day: string) =>
+      `Mis à jour le ${new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      })}`,
+    tip: "Mon conseil de prono",
+    favourites: (gender: "F" | "M" | "X") =>
+      gender === "F" ? "Les favorites de cette finale" : "Les favoris de cette finale",
+    odds: (odds: number) => `cote ${odds.toLocaleString("fr-FR")}`,
+    drawing: (event: string) => `Schéma : ${event}`,
+    /** The labels of the drawings, validated on 22 Dec 2026. Numbers with a French comma. */
+    diagram: {
+      start: "départ",
+      blocks: "départ, les blocs",
+      finish: "arrivée",
+      startAndFinish: "départ et arrivée",
+      straight: (metres: number) => `${metres} m en ligne droite`,
+      lanes: "8 couloirs, aucun virage",
+      hurdles: (count: number, heightCm: number) =>
+        `${count} haies de ${heightCm.toLocaleString("fr-FR")} cm`,
+      hurdleGaps: (first: number, between: number, last: number) =>
+        `1re haie à ${first.toLocaleString("fr-FR")} m, puis ${between.toLocaleString("fr-FR")} m entre deux haies, ${last.toLocaleString("fr-FR")} m de la dernière à l'arrivée`,
+      bend: (metres: number) =>
+        metres === 300 ? "deux virages, puis la ligne droite" : "un virage, puis la ligne droite",
+      staggered: "départs décalés selon le couloir",
+      oneLap: "1 tour, chacun dans son couloir",
+      lastHundred: "les 100 derniers mètres font mal",
+      lapHurdles: (heightCm: number) => `10 haies de ${heightCm.toLocaleString("fr-FR")} cm`,
+      lapHurdleGaps: "1re haie à 45 m, puis 35 m entre deux haies, 40 m de la dernière à l'arrivée",
+      laps: (metres: number, quarters: number) => {
+        if (metres === 1609) return "un peu plus de 4 tours";
+        const whole = Math.floor(quarters / 4);
+        const rest = ["", " et quart", " et demi", " et trois quarts"][quarters % 4];
+        return `${whole} tours${rest}`;
+      },
+      lastLap: "le dernier tour décide souvent",
+      steeple: "28 barrières, 7 rivières",
+      steepleNote: "les barrières ne tombent pas",
+      water: "la rivière",
+      relayShort: "3 passages de témoin",
+      relayShortNote: "dans des zones de 30 m",
+      relayLong: "1 tour chacun",
+      relayLongNote: "4 relayeurs, 3 passages",
+      relayZone: "zone de passage, 20 m",
+      runUp: "élan",
+      board: "planche",
+      sand: "sable",
+      measured: "longueur mesurée",
+      attempts: "3 à 6 essais, le meilleur compte",
+      hop: "cloche-pied",
+      step: "foulée",
+      jump: "saut",
+      tripleBoard: (metres: number) => `planche à ${metres} m du sable`,
+      curve: "course en courbe",
+      bar: "barre",
+      barNote: "la barre peut trembler, pas tomber",
+      mat: "tapis",
+      heights: "3 essais par hauteur",
+      poleRunUp: "élan, environ 40 m",
+      box: "butoir",
+      pole: "perche",
+      circle: (metres: number) => `cercle de ${metres.toLocaleString("fr-FR")} m`,
+      sector: "secteur de 35 degrés",
+      cage: "cage",
+      javelinRunUp: "piste d'élan, pas de cercle",
+      line: "ligne",
+      javelinNote: "la pointe doit toucher le sol en premier",
+      half: "21,1 km, la moitié",
+      wall: "30 km, là où ça craque",
+      marathonFinish: "arrivée, 42,195 km",
+      road: "42,195 km sur route, en ville",
+      combined: (count: number) => `${count} épreuves, un total de points`,
+    },
+  },
   events: {
     filtersLabel: "Filtrer les épreuves",
     filters: { todo: "À faire", posed: "Posés", done: "Terminées", all: "Toutes" },
@@ -4146,6 +4233,33 @@ export const messages = {
     save: "Enregistrer",
     saving: "…",
     saved: "✓ Enregistré",
+    /** The sheet of a discipline for a beginner (#1352). */
+    sheet: {
+      summary: "Fiche « C'est quoi ? » et records",
+      description: (name: string) => `C'est quoi ? (${name}, 400 caractères au plus)`,
+      tip: (name: string) => `Conseil de prono (${name}, 300 caractères au plus)`,
+      textsHint: "Texte brut, sans retour à la ligne. Un champ vide n'est pas affiché.",
+      saveTexts: "Enregistrer les textes",
+      recordsTitle: "Records",
+      recordsHint:
+        "La date de mise à jour est celle de l'enregistrement. Une marque vide retire le record.",
+      record: (scope: "world" | "france", gender: "F" | "M" | "X") =>
+        `${scope === "world" ? "Record du monde" : "Record de France"} ${
+          gender === "F" ? "femmes" : gender === "M" ? "hommes" : "mixte"
+        }`,
+      mark: "Marque",
+      holder: "Détenteur",
+      holderPlaceholder: "Nom (pays)",
+      year: "Année",
+      saveRecord: "Enregistrer le record",
+      updatedOn: (day: string) =>
+        `Mis à jour le ${new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        })}`,
+    },
   },
   /** Races of the athletes (#1264): meetings of the past, counts and corrections. */
   adminRaces: {
@@ -7047,6 +7161,10 @@ export const messages = {
     DISCIPLINE_EXISTS: "Cette discipline existe déjà.",
     DISCIPLINE_NAME_INVALID: "Donne un nom (2 à 40 caractères), une famille et une unité.",
     DISCIPLINES_UNAVAILABLE: "Les disciplines n'ont pas pu être chargées. Réessaie.",
+    DISCIPLINE_TEXT_TOO_LONG:
+      "Texte trop long : 400 caractères au plus pour « C'est quoi ? », 300 pour le conseil.",
+    RECORD_INVALID:
+      "Record incomplet : une marque lisible, un détenteur (2 à 80 caractères) et une année (1900 à 2100).",
     ATHLETES_UNAVAILABLE: "La fiche athlète n'a pas pu être chargée. Réessaie.",
     ATHLETE_PRICE_INVALID:
       "Le prix est un nombre entier de crédits, au moins 1 (vide pour retirer l'athlète du catalogue).",
