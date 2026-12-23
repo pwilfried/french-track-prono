@@ -117,3 +117,15 @@ export const SheetWithFilters: StoryObj<typeof CatalogueFilterSheet> = {
     ).toBeVisible();
   },
 };
+
+/** Dark theme: the chips that are off keep a visible outline (#2267). */
+export const SheetWithFiltersDark: StoryObj<typeof CatalogueFilterSheet> = {
+  ...SheetWithFilters,
+  decorators: [
+    (Story) => (
+      <div className="dark game-night min-h-screen bg-game-page">
+        <Story />
+      </div>
+    ),
+  ],
+};
