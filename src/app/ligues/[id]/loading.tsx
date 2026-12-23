@@ -1,4 +1,5 @@
-import { PageSkeleton, SkeletonBlock } from "@/components/shell/page-skeleton";
+import { SkeletonBar, SkeletonCard, SkeletonLanes } from "@/components/shell/game-skeleton";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 import { messages } from "../../messages.fr";
 
@@ -7,13 +8,11 @@ export default function Loading() {
   return (
     <PageSkeleton label={messages.loading.league}>
       <div className="flex items-center justify-between gap-3">
-        <SkeletonBlock className="h-7 w-44" />
-        <SkeletonBlock className="h-11 w-28" />
+        <SkeletonBar className="h-5 w-44" />
+        <SkeletonCard className="h-11 w-28" />
       </div>
-      {Array.from({ length: 7 }, (_, i) => (
-        <SkeletonBlock key={i} className="h-11" />
-      ))}
-      <SkeletonBlock className="h-24" />
+      <SkeletonLanes count={7} rowClassName="h-12" withPill />
+      <SkeletonCard className="h-24" />
     </PageSkeleton>
   );
 }
