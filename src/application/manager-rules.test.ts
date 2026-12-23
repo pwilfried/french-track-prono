@@ -39,6 +39,11 @@ function repository(outcome: "saved" | "not_admin" | "unknown_competition" = "sa
   const saved: ManagerRuleSet[] = [];
   const repo: ManagerRuleRepository = {
     get: async () => saved.at(-1) ?? { rules, competitionSlugs: [] },
+    getPublic: async () => {
+      const { budget, minTeamSize, quotas, lineup, tablesDivisor, bonuses } =
+        saved.at(-1)?.rules ?? rules;
+      return { budget, minTeamSize, quotas, lineup, tablesDivisor, bonuses };
+    },
     save: async (set) => {
       if (outcome === "saved") saved.push(set);
       return outcome;

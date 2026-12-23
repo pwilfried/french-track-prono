@@ -1,10 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
-import type { ManagerRuleRepository } from "@/application/manager-rules";
+import type { ManagerRuleRepository, PublicManagerRules } from "@/application/manager-rules";
 import type { ManagerRules } from "@/domain/manager-rules";
 
-/** Reads need a signed-in session; writes go through admin_set_manager_rules (admins only). */
+/** Reads need a signed-in session, except `getPublic` (public_manager_rules); writes go through admin_set_manager_rules (admins only). */
 export function createSupabaseManagerRuleRepository(client: SupabaseClient): ManagerRuleRepository {
   return {
     async get() {
@@ -20,6 +20,12 @@ export function createSupabaseManagerRuleRepository(client: SupabaseClient): Man
         rules: rules.data.rules,
         competitionSlugs: competitions.data.map((row) => row.competitions.slug).sort(),
       };
+    },
+
+    async getPublic() {
+      const { data, error } = await client.rpc("public_manager_rules");
+      if (error || !data) throw new UseCaseError("MANAGER_RULES_UNAVAILABLE");
+      return data as PublicManagerRules;
     },
 
     async save(set) {

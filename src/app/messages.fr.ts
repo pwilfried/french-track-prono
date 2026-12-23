@@ -3898,6 +3898,52 @@ export const messages = {
       jokers: "Dans les ligues seulement",
       faq: "Forfait, ex æquo, oubli, PB et SB",
     },
+    /** The two tabs of the page (#2105): one address each, to send the link. */
+    tabsLabel: "Choisis un jeu",
+    tabs: { pronos: "Les pronos", manager: "Le Manager" },
+    /** « Comment jouer », Manager tab (#2105): every number is read from the rules in force. */
+    manager: {
+      title: "Comment jouer au Manager",
+      intro:
+        "Tu es manager d'une équipe d'athlètes. Recrute-les aux enchères, aligne-les avant chaque compétition et affronte un autre manager de ta ligue.",
+      stepsTitle: "Trois étapes",
+      recruitTitle: "1. Recrute",
+      recruit: (budget: number, minTeamSize: number) =>
+        `Tu as ${credits(budget)} pour recruter, à des enchères secrètes : personne ne voit les offres des autres. Ton équipe compte au moins ${minTeamSize} athlètes, sans maximum : c'est le budget qui décide.`,
+      lineupTitle: "2. Aligne",
+      lineup: (starters: number, perFamily: number, bench: number, families: string) =>
+        `Avant chaque compétition, place ${starters} titulaires sur le stade : ${perFamily} par famille (${families}). ${
+          bench > 0
+            ? `Tu ranges aussi ${bench} ${bench <= 1 ? "remplaçant" : "remplaçants"} sur le banc.`
+            : "Il n'y a pas de banc : seuls les titulaires jouent."
+        }`,
+      stadiumLabel: "Le stade, vide",
+      duelsTitle: "3. Affronte",
+      duels:
+        "À chaque journée, ton équipe affronte celle d'un autre manager : victoire 3 points, nul 1, défaite 0.",
+      leagueNote:
+        "Chaque ligue garde les règles du jour de sa création. Dans une ligue, la feuille « Règles de la ligue » reste la référence.",
+      moreTitle: "Pour aller plus loin",
+      moreHints: {
+        format: "Aller-retour ou aller simple",
+        points: "Ce que rapporte un athlète, et les bonus",
+        substitutes: "Quand un remplaçant entre (R et T)",
+        forgotten: "Oublis et réserve",
+      },
+      formatTitle: "Le format de la saison",
+      formatBody: [
+        "Aller-retour : chacun affronte les autres deux fois.",
+        "Aller simple : chacun affronte les autres une fois, quand il n'y a pas assez de compétitions pour un aller-retour.",
+      ],
+      pointsTitle: "Les points d'un athlète",
+      substitutesTitle: "Les remplaçants",
+      forgottenTitle: "Oublis et réserve",
+      createLink: "Créer ou rejoindre une ligue",
+      /** From the Manager home and the preview without an account. */
+      link: "Comment jouer au Manager ?",
+      unavailable:
+        "Les règles du Manager ne sont pas disponibles pour le moment. Reviens plus tard.",
+    },
     play: "Aller jouer",
     link: "Comment jouer ?",
     helpLabel: "Comment jouer : les règles",

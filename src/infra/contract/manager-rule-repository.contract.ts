@@ -6,6 +6,8 @@ import type { ManagerRuleRepository } from "@/application/manager-rules";
 export type ManagerRuleWorld = {
   admin: ManagerRuleRepository;
   player: ManagerRuleRepository;
+  /** No session at all. */
+  visitor: ManagerRuleRepository;
   competitionSlug: string;
   restore: () => Promise<void>;
 };
@@ -32,6 +34,21 @@ export function managerRuleRepositoryContract(
         expect(await w.admin.save(changed)).toBe("saved");
 
         expect(await w.player.get()).toEqual(changed);
+      } finally {
+        await w.restore();
+      }
+    });
+
+    it("gives a visitor the general rules only", async () => {
+      const w = await world();
+      try {
+        const { rules } = await w.player.get();
+        const seen = await w.visitor.getPublic();
+        expect(Object.keys(seen).sort()).toEqual(
+          ["bonuses", "budget", "lineup", "minTeamSize", "quotas", "tablesDivisor"].sort(),
+        );
+        expect(seen.budget).toBe(rules.budget);
+        expect(seen.lineup).toEqual(rules.lineup);
       } finally {
         await w.restore();
       }
