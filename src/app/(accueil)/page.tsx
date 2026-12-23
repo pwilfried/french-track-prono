@@ -14,6 +14,7 @@ import { PlayerHome } from "@/components/home/player-home";
 import { VisitorHome } from "@/components/home/visitor-home";
 import { competitionDay } from "@/domain/competition";
 import { homeCommunityCard, homeNews } from "@/domain/community";
+import { rulesFromScale } from "@/domain/fun-facts";
 import { daysUntil } from "@/domain/competition";
 import { firstFinalToPredict } from "@/domain/home";
 
@@ -42,8 +43,9 @@ function stepPoints(scale: Record<string, number>) {
 }
 
 /**
- * The visitor's home (#439): the sign-in, then the first open final of the next competition; the
- * card shows that competition while it is to come or has finals still open.
+ * The visitor's home (#439, #2101): a trial race counted with the scale in force, then the sign-in
+ * and the first open final of the next competition; the card shows that competition while it is to
+ * come or has finals still open.
  */
 async function Visitor({ coming, today }: { coming: ShownCompetition[]; today: string }) {
   const competition = await currentCompetition();
@@ -64,7 +66,7 @@ async function Visitor({ coming, today }: { coming: ShownCompetition[]; today: s
       playHref={
         final ? `/connexion?next=${encodeURIComponent(`/epreuves/${final}`)}` : "/connexion"
       }
-      {...stepPoints(scale)}
+      rules={rulesFromScale(scale)}
       competition={
         shown && {
           slug: shown.slug,

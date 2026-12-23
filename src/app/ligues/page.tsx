@@ -63,7 +63,7 @@ export default async function LeaguesPage({
         intro={messages.visitorTeaser.leagues.text}
         back={back}
       >
-        <LeaguesDemo />
+        <LeaguesDemo withNote />
       </VisitorTeaser>
     );
   }
