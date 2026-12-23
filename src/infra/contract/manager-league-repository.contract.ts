@@ -256,6 +256,34 @@ export function managerLeagueRepositoryContract(
       ).toBe("mercato_open");
     });
 
+    it("lets a participant leave before the mercato, then come back with the code", async () => {
+      const w = await world();
+      const created = await w.creator.create(
+        "Les Demi-Fondeurs",
+        false,
+        w.competitionIds.slice(0, 6),
+        4,
+      );
+      if (typeof created === "string") throw new Error("the league is created");
+      const code = (await w.creator.find(created.id))!.inviteCode;
+      expect(await w.other.join(code)).toEqual({ outcome: "joined", leagueId: created.id });
+
+      expect(await w.creator.leave(created.id)).toBe("owner");
+      expect(await w.other.leave(created.id)).toBe("left");
+      // A second tap changes nothing.
+      expect(await w.other.leave(created.id)).toBe("left");
+      expect(await w.other.find(created.id)).toBeNull();
+      expect((await w.other.listMine()).map((l) => l.id)).not.toContain(created.id);
+      expect((await w.creator.find(created.id))?.memberCount).toBe(1);
+
+      expect(await w.other.join(code)).toEqual({ outcome: "joined", leagueId: created.id });
+      expect((await w.creator.find(created.id))?.memberCount).toBe(2);
+
+      await w.openMercato(created.id);
+      expect(await w.other.leave(created.id)).toBe("mercato_open");
+      expect((await w.creator.find(created.id))?.memberCount).toBe(2);
+    });
+
     it("refuses a banned name", async () => {
       const w = await world();
       expect(await w.creator.create("Ligue FFA", false, w.competitionIds.slice(0, 6), 4)).toBe(
