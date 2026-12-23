@@ -163,7 +163,7 @@ export default async function ManagerPage({
                   {ongoing.map(renderLeague)}
                 </ul>
                 <FinishedLeagues
-                  title={messages.leagues.seasons.closedGroup}
+                  title={messages.leagues.seasons.closedGroup(finished.length)}
                   moreLabel={messages.leagues.seasons.closedMore}
                   items={finished.map(renderLeague)}
                 />

@@ -250,7 +250,7 @@ export default async function LeaguesPage({
                     {rows.filter((r) => !r.league.closedAt).map(renderRow)}
                   </ul>
                   <FinishedLeagues
-                    title={text.seasons.closedGroup}
+                    title={text.seasons.closedGroup(rows.filter((r) => r.league.closedAt).length)}
                     moreLabel={text.seasons.closedMore}
                     items={rows.filter((r) => r.league.closedAt).map(renderRow)}
                   />

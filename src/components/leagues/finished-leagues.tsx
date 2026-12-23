@@ -14,7 +14,7 @@ export function FinishedLeagues({
   moreLabel,
   items,
 }: {
-  title: (count: number) => string;
+  title: string;
   moreLabel: string;
   items: ReactNode[];
 }) {
@@ -30,7 +30,7 @@ export function FinishedLeagues({
         onClick={() => setOpen((v) => !v)}
         className="flex min-h-11 items-center justify-between border-b border-game-edge pb-1 text-left text-sm font-bold text-game-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold"
       >
-        <span>{title(items.length)}</span>
+        <span>{title}</span>
         <span aria-hidden="true">{open ? "−" : "+"}</span>
       </button>
       {open && (
