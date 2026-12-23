@@ -8,6 +8,7 @@ import { listEvents } from "@/application/list-events";
 import { getPlayerDetails } from "@/application/player-details";
 import { getMySeason } from "@/application/get-my-season";
 import { getMyManagerHonours } from "@/application/manager-honours";
+import { getMyPersonalBests } from "@/application/personal-bests";
 import { getNewTrophies, getTrophyShowcase } from "@/application/trophies";
 import { rankingHref } from "@/components/leaderboard/ranking-href";
 import { AthleteCard } from "@/components/profile/athlete-card";
@@ -23,6 +24,7 @@ import { BestShot, SeasonTiles } from "@/components/profile/season-blocks";
 import { SeasonCurve } from "@/components/profile/season-curve";
 import { AnimalChange } from "@/components/band/animal-change";
 import { BandPoints } from "@/components/band/band-points";
+import { PersonalBestEntry } from "@/components/personal-bests/personal-best-entry";
 import { TIME_ZONE } from "@/domain/competition";
 import { firstFinalToPredict } from "@/domain/home";
 import { ALL_SEASONS, seasonName, seasonToSee } from "@/domain/season";
@@ -30,6 +32,7 @@ import { trophyKey } from "@/domain/trophies";
 import {
   createSupabaseClubNoticeRepository,
   createSupabaseManagerHonoursRepository,
+  createSupabaseMyFinalsReader,
   createSupabasePlayerDetailsRepository,
   createSupabaseTrophyRepository,
 } from "@/infra";
@@ -115,44 +118,56 @@ export default async function ProfilePage({
   });
   if (!profile) redirect(`/bienvenue?next=${encodeURIComponent("/profil")}`);
   const params = await searchParams;
-  const [{ season, shown, badges, choice }, details, clubNotices, honours, shelves, newTrophies] =
-    await Promise.all([
-      loadSeason(user.userId, params.saison),
-      readOr(
-        "profile details",
-        getPlayerDetails({ details: createSupabasePlayerDetailsRepository(client) }).execute({
-          userId: user.userId,
-        }),
-        null,
-      ),
-      readOr(
-        "club notices",
-        getClubNotices({ notices: createSupabaseClubNoticeRepository(client) }).execute(),
-        [],
-      ),
-      readOr(
-        "manager honours",
-        getMyManagerHonours({
-          honours: createSupabaseManagerHonoursRepository(client),
-          userId: user.userId,
-        }).execute(),
-        [],
-      ),
-      readOr(
-        "trophies",
-        getTrophyShowcase({ trophies: createSupabaseTrophyRepository(client) }).execute({
-          userId: user.userId,
-        }),
-        null,
-      ),
-      readOr(
-        "new trophies",
-        getNewTrophies({ trophies: createSupabaseTrophyRepository(client) }).execute({
-          userId: user.userId,
-        }),
-        [],
-      ),
-    ]);
+  const [
+    { season, shown, badges, choice },
+    details,
+    clubNotices,
+    honours,
+    shelves,
+    newTrophies,
+    personalBests,
+  ] = await Promise.all([
+    loadSeason(user.userId, params.saison),
+    readOr(
+      "profile details",
+      getPlayerDetails({ details: createSupabasePlayerDetailsRepository(client) }).execute({
+        userId: user.userId,
+      }),
+      null,
+    ),
+    readOr(
+      "club notices",
+      getClubNotices({ notices: createSupabaseClubNoticeRepository(client) }).execute(),
+      [],
+    ),
+    readOr(
+      "manager honours",
+      getMyManagerHonours({
+        honours: createSupabaseManagerHonoursRepository(client),
+        userId: user.userId,
+      }).execute(),
+      [],
+    ),
+    readOr(
+      "trophies",
+      getTrophyShowcase({ trophies: createSupabaseTrophyRepository(client) }).execute({
+        userId: user.userId,
+      }),
+      null,
+    ),
+    readOr(
+      "new trophies",
+      getNewTrophies({ trophies: createSupabaseTrophyRepository(client) }).execute({
+        userId: user.userId,
+      }),
+      [],
+    ),
+    readOr(
+      "personal bests",
+      getMyPersonalBests({ finals: createSupabaseMyFinalsReader(client) }).execute(),
+      null,
+    ),
+  ]);
   const notice = params.email
     ? messages.changeEmail.done
     : params.enregistre
@@ -232,6 +247,9 @@ export default async function ProfilePage({
               : null
           }
         />
+        {personalBests && (
+          <PersonalBestEntry count={personalBests.bests.length} latest={personalBests.latest} />
+        )}
 
         {season && starting && !showTabs && (
           <ProfileStart predictions={season.stats.predictions} finalSlug={finalSlug} />

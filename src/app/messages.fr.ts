@@ -167,6 +167,7 @@ export const messages = {
     manager: "Chargement du Manager…",
     event: "Chargement de l'épreuve…",
     profile: "Chargement du profil…",
+    personalBests: "Chargement de tes PB…",
     league: "Chargement de la ligue…",
     leagueEvent: "Chargement de l'épreuve de la ligue…",
     competition: "Chargement de la compétition…",
@@ -5950,6 +5951,44 @@ export const messages = {
     signingOut: "Déconnexion en cours…",
     deleteLink: "Supprimer mon compte",
   },
+  /** Personal bests (#1828): private, one per discipline, women and men together. Never « RP ». */
+  personalBests: {
+    title: "Mes PB",
+    intro: "Ton meilleur score sur une finale, discipline par discipline. Toi seul les vois.",
+    back: "Retour à Mon profil",
+    empty:
+      "Ton premier score dans une discipline devient ton PB. À toi de le battre à la finale suivante.",
+    predict: "Pronostiquer",
+    /** « Rabat, 31 mai 2026 »: where and when a PB was set. */
+    where: (place: string, day: string) => `${place}, ${day}`,
+    isNew: "Nouveau",
+    newLabel: "nouveau PB",
+    otherFamily: "Relais et autres",
+    moreFamilies: (count: number) =>
+      count === 1 ? "Voir l'autre famille" : `Voir les ${count} autres familles`,
+    row: (discipline: string, points: number) => `${discipline}, PB ${pts(points)}`,
+    /** The entry on « Mon profil ». */
+    entry: "Mes PB",
+    entrySummary: (count: number, latest: string) =>
+      `${count} discipline${count > 1 ? "s" : ""}, le dernier au ${latest}`,
+    entryEmpty: "Ton premier score dans une discipline devient ton PB.",
+    /** The page of one discipline. */
+    detailBack: "Retour à Mes PB",
+    played: (count: number) =>
+      `${count} finale${count > 1 ? "s" : ""} jouée${count > 1 ? "s" : ""}, femmes et hommes`,
+    pb: "PB",
+    sb: (season: string) => `SB, saison ${season}`,
+    noSb: "Pas encore de finale cette saison.",
+    lastFinals: "Tes dernières finales",
+    more: "Voir plus",
+    footnote: "Points du classement général, sans les jokers de ligue.",
+    unknown: "Tu n'as pas encore de score sur une finale de cette discipline.",
+    /** « PB ! » on the result of a final. */
+    beaten: (points: number) => `${pts(points)}, PB !`,
+    beatenBy: (gain: number, place: string, day: string) =>
+      `${pts(gain)} de mieux qu'à ${place} le ${day}.`,
+    seeMine: "Voir mes PB",
+  },
   profile: {
     title: "Mon profil",
     season: "Saison",
@@ -7330,6 +7369,8 @@ export const messages = {
     EVENT_NOT_LOCKED: "Les pronos de cette épreuve ne sont pas encore fermés.",
     POINTS_UNAVAILABLE:
       "Les points ne sont pas disponibles pour le moment. Réessaie dans un instant.",
+    PERSONAL_BESTS_UNAVAILABLE:
+      "Tes PB ne sont pas disponibles pour le moment. Réessaie dans un instant.",
     INVALID_REACTION: "Cette réaction n’existe pas.",
     REACTION_NOT_ALLOWED: "Tu peux réagir aux pronos des autres une fois l’épreuve verrouillée.",
     MOMENT_REACTION_REFUSED: "Seuls les membres de la ligue réagissent à ses moments.",
