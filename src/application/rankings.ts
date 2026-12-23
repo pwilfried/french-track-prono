@@ -158,7 +158,7 @@ export type LeagueScope = {
   competitionAddedAt?: Record<string, string>;
 };
 
-type LeaguePorts = {
+export type LeaguePorts = {
   ranking: RankingRepository;
   leagues: Pick<LeagueRepository, "members">;
   /** The jokers played in the league; absent: none counts. */
@@ -169,7 +169,7 @@ type LeaguePorts = {
  * The score lines of a league with its jokers, and a line at 0 for each member: a member without
  * points yet is ranked too, and the members read. LEAGUE_NOT_FOUND when the player cannot see it.
  */
-async function leagueScoreLines(
+export async function leagueScoreLines(
   ports: LeaguePorts,
   input: LeagueScope & { competitionSlugs: string[] },
   /** Lines already read, tagged with their competition: those of the league are kept. */
@@ -326,7 +326,7 @@ export function getLeagueStanding(ports: LeaguePorts) {
 }
 
 /** Leagues as listed for the player: `League` fits. */
-type MyLeague = {
+export type MyLeague = {
   id: string;
   competitionSlugs: string[];
   families?: LeagueFamilyRule[];
