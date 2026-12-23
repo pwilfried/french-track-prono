@@ -12,14 +12,19 @@ test("a visitor opens « Comment jouer » from the home page and reads the scale
 
   await expect(page).toHaveURL(/\/regles$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comment jouer");
-  for (const title of [
-    "Le podium",
-    "Les cotes",
-    "Les perfs",
-    "Les jokers de ligue",
-    "Questions fréquentes",
-  ]) {
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Pour aller plus loin" })).toBeVisible();
+  await expect(
+    page.getByText(/\d+ points? pour chaque bonne place, et \d+ de bonus/),
+  ).toBeVisible();
+
+  // Each folded block opens by its title, and « Autre athlète » is still explained.
+  for (const title of ["Les cotes", "Les perfs", "Le coup de flair", "Les jokers de ligue"]) {
+    await expect(page.getByRole("group").filter({ hasText: title }).first()).toBeVisible();
   }
-  await expect(page.getByText(/podium parfait = 3 × \d+ \+ \d+ = \d+ points/)).toBeVisible();
+  await page.getByText("Les cotes", { exact: true }).click();
+  await expect(page.getByText(/« Autre athlète » est juste/)).toBeVisible();
+
+  // A link to a block opens it.
+  await page.goto("/regles#faq");
+  await expect(page.getByText(/Faut-il une ligue pour jouer/)).toBeVisible();
 });
