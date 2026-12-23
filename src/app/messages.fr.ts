@@ -1358,6 +1358,16 @@ export const messages = {
   },
   lineup: {
     title: "Mon alignement",
+    /** « Match aller » (#1459): shown on a return-leg lineup once the first leg is played. */
+    firstLeg: {
+      title: "Match aller",
+      outcome: { win: "Victoire", draw: "Nul", loss: "Défaite" } as Record<
+        "win" | "draw" | "loss",
+        string
+      >,
+      line: (opponent: string, mine: number, theirs: number) =>
+        `contre ${opponent} : ${mine} – ${theirs}`,
+    },
     /** « Ton premier alignement » (#1037): shown until a lineup has been validated in the league. */
     first: {
       title: "Ton premier alignement",
