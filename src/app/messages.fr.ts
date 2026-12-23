@@ -1055,6 +1055,12 @@ export const messages = {
     inBudget: "Dans mon budget",
     bidsOnly: "Mes enchères",
     clearFilters: "Effacer les filtres",
+    /** The button over the list and the title of its sheet (#2067); the number of filters follows the word. */
+    filtersSheet: "Filtres",
+    filtersCount: (count: number) => `Filtres, ${count} ${count > 1 ? "actifs" : "actif"}`,
+    /** The apply button of the sheet; « Voir les athlètes » while the number is being counted. */
+    seeAthletes: (count: number | null) =>
+      count === null ? "Voir les athlètes" : `Voir les ${athletesCount(count)}`,
     sortLabel: "Trier",
     sorts: {
       price_desc: "Prix ↓",
@@ -1430,6 +1436,16 @@ export const messages = {
   },
   lineup: {
     title: "Mon alignement",
+    /** « Match aller » (#1459): shown on a return-leg lineup once the first leg is played. */
+    firstLeg: {
+      title: "Match aller",
+      outcome: { win: "Victoire", draw: "Nul", loss: "Défaite" } as Record<
+        "win" | "draw" | "loss",
+        string
+      >,
+      line: (opponent: string, mine: number, theirs: number) =>
+        `contre ${opponent} : ${mine} – ${theirs}`,
+    },
     /** « Ton premier alignement » (#1037): shown until a lineup has been validated in the league. */
     first: {
       title: "Ton premier alignement",

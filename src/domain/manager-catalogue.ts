@@ -1,7 +1,13 @@
 import type { DisciplineFamily } from "./discipline";
 import { matchesWords } from "./list-view";
 import { isRare, isRegular, participationRate } from "./athlete-list";
-import { inManagerFamily, type ManagerFamily, type ManagerSex } from "./manager-rules";
+import {
+  ALL_MANAGER_FAMILIES,
+  inManagerFamily,
+  MANAGER_SEXES,
+  type ManagerFamily,
+  type ManagerSex,
+} from "./manager-rules";
 
 /**
  * An athlete of the mercato catalogue of a league (v0.13, #421). Only athletes the admin gave a
@@ -102,3 +108,76 @@ export const missesCatalogueForMainDiscipline = (a: {
 /** The search looks at the name, the country and the discipline. */
 export const matchesCatalogueSearch = (a: CatalogueAthlete, normalizedQuery: string) =>
   matchesWords(`${a.name} ${a.countryCode} ${a.discipline}`, normalizedQuery);
+
+/** The filters of the catalogue as the address carries them (#2067). */
+export type CatalogueParams = {
+  sex: ManagerSex | null;
+  family: ManagerFamily | null;
+  discipline: string | null;
+  availableOnly: boolean;
+  participation: ParticipationFilter | null;
+  inBudget: boolean;
+  myBids: boolean;
+  sort: CatalogueSort;
+};
+
+export const DEFAULT_CATALOGUE_PARAMS: CatalogueParams = {
+  sex: null,
+  family: null,
+  discipline: null,
+  availableOnly: true,
+  participation: null,
+  inBudget: false,
+  myBids: false,
+  sort: DEFAULT_CATALOGUE_SORT,
+};
+
+/** Reads the filters from the address: anything unknown falls back to the default. */
+export function parseCatalogueParams(search: {
+  sexe?: string;
+  famille?: string;
+  epreuve?: string;
+  libres?: string;
+  participation?: string;
+  tri?: string;
+  budget?: string;
+  encheres?: string;
+}): CatalogueParams {
+  const family = ALL_MANAGER_FAMILIES.find((f) => f === search.famille) ?? null;
+  return {
+    sex: MANAGER_SEXES.find((s) => s === search.sexe) ?? null,
+    family,
+    // A discipline belongs to a family.
+    discipline: family ? (search.epreuve?.slice(0, 60) ?? null) : null,
+    // Available athletes show by default; « libres=0 » shows the taken ones too (#1087).
+    availableOnly: search.libres !== "0",
+    participation: PARTICIPATION_FILTERS.find((p) => p === search.participation) ?? null,
+    inBudget: search.budget === "1",
+    myBids: search.encheres === "1",
+    sort: CATALOGUE_SORTS.find((t) => t === search.tri) ?? DEFAULT_CATALOGUE_SORT,
+  };
+}
+
+/** The query string of the catalogue: only what differs from the default; page 1 has no page. */
+export function catalogueQuery(query: string, params: CatalogueParams, page = 1): string {
+  return new URLSearchParams({
+    ...(query && { q: query }),
+    ...(params.sex && { sexe: params.sex }),
+    ...(params.family && { famille: params.family }),
+    ...(params.family && params.discipline && { epreuve: params.discipline }),
+    ...(!params.availableOnly && { libres: "0" }),
+    ...(params.participation && { participation: params.participation }),
+    ...(params.inBudget && { budget: "1" }),
+    ...(params.myBids && { encheres: "1" }),
+    ...(params.sort !== DEFAULT_CATALOGUE_SORT && { tri: params.sort }),
+    ...(page > 1 && { page: String(page) }),
+  }).toString();
+}
+
+/**
+ * How many filters of the « Filtres » sheet are on (#2067): discipline, sex, participation, and
+ * each toggle away from its default. Search, family and sort are not counted.
+ */
+export const activeCatalogueFilters = (p: CatalogueParams) =>
+  [p.discipline, p.sex, p.participation, !p.availableOnly, p.inBudget, p.myBids].filter(Boolean)
+    .length;

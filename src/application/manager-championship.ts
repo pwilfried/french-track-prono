@@ -1,10 +1,12 @@
 import {
   duelResult,
+  firstLegAgainst,
   managerStandings,
   matchdayState,
   nextDuel,
   seasonDuels,
   type DuelResult,
+  type FirstLegResult,
   type MatchdayState,
   type SeasonFixture,
   type SeasonMatchday,
@@ -223,6 +225,30 @@ export function getManagerStandings(ports: Ports) {
             .sort((a, b) => Number(b.mine) - Number(a.mine)),
         },
       };
+    },
+  };
+}
+
+/**
+ * The first leg against the opponent of a return-leg lineup (#1459): their result and both scores;
+ * null when there is none to show. LEAGUE_NOT_FOUND outside the league: a player only reads the
+ * duels of their own leagues.
+ */
+export function getFirstLegResult(ports: Ports) {
+  return {
+    async execute(input: {
+      leagueId: string;
+      competitionId: string;
+    }): Promise<(FirstLegResult & { opponentPseudo: string }) | null> {
+      const { season, matchdays, participant } = await loadSeason(ports, input.leagueId);
+      const result = firstLegAgainst(
+        ports.userId,
+        input.competitionId,
+        matchdays,
+        season.fixtures,
+        season.scores,
+      );
+      return result && { ...result, opponentPseudo: participant(result.opponent).pseudo };
     },
   };
 }
