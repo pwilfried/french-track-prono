@@ -1,3 +1,5 @@
+> **Remplacée le 23 déc. 2026** par la maquette validée `boards/2043/choix/` : le créateur choisit 5 jokers, Classique et Chaos sont des sélections toutes prêtes. Ce qui suit reste pour mémoire.
+
 # Ligue Classique ou Chaos (maquette validée par Prince le 22 déc. 2026)
 
 Référence visuelle de #2043. Canevas : https://claude.ai/artifact/7xXqtrHkmTJNWCPBAWDNn5. **À reproduire avec les composants et jetons de l'app, pas à copier.** Données inventées.
