@@ -1409,6 +1409,13 @@ export const messages = {
     stadium: "Titulaires",
     tag: { todo: "À valider", validated: "Validé", locked: "Verrouillé" },
     legend: "R remplaçant prévu, T remplacement tactique. Touche une place pour la régler.",
+    /** The average of an athlete in the league and their form (#1457), read aloud. */
+    formLabel: (average: number | null, form: (number | null)[]) =>
+      average === null
+        ? "Pas encore de journée jouée"
+        : `Moyenne ${average} points. Forme, de la plus ancienne à la dernière journée : ${form
+            .map((p) => (p === null ? "absent" : `${p} points`))
+            .join(", ")}`,
     spotNote: (substitute: string | null, threshold: string | null) =>
       [substitute && `R ${substitute}`, threshold && `T ${threshold}`].filter(Boolean).join(" "),
     place: {

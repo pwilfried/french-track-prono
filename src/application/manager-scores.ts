@@ -4,6 +4,7 @@ import {
   type ManagerJokerEffect,
   type ManagerJokerPlay,
 } from "@/domain/manager-jokers";
+import { athleteForm, type AthleteForm, type ScoredMatchday } from "@/domain/manager-athlete-form";
 import type { ManagerBonus } from "@/domain/manager-rules";
 import {
   managerCompetitionScore,
@@ -87,6 +88,11 @@ export interface ManagerScoreRepository {
   replace(competitionId: string, lines: ManagerScoreLine[]): Promise<"saved" | "not_admin">;
   /** The player's own score; null before the first computation. */
   mine(leagueId: string, competitionId: string): Promise<StoredManagerScore | null | "not_member">;
+  /**
+   * The player's own complete scores in the league, the oldest competition first (#1457): who
+   * counted on each matchday, with their status and points. Empty for a player outside the league.
+   */
+  season(leagueId: string): Promise<ScoredMatchday[]>;
 }
 
 /**
@@ -257,6 +263,22 @@ export function getMyManagerScore(ports: {
           countryCode: countryOf(b.athleteId),
         }));
       return { ...base, score: { ...score, athletes }, bench: { replaced, unused } };
+    },
+  };
+}
+
+/**
+ * The average and the form bar of each athlete of the player's team over the season (#1457),
+ * from the matchdays already scored. Every athlete has an entry, empty before their first one.
+ */
+export function getMyAthleteForms(ports: { scores: Pick<ManagerScoreRepository, "season"> }) {
+  return {
+    async execute(input: {
+      leagueId: string;
+      athleteIds: string[];
+    }): Promise<Record<string, AthleteForm>> {
+      const season = await ports.scores.season(input.leagueId);
+      return Object.fromEntries(input.athleteIds.map((id) => [id, athleteForm(season, id)]));
     },
   };
 }

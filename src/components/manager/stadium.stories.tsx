@@ -48,6 +48,13 @@ function Layout({
               key={i}
               label={`Athlète ${i}`}
               note={i === 0 ? "R Démo Maximilienne T 13,40" : undefined}
+              form={
+                i % 3 === 0
+                  ? undefined
+                  : i % 3 === 1
+                    ? { average: 87, form: [null, 40, 120, null, 95] }
+                    : { average: 0, form: [null, null, null, null, null] }
+              }
               athlete={{
                 name: `Démo Anne-Charlotte Vandenberghe-Okonkwo ${i}`,
                 discipline: DISCIPLINE[place].name,
