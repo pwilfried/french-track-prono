@@ -102,25 +102,6 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
       expect((await w.admin.find(w.eventId)).sort(byId)).toEqual(before);
     });
 
-    it("lets an admin add an athlete, then put them on the start list, and refuses a player", async () => {
-      const w = await world();
-      const tag = crypto.randomUUID().slice(0, 8);
-      const athlete = {
-        name: `Inventée ${tag}`,
-        countryCode: "FRA",
-        gender: w.gender,
-        slug: `inventee-${tag}`,
-      };
-
-      expect(await w.player.createAthlete(athlete)).toBe("not_admin");
-      const created = await w.admin.createAthlete(athlete);
-
-      expect(created).not.toBe("not_admin");
-      const { athleteId } = created as { athleteId: string };
-      expect(await w.admin.replace(w.eventId, [{ athleteId, seasonBest: null }])).toBe("saved");
-      expect((await w.admin.find(w.eventId)).map((e) => e.athleteId)).toEqual([athleteId]);
-    });
-
     it("qualifies the first of a round for the next one, and refuses a round leading nowhere", async () => {
       const w = await world();
       expect(await w.admin.promote(w.eventId, 2)).toBe("no_next_round");
