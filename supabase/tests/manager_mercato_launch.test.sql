@@ -61,8 +61,8 @@ select throws_ok(
   $$select create_manager_league('Autre', false, pg_temp.season(5) || pg_temp.comp('tap-other'))$$,
   'FT027', null, 'a competition that is not eligible is refused');
 select throws_ok(
-  $$select create_manager_league('Double', false, pg_temp.season(5) || pg_temp.season(1))$$,
-  'FT027', null, 'a competition chosen twice counts once');
+  $$select create_manager_league('Double', false, pg_temp.season(2) || pg_temp.season(1))$$,
+  'FT027', null, 'a competition chosen twice counts once: 2 distinct competitions are too few for 4 players');
 
 select create_manager_league('Ligue Lancee', false, pg_temp.season(10), 6);
 select create_manager_league('Ligue Programmee', false, pg_temp.season(3));

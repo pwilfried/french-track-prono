@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
-import { chooseSeason, createLeague, test } from "./manager-season";
+import { choosePlayers, chooseSeason, createLeague, test } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
 test("the creator changes the players and the competitions before the mercato, and sees the league go to a single round", async ({
@@ -16,7 +16,7 @@ test("the creator changes the players and the competitions before the mercato, a
   await signUp(creatorPage, newPlayer("mgr-edit"));
   await creatorPage.waitForURL(/\/manager\/creer$/);
   await creatorPage.getByLabel("Nom de la ligue").fill(league);
-  await creatorPage.getByRole("radio", { name: "6 joueurs" }).check();
+  await choosePlayers(creatorPage, 6);
   await chooseSeason(creatorPage, season, 10);
   await expect(creatorPage.getByText("10 compétitions, 6 joueurs, aller-retour")).toBeVisible();
   await createLeague(creatorPage);
@@ -42,7 +42,7 @@ test("the creator changes the players and the competitions before the mercato, a
   await expect(format.getByText("6 joueurs, 9 compétitions")).toBeVisible();
 
   // Then 4 players over 6 competitions.
-  await form.getByRole("radio", { name: "4 joueurs" }).check();
+  await choosePlayers(form, 4);
   for (const n of [7, 8, 9]) {
     await form.getByRole("checkbox", { name: new RegExp(`^${season.name} ${n}( |$)`) }).uncheck();
   }

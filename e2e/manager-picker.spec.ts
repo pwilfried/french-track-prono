@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
+import { choosePlayers } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
 /**
@@ -46,7 +47,7 @@ test("a quick selection ticks the Diamond League and the season format follows",
   await expect(submit).toBeDisabled();
 
   // 8 players, then one tap: the 15 meetings, a home-and-away of 14 matchdays and 1 bonus (#2100).
-  await page.getByRole("radio", { name: "8 joueurs" }).check();
+  await choosePlayers(page, 8);
   await page.getByRole("button", { name: "Diamond League, 15" }).click();
   await expect(page.getByText("15 compétitions, 8 joueurs, aller-retour")).toBeVisible();
   await expect(
@@ -59,10 +60,10 @@ test("a quick selection ticks the Diamond League and the season format follows",
   await expect(page.getByText("14 compétitions, 8 joueurs, aller-retour")).toBeVisible();
 
   // 10 players over 14 competitions: a single round, and how many more make a home-and-away.
-  await page.getByRole("radio", { name: "10 joueurs" }).check();
+  await choosePlayers(page, 10);
   await expect(page.getByText("14 compétitions, 10 joueurs, aller simple")).toBeVisible();
   await expect(page.getByText(/Ajoute 4 compétitions pour un aller-retour\./)).toBeVisible();
-  await page.getByRole("radio", { name: "8 joueurs" }).check();
+  await choosePlayers(page, 8);
 
   // « Only my ticked competitions » shows the 14 of them.
   await page.getByRole("searchbox", { name: "Rechercher une compétition" }).fill("");
