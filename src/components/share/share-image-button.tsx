@@ -4,14 +4,7 @@ import { useState } from "react";
 
 import { reportError } from "@/lib/report-error";
 
-/** What the button says, from the messages file. */
-export type ShareImageText = {
-  share: string;
-  preparing: string;
-  error: string;
-  fileName: string;
-  shareTitle: string;
-};
+import type { ShareImageText } from "./share-image-text";
 
 /**
  * Shares an image drawn by the server for the signed-in player (#388, #1353): the native share

@@ -1,5 +1,6 @@
 import { messages } from "@/app/messages.fr";
 import { ShareImageButton } from "@/components/share/share-image-button";
+import { shareImageText } from "@/components/share/share-image-text";
 
 const text = messages.eveningCard;
 
@@ -29,7 +30,7 @@ export function ShareEvening() {
   return (
     <ShareImageButton
       href="/profil/soiree"
-      text={text}
+      text={shareImageText(text)}
       label={
         <>
           <ShareIcon />
