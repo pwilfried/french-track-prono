@@ -759,6 +759,80 @@ export const messages = {
       stay: "Rester",
       done: "Tu as quitté la ligue.",
     },
+    /** Replacing a participant once the mercato is open (#1984). */
+    replace: {
+      button: "Me faire remplacer",
+      /** On a participant's line, for the creator of the league. */
+      other: (pseudo: string) => `Faire remplacer ${pseudo}`,
+      title: "Me faire remplacer",
+      titleOther: (pseudo: string) => `Remplacer ${pseudo}`,
+      intro: "Le joueur choisi reprend toute ton équipe, avec ses points et sa place.",
+      introOther: (pseudo: string) =>
+        `Le joueur choisi reprend toute l'équipe de ${pseudo}, avec ses points et sa place.`,
+      searchLabel: "Son pseudo",
+      search: "Chercher",
+      searching: "Recherche en cours…",
+      searchHint: "Tape au moins 3 lettres. 5 joueurs au plus s'affichent.",
+      results: "Joueurs trouvés",
+      none: "Aucun joueur libre ne commence par ces lettres.",
+      choose: "Choisir",
+      chooseFor: (pseudo: string) => `Choisir ${pseudo}`,
+      member: "Déjà dans la ligue",
+      backToSearch: "Chercher un joueur",
+      confirmTitle: (pseudo: string) => `Passer le témoin à ${pseudo} ?`,
+      you: "Toi",
+      yourPlace: "Ta place",
+      yourPoints: "Tes points",
+      yourTeam: "Ton équipe",
+      place: "Place",
+      points: "Points",
+      team: "Équipe",
+      roundsLeft: "Reste à jouer",
+      rank: (rank: number, total: number) => `${rank}e sur ${total}`,
+      pts: (n: number) => `${n} pts`,
+      athletes: (n: number) => (n <= 1 ? `${n} athlète` : `${n} athlètes`),
+      rounds: (left: number, total: number) =>
+        left <= 1 ? `${left} journée sur ${total}` : `${left} journées sur ${total}`,
+      wait: "Il a 48 heures pour accepter. Jusque-là, rien ne change : c'est toi qui joues.",
+      waitOther: (pseudo: string) =>
+        `Il a 48 heures pour accepter. Jusque-là, rien ne change : ${pseudo} garde l'équipe.`,
+      ownerToo: "Tu as créé la ligue : ton remplaçant en devient aussi le créateur.",
+      ownerTooOther: (pseudo: string) =>
+        `${pseudo} a créé la ligue : son remplaçant en devient aussi le créateur.`,
+      send: "Envoyer l'invitation",
+      sending: "Envoi en cours…",
+      pendingTitle: "Remplacement demandé",
+      pendingLeft: (pseudo: string, hours: number) =>
+        `${pseudo} a encore ${hours} h pour répondre. En attendant, continue à jouer.`,
+      pendingLeftOther: (invitee: string, hours: number, leaving: string) =>
+        `${invitee} a encore ${hours} h pour répondre. En attendant, ${leaving} garde l'équipe.`,
+      cancel: "Annuler l'invitation",
+      cancelling: "Annulation en cours…",
+      sent: "Invitation envoyée.",
+      cancelled: "Invitation annulée.",
+      notOpen: "Le mercato n'a pas commencé : on quitte la ligue, on ne se fait pas remplacer.",
+      /** The invitee's screen. */
+      invitationTitle: (pseudo: string) => `${pseudo} te passe le témoin`,
+      invitationIntro: (league: string) =>
+        `Prends son équipe dans la ligue ${league} et finis la saison à sa place.`,
+      invitationOwner: "Tu deviens aussi le créateur de la ligue.",
+      invitationHidden: (when: string) =>
+        `Tu verras ses athlètes et son alignement après avoir accepté. Réponds avant ${when}.`,
+      accept: "Prendre l'équipe",
+      accepting: "Reprise en cours…",
+      refuse: "Refuser",
+      refusing: "Refus en cours…",
+      refused: "Invitation refusée : rien ne change pour toi.",
+      gone: "Cette invitation n'est plus valable : elle a expiré, a été annulée ou a déjà reçu sa réponse.",
+      /** On the Manager home. */
+      received: (pseudo: string, league: string) => `${pseudo} te passe le témoin dans ${league}.`,
+      see: "Voir l'invitation",
+      /** On the league once the team is taken. */
+      taken: "L'équipe est à toi : fais ton alignement pour la prochaine journée.",
+      takeover: (pseudo: string | null, day: string) =>
+        pseudo ? `a repris l'équipe de ${pseudo} le ${day}` : `a repris une équipe le ${day}`,
+      batonLabel: "Passage de témoin",
+    },
     ready: "Tout le monde est là : le mercato peut être lancé.",
     awaited: (n: number) => (n <= 1 ? "Encore 1 joueur attendu." : `Encore ${n} joueurs attendus.`),
     opensAt: (when: string) =>
@@ -6459,6 +6533,9 @@ export const messages = {
     owner: "Créateur",
     team: (n: number) => `${n} ${n <= 1 ? "athlète" : "athlètes"}`,
     budget: (n: number) => `Reste ${credits(n)}`,
+    /** Once the mercato is open, a participant gets replaced (#1984). */
+    replaceMember: "Remplacer",
+    replaceMemberLabel: (pseudo: string) => `Remplacer ${pseudo}`,
     removeMember: (pseudo: string) => `Retirer ${pseudo}`,
     removeMemberTitle: (pseudo: string) => `Retirer ${pseudo} de la ligue ?`,
     removeMemberBody:
@@ -6961,6 +7038,18 @@ export const messages = {
       "Le mercato a commencé : tu ne peux plus quitter la ligue, mais un autre joueur peut reprendre ton équipe.",
     MANAGER_OWNER_CANNOT_LEAVE:
       "Tu as créé cette ligue : tu ne peux pas la quitter, mais tu peux la supprimer avant le mercato.",
+    MANAGER_REPLACE_NOT_ALLOWED:
+      "Tu ne peux pas faire remplacer ce joueur : seuls lui, le créateur de la ligue et l'admin le peuvent.",
+    MANAGER_REPLACE_TOO_MANY_SEARCHES: "Trop de recherches d'un coup. Réessaie dans une heure.",
+    MANAGER_REPLACE_MERCATO_NOT_OPEN:
+      "Le mercato n'a pas commencé : on quitte la ligue, on ne se fait pas remplacer.",
+    MANAGER_REPLACE_MEMBER: "Ce joueur est déjà dans la ligue.",
+    MANAGER_REPLACE_UNKNOWN_PLAYER: "Aucun joueur disponible avec ce pseudo.",
+    MANAGER_REPLACE_PENDING:
+      "Une invitation attend déjà sa réponse : annule-la pour inviter quelqu'un d'autre.",
+    MANAGER_REPLACE_SEASON_OVER: "La saison est terminée : plus personne ne reprend d'équipe.",
+    MANAGER_REPLACE_EXPIRED:
+      "Cette invitation n'est plus valable : elle a expiré ou a été annulée.",
     MANAGER_LEAGUE_FULL: "Cette ligue est complète : tous les joueurs prévus sont inscrits.",
     MANAGER_COMPETITIONS_TOO_FEW:
       "Il manque des compétitions : il en faut au moins une de moins que le nombre de joueurs.",

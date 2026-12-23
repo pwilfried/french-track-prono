@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import type {
@@ -223,6 +224,15 @@ function ManagerLeagueSheet({
                     {text.team(member.teamSize)} · {text.budget(member.budgetLeft)}
                   </span>
                 </span>
+                {(league.state.kind === "mercato" || league.state.kind === "season") && (
+                  <Link
+                    href={`/manager/${league.id}/remplacer?joueur=${encodeURIComponent(member.userId)}&retour=admin`}
+                    aria-label={text.replaceMemberLabel(member.pseudo)}
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border-2 border-border px-3 font-bold"
+                  >
+                    {text.replaceMember}
+                  </Link>
+                )}
                 {!member.isOwner && (
                   <button
                     type="button"
