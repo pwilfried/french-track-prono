@@ -5,8 +5,10 @@ import { messages } from "@/app/messages.fr";
 import { myPredictionsHref } from "@/components/my-predictions/href";
 import { EveningCard, OutsideLeagues } from "@/components/my-predictions/to-play";
 import type { NextAction } from "@/domain/home";
+import type { ManagerTodo } from "@/domain/manager-home-todo";
 
 import { DismissibleHowItWorks } from "./dismissible-how-it-works";
+import { ManagerTodoBlock } from "./manager-todo";
 import { FriendsBlock, type FriendsChallenge, type FriendsLeague } from "./friends-block";
 import { NextActionCard, type ActionCompetition } from "./next-action-card";
 
@@ -28,6 +30,8 @@ export type PlayerHomeProps = {
   /** The scale, for « Comment ça marche ». */
   exactPoints: number;
   perfectPoints: number;
+  /** « Manager » (#1988): what waits in the player's Manager leagues; empty hides the block. */
+  managerTodo?: ManagerTodo[];
   /** « Toi et tes potes » (#1451); null without a league. */
   friends: { leagues: FriendsLeague[]; initialId: string | null } | null;
   /** « Battez FrenchTrack » (#674): the open challenge that locks first, else the last one. */
@@ -86,6 +90,7 @@ export function PlayerHome(props: PlayerHomeProps) {
             perfectPoints={props.perfectPoints}
           />
         ) : null}
+        <ManagerTodoBlock todos={props.managerTodo ?? []} now={now} />
         <FriendsBlock
           leagues={friends?.leagues ?? null}
           initialId={friends?.initialId ?? null}
