@@ -58,7 +58,7 @@ select results_eq(
   $$select world_athletics_id, world_athletics_status,
            (select count(*)::int from athlete_world_athletics_candidates
             where athlete_id = 'dede1392-0000-0000-0000-0000000000b1')
-    from athletes where id = 'dede1392-0000-0000-0000-0000000000b1'$$,
+    from admin_athletes where id = 'dede1392-0000-0000-0000-0000000000b1'$$,
   $$values ('14000011', 'linked', 0)$$,
   'the admin links an athlete to a candidate page, and the candidates go');
 select is(
@@ -80,7 +80,7 @@ select set_config('request.jwt.claims',
 
 select admin_unlink_athlete_world_athletics('dede1392-0000-0000-0000-0000000000b2');
 select results_eq(
-  $$select world_athletics_id, world_athletics_status from athletes
+  $$select world_athletics_id, world_athletics_status from admin_athletes
     where id = 'dede1392-0000-0000-0000-0000000000b2'$$,
   $$values (null::text, 'unknown')$$,
   'the admin undoes a link: the athlete is searched again');
@@ -94,7 +94,7 @@ select is(
   0, 'unlinking takes away the gaps of the page');
 
 select admin_mark_athlete_absent_from_world_athletics('dede1392-0000-0000-0000-0000000000b2');
-select is((select world_athletics_status from athletes where id = 'dede1392-0000-0000-0000-0000000000b2'),
+select is((select world_athletics_status from admin_athletes where id = 'dede1392-0000-0000-0000-0000000000b2'),
   'absent', 'the admin says an athlete has no World Athletics page');
 
 -- 3. The script leaves an athlete marked absent alone.

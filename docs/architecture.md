@@ -849,7 +849,13 @@ l'app lit les records plein air. L'admin tranche les liens World Athletics dans
 `/admin/athletes` (liste « À relier à World Athletics ») et sur la fiche admin (adresse collée,
 lien défait, « Pas de fiche World Athletics » : le script ne relit plus l'athlète). Back-office
 (#1196, liste « À relier » de `/admin/athletes`) et fiche athlète (#1197, PB « Source : Wikidata »,
-lien Wikipédia ; la date de naissance n'est jamais affichée) sont construits.
+lien Wikipédia ; la date de naissance n'est jamais affichée) sont construits. La base non plus ne
+la donne pas (#1915) : `anon` et `authenticated` ne lisent de `athletes` que les colonnes publiques
+(`id`, `slug`, `name`, `country_code`, `gender`, `kind`, `photo_url`, `manager_price`,
+`wikipedia_url`, droits par colonne) ; le back-office et les scripts lisent les autres (date de
+naissance, état Wikidata et World Athletics, forme) par la vue `admin_athletes`, vide hors admin.
+Une colonne ajoutée à `athletes` est cachée tant qu'on ne l'accorde pas. `athlete_race_counts`
+(avec la correction de l'admin) est réservée à l'admin.
 
 Disciplines (v0.9, issue #257) : la table `disciplines` porte, pour chaque discipline, sa famille,
 son unité (`time`, `distance`, `points`), le sens du classement et la tolérance du prono de

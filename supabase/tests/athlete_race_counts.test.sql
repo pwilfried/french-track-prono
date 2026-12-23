@@ -3,7 +3,7 @@
 -- replace a start list, never the other way round; counts and corrections are bounded; a merge
 -- keeps the races. Rolled back at the end.
 begin;
-select plan(27);
+select plan(28);
 
 insert into auth.users (id, email) values
   ('cdcdcd10-0000-0000-0000-000000000001', 'admin@example.test'),
@@ -25,6 +25,9 @@ insert into competition_athletes (competition_id, athlete_id) values
 
 select is((select race_level from competitions where id = 'cdcdcd10-0000-0000-0000-0000000000c1'),
   'other', 'a competition does not count by default');
+-- The race counts are the admin's (#1915).
+select set_config('request.jwt.claims',
+  '{"sub":"cdcdcd10-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from athlete_race_counts('cdcdcd10-0000-0000-0000-0000000000a1')),
   0, 'a competition of level other does not count');
 
@@ -41,6 +44,8 @@ select throws_ok($$select admin_set_athlete_race_count('cdcdcd10-0000-0000-0000-
   '42501', null, 'a player cannot correct a count');
 select throws_ok($$select admin_dismiss_record_proposal('cdcdcd10-0000-0000-0000-0000000000a1', '100 m', 'pr')$$,
   '42501', null, 'a player cannot handle a proposed record');
+select throws_ok($$select * from athlete_race_counts('cdcdcd10-0000-0000-0000-0000000000a1')$$,
+  '42501', null, 'a player cannot read the race counts with the corrections');
 select is((select count(*)::int from race_history_meetings), 0, 'a player reads no meeting');
 
 -- The admin.

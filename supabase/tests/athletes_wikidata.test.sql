@@ -77,7 +77,7 @@ select admin_link_athlete_wikidata((select sha from fixture), 'Q100');
 select results_eq(
   $$select wikidata_id, wikidata_status,
            (select count(*)::int from athlete_wikidata_candidates where athlete_id = (select sha from fixture))
-    from athletes where id = (select sha from fixture)$$,
+    from admin_athletes where id = (select sha from fixture)$$,
   $$values ('Q100', 'linked', 0)$$,
   'the admin links an athlete to a candidate, and the candidates go');
 
@@ -99,12 +99,12 @@ select admin_unlink_athlete_wikidata((select sha from fixture));
 select results_eq(
   $$select wikidata_id, wikidata_status,
            (select count(*)::int from athlete_records where athlete_id = (select sha from fixture) and source = 'wikidata')
-    from athletes where id = (select sha from fixture)$$,
+    from admin_athletes where id = (select sha from fixture)$$,
   $$values (null::text, 'unknown', 0)$$,
   'the admin undoes a link: back to unknown, without the PBs of the item');
 
 select admin_mark_athlete_absent_from_wikidata((select sha from fixture));
-select is((select wikidata_status from athletes where id = (select sha from fixture)), 'absent',
+select is((select wikidata_status from admin_athletes where id = (select sha from fixture)), 'absent',
   'the admin marks an athlete absent from Wikidata');
 
 reset role;
