@@ -46,11 +46,12 @@ test("a visitor plays the trial race on the phone, scored by the scale, and play
   await expect(status).toHaveText("Qui finit 1re ?");
 
   // The race stays on the phone: nothing goes to the server from the first tap on (the
-  // prefetch of a link by Next.js is not the race).
+  // prefetch of a link by Next.js, and the images and fonts the browser loads when a text
+  // first shows, are not the race).
   const requests: string[] = [];
   page.on("request", (request) => {
     const headers = request.headers();
-    if (!headers["next-router-prefetch"] && request.resourceType() !== "image")
+    if (!headers["next-router-prefetch"] && !["image", "font"].includes(request.resourceType()))
       requests.push(`${request.method()} ${request.url()}`);
   });
   await race.getByRole("button", { name: /^Nora,/ }).click();
