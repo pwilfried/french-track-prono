@@ -84,7 +84,7 @@ jobs:
           latest="$(gh release view --repo supabase/cli --json tagName --jq .tagName)"
           current="$(supabase --version)"
           if [ "${latest#v}" != "$current" ]; then
-            echo "::warning::Supabase CLI $latest is out, the CI is pinned to $current: bump \`version:\` in ci.yml and migrations.yml."
+            echo "::warning::Supabase CLI $latest is out, the CI is pinned to $current: bump \`version:\` in every workflow that pins it."
           fi
 
       - uses: actions/setup-node@v4
@@ -97,28 +97,12 @@ jobs:
       - name: Start local Supabase
         run: supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
-      - name: pgTAP tests
-        run: supabase test db
-
-      # Static checks of the SQL functions (plpgsql_check): fails on errors, not on warnings.
-      - name: Database lint
-        run: supabase db lint --level error --fail-on error
-
       - name: Install dependencies
         run: npm ci
 
-      # The adapter tests and the end-to-end test read the local address and key from the environment.
-      - name: Local Supabase environment
-        run: ci/supabase-env.sh
-
-      # REQUIRE_SUPABASE_TESTS makes the run fail instead of silently skipping the tests.
-      - name: Adapter tests against local Supabase
-        run: |
-          # The prediction contract needs open events, and reopening removes the results the event
-          # reader test relies on: run it last, after reopening.
-          REQUIRE_SUPABASE_TESTS=1 npm test -- --exclude src/infra/prediction-repository.contract.test.ts
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -q -f supabase/dev/open_events.sql
-          REQUIRE_SUPABASE_TESTS=1 npm test -- src/infra/prediction-repository.contract.test.ts
+      # The same command the agents run before they push (#2221): pgTAP, SQL lint, adapter tests.
+      - name: Database tests
+        run: npm run test:db
 
       # The reopen script is local test tooling; this keeps it working (twice in a row) after schema changes.
       - name: Local reopen script
