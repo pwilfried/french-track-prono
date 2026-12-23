@@ -21,6 +21,8 @@ export type FirstMercatoRules = {
   families: string;
   starters: number;
   bench: number;
+  /** The minimum team size of the league (`rules.minTeamSize`). */
+  minTeamSize: number;
 };
 
 export type FirstMercatoCardsProps = {
@@ -36,7 +38,12 @@ export function FirstMercatoCards({ rules, onClose, initialStep = 0 }: FirstMerc
   const [index, setIndex] = useState(initialStep);
   const total = text.steps.length;
   const last = index === total - 1;
-  const step = text.steps[index]!;
+  const title = [
+    text.steps[0].title,
+    text.steps[1].title,
+    text.steps[2].title,
+    text.steps[3].title(rules.minTeamSize),
+  ][index]!;
   const body = [
     text.steps[0].text(rules.budget),
     text.steps[1].text(),
@@ -69,14 +76,14 @@ export function FirstMercatoCards({ rules, onClose, initialStep = 0 }: FirstMerc
       </div>
       <div aria-live="polite" className="flex flex-col gap-2">
         <h2 className="break-words font-game text-3xl font-black uppercase leading-none">
-          {step.title}
+          {title}
         </h2>
         <p className="break-words text-base leading-snug text-game-ink-soft">{body}</p>
       </div>
       <ol className="flex justify-center gap-2" aria-hidden="true">
         {text.steps.map((s, i) => (
           <li
-            key={s.title}
+            key={i}
             className={cn(
               "h-2 rounded-full transition-all motion-reduce:transition-none",
               i === index ? "w-6 bg-game-gold" : "w-2 bg-game-line",

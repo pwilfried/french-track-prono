@@ -101,17 +101,19 @@ test("a participant lines up their team before a competition and can no longer c
 
   const validate = page.getByRole("button", { name: "Valider mon alignement" });
   await expect(validate).toBeDisabled();
-  await expect(page.getByText("À remplir : Sprint, Demi-fond et fond, Sauts")).toBeVisible();
+  await expect(
+    page.getByText("À remplir : Sprint et haies, Demi-fond et fond, Sauts"),
+  ).toBeVisible();
 
   // Tap a spot of the stadium, then pick an athlete in the sheet: only those who fit are listed.
   const sheet = page.getByRole("dialog");
-  await page.getByRole("button", { name: "Place Sprint, vide" }).click();
-  await expect(sheet.getByRole("heading", { name: "Place Sprint" })).toBeVisible();
+  await page.getByRole("button", { name: "Place Sprint et haies, vide" }).click();
+  await expect(sheet.getByRole("heading", { name: "Place Sprint et haies" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: new RegExp(runner) })).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: new RegExp(thrower) })).toHaveCount(0);
   await sheet.getByRole("button", { name: new RegExp(sprinter) }).click();
   await expect(
-    page.getByRole("button", { name: `Place Sprint : ${sprinter}, changer` }),
+    page.getByRole("button", { name: `Place Sprint et haies : ${sprinter}, changer` }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Place Demi-fond et fond, vide" }).click();
   await sheet.getByRole("button", { name: new RegExp(runner) }).click();
@@ -136,10 +138,10 @@ test("a participant lines up their team before a competition and can no longer c
   // reserve and the lineup is no longer complete.
   await page.reload();
   await expect(page.getByLabel("3 places remplies sur 4")).toBeVisible();
-  await page.getByRole("button", { name: `Place Sprint : ${sprinter}, changer` }).click();
+  await page.getByRole("button", { name: `Place Sprint et haies : ${sprinter}, changer` }).click();
   await sheet.getByRole("button", { name: new RegExp(hurdler) }).click();
   await expect(
-    page.getByRole("button", { name: `Place Sprint : ${hurdler}, changer` }),
+    page.getByRole("button", { name: `Place Sprint et haies : ${hurdler}, changer` }),
   ).toBeVisible();
   await page.getByRole("button", { name: `Place Sauts : ${jumper}, changer` }).click();
   await sheet.getByRole("button", { name: "Retirer de cette place" }).click();
@@ -153,7 +155,7 @@ test("a participant lines up their team before a competition and can no longer c
     "Verrouillé : la compétition a commencé.",
   );
   await expect(page.getByRole("button", { name: "Valider mon alignement" })).toHaveCount(0);
-  await expect(page.getByText(`Place Sprint : ${sprinter}`)).toBeAttached();
+  await expect(page.getByText(`Place Sprint et haies : ${sprinter}`)).toBeAttached();
 
   await page.goto(`/manager/${id}/alignement`);
   await expect(page.getByRole("link", { name: new RegExp(meeting) })).toContainText("Verrouillé");
@@ -231,8 +233,8 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
 
   // Eight starters, two per family.
   const places = [
-    ["Sprint", "s1"],
-    ["Sprint", "s2"],
+    ["Sprint et haies", "s1"],
+    ["Sprint et haies", "s2"],
     ["Demi-fond et fond", "d1"],
     ["Demi-fond et fond", "d2"],
     ["Sauts", "j1"],
@@ -262,8 +264,10 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   await expect(bench.nth(3)).toContainText(nameOf("j3"));
 
   // The sprinter's place: her substitute, who comes in if she runs slower than 11.50.
-  await page.getByRole("button", { name: `Place Sprint : ${nameOf("s1")}, changer` }).click();
-  await expect(sheet.getByRole("heading", { name: "Titulaire, Sprint" })).toBeVisible();
+  await page
+    .getByRole("button", { name: `Place Sprint et haies : ${nameOf("s1")}, changer` })
+    .click();
+  await expect(sheet.getByRole("heading", { name: "Titulaire, Sprint et haies" })).toBeVisible();
   await sheet.getByRole("radio", { name: new RegExp(nameOf("s3")) }).check();
   await sheet
     .getByRole("switch", { name: "Remplacement tactique si la performance déçoit" })
@@ -302,7 +306,9 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
     await expect(bench.nth(i)).toContainText(nameOf(key));
   }
   await expect(planned).toContainText("seuil 11,50");
-  await page.getByRole("button", { name: `Place Sprint : ${nameOf("s1")}, changer` }).click();
+  await page
+    .getByRole("button", { name: `Place Sprint et haies : ${nameOf("s1")}, changer` })
+    .click();
   await expect(sheet.getByRole("radio", { name: new RegExp(nameOf("s3")) })).toBeChecked();
   await expect(
     sheet.getByLabel(`${nameOf("s3")} entre si ${nameOf("s1")} court plus lentement que`),

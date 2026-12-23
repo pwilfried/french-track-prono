@@ -317,6 +317,7 @@ export default async function CataloguePage({
             families: familyList(league.rules.lineup),
             starters: league.rules.lineup.max,
             bench: league.rules.lineup.bench,
+            minTeamSize: league.rules.minTeamSize,
           }}
           open={search.guide !== undefined}
           returnHref={`/manager/${id}/catalogue`}

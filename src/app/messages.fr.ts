@@ -1092,7 +1092,7 @@ export const messages = {
             `Le stade a ${perFamily} places par famille : ${families}. Prends au moins 1 femme et 1 homme dans chaque famille.`,
         },
         {
-          title: "Vise 12 athlètes",
+          title: (minTeamSize: number) => `Vise ${minTeamSize} athlètes`,
           text: (starters: number, bench: number) =>
             `${starters} titulaires et ${bench} remplaçants. Garde des crédits pour les athlètes qu'il te reste à recruter.`,
         },
@@ -1363,7 +1363,7 @@ export const messages = {
     spotNote: (substitute: string | null, threshold: string | null) =>
       [substitute && `R ${substitute}`, threshold && `T ${threshold}`].filter(Boolean).join(" "),
     place: {
-      sprint: "Sprint",
+      sprint: "Sprint et haies",
       distance: "Demi-fond et fond",
       field: "Concours",
       jumps: "Sauts",
