@@ -34,7 +34,7 @@ export function AcceptForm({ next }: { next: string }) {
           {error}
         </p>
       ) : null}
-      <SubmitButton pendingLabel={text.submitting} disabled={!accepted}>
+      <SubmitButton variant="game" pendingLabel={text.submitting} disabled={!accepted}>
         {text.submit}
       </SubmitButton>
     </form>
