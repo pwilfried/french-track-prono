@@ -61,7 +61,7 @@ test("a player shares the story card of their evening once its results are in (#
 test("the home shows « Hier soir » the morning after an evening played (#2318)", async ({
   page,
 }) => {
-  // A competition under way, with a final run yesterday at 22:00 in Paris.
+  // A competition under way, with a final run at 02:00 in Paris, the last night of the previous competition day (the day starts at 06:00).
   const tag = `e2e-recap-${Date.now() % 1000000}`;
   sql(`with c as (
       insert into competitions (slug, name, starts_on, ends_on)
@@ -70,10 +70,10 @@ test("the home shows « Hier soir » the morning after an evening played (#2318)
     )
     insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
     select id, '${tag}-100m', '100 m', 'F',
-           (date_trunc('day', now() at time zone 'Europe/Paris') - interval '2 hours')
-             at time zone 'Europe/Paris',
-           (date_trunc('day', now() at time zone 'Europe/Paris') - interval '3 hours')
-             at time zone 'Europe/Paris'
+           (date_trunc('day', now() at time zone 'Europe/Paris' - interval '6 hours')
+             + interval '2 hours') at time zone 'Europe/Paris',
+           (date_trunc('day', now() at time zone 'Europe/Paris' - interval '6 hours')
+             + interval '1 hour') at time zone 'Europe/Paris'
     from c`);
   const player = newPlayer("recap");
   await page.goto("/profil");
