@@ -44,8 +44,9 @@ async function setUp(page: import("@playwright/test").Page, tag: string, lastIsO
   const league = sql(`with l as (
       insert into leagues (name, owner_id) values ('Ligue photo ${tag}', '${ownerId}') returning id
     ), m as (
-      insert into league_members (league_id, user_id, role)
-      select l.id, u.id, (case when u.id = '${ownerId}' then 'owner' else 'member' end)::league_role
+      insert into league_members (league_id, user_id, role, joined_at)
+      select l.id, u.id, (case when u.id = '${ownerId}' then 'owner' else 'member' end)::league_role,
+        now() - interval '2 days'
       from l, unnest(array['${ownerId}', '${friendId}']::uuid[]) as u(id)
     ), lc as (
       insert into league_competitions (league_id, competition_id) select l.id, '${c}' from l
@@ -82,16 +83,17 @@ test("after the lock of the last final, a player sees the gap to the one ahead a
 }) => {
   const tag = `${Date.now() % 1000000}`;
   const { competition, slug } = await setUp(page, tag, false);
-
-  await page.goto(`/epreuves/${slug}`);
-  const block = page.getByRole("region", { name: "Il me faut quoi pour gagner ?" });
-  await expect(block).toBeVisible();
-  // Compared with the friend, 2 points ahead, on the points of the evening.
-  await expect(block.getByRole("heading", { name: /2 points derrière/i })).toBeVisible();
-  await expect(block.getByText("Points de ce soir dans la ligue, jokers compris.")).toBeVisible();
-  await expect(block.getByRole("table")).toContainText(`Bravo Photo ${tag}`);
-
-  clean(tag, competition);
+  try {
+    await page.goto(`/epreuves/${slug}`);
+    const block = page.getByRole("region", { name: "Il me faut quoi pour gagner ?" });
+    await expect(block).toBeVisible();
+    // Compared with the friend, 2 points ahead, on the points of the evening.
+    await expect(block.getByRole("heading", { name: /2 points derrière/i })).toBeVisible();
+    await expect(block.getByText("Points de ce soir dans la ligue, jokers compris.")).toBeVisible();
+    await expect(block.getByRole("table")).toContainText(`Bravo Photo ${tag}`);
+  } finally {
+    clean(tag, competition);
+  }
 });
 
 test("before the lock of the last final, nothing of the others' podiums is shown", async ({
@@ -99,10 +101,11 @@ test("before the lock of the last final, nothing of the others' podiums is shown
 }) => {
   const tag = `${Date.now() % 1000000}`;
   const { competition, slug } = await setUp(page, tag, true);
-
-  await page.goto(`/epreuves/${slug}`);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText("Il me faut quoi pour gagner ?")).toHaveCount(0);
-
-  clean(tag, competition);
+  try {
+    await page.goto(`/epreuves/${slug}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("Il me faut quoi pour gagner ?")).toHaveCount(0);
+  } finally {
+    clean(tag, competition);
+  }
 });
