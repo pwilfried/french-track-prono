@@ -63,7 +63,7 @@ describe("evening results use cases", () => {
     await expect(
       sendEveningEvent(ports("2026-07-11T18:00:00Z")).execute({
         competitionSlug: "meet",
-        eventSlug: "100-m-men-final",
+        block: 0,
         text: DOC,
         correct: false,
       }),

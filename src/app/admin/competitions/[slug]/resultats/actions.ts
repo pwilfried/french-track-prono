@@ -8,6 +8,7 @@ import {
   sendEveningEvent,
   type EveningPreview,
 } from "@/application/evening-results";
+import type { EveningChoices } from "@/domain/evening-results";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
 import {
   createPdfDocumentReader,
@@ -20,19 +21,32 @@ import { publicDataChanged } from "../../../../public-data";
 import { adminOnly } from "../../../guard";
 import { sheetPorts } from "../../../[slug]/sheet-ports";
 
-/** What the page needs of the reading: no athlete id or file, only what is shown. */
+type PodiumView = { name: string; rank: number; mark: string | null }[];
+
+/** What the page needs of the reading: no athlete id of a result or file, only what is shown. */
 export type EveningView = {
   text: string;
   skipped: number;
   items: {
+    block: number;
     slug: string | null;
     title: string;
-    candidates: number;
     problems: string[];
     open: boolean;
     stored: "none" | "same" | "different";
     unmatched: number;
-    podium: { name: string; rank: number; mark: string | null }[];
+    podium: PodiumView;
+    previousPodium: PodiumView;
+    /** Every line of the sheet, for the full view of the event. */
+    sheet: { name: string; place: number | null; status: string; mark: string | null }[];
+    /** Events the admin may pick when the title does not settle it. */
+    proposals: { slug: string; title: string }[];
+    /** Names close to one of the start list: the admin picks, nothing is taken. */
+    suggestions: {
+      row: number;
+      name: string;
+      options: { athleteId: string; name: string }[];
+    }[];
   }[];
 };
 
@@ -50,21 +64,69 @@ async function run<T>(work: () => Promise<T>): Promise<Outcome<T>> {
 const viewOf = (preview: EveningPreview): EveningView => ({
   text: preview.text,
   skipped: preview.skipped.length,
-  items: preview.items.map((i) => ({
-    slug: i.event?.slug ?? null,
-    title: `${i.block.discipline} ${i.block.gender}`,
-    candidates: i.candidates.length,
-    problems: i.problems,
-    open: i.open,
-    stored: i.stored,
-    unmatched: i.unmatched.length,
-    podium: i.podium.map((p) => ({
-      name: i.event?.entries.find((e) => e.athleteId === p.athleteId)?.name ?? "",
-      rank: p.rank,
-      mark: p.mark,
-    })),
-  })),
+  items: preview.items.map((i, block) => {
+    const nameOf = (athleteId: string) =>
+      i.event?.entries.find((e) => e.athleteId === athleteId)?.name ?? "";
+    const podiumView = (podium: typeof i.podium): PodiumView =>
+      podium.map((p) => ({ name: nameOf(p.athleteId), rank: p.rank, mark: p.mark }));
+    return {
+      block,
+      slug: i.event?.slug ?? null,
+      title: `${i.block.discipline} ${i.block.gender}`,
+      problems: i.problems,
+      open: i.open,
+      stored: i.stored,
+      unmatched: i.unmatched.length,
+      podium: podiumView(i.podium),
+      previousPodium: podiumView(i.previousPodium),
+      sheet: i.lines.map((l) => ({
+        name: nameOf(l.athleteId),
+        place: l.place,
+        status: l.status,
+        mark: l.mark,
+      })),
+      proposals: i.proposals.map((e) => ({ slug: e.slug, title: `${e.discipline} ${e.gender}` })),
+      suggestions: i.suggestions.map((x) => ({
+        row: x.row,
+        name: x.name,
+        options: x.options,
+      })),
+    };
+  }),
 });
+
+/** The picks of the admin, read from a bounded JSON field; anything odd is ignored. */
+function choicesOf(data: FormData): EveningChoices {
+  try {
+    const raw = formText(data, "choices");
+    if (raw.length > 20_000) return {};
+    const parsed: unknown = JSON.parse(raw || "{}");
+    if (typeof parsed !== "object" || parsed === null) return {};
+    const { event, athlete } = parsed as { event?: unknown; athlete?: unknown };
+    const out: EveningChoices = {};
+    if (event && typeof event === "object") {
+      out.event = Object.fromEntries(
+        Object.entries(event).filter(
+          ([k, v]) => /^\d{1,3}$/.test(k) && typeof v === "string" && v.length < 200,
+        ),
+      ) as Record<number, string>;
+    }
+    if (athlete && typeof athlete === "object") {
+      out.athlete = {};
+      for (const [k, rows] of Object.entries(athlete)) {
+        if (!/^\d{1,3}$/.test(k) || !rows || typeof rows !== "object") continue;
+        out.athlete[Number(k)] = Object.fromEntries(
+          Object.entries(rows).filter(
+            ([r, v]) => /^\d{1,4}$/.test(r) && typeof v === "string" && v.length < 100,
+          ),
+        ) as Record<number, string>;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
 
 /** Reads the dropped PDF or the pasted text; nothing is written, the file is never kept. */
 export async function readEveningAction(data: FormData): Promise<Outcome<EveningView>> {
@@ -82,7 +144,11 @@ export async function readEveningAction(data: FormData): Promise<Outcome<Evening
       events: createSupabaseEventReader(client),
       performances: createSupabasePerformanceRepository(client),
       documents: createPdfDocumentReader(),
-    }).execute({ competitionSlug: formText(data, "competition"), source });
+    }).execute({
+      competitionSlug: formText(data, "competition"),
+      source,
+      choices: choicesOf(data),
+    });
     return viewOf(preview);
   });
 }
@@ -97,7 +163,8 @@ export async function sendEveningEventAction(data: FormData): Promise<Outcome<{ 
       documents: createPdfDocumentReader(),
     }).execute({
       competitionSlug: formText(data, "competition"),
-      eventSlug: formText(data, "event"),
+      block: Number(formText(data, "block")),
+      choices: choicesOf(data),
       text: formText(data, "text").slice(0, MAX_PASTE_CHARS + 1),
       correct: data.get("correct") === "on",
       confirmOutOfRange: data.get("confirmOutOfRange") === "on",

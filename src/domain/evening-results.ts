@@ -12,6 +12,7 @@ import type { MarkUnit, DisciplineFamily } from "./discipline";
 import type { EventGender } from "./event";
 import { isValidOfficialPodium } from "./official-result";
 import { matchResults, parseResultsTable, type ResultRow } from "./result-import";
+import { levenshtein, MAX_DISTANCE, nameKey } from "./start-list-import";
 
 /** One block of the document: a title and the result lines under it. */
 export type EveningBlock = {
@@ -108,11 +109,32 @@ export type EveningProblem =
   | "RESULT_INVALID"
   | "NO_RESULT";
 
+/** What the admin chose where the app only proposes: nothing is settled without it (#2300). */
+export type EveningChoices = {
+  /** Block index to the slug of the event the admin picked. */
+  event?: Record<number, string>;
+  /** Block index, then row index in the block, to the athlete the admin picked. */
+  athlete?: Record<number, Record<number, string>>;
+};
+
+/** An unmatched row of the podium and the athletes of the start list it may be. */
+export type EveningSuggestion = {
+  row: number;
+  name: string;
+  place: number | null;
+  mark: string | null;
+  options: { athleteId: string; name: string }[];
+};
+
 export type EveningItem = {
   block: EveningBlock;
   /** The one event the block belongs to; null when none or several fit: the admin chooses. */
   event: EveningEvent | null;
   candidates: EveningEvent[];
+  /** What the admin may pick when the event is not settled: the candidates, else the same sex. */
+  proposals: EveningEvent[];
+  /** Unmatched rows with the closest names of the start list, closest first. */
+  suggestions: EveningSuggestion[];
   lines: Performance[];
   podium: PodiumLine[];
   /** Rows of the block that match no athlete of the event; outside the podium they do not block. */
@@ -141,13 +163,40 @@ function problemsOf(
   return { problems, podium };
 }
 
+function suggestionsOf(
+  block: EveningBlock,
+  unmatched: ResultRow[],
+  event: EveningEvent,
+  taken: Set<string>,
+): EveningSuggestion[] {
+  return unmatched.flatMap((row) => {
+    if (row.status !== "ok") return [];
+    const key = nameKey(row.name);
+    const options = event.entries
+      .filter((e) => !taken.has(e.athleteId))
+      .map((e) => ({ e, distance: levenshtein(key, nameKey(e.name)) }))
+      .filter((c) => c.distance <= MAX_DISTANCE + 2)
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 3)
+      .map((c) => ({ athleteId: c.e.athleteId, name: c.e.name }));
+    return [
+      { row: block.rows.indexOf(row), name: row.name, place: row.place, mark: row.mark, options },
+    ];
+  });
+}
+
 /**
  * Attaches each final of the document to an event of the competition by discipline and sex, then
- * its rows to the start list. Nothing is guessed: no event, or two, leaves the block to the admin.
+ * its rows to the start list. Nothing is guessed: no event, or two, leaves the block to the admin,
+ * who picks among the proposals; a name close to one of the start list is proposed, never taken.
  * Every block is judged alone (#2300).
  */
-export function matchEvening(finals: EveningBlock[], events: EveningEvent[]): EveningItem[] {
-  return finals.map((block) => {
+export function matchEvening(
+  finals: EveningBlock[],
+  events: EveningEvent[],
+  choices: EveningChoices = {},
+): EveningItem[] {
+  return finals.map((block, n) => {
     const wanted = wantedName({
       discipline: block.discipline,
       gender: block.gender,
@@ -160,20 +209,54 @@ export function matchEvening(finals: EveningBlock[], events: EveningEvent[]): Ev
             (e) =>
               e.gender === block.gender && disciplineKey(e.discipline) === disciplineKey(wanted),
           );
-    const event = candidates.length === 1 ? candidates[0]! : null;
+    const proposals =
+      candidates.length > 0 ? candidates : events.filter((e) => e.gender === block.gender);
+    const picked = proposals.find((e) => e.slug === choices.event?.[n]);
+    const event = picked ?? (candidates.length === 1 ? candidates[0]! : null);
     if (!event) {
       return {
         block,
         event: null,
         candidates,
+        proposals,
+        suggestions: [],
         lines: [],
         podium: [],
         unmatched: [],
         problems: [candidates.length > 1 ? "EVENT_AMBIGUOUS" : "EVENT_UNKNOWN"],
       };
     }
-    const { lines, unmatched } = matchResults(block.rows, event.entries);
-    const { problems, podium } = problemsOf(event, lines, unmatched);
-    return { block, event, candidates, lines, podium, unmatched, problems };
+    const chosen = new Map<number, string>();
+    for (const [row, athleteId] of Object.entries(choices.athlete?.[n] ?? {})) {
+      const r = block.rows[Number(row)];
+      if (r && event.entries.some((e) => e.athleteId === athleteId))
+        chosen.set(Number(row), athleteId);
+    }
+    const chosenIds = new Set(chosen.values());
+    const free = block.rows.filter((_, i) => !chosen.has(i));
+    const rest = matchResults(
+      free,
+      event.entries.filter((e) => !chosenIds.has(e.athleteId)),
+    );
+    const lines = [
+      ...rest.lines,
+      ...[...chosen].map(([row, athleteId]) => {
+        const r = block.rows[row]!;
+        return { athleteId, status: r.status, place: r.place, mark: r.mark, records: r.records };
+      }),
+    ];
+    const taken = new Set(lines.map((l) => l.athleteId));
+    const { problems, podium } = problemsOf(event, lines, rest.unmatched);
+    return {
+      block,
+      event,
+      candidates,
+      proposals,
+      suggestions: suggestionsOf(block, rest.unmatched, event, taken),
+      lines,
+      podium,
+      unmatched: rest.unmatched,
+      problems,
+    };
   });
 }
