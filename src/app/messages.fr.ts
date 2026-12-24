@@ -4358,6 +4358,65 @@ export const messages = {
       `${competition} est en cours : ses finales calculées ensuite prendront le nouveau barème.`,
     impactRecompute: (competition: string) => `Recalculer ${competition}`,
   },
+  managerExpress: {
+    title: "Manager express",
+    subtitle:
+      "Une soirée de Manager sur une compétition, sans ligue ni mercato : choisis les épreuves, retiens les athlètes et fixe leurs prix. Les résultats sont ceux des épreuves.",
+    newEvening: "Nouvelle soirée",
+    competition: "Compétition",
+    create: "Préparer la soirée",
+    creating: "Création en cours…",
+    noCompetition: "Aucune compétition à venir : crée-la d'abord dans Compétitions.",
+    list: "Soirées",
+    empty: "Aucune soirée pour l'instant : prépare la première à partir d'une compétition à venir.",
+    draft: "Brouillon",
+    publishedAt: (lock: string) => `Publiée, verrou le ${managerRunAt(lock)}`,
+    open: (competition: string) => `Ouvrir la soirée ${competition}`,
+    back: "Manager express",
+    prepare: "Préparer une soirée",
+    of: (competition: string) => `Manager express, ${competition}`,
+    rules: "Règles de la soirée",
+    budget: "Crédits par joueur",
+    eventCount: (n: number) => `${n} épreuves`,
+    eventCountHint: (min: number, max: number) => `Un athlète par épreuve, de ${min} à ${max}`,
+    addEvent: "Ajouter",
+    addEventLabel: "Ajouter une épreuve",
+    removeEvent: "Retirer",
+    removeEventLabel: "Retirer la dernière épreuve",
+    slot: (n: number) => `Épreuve ${n}`,
+    chooseEvent: "Choisir une épreuve",
+    family: { sprint: "Sprint", distance: "Demi-fond", field: "Concours" },
+    familyHint:
+      "Avec 3 épreuves : un sprint, un demi-fond et un concours. Au-delà, choisis librement.",
+    /** « 20:15 », Paris time. */
+    time: (iso: string) =>
+      new Date(iso).toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Europe/Paris",
+      }),
+    eventMeta: (family: string, time: string) => `${family}, ${time}`,
+    priced: (n: number) => `${athletesCount(n)} avec un prix`,
+    keepHint: (min: number, max: number) =>
+      `Retiens de ${min} à ${max} engagés et fixe chaque prix en crédits entiers.`,
+    keep: (name: string) => `Retenir ${name}`,
+    price: (name: string) => `Prix de ${name} (crédits)`,
+    seasonBest: (mark: string) => `SB ${mark}`,
+    noEntrant: "Aucun engagé dans cette épreuve : importe d'abord sa liste de départ.",
+    check: "Vérification",
+    counts: (within: number, over: number, budget: number) =>
+      `${teamsCount(within)} ${within <= 1 ? "tient" : "tiennent"} dans ${budget} crédits, ${over} ${over <= 1 ? "est trop chère" : "sont trop chères"}.`,
+    ready: "Le choix est ouvert, tu peux publier.",
+    lock: (time: string) =>
+      `Verrou à ${time}, au départ de la première épreuve. Après la publication, les règles et les prix ne changent plus.`,
+    save: "Enregistrer",
+    saving: "Enregistrement en cours…",
+    saved: "Enregistré.",
+    publish: "Publier la soirée",
+    publishing: "Publication en cours…",
+    published: (lock: string) =>
+      `Soirée publiée, verrou le ${managerRunAt(lock)}. Les règles et les prix ne changent plus.`,
+  },
   managerRules: {
     title: "Règles Manager",
     subtitle:
@@ -4423,6 +4482,7 @@ export const messages = {
     rulesTab: "Règles",
     pointsTab: "Points",
     pricesTab: "Cotes",
+    expressTab: "Express",
   },
   /** Manager › Cotes in the back-office (#1265): the current and suggested price of every athlete. */
   adminManagerPrices: {
@@ -7678,6 +7738,17 @@ export const messages = {
     MANAGER_RULES_INVALID:
       "Ces règles ne permettent pas de jouer : vérifie que les quotas remplissent l'équipe, que titulaires et banc y tiennent, que le diviseur est un entier positif et qu'un mode de clôture est coché.",
     MANAGER_RULES_UNAVAILABLE: "Les règles Manager n'ont pas pu être chargées. Réessaie.",
+    EXPRESS_UNAVAILABLE: "Les soirées Manager express n'ont pas pu être chargées. Réessaie.",
+    EXPRESS_NOT_FOUND: "Cette soirée n'existe pas.",
+    EXPRESS_INVALID:
+      "Vérifie les réglages : crédits de 5 à 100, de 3 à 5 épreuves, 6 athlètes au plus par épreuve, chaque prix de 1 à 100 crédits.",
+    EXPRESS_PUBLISHED: "La soirée est publiée : ses règles et ses prix ne changent plus.",
+    EXPRESS_EVENTS: "Il manque des épreuves : choisis-en autant que la soirée en compte.",
+    EXPRESS_FAMILIES: "Avec 3 épreuves, il faut un sprint, un demi-fond et un concours.",
+    EXPRESS_ATHLETES: "Chaque épreuve doit avoir 5 ou 6 athlètes avec un prix.",
+    EXPRESS_LATE: "La première épreuve a commencé : la soirée ne peut plus être publiée.",
+    EXPRESS_CHOICE:
+      "Les prix ne laissent pas de vrai choix : il faut plusieurs équipes dans le budget et au moins une trop chère.",
     MERCATO_OPEN: "Le mercato de cette ligue a commencé : les inscriptions sont closes.",
     MANAGER_LEAVE_MERCATO_OPEN:
       "Le mercato a commencé : tu ne peux plus quitter la ligue, mais un autre joueur peut reprendre ton équipe.",

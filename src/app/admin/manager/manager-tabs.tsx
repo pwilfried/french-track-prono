@@ -7,34 +7,33 @@ const tab = (on: boolean) =>
     ? "flex min-h-11 items-center justify-center rounded-full bg-brand font-bold text-brand-foreground"
     : "flex min-h-11 items-center justify-center rounded-full font-semibold text-muted-foreground";
 
-/** Manager in the back-office (#1307): its rules, the points computed for each competition, and the athletes' prices. */
-export function ManagerTabs({ current }: { current: "rules" | "points" | "prices" }) {
+const TABS = [
+  { key: "rules", href: "/admin/manager", label: messages.managerRules.rulesTab },
+  { key: "points", href: "/admin/manager/points", label: messages.managerRules.pointsTab },
+  { key: "prices", href: "/admin/manager/cotes", label: messages.managerRules.pricesTab },
+  { key: "express", href: "/admin/manager/express", label: messages.managerRules.expressTab },
+] as const;
+
+/**
+ * Manager in the back-office (#1307): its rules, the points computed for each competition, the
+ * athletes' prices, and the Manager express evenings (#2039).
+ */
+export function ManagerTabs({ current }: { current: (typeof TABS)[number]["key"] }) {
   return (
     <nav
       aria-label={messages.managerRules.tabs}
-      className="grid grid-cols-3 gap-1 rounded-full bg-muted p-1"
+      className="grid grid-cols-4 gap-1 rounded-full bg-muted p-1"
     >
-      <Link
-        href="/admin/manager"
-        aria-current={current === "rules" ? "page" : undefined}
-        className={tab(current === "rules")}
-      >
-        {messages.managerRules.rulesTab}
-      </Link>
-      <Link
-        href="/admin/manager/points"
-        aria-current={current === "points" ? "page" : undefined}
-        className={tab(current === "points")}
-      >
-        {messages.managerRules.pointsTab}
-      </Link>
-      <Link
-        href="/admin/manager/cotes"
-        aria-current={current === "prices" ? "page" : undefined}
-        className={tab(current === "prices")}
-      >
-        {messages.managerRules.pricesTab}
-      </Link>
+      {TABS.map((t) => (
+        <Link
+          key={t.key}
+          href={t.href}
+          aria-current={current === t.key ? "page" : undefined}
+          className={tab(current === t.key)}
+        >
+          {t.label}
+        </Link>
+      ))}
     </nav>
   );
 }
