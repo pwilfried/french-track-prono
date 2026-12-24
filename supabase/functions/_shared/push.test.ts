@@ -335,4 +335,32 @@ describe("the free notification of the admin (#1330)", () => {
       tag: "admin_push-push:1",
     });
   });
+
+  // #2107: the run's `failed` is what the Edge Function writes in job_runs, which the « Santé de
+  // l'app » block reads (« Notifications » line): a free send is counted like any other.
+  it("counts the devices that refuse a free send in the run's failures, like any notification", async () => {
+    const adminPush = {
+      user_id: "u9",
+      kind: "admin_push",
+      evening: "2026-12-21",
+      ref: "push:1",
+      payload: { title: "Finale ce soir", message: "Pronos avant 21 h", link: "/competitions" },
+      devices: devices12,
+    };
+    const marked: { ref: string; failed: number }[] = [];
+    const database = {
+      ...fakeDatabase([reminder, adminPush]),
+      markAdminPushFailed: async (failed: { ref: string; failed: number }[]) =>
+        void marked.push(...failed),
+    };
+    const report = await sendDue(database, async () => {
+      throw Object.assign(new Error("boom"), { statusCode: 500 });
+    });
+    expect(report.failed).toBe(4);
+    expect(report.failures).toEqual([
+      { kind: "forgotten", status: 500, count: 2 },
+      { kind: "admin_push", status: 500, count: 2 },
+    ]);
+    expect(marked).toEqual([{ ref: "push:1", failed: 2 }]);
+  });
 });

@@ -221,7 +221,7 @@ export function PushComposer({
 
       <figure
         aria-label={text.previewTitle}
-        className="flex flex-col gap-2 rounded-xl bg-game-night p-3 text-game-ink"
+        className="game-night-tokens flex flex-col gap-2 rounded-xl bg-game-night p-3 text-game-ink"
       >
         <figcaption className="text-sm font-bold text-game-ink-soft">
           {text.previewTitle}

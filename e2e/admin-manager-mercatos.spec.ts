@@ -4,9 +4,21 @@ import { sql } from "../src/infra/contract/database";
 import { openAdminSection, passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
+// The minute cron (manager-rounds) would close the stuck round before the page shows it: it is
+// paused for this test and turned back on after it, even when the set-up fails (#2457). The rerun
+// button does not need it.
+const setRoundsJob = (active: boolean) =>
+  sql(`select cron.alter_job(jobid, active := ${active}) from cron.job
+       where jobname = 'manager-rounds'`);
+
+test.afterEach(() => {
+  setRoundsJob(true);
+});
+
 test("the admin sees a stuck mercato round and reruns its closing, never an amount", async ({
   page,
 }) => {
+  setRoundsJob(false);
   const tag = Date.now().toString(36);
   const name = `Bloquée E2E ${tag}`;
   const owner = `Patronne ${tag}`;
