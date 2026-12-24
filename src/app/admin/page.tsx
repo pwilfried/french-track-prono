@@ -144,6 +144,14 @@ function Block({ block, now }: { block: EveningBlock; now: Date }) {
           )}
         </span>
       </div>
+      {block.toEnter > 0 && (
+        <Link
+          href={`/admin/competitions/${block.competitionSlug}/resultats`}
+          className="flex min-h-11 items-center justify-center rounded-full border-2 border-primary px-4 text-center font-extrabold"
+        >
+          {messages.eveningResults.enter}
+        </Link>
+      )}
       <ul className="rounded-card border border-border bg-card">
         {block.rows.map((row) => (
           <Row key={row.event.id} row={row} now={now} />
