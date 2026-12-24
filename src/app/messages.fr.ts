@@ -3449,7 +3449,7 @@ export const messages = {
       `${option} : ${percent} %, ${votes <= 1 ? `${votes} vote` : `${votes} votes`}`,
   },
   adminTrophies: {
-    title: "Récompenses",
+    title: "Trophées",
     subtitle:
       "Les statuettes de la saison : podiums des ligues, ligues Manager, top 10 du général et exploits.",
     awardTitle: "Attribuer",
@@ -3533,6 +3533,7 @@ export const messages = {
     witnessCurrent: (pseudo: string) => `Compte de référence actuel : ${pseudo}.`,
     witnessNone: "Aucun compte de référence : le Témoin d'or n'est pas proposé.",
     witnessPick: "Compte de l'équipe",
+    witnessChoose: "Choisir un compte",
     witnessPickHelp:
       "Seuls les comptes de l'équipe se choisissent. En cours de saison, le changement attend la saison suivante, sauf pour corriger une erreur.",
     witnessCorrect: "Corriger une erreur",

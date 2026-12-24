@@ -33,7 +33,7 @@ export function WitnessPickForm({
       </label>
       <select id="account" name="account" defaultValue={currentId ?? ""} required className={field}>
         <option value="" disabled>
-          …
+          {text.witnessChoose}
         </option>
         {candidates.map((c) => (
           <option key={c.id} value={c.id}>
