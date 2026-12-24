@@ -6,7 +6,6 @@ import { useEffect } from "react";
 import { messages } from "@/app/messages.fr";
 import { ChevronRight } from "@/components/game/icons";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
-import { SECTION_TITLE } from "@/components/game/section-title";
 import type { Announcement, LeagueNews, Poll } from "@/domain/community";
 import type { ChallengeMoment } from "@/domain/frenchtrack";
 import type { GameMomentsView } from "@/domain/game-moments";
@@ -14,13 +13,18 @@ import { cn } from "@/lib/utils";
 
 import { ChallengeMomentCard } from "./challenge-moment-card";
 import { AnnouncementLink } from "./announcement-card";
-import { AnnouncementGlyph, COMMUNITY_CARD, TileIcon } from "./community-tile";
+import {
+  AnnouncementGlyph,
+  COMMUNITY_CARD,
+  GAME_SECTION_HEADING,
+  TileIcon,
+} from "./community-tile";
 import { GameMomentsSection } from "./game-moments-section";
 import { PollCard, type VoteAction } from "./poll-card";
 
 const text = messages.community.feed;
 
-const heading = SECTION_TITLE;
+const heading = GAME_SECTION_HEADING;
 /** « Dans tes ligues »: at most 3 lines, then « Voir mes ligues » (#1989). */
 const LEAGUE_LINES = 3;
 
@@ -84,18 +88,19 @@ function LeagueNewsSection({ news }: { news: LeagueNews[] }) {
       <h2 id="feed-leagues" className={heading}>
         {text.leaguesTitle}
       </h2>
-      <ul className="flex flex-col gap-2">
+      <ul className={cn(COMMUNITY_CARD, "flex flex-col divide-y divide-game-edge py-1")}>
         {news.slice(0, LEAGUE_LINES).map((n) => (
           <li key={n.leagueId}>
             <Link
               href={`/ligues/${n.leagueId}?onglet=fil`}
-              className={cn(
-                COMMUNITY_CARD,
-                "flex min-h-11 items-center gap-3 py-2 hover:bg-game-tile",
-              )}
+              className="flex min-h-11 items-center gap-3 py-2 hover:bg-game-tile"
             >
               <span className="min-w-0 flex-1 text-sm font-bold break-words text-game-ink">
-                {text.leagueNews(n.leagueName, n.count)}
+                {n.leagueName}
+              </span>
+              <span className="sr-only"> : </span>
+              <span className="shrink-0 rounded-full bg-game-gold px-2.5 py-1 text-xs font-extrabold whitespace-nowrap text-game-night">
+                {text.leagueCount(n.count)}
               </span>
               <span aria-hidden className="shrink-0">
                 <ChevronRight />

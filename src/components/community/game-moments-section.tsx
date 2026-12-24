@@ -9,13 +9,12 @@ import { Bib } from "@/components/game/bib";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { ChevronRight } from "@/components/game/icons";
 import { Podium } from "@/components/game/podium";
-import { SECTION_TITLE } from "@/components/game/section-title";
 import { rankingHref } from "@/components/leaderboard/ranking-href";
 import type { GameMomentRow, GameMomentsView, ShownGameMoment } from "@/domain/game-moments";
 import { seasonName } from "@/domain/season";
 import { cn } from "@/lib/utils";
 
-import { COMMUNITY_CARD } from "./community-tile";
+import { COMMUNITY_CARD, GAME_SECTION_HEADING } from "./community-tile";
 
 const text = messages.community.game;
 
@@ -75,6 +74,8 @@ function SeasonPodium({ m }: { m: ShownGameMoment }) {
         steps={(m.podium ?? []).map((step) => ({
           key: `${step.rank}:${step.pseudo}`,
           rank: step.rank,
+          rankLabel: text.place(step.rank),
+          bib: <Bib number={String(step.bib.number)} band={step.bib.color} size="md" />,
           name: step.isMe ? text.me : step.pseudo,
           score: pts(step.points),
           mine: step.isMe,
@@ -254,7 +255,7 @@ export function GameMomentsSection({
   if (!view) return null;
   return (
     <section aria-labelledby="feed-game" className="flex flex-col gap-2">
-      <h2 id="feed-game" className={SECTION_TITLE}>
+      <h2 id="feed-game" className={GAME_SECTION_HEADING}>
         {text.title}
       </h2>
       <p className="-mt-1 text-xs text-game-ink-soft">

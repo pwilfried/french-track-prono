@@ -411,8 +411,7 @@ export const messages = {
       leaguesTitle: "Dans tes ligues",
       frenchtrackTitle: "De FrenchTrack",
       /** « Les Pointes : 3 nouveautés »: the moments of the last 24 hours of a league. */
-      leagueNews: (league: string, n: number) =>
-        `${league} : ${n <= 1 ? "1 nouveauté" : `${n} nouveautés`}`,
+      leagueCount: (n: number) => (n <= 1 ? "1 nouveauté" : `${n} nouveautés`),
       seeLeagues: "Voir mes ligues",
       empty: "Rien ici pour l'instant. Les annonces FrenchTrack et les sondages arriveront ici.",
       emptyAction: "Voir les compétitions",
@@ -432,6 +431,8 @@ export const messages = {
     /** « Dans tout le jeu » (#1992): the big moments of the whole game, for every player. */
     game: {
       title: "Dans tout le jeu",
+      /** The step of the podium of the season: « 1er », « 2e », « 3e ». */
+      place: (rank: number) => ordinal(rank),
       /** Under the title: the last evening with a moment, and its competition. */
       when: (day: string, today: string, competition: string) => {
         if (day === today) return `Ce soir, ${competition}`;
@@ -2628,7 +2629,7 @@ export const messages = {
       tabBadge: (n: number) => `, ${n} ${n === 1 ? "podium" : "podiums"} à faire`,
       moreLabel: "Plus sur la ligue",
       more: {
-        feed: "Fil de la ligue",
+        feed: "Le vestiaire",
         members: (n: number) => `Membres (${n})`,
         invite: "Inviter",
       },
