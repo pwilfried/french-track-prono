@@ -81,7 +81,9 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
   `?voir=`), ma ligne toujours visible. « Mes ligues » (`?vue=ligues`) garde les joueurs qui
   partagent au moins une ligue Prono avec moi, classés entre eux ; sans ligue, l'écran le dit et
   mène aux ligues ; seul de mes ligues à jouer, il propose de partager le lien. Un visiteur est
-  invité à se connecter. Aucun cumul : rien sur le classement général ni les ligues, pas de ligue
+  invité à se connecter. Dans « Mes ligues », la ligne d'un joueur déplie son équipe sous elle
+  (`?joueur=<id>`), avec les points de chaque athlète ; mêmes droits que #2040 (`teamOf`, lu à
+  travers `express_team_visible`) : après le verrou, et seulement avec une ligue en commun. Aucun cumul : rien sur le classement général ni les ligues, pas de ligue
   Manager express. Tests : `supabase/tests/manager_express_ranking.test.sql`,
   `src/infra/manager-express-ranking.use-cases.test.ts`, `e2e/manager-express-ranking.spec.ts`.
 

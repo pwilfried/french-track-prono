@@ -139,6 +139,21 @@ test("a player sees the points of a locked Manager express evening and its ranki
     await expect(ranking.getByText(friend.pseudo)).toBeVisible();
     await expect(ranking.getByText(stranger.pseudo)).toHaveCount(0);
 
+    // The friend's line opens their team, with what each athlete brings; a tap closes it.
+    const friendLink = ranking.getByRole("link").filter({ hasText: friend.pseudo });
+    await friendLink.click();
+    await expect(page).toHaveURL(/joueur=/);
+    await expect(friendLink).toHaveAttribute("aria-expanded", "true");
+    const friendTeam = page.getByRole("list", { name: `Équipe de ${friend.pseudo}` });
+    await expect(friendTeam.getByRole("listitem").filter({ hasText: names[0]![1]! })).toContainText(
+      "+7",
+    );
+    await expect(friendTeam.getByRole("listitem").filter({ hasText: names[1]![1]! })).toContainText(
+      "+10",
+    );
+    await friendLink.click();
+    await expect(friendTeam).toHaveCount(0);
+
     // A corrected result changes the points at once.
     sql(`update event_performances set place = 6
       where athlete_id = (select id from athletes

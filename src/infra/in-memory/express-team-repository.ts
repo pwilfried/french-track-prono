@@ -26,7 +26,7 @@ export function createInMemoryExpressTeamStore(
   options: { now?: () => Date; pseudos?: Record<string, string>; leagues?: string[][] } = {},
 ) {
   const now = options.now ?? (() => new Date());
-  const leagues = options.leagues ?? [];
+  const leagues = structuredClone(options.leagues ?? []);
   const teams = new Map<string, ExpressTeam>();
   const results = new Map<string, ExpressPerformance>();
   const key = (a: string, b: string) => `${a}/${b}`;
@@ -48,6 +48,10 @@ export function createInMemoryExpressTeamStore(
     a === b || leagues.some((members) => members.includes(a) && members.includes(b));
 
   return {
+    /** Players who join a predictions league together. */
+    addLeague(members: string[]) {
+      leagues.push([...members]);
+    },
     /** The admin enters (or corrects) an athlete's result; null removes it. */
     enterResult(eventId: string, athleteId: string, result: ExpressPerformance | null) {
       if (result) results.set(key(eventId, athleteId), result);
@@ -61,6 +65,13 @@ export function createInMemoryExpressTeamStore(
         async myTeam(id) {
           if (!userId) return null;
           return structuredClone(teams.get(key(id, userId)) ?? null);
+        },
+        async teamOf(id, player) {
+          const evening = find(id);
+          if (!userId || !evening) return null;
+          const locked = Date.parse(evening.lockAt) <= now().getTime();
+          if (player !== userId && !(locked && shareLeague(userId, player))) return null;
+          return structuredClone(teams.get(key(id, player)) ?? null);
         },
         async save(id, picks) {
           if (!userId) return "sign_in";

@@ -6,16 +6,19 @@ import type { ExpressTeamRepository } from "@/application/manager-express-team";
  * A published evening of 30 credits and three events, before its lock; each event prices five
  * athletes at 15, 12, 10, 7 and 4 credits, in that order, and the third of the first event withdrew.
  * Two players, who share no league, and a visitor. `lock` starts the evening; `enterPlaces` enters
- * (or corrects) the places of an event: [athlete number, place].
+ * (or corrects) the places of an event: [athlete number, place]; `shareLeague` puts the two players
+ * in one predictions league.
  */
 export type ExpressTeamWorld = {
   player: ExpressTeamRepository;
   other: ExpressTeamRepository;
   visitor: ExpressTeamRepository;
+  playerId: string;
   eveningId: string;
   events: { eventId: string; athleteIds: string[] }[];
   lock: () => Promise<void>;
   enterPlaces: (event: number, places: [number, number][]) => Promise<void>;
+  shareLeague: () => Promise<void>;
   restore: () => Promise<void>;
 };
 
@@ -122,6 +125,44 @@ export function expressTeamRepositoryContract(
           [25, 29],
           [19, 28],
         ]);
+      } finally {
+        await w.restore();
+      }
+    });
+
+    it("lets a player read another's team only once locked and with a league in common", async () => {
+      const w = await world();
+      const team = [0, 1, 2].map((event) => ({
+        eventId: w.events[event]!.eventId,
+        athleteId: w.events[event]!.athleteIds[4]!,
+      }));
+      try {
+        expect(await w.player.save(w.eveningId, team)).toEqual({ spent: 12 });
+        await w.shareLeague();
+        // Before the lock, not even a league mate reads it.
+        expect(await w.other.teamOf(w.eveningId, w.playerId)).toBeNull();
+        expect(await w.player.teamOf(w.eveningId, w.playerId)).toMatchObject({ spent: 12 });
+        await w.lock();
+        const seen = await w.other.teamOf(w.eveningId, w.playerId);
+        expect(seen?.spent).toBe(12);
+        expect(seen?.picks).toEqual(expect.arrayContaining(team));
+        expect(await w.visitor.teamOf(w.eveningId, w.playerId)).toBeNull();
+        expect(await w.other.teamOf(w.eveningId, crypto.randomUUID())).toBeNull();
+      } finally {
+        await w.restore();
+      }
+    });
+
+    it("hides the team of a player who shares no league, even once locked", async () => {
+      const w = await world();
+      const team = [0, 1, 2].map((event) => ({
+        eventId: w.events[event]!.eventId,
+        athleteId: w.events[event]!.athleteIds[4]!,
+      }));
+      try {
+        expect(await w.player.save(w.eveningId, team)).toEqual({ spent: 12 });
+        await w.lock();
+        expect(await w.other.teamOf(w.eveningId, w.playerId)).toBeNull();
       } finally {
         await w.restore();
       }

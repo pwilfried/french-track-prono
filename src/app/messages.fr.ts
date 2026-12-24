@@ -4468,6 +4468,8 @@ export const messages = {
     rankingPoints: (n: number) => pts(n),
     rankingCredits: (n: number) => credits(n),
     rankLabel: (rank: number) => `${ordinal(rank)} :`,
+    teamOf: (pseudo: string) => `Équipe de ${pseudo}`,
+    teamHidden: "Son équipe n'est pas visible.",
     seeMore: "Voir plus",
     noTeams: "Aucune équipe pour cette soirée.",
     noLeague: "Tu n'es dans aucune ligue Prono : ce filtre montre les joueurs de tes ligues.",

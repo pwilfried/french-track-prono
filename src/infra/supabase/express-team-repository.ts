@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { UseCaseError } from "@/application/errors";
 import type {
   ExpressPlayEvent,
+  ExpressTeam,
   ExpressTeamRefusal,
   ExpressTeamRepository,
 } from "@/application/manager-express-team";
@@ -48,6 +49,31 @@ export function createSupabaseExpressTeamRepository(
   client: SupabaseClient,
   userId: string | null,
 ): ExpressTeamRepository {
+  /** A player's team as the policies let the session read it (express_team_visible), or null. */
+  const team = async (id: string, player: string): Promise<ExpressTeam | null> => {
+    const [row, picks] = await Promise.all([
+      client
+        .from("express_teams")
+        .select("spent")
+        .eq("evening_id", id)
+        .eq("user_id", player)
+        .returns<{ spent: number }[]>()
+        .maybeSingle(),
+      client
+        .from("express_picks")
+        .select("event_id, athlete_id")
+        .eq("evening_id", id)
+        .eq("user_id", player)
+        .returns<{ event_id: string; athlete_id: string }[]>(),
+    ]);
+    if (row.error?.code === "22P02" || picks.error?.code === "22P02") return null;
+    if (row.error || picks.error) throw new UseCaseError("EXPRESS_UNAVAILABLE");
+    if (!row.data) return null;
+    return {
+      spent: row.data.spent,
+      picks: picks.data.map((p) => ({ eventId: p.event_id, athleteId: p.athlete_id })),
+    };
+  };
   return {
     async evening(id) {
       const { data, error } = await client
@@ -119,29 +145,11 @@ export function createSupabaseExpressTeamRepository(
     },
 
     async myTeam(id) {
-      if (!userId) return null;
-      const [team, picks] = await Promise.all([
-        client
-          .from("express_teams")
-          .select("spent")
-          .eq("evening_id", id)
-          .eq("user_id", userId)
-          .returns<{ spent: number }[]>()
-          .maybeSingle(),
-        client
-          .from("express_picks")
-          .select("event_id, athlete_id")
-          .eq("evening_id", id)
-          .eq("user_id", userId)
-          .returns<{ event_id: string; athlete_id: string }[]>(),
-      ]);
-      if (team.error?.code === "22P02") return null;
-      if (team.error || picks.error) throw new UseCaseError("EXPRESS_UNAVAILABLE");
-      if (!team.data) return null;
-      return {
-        spent: team.data.spent,
-        picks: picks.data.map((p) => ({ eventId: p.event_id, athleteId: p.athlete_id })),
-      };
+      return userId ? team(id, userId) : null;
+    },
+
+    async teamOf(id, player) {
+      return userId ? team(id, player) : null;
     },
 
     async save(id, picks) {
