@@ -6,53 +6,17 @@ import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ConfirmDialog } from "@/components/admin/admin-list";
 import { buttonVariants } from "@/components/ui/button";
-import { PSEUDO_MAX_LENGTH } from "@/domain/profile";
 import { isCutover, seasonName, type SeasonCutover } from "@/domain/season";
 
 import {
   awardTrophiesAction,
   setCutoverAction,
-  setWitnessAction,
   type AwardState,
   type CutoverState,
-  type WitnessState,
 } from "./actions";
 
 const text = messages.adminTrophies;
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-3 text-base";
-
-/** The FrenchTrack account of the Témoin d'or, by its pseudo (#807). */
-export function WitnessForm({ pseudo }: { pseudo: string | null }) {
-  const [state, action] = useActionState<WitnessState, FormData>(setWitnessAction, {});
-  return (
-    <form action={action} className="flex flex-col gap-2">
-      <label htmlFor="witness" className="text-sm font-semibold">
-        {text.witnessLabel}
-      </label>
-      <input
-        id="witness"
-        name="pseudo"
-        defaultValue={pseudo ?? ""}
-        maxLength={PSEUDO_MAX_LENGTH}
-        autoComplete="off"
-        className={field}
-      />
-      <SubmitButton pendingLabel={text.saving} variant="muted">
-        {text.save}
-      </SubmitButton>
-      {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
-          {messages.errors[state.error]}
-        </p>
-      )}
-      {state.outcome && (
-        <p role="status" className="text-sm font-semibold text-success-text">
-          {state.outcome === "saved" ? text.witnessSaved : text.witnessCleared}
-        </p>
-      )}
-    </form>
-  );
-}
 
 /** Draws the trophies of a season again; they replace the previous ones (#822). */
 export function AwardForm({

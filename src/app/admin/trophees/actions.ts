@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { setSeasonCutover } from "@/application/season";
-import { awardSeasonTrophies, setTrophyWitness } from "@/application/trophies";
+import { awardSeasonTrophies } from "@/application/trophies";
 import {
   createSupabaseGameMomentRepository,
   createSupabaseRankingRepository,
@@ -16,27 +16,11 @@ import { currentCompetitionDay } from "../../competition";
 import { formText } from "../../form-data";
 import { adminOnly } from "../guard";
 
-export type WitnessState = { error?: ErrorCode; outcome?: "saved" | "cleared" };
 export type CutoverState = { error?: ErrorCode; saved?: { month: number; day: number } };
 export type AwardState = {
   error?: ErrorCode;
   awarded?: { season: number; count: number; fresh: number };
 };
-
-/** Sets the FrenchTrack account of the Témoin d'or (#807), by its pseudo; empty: none. */
-export async function setWitnessAction(_: WitnessState, data: FormData): Promise<WitnessState> {
-  const { client } = await adminOnly();
-  try {
-    const outcome = await setTrophyWitness({
-      trophies: createSupabaseTrophyRepository(client),
-    }).execute({ pseudo: formText(data, "pseudo") });
-    revalidatePath("/admin/trophees");
-    return { outcome };
-  } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
-  }
-}
 
 /**
  * Draws the trophies of a season again (#822), by hand: the daily draw does it too (#1134). They
