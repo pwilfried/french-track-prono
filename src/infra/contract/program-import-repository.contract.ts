@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+
+import type { ProgramImportRepository } from "@/application/import-program-pdf";
+import type { ProgramPlan } from "@/domain/program-plan";
+
+/** Two sessions, an empty competition, a known athlete, and a way to predict on a final. */
+export type ProgramImportWorld = {
+  admin: ProgramImportRepository;
+  player: ProgramImportRepository;
+  competition: string;
+  athleteId: string;
+  /** A player names the athlete in their podium of the final (other entrants complete it). */
+  predict: (slug: string, athleteId: string) => Promise<void>;
+};
+
+/** Contract of the ProgramImportRepository port, run against the in-memory fake AND Supabase. */
+export function programImportRepositoryContract(
+  name: string,
+  world: () => Promise<ProgramImportWorld>,
+) {
+  describe(`ProgramImportRepository contract: ${name}`, () => {
+    const start = "2099-06-28T17:45:00.000Z";
+    const plan = (w: ProgramImportWorld, newName: string): ProgramPlan => ({
+      events: [
+        {
+          slug: null,
+          newSlug: `${w.competition}-m-800-m`,
+          discipline: "800 m",
+          gender: "M",
+          startsAt: start,
+          lockAt: "2099-06-28T17:40:00.000Z",
+          move: false,
+          entries: [{ athleteId: w.athleteId }, { new: 0 }],
+          remove: [],
+        },
+      ],
+      athletes: [
+        {
+          index: 0,
+          name: newName,
+          countryCode: "FRA",
+          gender: "M",
+          slug: newName.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          team: false,
+        },
+      ],
+    });
+    const newName = () =>
+      `Programme Contrat ${crypto
+        .randomUUID()
+        .replace(/[^a-f]/g, "")
+        .slice(0, 8)}`;
+
+    it("lets only an admin import, read and undo a program", async () => {
+      const w = await world();
+      expect(await w.player.import(w.competition, plan(w, newName()))).toBe("not_admin");
+      expect(await w.player.finals(w.competition)).toBe("not_admin");
+      expect(await w.player.undo(w.competition)).toBe("not_admin");
+    });
+
+    it("creates the finals, their entries and the new athletes, then undoes it all", async () => {
+      const w = await world();
+      const created = newName();
+      expect(await w.admin.import(w.competition, plan(w, created))).toEqual({
+        created: 1,
+        updated: 0,
+        entries: 2,
+        athletes: 1,
+      });
+      const finals = await w.admin.finals(w.competition);
+      if (finals === "not_admin") throw new Error("not admin");
+      expect(finals.map((f) => [f.discipline, f.gender, f.startsAt, f.locked])).toEqual([
+        ["800 m", "M", start, false],
+      ]);
+      expect(finals[0]!.entrants.map((a) => a.name).sort()).toContain(created);
+      expect(await w.admin.import(w.competition, plan(w, newName()))).toBe("duplicate");
+
+      expect(await w.admin.undo(w.competition)).toBe("undone");
+      expect(await w.admin.finals(w.competition)).toEqual([]);
+      expect(await w.admin.undo(w.competition)).toBe("unknown");
+    });
+
+    it("refuses an unknown competition and the undo of a program someone predicted", async () => {
+      const w = await world();
+      expect(await w.admin.import(`${w.competition}-none`, plan(w, newName()))).toBe("unknown");
+      await w.admin.import(w.competition, plan(w, newName()));
+      const finals = await w.admin.finals(w.competition);
+      if (finals === "not_admin") throw new Error("not admin");
+      await w.predict(finals[0]!.slug, w.athleteId);
+      const [read] = (await w.admin.finals(w.competition)) as typeof finals;
+      expect(read!.entrants.find((a) => a.athleteId === w.athleteId)?.podiums).toBe(1);
+      expect(await w.admin.undo(w.competition)).toBe("changed");
+    });
+  });
+}

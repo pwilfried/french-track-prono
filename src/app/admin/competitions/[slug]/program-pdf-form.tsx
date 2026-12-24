@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
@@ -9,15 +9,25 @@ import { buttonVariants } from "@/components/ui/button";
 import { TIME_ZONE } from "@/domain/competition";
 import { isNearName, type MatchedFinal } from "@/domain/program-match";
 import {
+  absentKey,
+  nameChoiceKey,
+  openPoints,
+  programUpdates,
+  type ProgramChoices,
+} from "@/domain/program-plan";
+import {
   STADIUM_ZONES,
   competitionDays,
   scheduleProgram,
+  searchZones,
   stadiumInstant,
+  zoneCity,
+  zoneOfCity,
 } from "@/domain/program-time";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
 import type { ImportLine } from "@/domain/start-list-import";
 
-import { previewProgramPdfAction } from "./program-pdf-actions";
+import { importProgramPdfAction, previewProgramPdfAction } from "./program-pdf-actions";
 
 const text = messages.adminCompetitions.programPdf;
 const field = "min-h-12 w-full rounded-xl border-2 border-border bg-card px-3 text-base";
@@ -43,13 +53,18 @@ const dayName = (day: string) => {
 const eventName = (e: MatchedFinal) =>
   messages.events.name(e.discipline?.name ?? e.final.discipline, e.final.gender);
 
-/** The stadium zone guessed from the competition's city; the admin still confirms it. */
-function guessZone(city: string | null): string {
-  const wanted = (city ?? "").trim().toLowerCase();
-  return (
-    STADIUM_ZONES.find((zone) => text.cities[zone]?.toLowerCase() === wanted) ?? STADIUM_ZONES[0]
-  );
+/** Every time zone the browser knows, the usual stadiums first. */
+function allZones(): string[] {
+  const known =
+    typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
+  return [...new Set<string>([...STADIUM_ZONES, ...known])];
 }
+
+/** The city of a zone, in French when the messages name it. */
+const cityOf = (zone: string) => (zone ? (text.cities[zone] ?? zoneCity(zone)) : text.zone.none);
+
+/** Zones shown at once in the list: the search narrows them. */
+const ZONES_SHOWN = 50;
 
 /** Cuts for `days` days: the suggested ones first, the missing ones at the end. */
 function initialCuts(suggested: number[], days: number, count: number): number[] {
@@ -65,10 +80,12 @@ function initialCuts(suggested: number[], days: number, count: number): number[]
  * out. Nothing is created: the server reads the file, never keeps it.
  */
 export function ProgramPdfForm({
+  competition,
   city,
   startsOn,
   endsOn,
 }: {
+  competition: string;
   city: string | null;
   startsOn: string;
   endsOn: string;
@@ -77,8 +94,17 @@ export function ProgramPdfForm({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<ErrorCode | null>(null);
   const [preview, setPreview] = useState<ProgramPreview | null>(null);
-  const [zone, setZone] = useState(() => guessZone(city));
+  const zones = useMemo(() => allZones(), []);
+  // Never Paris in silence (#2057): a city the zones do not name leaves the choice empty.
+  const [zone, setZone] = useState(() => zoneOfCity(zones, city, text.cities));
+  const [zoneQuery, setZoneQuery] = useState("");
   const [zoneDone, setZoneDone] = useState(false);
+  // What the admin gave, sent again on « Créer »: the server reads it again, trusts nothing.
+  const [given, setGiven] = useState<FormData | null>(null);
+  const [creating, startCreate] = useTransition();
+  const [createError, setCreateError] = useState<ErrorCode | null>(null);
+  const [times, setTimes] = useState<ProgramChoices["times"]>({});
+  const [removed, setRemoved] = useState<string[]>([]);
   const [cuts, setCuts] = useState<number[]>([]);
   const [daysDone, setDaysDone] = useState(false);
   const [editCuts, setEditCuts] = useState(false);
@@ -96,6 +122,10 @@ export function ProgramPdfForm({
         return;
       }
       setError(null);
+      setCreateError(null);
+      setGiven(data);
+      setTimes({});
+      setRemoved([]);
       setPreview(outcome.preview);
       setZoneDone(false);
       setDaysDone(days.length === 1);
@@ -110,6 +140,7 @@ export function ProgramPdfForm({
     return (
       <form action={read} className="mt-2 flex flex-col gap-3">
         <input type="hidden" name="source" value={source} />
+        <input type="hidden" name="competition" value={competition} />
         <div className="flex flex-col items-center gap-2 rounded-card border-2 border-dashed border-border p-4 text-center">
           <p className="text-sm text-muted-foreground">{text.intro}</p>
           {source === "pdf" ? (
@@ -165,7 +196,7 @@ export function ProgramPdfForm({
     cuts,
     zone,
   );
-  const key = (i: number, j: number) => `${i}:${j}`;
+  const key = nameChoiceKey;
   const willCreate = (i: number, j: number, line: ImportLine) =>
     line.status === "new" || names[key(i, j)] === "new";
   const toCreate = kept.flatMap(({ e, i }) =>
@@ -176,17 +207,34 @@ export function ProgramPdfForm({
   );
   const unknown = events.flatMap((e, i) => (e.discipline ? [] : [{ e, i }]));
   const noTime = kept.filter(({ e }) => e.discipline && !e.final.time);
-  const points =
-    (zoneDone ? 0 : 1) +
-    (daysDone ? 0 : 1) +
-    unknown.filter(({ i }) => !ignored.includes(i)).length +
-    noTime.length +
-    nearOpen.filter(({ i, j }) => !names[key(i, j)]).length;
+  const choices: ProgramChoices = { zone, cuts, ignored, names, times, removed };
+  const existing = preview.existing;
+  const updates = programUpdates(events, schedule, existing, choices);
+  const open = openPoints(events, schedule, existing, choices).filter((p) => p.kind !== "zone");
+  const points = (zoneDone && zone ? 0 : 1) + (daysDone ? 0 : 1) + open.length;
+  const live = updates.filter((u) => !u.final.locked);
+  const moved = live.filter((u) => u.newStart);
+  const absents = live.flatMap((u) => u.absents.map((a) => ({ a, u })));
+  const newcomers = live.reduce((n, u) => n + u.newcomers, 0);
+  const create = () => {
+    if (!given) return;
+    const data = new FormData();
+    for (const name of ["source", "file", "text", "competition"]) {
+      const value = given.get(name);
+      if (value !== null) data.set(name, value);
+    }
+    data.set("choices", JSON.stringify(choices));
+    startCreate(async () => {
+      const outcome = await importProgramPdfAction(data);
+      if (outcome && "error" in outcome) setCreateError(outcome.error);
+    });
+  };
   const entries = kept.reduce((n, { e }) => n + e.athletes.length, 0);
   const pacers = kept.flatMap(({ e }) => e.final.pacers.map((p) => ({ p, e })));
   const firstTimed = kept.find(({ e }) => e.final.time);
-  const cityName = text.cities[zone] ?? zone;
-  const sample = firstTimed && stadiumInstant(days[0]!, firstTimed.e.final.time!, zone);
+  const cityName = cityOf(zone);
+  const sample = firstTimed && zone && stadiumInstant(days[0]!, firstTimed.e.final.time!, zone);
+  const shownZones = searchZones(zones, zoneQuery, text.cities);
   const byDay = days.map((day) => ({
     day,
     list: kept.filter(({ i }) => schedule[i]!.day === day),
@@ -253,18 +301,39 @@ export function ProgramPdfForm({
                 : text.zone.textNoTime}
             </p>
             <label className="flex flex-col gap-1.5 font-semibold">
+              {text.zone.search}
+              <input
+                type="search"
+                value={zoneQuery}
+                maxLength={40}
+                onChange={(e) => setZoneQuery(e.target.value)}
+                placeholder={text.zone.searchHint}
+                className={field}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 font-semibold">
               {text.zone.label}
               <select value={zone} onChange={(e) => setZone(e.target.value)} className={field}>
-                {STADIUM_ZONES.map((z) => (
+                <option value="" disabled>
+                  {text.zone.choose}
+                </option>
+                {zone && !shownZones.includes(zone) && <option value={zone}>{cityOf(zone)}</option>}
+                {shownZones.slice(0, ZONES_SHOWN).map((z) => (
                   <option key={z} value={z}>
-                    {text.cities[z]}
+                    {text.cities[z] ? text.cities[z] : `${zoneCity(z)} (${z})`}
                   </option>
                 ))}
               </select>
             </label>
+            {shownZones.length === 0 && <p role="status">{text.zone.noMatch}</p>}
             <p className="text-muted-foreground">{text.zone.hint}</p>
-            <button type="button" onClick={() => setZoneDone(true)} className={primary}>
-              {text.zone.confirm(cityName)}
+            <button
+              type="button"
+              disabled={!zone}
+              onClick={() => setZoneDone(true)}
+              className={primary}
+            >
+              {zone ? text.zone.confirm(cityName) : text.zone.choose}
             </button>
           </div>
         )}
@@ -444,6 +513,56 @@ export function ProgramPdfForm({
           );
         })}
 
+        {moved.map((u) => {
+          const choice = times[u.final.slug];
+          const from = parisTime(u.final.startsAt);
+          const to = parisTime(u.newStart!);
+          const name = eventName(events[u.index]!);
+          if (choice) {
+            return (
+              <p
+                key={u.final.slug}
+                className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm"
+              >
+                {choice === "take" ? text.update.taken(name, to) : text.update.kept(name, from)}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTimes(
+                      Object.fromEntries(Object.entries(times).filter(([k]) => k !== u.final.slug)),
+                    )
+                  }
+                  className="min-h-11 font-semibold underline"
+                >
+                  {text.near.change}
+                </button>
+              </p>
+            );
+          }
+          return (
+            <div key={u.final.slug} className={card}>
+              <h5 className="text-base font-bold">{text.update.movedTitle(name)}</h5>
+              <p>{text.update.movedText(from, to)}</p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTimes({ ...times, [u.final.slug]: "keep" })}
+                  className={outline}
+                >
+                  {text.update.keep(from)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTimes({ ...times, [u.final.slug]: "take" })}
+                  className={primary}
+                >
+                  {text.update.take(to)}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+
         {warnings.length > 0 && (
           <ul className="flex flex-col gap-1.5" aria-label={text.toSettle}>
             {warnings.map((w) => (
@@ -454,6 +573,80 @@ export function ProgramPdfForm({
           </ul>
         )}
       </section>
+
+      {updates.length > 0 && (
+        <section aria-labelledby="program-update" className="flex flex-col gap-3">
+          <div>
+            <h4 id="program-update" className="font-display text-xl uppercase">
+              {text.update.title}
+            </h4>
+            <p className="text-sm text-muted-foreground">{text.update.intro}</p>
+          </div>
+          <dl className="grid grid-cols-3 gap-2">
+            {(
+              [
+                [newcomers, text.update.newcomers(newcomers)],
+                [absents.length, text.update.absents(absents.length)],
+                [moved.length, text.update.moved(moved.length)],
+              ] as const
+            ).map(([n, label], k) => (
+              <div key={k} className="flex flex-col rounded-card bg-muted p-3">
+                <dt className="order-2 text-sm text-muted-foreground">{label}</dt>
+                <dd className="font-mono text-2xl font-bold">{n}</dd>
+              </div>
+            ))}
+          </dl>
+          {absents.length > 0 && (
+            <div className="flex flex-col divide-y divide-border rounded-card bg-card">
+              <div className="p-3">
+                <h5 className="font-bold">{text.update.absentsTitle}</h5>
+                <p className="text-sm text-muted-foreground">{text.update.absentsHint}</p>
+              </div>
+              {absents.map(({ a, u }) => {
+                const k = absentKey(u.final.slug, a.athleteId);
+                const gone = removed.includes(k);
+                return (
+                  <div key={k} className="flex flex-col gap-2 p-3 text-sm">
+                    <p>
+                      <span className="font-bold">
+                        {a.name} ({a.countryCode})
+                      </span>
+                      , {eventName(events[u.index]!)}
+                      <br />
+                      <span
+                        className={
+                          a.podiums > 0 ? "font-semibold text-accent-text" : "font-semibold"
+                        }
+                      >
+                        {text.update.podiums(a.podiums)}
+                      </span>
+                    </p>
+                    {a.podiums === 0 && (
+                      <button
+                        type="button"
+                        aria-pressed={gone}
+                        onClick={() =>
+                          setRemoved(gone ? removed.filter((r) => r !== k) : [...removed, k])
+                        }
+                        className={gone ? primary : outline}
+                      >
+                        {gone ? text.update.removed(a.name) : text.update.remove(a.name)}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {updates
+            .filter((u) => u.final.locked)
+            .map((u) => (
+              <p key={u.final.slug} className="text-sm text-muted-foreground">
+                {text.update.locked(eventName(events[u.index]!))}
+              </p>
+            ))}
+        </section>
+      )}
 
       <section aria-labelledby="program-list" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
@@ -565,11 +758,21 @@ export function ProgramPdfForm({
       </section>
 
       <div className="flex flex-col gap-2">
-        <button type="button" disabled className={buttonVariants({ size: "lg" })}>
-          {text.create}
+        <button
+          type="button"
+          disabled={points > 0 || creating}
+          onClick={create}
+          className={buttonVariants({ size: "lg" })}
+        >
+          {creating ? text.creating : updates.length > 0 ? text.update.submit : text.create}
         </button>
+        {createError && (
+          <p role="alert" className="text-center text-sm font-semibold text-accent-text">
+            {messages.errors[createError]}
+          </p>
+        )}
         <p role="status" className="text-center text-sm text-muted-foreground">
-          {points > 0 ? text.remaining(points) : text.notYet}
+          {points > 0 ? text.remaining(points) : text.ready}
         </p>
         <button
           type="button"
