@@ -33,40 +33,35 @@ test("an admin adjusts the points of a mark within the tolerance", async ({ page
   await expect(page.getByText("Nouveaux cette semaine")).toBeVisible();
   // Every section of the back-office is one tap away, as on the board.
   // On a phone, the menu is a drop-down that names the current section.
-  await expect(adminMenu(page).locator("summary")).toHaveText("Tableau de bord");
+  await expect(adminMenu(page).locator("summary")).toHaveText("À faire");
   await adminMenu(page).locator("summary").click();
-  // 20 with « Joueurs démo »: the e2e app plays pre-production (#637, playwright.config.ts).
-  // Each link is named after its page (#950).
+  // Ten entries, 11 with « Outils de test »: the e2e app plays pre-production (#637,
+  // playwright.config.ts). Each link is named after its entry (#950, #2308).
   const sections = [
-    "Tableau de bord",
-    "Soirées",
+    "À faire",
     "Compétitions",
-    "Barème",
-    "Jokers",
-    "Manager",
-    "Récompenses",
     "Athlètes",
-    "Meetings passés",
-    "Disciplines",
-    "Clubs",
     "Joueurs",
     "Ligues",
-    "Annonces et sondages",
-    "Notifications push",
-    "Le saviez-vous ?",
+    "Manager",
+    "Messages",
     "Boîte à idées",
-    "Équipe admin",
-    "Historique",
+    "Règles du jeu",
+    "Administration",
     "Outils de test",
   ];
   await expect(adminMenu(page).getByRole("link")).toHaveCount(sections.length);
   for (const name of sections) {
     await expect(adminMenu(page).getByRole("link", { name, exact: true })).toBeVisible();
   }
-  await expect(adminMenu(page).getByText("Communauté")).toBeVisible();
+  // The pages an entry gathers are its tabs: three or four at most, never two rows.
+  await adminMenu(page).getByRole("link", { name: "Messages", exact: true }).click();
+  await expect(page.getByRole("tab")).toHaveText(["Annonces", "Sondages", "Push", "Anecdotes"]);
   // The back-office has its own interface: no player navigation, and a way to the site.
   await expect(page.getByRole("navigation", { name: "Navigation principale" })).toHaveCount(0);
-  await adminMenu(page).getByRole("link", { name: "Barème" }).click();
+  await page.getByRole("tab", { name: "Annonces" }).waitFor();
+  await adminMenu(page).locator("summary").click();
+  await adminMenu(page).getByRole("link", { name: "Règles du jeu", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Barème");
   const field = page.getByLabel("Perf dans la tolérance", { exact: true });
   await field.fill("6");
