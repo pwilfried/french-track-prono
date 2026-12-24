@@ -4595,7 +4595,28 @@ export const messages = {
     competitions: "Compétitions éligibles",
     noCompetition: "Aucune compétition à venir.",
     save: "Enregistrer les règles",
-    saving: "…",
+    saveBlock: "Enregistrer ce bloc",
+    saving: "… en cours",
+    /** The consistency banner (#1313). */
+    consistent: (cheapest: number, budget: number) =>
+      `Règles cohérentes : l'équipe valide la moins chère coûte ${cheapest} crédits pour un budget de ${budget}.`,
+    inconsistent: {
+      unplayable:
+        "Règles incohérentes : les quotas, l'alignement et la taille minimum de l'équipe ne tiennent pas ensemble.",
+      budget_too_low: (cheapest: number, budget: number) =>
+        `Règles incohérentes : l'équipe valide la moins chère coûte ${cheapest} crédits, pour un budget de ${budget}.`,
+      catalogue_too_small:
+        "Règles incohérentes : le catalogue ne compte pas assez d'athlètes avec un prix pour remplir une équipe.",
+    },
+    blockSummary: {
+      team: (budget: number, minTeam: number) => `${budget} crédits, ${minTeam} athlètes au moins`,
+      lineup: (starters: number, bench: number) => `${starters} titulaires, ${bench} remplaçants`,
+      mercato: (first: number, long: number, next: number) =>
+        `${long} tours de ${first} h, puis ${next} h`,
+      points: (divisor: number) => `Tables divisées par ${divisor}`,
+      pricing: "Courbe et coefficients du prix proposé",
+      competitions: (n: number) => (n === 1 ? "1 compétition" : `${n} compétitions`),
+    },
     saved: "Règles enregistrées. Les prochaines ligues les utiliseront.",
     /** The tabs of Manager in the back-office (#1307). */
     tabs: "Sections Manager",
@@ -7898,6 +7919,10 @@ export const messages = {
     CATALOGUE_UNAVAILABLE: "Le catalogue n'a pas pu être chargé. Réessaie.",
     MANAGER_RULES_INVALID:
       "Ces règles ne permettent pas de jouer : vérifie que les quotas remplissent l'équipe, que titulaires et banc y tiennent, que le diviseur est un entier positif et qu'un mode de clôture est coché.",
+    MANAGER_RULES_BUDGET_TOO_LOW:
+      "Le budget ne permet pas d'acheter une équipe valide : l'équipe la moins chère du catalogue coûte plus que le budget.",
+    MANAGER_RULES_CATALOGUE_TOO_SMALL:
+      "Le catalogue ne compte pas assez d'athlètes avec un prix pour remplir une équipe avec ces quotas.",
     MANAGER_RULES_UNAVAILABLE: "Les règles Manager n'ont pas pu être chargées. Réessaie.",
     EXPRESS_UNAVAILABLE: "Les soirées Manager express n'ont pas pu être chargées. Réessaie.",
     EXPRESS_NOT_FOUND: "Cette soirée n'existe pas.",
