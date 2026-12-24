@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 
 import { getAdminTodo, type AdminTodo } from "@/application/admin-todo";
 import {
@@ -9,6 +10,7 @@ import {
   createSupabaseResultBacklog,
   createSupabaseSuggestionRepository,
 } from "@/infra";
+import { ViewTabs, type ViewTab } from "@/components/ui/view-tabs";
 import { cn } from "@/lib/utils";
 
 import { demoLoginEnabled } from "../../demo-login";
@@ -20,49 +22,78 @@ const text = messages.adminCompetitions;
 
 export type AdminSection = keyof typeof text.section;
 
-/** The sections of the back-office: the dashboard, then four groups, then the pre-prod tools. */
-const GROUPS: { key: keyof typeof text.groups | null; items: [string, AdminSection][] }[] = [
-  { key: null, items: [["/admin/tableau-de-bord", "dashboard"]] },
+/** One tab of an entry: its page, and the section that page is drawn under. */
+type AdminTab = { id: string; href: string; section?: AdminSection; label?: string };
+
+type EntryKey = keyof typeof text.entry;
+
+/**
+ * The ten entries of the back-office menu (#2308); the pages they gather are tabs, never more
+ * than four. The first tab is where the entry leads. The old addresses stay as they are.
+ */
+const ENTRIES: { key: EntryKey; tabs: AdminTab[] }[] = [
   {
-    key: "game",
-    items: [
-      ["/admin", "results"],
-      ["/admin/competitions", "competitions"],
-      ["/admin/bareme", "scale"],
-      ["/admin/jokers", "jokers"],
-      ["/admin/manager", "manager"],
-      ["/admin/trophees", "trophies"],
+    key: "todo",
+    tabs: [
+      { id: "dashboard", href: "/admin/tableau-de-bord", section: "dashboard" },
+      { id: "results", href: "/admin", section: "results" },
     ],
   },
   {
-    key: "data",
-    items: [
-      ["/admin/athletes", "athletes"],
-      ["/admin/meetings", "meetings"],
-      ["/admin/disciplines", "disciplines"],
-      ["/admin/clubs", "clubs"],
+    key: "competitions",
+    tabs: [{ id: "competitions", href: "/admin/competitions", section: "competitions" }],
+  },
+  {
+    key: "athletes",
+    tabs: [
+      { id: "athletes", href: "/admin/athletes", section: "athletes" },
+      { id: "meetings", href: "/admin/meetings", section: "meetings" },
+      { id: "disciplines", href: "/admin/disciplines", section: "disciplines" },
     ],
   },
   {
-    key: "community",
-    items: [
-      ["/admin/joueurs", "players"],
-      ["/admin/ligues", "leagues"],
-      ["/admin/communaute", "community"],
-      ["/admin/communaute/push", "push"],
-      ["/admin/le-saviez-vous", "funFacts"],
-      ["/admin/idees", "ideas"],
+    key: "players",
+    tabs: [
+      { id: "players", href: "/admin/joueurs", section: "players" },
+      { id: "clubs", href: "/admin/clubs", section: "clubs" },
+    ],
+  },
+  { key: "leagues", tabs: [{ id: "leagues", href: "/admin/ligues", section: "leagues" }] },
+  { key: "manager", tabs: [{ id: "manager", href: "/admin/manager", section: "manager" }] },
+  {
+    key: "messages",
+    tabs: [
+      { id: "community", href: "/admin/communaute", section: "community" },
+      {
+        id: "polls",
+        href: "/admin/communaute#poll-form",
+        label: messages.adminCommunity.tabs.polls,
+      },
+      { id: "push", href: "/admin/communaute/push", section: "push" },
+      { id: "funFacts", href: "/admin/le-saviez-vous", section: "funFacts" },
+    ],
+  },
+  { key: "ideas", tabs: [{ id: "ideas", href: "/admin/idees", section: "ideas" }] },
+  {
+    key: "rules",
+    tabs: [
+      { id: "scale", href: "/admin/bareme", section: "scale" },
+      { id: "jokers", href: "/admin/jokers", section: "jokers" },
+      { id: "trophies", href: "/admin/trophees", section: "trophies" },
     ],
   },
   {
     key: "admin",
-    items: [
-      ["/admin/equipe", "team"],
-      ["/admin/historique", "history"],
+    tabs: [
+      { id: "team", href: "/admin/equipe", section: "team" },
+      { id: "history", href: "/admin/historique", section: "history" },
     ],
   },
   // Only on pre-production, never in production.
-  { key: "test", items: [["/admin/joueurs-demo", "demoPlayers"]] },
+  {
+    key: "test",
+    tabs: [{ id: "demoPlayers", href: "/admin/joueurs-demo", section: "demoPlayers" }],
+  },
 ];
 
 const COUNTED: Partial<Record<AdminSection, keyof AdminTodo>> = {
@@ -73,13 +104,29 @@ const COUNTED: Partial<Record<AdminSection, keyof AdminTodo>> = {
   ideas: "ideas",
 };
 
-/** Everything that waits, for the badge of the dashboard. */
+/** What waits on a tab (« Soirées 2 »). */
+function tabCount(tab: AdminTab, todo: AdminTodo | null) {
+  const field = tab.section && COUNTED[tab.section];
+  return field && todo ? (todo[field] ?? 0) : 0;
+}
+
+const entryOf = (section: AdminSection) =>
+  ENTRIES.find((entry) => entry.tabs.some((tab) => tab.section === section))!;
+
+/** Everything that waits, for the badge of « À faire ». */
 function totalTodo(todo: AdminTodo | null) {
   return todo ? Object.values(todo).reduce<number>((sum, n) => sum + (n ?? 0), 0) : 0;
 }
 
+/** What waits in an entry: the total for « À faire », the sum of its tabs for the others. */
+function entryCount(entry: (typeof ENTRIES)[number], todo: AdminTodo | null) {
+  return entry.key === "todo"
+    ? totalTodo(todo)
+    : entry.tabs.reduce((sum, tab) => sum + tabCount(tab, todo), 0);
+}
+
 /**
- * The sections, each link named after its page (#950). The counter is its description, not part
+ * The entries, each link named after its entry (#950). The counter is its description, not part
  * of its name; `menu` keeps the ids apart, as the menu is drawn twice (computer and phone).
  */
 function Links({
@@ -91,25 +138,21 @@ function Links({
   section: AdminSection;
   todo: AdminTodo | null;
 }) {
-  return GROUPS.filter((group) => group.key !== "test" || demoLoginEnabled()).map((group) => (
-    <div key={group.key ?? group.items[0]![1]} className="flex flex-col gap-1">
-      {group.key && (
-        <p className="px-3 pb-1 pt-3 text-sm font-bold text-muted-foreground">
-          {text.groups[group.key]}
-        </p>
-      )}
-      {group.items.map(([href, key]) => {
-        const field = COUNTED[key];
-        const count = key === "dashboard" ? totalTodo(todo) : field && todo ? todo[field] : null;
-        const current = key === section;
+  const here = entryOf(section);
+  return (
+    <div className="flex flex-col gap-1">
+      {ENTRIES.filter((entry) => entry.key !== "test" || demoLoginEnabled()).map((entry) => {
+        const key = entry.key;
+        const count = entryCount(entry, todo);
+        const current = entry === here;
         const todoId = `${menu}-${key}-todo`;
         const nameId = `${menu}-${key}-name`;
         const helpId = `${menu}-${key}-help`;
-        const dashed = group.key === "test";
+        const dashed = key === "test";
         return (
           <Link
             key={key}
-            href={href}
+            href={entry.tabs[0]!.href}
             aria-current={current ? "page" : undefined}
             aria-labelledby={nameId}
             aria-describedby={count ? `${helpId} ${todoId}` : helpId}
@@ -123,7 +166,7 @@ function Links({
           >
             <span className="flex min-w-0 flex-1 flex-col">
               <span id={nameId} className="font-semibold">
-                {text.section[key]}
+                {text.entry[key]}
               </span>
               <span
                 id={helpId}
@@ -165,12 +208,12 @@ function Links({
         );
       })}
     </div>
-  ));
+  );
 }
 
 /**
  * The back-office menu: a side column on a computer, a drop-down on a phone (no script needed).
- * The counters say what waits in Soirées, Athlètes, Clubs, Ligues and the Boîte à idées.
+ * The counters say what waits in each entry (#2308).
  */
 function AdminMenu({ section, todo }: { section: AdminSection; todo: AdminTodo | null }) {
   return (
@@ -185,7 +228,7 @@ function AdminMenu({ section, todo }: { section: AdminSection; todo: AdminTodo |
         {/* A new key on each section closes the drop-down after a navigation. */}
         <details key={section} className="group rounded-2xl border-2 border-border bg-card">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-bold [&::-webkit-details-marker]:hidden">
-            {text.section[section]}
+            {text.entry[entryOf(section).key]}
             <svg
               aria-hidden="true"
               width="18"
@@ -209,12 +252,11 @@ function AdminMenu({ section, todo }: { section: AdminSection; todo: AdminTodo |
   );
 }
 
-/** The menu with its counters, read with the admin's session. */
-export async function AdminMenuWithTodo({ section }: { section: AdminSection }) {
-  let todo: AdminTodo | null = null;
+/** What waits, read once per request: the menu and the tabs both show it. */
+const readTodo = cache(async (): Promise<AdminTodo | null> => {
   try {
     const client = await getSessionClient();
-    todo = await getAdminTodo({
+    return await getAdminTodo({
       backlog: createSupabaseResultBacklog(client),
       clubs: createSupabaseClubAdminRepository(client),
       moderation: createSupabaseLeagueModerationRepository(client),
@@ -225,6 +267,41 @@ export async function AdminMenuWithTodo({ section }: { section: AdminSection }) 
   } catch (error) {
     // The menu still works without its counters.
     reportError(error, "admin-menu");
+    return null;
   }
-  return <AdminMenu section={section} todo={todo} />;
+});
+
+/** The menu with its counters, read with the admin's session. */
+export async function AdminMenuWithTodo({ section }: { section: AdminSection }) {
+  return <AdminMenu section={section} todo={await readTodo()} />;
+}
+
+/**
+ * The tabs of the entry a page belongs to (3 or 4 at most, never two rows): the pages the menu
+ * used to list one by one (#2308). Nothing shows for an entry with a single page.
+ */
+export async function AdminTabs({ section }: { section: AdminSection }) {
+  const entry = entryOf(section);
+  if (entry.tabs.length < 2) return null;
+  const todo = await readTodo();
+  const tabs: ViewTab[] = entry.tabs.map((tab) => {
+    const count = tabCount(tab, todo);
+    return {
+      id: tab.id,
+      label: tab.label ?? text.section[tab.section!],
+      href: tab.href,
+      badge: count > 0 ? { count, srLabel: text.todo(count) } : undefined,
+    };
+  });
+  const selected = entry.tabs.find((tab) => tab.section === section)!.id;
+  return (
+    <ViewTabs
+      label={text.entry[entry.key]}
+      tabs={tabs}
+      selected={selected}
+      idPrefix="admin-tab"
+      panelId="admin-panel"
+      tone="game"
+    />
+  );
 }
