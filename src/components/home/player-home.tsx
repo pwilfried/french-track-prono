@@ -10,7 +10,7 @@ import type { NextAction } from "@/domain/home";
 import type { ManagerTodo } from "@/domain/manager-home-todo";
 
 import { DismissibleHowItWorks } from "./dismissible-how-it-works";
-import { ManagerTodoBlock } from "./manager-todo";
+import { type HomeExpress, ManagerTodoBlock } from "./manager-todo";
 import { FriendsBlock, type FriendsChallenge, type FriendsLeague } from "./friends-block";
 import { NextActionCard, type ActionCompetition } from "./next-action-card";
 import { MorningRecap } from "./morning-recap";
@@ -42,6 +42,8 @@ export type PlayerHomeProps = {
   perfectPoints: number;
   /** « Manager » (#1988): what waits in the player's Manager leagues; empty hides the block. */
   managerTodo?: ManagerTodo[];
+  /** The open Manager express evening (#2042): a line of « Manager », for every player. */
+  managerExpress?: HomeExpress | null;
   /** « Toi et tes potes » (#1451); null without a league. */
   friends: { leagues: FriendsLeague[]; initialId: string | null } | null;
   /** « Battez FrenchTrack » (#674): the open challenge that locks first, else the last one. */
@@ -105,7 +107,11 @@ export function PlayerHome(props: PlayerHomeProps) {
             perfectPoints={props.perfectPoints}
           />
         ) : null}
-        <ManagerTodoBlock todos={props.managerTodo ?? []} now={now} />
+        <ManagerTodoBlock
+          todos={props.managerTodo ?? []}
+          now={now}
+          express={props.managerExpress ?? null}
+        />
         <FriendsBlock
           leagues={friends?.leagues ?? null}
           initialId={friends?.initialId ?? null}

@@ -99,6 +99,15 @@ test("a visitor builds a Manager express team, signs in to validate it, then cha
         `select count(*) || ' ' || min(spent) from express_teams where evening_id = '${eveningId}'`,
       ),
     ).toBe("1 26");
+
+    // The home offers an open evening in its « Manager » block, with no Manager league
+    // (another test's evening may be the one shown: only its presence is checked).
+    await page.goto("/");
+    await expect(
+      page
+        .getByRole("region", { name: "Manager", exact: true })
+        .getByRole("link", { name: /express/i }),
+    ).toBeVisible();
   } finally {
     deleteCompetition(slug);
     sql(`delete from athletes where slug like 'express-team-e2e-${tag}-%'`, { idempotent: true });

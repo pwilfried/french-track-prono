@@ -1601,3 +1601,21 @@ résultats (`src/domain/result-import.ts`, #666).
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile
 au verrouillage, après).
+
+### Manager express : ligne d'accueil et signal de réussite (#2042)
+
+L'accueil montre l'unique soirée ouverte (publiée, pas encore verrouillée, la première à se
+verrouiller) comme une ligne du bloc « Manager », aux joueurs avec ou sans ligue Manager ; son texte
+lit les réglages de la soirée. « Partager le lien » vise `/manager/express/<id>` (aucune donnée
+personnelle) ; la connexion y revient par `?next=`, que `/connexion` n'accepte que pour une adresse
+interne. Signal de réussite, mesuré depuis la base (pas d'outil de mesure d'audience) : les joueurs
+qui ont une équipe dans deux soirées de suite :
+
+```sql
+select count(*) from (
+  select t.user_id from express_teams t
+  join express_evenings e on e.id = t.evening_id
+  group by t.user_id
+  having count(*) >= 2
+) joueurs;
+```
