@@ -18,6 +18,8 @@ export type TrophyWorld = {
   season: number;
   playerId: string;
   playerPseudo: string;
+  adminId: string;
+  adminPseudo: string;
   mateId: string;
   leagueId: string;
   leagueName: string;
@@ -145,14 +147,16 @@ export function trophyRepositoryContract(name: string, world: () => Promise<Trop
       expect(await w.player.unseen(w.playerId)).toEqual([{ ...gold(w), metal: "silver" }]);
     });
 
-    it("sets the FrenchTrack account by its pseudo, whatever the case, and clears it", async () => {
+    it("sets the FrenchTrack account by its pseudo among the team only, and clears it", async () => {
       const w = await world();
 
-      expect(await w.admin.setWitness(w.playerPseudo.toUpperCase())).toBe("saved");
-      expect(await w.admin.witness()).toBe(w.playerPseudo);
-      expect((await w.admin.seasonFacts(w.season)).witnessId).toBe(w.playerId);
+      expect(await w.admin.setWitness(w.adminPseudo.toUpperCase())).toBe("saved");
+      expect(await w.admin.witness()).toBe(w.adminPseudo);
+      expect((await w.admin.seasonFacts(w.season)).witnessId).toBe(w.adminId);
       expect(await w.admin.setWitness("Personne Inconnue")).toBe("unknown");
-      expect(await w.admin.witness()).toBe(w.playerPseudo);
+      // A player or a demo account is not of the team: refused, nothing changes.
+      expect(await w.admin.setWitness(w.playerPseudo)).toBe("unknown");
+      expect(await w.admin.witness()).toBe(w.adminPseudo);
       expect(await w.admin.setWitness("")).toBe("cleared");
       expect(await w.admin.witness()).toBeNull();
     });
