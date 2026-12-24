@@ -361,7 +361,7 @@ begin
 end $$;
 revoke execute on function private.undo_program_import(admin_actions) from public, anon, authenticated;
 
--- admin_undo_action (20261224140000) also undoes a program import.
+-- As in 20261224160000_podium_flags.sql, with the program imports.
 create or replace function admin_undo_action(p_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -402,6 +402,8 @@ begin
       perform private.undo_meeting_import(v);
     when 'exclude_from_ranking' then
       perform private.undo_ranking_exclusion(v);
+    when 'dismiss_podium_flag' then
+      perform private.undo_podium_flag_dismissal(v);
     when 'edit_competition' then
       perform private.undo_program_import(v);
     else
