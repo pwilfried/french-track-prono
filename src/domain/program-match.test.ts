@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { disciplineKey, isNearName, matchProgram } from "./program-match";
+import { disciplineKey, enteredCount, isNearName, matchProgram } from "./program-match";
 import type { PdfFinal } from "./program-pdf";
 
 const final = (discipline: string, names: string[]): PdfFinal => ({
@@ -66,5 +66,22 @@ describe("isNearName", () => {
       athletes,
     );
     expect(m!.athletes.map(isNearName)).toEqual([false, true, false]);
+  });
+
+  it("counts one entry for two lines of the same country in a relay", () => {
+    const [m] = matchProgram([final("4x100m Relay", ["FRA", "FRA"])], disciplines, [
+      { athleteId: "t1", name: "France", countryCode: "FRA", team: true, gender: "M" },
+    ]);
+    expect(m!.athletes).toHaveLength(2);
+    expect(enteredCount(m!.athletes)).toBe(1);
+  });
+
+  it("counts every distinct athlete of an ordinary final", () => {
+    const [m] = matchProgram(
+      [final("800m", ["Jean Dupont", "Paul Martin"])],
+      disciplines,
+      athletes,
+    );
+    expect(enteredCount(m!.athletes)).toBe(2);
   });
 });

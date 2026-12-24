@@ -116,3 +116,17 @@ export function isNearName(line: ImportLine): boolean {
   if (line.status === "ambiguous") return true;
   return line.status === "matched" && nameKey(line.athlete.name) !== nameKey(line.row.name);
 }
+
+/**
+ * How many entries the program creates for these lines: the plan enters a known athlete (or a new
+ * name and country) once, so two lines linked to the same relay team count one.
+ */
+export function enteredCount(lines: ImportLine[]): number {
+  return new Set(
+    lines.map((l) =>
+      l.status === "matched"
+        ? `id:${l.athlete.athleteId}`
+        : `new:${nameKey(l.row.name)}|${l.row.countryCode ?? ""}`,
+    ),
+  ).size;
+}
