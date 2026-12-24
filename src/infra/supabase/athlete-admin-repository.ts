@@ -80,19 +80,20 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         client
           .from("athletes")
           .select(
-            "id, slug, name, country_code, gender, manager_price, athlete_disciplines(discipline, is_primary)",
+            "id, slug, name, country_code, gender, kind, manager_price, athlete_disciplines(discipline, is_primary)",
           )
           .order("id")
           .range(from, to)
           .returns<
             (AthleteRow & {
+              kind: "athlete" | "team";
               manager_price: number | null;
               athlete_disciplines: { discipline: string; is_primary: boolean }[];
             })[]
           >(),
       );
       if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
-      return data.map(listItem);
+      return data.map((row) => ({ ...listItem(row), team: row.kind === "team" }));
     },
 
     async search(input) {

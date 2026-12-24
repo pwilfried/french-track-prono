@@ -27,6 +27,8 @@ export type AthleteListItem = AthleteSummary & {
   disciplines: string[];
   mainDiscipline: string | null;
   managerPrice: number | null;
+  /** A relay team (kind "team"); set by the real list, which the program import reads. */
+  team?: boolean;
 };
 
 export type WikidataStatus = "unknown" | "linked" | "to_review" | "absent";
