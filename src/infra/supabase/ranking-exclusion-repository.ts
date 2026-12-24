@@ -13,7 +13,7 @@ type FlagRow = {
   same_day: boolean;
 };
 
-/** What the exclusion functions raise (20261224140000, 20261224150000), as error codes. */
+/** What the exclusion functions raise (20261224140000, 20261224160000), as error codes. */
 const CODES: Record<string, ErrorCode> = {
   "42501": "NOT_ADMIN",
   "22023": "RANKING_EXCLUSION_INVALID",
