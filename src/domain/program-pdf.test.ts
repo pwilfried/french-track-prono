@@ -73,3 +73,107 @@ describe("parseProgramPdf", () => {
     });
   });
 });
+
+// The real layout of a Diamond League start list, invented names (issue #2057).
+const REAL = `Meeting Exemple League
+Stade Exemple - Ville (FRA)
+28th June 2027
+Start lists
+100m Men
+C Start Time: 15:30
+World
+Lane Name Nat Date of Birth Sport Class PB SB
+Ranking
+1 DUPONT Victor FRA 2004 10.47 10.72 929
+2 van den TEST Bram NED 3 JUL 2003 10.40 902
+100m Men
+Start Time: 15:45
+1 ZETA Noah USA 1 JAN 2000 10.00 10.10 1
+110m Hurdles Men
+Heat 1 Start Time: 16:55
+World
+Lane Name Nat Date of Birth Sport Class PB SB
+Ranking
+1 MARTIN-TEST Jean FRA 27 APR 1996 13.40 13.52 200
+4x100m Relay Mixed
+Start Time: 17:41
+World
+Lane Nat Nation Sport Class NR SB
+Ranking
+2 FRA France U23
+1 - DUPONT V (2004) 2 - EXEMPLE L
+3 - TESTER D 4 - LERNER N (21 DEC 2005)
+3 FRA France
+1 - ALPHA A 2 - BETA B
+400m Men Para
+Start Time: 18:03
+Lane Name Nat born Sport Class PB SB
+3 PACE SOFIA FRA
+Shot Put Women
+Start Time: 18:05
+Order Name Nat Date of Birth Sport Class PB SB
+1 OMEGA Lea BEL 6 OCT 1998 18.10 18.02 42
+Website: exemple.com Page 1 of 11
+printed at SAT 27 JUN 2027 19:39
+Meeting Exemple League
+800m Men
+Start Time: 18:45
+World
+Lane Name Nat Date of Birth Sport Class PB SB
+Ranking
+4-1 ALPHA Bruno FRA 22 FEB 1999 1:42.43 1:43.83 11
+8-1 SIGMA Patryk (PM) POL 6 OCT 1998 1:44.16 1:45.87 42
+Legend
+PM Pacemaker`;
+
+describe("parseProgramPdf on the real layout", () => {
+  const read = () => {
+    const result = parseProgramPdf(REAL);
+    if ("error" in result) throw new Error(result.error);
+    return result;
+  };
+
+  it("reads the sex after the discipline and the round before Start Time", () => {
+    const { finals, skipped } = read();
+    expect(finals.map((f) => [f.gender, f.discipline, f.time])).toEqual([
+      ["M", "100m", "15:45"],
+      ["X", "4x100m Relay", "17:41"],
+      ["M", "400m Para", "18:03"],
+      ["F", "Shot Put", "18:05"],
+      ["M", "800m", "18:45"],
+    ]);
+    expect(skipped.map((s) => [s.discipline, s.round, s.reason])).toEqual([
+      ["100m", "C", "NOT_A_FINAL"],
+      ["110m Hurdles", "Heat 1", "NOT_A_FINAL"],
+    ]);
+  });
+
+  it("never enters the athletes of a side race or a heat", () => {
+    const names = read().finals.flatMap((f) => f.athletes.map((a) => a.name));
+    expect(names).not.toContain("DUPONT Victor");
+    expect(names).not.toContain("MARTIN-TEST Jean");
+  });
+
+  it("reads one team per line of a relay, never the relayers", () => {
+    const relay = read().finals[1]!;
+    expect(relay.athletes).toEqual([
+      { name: "France U23", countryCode: "FRA" },
+      { name: "France", countryCode: "FRA" },
+    ]);
+    expect(relay.sameCountryTeams).toEqual(["FRA"]);
+  });
+
+  it("sets a (PM) apart but keeps an athlete named PACE", () => {
+    const { finals } = read();
+    expect(finals[4]!.pacers).toEqual([{ name: "SIGMA Patryk", countryCode: "POL" }]);
+    expect(finals[4]!.athletes.map((a) => a.name)).toEqual(["ALPHA Bruno"]);
+    expect(finals[2]!.pacers).toEqual([]);
+    expect(finals[2]!.athletes.map((a) => a.name)).toEqual(["PACE SOFIA"]);
+  });
+
+  it("ignores page footers and does not cut the event at a page header", () => {
+    const { finals } = read();
+    expect(finals).toHaveLength(5);
+    expect(finals[3]!.athletes).toEqual([{ name: "OMEGA Lea", countryCode: "BEL" }]);
+  });
+});
