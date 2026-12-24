@@ -4600,6 +4600,13 @@ export const messages = {
     /** The consistency banner (#1313). */
     consistent: (cheapest: number, budget: number) =>
       `Règles cohérentes : l'équipe valide la moins chère coûte ${cheapest} crédits pour un budget de ${budget}.`,
+    /** The catalogue alert for a league of 10, without blocking the save (#1313). */
+    coverage: {
+      title: (league: number) =>
+        `Le catalogue ne suffit pas pour une ligue de ${league} : certaines familles manquent d'athlètes avec un prix.`,
+      line: (family: string, athletes: number, teams: number) =>
+        `${family} : ${athletes} athlètes, de quoi remplir ${teams} équipes`,
+    },
     inconsistent: {
       unplayable:
         "Règles incohérentes : les quotas, l'alignement et la taille minimum de l'équipe ne tiennent pas ensemble.",

@@ -7,7 +7,11 @@ import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { EmptySpot, StadiumMap } from "@/components/manager/stadium";
 import { lineupPlaces } from "@/domain/manager-lineup";
-import type { RulesCheck } from "@/domain/manager-consistency";
+import {
+  COVERED_LEAGUE_SIZE,
+  type FamilyCoverage,
+  type RulesCheck,
+} from "@/domain/manager-consistency";
 import {
   MANAGER_BONUSES,
   MANAGER_FAMILY_COUNTS,
@@ -146,10 +150,12 @@ export type CompetitionChoice = { slug: string; name: string; dates: string };
 export function ManagerRulesForm({
   initial,
   check,
+  coverage,
   competitions,
 }: {
   initial: ManagerRuleSet;
   check: RulesCheck;
+  coverage: FamilyCoverage[];
   competitions: CompetitionChoice[];
 }) {
   const [state, action] = useActionState<ManagerRulesState, FormData>(saveManagerRulesAction, {});
@@ -179,6 +185,18 @@ export function ManagerRulesForm({
             ? text.inconsistent.budget_too_low(check.cheapest, check.budget)
             : text.inconsistent[check.code]}
       </p>
+      {coverage.some((c) => c.teams < COVERED_LEAGUE_SIZE) && (
+        <div role="status" className="rounded-card border-2 border-border p-3 text-sm">
+          <p className="font-semibold">{text.coverage.title(COVERED_LEAGUE_SIZE)}</p>
+          <ul className="mt-1">
+            {coverage.map((c) => (
+              <li key={c.family}>
+                {text.coverage.line(familyName[c.family], c.athletes, c.teams)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <Section title={text.team} summary={text.blockSummary.team(rules.budget, rules.minTeamSize)}>
         <NumberField label={text.budget} name="budget" value={rules.budget} />
         <NumberField label={text.minTeamSize} name="minTeamSize" value={rules.minTeamSize} />

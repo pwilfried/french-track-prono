@@ -2,6 +2,7 @@ import {
   inManagerFamily,
   isPlayableManagerRules,
   managerFamilies,
+  type ManagerFamily,
   type ManagerRules,
   type ManagerSex,
 } from "./manager-rules";
@@ -73,4 +74,32 @@ export function checkManagerRules(rules: ManagerRules, catalogue: PricedAthlete[
     return { ok: false, code: "budget_too_low", cheapest, budget: rules.budget };
   }
   return { ok: true, cheapest };
+}
+
+/** The size of the league the catalogue should be able to fill (#1313). */
+export const COVERED_LEAGUE_SIZE = 10;
+
+export type FamilyCoverage = { family: ManagerFamily; athletes: number; teams: number };
+
+/**
+ * For each family, the priced athletes of the catalogue and how many teams they can fill: the
+ * athletes divided by the minimum per team, and by the minimum per sex. A league of
+ * `COVERED_LEAGUE_SIZE` needs at least that many teams in every family; this only warns.
+ */
+export function catalogueCoverage(
+  rules: ManagerRules,
+  catalogue: PricedAthlete[],
+): FamilyCoverage[] {
+  return managerFamilies(rules.lineup).flatMap((family) => {
+    const quota = rules.quotas.find((q) => q.family === family);
+    if (!quota) return [];
+    const count = (sex: ManagerSex) =>
+      catalogue.filter((a) => a.sex === sex && inManagerFamily(family, a.family)).length;
+    const [women, men] = [count("F"), count("M")];
+    const perTeam = Math.max(quota.min, quota.minPerSex * 2, 1);
+    const bySex =
+      quota.minPerSex > 0 ? [women, men].map((n) => Math.floor(n / quota.minPerSex)) : [];
+    const teams = Math.min(Math.floor((women + men) / perTeam), ...bySex);
+    return [{ family, athletes: women + men, teams }];
+  });
 }
