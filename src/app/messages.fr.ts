@@ -7775,6 +7775,8 @@ export const messages = {
       "Des joueurs ont déjà pronostiqué : on ne peut plus supprimer, ni changer le tour d'une épreuve.",
     EVENT_HAS_RESULT:
       "Le résultat de cette épreuve est saisi : ses pronos ne peuvent plus rouvrir. L'horaire se corrige, le verrouillage reste.",
+    EVENT_IN_EXPRESS:
+      "Cette épreuve fait partie d'une soirée Manager express publiée : elle ne se supprime qu'après le verrouillage de la soirée.",
     EVENT_LOCKED:
       "L'épreuve est verrouillée : horaire, tour et verrou ne changent qu'avec « Corriger une erreur » et un motif.",
     EVENT_INVALID: "Il faut une discipline, une catégorie, un tour, un horaire et un verrouillage.",

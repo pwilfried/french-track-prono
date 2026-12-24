@@ -55,6 +55,12 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
 - **Forfait** : un athlète dont l'admin a saisi un « DNS » (`event_performances`) avant le verrou
   est barré et ne peut plus être choisi ; l'écran demande au joueur qui l'avait de le remplacer.
   Après le verrou, il rapporte 0 (#2041).
+- **Soirée publiée, lignes gardées** (#2410) : une épreuve d'une soirée publiée ne se supprime pas
+  avant son verrou (`admin_delete_event`, FT100, « EVENT_IN_EXPRESS ») ; après, la supprimer
+  l'annule. Un athlète d'une soirée publiée retiré de la liste de départ (`set_start_list`) reste
+  inscrit avec un « DNS » : c'est un forfait, l'équipe et ses crédits ne changent pas. Une fusion
+  d'athlètes donne ses prix et ses choix à l'athlète gardé. La suppression de toute la compétition
+  emporte toujours ses soirées. Tests : `supabase/tests/manager_express_keeps_rows.test.sql`.
 - Lecture : son équipe, toujours ; celle d'un autre joueur, seulement après le verrou et s'ils ont
   une ligue en commun (pronos ou Manager, `private.express_team_visible`). Un visiteur ne lit aucune
   équipe. Tests : `supabase/tests/manager_express_teams.test.sql`.
