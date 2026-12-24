@@ -278,6 +278,11 @@ Quand tu tournes là-bas :
   l'écran changé (#1585), et chaque renvoi coûte un passage de Claude. Le test de fumée ne tourne
   qu'après la fusion, en préprod : en v0.47, le nouveau titre de `/connexion` y a annulé un
   déploiement (#1704).
+- Tu ajoutes, renommes ou réordonnes un paramètre d'URL (`?saison=`, `?onglet=`…) : cherche les
+  attentes d'URL (`grep -rn "toHaveURL\|waitForURL" e2e/ scripts/smoke.sh`) et desserre dans la
+  même PR les regex ancrées par `$` qui ne prévoient pas ce paramètre. En v0.65.0, #2332 a ajouté
+  `saison=` à l'URL du classement : `e2e/general-ranking.spec.ts` attendait `competition=…$` et a
+  échoué, un renvoi à Claude pour un test d'un autre écran (REX v0.65.0, #2357).
 - Tu changes une valeur par défaut, une borne ou un nombre du jeu (constante de `src/domain/`,
   défaut d'une fonction SQL) : cherche l'ancienne valeur et ce qui en découle (texte « trois »,
   total calculé, nombre de lignes attendu) dans `supabase/tests/`, `e2e/`, les `*.stories.tsx` et
