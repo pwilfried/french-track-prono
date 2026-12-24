@@ -10,6 +10,14 @@ const text = messages.leagues.feed;
 /** Testing Library reads no-break spaces (« 100 m ») as plain spaces. */
 const plain = (value: string) => value.replace(/\u00a0/g, " ");
 
+/** The pseudo is in bold (#2354), so a sentence spans several nodes: match the whole sentence. */
+const sentence = (canvas: ReturnType<typeof within>, expected: string | RegExp) =>
+  canvas.getByText((_content: string, el: Element | null) => {
+    if (el?.tagName !== "SPAN" || !el.classList.contains("break-words")) return false;
+    const content = (el.textContent ?? "").replace(/\u00a0/g, " ");
+    return typeof expected === "string" ? content === plain(expected) : expected.test(content);
+  });
+
 const base: FeedMoment = {
   key: "perfect_podium:e1:u1",
   kind: "perfect_podium",
@@ -42,7 +50,8 @@ export const PerfectPodium: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.label.perfect_podium)).toBeVisible();
     await expect(
-      canvas.getByText(
+      sentence(
+        canvas,
         plain(text.text.perfect_podium("Flèche du Nord", messages.events.name("100 m", "F"))),
       ),
     ).toBeVisible();
@@ -70,7 +79,8 @@ export const DuelResult: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText(
+      sentence(
+        within(canvasElement),
         text.text.duel_result("Flèche du Nord", "Perche Dorée", [3120, 2985]),
       ),
     ).toBeVisible();
@@ -97,7 +107,7 @@ export const MercatoWin: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.label.mercato_win)).toBeVisible();
-    await expect(canvas.getByText(text.text.mercato_win("Flèche du Nord", 4, 1, 40))).toBeVisible();
+    await expect(sentence(canvas, text.text.mercato_win("Flèche du Nord", 4, 1, 40))).toBeVisible();
     // Folded: the names show once the card is opened.
     await expect(canvas.getByText("Athlète Inventée")).not.toBeVisible();
     await userEvent.click(canvas.getByText(text.athletes));
@@ -139,7 +149,8 @@ export const DuelDraw: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText(
+      sentence(
+        within(canvasElement),
         text.text.duel_result("Flèche du Nord", "Perche Dorée", [3000, 3000]),
       ),
     ).toBeVisible();
@@ -155,7 +166,7 @@ export const Badge: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.label.badge)).toBeVisible();
     await expect(
-      canvas.getByText(text.text.badge("Flèche du Nord", "Nostradamus", "en or")),
+      sentence(canvas, text.text.badge("Flèche du Nord", "Nostradamus", "en or")),
     ).toBeVisible();
   },
 };
@@ -165,7 +176,7 @@ export const Streak: Story = {
   args: { moment: { ...base, key: "streak", kind: "streak", length: 7 } },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText(text.text.streak("Flèche du Nord", 7)),
+      sentence(within(canvasElement), text.text.streak("Flèche du Nord", 7)),
     ).toBeVisible();
   },
 };
@@ -175,7 +186,7 @@ export const MemberLeft: Story = {
   args: { moment: { ...base, key: "member_left", kind: "member_left" } },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText(text.text.member_left("Flèche du Nord", false)),
+      sentence(within(canvasElement), text.text.member_left("Flèche du Nord", false)),
     ).toBeVisible();
   },
 };
@@ -185,7 +196,7 @@ export const MemberRemoved: Story = {
   args: { moment: { ...base, key: "member_removed", kind: "member_left", removed: true } },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText(text.text.member_left("Flèche du Nord", true)),
+      sentence(within(canvasElement), text.text.member_left("Flèche du Nord", true)),
     ).toBeVisible();
   },
 };
@@ -228,8 +239,8 @@ export const TrophyPodium: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.label.trophy)).toBeVisible();
-    await expect(canvas.getByText(/1er Flèche du Nord 2e Gazelle 3e Le Lièvre/)).toBeVisible();
-    await expect(canvas.getByText(/décroche le Guépard d'or/)).toBeVisible();
+    await expect(sentence(canvas, /1er Flèche du Nord 2e Gazelle 3e Le Lièvre/)).toBeVisible();
+    await expect(sentence(canvas, /décroche le Guépard d'or/)).toBeVisible();
   },
 };
 
@@ -244,7 +255,7 @@ export const TrophyChrono: Story = {
     },
   },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(/84 points en une soirée/)).toBeVisible();
+    await expect(sentence(within(canvasElement), /84 points en une soirée/)).toBeVisible();
   },
 };
 

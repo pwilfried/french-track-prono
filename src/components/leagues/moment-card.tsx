@@ -186,6 +186,19 @@ function momentText(moment: FeedMoment): string {
   }
 }
 
+/** The sentence with the player's pseudo in bold (#2354); unchanged when it does not appear. */
+function boldPseudo(sentence: string, pseudo: string): ReactNode {
+  const at = pseudo ? sentence.indexOf(pseudo) : -1;
+  if (at < 0) return sentence;
+  return (
+    <>
+      {sentence.slice(0, at)}
+      <strong className="font-extrabold">{pseudo}</strong>
+      {sentence.slice(at + pseudo.length)}
+    </>
+  );
+}
+
 /** The athletes won in a mercato round, folded under the sentence: names and prices (#979). */
 function MercatoAthletes({ athletes }: { athletes: { name: string; price: number }[] }) {
   return (
@@ -315,7 +328,9 @@ export function MomentCard({
             {!game && moment.bib && (
               <Bib number={String(moment.bib.number)} band={moment.bib.color} size="sm" />
             )}
-            <span className="min-w-0 break-words">{momentText(moment)}</span>
+            <span className="min-w-0 break-words">
+              {boldPseudo(momentText(moment), moment.pseudo)}
+            </span>
           </p>
           <JokerPoints moment={moment} />
           {moment.athletes && moment.athletes.length > 0 && (

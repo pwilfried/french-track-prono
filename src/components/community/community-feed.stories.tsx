@@ -58,7 +58,8 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole("button", { name: "Ligues" })).toBeNull();
-    await expect(canvas.getByText("Démos du Dimanche : 3 nouveautés")).toBeVisible();
+    await expect(canvas.getByText("Démos du Dimanche")).toBeVisible();
+    await expect(canvas.getByText("3 nouveautés")).toBeVisible();
     await expect(canvas.getByRole("link", { name: /Les copains : 1 nouveauté/ })).toHaveAttribute(
       "href",
       "/ligues/b?onglet=fil",
