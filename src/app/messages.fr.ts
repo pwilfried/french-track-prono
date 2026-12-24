@@ -7649,6 +7649,8 @@ export const messages = {
       "Cette invitation n'est plus valable : elle a expiré ou a été annulée.",
     MANAGER_REPLACE_ACTIVE:
       "Ce joueur joue encore : le créateur ne peut faire remplacer qu'un joueur qui ne valide plus ses alignements.",
+    MANAGER_REPLACE_REFUSED:
+      "Ce joueur a refusé d'être remplacé : il garde son équipe jusqu'à la fin de la prochaine journée.",
     MANAGER_REPLACE_NOTICE:
       "Pas encore : le joueur a encore le temps de refuser. Reviens à la date indiquée.",
     MANAGER_LEAGUE_FULL: "Cette ligue est complète : tous les joueurs prévus sont inscrits.",

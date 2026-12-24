@@ -65,6 +65,7 @@ export type Takeover = { userId: string; fromPseudo: string | null; at: string }
 type Refusal =
   | "not_allowed"
   | "active"
+  | "refused"
   | "mercato_not_open"
   | "member"
   | "unknown_player"
@@ -113,6 +114,7 @@ const QUERY_MAX = 24;
 const REFUSALS: Record<Refusal | "too_many" | "notice", ErrorCode> = {
   not_allowed: "MANAGER_REPLACE_NOT_ALLOWED",
   active: "MANAGER_REPLACE_ACTIVE",
+  refused: "MANAGER_REPLACE_REFUSED",
   notice: "MANAGER_REPLACE_NOTICE",
   too_many: "MANAGER_REPLACE_TOO_MANY_SEARCHES",
   mercato_not_open: "MANAGER_REPLACE_MERCATO_NOT_OPEN",

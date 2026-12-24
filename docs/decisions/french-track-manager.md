@@ -734,6 +734,10 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
 - Le joueur visé est prévenu sur l'accueil et a 48 h pour refuser (« Garder mon équipe ») ; valider
   un alignement vaut refus. L'invité ne reprend l'équipe qu'après ces 48 h sans refus ; l'invitation
   reste valable 48 h de plus pour qu'il le fasse.
+- Un refus protège le joueur jusqu'au verrouillage de la prochaine journée de la ligue (accord du
+  propriétaire du 23 déc. 2026, #2286) : d'ici là, le créateur ne peut pas réinviter (FT089,
+  `MANAGER_REPLACE_REFUSED`) et le lien « remplacer » n'apparaît pas. Une invitation retirée par le
+  créateur ou déclinée par l'invité n'est pas un refus ; l'admin garde le droit.
 - Un joueur qui demande lui-même à partir, ou que l'admin fait remplacer, l'est dès que l'invité
   accepte.
 - Les deux nombres vivent seulement dans la base (`private.manager_inactive_matchdays()`,
