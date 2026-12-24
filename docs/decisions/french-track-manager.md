@@ -516,6 +516,22 @@ Une seule source par règle ; tout le reste la lit.
   récente pèse le plus ; une saison inconnue est écartée et les poids restants se partagent
   (#1951).
 
+### Règles par blocs et contrôle de cohérence (v0.67, #1313, #1314)
+
+- **Par blocs** : la page « Manager » du back-office (`src/app/admin/manager/`) range les règles en
+  blocs repliés (`ManagerRulesForm`), enregistrés d'un coup (`saveManagerRulesAction`). L'ancien
+  formulaire unique, toujours ouvert, n'existe plus.
+- **Contrôle de cohérence** (`checkManagerRules`, `src/domain/manager-consistency.ts`) : les règles
+  sont jouables, le catalogue peut remplir une équipe, et le budget achète l'équipe valide la
+  moins chère (`cheapestValidTeam`). Un bandeau le dit et suit la saisie ; avant d'enregistrer, un
+  tableau montre les valeurs changées (`changedRules`) ; un avertissement dit quand le catalogue
+  ne peut pas remplir une ligue de 10 (`COVERED_LEAGUE_SIZE`). `setManagerRules` refuse des
+  règles incohérentes avec les codes `MANAGER_RULES_INVALID`, `MANAGER_RULES_BUDGET_TOO_LOW` et
+  `MANAGER_RULES_CATALOGUE_TOO_SMALL` : le contrôle ne dépend pas de l'écran.
+- **Mercatos en cours** : l'onglet « Mercatos » liste les clôtures de tour bloquées ; la relancer
+  (`admin_rerun_manager_round`) passe par la même fonction que la tâche planifiée, et laisse une
+  ligne dans l'Historique.
+
 ## 4. Points (v0.15)
 
 **Score d'une compétition = points des tables ÷ `tablesDivisor` (10, entier inférieur, par
