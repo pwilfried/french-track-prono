@@ -42,7 +42,7 @@ export async function dismissFlagAction(
     const line = await dismissPodiumFlag({
       exclusions: createSupabaseRankingExclusionRepository(client),
     }).execute({ leagueId, season, userIds });
-    revalidatePath("/admin/trophees");
+    // No refresh of the page: the card stays, with « Annuler » in place.
     return { line };
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
@@ -56,7 +56,6 @@ export async function undoFlagAction(line: string): Promise<FlagState> {
   const outcome = await undoAdminAction({ log: createSupabaseAdminLogRepository(client) }).execute({
     id: line,
   });
-  revalidatePath("/admin/trophees");
   return outcome === "undone" ? {} : { line, error: "RANKING_EXCLUSION_UNAVAILABLE" };
 }
 

@@ -24,12 +24,13 @@ test("the admin checks a flagged podium, excludes the linked accounts, then undo
     insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
     select id, '${slug}-' || n, '100 m', 'F', now() + interval '1 day', now() + interval '1 day'
     from c, generate_series(1, 3) n`);
-  sql(`with a as (
-      insert into athletes (slug, name, country_code, gender)
-      select '${slug}-a' || n, 'Signal ' || n, 'FRA', 'F' from generate_series(1, 3) n returning id
-    )
-    insert into entries (event_id, athlete_id)
-    select e.id, a.id from a, events e where e.slug like '${slug}-%'`);
+  // Three athletes of the base on the start lists: none is created.
+  sql(`insert into entries (event_id, athlete_id)
+       select e.id, a.id
+       from events e, (select id from athletes where gender = 'F' order by id limit 3) a
+       where e.slug like '${slug}-%'`);
+  const athletes = sql(`select string_agg(id::text, ',' order by id)
+    from (select id from athletes where gender = 'F' order by id limit 3) a`).split(",");
   // Four fake players, the first three created the same day.
   pseudos.forEach((pseudo, i) =>
     sql(`with u as (
@@ -52,9 +53,7 @@ test("the admin checks a flagged podium, excludes the linked accounts, then undo
   // The three post 1-2-3 on each event at the same minute; points 30, 20, 10, the fair one 5.
   sql(`insert into predictions (user_id, event_id, competition_id, p1, p2, p3)
        select u, e.id, e.competition_id,
-              (select id from athletes where slug = '${slug}-a1'),
-              (select id from athletes where slug = '${slug}-a2'),
-              (select id from athletes where slug = '${slug}-a3')
+              '${athletes[0]}'::uuid, '${athletes[1]}'::uuid, '${athletes[2]}'::uuid
        from events e, unnest(array['${ids[0]}', '${ids[1]}', '${ids[2]}']::uuid[]) u
        where e.slug like '${slug}-%'`);
   sql(`update predictions set updated_at = date_trunc('minute', now())
@@ -116,6 +115,5 @@ test("the admin checks a flagged podium, excludes the linked accounts, then undo
 
   sql(`delete from leagues where name = '${league}'`);
   sql(`delete from competitions where slug = '${slug}'`);
-  sql(`delete from athletes where slug like '${slug}-a%'`);
   sql(`delete from auth.users where email like 'e2e-flag-%-${tag}@example.test'`);
 });
