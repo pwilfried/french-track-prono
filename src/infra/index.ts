@@ -116,6 +116,8 @@ export { createInMemoryAthleteAdminStore } from "./in-memory/athlete-admin-repos
 export { createSupabaseAthleteAdminRepository } from "./supabase/athlete-admin-repository";
 export { createInMemoryCompetitionAdminStore } from "./in-memory/competition-admin-repository";
 export { createSupabaseCompetitionAdminRepository } from "./supabase/competition-admin-repository";
+export { createInMemoryProgramImportStore } from "./in-memory/program-import-repository";
+export { createSupabaseProgramImportRepository } from "./supabase/program-import-repository";
 export { createInMemoryOddsStore, type OddsEventFixture } from "./in-memory/odds-repository";
 export { createSupabaseOddsRepository } from "./supabase/odds-repository";
 export { createInMemoryScoringRuleStore } from "./in-memory/scoring-rule-repository";

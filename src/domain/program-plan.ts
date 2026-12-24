@@ -1,0 +1,244 @@
+import { eventSlug } from "./competition";
+import type { EventGender } from "./event";
+import { disciplineKey, isNearName, type MatchedFinal } from "./program-match";
+import type { ScheduledEvent } from "./program-time";
+import { athleteSlug, nameKey, type ImportLine } from "./start-list-import";
+
+/** A final already in the competition, compared with a new version of the PDF. */
+export type ExistingFinal = {
+  slug: string;
+  discipline: string;
+  gender: EventGender;
+  startsAt: string;
+  /** Predictions are closed: the event no longer changes. */
+  locked: boolean;
+  /** Who is on its start list, and how many podiums of players name them. */
+  entrants: { athleteId: string; name: string; countryCode: string; podiums: number }[];
+};
+
+/** What the admin settled on the preview. The server checks it all again. */
+export type ProgramChoices = {
+  /** The stadium's time zone; "" until the admin picks one. */
+  zone: string;
+  /** Indexes of the events where each next day starts. */
+  cuts: number[];
+  /** Indexes of the events left out (unknown discipline, no time). */
+  ignored: number[];
+  /** Near names, "event:line" → the athlete linked, or "new" to create one. */
+  names: Record<string, string>;
+  /** An existing final whose time changed: keep the old one, or take the new one. */
+  times: Record<string, "keep" | "take">;
+  /** Absents of the new PDF to take off the start list, "slug:athleteId" (none by default). */
+  removed: string[];
+};
+
+export const nameChoiceKey = (event: number, line: number) => `${event}:${line}`;
+export const absentKey = (slug: string, athleteId: string) => `${slug}:${athleteId}`;
+
+/** The athlete a line names once the admin answered, "new" to create, null while not answered. */
+export function lineAthlete(line: ImportLine, chosen: string | undefined): string | null {
+  if (line.status === "new" || chosen === "new") return "new";
+  const choices = line.status === "ambiguous" ? line.choices : [line.athlete];
+  if (chosen !== undefined) return choices.some((c) => c.athleteId === chosen) ? chosen : null;
+  return isNearName(line) ? null : (choices[0]?.athleteId ?? null);
+}
+
+/** The final of the competition an event of the PDF updates, if any. */
+export function existingFinalOf(
+  event: MatchedFinal,
+  existing: ExistingFinal[],
+): ExistingFinal | null {
+  if (!event.discipline) return null;
+  const key = disciplineKey(event.discipline.name);
+  return (
+    existing.find((f) => f.gender === event.final.gender && disciplineKey(f.discipline) === key) ??
+    null
+  );
+}
+
+/** What a new version of the PDF changes on a final already created. */
+export type ProgramUpdate = {
+  index: number;
+  final: ExistingFinal;
+  /** Lines of the PDF not on the start list yet (new athletes included). */
+  newcomers: number;
+  /** On the start list, absent from the PDF: kept unless the admin removes them. */
+  absents: ExistingFinal["entrants"];
+  /** The start in the new PDF, when it differs from the one saved. */
+  newStart: string | null;
+};
+
+/** The finals of the PDF already in the competition, and what the new version changes on them. */
+export function programUpdates(
+  events: MatchedFinal[],
+  schedule: ScheduledEvent[],
+  existing: ExistingFinal[],
+  choices: Pick<ProgramChoices, "ignored" | "names">,
+): ProgramUpdate[] {
+  return events.flatMap((event, index) => {
+    if (choices.ignored.includes(index)) return [];
+    const final = existingFinalOf(event, existing);
+    if (!final) return [];
+    const ids = event.athletes.map((line, j) =>
+      lineAthlete(line, choices.names[nameChoiceKey(index, j)]),
+    );
+    const entered = new Set(final.entrants.map((a) => a.athleteId));
+    const startsAt = schedule[index]?.startsAt ?? null;
+    return [
+      {
+        index,
+        final,
+        newcomers: ids.filter((id) => id === "new" || (id !== null && !entered.has(id))).length,
+        absents: final.entrants.filter((a) => !ids.includes(a.athleteId)),
+        newStart: startsAt && startsAt !== final.startsAt ? startsAt : null,
+      },
+    ];
+  });
+}
+
+/** One point the admin settles before anything is created. */
+export type OpenPoint =
+  | { kind: "zone" }
+  | { kind: "discipline"; index: number }
+  | { kind: "time"; index: number }
+  | { kind: "name"; index: number; line: number }
+  | { kind: "moved"; index: number; slug: string };
+
+/**
+ * The points still open (the days are asked on screen only). An event of a locked final changes
+ * nothing, so it raises no point.
+ */
+export function openPoints(
+  events: MatchedFinal[],
+  schedule: ScheduledEvent[],
+  existing: ExistingFinal[],
+  choices: ProgramChoices,
+): OpenPoint[] {
+  const points: OpenPoint[] = choices.zone ? [] : [{ kind: "zone" }];
+  const updates = new Map(
+    programUpdates(events, schedule, existing, choices).map((u) => [u.index, u]),
+  );
+  events.forEach((event, index) => {
+    if (choices.ignored.includes(index)) return;
+    if (!event.discipline) return void points.push({ kind: "discipline", index });
+    if (!event.final.time) return void points.push({ kind: "time", index });
+    const update = updates.get(index);
+    if (update?.final.locked) return;
+    event.athletes.forEach((line, j) => {
+      if (lineAthlete(line, choices.names[nameChoiceKey(index, j)]) === null) {
+        points.push({ kind: "name", index, line: j });
+      }
+    });
+    if (update?.newStart && !choices.times[update.final.slug]) {
+      points.push({ kind: "moved", index, slug: update.final.slug });
+    }
+  });
+  return points;
+}
+
+export type PlannedEntry = { athleteId: string } | { new: number };
+
+/** One final to create, or to update when `slug` names one already created. */
+export type PlannedEvent = {
+  /** The final to update; null for a new one (`newSlug` is its wanted address). */
+  slug: string | null;
+  newSlug: string;
+  discipline: string;
+  gender: EventGender;
+  startsAt: string;
+  lockAt: string;
+  /** A final already created takes the new time (`startsAt`, `lockAt`); kept otherwise. */
+  move: boolean;
+  entries: PlannedEntry[];
+  /** Absents taken off the start list of a final already created (nobody predicted them). */
+  remove: string[];
+};
+
+/** An athlete created with the program; a relay line is a team. */
+export type NewAthlete = {
+  index: number;
+  name: string;
+  countryCode: string;
+  gender: EventGender;
+  slug: string;
+  team: boolean;
+};
+
+export type ProgramPlan = { events: PlannedEvent[]; athletes: NewAthlete[] };
+
+/**
+ * What the import writes, built from the preview and the admin's answers; refused while a point
+ * is open. A locked final is left as it is; an athlete in several finals is created once.
+ */
+export function programPlan(
+  competition: string,
+  events: MatchedFinal[],
+  schedule: ScheduledEvent[],
+  existing: ExistingFinal[],
+  choices: ProgramChoices,
+): ProgramPlan | { error: "PROGRAM_NOT_SETTLED" } {
+  if (openPoints(events, schedule, existing, choices).length > 0) {
+    return { error: "PROGRAM_NOT_SETTLED" };
+  }
+  const athletes: NewAthlete[] = [];
+  const created = new Map<string, number>();
+  const updates = new Map(
+    programUpdates(events, schedule, existing, choices).map((u) => [u.index, u]),
+  );
+  const planned = events.flatMap((event, index): PlannedEvent[] => {
+    const scheduled = schedule[index];
+    if (choices.ignored.includes(index) || !event.discipline) return [];
+    if (!scheduled?.startsAt || !scheduled.locksAt) return [];
+    const update = updates.get(index);
+    if (update?.final.locked) return [];
+    const { gender } = event.final;
+    const entries: PlannedEntry[] = [];
+    event.athletes.forEach((line, j) => {
+      const id = lineAthlete(line, choices.names[nameChoiceKey(index, j)]);
+      if (id && id !== "new") {
+        if (!entries.some((e) => "athleteId" in e && e.athleteId === id)) {
+          entries.push({ athleteId: id });
+        }
+        return;
+      }
+      const countryCode = line.row.countryCode ?? "";
+      const key = `${nameKey(line.row.name)}|${countryCode}|${gender}`;
+      let n = created.get(key);
+      if (n === undefined) {
+        n = athletes.length;
+        created.set(key, n);
+        athletes.push({
+          index: n,
+          name: line.row.name,
+          countryCode,
+          gender,
+          slug: athleteSlug(line.row.name),
+          team: event.final.relay,
+        });
+      }
+      if (!entries.some((e) => "new" in e && e.new === n)) entries.push({ new: n });
+    });
+    return [
+      {
+        slug: update?.final.slug ?? null,
+        newSlug: eventSlug(competition, gender, event.discipline.name, "final"),
+        discipline: event.discipline.name,
+        gender,
+        startsAt: scheduled.startsAt,
+        lockAt: scheduled.locksAt,
+        move: update ? choices.times[update.final.slug] === "take" : false,
+        entries,
+        remove: update
+          ? update.absents
+              .filter(
+                (a) =>
+                  a.podiums === 0 &&
+                  choices.removed.includes(absentKey(update.final.slug, a.athleteId)),
+              )
+              .map((a) => a.athleteId)
+          : [],
+      },
+    ];
+  });
+  return { events: planned, athletes };
+}

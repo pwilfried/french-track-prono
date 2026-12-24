@@ -1,6 +1,7 @@
 import type { Discipline } from "@/domain/discipline";
 import { matchProgram, type MatchedFinal } from "@/domain/program-match";
 import { parseProgramPdf, type PdfSkipped } from "@/domain/program-pdf";
+import type { ExistingFinal } from "@/domain/program-plan";
 import { suggestDayCuts } from "@/domain/program-time";
 import { MAX_FILE_BYTES, MAX_PDF_PAGES } from "@/domain/race-history";
 
@@ -21,12 +22,15 @@ export type ProgramPreview = {
   skipped: PdfSkipped[];
   /** Indexes of `events` where a new day probably starts (times start over); asked only if the competition lasts several days. */
   dayCuts: number[];
+  /** The finals already created: a new version of the PDF is compared with them. */
+  existing: ExistingFinal[];
 };
 
 type Ports = {
   documents: DocumentReader;
   disciplines: { list(): Promise<Discipline[]> };
   athletes: { list(): Promise<Pick<AthleteListItem, "athleteId" | "name" | "countryCode">[]> };
+  programs: { finals(competition: string): Promise<ExistingFinal[] | "not_admin"> };
 };
 
 async function readText(source: ProgramSource, reader: DocumentReader): Promise<string> {
@@ -42,7 +46,7 @@ async function readText(source: ProgramSource, reader: DocumentReader): Promise<
 /** The admin previews the program of a competition from its start list PDF (or pasted text). */
 export function previewProgramPdf(ports: Ports) {
   return {
-    async execute(input: { source: ProgramSource }): Promise<ProgramPreview> {
+    async execute(input: { competition: string; source: ProgramSource }): Promise<ProgramPreview> {
       const text = await readText(input.source, ports.documents);
       if (text.split("\n").length > MAX_PROGRAM_LINES) {
         throw new UseCaseError("PROGRAM_PDF_TOO_LONG");
@@ -53,10 +57,12 @@ export function previewProgramPdf(ports: Ports) {
           parsed.error === "PDF_NO_TEXT" ? "PROGRAM_PDF_NO_TEXT" : "PROGRAM_PDF_NO_EVENT",
         );
       }
-      const [disciplines, athletes] = await Promise.all([
+      const [disciplines, athletes, existing] = await Promise.all([
         ports.disciplines.list(),
         ports.athletes.list(),
+        ports.programs.finals(input.competition),
       ]);
+      if (existing === "not_admin") throw new UseCaseError("NOT_ADMIN");
       const events = matchProgram(
         parsed.finals,
         disciplines.map((d) => ({ id: d.name, name: d.name })),
@@ -66,6 +72,7 @@ export function previewProgramPdf(ports: Ports) {
         events,
         skipped: parsed.skipped,
         dayCuts: suggestDayCuts(parsed.finals.map((f) => f.time)),
+        existing,
       };
     },
   };

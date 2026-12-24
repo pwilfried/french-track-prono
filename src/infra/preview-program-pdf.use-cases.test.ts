@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { createInMemoryDocumentReader, fakePdf } from "./index";
+import { createInMemoryDocumentReader, createInMemoryProgramImportStore, fakePdf } from "./index";
 
 import { UseCaseError } from "@/application/errors";
+import { importProgramPdf, undoProgramImport } from "@/application/import-program-pdf";
 import { previewProgramPdf } from "@/application/preview-program-pdf";
+import type { ProgramChoices } from "@/domain/program-plan";
 
 const disciplines = [{ name: "100 m" }, { name: "800 m" }] as never[];
 const world = (athletes: { athleteId: string; name: string; countryCode: string }[] = []) =>
@@ -11,6 +13,7 @@ const world = (athletes: { athleteId: string; name: string; countryCode: string 
     documents: createInMemoryDocumentReader(),
     disciplines: { list: async () => disciplines },
     athletes: { list: async () => athletes },
+    programs: { finals: async () => [] },
   });
 
 const page = [
@@ -29,6 +32,7 @@ const page = [
 describe("previewProgramPdf", () => {
   it("previews finals, leaves heats out and suggests the day cut", async () => {
     const preview = await world().execute({
+      competition: "c",
       source: { kind: "pdf", bytes: fakePdf([page]) },
     });
     expect(preview.events.map((e) => e.final.discipline)).toEqual(["100m", "800m"]);
@@ -39,24 +43,128 @@ describe("previewProgramPdf", () => {
 
   it("refuses a file that is not a PDF", async () => {
     await expect(
-      world().execute({ source: { kind: "pdf", bytes: new TextEncoder().encode("hello") } }),
+      world().execute({
+        competition: "c",
+        source: { kind: "pdf", bytes: new TextEncoder().encode("hello") },
+      }),
     ).rejects.toMatchObject({ code: "MEETING_FILE_UNREADABLE" });
   });
 
   it("refuses a scan with no text, and a PDF with too many pages", async () => {
     await expect(
-      world().execute({ source: { kind: "pdf", bytes: fakePdf([[["x"]]]) } }),
+      world().execute({ competition: "c", source: { kind: "pdf", bytes: fakePdf([[["x"]]]) } }),
     ).rejects.toBeInstanceOf(UseCaseError);
     await expect(
-      world().execute({ source: { kind: "pdf", bytes: fakePdf(Array(51).fill(page)) } }),
+      world().execute({
+        competition: "c",
+        source: { kind: "pdf", bytes: fakePdf(Array(51).fill(page)) },
+      }),
     ).rejects.toMatchObject({ code: "PROGRAM_PDF_TOO_LONG" });
   });
 
   it("refuses a text of no event", async () => {
     await expect(
       world().execute({
+        competition: "c",
         source: { kind: "text", text: "Lorem ipsum dolor sit amet, consectetur" },
       }),
     ).rejects.toMatchObject({ code: "PROGRAM_PDF_NO_EVENT" });
+  });
+});
+
+describe("importProgramPdf", () => {
+  const text = [
+    "Meeting Exemple League",
+    "800m Men",
+    "Start Time: 18:45",
+    "4-1 ALPHA Bruno FRA 22 FEB 1999 1:42.43 1:43.83 11",
+    "5 NOUVEAU Zed BEL 1999",
+    "8-1 SIGMA Patryk (PM) POL 6 OCT 1998",
+  ].join("\n");
+  const settled = (over: Partial<ProgramChoices> = {}): ProgramChoices => ({
+    zone: "Europe/London",
+    cuts: [],
+    ignored: [],
+    names: {},
+    times: {},
+    removed: [],
+    ...over,
+  });
+
+  function setUp() {
+    const store = createInMemoryProgramImportStore([
+      { athleteId: "a1", name: "Bruno Alpha", countryCode: "FRA" },
+    ]);
+    store.addCompetition("meeting-2099");
+    const programs = store.session({ isAdmin: true });
+    const ports = {
+      documents: createInMemoryDocumentReader(),
+      disciplines: { list: async () => disciplines },
+      athletes: { list: async () => store.catalogue() },
+      programs,
+      competitions: {
+        find: async (slug: string) =>
+          slug === "meeting-2099" ? { startsOn: "2099-06-28", endsOn: "2099-06-28" } : null,
+      },
+    };
+    return { store, programs, ports };
+  }
+
+  it("creates the program read again on the server, at the stadium's time, pacers left out", async () => {
+    const { store, programs, ports } = setUp();
+    const summary = await importProgramPdf(ports).execute({
+      competition: "meeting-2099",
+      source: { kind: "text", text },
+      choices: settled(),
+    });
+    expect(summary).toEqual({ created: 1, updated: 0, entries: 2, athletes: 1 });
+    const [final] = (await programs.finals("meeting-2099")) as Exclude<
+      Awaited<ReturnType<typeof programs.finals>>,
+      "not_admin"
+    >;
+    expect(final!.startsAt).toBe("2099-06-28T17:45:00.000Z");
+    expect(final!.entrants.map((a) => a.name)).toEqual(["Bruno Alpha", "NOUVEAU Zed"]);
+    expect(store.catalogue().some((a) => a.name.includes("SIGMA"))).toBe(false);
+  });
+
+  it("creates nothing while the stadium's time zone is not chosen", async () => {
+    const { programs, ports } = setUp();
+    await expect(
+      importProgramPdf(ports).execute({
+        competition: "meeting-2099",
+        source: { kind: "text", text },
+        choices: settled({ zone: "" }),
+      }),
+    ).rejects.toMatchObject({ code: "PROGRAM_NOT_SETTLED" });
+    expect(await programs.finals("meeting-2099")).toEqual([]);
+  });
+
+  it("adds the newcomers of a new version and undoes the last import", async () => {
+    const { programs, ports } = setUp();
+    const run = (t: string) =>
+      importProgramPdf(ports).execute({
+        competition: "meeting-2099",
+        source: { kind: "text", text: t },
+        choices: settled(),
+      });
+    await run(text);
+    const summary = await run(`${text}\n6 TROIS Leo ESP 2001`);
+    expect(summary).toEqual({ created: 0, updated: 1, entries: 1, athletes: 1 });
+    await undoProgramImport({ programs }).execute({ competition: "meeting-2099" });
+    const finals = await programs.finals("meeting-2099");
+    expect(finals !== "not_admin" && finals[0]!.entrants).toHaveLength(2);
+  });
+
+  it("refuses the undo of a program someone predicted", async () => {
+    const { store, programs, ports } = setUp();
+    await importProgramPdf(ports).execute({
+      competition: "meeting-2099",
+      source: { kind: "text", text },
+      choices: settled(),
+    });
+    store.predict("meeting-2099-m-800-m", "a1");
+    await expect(
+      undoProgramImport({ programs }).execute({ competition: "meeting-2099" }),
+    ).rejects.toMatchObject({ code: "PROGRAM_UNDO_PREDICTED" });
   });
 });

@@ -38,6 +38,7 @@ import {
   setAthleteAction,
 } from "../actions";
 import { ActionNotice, AdminShell } from "../admin-shell";
+import { undoProgramImportAction } from "./program-pdf-actions";
 import { ProgramPdfForm } from "./program-pdf-form";
 import { TimetableForm } from "./timetable-form";
 
@@ -95,6 +96,38 @@ async function load(
   }
 }
 
+/**
+ * « Programme créé » (#2057, boards/2057): what the import of the start list PDF wrote, and
+ * « Tout annuler » while nobody predicted (also in the Historique).
+ */
+function ProgramDone({ competition, counts }: { competition: string; counts: string }) {
+  const text = messages.adminCompetitions.programPdf.done;
+  const [created = 0, updated = 0, entries = 0, athletes = 0] = counts
+    .split("-")
+    .map((n) => Math.max(0, Number(n) || 0));
+  return (
+    <section
+      aria-labelledby="program-done"
+      className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+    >
+      <h2 id="program-done" className="font-display text-2xl uppercase">
+        {text.title}
+      </h2>
+      <p role="status" className="font-bold">
+        {text.summary(created, updated, entries, athletes)}
+      </p>
+      <p className="text-sm text-muted-foreground">{text.lockHint}</p>
+      <form action={undoProgramImportAction} className="flex flex-col gap-2">
+        <input type="hidden" name="competition" value={competition} />
+        <SubmitButton variant="outline" pendingLabel={text.undoing}>
+          {text.undo}
+        </SubmitButton>
+        <p className="text-sm text-muted-foreground">{text.undoHint}</p>
+      </form>
+    </section>
+  );
+}
+
 export default async function AdminCompetitionPage({
   params,
   searchParams,
@@ -113,6 +146,7 @@ export default async function AdminCompetitionPage({
     "sans-marque"?: string;
     defi?: string;
     publiee?: string;
+    programme?: string;
   }>;
 }) {
   const { client } = await adminOnly();
@@ -211,6 +245,9 @@ export default async function AdminCompetitionPage({
         </Link>
       </p>
       <ActionNotice saved={!!search.enregistre} error={error} />
+      {search.programme !== undefined && !error && (
+        <ProgramDone competition={slug} counts={search.programme} />
+      )}
       {file.draft && (
         <form
           action={publishCompetitionAction}
@@ -475,7 +512,12 @@ export default async function AdminCompetitionPage({
               <summary className="flex min-h-11 cursor-pointer items-center font-bold">
                 {messages.adminCompetitions.programPdf.title}
               </summary>
-              <ProgramPdfForm city={file.city} startsOn={file.startsOn} endsOn={file.endsOn} />
+              <ProgramPdfForm
+                competition={slug}
+                city={file.city}
+                startsOn={file.startsOn}
+                endsOn={file.endsOn}
+              />
             </details>
             <details className="rounded-card border-2 border-dashed border-border p-3.5">
               <summary className="flex min-h-11 cursor-pointer items-center font-bold">
