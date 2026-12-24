@@ -36,6 +36,9 @@ export type LeagueJokerWorld = {
     /** Its creator, who changes its jokers (#2043); a public league never does. */
     ownerId?: string;
     isPublic?: boolean;
+    /** When it was created (absent: long ago), and when its creator last saved its cards. */
+    createdAt?: string;
+    jokersSeenAt?: string;
   }[];
   /**
    * The events (#1248): their discipline (absent: the 100 m), whether their competition is
@@ -127,6 +130,8 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
           if (!options.isAdmin) return "not_admin";
           const found = catalogue[game].find((j) => j.joker === joker);
           if (!found) return "unknown";
+          // Turning a joker on stamps it « Nouveau » (#2043).
+          if (active && !found.active) found.activatedAt = now().toISOString();
           found.active = active;
           return "saved";
         },
@@ -139,6 +144,7 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
           if (league.isPublic || started(league)) return "frozen";
           const active = catalogue.predictions.filter((j) => j.active).map((j) => j.joker);
           if (!validateJokerChoice(jokers, active).ok) return "invalid";
+          league.jokersSeenAt = now().toISOString();
           // A card taken out leaves the podiums it was put on.
           for (let i = plays.length - 1; i >= 0; i--) {
             if (plays[i]!.leagueId === leagueId && !jokers.includes(plays[i]!.joker)) {
@@ -151,6 +157,20 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
         async jokersEditable(leagueId) {
           const league = leagueOf(leagueId);
           return !!league && !league.isPublic && !started(league);
+        },
+        async newJokers(leagueId) {
+          const league = leagueOf(leagueId);
+          if (!league || league.ownerId !== userId || league.isPublic || started(league)) return [];
+          const since = Date.parse(league.jokersSeenAt ?? league.createdAt ?? "1970-01-01");
+          return catalogue.predictions
+            .filter(
+              (j) =>
+                j.active &&
+                !!j.activatedAt &&
+                Date.parse(j.activatedAt) > since &&
+                !league.jokers.includes(j.joker),
+            )
+            .map((j) => j.joker);
         },
         async plays(leagueId) {
           if (!leagueOf(leagueId)) return [];

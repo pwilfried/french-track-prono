@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { JokerArt } from "@/components/game/joker-art";
 import { JokerCard } from "@/components/game/joker-card";
 import { Check } from "@/components/game/icons";
@@ -54,14 +56,21 @@ export function JokerHandStrip({
 }
 
 /** One card with its effect in a sentence: the list of a league's jokers, read only or to tick. */
-function JokerRow({ joker }: { joker: PredictionJoker }) {
+function JokerRow({ joker, fresh = false }: { joker: PredictionJoker; fresh?: boolean }) {
   return (
     <>
       <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-game-cream">
         <JokerArt kind={jokerArt(joker)} className="size-8" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-        <b className="text-[15px] leading-tight break-words">{text.name[joker]}</b>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <b className="text-[15px] leading-tight break-words">{text.name[joker]}</b>
+          {fresh && (
+            <span className="rounded-full bg-game-gold px-2 py-0.5 text-[11px] leading-none font-extrabold text-game-night uppercase">
+              {text.choose.fresh}
+            </span>
+          )}
+        </span>
         <span className="text-[13px] leading-snug break-words text-game-ink-soft">
           {text.effect[joker]}
         </span>
@@ -87,7 +96,8 @@ export function LeagueJokerList({ jokers }: { jokers: readonly PredictionJoker[]
  * « Les jokers de la ligue » (#2043, boards/2043 `PronosSimple`, `Main`, `PronosPlein`): the two
  * ready-made sets, the 5 cards chosen, then the 9 cards folded until « Voir et changer les cartes ».
  * A sixth card is refused on the card itself. Sends one `joker` field per card chosen; tells the
- * form how many are missing. A public league shows its 4 fixed cards only.
+ * form how many are missing. A public league shows its 4 fixed cards only. A joker the admin turned
+ * on recently says « Nouveau »; it is never chosen by itself.
  */
 export function JokerChoicePicker({
   available,
@@ -96,9 +106,12 @@ export function JokerChoicePicker({
   publicJokers = [],
   onMissingChange,
   note = text.choose.until,
+  fresh = [],
 }: {
   /** The jokers the admin turned on, in the order of the catalogue. */
   available: readonly PredictionJoker[];
+  /** Among them, the ones turned on recently: « Nouveau » (#2043). */
+  fresh?: readonly PredictionJoker[];
   /** The cards chosen at first: « Classique », or the league's when they are changed. */
   initial?: readonly PredictionJoker[];
   isPublic?: boolean;
@@ -209,7 +222,7 @@ export function JokerChoicePicker({
                         on && "bg-game-gold/15 ring-2 ring-game-gold-stroke",
                       )}
                     >
-                      <JokerRow joker={joker} />
+                      <JokerRow joker={joker} fresh={fresh.includes(joker)} />
                       <span
                         aria-hidden="true"
                         className={cn(
@@ -239,6 +252,27 @@ export function JokerChoicePicker({
           <p className="text-[13px] leading-snug text-game-ink-soft">{note}</p>
         </>
       )}
+    </section>
+  );
+}
+
+/**
+ * For the creator of a league not started yet (#2043): the admin turned a joker on. It never
+ * joins the league by itself; the link opens « Changer les jokers », where saving hides this.
+ */
+export function JokerOffer({ href, names }: { href: string; names: readonly string[] }) {
+  return (
+    <section
+      aria-labelledby="joker-offer"
+      className="flex flex-col gap-2 rounded-3xl border-2 border-game-gold bg-game-card p-4 text-game-ink"
+    >
+      <h2 id="joker-offer" className="text-base leading-snug font-extrabold break-words">
+        {text.offer.title([...names])}
+      </h2>
+      <p className="text-sm leading-snug text-game-ink-soft">{text.offer.text}</p>
+      <Link href={href} className={GAME_OUTLINE_BUTTON}>
+        {text.offer.link}
+      </Link>
     </section>
   );
 }

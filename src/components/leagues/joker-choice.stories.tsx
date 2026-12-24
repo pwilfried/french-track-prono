@@ -5,7 +5,7 @@ import { messages } from "@/app/messages.fr";
 import { PUBLIC_LEAGUE_JOKERS } from "@/domain/league-joker-choice";
 import { PREDICTION_JOKERS } from "@/domain/league-jokers";
 
-import { JokerChoicePicker, LeagueJokerList } from "./joker-choice";
+import { JokerChoicePicker, JokerOffer, LeagueJokerList } from "./joker-choice";
 
 const text = messages.leagueJokers;
 
@@ -136,4 +136,45 @@ export const ReadOnlyList: StoryObj<typeof LeagueJokerList> = {
     await expect(canvas.getByText(text.effect.sabotage)).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
+};
+
+/** A joker the admin turned on recently says « Nouveau », and is not chosen by itself (#2043). */
+export const NewJoker: Story = {
+  args: { fresh: ["cocorico"] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: text.choose.open }));
+    const card = canvas.getByRole("checkbox", { name: /Cocorico/ });
+    await expect(card).toHaveTextContent(text.choose.fresh);
+    await expect(card).toHaveAttribute("aria-checked", "false");
+    await expect(canvas.getAllByText(text.choose.fresh)).toHaveLength(1);
+    await expect(canvas.getByText(text.choose.count(5))).toBeVisible();
+  },
+};
+
+/** For the creator of a league not started: the jokers turned on since, a link to swap a card. */
+export const Offer: StoryObj<typeof JokerOffer> = {
+  render: () => <JokerOffer href="/ligues/x/jokers" names={[text.name.cocorico]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("heading", { name: text.offer.title([text.name.cocorico]) }),
+    ).toBeVisible();
+    await expect(canvas.getByRole("link", { name: text.offer.link })).toHaveAttribute(
+      "href",
+      "/ligues/x/jokers",
+    );
+  },
+};
+
+/** Long names: several jokers at once, at 320 px. */
+export const OfferLongText: StoryObj<typeof JokerOffer> = {
+  render: () => (
+    <div className="max-w-[320px]">
+      <JokerOffer
+        href="/ligues/x/jokers"
+        names={[text.name.cocorico, text.name.all_or_nothing, text.name.safety_net]}
+      />
+    </div>
+  ),
 };

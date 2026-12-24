@@ -28,6 +28,7 @@ import { ClosedBanner, FinalPodium, NewSeasonCard } from "@/components/leagues/l
 import { SeasonPicker, SeasonWithoutPoints } from "@/components/leaderboard/season-picker";
 import { LeagueHeader } from "@/components/leagues/league-header";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
+import { JokerOffer } from "@/components/leagues/joker-choice";
 import { LeagueJokerGrid } from "@/components/leagues/league-joker-grid";
 import { PlayedJokers, type PlayedJoker } from "@/components/leagues/league-jokers";
 import { LeaguePronos, type PronoFinal } from "@/components/leagues/league-pronos";
@@ -41,7 +42,7 @@ import { cn } from "@/lib/utils";
 import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import type { MyEventState } from "@/components/events/event-card";
 import { isOpenToLeagues } from "@/domain/league";
-import { PREDICTION_JOKERS } from "@/domain/league-jokers";
+import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
 import {
   closedLeagueAction,
   currentLeagueSeason,
@@ -154,15 +155,19 @@ async function load(
   }
 }
 
-/** Whether the creator may still change the league's jokers (#2043); false when unreadable. */
-async function loadJokersEditable(
+/**
+ * Whether the creator may still change the league's jokers, and the jokers the admin turned on
+ * since, offered to swap a card (#2043); nothing when unreadable.
+ */
+async function loadJokerChoice(
   leagueId: string,
   ports: Awaited<ReturnType<typeof leaguePorts>>,
-): Promise<boolean> {
+): Promise<{ editable: boolean; offered: PredictionJoker[] }> {
   try {
-    return (await getLeagueJokerChoice(ports).execute({ leagueId })).editable;
+    const { editable, offered } = await getLeagueJokerChoice(ports).execute({ leagueId });
+    return { editable, offered };
   } catch (error) {
-    if (error instanceof UseCaseError) return false;
+    if (error instanceof UseCaseError) return { editable: false, offered: [] };
     throw error;
   }
 }
@@ -366,7 +371,12 @@ export default async function LeaguePage({
 
   const isOwner = league.ownerId === ports.userId;
   // The creator changes the jokers until the first lock (#2043); the members see the same cards.
-  const jokersEditable = tab === "jokers" && isOwner && (await loadJokersEditable(id, ports));
+  // A joker the admin turned on since is offered to the creator, on every tab.
+  const jokerChoice =
+    isOwner && !league.isPublic && view === null
+      ? await loadJokerChoice(id, ports)
+      : { editable: false, offered: [] };
+  const jokersEditable = tab === "jokers" && jokerChoice.editable;
   // Right after the creation (#1617): the code on a bib, its own screen.
   if (query.nouvelle === "1" && isOwner) {
     return (
@@ -597,6 +607,12 @@ export default async function LeaguePage({
         />
       )}
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-4">
+        {jokerChoice.offered.length > 0 && (
+          <JokerOffer
+            href={`/ligues/${id}/jokers`}
+            names={jokerChoice.offered.map((j) => messages.leagueJokers.name[j])}
+          />
+        )}
         {view === null && (
           <ViewTabs
             label={page.tabsLabel(league.name)}
