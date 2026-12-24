@@ -170,7 +170,7 @@ test("the ranking opens on my league, and the general one adds up every competit
     const competitionSheet = page.getByRole("dialog");
     await competitionSheet.getByRole("searchbox").fill(`Test général ${tag} 0`);
     await competitionSheet.getByRole("link", { name: new RegExp(`Test général ${tag} 0`) }).click();
-    await expect(page).toHaveURL(new RegExp(`competition=${tag}-0$`));
+    await expect(page).toHaveURL(new RegExp(`competition=${tag}-0(&|$)`));
     // The competitions and the score lines are kept across requests (120 s, public-cache.ts), per
     // server instance: on pre-production another instance may not know the competition yet and
     // shows the whole season. The page is read again until this one does.
