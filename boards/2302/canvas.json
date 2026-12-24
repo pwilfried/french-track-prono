@@ -1,0 +1,256 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-24T07:30:00Z"
+ },
+ "title": "Annuler une épreuve, podium incomplet",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Epreuve.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. L'épreuve n'a pas eu lieu (sombre)",
+   "is_interactive": true
+  },
+  "EpreuveClair.dc.html": {
+   "x": 0,
+   "y": 1210,
+   "w": 390,
+   "h": 844,
+   "title": "1. L'épreuve n'a pas eu lieu (clair)",
+   "is_interactive": true
+  },
+  "Annuler.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Annuler l'épreuve (sombre)",
+   "is_interactive": true
+  },
+  "AnnulerClair.dc.html": {
+   "x": 470,
+   "y": 1210,
+   "w": 390,
+   "h": 844,
+   "title": "2. Annuler l'épreuve (clair)",
+   "is_interactive": true
+  },
+  "Annulee.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. Épreuve annulée (sombre)",
+   "is_interactive": true
+  },
+  "AnnuleeClair.dc.html": {
+   "x": 940,
+   "y": 1210,
+   "w": 390,
+   "h": 844,
+   "title": "3. Épreuve annulée (clair)",
+   "is_interactive": true
+  },
+  "Soirees.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 850,
+   "title": "4. La soirée (sombre)",
+   "is_interactive": true
+  },
+  "SoireesClair.dc.html": {
+   "x": 1410,
+   "y": 1210,
+   "w": 390,
+   "h": 850,
+   "title": "4. La soirée (clair)",
+   "is_interactive": true
+  },
+  "Reste.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 850,
+   "title": "5. Annuler le reste (sombre)",
+   "is_interactive": true
+  },
+  "ResteClair.dc.html": {
+   "x": 1880,
+   "y": 1210,
+   "w": 390,
+   "h": 850,
+   "title": "5. Annuler le reste (clair)",
+   "is_interactive": true
+  },
+  "Main.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6. Deux classés seulement (sombre)",
+   "is_interactive": true
+  },
+  "MainClair.dc.html": {
+   "x": 2350,
+   "y": 1210,
+   "w": 390,
+   "h": 844,
+   "title": "6. Deux classés seulement (clair)",
+   "is_interactive": true
+  },
+  "Corriges.dc.html": {
+   "x": 2940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "7. Joueur, ses pronos (sombre)",
+   "is_interactive": true
+  },
+  "CorrigesClair.dc.html": {
+   "x": 2940,
+   "y": 1210,
+   "w": 390,
+   "h": 844,
+   "title": "7. Joueur, ses pronos (clair)",
+   "is_interactive": true
+  },
+  "Finale.dc.html": {
+   "x": 3410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8. Joueur, finale annulée (sombre)",
+   "is_interactive": true
+  },
+  "FinaleClair.dc.html": {
+   "x": 3410,
+   "y": 1210,
+   "w": 390,
+   "h": 844,
+   "title": "8. Joueur, finale annulée (clair)",
+   "is_interactive": true
+  },
+  "Incomplet.dc.html": {
+   "x": 3880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "9. Joueur, podium incomplet (sombre)",
+   "is_interactive": true
+  },
+  "IncompletClair.dc.html": {
+   "x": 3880,
+   "y": 1210,
+   "w": 390,
+   "h": 844,
+   "title": "9. Joueur, podium incomplet (clair)",
+   "is_interactive": true
+  },
+  "Annuler320.dc.html": {
+   "x": 4390,
+   "y": 0,
+   "w": 320,
+   "h": 844,
+   "title": "2. Annuler l'épreuve à 320 px",
+   "is_interactive": true
+  },
+  "Incomplet320.dc.html": {
+   "x": 4390,
+   "y": 1210,
+   "w": 320,
+   "h": 844,
+   "title": "9. Joueur, podium incomplet à 320 px",
+   "is_interactive": true
+  },
+  "Animal.dc.html": {
+   "x": 4870,
+   "y": 0,
+   "w": 64,
+   "h": 64,
+   "title": "Dessin de famille"
+  }
+ },
+ "order": [
+  "Epreuve.dc.html",
+  "EpreuveClair.dc.html",
+  "Annuler.dc.html",
+  "AnnulerClair.dc.html",
+  "Annulee.dc.html",
+  "AnnuleeClair.dc.html",
+  "Soirees.dc.html",
+  "SoireesClair.dc.html",
+  "Reste.dc.html",
+  "ResteClair.dc.html",
+  "Main.dc.html",
+  "MainClair.dc.html",
+  "Corriges.dc.html",
+  "CorrigesClair.dc.html",
+  "Finale.dc.html",
+  "FinaleClair.dc.html",
+  "Incomplet.dc.html",
+  "IncompletClair.dc.html",
+  "Annuler320.dc.html",
+  "Incomplet320.dc.html",
+  "Animal.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -640,
+   "text": "Annuler une épreuve, podium incomplet",
+   "kind": "title1",
+   "maxW": 2400
+  },
+  "t3": {
+   "x": 2940,
+   "y": -640,
+   "text": "Ce que voit le joueur",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t2": {
+   "x": 0,
+   "y": 980,
+   "text": "Mode clair",
+   "kind": "title1",
+   "maxW": 2400
+  },
+  "n1": {
+   "x": 0,
+   "y": -440,
+   "w": 560,
+   "size": "s",
+   "text": "Pour essayer\nOuvre l'écran 1 en plein écran : touche « L'épreuve n'a pas eu lieu », choisis un motif, annule, puis rétablis."
+  },
+  "n2": {
+   "x": 620,
+   "y": -440,
+   "w": 560,
+   "size": "s",
+   "text": "Annuler\nUn motif suffit, pas de page de confirmation. « Rétablir » défait tout, sauf un joker déjà rejoué ailleurs, qui reste où il est. Une épreuve reportée ne s'annule pas : on change son heure."
+  },
+  "n3": {
+   "x": 1240,
+   "y": -440,
+   "w": 560,
+   "size": "s",
+   "text": "Un ou deux classés\nLes places attribuées comptent, la place vide ne rapporte rien, pas de bonus du podium parfait (choix de Prince, 24 déc.). Aucun classé : on annule."
+  },
+  "n4": {
+   "x": 1860,
+   "y": -440,
+   "w": 560,
+   "size": "s",
+   "text": "Sécurité\nAdmin avec double vérification, contrôlé par la base. Pronos et jokers refusés sur une épreuve annulée. Tout est noté dans l'Historique. Données inventées. Issues #2302, #2382 et #2383."
+  }
+ },
+ "designSystems": []
+}
