@@ -802,6 +802,14 @@ export const messages = {
       none: "Aucune compétition ne correspond.",
       france: "France",
       shown: "affichée",
+      /** The season sheet and the « Voir plus » of « Terminées » (#2046). */
+      seasonTitle: "Saison",
+      seasonIntro: "Les compétitions terminées sont rangées par saison.",
+      back: "Retour",
+      more: (n: number) => `Voir plus (${n})`,
+      results: (n: number) => `${n} ${n === 1 ? "résultat" : "résultats"}, toutes saisons`,
+      resultState: (state: "coming" | "live" | "over", season: string) =>
+        `${{ coming: "À venir", live: "En cours", over: "Terminée" }[state]}, saison ${season}`,
     },
     month: (month: string) =>
       new Date(`${month}-15T12:00:00Z`).toLocaleDateString("fr-FR", {
