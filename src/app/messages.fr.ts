@@ -2645,6 +2645,8 @@ export const messages = {
       tonight: (competition: string | null) =>
         competition ? `Ce soir, ${competition}` : "Ce soir",
       yesterday: "Hier",
+      /** The badges of one day beyond the third fold under this button (#1989). */
+      seeBadges: (n: number) => `Voir les ${n} badges`,
       day: (day: string) =>
         new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {
           weekday: "long",
