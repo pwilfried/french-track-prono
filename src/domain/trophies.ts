@@ -229,6 +229,53 @@ export function managerTrophies(honours: FinishedManagerLeague, cutover: SeasonC
   });
 }
 
+/** A place of a podium (#1316): its rank, its points, and its rank before the exclusion. */
+export type PodiumPlace = { userId: string; rank: number; points: number; rankBefore: number };
+
+/** The podium of a ranking before and after the admin excludes players from it (#1316). */
+export type ExclusionPreview = {
+  before: PodiumPlace[];
+  after: PodiumPlace[];
+  /** Where each excluded player stood before; null: not in that ranking. */
+  excludedRanks: { userId: string; rank: number | null }[];
+  /** The players of the ranking before. */
+  players: number;
+};
+
+/**
+ * The podium refait (#1316): the ranking of `lines` (with `memberIds`, those of a league; null:
+ * every player with a line, the general ranking) without the players `excluded`. As for the
+ * trophies, a player without any point is never on it.
+ */
+export function exclusionPodium(
+  lines: TrophyLine[],
+  memberIds: string[] | null,
+  excluded: string[],
+): ExclusionPreview {
+  const before = ranked(lines, memberIds ?? []);
+  const rankBefore = new Map(before.map((p) => [p.userId, p.rank]));
+  const out = new Set(excluded);
+  const after = ranked(
+    lines.filter((l) => !out.has(l.userId)),
+    (memberIds ?? []).filter((id) => !out.has(id)),
+  );
+  const podium = (players: typeof before) =>
+    players
+      .filter((p) => p.rank <= 3 && p.points > 0)
+      .map((p) => ({
+        userId: p.userId,
+        rank: p.rank,
+        points: p.points,
+        rankBefore: rankBefore.get(p.userId)!,
+      }));
+  return {
+    before: podium(before),
+    after: podium(after),
+    excludedRanks: excluded.map((userId) => ({ userId, rank: rankBefore.get(userId) ?? null })),
+    players: before.length,
+  };
+}
+
 /** The laurels of the general ranking of a season: the top 10 of its score lines. */
 export function generalTrophies(season: number, lines: TrophyLine[]): Trophy[] {
   return ranked(lines).flatMap((p) => {

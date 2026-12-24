@@ -89,3 +89,62 @@ export function dayIndexes(count: number, cuts: number[]): number[] {
   const sorted = [...cuts].sort((a, b) => a - b);
   return Array.from({ length: count }, (_, i) => sorted.filter((c) => c <= i).length);
 }
+
+/**
+ * The stadium time zones the admin picks from (one city each, the labels live in the messages
+ * file). The PDF gives the stadium's time; the app keeps the instant and shows Paris time.
+ */
+export const STADIUM_ZONES = [
+  "Europe/Paris",
+  "Europe/London",
+  "Europe/Lisbon",
+  "Europe/Athens",
+  "Africa/Casablanca",
+  "Africa/Nairobi",
+  "Asia/Qatar",
+  "Asia/Shanghai",
+  "Asia/Tokyo",
+  "America/New_York",
+  "America/Jamaica",
+  "America/Los_Angeles",
+] as const;
+export type StadiumZone = (typeof STADIUM_ZONES)[number];
+
+/** No competition of the game lasts longer: bounds the days offered. */
+const MAX_COMPETITION_DAYS = 14;
+
+/** Every day of a competition, "YYYY-MM-DD", from its first to its last (14 at most). */
+export function competitionDays(startsOn: string, endsOn: string): string[] {
+  const first = new Date(`${startsOn}T00:00:00Z`);
+  const last = new Date(`${endsOn}T00:00:00Z`);
+  const days: string[] = [];
+  for (
+    let d = first;
+    days.length === 0 || (d <= last && days.length < MAX_COMPETITION_DAYS);
+    d = new Date(d.getTime() + 86400000)
+  ) {
+    days.push(d.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+/** When an event of the program starts and locks; null instants when the PDF gives no time. */
+export type ScheduledEvent = { day: string; startsAt: string | null; locksAt: string | null };
+
+/**
+ * The day, start and lock of each event: `cuts` (indexes) say where each next day starts; a cut
+ * beyond the last day keeps the events on the last day. Times are the stadium's, in `timeZone`.
+ */
+export function scheduleProgram(
+  times: (string | null)[],
+  days: string[],
+  cuts: number[],
+  timeZone: string,
+): ScheduledEvent[] {
+  const indexes = dayIndexes(times.length, cuts);
+  return times.map((time, i) => {
+    const day = days[Math.min(indexes[i]!, days.length - 1)]!;
+    const startsAt = time ? stadiumInstant(day, time, timeZone) : null;
+    return { day, startsAt, locksAt: startsAt ? lockInstant(startsAt) : null };
+  });
+}

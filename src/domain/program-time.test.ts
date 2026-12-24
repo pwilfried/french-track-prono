@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { dayIndexes, lockInstant, stadiumInstant, suggestDayCuts } from "./program-time";
+import {
+  STADIUM_ZONES,
+  competitionDays,
+  dayIndexes,
+  isTimeZone,
+  lockInstant,
+  scheduleProgram,
+  stadiumInstant,
+  suggestDayCuts,
+} from "./program-time";
 
 describe("program time", () => {
   it("converts a stadium time to an instant, summer and winter", () => {
@@ -25,5 +34,44 @@ describe("program time", () => {
     const cuts = suggestDayCuts(["10:00", "18:00", null, "09:30", "12:00"]);
     expect(cuts).toEqual([3]);
     expect(dayIndexes(5, cuts)).toEqual([0, 0, 0, 1, 1]);
+  });
+
+  it("lists every day of a competition, bounded", () => {
+    expect(competitionDays("2027-07-10", "2027-07-11")).toEqual(["2027-07-10", "2027-07-11"]);
+    expect(competitionDays("2027-07-10", "2027-07-10")).toEqual(["2027-07-10"]);
+    expect(competitionDays("2027-07-11", "2027-07-10")).toEqual(["2027-07-11"]);
+    expect(competitionDays("2027-07-01", "2028-07-01")).toHaveLength(14);
+  });
+
+  it("schedules each event on its day in the stadium's time, locked 5 minutes before", () => {
+    const days = ["2027-07-10", "2027-07-11"];
+    expect(scheduleProgram(["18:00", "20:00", "17:00"], days, [2], "Europe/London")).toEqual([
+      {
+        day: "2027-07-10",
+        startsAt: "2027-07-10T17:00:00.000Z",
+        locksAt: "2027-07-10T16:55:00.000Z",
+      },
+      {
+        day: "2027-07-10",
+        startsAt: "2027-07-10T19:00:00.000Z",
+        locksAt: "2027-07-10T18:55:00.000Z",
+      },
+      {
+        day: "2027-07-11",
+        startsAt: "2027-07-11T16:00:00.000Z",
+        locksAt: "2027-07-11T15:55:00.000Z",
+      },
+    ]);
+  });
+
+  it("gives no instant to an event without a time, and keeps extra cuts on the last day", () => {
+    const [none, last] = scheduleProgram([null, "10:00"], ["2027-07-10"], [1], "Europe/Paris");
+    expect(none).toEqual({ day: "2027-07-10", startsAt: null, locksAt: null });
+    expect(last!.day).toBe("2027-07-10");
+  });
+
+  it("offers only time zones the runtime knows", () => {
+    expect(STADIUM_ZONES.every(isTimeZone)).toBe(true);
+    expect(STADIUM_ZONES).toContain("Europe/Paris");
   });
 });
