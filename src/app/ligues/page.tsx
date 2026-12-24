@@ -11,6 +11,7 @@ import {
 } from "@/application/leagues";
 import { getLeagueRanking, standingIn } from "@/application/rankings";
 import { ErrorNotice } from "@/components/error-notice";
+import { FinishedLeagues } from "@/components/leagues/finished-leagues";
 import { DiscoverLeagues } from "@/components/leagues/discover-leagues";
 import {
   JoinPublicLeagueForm,
@@ -248,19 +249,11 @@ export default async function LeaguesPage({
                   <ul aria-label={text.myLeagues} className="flex flex-col gap-2">
                     {rows.filter((r) => !r.league.closedAt).map(renderRow)}
                   </ul>
-                  {rows.some((r) => r.league.closedAt) && (
-                    <section aria-labelledby="closed-leagues" className="flex flex-col gap-2 pt-2">
-                      <h2
-                        id="closed-leagues"
-                        className="border-b border-game-edge pb-1 text-sm font-bold text-game-ink-soft"
-                      >
-                        {messages.leagues.seasons.closedGroup}
-                      </h2>
-                      <ul className="flex flex-col gap-2">
-                        {rows.filter((r) => r.league.closedAt).map(renderRow)}
-                      </ul>
-                    </section>
-                  )}
+                  <FinishedLeagues
+                    title={text.seasons.closedGroup(rows.filter((r) => r.league.closedAt).length)}
+                    moreLabel={text.seasons.closedMore}
+                    items={rows.filter((r) => r.league.closedAt).map(renderRow)}
+                  />
                 </>
               )}
             </>
