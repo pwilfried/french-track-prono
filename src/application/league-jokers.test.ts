@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { UseCaseError } from "./errors";
 import {
+  changeLeagueJokers,
   getEventLeagueJokers,
+  getLeagueJokerChoice,
   getMyLeagueJokers,
   getSpyTrend,
   listNewLeagueJokers,
@@ -34,6 +36,11 @@ function jokersOf(plays: LeagueJokerPlay[] = [], outcome: JokerOutcome = "done")
       return outcome;
     },
     spyTrend: async () => [],
+    setLeagueJokers: async (leagueId, jokers) => {
+      calls.push(`set ${leagueId} ${jokers.join(",")}`);
+      return leagueId === "amis" ? "saved" : leagueId === "started" ? "frozen" : "not_owner";
+    },
+    jokersEditable: async (leagueId) => leagueId === "amis",
   };
   return { repository, calls };
 }
@@ -199,5 +206,61 @@ describe("league jokers", () => {
         getSpyTrend({ jokers: repository }).execute({ leagueId: "club", eventId: "e1" }),
       ),
     ).toBe("JOKER_NOT_AVAILABLE");
+  });
+
+  it("lets the creator change the 5 jokers, in the order of the catalogue (#2043)", async () => {
+    // Given the creator of « amis », before its first lock
+    const { repository, calls } = jokersOf();
+
+    // When they keep Chaos
+    await changeLeagueJokers({ jokers: repository }).execute({
+      leagueId: "amis",
+      jokers: ["chrono", "mirror", "sabotage", "all_or_nothing", "double"],
+    });
+
+    // Then the league gets the 5 cards
+    expect(calls).toEqual(["set amis double,all_or_nothing,sabotage,mirror,chrono"]);
+  });
+
+  it("refuses a hand of 4 jokers without asking the database (#2043)", async () => {
+    const { repository, calls } = jokersOf();
+
+    expect(
+      await codeOf(
+        changeLeagueJokers({ jokers: repository }).execute({
+          leagueId: "amis",
+          jokers: ["double", "spy", "chrono", "mirror"],
+        }),
+      ),
+    ).toBe("LEAGUE_JOKERS_INVALID");
+    expect(calls).toEqual([]);
+  });
+
+  it("says why the jokers did not change: not the creator, or the league started (#2043)", async () => {
+    const { repository } = jokersOf();
+    const change = (leagueId: string) =>
+      codeOf(
+        changeLeagueJokers({ jokers: repository }).execute({
+          leagueId,
+          jokers: ["double", "all_or_nothing", "safety_net", "spy", "outsider"],
+        }),
+      );
+
+    expect(await change("club")).toBe("NOT_LEAGUE_OWNER");
+    expect(await change("started")).toBe("LEAGUE_JOKERS_FROZEN");
+  });
+
+  it("reads the jokers of a league and whether they can still change (#2043)", async () => {
+    const { repository } = jokersOf();
+
+    expect(
+      await getLeagueJokerChoice({ jokers: repository }).execute({ leagueId: "amis" }),
+    ).toEqual({
+      jokers: ["double", "all_or_nothing", "safety_net", "spy", "outsider"],
+      editable: true,
+    });
+    expect(
+      await getLeagueJokerChoice({ jokers: repository }).execute({ leagueId: "club" }),
+    ).toEqual({ jokers: [], editable: false });
   });
 });

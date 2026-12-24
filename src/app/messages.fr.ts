@@ -2537,6 +2537,9 @@ export const messages = {
     discoverText: "Entre sans code, tant qu'il reste des places.",
     joinSubmit: "Rejoindre la ligue",
     joining: "Connexion à la ligue…",
+    /** #2043: the typed code leads to the league's jokers first. */
+    codeNext: "Continuer",
+    codeChecking: "Vérification du code…",
     /** The screen after the creation (#1617). */
     created: "Ligue créée",
     createdText: "Ta ligue est prête. Invite tes amis avec ce code :",
@@ -2663,6 +2666,7 @@ export const messages = {
         sabotage: "Sabotage",
         mirror: "Miroir",
         sabotage_missed: "Sabotage raté",
+        jokers_changed: "Jokers",
       },
       /** Where a league joker played (#1262): « 100 m F, Meeting de Paris ». */
       jokerWhere: (event: string | null, competition: string | null) =>
@@ -2706,6 +2710,17 @@ export const messages = {
           `${pseudo} a saboté ${target ?? "un membre"}${where ? `, ${where}` : ""}`,
         mirror: (pseudo: string, where: string | null) =>
           `${pseudo} a joué le Miroir${where ? `, ${where}` : ""}`,
+        /** The creator changed the jokers before the first lock (#2043): the names of the cards. */
+        jokers_changed: (pseudo: string, added: string[], removed: string[]) =>
+          [
+            `${pseudo} a changé les jokers de la ligue.`,
+            added.length > 0 ? `Arrivent : ${added.join(", ")}.` : "",
+            removed.length > 0
+              ? `Partent : ${removed.join(", ")} (retirés des podiums où ils étaient posés).`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
         /** Told to its author only. */
         sabotage_missed: (target: string | null) =>
           `Sabotage raté — ${target ?? "ta cible"} était déjà visé. Ta bombe revient dans ta main pour une prochaine épreuve.`,
@@ -3983,8 +3998,51 @@ export const messages = {
     usedOn: (event: string) => `sur ${event}`,
     /** The jokers of a league being created, read only. */
     createTitle: "Les jokers de la ligue",
-    createText: "Chaque joueur reçoit ces jokers, à jouer chacun une fois dans la ligue.",
     createEmpty: "Aucun joker dans cette ligue.",
+    /** #2043: each card's effect in one sentence, readable at 320 px. */
+    effect: {
+      double: "Tes points de l'épreuve comptent double.",
+      all_or_nothing: "Podium parfait : points × 3. Sinon, zéro.",
+      safety_net: "Bon athlète, mauvaise place : il compte comme bien placé.",
+      spy: "Avant le verrou, tu vois l'athlète le plus choisi par la ligue à chaque place.",
+      outsider: "Les points de cote de « Autre athlète » sont doublés.",
+      sabotage: "Vise un joueur : ses points de l'épreuve sont divisés par 2.",
+      mirror: "Prends les points du leader, plus 5. Seulement hors du top 3.",
+      chrono: "Trouve la marque du vainqueur, à peu de chose près : + 15 points.",
+      cocorico: "Chaque Français bien placé sur ton podium compte double.",
+    },
+    /** #2043: the creator picks 5 cards; two ready-made sets. */
+    choose: {
+      text: "Choisis 5 cartes. Chaque joueur reçoit les mêmes, à jouer une fois chacune.",
+      publicText:
+        "Une ligue publique se joue toujours avec ces 4 jokers, pour que ce soit simple entre inconnus.",
+      sets: "Sélections toutes prêtes",
+      setName: { classic: "Classique", chaos: "Chaos" },
+      setHint: { classic: "Chacun joue pour soi.", chaos: "On peut gêner les autres." },
+      hand: "Les cartes choisies",
+      open: "Voir et changer les cartes",
+      close: "Replier les cartes",
+      count: (n: number) => `${n} carte${n > 1 ? "s" : ""} sur 5`,
+      full: "Tes 5 places sont prises : retire d'abord une carte.",
+      missing: (n: number) => `Choisis encore ${n} carte${n > 1 ? "s" : ""}`,
+      until: "Tu pourras changer les cartes jusqu'au premier verrou de la ligue.",
+      leagueOnly: "Les jokers ne comptent que dans la ligue.",
+    },
+    /** #2043: before « Rejoindre la ligue », the jokers of the league behind the code. */
+    invite: {
+      title: (set: string | null, count: number) =>
+        `${set ? `Ligue ${set}, ` : ""}${count} joker${count > 1 ? "s" : ""}`,
+      note: "Un seul joker par épreuve. Ils comptent dans la ligue, jamais au classement général.",
+    },
+    /** #2043: the creator changes the cards until the first lock; the members see them. */
+    edit: {
+      link: "Changer les jokers",
+      title: "Changer les jokers",
+      note: "Modifiable jusqu'au premier verrou de la ligue. Si un joueur avait posé une carte que tu retires, elle quitte son podium, qui ne bouge pas. Tous les joueurs seront prévenus.",
+      save: "Enregistrer",
+      saving: "Enregistrement…",
+      frozen: "Une épreuve de la ligue est verrouillée : ses jokers ne changent plus.",
+    },
     /** On the event page, in the card of a league. */
     spySpent: "Espion joué : il reste sur cette épreuve.",
     spyAsk: "Tu jettes un œil aux pronos de la ligue ? L'Espion est grillé dès qu'il sort.",
@@ -4055,7 +4113,7 @@ export const messages = {
     /** Back-office › Jokers. */
     adminTitle: "Jokers",
     adminSubtitle:
-      "Une nouvelle ligue reçoit les jokers actifs de son jeu au moment de sa création ; une ligue existante garde les siens.",
+      "Ligues de pronos : le créateur choisit ses 5 jokers parmi les actifs, et un joker retiré ne se joue plus nulle part. Ligues Manager : une nouvelle ligue reçoit les jokers actifs, une ligue existante garde les siens.",
     adminGame: { predictions: "Ligues de pronos", manager: "Ligues Manager" },
     adminActive: "Actif",
     adminOff: "Retiré",
@@ -7352,6 +7410,10 @@ export const messages = {
       "Ce nom n'est pas possible pour une ligue (insulte, nom officiel ou lien). Choisis-en un autre.",
     LEAGUE_FAMILY_INVALID: "Cette famille d'épreuves n'existe pas.",
     LEAGUE_ALL_EVENTS: "Cette ligue compte déjà toutes les épreuves.",
+    LEAGUE_JOKERS_INVALID:
+      "Une ligue se joue avec 5 jokers différents, parmi ceux proposés. Vérifie ta sélection.",
+    LEAGUE_JOKERS_FROZEN:
+      "Une épreuve de la ligue est déjà verrouillée : ses jokers ne changent plus.",
     LEAGUE_CODE_UNKNOWN: "Ce code ne correspond à aucune ligue. Vérifie-le auprès de ton ami.",
     ALREADY_MEMBER: "Tu fais déjà partie de cette ligue.",
     LEAGUE_FULL: "Cette ligue est complète (50 membres au maximum).",

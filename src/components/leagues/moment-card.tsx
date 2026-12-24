@@ -5,6 +5,7 @@ import { Bib } from "@/components/game/bib";
 import {
   Bolt,
   Bomb,
+  Cards,
   Cross,
   Crown,
   Cup,
@@ -37,6 +38,7 @@ const TONE: Record<MomentKind, ChipTone> = {
   sabotage: "hot",
   mirror: "ok",
   sabotage_missed: "ghost",
+  jokers_changed: "brand",
 };
 
 /** « Guépard d'or », « Lièvre d'argent »: the statuette of a podium trophy, as the showcase says. */
@@ -88,6 +90,7 @@ const KIND_ICON: Record<MomentKind, typeof Cup> = {
   sabotage: Bomb,
   mirror: Mirror,
   sabotage_missed: Cross,
+  jokers_changed: Cards,
 };
 
 /** The line icon of a trophy moment, by trophy. */
@@ -164,6 +167,12 @@ function momentText(moment: FeedMoment): string {
       return text.text.mirror(moment.pseudo, whereOf(moment));
     case "sabotage_missed":
       return text.text.sabotage_missed(moment.otherPseudo ?? null);
+    case "jokers_changed":
+      return text.text.jokers_changed(
+        moment.pseudo,
+        (moment.jokers?.added ?? []).map((j) => messages.leagueJokers.name[j]),
+        (moment.jokers?.removed ?? []).map((j) => messages.leagueJokers.name[j]),
+      );
     case "trophy":
       return moment.trophy
         ? trophyText(moment.pseudo, moment.trophy)

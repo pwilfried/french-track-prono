@@ -15,7 +15,8 @@ leagueJokerContract("in-memory fake", async () => {
   const league = {
     id: "amis",
     members: ["anna", "bob"],
-    jokers: [...PREDICTION_JOKERS],
+    ownerId: "anna",
+    jokers: [...PREDICTION_JOKERS] as string[],
     events: ["e1", "e2", "e3"],
   };
   const podiums = Object.fromEntries(
