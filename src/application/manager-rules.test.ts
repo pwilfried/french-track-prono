@@ -35,6 +35,35 @@ const rules: ManagerRules = {
   },
 };
 
+/** Four women and four men at 5 credits in each of the four families of the lineup. */
+const catalogue = {
+  athletes: {
+    list: async () =>
+      (["100 m", "800 m", "Longueur", "Poids"] as const).flatMap((discipline) =>
+        (["F", "M"] as const).flatMap((gender) =>
+          Array.from({ length: 4 }, (_, i) => ({
+            athleteId: `${discipline}-${gender}-${i}`,
+            slug: `${discipline}-${gender}-${i}`,
+            name: `${discipline} ${gender} ${i}`,
+            gender,
+            mainDiscipline: discipline,
+            managerPrice: 5,
+            disciplines: [discipline],
+          })),
+        ),
+      ) as never,
+  },
+  disciplines: {
+    list: async () =>
+      [
+        { name: "100 m", family: "sprint" },
+        { name: "800 m", family: "middle" },
+        { name: "Longueur", family: "horizontal_jumps" },
+        { name: "Poids", family: "throws" },
+      ] as never,
+  },
+};
+
 function repository(outcome: "saved" | "not_admin" | "unknown_competition" = "saved") {
   const saved: ManagerRuleSet[] = [];
   const repo: ManagerRuleRepository = {
@@ -56,7 +85,7 @@ describe("setManagerRules", () => {
   it("lets the admin set the budget and the eligible competitions, each competition once", async () => {
     const { repo, saved } = repository();
 
-    await setManagerRules({ rules: repo }).execute({
+    await setManagerRules({ rules: repo, ...catalogue }).execute({
       rules: { ...rules, budget: 150 },
       competitionSlugs: ["meeting-paris", "meeting-paris"],
     });
@@ -70,11 +99,23 @@ describe("setManagerRules", () => {
     const { repo, saved } = repository();
 
     await expect(
-      setManagerRules({ rules: repo }).execute({
+      setManagerRules({ rules: repo, ...catalogue }).execute({
         rules: { ...rules, minTeamSize: 5 },
         competitionSlugs: [],
       }),
     ).rejects.toEqual(new UseCaseError("MANAGER_RULES_INVALID"));
+    expect(saved).toEqual([]);
+  });
+
+  it("refuses a budget that cannot buy the cheapest valid team, before writing anything", async () => {
+    const { repo, saved } = repository();
+
+    await expect(
+      setManagerRules({ rules: repo, ...catalogue }).execute({
+        rules: { ...rules, budget: 59 },
+        competitionSlugs: [],
+      }),
+    ).rejects.toEqual(new UseCaseError("MANAGER_RULES_BUDGET_TOO_LOW"));
     expect(saved).toEqual([]);
   });
 
@@ -85,7 +126,7 @@ describe("setManagerRules", () => {
     const { repo } = repository(outcome);
 
     await expect(
-      setManagerRules({ rules: repo }).execute({ rules, competitionSlugs: ["x"] }),
+      setManagerRules({ rules: repo, ...catalogue }).execute({ rules, competitionSlugs: ["x"] }),
     ).rejects.toEqual(new UseCaseError(code));
   });
 });

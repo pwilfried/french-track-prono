@@ -7,6 +7,7 @@ import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { EmptySpot, StadiumMap } from "@/components/manager/stadium";
 import { lineupPlaces } from "@/domain/manager-lineup";
+import type { RulesCheck } from "@/domain/manager-consistency";
 import {
   MANAGER_BONUSES,
   MANAGER_FAMILY_COUNTS,
@@ -87,12 +88,30 @@ function Segmented<T extends number>({
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** A block of rules, folded with its summary; one open at a time, each saved on its own. */
+function Section({
+  title,
+  summary,
+  children,
+}: {
+  title: string;
+  summary: string;
+  children: ReactNode;
+}) {
   return (
-    <fieldset className="flex flex-col gap-3 rounded-card border border-border bg-card p-3.5">
-      <legend className="px-1 text-sm font-boldr text-muted-foreground">{title}</legend>
-      {children}
-    </fieldset>
+    <details
+      name="manager-rules-block"
+      className="group rounded-card border border-border bg-card p-3.5"
+    >
+      <summary className="flex min-h-11 cursor-pointer flex-col justify-center">
+        <span className="font-bold">{title}</span>
+        <span className="text-sm text-muted-foreground">{summary}</span>
+      </summary>
+      <div className="mt-3 flex flex-col gap-3">
+        {children}
+        <SubmitButton pendingLabel={text.saving}>{text.saveBlock}</SubmitButton>
+      </div>
+    </details>
   );
 }
 
@@ -126,9 +145,11 @@ export type CompetitionChoice = { slug: string; name: string; dates: string };
 /** Every rule of French Track Manager in one form, saved at once (#418). */
 export function ManagerRulesForm({
   initial,
+  check,
   competitions,
 }: {
   initial: ManagerRuleSet;
+  check: RulesCheck;
   competitions: CompetitionChoice[];
 }) {
   const [state, action] = useActionState<ManagerRulesState, FormData>(saveManagerRulesAction, {});
@@ -142,8 +163,23 @@ export function ManagerRulesForm({
   const places = lineupPlaces({ perFamily, families: familyCount });
 
   return (
-    <form action={action} className="flex flex-col gap-4">
-      <Section title={text.team}>
+    <form action={action} className="flex flex-col gap-3">
+      <p
+        role={check.ok ? undefined : "alert"}
+        className={cn(
+          "rounded-card border-2 p-3 text-sm font-semibold",
+          check.ok
+            ? "border-success-text text-success-text"
+            : "border-accent-text text-accent-text",
+        )}
+      >
+        {check.ok
+          ? text.consistent(check.cheapest, rules.budget)
+          : check.code === "budget_too_low"
+            ? text.inconsistent.budget_too_low(check.cheapest, check.budget)
+            : text.inconsistent[check.code]}
+      </p>
+      <Section title={text.team} summary={text.blockSummary.team(rules.budget, rules.minTeamSize)}>
         <NumberField label={text.budget} name="budget" value={rules.budget} />
         <NumberField label={text.minTeamSize} name="minTeamSize" value={rules.minTeamSize} />
         <table className="w-full text-sm">
@@ -187,7 +223,10 @@ export function ManagerRulesForm({
         </table>
       </Section>
 
-      <Section title={text.lineup}>
+      <Section
+        title={text.lineup}
+        summary={text.blockSummary.lineup(rules.lineup.max, rules.lineup.bench)}
+      >
         <Segmented
           legend={text.lineupFamilies}
           name="lineup.families"
@@ -230,7 +269,14 @@ export function ManagerRulesForm({
         <p className="text-sm text-muted-foreground">{text.newLeaguesOnly}</p>
       </Section>
 
-      <Section title={text.mercato}>
+      <Section
+        title={text.mercato}
+        summary={text.blockSummary.mercato(
+          rules.rounds.firstHours,
+          rules.rounds.longRounds,
+          rules.rounds.nextHours,
+        )}
+      >
         <NumberField
           label={text.firstHours}
           name="rounds.firstHours"
@@ -248,7 +294,7 @@ export function ManagerRulesForm({
         />
       </Section>
 
-      <Section title={text.points}>
+      <Section title={text.points} summary={text.blockSummary.points(rules.tablesDivisor)}>
         <NumberField label={text.tablesDivisor} name="tablesDivisor" value={rules.tablesDivisor} />
         <p className="font-semibold">{text.bonuses}</p>
         {MANAGER_BONUSES.map((bonus) => (
@@ -261,7 +307,7 @@ export function ManagerRulesForm({
         ))}
       </Section>
 
-      <Section title={text.pricing}>
+      <Section title={text.pricing} summary={text.blockSummary.pricing}>
         <p className="text-sm text-muted-foreground">{text.pricingHint}</p>
         <NumberField
           label={text.curveA}
@@ -318,8 +364,10 @@ export function ManagerRulesForm({
         />
       </Section>
 
-      <Section title={text.season}>
-        <p className="font-semibold">{text.competitions}</p>
+      <Section
+        title={text.competitions}
+        summary={text.blockSummary.competitions(initial.competitionSlugs.length)}
+      >
         {competitions.length === 0 ? (
           <p className="text-sm text-muted-foreground">{text.noCompetition}</p>
         ) : (
@@ -351,7 +399,6 @@ export function ManagerRulesForm({
           {text.saved}
         </p>
       )}
-      <SubmitButton pendingLabel={text.saving}>{text.save}</SubmitButton>
     </form>
   );
 }

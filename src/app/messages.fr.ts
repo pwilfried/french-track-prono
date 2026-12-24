@@ -4476,6 +4476,8 @@ export const messages = {
     publishedAt: (lock: string) => `Publiée, verrou le ${managerRunAt(lock)}`,
     open: (competition: string) => `Ouvrir la soirée ${competition}`,
     back: "Manager express",
+    /** The way back to the competitions, now that Express is no tab of Manager (#1314). */
+    backToCompetitions: "Compétitions",
     prepare: "Préparer une soirée",
     of: (competition: string) => `Manager express, ${competition}`,
     rules: "Règles de la soirée",
@@ -4647,14 +4649,61 @@ export const messages = {
     competitions: "Compétitions éligibles",
     noCompetition: "Aucune compétition à venir.",
     save: "Enregistrer les règles",
-    saving: "…",
+    saveBlock: "Enregistrer ce bloc",
+    saving: "… en cours",
+    /** The consistency banner (#1313). */
+    consistent: (cheapest: number, budget: number) =>
+      `Règles cohérentes : l'équipe valide la moins chère coûte ${cheapest} crédits pour un budget de ${budget}.`,
+    inconsistent: {
+      unplayable:
+        "Règles incohérentes : les quotas, l'alignement et la taille minimum de l'équipe ne tiennent pas ensemble.",
+      budget_too_low: (cheapest: number, budget: number) =>
+        `Règles incohérentes : l'équipe valide la moins chère coûte ${cheapest} crédits, pour un budget de ${budget}.`,
+      catalogue_too_small:
+        "Règles incohérentes : le catalogue ne compte pas assez d'athlètes avec un prix pour remplir une équipe.",
+    },
+    blockSummary: {
+      team: (budget: number, minTeam: number) => `${budget} crédits, ${minTeam} athlètes au moins`,
+      lineup: (starters: number, bench: number) => `${starters} titulaires, ${bench} remplaçants`,
+      mercato: (first: number, long: number, next: number) =>
+        `${long} tours de ${first} h, puis ${next} h`,
+      points: (divisor: number) => `Tables divisées par ${divisor}`,
+      pricing: "Courbe et coefficients du prix proposé",
+      competitions: (n: number) => (n === 1 ? "1 compétition" : `${n} compétitions`),
+    },
     saved: "Règles enregistrées. Les prochaines ligues les utiliseront.",
     /** The tabs of Manager in the back-office (#1307). */
     tabs: "Sections Manager",
     rulesTab: "Règles",
     pointsTab: "Points",
     pricesTab: "Cotes",
-    expressTab: "Express",
+    mercatosTab: "Mercatos",
+  },
+  /** Manager › Mercatos in the back-office (#1314): never an amount, never a count per player. */
+  adminMercatos: {
+    subtitle:
+      "Les mercatos en cours et les tours qui n'ont pas été clôturés à l'heure. Les montants des enchères restent cachés à tous, admins compris.",
+    stuckTitle: "Tours bloqués",
+    runningTitle: "Mercatos en cours",
+    seasonTitle: "Ligues en saison",
+    noneRunning: "Aucun mercato en cours.",
+    noneSeason: "Aucune ligue en saison.",
+    stuck: "Bloqué",
+    running: "En cours",
+    round: (n: number, endsAt: string) => `Tour ${n}, fin du tour ${managerRunAt(endsAt)}`,
+    bidders: (n: number, of: number) => `${n} sur ${of} ont enchéri`,
+    members: (n: number) => (n === 1 ? "1 joueur" : `${n} joueurs`),
+    seeMore: (n: number) => `Voir plus (${n})`,
+    rerun: "Relancer la clôture du tour",
+    rerunning: "Clôture en cours…",
+    rerunLabel: (league: string) => `Relancer la clôture du tour de ${league}`,
+    rerunDone: (n: number) =>
+      n === 0
+        ? "Rien à clôturer : le tour est déjà à jour."
+        : n === 1
+          ? "1 tour clôturé."
+          : `${n} tours clôturés.`,
+    codeToPassOn: (code: string) => `Code : ${code}`,
   },
   /** Manager › Cotes in the back-office (#1265): the current and suggested price of every athlete. */
   adminManagerPrices: {
@@ -7750,6 +7799,8 @@ export const messages = {
     PROFILE_DETAILS_EMPTY: "Choisis ton club ou au moins une discipline.",
     CLUB_MERGE_SAME: "Choisis un autre club que celui à fusionner.",
     CLUB_UNDO_CHANGED: "Trop tard pour annuler : le club a changé depuis. Défais-le à la main.",
+    MERCATO_RERUN_FAILED:
+      "La clôture du tour a échoué : rien n'a changé dans la ligue. Transmets le code ci-dessous.",
     LEAGUE_OWNER_STAYS:
       "Le créateur ne se retire pas : il passe la main, ou supprime la ligue entière.",
     RANKING_UNAVAILABLE:
@@ -7885,6 +7936,12 @@ export const messages = {
     MEETING_FILE_TOO_BIG: "Fichier trop gros : 5 Mo et 50 pages au plus.",
     MEETING_FILE_UNREADABLE:
       "Fichier illisible : dépose le PDF du chronométreur ou la page de résultats enregistrée (.html).",
+    PROGRAM_PDF_NO_TEXT:
+      "Ce PDF ne contient pas de texte (un scan ?) : rien n'est créé. Donne un autre PDF ou colle le texte.",
+    PROGRAM_PDF_NO_EVENT:
+      "Aucune épreuve reconnue dans ce texte : vérifie que c'est bien la liste de départ.",
+    PROGRAM_PDF_TOO_LONG:
+      "Fichier trop gros ou trop long : 5 Mo, 50 pages et 5 000 lignes au plus.",
     MEETING_INVALID: "Donne un nom (120 caractères au plus), une date et un niveau au meeting.",
     MEETING_CREATE_INVALID:
       "Création refusée : un nom est déjà au catalogue, ou le pays ou le sexe manque dans la liste.",
@@ -7916,6 +7973,10 @@ export const messages = {
     CATALOGUE_UNAVAILABLE: "Le catalogue n'a pas pu être chargé. Réessaie.",
     MANAGER_RULES_INVALID:
       "Ces règles ne permettent pas de jouer : vérifie que les quotas remplissent l'équipe, que titulaires et banc y tiennent, que le diviseur est un entier positif et qu'un mode de clôture est coché.",
+    MANAGER_RULES_BUDGET_TOO_LOW:
+      "Le budget ne permet pas d'acheter une équipe valide : l'équipe la moins chère du catalogue coûte plus que le budget.",
+    MANAGER_RULES_CATALOGUE_TOO_SMALL:
+      "Le catalogue ne compte pas assez d'athlètes avec un prix pour remplir une équipe avec ces quotas.",
     MANAGER_RULES_UNAVAILABLE: "Les règles Manager n'ont pas pu être chargées. Réessaie.",
     EXPRESS_UNAVAILABLE: "Les soirées Manager express n'ont pas pu être chargées. Réessaie.",
     EXPRESS_NOT_FOUND: "Cette soirée n'existe pas.",
