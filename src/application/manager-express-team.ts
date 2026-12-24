@@ -1,0 +1,122 @@
+import {
+  type ExpressOffer,
+  type ExpressPick,
+  type ExpressTeamProblem,
+  expressTeamProblem,
+} from "@/domain/manager-express-team";
+
+import { type ErrorCode, UseCaseError } from "./errors";
+
+/** An athlete of the evening as the player sees it: the admin's price, and a withdrawal (DNS). */
+export type ExpressPlayAthlete = {
+  athleteId: string;
+  name: string;
+  countryCode: string;
+  seasonBest: string | null;
+  price: number;
+  withdrawn: boolean;
+};
+
+export type ExpressPlayEvent = {
+  eventId: string;
+  discipline: string;
+  gender: "F" | "M" | "X";
+  startsAt: string;
+  athletes: ExpressPlayAthlete[];
+};
+
+/** A published evening, readable by everyone, visitors included: the evening and its prices. */
+export type ExpressPlayEvening = {
+  id: string;
+  competitionName: string;
+  city: string | null;
+  budget: number;
+  lockAt: string;
+  events: ExpressPlayEvent[];
+};
+
+export type ExpressTeam = { picks: ExpressPick[]; spent: number };
+
+/** Why the database refused a team (the same checks as expressTeamProblem, done again there). */
+export type ExpressTeamRefusal = "sign_in" | "not_found" | ExpressTeamProblem;
+
+/**
+ * Port: the player's side of a Manager express evening (#2040). Real adapter = Supabase
+ * (save_express_team), fake = in memory.
+ */
+export interface ExpressTeamRepository {
+  /** A published evening, or null (a draft, or no such evening). */
+  evening(id: string): Promise<ExpressPlayEvening | null>;
+  /** The signed-in player's team for the evening, or null (none yet, or a visitor). */
+  myTeam(id: string): Promise<ExpressTeam | null>;
+  save(id: string, picks: ExpressPick[]): Promise<{ spent: number } | ExpressTeamRefusal>;
+}
+
+const REFUSALS: Record<ExpressTeamRefusal, ErrorCode> = {
+  sign_in: "EXPRESS_SIGN_IN",
+  not_found: "EXPRESS_NOT_FOUND",
+  locked: "EXPRESS_LOCKED",
+  events: "EXPRESS_TEAM_EVENTS",
+  athlete: "EXPRESS_TEAM_ATHLETE",
+  withdrawn: "EXPRESS_WITHDRAWN",
+  budget: "EXPRESS_OVER_BUDGET",
+};
+
+/** What the domain checks: the credits, the lock and the priced athletes of the evening. */
+export function expressOffer(evening: ExpressPlayEvening): ExpressOffer {
+  return {
+    budget: evening.budget,
+    lockAt: evening.lockAt,
+    events: evening.events.map((e) => ({
+      eventId: e.eventId,
+      athletes: e.athletes.map(({ athleteId, price, withdrawn }) => ({
+        athleteId,
+        price,
+        withdrawn,
+      })),
+    })),
+  };
+}
+
+/** The evening, whether it is locked at `now` and, for a signed-in player, their team. */
+export function getExpressPlay(ports: { teams: ExpressTeamRepository }) {
+  return {
+    async execute(
+      id: string,
+      signedIn: boolean,
+      now: Date,
+    ): Promise<{ evening: ExpressPlayEvening; team: ExpressTeam | null; locked: boolean }> {
+      const [evening, team] = await Promise.all([
+        ports.teams.evening(id),
+        signedIn ? ports.teams.myTeam(id) : null,
+      ]);
+      if (!evening) throw new UseCaseError("EXPRESS_NOT_FOUND");
+      return { evening, team, locked: Date.parse(evening.lockAt) <= now.getTime() };
+    },
+  };
+}
+
+/**
+ * The player validates their team: a visitor is asked to sign in; a team over the credits, without
+ * one athlete per event, with a withdrawn athlete or after the lock is refused (expressTeamProblem,
+ * checked again by the database).
+ */
+export function saveExpressTeam(ports: { teams: ExpressTeamRepository }) {
+  return {
+    async execute(input: {
+      id: string;
+      picks: ExpressPick[];
+      signedIn: boolean;
+      now: Date;
+    }): Promise<{ spent: number }> {
+      if (!input.signedIn) throw new UseCaseError("EXPRESS_SIGN_IN");
+      const evening = await ports.teams.evening(input.id);
+      if (!evening) throw new UseCaseError("EXPRESS_NOT_FOUND");
+      const problem = expressTeamProblem(expressOffer(evening), input.picks, input.now);
+      if (problem) throw new UseCaseError(REFUSALS[problem]);
+      const outcome = await ports.teams.save(input.id, input.picks);
+      if (typeof outcome === "string") throw new UseCaseError(REFUSALS[outcome]);
+      return outcome;
+    },
+  };
+}
