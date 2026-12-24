@@ -8,7 +8,8 @@ type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_resu
 /**
  * 42501 not admin, FT004 unknown, FT008 already predicted (see the edit_competitions migration),
  * FT061 a lock after now on an event with a result (event_edit_keeps_lock, #1207), FT074 a locked
- * event changed without a reason (event_settings_locked, #1302).
+ * event changed without a reason (event_settings_locked, #1302), FT100 an event of a published Manager
+ * express evening before its lock (express_evening_keeps_its_rows, #2410).
  */
 function outcomeOf(error: { code?: string } | null): Outcome {
   if (!error) return "saved";
@@ -63,7 +64,7 @@ export function createSupabaseCompetitionEditRepository(
     },
     async removeEvent(eventSlug) {
       const { error } = await client.rpc("admin_delete_event", { p_slug: eventSlug });
-      return outcomeOf(error);
+      return error?.code === "FT100" ? "in_express" : outcomeOf(error);
     },
   };
 }

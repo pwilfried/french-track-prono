@@ -10,7 +10,7 @@ import { ROUNDS, type Round } from "@/domain/rounds";
 
 import { UseCaseError } from "./errors";
 
-type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_result";
+type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_result" | "in_express";
 
 /** The longest reason the admin gives to correct a locked event (#1302). */
 export const MAX_CORRECTION_REASON = 200;
@@ -60,6 +60,7 @@ function check(outcome: Outcome | "locked", notFound: "COMPETITION_NOT_FOUND" | 
   if (outcome === "unknown") throw new UseCaseError(notFound);
   if (outcome === "has_predictions") throw new UseCaseError("HAS_PREDICTIONS");
   if (outcome === "has_result") throw new UseCaseError("EVENT_HAS_RESULT");
+  if (outcome === "in_express") throw new UseCaseError("EVENT_IN_EXPRESS");
   if (outcome === "locked") throw new UseCaseError("EVENT_LOCKED");
 }
 

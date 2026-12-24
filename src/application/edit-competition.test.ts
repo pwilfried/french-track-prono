@@ -9,7 +9,8 @@ import {
   type CompetitionEditRepository,
 } from "./edit-competition";
 
-type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_result" | "locked";
+type Outcome =
+  "saved" | "not_admin" | "unknown" | "has_predictions" | "has_result" | "in_express" | "locked";
 
 function repository(outcome: Outcome = "saved") {
   const calls: unknown[][] = [];
@@ -276,5 +277,11 @@ describe("deleteCompetitionEvent", () => {
     expect(
       await codeOf(deleteCompetitionEvent(repository("not_admin")).execute({ eventSlug: "e" })),
     ).toBe("NOT_ADMIN");
+  });
+
+  it("refuses an event of a published Manager express evening with EVENT_IN_EXPRESS", async () => {
+    expect(
+      await codeOf(deleteCompetitionEvent(repository("in_express")).execute({ eventSlug: "e" })),
+    ).toBe("EVENT_IN_EXPRESS");
   });
 });
