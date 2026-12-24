@@ -45,11 +45,8 @@ test("the admin prepares a Manager express evening and publishes it", async ({ p
   await passSecondFactor(page);
 
   try {
-    await page.goto("/admin/manager");
-    await page
-      .getByRole("navigation", { name: "Sections Manager" })
-      .getByRole("link", { name: "Express" })
-      .click();
+    // Express is no tab of Manager any more (#1314): it opens from its competition, same address.
+    await page.goto("/admin/manager/express");
     const creation = page.getByRole("form", { name: "Nouvelle soirée" });
     await creation.getByLabel("Compétition").selectOption(slug);
     await creation.getByRole("button", { name: "Préparer la soirée" }).click();
