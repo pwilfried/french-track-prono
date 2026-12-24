@@ -24,9 +24,11 @@ export async function saveManagerRulesAction(
 ): Promise<ManagerRulesState> {
   const { client } = await adminOnly();
   try {
-    await setManagerRules({ rules: createSupabaseManagerRuleRepository(client) }).execute(
-      parseManagerRulesForm(data),
-    );
+    await setManagerRules({
+      rules: createSupabaseManagerRuleRepository(client),
+      athletes: createSupabaseAthleteAdminRepository(client),
+      disciplines: createSupabaseDisciplineRepository(client),
+    }).execute(parseManagerRulesForm(data));
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;

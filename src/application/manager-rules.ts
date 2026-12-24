@@ -1,4 +1,9 @@
+import type { Discipline } from "@/domain/discipline";
+import { checkManagerRules, type PricedAthlete } from "@/domain/manager-consistency";
 import { isPlayableManagerRules, type ManagerRules } from "@/domain/manager-rules";
+
+import type { AthleteAdminRepository } from "./edit-athlete";
+import type { DisciplineRepository } from "./disciplines";
 
 import { UseCaseError } from "./errors";
 
@@ -22,6 +27,32 @@ export interface ManagerRuleRepository {
   save(set: ManagerRuleSet): Promise<"saved" | "not_admin" | "unknown_competition">;
 }
 
+/** The athletes with a Manager price, by family and sex: what the consistency check buys with. */
+export async function pricedCatalogue(ports: {
+  athletes: Pick<AthleteAdminRepository, "list">;
+  disciplines: Pick<DisciplineRepository, "list">;
+}): Promise<PricedAthlete[]> {
+  const [items, disciplines] = await Promise.all([ports.athletes.list(), ports.disciplines.list()]);
+  const family = new Map<string, Discipline["family"]>(disciplines.map((d) => [d.name, d.family]));
+  return items.flatMap((a) => {
+    const f = a.mainDiscipline ? family.get(a.mainDiscipline) : undefined;
+    const sex = a.gender === "F" || a.gender === "M" ? a.gender : null;
+    return f && sex && a.managerPrice !== null ? [{ family: f, sex, price: a.managerPrice }] : [];
+  });
+}
+
+/** Whether rules are coherent with the catalogue (#1313), without saving anything. */
+export function checkRules(ports: {
+  athletes: Pick<AthleteAdminRepository, "list">;
+  disciplines: Pick<DisciplineRepository, "list">;
+}) {
+  return {
+    async execute(rules: ManagerRules) {
+      return checkManagerRules(rules, await pricedCatalogue(ports));
+    },
+  };
+}
+
 export function getManagerRules(ports: { rules: ManagerRuleRepository }) {
   return { execute: () => ports.rules.get() };
 }
@@ -32,10 +63,21 @@ export function getPublicManagerRules(ports: { rules: ManagerRuleRepository }) {
 }
 
 /** The admin of French Track Prono replaces the rules; leagues already created keep theirs. */
-export function setManagerRules(ports: { rules: ManagerRuleRepository }) {
+export function setManagerRules(ports: {
+  rules: ManagerRuleRepository;
+  athletes: Pick<AthleteAdminRepository, "list">;
+  disciplines: Pick<DisciplineRepository, "list">;
+}) {
   return {
     async execute(input: ManagerRuleSet): Promise<void> {
       if (!isPlayableManagerRules(input.rules)) throw new UseCaseError("MANAGER_RULES_INVALID");
+      const check = await checkRules(ports).execute(input.rules);
+      if (!check.ok && check.code === "budget_too_low") {
+        throw new UseCaseError("MANAGER_RULES_BUDGET_TOO_LOW");
+      }
+      if (!check.ok && check.code === "catalogue_too_small") {
+        throw new UseCaseError("MANAGER_RULES_CATALOGUE_TOO_SMALL");
+      }
       const outcome = await ports.rules.save({
         rules: input.rules,
         competitionSlugs: [...new Set(input.competitionSlugs)],
