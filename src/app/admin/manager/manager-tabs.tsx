@@ -9,9 +9,9 @@ const tab = (on: boolean) =>
 
 const TABS = [
   { key: "rules", href: "/admin/manager", label: messages.managerRules.rulesTab },
-  { key: "points", href: "/admin/manager/points", label: messages.managerRules.pointsTab },
   { key: "prices", href: "/admin/manager/cotes", label: messages.managerRules.pricesTab },
-  { key: "express", href: "/admin/manager/express", label: messages.managerRules.expressTab },
+  { key: "mercatos", href: "/admin/manager/mercatos", label: messages.managerRules.mercatosTab },
+  { key: "points", href: "/admin/manager/points", label: messages.managerRules.pointsTab },
 ] as const;
 
 /**
