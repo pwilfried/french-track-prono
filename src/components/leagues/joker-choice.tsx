@@ -1,0 +1,244 @@
+"use client";
+
+import { useState } from "react";
+
+import { messages } from "@/app/messages.fr";
+import { JokerArt } from "@/components/game/joker-art";
+import { JokerCard } from "@/components/game/joker-card";
+import { Check } from "@/components/game/icons";
+import { cn } from "@/lib/utils";
+import {
+  JOKER_SETS,
+  inCatalogueOrder,
+  jokerSetOf,
+  missingCards,
+  toggleJoker,
+  type JokerSet,
+} from "@/domain/league-joker-choice";
+import type { PredictionJoker } from "@/domain/league-jokers";
+
+import { jokerArt } from "./league-joker-grid";
+
+const text = messages.leagueJokers;
+const GAME_TITLE = "font-game text-2xl leading-none font-black uppercase";
+const SETS: JokerSet[] = ["classic", "chaos"];
+
+/** The cards of a hand on the red strip, numbered from 1 (boards/2043 `Main`). */
+export function JokerHandStrip({
+  jokers,
+  label = text.choose.hand,
+}: {
+  jokers: readonly PredictionJoker[];
+  label?: string;
+}) {
+  return (
+    <ul
+      aria-label={label}
+      className="grid gap-1.5 rounded-2xl bg-game-action p-2"
+      style={{ gridTemplateColumns: `repeat(${Math.max(jokers.length, 1)}, minmax(0, 1fr))` }}
+    >
+      {jokers.map((joker, i) => (
+        <li key={joker} className="flex min-w-0">
+          <JokerCard
+            name={text.name[joker]}
+            number={i + 1}
+            total={jokers.length}
+            art={jokerArt(joker)}
+            frozen
+            className="min-w-0 flex-1"
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One card with its effect in a sentence: the list of a league's jokers, read only or to tick. */
+function JokerRow({ joker }: { joker: PredictionJoker }) {
+  return (
+    <>
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-game-cream">
+        <JokerArt kind={jokerArt(joker)} className="size-8" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+        <b className="text-[15px] leading-tight break-words">{text.name[joker]}</b>
+        <span className="text-[13px] leading-snug break-words text-game-ink-soft">
+          {text.effect[joker]}
+        </span>
+      </span>
+    </>
+  );
+}
+
+/** The jokers of a league, each with its effect: before joining, for the members, a public league. */
+export function LeagueJokerList({ jokers }: { jokers: readonly PredictionJoker[] }) {
+  return (
+    <ul className="flex flex-col gap-2">
+      {jokers.map((joker) => (
+        <li key={joker} className="flex items-center gap-3">
+          <JokerRow joker={joker} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * « Les jokers de la ligue » (#2043, boards/2043 `PronosSimple`, `Main`, `PronosPlein`): the two
+ * ready-made sets, the 5 cards chosen, then the 9 cards folded until « Voir et changer les cartes ».
+ * A sixth card is refused on the card itself. Sends one `joker` field per card chosen; tells the
+ * form how many are missing. A public league shows its 4 fixed cards only.
+ */
+export function JokerChoicePicker({
+  available,
+  initial = JOKER_SETS.classic,
+  isPublic = false,
+  publicJokers = [],
+  onMissingChange,
+  note = text.choose.until,
+}: {
+  /** The jokers the admin turned on, in the order of the catalogue. */
+  available: readonly PredictionJoker[];
+  /** The cards chosen at first: « Classique », or the league's when they are changed. */
+  initial?: readonly PredictionJoker[];
+  isPublic?: boolean;
+  /** The 4 fixed jokers of a public league. */
+  publicJokers?: readonly PredictionJoker[];
+  onMissingChange?: (missing: number) => void;
+  /** The line under the cards. */
+  note?: string;
+}) {
+  const [chosen, setChosen] = useState<readonly PredictionJoker[]>(() =>
+    initial.filter((j) => available.includes(j)),
+  );
+  const [open, setOpen] = useState(false);
+  const [refused, setRefused] = useState<PredictionJoker | null>(null);
+  const hand = inCatalogueOrder(chosen);
+  const set = jokerSetOf(chosen);
+
+  const choose = (next: readonly PredictionJoker[]) => {
+    setChosen(next);
+    setRefused(null);
+    onMissingChange?.(missingCards(next));
+  };
+  const toggle = (joker: PredictionJoker) => {
+    const next = toggleJoker(chosen, joker);
+    if (next.refused) {
+      setRefused(joker);
+      return;
+    }
+    choose(next.jokers);
+  };
+
+  return (
+    <section aria-labelledby="league-jokers" className="flex flex-col gap-3">
+      <h2 id="league-jokers" className={GAME_TITLE}>
+        {text.createTitle}
+      </h2>
+      {isPublic ? (
+        <>
+          <p className="text-sm leading-snug text-game-ink-soft">{text.choose.publicText}</p>
+          <JokerHandStrip jokers={publicJokers} />
+          <LeagueJokerList jokers={publicJokers} />
+          <p className="text-[13px] leading-snug text-game-ink-soft">{text.choose.leagueOnly}</p>
+        </>
+      ) : (
+        <>
+          <p className="text-sm leading-snug text-game-ink-soft">{text.choose.text}</p>
+          <div role="group" aria-label={text.choose.sets} className="grid grid-cols-2 gap-2">
+            {SETS.map((name) => {
+              const cards = JOKER_SETS[name];
+              const offered = cards.every((j) => available.includes(j));
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={set === name}
+                  disabled={!offered}
+                  onClick={() => choose(cards)}
+                  className={cn(
+                    "relative flex min-h-[72px] flex-col items-start justify-center gap-0.5 rounded-2xl bg-game-card p-3 text-left ring-1 ring-game-edge focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none disabled:opacity-50",
+                    set === name && "ring-[3px] ring-game-gold-stroke",
+                  )}
+                >
+                  <span className="font-game text-lg leading-none font-black uppercase">
+                    {text.choose.setName[name]}
+                  </span>
+                  <span className="text-[13px] leading-snug text-game-ink-soft">
+                    {text.choose.setHint[name]}
+                  </span>
+                  {set === name && (
+                    <span className="absolute top-2 right-2 flex size-5 items-center justify-center rounded-full bg-game-gold text-game-night">
+                      <Check className="size-3.5" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {hand.length > 0 && <JokerHandStrip jokers={hand} />}
+          {hand.map((joker) => (
+            <input key={joker} type="hidden" name="joker" value={joker} />
+          ))}
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="joker-cards"
+            onClick={() => setOpen(!open)}
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-game-edge-strong bg-transparent px-4 text-base font-extrabold text-game-ink focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none"
+          >
+            {open ? text.choose.close : text.choose.open}
+          </button>
+          <div id="joker-cards" hidden={!open} className="flex flex-col gap-2">
+            <p role="status" aria-live="polite" className="text-sm font-bold">
+              {text.choose.count(chosen.length)}
+            </p>
+            <ul className="flex flex-col gap-2">
+              {available.map((joker) => {
+                const on = chosen.includes(joker);
+                return (
+                  <li key={joker} className="flex flex-col gap-1">
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={on}
+                      aria-describedby={refused === joker ? "joker-full" : undefined}
+                      onClick={() => toggle(joker)}
+                      className={cn(
+                        "flex min-h-14 w-full items-center gap-3 rounded-2xl bg-game-card p-2.5 ring-1 ring-game-edge focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none",
+                        on && "bg-game-gold/15 ring-2 ring-game-gold-stroke",
+                      )}
+                    >
+                      <JokerRow joker={joker} />
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "flex size-6 shrink-0 items-center justify-center rounded-full border-2",
+                          on
+                            ? "border-game-gold bg-game-gold text-game-night"
+                            : "border-game-edge-strong",
+                        )}
+                      >
+                        {on && <Check className="size-4" />}
+                      </span>
+                    </button>
+                    {refused === joker && (
+                      <p
+                        id="joker-full"
+                        role="alert"
+                        className="px-2 text-[13px] font-semibold text-game-alert-text"
+                      >
+                        {text.choose.full}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          <p className="text-[13px] leading-snug text-game-ink-soft">{note}</p>
+        </>
+      )}
+    </section>
+  );
+}

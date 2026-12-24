@@ -172,6 +172,63 @@ export function leagueRepositoryContract(
       expect(await friend.leagues.inviteStatus("ZZZZZZ")).toBe("unknown");
     });
 
+    it("shows the jokers chosen by the creator behind the code, before joining (#2043)", async () => {
+      const { newPlayer, comingCompetitionSlug } = await setup();
+      const [owner, friend] = [await newPlayer(), await newPlayer()];
+      const chaos = await owner.leagues.create(
+        "Chaos",
+        [comingCompetitionSlug],
+        false,
+        [],
+        ["chrono", "sabotage", "mirror", "double", "all_or_nothing"],
+      );
+      const classic = await owner.leagues.create("Classique", [comingCompetitionSlug], false);
+      const pub = await owner.leagues.create(
+        `Ouverte ${crypto.randomUUID().slice(0, 8)}`,
+        [comingCompetitionSlug],
+        true,
+      );
+
+      expect(await friend.leagues.inviteJokers(chaos.inviteCode)).toEqual([
+        "double",
+        "all_or_nothing",
+        "sabotage",
+        "mirror",
+        "chrono",
+      ]);
+      expect(await friend.leagues.inviteJokers(classic.inviteCode)).toEqual([
+        "double",
+        "all_or_nothing",
+        "safety_net",
+        "spy",
+        "outsider",
+      ]);
+      expect(await friend.leagues.inviteJokers(pub.inviteCode)).toEqual([
+        "safety_net",
+        "spy",
+        "outsider",
+        "cocorico",
+      ]);
+      expect(await friend.leagues.inviteJokers("ZZZZZZ")).toBeNull();
+      expect(await friend.leagues.listMine()).toEqual([]);
+    });
+
+    it("refuses a league with a sixth joker (#2043)", async () => {
+      const { newPlayer, comingCompetitionSlug } = await setup();
+      const owner = await newPlayer();
+
+      await expect(
+        owner.leagues.create(
+          "Six",
+          [comingCompetitionSlug],
+          false,
+          [],
+          ["double", "all_or_nothing", "safety_net", "spy", "outsider", "chrono"],
+        ),
+      ).rejects.toMatchObject({ code: "LEAGUE_JOKERS_INVALID" });
+      expect(await owner.leagues.listMine()).toEqual([]);
+    });
+
     it("refuses a banned name for a public league", async () => {
       const { newPlayer, competitionSlug } = await setup();
       const owner = await newPlayer();

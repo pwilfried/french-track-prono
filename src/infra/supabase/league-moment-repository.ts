@@ -6,6 +6,7 @@ import { BADGE_LEVELS, BADGES, type Badge, type BadgeLevel } from "@/domain/badg
 import { ANIMALS, type Animal } from "@/domain/band";
 import { bibOf } from "@/domain/bib";
 import { inScreenOrder, type LeagueFamily } from "@/domain/league-families";
+import { isPredictionJoker } from "@/domain/league-jokers";
 import { isMomentKind, type FeedMoment, type FeedTrophy } from "@/domain/league-moments";
 
 import { leaguePlaysOf, type LeaguePlayRow } from "./league-plays";
@@ -41,6 +42,9 @@ export type FeedRow = {
     scores?: [number, number];
     /** A trophy moment (#1134); the feed gives the pseudos of the podium. */
     trophy?: string;
+    /** The jokers added and taken out by the creator (#2043). */
+    jokers_added?: string[];
+    jokers_removed?: string[];
     animal?: string;
     points?: number;
     podium?: { pseudo: string; metal: string }[];
@@ -134,6 +138,14 @@ export function momentOf(row: FeedRow): FeedMoment | null {
     ...(row.kind === "member_left" && removed === true ? { removed: true } : {}),
     ...(told && typeof points === "number" ? { points } : {}),
     ...(row.kind === "sabotage" && typeof before === "number" ? { before } : {}),
+    ...(row.kind === "jokers_changed"
+      ? {
+          jokers: {
+            added: (row.data.jokers_added ?? []).filter(isPredictionJoker),
+            removed: (row.data.jokers_removed ?? []).filter(isPredictionJoker),
+          },
+        }
+      : {}),
     ...(row.kind === "mirror" && typeof row.data.leader_points === "number"
       ? { leaderPoints: row.data.leader_points }
       : {}),

@@ -16,6 +16,7 @@ import {
   SPY_MIN_OTHERS,
   type JokerGame,
 } from "@/domain/league-jokers";
+import { validateJokerChoice } from "@/domain/league-joker-choice";
 import { isInRange, markRange } from "@/domain/mark-range";
 import type { Podium } from "@/domain/podium-draft";
 
@@ -32,6 +33,9 @@ export type LeagueJokerWorld = {
     jokers: string[];
     events: string[];
     points?: Record<string, number>;
+    /** Its creator, who changes its jokers (#2043); a public league never does. */
+    ownerId?: string;
+    isPublic?: boolean;
   }[];
   /**
    * The events (#1248): their discipline (absent: the 100 m), whether their competition is
@@ -86,6 +90,9 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
     return !!event && Date.parse(event.lockAt) > now().getTime();
   };
   const eventOf = (eventId: string) => world.events.find((e) => e.id === eventId);
+  /** An event of the league is locked: its jokers no longer change (#2043). */
+  const started = (league: { events: string[] }) =>
+    league.events.some((id) => eventOf(id) && !open(id));
   /**
    * Back in the hand: a sabotage of a locked event that missed (the target hit already, or gone),
    * a chrono of an event scored without the winner's mark.
@@ -126,6 +133,25 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
         async leagueJokers(leagueId) {
           return [...(leagueOf(leagueId)?.jokers ?? [])];
         },
+        async setLeagueJokers(leagueId, jokers) {
+          const league = leagueOf(leagueId);
+          if (!league || league.ownerId !== userId) return "not_owner";
+          if (league.isPublic || started(league)) return "frozen";
+          const active = catalogue.predictions.filter((j) => j.active).map((j) => j.joker);
+          if (!validateJokerChoice(jokers, active).ok) return "invalid";
+          // A card taken out leaves the podiums it was put on.
+          for (let i = plays.length - 1; i >= 0; i--) {
+            if (plays[i]!.leagueId === leagueId && !jokers.includes(plays[i]!.joker)) {
+              plays.splice(i, 1);
+            }
+          }
+          league.jokers = [...jokers];
+          return "saved";
+        },
+        async jokersEditable(leagueId) {
+          const league = leagueOf(leagueId);
+          return !!league && !league.isPublic && !started(league);
+        },
         async plays(leagueId) {
           if (!leagueOf(leagueId)) return [];
           return plays
@@ -151,8 +177,10 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
           if (refused) return refused;
           const league = leagueOf(leagueId)!;
           const mine = plays.filter((p) => p.leagueId === leagueId && p.userId === userId);
+          const turnedOn = catalogue.predictions.some((j) => j.joker === joker && j.active);
           if (
             !league.jokers.includes(joker) ||
+            !turnedOn ||
             mine.some((p) => p.joker === joker && p.eventId !== eventId && !missed(p))
           ) {
             return "not_available";
