@@ -1,9 +1,12 @@
 import { getCommunity, type Community } from "@/application/community";
+import { getGameMoments } from "@/application/game-moments";
 import { UseCaseError } from "@/application/errors";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
+import type { GameMomentsView } from "@/domain/game-moments";
 import {
   createSupabaseCommunityRepository,
   createSupabaseFrenchTrackRepository,
+  createSupabaseGameMomentRepository,
   createSupabaseLeagueMomentRepository,
 } from "@/infra";
 
@@ -34,6 +37,22 @@ export async function loadCommunity(momentLimit: number): Promise<Community | nu
       momentLimit,
       year: challengeSeasonOf(new Date().toISOString(), cutover),
     });
+  } catch (error) {
+    if (error instanceof UseCaseError) return null;
+    throw error;
+  }
+}
+
+/**
+ * « Dans tout le jeu » of the signed-in player (#1992): the big moments of the whole game. Null
+ * without any, or when they cannot be read: the rest of the page stays.
+ */
+export async function loadGameMoments(): Promise<GameMomentsView | null> {
+  const client = await getSessionClient();
+  try {
+    return await getGameMoments({
+      gameMoments: createSupabaseGameMomentRepository(client),
+    }).execute();
   } catch (error) {
     if (error instanceof UseCaseError) return null;
     throw error;

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
   createSupabaseFrenchTrackRepository,
+  createSupabaseGameMomentRepository,
   createSupabaseLeagueMomentRepository,
   createSupabaseManagerScoreRepository,
   createSupabasePerformanceRepository,
@@ -20,6 +21,7 @@ export function sheetPorts(client: SupabaseClient) {
     frenchTrack: createSupabaseFrenchTrackRepository(client),
     scores: createSupabaseManagerScoreRepository(client),
     moments: createSupabaseLeagueMomentRepository(client),
+    gameMoments: createSupabaseGameMomentRepository(client),
     ranking: createSupabaseRankingRepository(client),
   };
 }

@@ -9,11 +9,13 @@ import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import type { Announcement, LeagueNews, Poll } from "@/domain/community";
 import type { ChallengeMoment } from "@/domain/frenchtrack";
+import type { GameMomentsView } from "@/domain/game-moments";
 import { cn } from "@/lib/utils";
 
 import { ChallengeMomentCard } from "./challenge-moment-card";
 import { AnnouncementLink } from "./announcement-card";
 import { AnnouncementGlyph, COMMUNITY_CARD, TileIcon } from "./community-tile";
+import { GameMomentsSection } from "./game-moments-section";
 import { PollCard, type VoteAction } from "./poll-card";
 
 const text = messages.community.feed;
@@ -112,10 +114,13 @@ function LeagueNewsSection({ news }: { news: LeagueNews[] }) {
 }
 
 /**
- * The page « Ma communauté » (#1989): an open poll, « Dans tes ligues » (one line per league with
- * news, no moment of a league here: they live in its vestiaire), then what FrenchTrack publishes.
+ * The page « Ma communauté » (#1989): an open poll, « Dans tout le jeu » (the big moments of the
+ * whole game, #1992), « Dans tes ligues » (one line per league with news, no moment of a league
+ * here: they live in its vestiaire), then what FrenchTrack publishes.
  */
 export function CommunityFeed({
+  game = null,
+  today = "",
   leagueNews,
   announcements,
   challenges = [],
@@ -124,6 +129,10 @@ export function CommunityFeed({
   vote,
   record,
 }: {
+  /** The big moments of the whole game; null or absent: none. */
+  game?: GameMomentsView | null;
+  /** YYYY-MM-DD, Paris: the evening of « Ce soir ». */
+  today?: string;
   leagueNews: LeagueNews[];
   announcements: Announcement[];
   /** « Battez FrenchTrack » of the season, shown with FrenchTrack. */
@@ -136,7 +145,8 @@ export function CommunityFeed({
 }) {
   const open = polls.filter((p) => Date.parse(p.closesAt) > now.getTime());
   const closed = polls.filter((p) => !open.includes(p));
-  const empty = leagueNews.length + announcements.length + challenges.length + polls.length === 0;
+  const empty =
+    !game && leagueNews.length + announcements.length + challenges.length + polls.length === 0;
   const pollItem = (p: Poll) => (
     <li key={p.id}>
       <PollCard poll={p} now={now} vote={vote} />
@@ -156,6 +166,7 @@ export function CommunityFeed({
   return (
     <div className="flex flex-col gap-4">
       {open.length > 0 && <ul className="flex flex-col gap-2">{open.map(pollItem)}</ul>}
+      <GameMomentsSection view={game} today={today} />
       <LeagueNewsSection news={leagueNews} />
       {announcements.length + challenges.length + closed.length > 0 && (
         <section aria-labelledby="feed-frenchtrack" className="flex flex-col gap-2">

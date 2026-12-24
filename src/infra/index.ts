@@ -239,3 +239,5 @@ export { createPdfDocumentReader } from "./pdf/document-reader";
 export { createInMemoryPodcastFeed, createInMemoryPodcastProposalStore } from "./in-memory/podcast";
 export { createSupabasePodcastProposalRepository } from "./supabase/podcast-proposals";
 export { createHttpPodcastFeed } from "./podcast/podcast-feed";
+export { createInMemoryGameMomentStore } from "./in-memory/game-moment-repository";
+export { createSupabaseGameMomentRepository } from "./supabase/game-moment-repository";
