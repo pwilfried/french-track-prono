@@ -598,7 +598,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Joueurs et ligues | `profiles`, `leagues` (`closed_at` : ligue clôturée, #1200), `league_members`, `league_competitions`, `league_families`, `league_predictions` (#1068), `league_season_rankings` (classement figé par ligue et saison, #1200) |
 | Référentiel | `competitions`, `events` (dont `kind` et `sub_disciplines` des épreuves combinées), `athletes`, `entries` (liste de départ), `results`, `athlete_records` (PR, SB, WR, WB), `race_history_meetings` et `race_history_entries` (présences des meetings passés, sans marques), `athlete_race_adjustments`, `athlete_record_proposals` (RP/SB lus dans un PDF, à valider), `athlete_race_counts()` (fonction : courses par saison et niveau) ; niveau d'une compétition : `competitions.race_level` (v0.55, #1264 ; prix et règles : `docs/decisions/french-track-manager.md`) ; fiche d'une discipline pour un néophyte : `disciplines.description` et `disciplines.tip` (texte brut, 400 et 300 caractères au plus), `discipline_records` (records du monde et de France par sexe, avec leur date de mise à jour), écrits par un admin seulement (`admin_set_discipline_sheet`, `admin_set_discipline_record`) ; le schéma de l'épreuve est dessiné dans le code (`diagramOf`, `src/domain/discipline-sheet.ts`, v0.64, #1352) |
 | Jeu | `predictions`, `score_events`, `scoring_rules`, `reactions`, `badges`, `user_badges` (niveau de badge gagné, #821), `trophies` et `trophy_settings` (trophées de saison et compte FrenchTrack du Témoin d'or, #822), `season_settings` (bascule de la saison d'athlé, lue par `season_of()`, #1225), `fun_facts` et `fun_fact_settings` (« Le saviez-vous ? », #766) |
-| Communauté (v0.19) | `league_moments`, `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
+| Communauté (v0.19) | `league_moments`, `game_moments` (#1992), `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
 | Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts` |
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
 | Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `league_spy_trend()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
@@ -1098,6 +1098,24 @@ clôture à venir. Les joueurs n'écrivent aucun texte : ils votent une fois par
 (`poll_votes`, clé joueur + sondage) ; `community_polls()` ne donne les votes qu'après le vote du
 joueur ou la clôture (l'admin les voit toujours). Les parts s'affichent en pourcentages entiers
 qui font 100 (`pollResults`, plus fort reste).
+
+Grands moments du jeu (#1992, maquette `boards/1992/`) : section « Dans tout le jeu » de
+`/communaute`, pour tout joueur connecté, ligue ou non, sans réactions. Une fois les points d'une
+finale calculés (`recomputeResultSheet`, `recomputeCompetition`), `publishGameMoments` lit chaque
+soirée de sa compétition (jour de compétition, heure de Paris, à partir de 6 h) additionnée par la
+base sur la saison (`admin_game_evenings()` : les deux premiers du général, de chaque famille et
+des clubs à la fin de la soirée d'avant et de celle-ci, les podiums parfaits de ses finales) ;
+`gameMoments` (`src/domain/game-moments.ts`) décide : nouveau n° 1 du général, d'une famille
+affichée ou des clubs (seul en tête, avec des points ; jamais le premier soir de la saison), podium
+parfait rare (moins de 2 % des pronos, au moins 50 pronos, au moins un trouveur). Un n° 1 a pour clé
+sa soirée (et sa famille) : `admin_publish_game_moments()` remplace les moments des soirées
+recalculées, donc une soirée garde un seul n° 1, celui de la fin ; relancer le calcul ne change rien.
+Table `game_moments` sans lecture directe ; `game_moments()` donne pseudo, dossard, points, club,
+le slug de la finale, jamais un identifiant, et « c'est toi » pour le seul lecteur ; un joueur
+bloqué ou supprimé disparaît des moments déjà publiés. Écran de stade (toujours sombre) pour le plus
+grand moment de la dernière soirée (n° 1, podium rare, club, famille), puis 3 lignes et « Voir
+plus » (10 de plus) ; les familles d'une soirée sur une ligne. Le podium de fin de saison n'est pas
+encore publié.
 
 Programmation des annonces (v0.59, #1328, `announcement_schedule.sql`) : une annonce a une date de
 publication (`published_at`, future = programmée) et une date de retrait facultative (`remove_at`,

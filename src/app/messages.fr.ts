@@ -400,7 +400,7 @@ export const messages = {
       leaguesText: (n: number) => (n <= 1 ? "1 nouveauté" : `${n} nouveautés`),
     },
     pageTitle: "Ma communauté",
-    pageSubtitle: "Les nouveautés de tes ligues, les annonces FrenchTrack et les sondages.",
+    pageSubtitle: "Les grands moments du jeu, tes ligues et les nouvelles de FrenchTrack.",
     back: "Retour à l'accueil",
     empty:
       "Rien de neuf pour l'instant. Les nouveautés de tes ligues, les annonces FrenchTrack et les sondages arriveront ici.",
@@ -428,6 +428,42 @@ export const messages = {
           month: "long",
           timeZone: "Europe/Paris",
         }),
+    },
+    /** « Dans tout le jeu » (#1992): the big moments of the whole game, for every player. */
+    game: {
+      title: "Dans tout le jeu",
+      /** Under the title: the last evening with a moment, and its competition. */
+      when: (day: string, today: string, competition: string) => {
+        if (day === today) return `Ce soir, ${competition}`;
+        const label = new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          timeZone: "Europe/Paris",
+        });
+        return `${label.charAt(0).toUpperCase()}${label.slice(1)}, ${competition}`;
+      },
+      points: (n: number) => `${n.toLocaleString("fr-FR")} pts`,
+      me: "Toi",
+      newLeader: "Nouveau n° 1",
+      youLeader: "Tu es n° 1",
+      newClub: "Nouveau club n° 1",
+      yourClub: "Ton club est n° 1",
+      /** « N° 1 chez les guépards ». */
+      newFamily: (plural: string) => `N° 1 chez les ${plural}`,
+      rare: "Podium rare",
+      rareLabel: "Podium parfait rare",
+      justAhead: (who: string, points: string) => `Juste devant ${who}, ${points}.`,
+      /** « 12 joueurs sur 940 ont trouvé le podium du 1500 m h ». */
+      rareFound: (finders: number, predictions: number, event: string) =>
+        `${finders.toLocaleString("fr-FR")} ${finders <= 1 ? "joueur" : "joueurs"} sur ${predictions.toLocaleString("fr-FR")} ${finders <= 1 ? "a" : "ont"} trouvé le podium du ${event}`,
+      youFound: "Tu en fais partie",
+      clubAverage: "Moyenne par joueur",
+      leaderLine: (pseudo: string) => `${pseudo} devient n° 1 du général`,
+      clubLine: (club: string) => `${club} devient le club n° 1`,
+      familiesChange: (n: number) =>
+        n <= 1 ? "1 famille change de premier" : `${n} familles changent de premier`,
+      seeMore: "Voir plus",
     },
     announcement: {
       label: {

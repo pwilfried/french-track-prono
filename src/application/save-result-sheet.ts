@@ -19,6 +19,7 @@ import {
 import type { PerformanceRepository } from "./enter-performances";
 import { UseCaseError, type ErrorCode } from "./errors";
 import type { FrenchTrackRepository } from "./frenchtrack";
+import { publishGameMoments, type GameMomentRepository } from "./game-moments";
 import { publishLeagueMoments, type LeagueMomentRepository } from "./league-moments";
 import {
   computeManagerScores,
@@ -34,6 +35,8 @@ type Ports = {
   frenchTrack?: FrenchTrackRepository;
   scores: ManagerScoreRepository;
   moments: LeagueMomentRepository;
+  /** The big moments of the whole game (#1992); absent: none published. */
+  gameMoments?: GameMomentRepository;
   ranking: RankingRepository;
   now?: () => Date;
 };
@@ -68,7 +71,7 @@ const OUTCOMES = { not_admin: "NOT_ADMIN", athlete_not_in_event: "ATHLETE_NOT_IN
  * Everything a results sheet scores, in this order (#665): the prediction points of the event from
  * its podium (the general, league and « Ce soir » rankings read them), then the Manager scores of
  * the competition, which add those prediction points, then the moments of the leagues counting the
- * competition (#671). Each step replaces what it stored before, or keeps a moment already told:
+ * competition (#671) and the big moments of the whole game (#1992). Each step replaces what it stored before, or keeps a moment already told:
  * running it again changes nothing.
  */
 export function recomputeResultSheet(ports: Ports) {
@@ -82,6 +85,11 @@ export function recomputeResultSheet(ports: Ports) {
         : [];
       if (predictions && event.competitionSlug) {
         await publishLeagueMoments(ports).execute({ competitionSlug: event.competitionSlug });
+        if (ports.gameMoments) {
+          await publishGameMoments({ gameMoments: ports.gameMoments }).execute({
+            competitionSlug: event.competitionSlug,
+          });
+        }
       }
       return { predictions, manager };
     },
