@@ -7,16 +7,16 @@ import { SubmitButton } from "@/components/account/submit-button";
 import { Bib } from "@/components/game/bib";
 import { GAME_DANGER_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { Flag } from "@/components/game/icons";
-import { JokerCard } from "@/components/game/joker-card";
 import type { Bib as BibValue } from "@/domain/bib";
 import { LEAGUE_NAME_MAX } from "@/domain/league";
 import type { LeagueFamily } from "@/domain/league-families";
+import { PUBLIC_LEAGUE_JOKERS } from "@/domain/league-joker-choice";
 import type { PredictionJoker } from "@/domain/league-jokers";
 import type { PickableCompetition } from "@/domain/season-picker";
 
 import { CODE_BIB_DIGITS, CODE_BIB_PAPER } from "./code-bib";
 import { LeagueFamilyPicker } from "./league-family-picker";
-import { jokerArt } from "./league-joker-grid";
+import { JokerChoicePicker } from "./joker-choice";
 import { SeasonCompetitionPicker } from "./season-competition-picker";
 
 import {
@@ -31,10 +31,10 @@ import {
   changeLeagueCodeAction,
   rejoinLeagueAction,
   removeLeagueMemberAction,
+  showLeagueInviteAction,
+  changeLeagueJokersAction,
   type LeagueFormState,
 } from "@/app/ligues/actions";
-
-const GAME_TITLE = "font-game text-2xl leading-none font-black uppercase";
 
 /** The name of the league, in a field of the Jeu direction: 40 characters at most. */
 export function LeagueNameField({
@@ -83,10 +83,13 @@ export function PublicSwitch({
   defaultChecked,
   label = messages.leagues.publicLabel,
   hint = messages.leagues.publicHint,
+  onChange,
 }: {
   defaultChecked: boolean;
   label?: string;
   hint?: string;
+  /** Told when it is switched (the jokers of a public league are fixed, #2043). */
+  onChange?: (checked: boolean) => void;
 }) {
   return (
     <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-game-card p-3.5 ring-1 ring-game-edge has-focus-visible:ring-2 has-focus-visible:ring-game-gold-stroke">
@@ -102,6 +105,7 @@ export function PublicSwitch({
         name="public"
         value="1"
         defaultChecked={defaultChecked}
+        onChange={onChange ? (e) => onChange(e.currentTarget.checked) : undefined}
         aria-describedby="public-hint"
         className="relative h-8 w-[52px] shrink-0 cursor-pointer appearance-none rounded-2xl bg-game-edge-strong outline-none transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-[26px] after:rounded-full after:bg-white after:transition-transform checked:bg-game-win checked:after:translate-x-5 motion-reduce:transition-none motion-reduce:after:transition-none"
       />
@@ -113,7 +117,8 @@ export function PublicSwitch({
  * The name of the league, the events it counts, whether anyone may join it, then its competitions
  * (#721), the jokers it gives and the ranking rule, in the Jeu direction (#1617): the picker of
  * the Manager, on the same page, so the name typed is never lost. At least one competition, not
- * finished (#614); the picker ends with the submit button.
+ * finished (#614); the picker ends with the submit button. The creator of a private league picks
+ * its 5 jokers, « Classique » untouched (#2043); a public league shows its 4 fixed ones.
  */
 export function CreateLeagueForm({
   competitions,
@@ -127,7 +132,7 @@ export function CreateLeagueForm({
   chosen: string[];
   /** Switched on from the start (the home's « Créer une ligue publique », #369). */
   isPublic?: boolean;
-  /** The jokers the new league will give, read only (#1090). */
+  /** The jokers the admin turned on, the cards to pick from (#2043). */
   jokers?: readonly PredictionJoker[];
 }) {
   const [state, action] = useActionState<LeagueFormState, FormData>(createLeagueAction, {
@@ -135,6 +140,9 @@ export function CreateLeagueForm({
     isPublic,
   });
   const [ready, setReady] = useState(true);
+  const [isPublicNow, setPublicNow] = useState(state.isPublic ?? false);
+  const [missing, setMissing] = useState(0);
+  const jokersMissing = !isPublicNow && jokers.length > 0 && missing > 0;
   return (
     <form action={action} noValidate className="flex flex-col gap-[22px]">
       <LeagueNameField
@@ -146,7 +154,7 @@ export function CreateLeagueForm({
         defaultFamilies={state.families}
         onReadyChange={setReady}
       />
-      <PublicSwitch defaultChecked={state.isPublic ?? false} />
+      <PublicSwitch defaultChecked={state.isPublic ?? false} onChange={setPublicNow} />
       <SeasonCompetitionPicker
         competitions={competitions}
         chosen={chosen}
@@ -154,34 +162,24 @@ export function CreateLeagueForm({
         minimum={1}
         label={messages.leagues.competitionsTitle}
         empty={messages.leagues.createNone}
-        submitLabel={messages.leagues.createSubmit}
+        submitLabel={
+          jokersMissing
+            ? messages.leagueJokers.choose.missing(missing)
+            : messages.leagues.createSubmit
+        }
         pendingLabel={messages.leagues.creating}
-        blocked={!ready}
+        blocked={!ready || jokersMissing}
         footer={
           <>
             {jokers.length > 0 && (
-              <section aria-labelledby="league-jokers" className="flex flex-col gap-2.5">
-                <h2 id="league-jokers" className={GAME_TITLE}>
-                  {messages.leagueJokers.createTitle}
-                </h2>
-                <p className="text-sm leading-snug text-game-ink-soft">
-                  {messages.leagueJokers.createText}
-                </p>
-                <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-                  {jokers.map((joker, i) => (
-                    <li key={joker} className="flex w-[92px] shrink-0">
-                      <JokerCard
-                        name={messages.leagueJokers.name[joker]}
-                        number={i + 1}
-                        total={jokers.length}
-                        art={jokerArt(joker)}
-                        frozen
-                        className="min-w-0 flex-1"
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <JokerChoicePicker
+                key={state.jokers?.join() ?? ""}
+                available={jokers}
+                initial={state.jokers}
+                isPublic={isPublicNow}
+                publicJokers={PUBLIC_LEAGUE_JOKERS.filter((j) => jokers.includes(j))}
+                onMissingChange={setMissing}
+              />
             )}
             <p className="text-[13px] leading-snug text-game-ink-soft">{messages.leagues.how}</p>
           </>
@@ -191,21 +189,17 @@ export function CreateLeagueForm({
   );
 }
 
-/** « Rejoindre »: the code is typed on a bib, six characters, capitals (#1617). */
-export function JoinLeagueForm({
-  initialCode = "",
-  back,
-}: {
-  initialCode?: string;
-  back?: string;
-}) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(joinLeagueAction, {
+/**
+ * « Rejoindre »: the code is typed on a bib, six characters, capitals (#1617). It leads to the
+ * invite page first, which shows the league's jokers before « Rejoindre la ligue » (#2043).
+ */
+export function JoinLeagueForm({ initialCode = "" }: { initialCode?: string }) {
+  const [state, action] = useActionState<LeagueFormState, FormData>(showLeagueInviteAction, {
     value: initialCode,
   });
   const error = state.error ? messages.errors[state.error] : undefined;
   return (
     <form action={action} noValidate className="flex flex-col gap-[18px]">
-      {back && <input type="hidden" name="back" value={back} />}
       <div className="flex flex-col gap-2">
         <div className={CODE_BIB_PAPER}>
           <div aria-hidden="true" className="h-4 bg-game-action" />
@@ -240,10 +234,10 @@ export function JoinLeagueForm({
       </div>
       <SubmitButton
         variant="game"
-        pendingLabel={messages.leagues.joining}
+        pendingLabel={messages.leagues.codeChecking}
         className="min-h-14 w-full rounded-2xl text-[17px]"
       >
-        {messages.leagues.joinSubmit}
+        {messages.leagues.codeNext}
       </SubmitButton>
     </form>
   );
@@ -703,6 +697,52 @@ export function AddLeagueFamilyForm({
         pendingLabel={messages.leagues.addingFamily}
       >
         {messages.leagues.addFamilySubmit(messages.leagues.family[family])}
+      </SubmitButton>
+    </form>
+  );
+}
+
+/**
+ * « Changer les jokers » (#2043, boards/2043 `ModifierPronos`): the creator picks the 5 cards
+ * again, until the first lock of the league; the button tells how many cards are missing.
+ */
+export function ChangeLeagueJokersForm({
+  leagueId,
+  current,
+  available,
+}: {
+  leagueId: string;
+  current: readonly PredictionJoker[];
+  available: readonly PredictionJoker[];
+}) {
+  const [state, action] = useActionState<LeagueFormState, FormData>(changeLeagueJokersAction, {
+    value: leagueId,
+  });
+  const [missing, setMissing] = useState(0);
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="leagueId" value={leagueId} />
+      <JokerChoicePicker
+        key={state.jokers?.join() ?? ""}
+        available={available}
+        initial={state.jokers ?? current}
+        onMissingChange={setMissing}
+        note={messages.leagueJokers.edit.note}
+      />
+      {state.error && (
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
+          {messages.errors[state.error]}
+        </p>
+      )}
+      <SubmitButton
+        variant="game"
+        pendingLabel={messages.leagueJokers.edit.saving}
+        disabled={missing > 0}
+        className="min-h-14 w-full rounded-2xl text-[17px]"
+      >
+        {missing > 0
+          ? messages.leagueJokers.choose.missing(missing)
+          : messages.leagueJokers.edit.save}
       </SubmitButton>
     </form>
   );

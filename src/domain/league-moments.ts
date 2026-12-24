@@ -1,6 +1,6 @@
 import type { Animal } from "./band";
 import type { Badge, BadgeLevel } from "./badges";
-import type { JokerEffect } from "./league-jokers";
+import type { JokerEffect, PredictionJoker } from "./league-jokers";
 import type { Bib } from "./bib";
 import { competitionDay } from "./competition";
 import { rankPlayers, totalsOf } from "./ranking";
@@ -25,6 +25,8 @@ export const MOMENT_KINDS = [
   "sabotage",
   "mirror",
   "sabotage_missed",
+  /** The creator changed the jokers of the league before its first lock (#2043). */
+  "jokers_changed",
 ] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
@@ -229,6 +231,8 @@ export type FeedMoment = {
   before?: number;
   leaderPoints?: number;
   points?: number;
+  /** The jokers the creator added and took out (#2043). */
+  jokers?: { added: PredictionJoker[]; removed: PredictionJoker[] };
 };
 
 /** The trophy of a moment: `pseudo` (the moment's player) holds the feat or the gold. */

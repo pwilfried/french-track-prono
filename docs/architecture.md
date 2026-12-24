@@ -227,9 +227,16 @@ le verrouillage couvre aussi un changement d'épreuve.
 
 **Jokers de ligue (v0.24, #1090, décision du propriétaire du 22 nov. 2026).** Le joker devient une
 ressource de ligue. Le catalogue `jokers` (par jeu : `predictions`, `manager`, avec `active`) se
-règle dans Back-office › Jokers ; une nouvelle ligue reçoit tous les jokers actifs de son jeu à sa
-création (`league_jokers`, instantané figé), une ligue existante garde les siens ; un nouveau type
-de joker demande du code. Ligues de pronos : Double (×2), Tout ou rien (×3 sur un podium parfait,
+règle dans Back-office › Jokers ; un nouveau type de joker demande du code. Depuis #2043 (v0.65),
+le créateur d'une ligue de pronos privée choisit exactement 5 jokers actifs (`create_league(…,
+p_jokers)`, sélection « Classique » sans choix : Double, Tout ou rien, Filet, Espion, Outsider ;
+« Chaos » : Sabotage, Miroir, Double, Tout ou rien, Chrono ; `src/domain/league-joker-choice.ts`),
+qu'il change (`set_league_jokers`) jusqu'au premier verrou d'une épreuve de la ligue : une carte
+retirée quitte les podiums où elle était posée, dans la même transaction, et le fil le dit
+(moment `jokers_changed`). Une ligue publique a toujours Filet, Espion, Outsider et Cocorico. Un
+joker retiré par l'admin est refusé à la création, au changement et à la pose (FT045) ; une ligue
+existante garde les siens (`league_jokers`). Avant de rejoindre, `league_invite_jokers(code)`
+montre les jokers d'un code, jamais le nom ni les joueurs, avec la même limite d'essais. Ligues de pronos : Double (×2), Tout ou rien (×3 sur un podium parfait,
 0 sinon), Filet (un athlète du podium mal placé compte bien placé, points et cote ; le bonus podium
 parfait reste pour un vrai), Espion (avant le verrou, la tendance des pronos des membres de la
 ligue sur l'épreuve : `league_spy_trend(ligue, épreuve)` rend, par place, seulement l'athlète le

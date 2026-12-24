@@ -29,11 +29,17 @@ test("two friends in the same league see the same ranking", async ({ browser }) 
   ).replace(/\s/g, "");
   expect(code).toMatch(/^[A-Z0-9]{6}$/);
 
-  // Bob joins with the code, typed in lower case.
+  // Bob types the code in lower case: the league's jokers first (Classique, untouched by Anna),
+  // never its name, then he joins (#2043).
   await bobPage.goto("/ligues/rejoindre");
   await signUp(bobPage, bob);
   await bobPage.waitForURL(/\/ligues\/rejoindre$/);
   await bobPage.getByLabel("Code d'invitation").fill(code.toLowerCase());
+  await bobPage.getByRole("button", { name: "Continuer" }).click();
+  await bobPage.waitForURL(new RegExp(`/rejoindre/${code}$`));
+  const invite = bobPage.getByRole("region", { name: "Ligue Classique, 5 jokers" });
+  await expect(invite.getByText("Tout ou rien", { exact: true })).toBeVisible();
+  await expect(bobPage.getByText("Les Foulées E2E")).toHaveCount(0);
   await bobPage.getByRole("button", { name: "Rejoindre la ligue" }).click();
   await bobPage.waitForURL((url) => url.href.startsWith(leagueUrl));
 
@@ -174,7 +180,7 @@ test("joining a league with nothing left to predict is refused (#1202)", async (
   // The code typed on « Rejoindre » is refused with the same message.
   await latePage.goto("/ligues/rejoindre");
   await latePage.getByLabel("Code d'invitation").fill(code);
-  await latePage.getByRole("button", { name: "Rejoindre la ligue" }).click();
+  await latePage.getByRole("button", { name: "Continuer" }).click();
   await expect(
     latePage.getByText("Plus aucune épreuve à pronostiquer dans cette ligue"),
   ).toBeVisible();
