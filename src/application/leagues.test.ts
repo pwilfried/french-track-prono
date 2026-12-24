@@ -15,6 +15,7 @@ import {
   handOverLeague,
   joinLeague,
   leagueInvite,
+  leagueInviteJokers,
   leaveLeague,
   listLeftLeagues,
   listMyLeagues,
@@ -41,7 +42,9 @@ function repository(overrides: Partial<LeagueRepository> = {}): LeagueRepository
   competitions: string[][];
   publics: boolean[];
   families: (string[] | undefined)[];
+  jokers: (readonly string[] | undefined)[];
 } {
+  const jokers: (readonly string[] | undefined)[] = [];
   const created: string[] = [];
   const competitions: string[][] = [];
   const publics: boolean[] = [];
@@ -51,11 +54,13 @@ function repository(overrides: Partial<LeagueRepository> = {}): LeagueRepository
     competitions,
     publics,
     families,
-    create: async (name, slugs, isPublic, chosen) => {
+    jokers,
+    create: async (name, slugs, isPublic, chosen, hand) => {
       created.push(name);
       competitions.push(slugs);
       publics.push(isPublic);
       families.push(chosen);
+      jokers.push(hand);
       return league("new", name);
     },
     join: async () => ({ outcome: "joined", leagueId: "l1" }),
@@ -68,6 +73,7 @@ function repository(overrides: Partial<LeagueRepository> = {}): LeagueRepository
     listPublic: async () => [],
     joinPublic: async (id) => ({ outcome: "joined", leagueId: id }),
     inviteStatus: async () => "open",
+    inviteJokers: async () => null,
     report: async () => "reported",
     removeMember: async () => "removed",
     changeCode: async () => ({ outcome: "changed", code: "N3WC0D" }),
@@ -89,6 +95,47 @@ const codeOf = async (promise: Promise<unknown>) => {
 };
 
 describe("createLeague", () => {
+  it("gives a private league the Classique jokers when the creator does not touch them (#2043)", async () => {
+    const leagues = repository();
+    await createLeague({ leagues }).execute({ name: "Potes", competitionSlugs: ["c"] });
+    expect(leagues.jokers).toEqual([["double", "all_or_nothing", "safety_net", "spy", "outsider"]]);
+  });
+
+  it("gives a private league the 5 jokers chosen, in the order of the catalogue (#2043)", async () => {
+    const leagues = repository();
+    await createLeague({ leagues }).execute({
+      name: "Potes",
+      competitionSlugs: ["c"],
+      jokers: ["chrono", "sabotage", "mirror", "double", "all_or_nothing"],
+    });
+    expect(leagues.jokers).toEqual([["double", "all_or_nothing", "sabotage", "mirror", "chrono"]]);
+  });
+
+  it("refuses a private league with a sixth joker, before reaching the database (#2043)", async () => {
+    const leagues = repository();
+    expect(
+      await codeOf(
+        createLeague({ leagues }).execute({
+          name: "Potes",
+          competitionSlugs: ["c"],
+          jokers: ["double", "all_or_nothing", "safety_net", "spy", "outsider", "chrono"],
+        }),
+      ),
+    ).toBe("LEAGUE_JOKERS_INVALID");
+    expect(leagues.created).toEqual([]);
+  });
+
+  it("leaves the jokers of a public league to the database: its 4 fixed ones (#2043)", async () => {
+    const leagues = repository();
+    await createLeague({ leagues }).execute({
+      name: "Ouverte",
+      competitionSlugs: ["c"],
+      isPublic: true,
+      jokers: ["sabotage", "mirror", "double", "all_or_nothing", "chrono"],
+    });
+    expect(leagues.jokers).toEqual([undefined]);
+  });
+
   it("creates a league limited to the families chosen, in the order of the screen (#613)", async () => {
     const leagues = repository();
     await createLeague({ leagues }).execute({
@@ -396,6 +443,30 @@ describe("a league with nothing left to predict (#1202)", () => {
     });
 
     expect(await leagueInvite({ leagues }).execute({ code: "OOO000" })).toBe("unknown");
+  });
+
+  it("shows the jokers of the league behind a code before joining it (#2043)", async () => {
+    let asked = "";
+    const leagues = repository({
+      inviteJokers: async (code) => {
+        asked = code;
+        return ["double", "spy"];
+      },
+    });
+
+    expect(await leagueInviteJokers({ leagues }).execute({ code: "k7m 2qx" })).toEqual([
+      "double",
+      "spy",
+    ]);
+    expect(asked).toBe("K7M2QX");
+  });
+
+  it("shows no joker for a code that cannot exist, without asking the database (#2043)", async () => {
+    const leagues = repository({
+      inviteJokers: async () => Promise.reject(new Error("should not be called")),
+    });
+
+    expect(await leagueInviteJokers({ leagues }).execute({ code: "OOO000" })).toBeNull();
   });
 });
 

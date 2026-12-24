@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
 import { getLeagueEventResult, type LeagueCounting } from "@/application/league-event-result";
-import { getMyLeagueJokers } from "@/application/league-jokers";
+import { getLeagueJokerChoice, getMyLeagueJokers } from "@/application/league-jokers";
 import { getLeagueFeed } from "@/application/league-moments";
 import { getLeague, listPredictionLeagues } from "@/application/leagues";
 import { getMomentReactions } from "@/application/moment-reactions";
@@ -27,6 +27,7 @@ import { LeagueClosureForm } from "@/components/leagues/league-closure";
 import { ClosedBanner, FinalPodium, NewSeasonCard } from "@/components/leagues/league-season";
 import { SeasonPicker, SeasonWithoutPoints } from "@/components/leaderboard/season-picker";
 import { LeagueHeader } from "@/components/leagues/league-header";
+import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { LeagueJokerGrid } from "@/components/leagues/league-joker-grid";
 import { PlayedJokers, type PlayedJoker } from "@/components/leagues/league-jokers";
 import { LeaguePronos, type PronoFinal } from "@/components/leagues/league-pronos";
@@ -150,6 +151,19 @@ async function load(
       if (error.code === "LEAGUE_NOT_FOUND") notFound();
       return "error" as const;
     }
+    throw error;
+  }
+}
+
+/** Whether the creator may still change the league's jokers (#2043); false when unreadable. */
+async function loadJokersEditable(
+  leagueId: string,
+  ports: Awaited<ReturnType<typeof leaguePorts>>,
+): Promise<boolean> {
+  try {
+    return (await getLeagueJokerChoice(ports).execute({ leagueId })).editable;
+  } catch (error) {
+    if (error instanceof UseCaseError) return false;
     throw error;
   }
 }
@@ -352,6 +366,8 @@ export default async function LeaguePage({
   ]);
 
   const isOwner = league.ownerId === ports.userId;
+  // The creator changes the jokers until the first lock (#2043); the members see the same cards.
+  const jokersEditable = tab === "jokers" && isOwner && (await loadJokersEditable(id, ports));
   // Right after the creation (#1617): the code on a bib, its own screen.
   if (query.nouvelle === "1" && isOwner) {
     return (
@@ -779,6 +795,11 @@ export default async function LeaguePage({
             (jokers ? (
               <>
                 <LeagueJokerGrid jokers={jokers.all} />
+                {jokersEditable && (
+                  <Link href={`/ligues/${id}/jokers`} className={GAME_OUTLINE_BUTTON}>
+                    {messages.leagueJokers.edit.link}
+                  </Link>
+                )}
                 <PlayedJokers used={jokers.used} />
               </>
             ) : (

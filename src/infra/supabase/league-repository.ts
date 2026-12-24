@@ -9,6 +9,7 @@ import {
   type LeagueFamily,
   type LeagueFamilyRule,
 } from "@/domain/league-families";
+import { isPredictionJoker } from "@/domain/league-jokers";
 
 type LeagueRow = {
   id: string;
@@ -95,13 +96,16 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
   return {
     listMine,
 
-    async create(name, competitionSlugs, isPublic, families = []) {
+    async create(name, competitionSlugs, isPublic, families = [], jokers) {
       const { data, error } = await client.rpc("create_league", {
         p_name: name,
         p_competition_slugs: competitionSlugs,
         p_public: isPublic,
         p_families: families,
+        // None: « Classique », or the 4 fixed jokers of a public league (#2043).
+        p_jokers: jokers ?? null,
       });
+      if (error?.code === "FT087") throw new UseCaseError("LEAGUE_JOKERS_INVALID");
       if (error?.code === "FT010") throw new UseCaseError("LEAGUE_NAME_BANNED");
       if (error?.code === "FT076") throw new UseCaseError("LEAGUE_NAME_INVALID");
       if (error?.code === "FT014") throw new UseCaseError("ACCOUNT_BLOCKED");
@@ -305,6 +309,14 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
       // An unknown code answers nothing (the database remembers the failed attempt).
       if (data === "member" || data === "nothing_left" || data === "open") return data;
       return "unknown";
+    },
+
+    async inviteJokers(code) {
+      const { data, error } = await client.rpc("league_invite_jokers", { p_code: code });
+      if (error?.code === "FT012") return null;
+      if (error) return fail();
+      // An unknown code answers nothing (the database remembers the failed attempt).
+      return Array.isArray(data) ? data.filter(isPredictionJoker) : null;
     },
 
     async report(leagueId) {

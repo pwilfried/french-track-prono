@@ -1,6 +1,8 @@
 import { isBannedName } from "@/domain/banned-names";
 import type { Bib } from "@/domain/bib";
 import { normalizeInviteCode, validateLeagueName } from "@/domain/league";
+import { JOKER_SETS, validateJokerChoice } from "@/domain/league-joker-choice";
+import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
 import {
   validateLeagueFamilies,
   type LeagueFamily,
@@ -100,13 +102,17 @@ export type InviteStatus = "open" | "nothing_left" | "member" | "unknown" | "too
 export interface LeagueRepository {
   /**
    * `families` empty or absent: a league on all events (#613). Throws COMPETITION_FINISHED for a
-   * finished competition and LEAGUE_COMPETITION_REQUIRED without any (#614).
+   * finished competition and LEAGUE_COMPETITION_REQUIRED without any (#614). `jokers`: the 5
+   * chosen by the creator of a private league (#2043), « Classique » when absent; a public league
+   * always gets its 4 fixed ones. Throws LEAGUE_JOKERS_INVALID otherwise (or for a joker the admin
+   * turned off).
    */
   create(
     name: string,
     competitionSlugs: string[],
     isPublic: boolean,
     families?: LeagueFamily[],
+    jokers?: readonly PredictionJoker[],
   ): Promise<League>;
   join(code: string): Promise<JoinOutcome>;
   /** The leagues the player is a member of. */
@@ -158,6 +164,12 @@ export interface LeagueRepository {
   joinPublic(leagueId: string): Promise<JoinOutcome>;
   /** What the invite code leads to; an unknown code counts as a wrong one, like `join`. */
   inviteStatus(code: string): Promise<InviteStatus>;
+  /**
+   * The jokers of the league behind a code, in the order of the catalogue, before joining it
+   * (#2043): never its name nor its players. Null for an unknown code (counted as a wrong one, like
+   * `join`) or after too many wrong codes.
+   */
+  inviteJokers(code: string): Promise<PredictionJoker[] | null>;
   /** Reports a public league to the admin (once per player). */
   report(leagueId: string): Promise<"reported" | "unknown" | "too_many">;
 }
@@ -172,6 +184,8 @@ export function createLeague(ports: Ports) {
       isPublic?: boolean;
       /** None: « Toutes les épreuves » (#613). */
       families?: string[];
+      /** The 5 jokers of a private league (#2043); none: « Classique ». Ignored for a public one. */
+      jokers?: string[];
     }): Promise<League> {
       const name = validateLeagueName(input.name);
       if (!name.ok) throw new UseCaseError(name.code);
@@ -184,7 +198,19 @@ export function createLeague(ports: Ports) {
       // repository checks that none is finished.
       const competitionSlugs = [...new Set(input.competitionSlugs)];
       if (competitionSlugs.length === 0) throw new UseCaseError("LEAGUE_COMPETITION_REQUIRED");
-      return ports.leagues.create(name.name, competitionSlugs, isPublic, families.families);
+      // A public league plays its fixed jokers; the database checks the admin turned them all on.
+      if (isPublic) {
+        return ports.leagues.create(name.name, competitionSlugs, isPublic, families.families);
+      }
+      const jokers = validateJokerChoice(input.jokers ?? JOKER_SETS.classic, PREDICTION_JOKERS);
+      if (!jokers.ok) throw new UseCaseError(jokers.code);
+      return ports.leagues.create(
+        name.name,
+        competitionSlugs,
+        isPublic,
+        families.families,
+        jokers.jokers,
+      );
     },
   };
 }
@@ -212,6 +238,20 @@ export function leagueInvite(ports: Ports) {
       const code = normalizeInviteCode(input.code);
       if (!code) return "unknown";
       return ports.leagues.inviteStatus(code);
+    },
+  };
+}
+
+/**
+ * The jokers of the league behind a code, shown before « Rejoindre la ligue » (#2043); null when
+ * the code leads nowhere.
+ */
+export function leagueInviteJokers(ports: Ports) {
+  return {
+    async execute(input: { code: string }): Promise<PredictionJoker[] | null> {
+      const code = normalizeInviteCode(input.code);
+      if (!code) return null;
+      return ports.leagues.inviteJokers(code);
     },
   };
 }

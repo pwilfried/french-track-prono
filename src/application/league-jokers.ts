@@ -1,5 +1,7 @@
 import type { SpyLeader } from "@/domain/consensus";
+import { inCatalogueOrder, validateJokerChoice } from "@/domain/league-joker-choice";
 import {
+  PREDICTION_JOKERS,
   isPredictionJoker,
   jokerHand,
   type JokerGame,
@@ -70,6 +72,18 @@ export interface LeagueJokerRepository {
    * the spy there: JOKER_NOT_AVAILABLE otherwise, LEAGUE_NOT_FOUND outside the league.
    */
   spyTrend(leagueId: string, eventId: string): Promise<SpyLeader[]>;
+  /**
+   * The creator of a private league changes its 5 jokers before its first locked event (#2043): a
+   * card taken out leaves the podiums it was put on, and the feed tells the members. "invalid":
+   * not 5 distinct jokers turned on by the admin; "frozen": an event of the league is locked, or
+   * a public league (its 4 jokers are fixed).
+   */
+  setLeagueJokers(
+    leagueId: string,
+    jokers: readonly PredictionJoker[],
+  ): Promise<"saved" | "not_owner" | "frozen" | "invalid">;
+  /** Whether the jokers of a league can still change (false outside the league). */
+  jokersEditable(leagueId: string): Promise<boolean>;
 }
 
 const CODES = {
@@ -115,6 +129,43 @@ export function setJokerActive(ports: { jokers: Pick<LeagueJokerRepository, "set
       const outcome = await ports.jokers.setActive(input.game, input.joker, input.active);
       if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
       if (outcome === "unknown") throw new UseCaseError("JOKERS_UNAVAILABLE");
+    },
+  };
+}
+
+const CHANGE_CODES = {
+  not_owner: "NOT_LEAGUE_OWNER",
+  frozen: "LEAGUE_JOKERS_FROZEN",
+  invalid: "LEAGUE_JOKERS_INVALID",
+} as const;
+
+/** The creator changes the 5 jokers of their private league, until its first lock (#2043). */
+export function changeLeagueJokers(ports: {
+  jokers: Pick<LeagueJokerRepository, "setLeagueJokers">;
+}) {
+  return {
+    async execute(input: { leagueId: string; jokers: string[] }): Promise<void> {
+      const choice = validateJokerChoice(input.jokers, PREDICTION_JOKERS);
+      if (!choice.ok) throw new UseCaseError(choice.code);
+      const outcome = await ports.jokers.setLeagueJokers(input.leagueId, choice.jokers);
+      if (outcome !== "saved") throw new UseCaseError(CHANGE_CODES[outcome]);
+    },
+  };
+}
+
+/** The jokers of a league, in the order of the catalogue, and whether they can still change. */
+export function getLeagueJokerChoice(ports: {
+  jokers: Pick<LeagueJokerRepository, "leagueJokers" | "jokersEditable">;
+}) {
+  return {
+    async execute(input: {
+      leagueId: string;
+    }): Promise<{ jokers: PredictionJoker[]; editable: boolean }> {
+      const [jokers, editable] = await Promise.all([
+        ports.jokers.leagueJokers(input.leagueId),
+        ports.jokers.jokersEditable(input.leagueId),
+      ]);
+      return { jokers: inCatalogueOrder(known(jokers)), editable };
     },
   };
 }

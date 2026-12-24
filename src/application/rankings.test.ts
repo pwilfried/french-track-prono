@@ -53,6 +53,7 @@ const leagues = (members: LeagueMember[] | null): LeagueRepository => ({
   listPublic: async () => [],
   joinPublic: async () => ({ outcome: "unknown_code" }),
   inviteStatus: async () => "unknown",
+  inviteJokers: async () => null,
   report: async () => "unknown",
   join: async () => ({ outcome: "unknown_code" }),
   listMine: async () => [],
