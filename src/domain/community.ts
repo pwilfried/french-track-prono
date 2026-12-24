@@ -256,6 +256,35 @@ function latestOf<T>(items: T[], at: (item: T) => string): T | null {
   );
 }
 
+/** How long a moment of a league counts as news: the last 24 hours, no visit recorded (#1989). */
+export const LEAGUE_NEWS_WINDOW_MS = 86_400_000;
+
+/** A league with news: how many moments of the last 24 hours, and when the latest happened. */
+export type LeagueNews = { leagueId: string; leagueName: string; count: number; at: string };
+
+/**
+ * The leagues that moved in the last 24 hours, most moments first (then by name). A league with
+ * nothing new is left out.
+ */
+export function leagueNews(moments: CommunityMoment[], now: Date): LeagueNews[] {
+  const since = now.getTime() - LEAGUE_NEWS_WINDOW_MS;
+  const byLeague = new Map<string, LeagueNews>();
+  for (const m of moments) {
+    const at = Date.parse(m.happenedAt);
+    if (at < since || at > now.getTime()) continue;
+    const known = byLeague.get(m.leagueId);
+    byLeague.set(m.leagueId, {
+      leagueId: m.leagueId,
+      leagueName: m.leagueName,
+      count: (known?.count ?? 0) + 1,
+      at: known && known.at > m.happenedAt ? known.at : m.happenedAt,
+    });
+  }
+  return [...byLeague.values()].sort(
+    (a, b) => b.count - a.count || a.leagueName.localeCompare(b.leagueName, "fr"),
+  );
+}
+
 /**
  * The moments of several leagues in one list, latest first, each with its league; at most `limit`.
  * The order of the leagues changes nothing.
@@ -395,23 +424,22 @@ export function leagueFeedItems(
 /** A line of the home card « Ma communauté » (#1846): what it is, in one sentence, and where. */
 export type HomeNews = {
   id: string;
-  kind: "poll" | "episode" | "announcement" | "badges" | "season_end" | "challenge";
+  kind: "poll" | "episode" | "announcement" | "leagues" | "challenge";
   /** ISO 8601. */
   at: string;
-  /** Badges of the day: how many; the sentence is built by the screen. */
+  /** « Dans tes ligues »: how many moments of the last 24 hours; the sentence is built by the screen. */
   count?: number;
   text?: string;
-  leagueName?: string;
 };
 
 /**
  * The latest news of the home card, latest first, at most `limit`: polls still open, announcements,
- * the badges of a day as one line, a league's season end. An episode is never tied to a race.
+ * and one line « Dans tes ligues » counting the moments of the last 24 hours. An episode is never
+ * tied to a race.
  */
 export function homeNews(
   community: { polls: Poll[]; announcements: Announcement[]; moments: CommunityMoment[] },
   now: Date,
-  dayOf: (instant: string) => string,
   limit = 3,
 ): HomeNews[] {
   const news: HomeNews[] = [];
@@ -427,17 +455,14 @@ export function homeNews(
       text: a.title,
     });
   }
-  for (const item of leagueFeedItems(community.moments, dayOf)) {
-    if (item.kind === "badges") {
-      news.push({ id: item.id, kind: "badges", at: item.happenedAt, count: item.badges.length });
-    } else if (item.evening.seasonEnd) {
-      news.push({
-        id: item.id,
-        kind: "season_end",
-        at: item.happenedAt,
-        leagueName: item.evening.leagueName,
-      });
-    }
+  const leagues = leagueNews(community.moments, now);
+  if (leagues.length > 0) {
+    news.push({
+      id: "leagues",
+      kind: "leagues",
+      at: leagues.reduce((latest, l) => (l.at > latest ? l.at : latest), ""),
+      count: leagues.reduce((n, l) => n + l.count, 0),
+    });
   }
   return news.sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id)).slice(0, limit);
 }

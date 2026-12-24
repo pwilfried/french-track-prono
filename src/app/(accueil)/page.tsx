@@ -12,7 +12,6 @@ import { CompleteProfileCard } from "@/components/home/complete-profile-card";
 import { FunFactCard } from "@/components/home/fun-fact-card";
 import { PlayerHome } from "@/components/home/player-home";
 import { VisitorHome } from "@/components/home/visitor-home";
-import { competitionDay } from "@/domain/competition";
 import { homeCommunityCard, homeNews } from "@/domain/community";
 import { rulesFromScale } from "@/domain/fun-facts";
 import { daysUntil } from "@/domain/competition";
@@ -139,7 +138,7 @@ export default async function Home() {
           community={
             <CommunityCard
               card={community ? homeCommunityCard(community, now) : undefined}
-              news={community ? homeNews(community, now, competitionDay) : []}
+              news={community ? homeNews(community, now) : []}
               now={now}
               vote={votePollAction}
             />

@@ -61,11 +61,7 @@ export function CommunityCard({
                         {text.news[n.kind === "challenge" ? "announcement" : n.kind]}
                       </span>
                       <span className="font-bold break-words">
-                        {n.kind === "badges"
-                          ? text.news.badgesText(n.count ?? 0)
-                          : n.kind === "season_end"
-                            ? text.news.seasonEndText(n.leagueName ?? "")
-                            : n.text}
+                        {n.kind === "leagues" ? text.news.leaguesText(n.count ?? 0) : n.text}
                       </span>
                     </span>
                     <span aria-hidden className="shrink-0">

@@ -10,8 +10,8 @@ import {
 import { loadMyLeagues, loadSeasonCutover } from "./competition";
 import { getSessionClient } from "./session";
 
-/** The moments of my leagues the community page lists, and the home counts (#1451). */
-export const COMMUNITY_MOMENTS = 30;
+/** The latest moments of my leagues read to count their news of the last 24 hours (#1989). */
+export const COMMUNITY_MOMENTS = 100;
 
 /**
  * The « Dans ma communauté » block of the signed-in player (#673): the latest `momentLimit`
