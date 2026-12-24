@@ -12,7 +12,8 @@ const text = messages.game;
  * ring); a card played already is hatched and cannot be touched. While a choice is sent the card
  * waits; a refusal shows under it. The card is as tall as its content: a long name makes
  * it taller, never cut, and the cards of a row share the tallest height;
- * below 60 px (a hand of five on 320 px) the banner keeps « n/5 » only and the name gets smaller.
+ * below 60 px (a hand of five on 320 px) the banner keeps « n/5 » only and the name gets smaller
+ * until its longest word fits: a word is never cut in the middle.
  */
 export function JokerCard({
   name,
@@ -77,7 +78,7 @@ export function JokerCard({
           <span className="aspect-square w-full max-w-14" />
         )}
       </span>
-      <span className="px-1 pb-2 text-center font-game text-[11px] leading-tight font-extrabold break-words uppercase @min-[60px]:px-1.5 @min-[60px]:text-[13px]">
+      <span className="px-0.5 pb-2 text-center font-game text-[min(11px,15cqw)] leading-tight font-extrabold uppercase [overflow-wrap:normal] @min-[60px]:px-1.5 @min-[60px]:text-[13px]">
         {name}
       </span>
       {hatched && (

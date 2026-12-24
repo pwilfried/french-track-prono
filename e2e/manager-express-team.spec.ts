@@ -88,6 +88,10 @@ test("a visitor builds a Manager express team, signs in to validate it, then cha
     await expect(team).toContainText(names[0]![0]!);
     await expect(page.getByText(/29 crédits dépensés\./)).toBeVisible();
 
+    // The link to the evening can be shared before the lock, with the scale of the places.
+    await expect(page.getByRole("button", { name: "Partager le lien" })).toBeVisible();
+    await expect(page.getByText(/Barème : /)).toBeVisible();
+
     // Changeable until the lock.
     await page.getByRole("link", { name: "Changer mon équipe" }).click();
     await expect(choose(2, 5)).toHaveAttribute("aria-pressed", "true");
