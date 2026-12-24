@@ -3359,7 +3359,7 @@ export const messages = {
   adminCommunity: {
     tabsLabel: "Annonces, sondages et notifications",
     tabs: { announcements: "Annonces", polls: "Sondages", push: "Push" },
-    title: "Annonces et sondages",
+    title: "Annonces",
     subtitle:
       "Ce que tu publies ici s'affiche dans « Dans ma communauté » sur l'accueil de chaque joueur ; le dernier épisode, dans la carte « Le podcast FrenchTrack ».",
     announcementTitle: "Publier une annonce",
@@ -5591,6 +5591,12 @@ export const messages = {
     tabs: "Contenu de la compétition",
     programmeTab: "Programme",
     settingsTab: "Réglages",
+    /** « À préparer en plus » (#2308): what a competition opens beyond its program. */
+    extras: {
+      title: "À préparer en plus",
+      express: "Manager express",
+      expressHelp: "Une soirée où chacun compose une équipe pour cette compétition.",
+    },
     dayEvents: (n: number) => (n === 1 ? "1 épreuve" : `${n} épreuves`),
     /** A folded day with results still to enter (#1663): the red badge. */
     dayToEnter: (n: number) => (n === 1 ? "1 résultat à saisir" : `${n} résultats à saisir`),

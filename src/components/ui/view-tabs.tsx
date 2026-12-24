@@ -48,6 +48,7 @@ export function ViewTabs({
   idPrefix,
   panelId,
   tone = "theme",
+  fit = false,
 }: {
   label: string;
   tabs: readonly ViewTab[];
@@ -56,6 +57,11 @@ export function ViewTabs({
   panelId: string;
   /** « game »: the game direction (#1447, #1546), its track and chosen view following the theme. */
   tone?: "theme" | "game";
+  /**
+   * Column width follows the text and a name is never cut (#2308): tighter padding, a slightly
+   * smaller font. For a handful of short names that must read whole at 320 px.
+   */
+  fit?: boolean;
 }) {
   if (tabs.length < 2) return null;
   const game = tone === "game";
@@ -64,7 +70,9 @@ export function ViewTabs({
       role="tablist"
       aria-label={label}
       className={game ? "grid gap-1 rounded-2xl bg-game-track p-1" : segmentedTrack}
-      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+      style={{
+        gridTemplateColumns: `repeat(${tabs.length}, ${fit ? "minmax(max-content, 1fr)" : "minmax(0, 1fr)"})`,
+      }}
     >
       {tabs.map((t) => {
         const active = t.id === selected;
@@ -77,17 +85,18 @@ export function ViewTabs({
             aria-controls={panelId}
             id={`${idPrefix}-${t.id}`}
             className={cn(
-              "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 px-2 text-sm focus-visible:outline-none focus-visible:ring-2",
+              "inline-flex min-h-11 min-w-0 items-center justify-center focus-visible:outline-none focus-visible:ring-2",
               game
                 ? cn(
                     "rounded-xl focus-visible:ring-game-gold",
                     active ? "bg-game-tab text-game-tab-ink shadow-sm" : "text-game-track-ink",
                   )
                 : cn("focus-visible:ring-ring", segmentSurface(active)),
+              fit ? "gap-1 px-1 text-[13px]" : "gap-1.5 px-2 text-sm",
               active ? "font-bold" : "font-semibold",
             )}
           >
-            <span className="truncate">{t.label}</span>{" "}
+            <span className={fit ? "whitespace-nowrap" : "truncate"}>{t.label}</span>{" "}
             {t.count !== undefined && (
               <span className="font-game text-[17px] leading-none font-extrabold tabular-nums">
                 {t.count}
