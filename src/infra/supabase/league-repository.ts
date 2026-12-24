@@ -102,7 +102,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
         p_competition_slugs: competitionSlugs,
         p_public: isPublic,
         p_families: families,
-        // None: « Classique », or the 4 fixed jokers of a public league (#2043).
+        // None: « Classique », or the active cards of the public set (#2043, #2389).
         p_jokers: jokers ?? null,
       });
       if (error?.code === "FT087") throw new UseCaseError("LEAGUE_JOKERS_INVALID");

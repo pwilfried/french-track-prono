@@ -104,8 +104,8 @@ export interface LeagueRepository {
    * `families` empty or absent: a league on all events (#613). Throws COMPETITION_FINISHED for a
    * finished competition and LEAGUE_COMPETITION_REQUIRED without any (#614). `jokers`: the 5
    * chosen by the creator of a private league (#2043), « Classique » when absent; a public league
-   * always gets its 4 fixed ones. Throws LEAGUE_JOKERS_INVALID otherwise (or for a joker the admin
-   * turned off).
+   * gets the cards of its fixed set the admin left on (#2389). Throws LEAGUE_JOKERS_INVALID
+   * otherwise (or for a joker the admin turned off).
    */
   create(
     name: string,
@@ -198,7 +198,8 @@ export function createLeague(ports: Ports) {
       // repository checks that none is finished.
       const competitionSlugs = [...new Set(input.competitionSlugs)];
       if (competitionSlugs.length === 0) throw new UseCaseError("LEAGUE_COMPETITION_REQUIRED");
-      // A public league plays its fixed jokers; the database checks the admin turned them all on.
+      // A public league plays the cards of its fixed set the admin left on (#2389): the database
+      // picks them.
       if (isPublic) {
         return ports.leagues.create(name.name, competitionSlugs, isPublic, families.families);
       }

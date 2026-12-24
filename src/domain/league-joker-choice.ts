@@ -3,7 +3,7 @@ import { PREDICTION_JOKERS, type PredictionJoker } from "./league-jokers";
 /**
  * The jokers of a prediction league, chosen by its creator (#2043, mock-up validated on 23 Dec
  * 2026): exactly 5 cards among the active ones, every member gets the same. Two ready-made sets,
- * changed card by card. A public league always plays its 4 fixed jokers. Same rules as
+ * changed card by card. A public league plays the cards of its 4 fixed ones the admin left on (#2389). Same rules as
  * `create_league` and `set_league_jokers` (supabase/migrations/20261223230000_league_joker_choice.sql).
  */
 export const JOKER_HAND_SIZE = 5;
