@@ -19,7 +19,9 @@ import {
 import { PlacedList, ScoredList } from "@/components/my-predictions/prediction-lists";
 import { ToPlayList } from "@/components/my-predictions/to-play";
 
-import { loadCompetitions } from "../competition";
+import { displayedSeason } from "@/domain/season";
+
+import { loadCompetitions, loadSeasonCutover, currentCompetitionDay } from "../competition";
 import { messages } from "../messages.fr";
 import { loadMyScope, myPredictionsReader, railDot } from "../my-predictions-data";
 import { readOr } from "../read-or";
@@ -107,13 +109,19 @@ export default async function MyPredictionsPage({
       ),
       loadCompetitions(),
     ]);
+    const cutover = await loadSeasonCutover();
     const competitions = [...lists.coming, ...lists.past].sort((a, b) =>
       b.startsOn.localeCompare(a.startsOn),
     );
     body = (
       <>
         {competitions.length > 1 && (
-          <CompetitionSelect competitions={competitions} selected={competition} />
+          <CompetitionSelect
+            competitions={competitions}
+            selected={competition}
+            cutover={cutover}
+            preferredSeason={displayedSeason(competitions, currentCompetitionDay(), cutover)}
+          />
         )}
         {scored ? (
           <>
