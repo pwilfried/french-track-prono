@@ -9,7 +9,6 @@ import { Bib } from "@/components/game/bib";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { ChevronRight } from "@/components/game/icons";
 import { SECTION_TITLE } from "@/components/game/section-title";
-import { eventLabel } from "@/domain/event-label";
 import type { GameMomentRow, GameMomentsView, ShownGameMoment } from "@/domain/game-moments";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +35,7 @@ export function gameMomentHref(m: ShownGameMoment): string {
 }
 
 const event = (m: ShownGameMoment) =>
-  m.discipline && m.gender ? eventLabel(m.discipline, m.gender) : "";
+  m.discipline && m.gender ? messages.events.name(m.discipline, m.gender) : "";
 const pts = (n: number | undefined) => text.points(n ?? 0);
 const plural = (m: ShownGameMoment) => (m.animal ? messages.familyRanking.plural[m.animal] : "");
 
@@ -64,7 +63,7 @@ function JustAhead({ m }: { m: ShownGameMoment }) {
 function StadiumScreen({ m }: { m: ShownGameMoment }) {
   const title = heroTitle(m);
   return (
-    <div className="game-night flex flex-col">
+    <div className="game-night-tokens flex flex-col">
       <Link
         href={gameMomentHref(m)}
         aria-label={title}
@@ -89,7 +88,9 @@ function StadiumScreen({ m }: { m: ShownGameMoment }) {
               <span className="text-lg font-bold break-words">
                 {m.kind === "club_leader" ? m.clubName : m.isMe ? text.me : m.pseudo}
               </span>
-              <span className="font-mono text-2xl font-black text-game-gold">{pts(m.points)}</span>
+              <span className="font-game text-3xl leading-none font-black text-game-gold">
+                {pts(m.points)}
+              </span>
             </span>
           </div>
         )}
