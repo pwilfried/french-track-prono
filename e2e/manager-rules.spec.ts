@@ -87,9 +87,9 @@ test("the admin sets the French Track Manager rules and its eligible competition
     await openBlock("Alignement");
     await page.getByLabel("Remplaçants sur le banc").fill("13");
     await page.getByRole("button", { name: "Enregistrer ce bloc" }).click();
-    await expect(page.locator("main").getByRole("alert")).toContainText(
-      "ne permettent pas de jouer",
-    );
+    await expect(
+      page.getByRole("alert").filter({ hasText: "ne permettent pas de jouer" }),
+    ).toBeVisible();
     expect(sql("select rules ->> 'budget' from manager_rules")).toBe("150");
   } finally {
     sql(`update manager_rules set rules = '${rules.replaceAll("'", "''")}'`);
