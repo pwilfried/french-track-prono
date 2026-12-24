@@ -3460,14 +3460,10 @@ export const messages = {
     awarding: "Attribution en cours…",
     awarded: (season: string, count: number, fresh: number) =>
       `Saison ${season} : ${count} trophée${count > 1 ? "s" : ""} attribué${count > 1 ? "s" : ""}, ${fresh === 0 ? "aucun nouveau" : `${fresh} nouveau${fresh > 1 ? "x" : ""} annoncé${fresh > 1 ? "s" : ""}`}.`,
-    witnessTitle: "Compte FrenchTrack",
     witnessHelp:
       "Le Témoin d'or récompense les joueurs qui finissent une compétition devant ce compte. Sans compte, le trophée n'est pas proposé.",
-    witnessLabel: "Pseudo du compte (vide : aucun)",
     save: "Enregistrer",
     saving: "Enregistrement en cours…",
-    witnessSaved: "Compte FrenchTrack enregistré.",
-    witnessCleared: "Aucun compte FrenchTrack : le Témoin d'or n'est pas proposé.",
     cutoverTitle: "Début de saison",
     cutoverHelp:
       "La saison d'athlé va de cette date à la veille de la même date l'année suivante. Une compétition compte pour la saison de son dernier jour. Classement général, « Ce soir », trophées, badges de saison et Témoin d'or la suivent ; le SB des athlètes reste sur l'année civile.",
@@ -3507,8 +3503,13 @@ export const messages = {
       `${when} : échec (${failed} ${failed === 1 ? "erreur" : "erreurs"}). Relance l'attribution.`,
     rollTitle: (season: string) => `Palmarès ${season}`,
     rollEmpty: "Aucun trophée n'est encore attribué cette saison.",
-    rollMore: (n: number) => `${n} autres trophées non listés.`,
+    rollEmptyLeague: "Aucun trophée de cette ligue cette saison.",
+    rollFilter: "Filtrer le palmarès",
+    leagueLabel: "Ligue",
+    allLeagues: "Toutes les ligues",
+    filter: "Afficher",
     exclude: "Exclure",
+    excludeOf: (pseudo: string) => `Exclure ${pseudo}`,
     catalogTitle: "Les trophées",
     kinds: {
       general: {
@@ -3522,7 +3523,6 @@ export const messages = {
       witness: { name: "Témoin d'or", rule: "Finir une compétition devant le compte de l'équipe." },
     },
     given: (n: number) => `${n} ${n === 1 ? "donné" : "donnés"} cette saison`,
-    metals: { gold: "Or", silver: "Argent", bronze: "Bronze" },
     badgesTitle: "Badges",
     badgesHelp: "Part des joueurs actifs (au moins un point gagné) à chaque niveau.",
     badgesEmpty: "Aucun joueur actif pour l'instant.",
@@ -3540,8 +3540,10 @@ export const messages = {
     witnessSavedPick: "Compte de référence enregistré, noté dans l'Historique.",
     witnessUnchanged: "C'est déjà le compte de référence.",
     witnessNotTeam: "Seuls les comptes de l'équipe se choisissent.",
-    witnessRunning:
-      "La saison est en cours : le changement attend la suivante. Coche « Corriger une erreur » pour le faire maintenant.",
+    witnessPendingSaved:
+      "La saison est en cours : le changement attend la suivante, noté dans l'Historique. Coche « Corriger une erreur » pour le faire maintenant.",
+    witnessWaiting: (pseudo: string, season: string) =>
+      `En attente : ${pseudo}, à partir de la saison ${season}.`,
   },
   adminExclusion: {
     title: "Exclure d'un classement",

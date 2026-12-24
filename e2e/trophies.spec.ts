@@ -10,7 +10,14 @@ test("an admin sets the FrenchTrack account and draws the trophies; a player see
   // Long on the slow shared pre-production (#1529): the draw and the profile take their time.
   test.setTimeout(240_000);
   // The account of the Témoin d'or is shared with the other tests and pre-production: put back.
-  const witness = sql("select coalesce(witness_id::text, 'null') from trophy_settings");
+  const [witness, waiting, from] = sql(
+    "select concat_ws('|', coalesce(witness_id::text, 'null'), coalesce(pending_witness_id::text, 'null'), coalesce(pending_from::text, 'null')) from trophy_settings",
+  ).split("|");
+  const restore = (id: string) => (id === "null" ? "null" : `'${id}'`);
+  // No account yet: the first pick is saved at once, not kept for the next season (#1315).
+  sql(
+    "update trophy_settings set witness_id = null, pending_witness_id = null, pending_from = null",
+  );
   const player = newPlayer("vitrine");
   await page.goto("/profil");
   await signUp(page, player);
@@ -46,6 +53,10 @@ test("an admin sets the FrenchTrack account and draws the trophies; a player see
     await expect(
       page.getByRole("region", { name: /Dernière attribution automatique/ }),
     ).toBeVisible();
+    // The roll is filtered by season and league with two selectors, not chips.
+    const filter = page.getByRole("form", { name: "Filtrer le palmarès" });
+    await expect(filter.getByLabel("Saison")).toBeVisible();
+    await expect(filter.getByLabel("Ligue")).toHaveValue("");
 
     // Drawing the trophies says how many the season has, in its own section (it comes first,
     // above the FrenchTrack account and its own status).
@@ -55,7 +66,9 @@ test("an admin sets the FrenchTrack account and draws the trophies; a player see
       /Saison \d{4}-\d{2} : \d+ trophées? attribués?/,
     );
   } finally {
-    sql(`update trophy_settings set witness_id = ${witness === "null" ? "null" : `'${witness}'`}`);
+    sql(
+      `update trophy_settings set witness_id = ${restore(witness)}, pending_witness_id = ${restore(waiting)}, pending_from = ${from}`,
+    );
     sql(
       `update profiles set is_admin = false where id = (select id from auth.users where email = '${player.email}')`,
     );

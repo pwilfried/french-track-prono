@@ -12,9 +12,9 @@ const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background p
 
 const OUTCOME = {
   saved: text.witnessSavedPick,
+  pending: text.witnessPendingSaved,
   unchanged: text.witnessUnchanged,
   not_team: text.witnessNotTeam,
-  season_running: text.witnessRunning,
 } as const;
 
 /** The account of the Témoin d'or, chosen in the list of the team only (#1315). */
@@ -56,8 +56,12 @@ export function WitnessPickForm({
       )}
       {state.outcome && (
         <p
-          role={state.outcome === "saved" || state.outcome === "unchanged" ? "status" : "alert"}
-          className="text-sm font-semibold text-success-text"
+          role={state.outcome === "not_team" ? "alert" : "status"}
+          className={
+            state.outcome === "not_team"
+              ? "text-sm font-semibold text-accent-text"
+              : "text-sm font-semibold text-success-text"
+          }
         >
           {OUTCOME[state.outcome]}
         </p>
