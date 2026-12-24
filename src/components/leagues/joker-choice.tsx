@@ -26,7 +26,7 @@ const GAME_TITLE = "font-game text-2xl leading-none font-black uppercase";
 const SETS: JokerSet[] = ["classic", "chaos"];
 
 /** The cards of a hand on the red strip, numbered from 1 (boards/2043 `Main`). */
-export function JokerHandStrip({
+function JokerHandStrip({
   jokers,
   label = text.choose.hand,
 }: {

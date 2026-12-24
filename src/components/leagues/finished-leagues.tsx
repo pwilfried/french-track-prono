@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 
 /** Leagues shown when the group opens, before « Voir plus » (#2045). */
-export const FINISHED_PAGE = 5;
+const FINISHED_PAGE = 5;
 
 /**
  * The finished leagues folded under « Terminées (n) » (#2045): closed by default, 5 leagues when

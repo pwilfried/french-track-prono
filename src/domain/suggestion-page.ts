@@ -22,7 +22,7 @@ export const SUGGESTION_PAGE_KEYS = [
   "community",
   "other",
 ] as const;
-export type SuggestionPageKey = (typeof SUGGESTION_PAGE_KEYS)[number];
+type SuggestionPageKey = (typeof SUGGESTION_PAGE_KEYS)[number];
 
 /** First segment of the path (before `/`, `?` or `#`) to the name; a deeper path may refine it. */
 const BY_ROOT: Record<string, SuggestionPageKey> = {

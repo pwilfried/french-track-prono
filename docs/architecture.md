@@ -1099,6 +1099,13 @@ clôture à venir. Les joueurs n'écrivent aucun texte : ils votent une fois par
 joueur ou la clôture (l'admin les voit toujours). Les parts s'affichent en pourcentages entiers
 qui font 100 (`pollResults`, plus fort reste).
 
+Archivage (#2045, #2046, #2047, `docs/decisions/archivage.md`) : rien n'est effacé, les listes sont
+rangées. `FinishedLeagues` (`src/components/leagues/finished-leagues.tsx`) replie les ligues finies
+sous « Terminées (n) » (5, puis « Voir plus ») ; `SeasonPaging` (`src/components/events/season-paging.tsx`)
+et `competition-search` montrent les compétitions terminées une saison à la fois dans la feuille de
+compétition, le classement, Mes pronos et le sélecteur de ligue. « Une idée pour l'app ? » (#2097)
+suit la direction « Jeu » : `suggestion-page.ts` (étapes), `suggestion-form`, `suggestion-list`.
+
 Grands moments du jeu (#1992, maquette `boards/1992/`) : section « Dans tout le jeu » de
 `/communaute`, pour tout joueur connecté, ligue ou non, sans réactions. Une fois les points d'une
 finale calculés (`recomputeResultSheet`, `recomputeCompetition`), `publishGameMoments` lit chaque

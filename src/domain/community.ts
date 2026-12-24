@@ -257,7 +257,7 @@ function latestOf<T>(items: T[], at: (item: T) => string): T | null {
 }
 
 /** How long a moment of a league counts as news: the last 24 hours, no visit recorded (#1989). */
-export const LEAGUE_NEWS_WINDOW_MS = 86_400_000;
+const LEAGUE_NEWS_WINDOW_MS = 86_400_000;
 
 /** A league with news: how many moments of the last 24 hours, and when the latest happened. */
 export type LeagueNews = { leagueId: string; leagueName: string; count: number; at: string };
