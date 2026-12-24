@@ -2,10 +2,11 @@
 -- published evening, before its lock: one athlete per event of the evening, priced by the admin,
 -- not withdrawn, within the evening's credits (read from the evening: 50 credits and 5 events are
 -- refused at 51). One team per player and per evening. A visitor reads no team; another player's
--- team is read only after the lock, and only by a player who shares a league.
+-- team is read only after the lock, and only by a player who shares a league. A blocked player's
+-- team is read by no one else (#2411).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(23);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('e2040000-0000-0000-0000-000000000001', 'joueuse@example.test'),
@@ -195,6 +196,22 @@ select is((select count(*)::int from express_picks where evening_id = (select th
 select pg_temp.as_user('e2040000-0000-0000-0000-000000000003');
 select is((select count(*)::int from express_picks where evening_id = (select three from evening)),
   0, 'after the lock, a player without a common league does not read the team');
+
+-- #2411: once blocked, the player's team is no longer read by a league mate; they still read it.
+reset role;
+update profiles set blocked_at = now() where id = 'e2040000-0000-0000-0000-000000000001';
+set local role authenticated;
+select pg_temp.as_user('e2040000-0000-0000-0000-000000000002');
+select is((select count(*)::int from express_picks where evening_id = (select three from evening)
+             and user_id = 'e2040000-0000-0000-0000-000000000001'),
+  0, 'after the lock, a league mate reads no pick of a blocked player');
+select is((select count(*)::int from express_teams where evening_id = (select three from evening)
+             and user_id = 'e2040000-0000-0000-0000-000000000001'),
+  0, 'after the lock, a league mate reads no team of a blocked player');
+select pg_temp.as_user('e2040000-0000-0000-0000-000000000001');
+select is((select count(*)::int from express_picks where evening_id = (select three from evening)
+             and user_id = 'e2040000-0000-0000-0000-000000000001'),
+  3, 'a blocked player still reads their own team');
 
 select * from finish();
 rollback;
