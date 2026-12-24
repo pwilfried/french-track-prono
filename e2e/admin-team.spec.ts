@@ -21,7 +21,7 @@ test("the owner adds a player to the admin team, then removes them", async ({ pa
     update profiles set is_admin = true, is_owner = true where pseudo = '${owner.pseudo}'`);
   try {
     await passSecondFactor(page);
-    await openAdminSection(page, "Équipe admin");
+    await openAdminSection(page, "Équipe");
     await expect(page.getByRole("heading", { name: "Équipe admin" })).toBeVisible();
     await expect(page.getByText("Propriétaire", { exact: true })).toBeVisible();
 

@@ -1,11 +1,21 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { test } from "@playwright/test";
-
+import { passSecondFactor } from "../e2e/admin";
+import { test } from "../e2e/fixtures";
 import { newPlayer, signUp } from "../e2e/players";
 import { sql } from "../src/infra/contract/database";
+import {
+  captureLine,
+  captureOrder,
+  isAdminRoute,
+  landedOnNotFound,
+  redirectedToSecondFactor,
+  routesToCapture,
+  SECOND_FACTOR,
+  segmentKind,
+} from "./routes";
 
 /**
  * Screenshots of the pages a pull request touches (#454), at 390 px, light and dark, signed in as
@@ -39,11 +49,24 @@ function gitGrep(text: string): string[] {
   }
 }
 
-/** The pages touched by the diff: its app files, and the app files importing its components. */
-function touchedRoutes(): string[] {
-  const files = execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" })
+/** The files the PR changes, still present. */
+function changedFiles(): string[] {
+  return execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" })
     .split("\n")
     .filter((f) => existsSync(f));
+}
+
+/** Every page of the back-office. */
+function adminRoutes(): string[] {
+  return readdirSync("src/app/admin", { recursive: true, encoding: "utf8" })
+    .filter((f) => f === "page.tsx" || f.endsWith("/page.tsx"))
+    .map((f) => routeOf(join("src/app/admin", f)))
+    .filter((r): r is string => r !== undefined)
+    .sort();
+}
+
+/** The pages touched by the diff: its app files, and the app files importing its components. */
+function touchedRoutes(files: string[]): string[] {
   const appFiles = files.filter((f) => f.startsWith("src/app/"));
   for (const component of files.filter(
     (f) => /^src\/components\/.*\.tsx$/.test(f) && !f.includes(".stories."),
@@ -54,24 +77,24 @@ function touchedRoutes(): string[] {
   return [...new Set(appFiles.map(routeOf).filter((r): r is string => r !== undefined))].sort();
 }
 
-/** Values for the dynamic segments, keyed by the segment and the one before it (/admin/competitions/[slug]
- * is "competitions/[slug]"). Undefined: the page is listed as not captured. */
+/** An example value for a dynamic segment. Undefined: the page is listed as not captured. */
 function segmentValue(parent: string, segment: string, email: string): string | undefined {
   const league = () =>
     sql(`select l.id || ' ' || l.invite_code from leagues l join auth.users u on u.id = l.owner_id
          where u.email = '${email}'`).split(" ");
-  switch (`${parent}/${segment}`) {
-    case "competitions/[slug]":
-    case "admin/[slug]":
+  switch (segmentKind(parent, segment)) {
+    case "competition":
       return competition;
-    case "epreuves/[slug]":
+    case "event":
       return sql(`select e.slug from events e join competitions c on c.id = e.competition_id
                   where c.slug = '${competition}' order by e.lock_at limit 1`);
-    case "athletes/[slug]":
+    case "athlete":
       return sql(`select slug from athletes order by slug limit 1`);
-    case "ligues/[id]":
+    case "club":
+      return sql(`select id from clubs order by id limit 1`);
+    case "league":
       return league()[0];
-    case "rejoindre/[code]":
+    case "invite":
       return league()[1];
     default:
       return undefined;
@@ -93,9 +116,15 @@ const fileName = (route: string) =>
   route === "/" ? "accueil" : route.slice(1).replace(/[^a-z0-9]+/gi, "-");
 
 test("screenshots of the touched pages", async ({ page }) => {
-  test.setTimeout(10 * 60_000);
+  test.setTimeout(15 * 60_000);
   mkdirSync(out, { recursive: true });
-  const routes = touchedRoutes();
+  const files = changedFiles();
+  const { routes, skipped } = routesToCapture(
+    files,
+    touchedRoutes(files),
+    adminRoutes(),
+    MAX_ROUTES,
+  );
   const lines: string[] = [];
   if (routes.length === 0) {
     writeFileSync(join(out, "routes.md"), "");
@@ -110,25 +139,37 @@ test("screenshots of the touched pages", async ({ page }) => {
     l as (insert into leagues (name, owner_id) select 'Ligue des captures', id from u returning id, owner_id)
     insert into league_members (league_id, user_id, role) select id, owner_id, 'owner' from l`);
 
-  for (const route of routes.slice(0, MAX_ROUTES)) {
+  // The back-office asks for its second factor (#1296): pass it before its pages, but after
+  // capturing the second factor page itself, which then sends the admin on (#2305).
+  let secondFactorPassed = false;
+  for (const route of captureOrder(routes)) {
     const url = resolve(route, admin.email);
     if (!url) {
       lines.push(`- \`${route}\` : pas de valeur d'exemple pour ce segment, page non capturée.`);
       continue;
     }
+    if (isAdminRoute(route) && route !== SECOND_FACTOR && !secondFactorPassed) {
+      await passSecondFactor(page);
+      secondFactorPassed = true;
+    }
+    let redirected = false;
+    let notFound = false;
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto(url);
+      const response = await page.goto(url);
       await page.waitForLoadState("networkidle");
+      redirected ||= redirectedToSecondFactor(route, new URL(page.url()).pathname);
+      notFound ||= landedOnNotFound(response?.status(), await page.title());
       await page.screenshot({
         path: join(out, `${fileName(route)}-${scheme}.png`),
         fullPage: true,
       });
     }
-    lines.push(`- \`${url}\` : ${fileName(route)}`);
+    lines.push(captureLine(url, fileName(route), { secondFactor: redirected, notFound }));
+    if (redirected) console.error(`::warning::ui-shots: ${url} ends on ${SECOND_FACTOR}`);
+    if (notFound) console.error(`::warning::ui-shots: ${url} answers "not found" (404)`);
   }
-  if (routes.length > MAX_ROUTES)
-    lines.push(`- … et ${routes.length - MAX_ROUTES} autres pages, non capturées.`);
+  if (skipped > 0) lines.push(`- … et ${skipped} autres pages, non capturées.`);
   writeFileSync(join(out, "routes.md"), lines.join("\n") + "\n");
   // Keeps the summary readable in the job log too.
   console.log(readFileSync(join(out, "routes.md"), "utf8"));

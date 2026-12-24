@@ -5,7 +5,7 @@ import { PAGE_TITLE } from "@/components/game/section-title";
 import { cn } from "@/lib/utils";
 
 import { messages } from "../../messages.fr";
-import { AdminMenuWithTodo, type AdminSection } from "./admin-menu";
+import { AdminMenuWithTodo, AdminTabs, type AdminSection } from "./admin-menu";
 
 /** The back-office band, the back link, the title and the sections menu of an admin page. */
 export function AdminShell({
@@ -57,6 +57,7 @@ export function AdminShell({
           )}
           {kicker && <p className="-mb-3 text-sm font-bold text-muted-foreground">{kicker}</p>}
           <h1 className={`${PAGE_TITLE} text-4xl [overflow-wrap:anywhere]`}>{title}</h1>
+          {section && !back && <AdminTabs section={section} />}
           {children}
         </div>
       </div>
