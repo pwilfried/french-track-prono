@@ -161,6 +161,8 @@ export { createInMemoryEventPredictionCounter } from "./in-memory/event-predicti
 export { createSupabaseEventPredictionCounter } from "./supabase/event-prediction-counter";
 export { createInMemoryManagerRuleStore } from "./in-memory/manager-rule-repository";
 export { createSupabaseManagerRuleRepository } from "./supabase/manager-rule-repository";
+export { createInMemoryExpressEveningStore } from "./in-memory/express-evening-repository";
+export { createSupabaseExpressEveningRepository } from "./supabase/express-evening-repository";
 export { createInMemoryManagerLeagueStore } from "./in-memory/manager-league-repository";
 export { createSupabaseManagerLeagueRepository } from "./supabase/manager-league-repository";
 export { createInMemoryManagerReplacementStore } from "./in-memory/manager-replacement-repository";
