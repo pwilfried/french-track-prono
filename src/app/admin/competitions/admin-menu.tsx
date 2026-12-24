@@ -79,7 +79,7 @@ const ENTRIES: { key: EntryKey; tabs: AdminTab[] }[] = [
     tabs: [
       { id: "scale", href: "/admin/bareme", section: "scale" },
       { id: "jokers", href: "/admin/jokers", section: "jokers" },
-      { id: "trophies", href: "/admin/trophees", section: "trophies" },
+      { id: "trophies", href: "/admin/recompenses", section: "trophies" },
     ],
   },
   {
