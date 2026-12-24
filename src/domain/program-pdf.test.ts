@@ -176,4 +176,23 @@ describe("parseProgramPdf on the real layout", () => {
     expect(finals).toHaveLength(5);
     expect(finals[3]!.athletes).toEqual([{ name: "OMEGA Lea", countryCode: "BEL" }]);
   });
+
+  it("reads a title written twice on the same line once", () => {
+    const text = [
+      "Meeting Exemple League",
+      "800m Men 800m Men",
+      "Start Time: 18:45",
+      "Lane Name Nat Date of Birth Sport Class PB SB",
+      "4-1 ALPHA Bruno FRA 22 FEB 1999 1:42.43 1:43.83 11",
+      "Pole Vault Women Pole Vault Women",
+      "Start Time: 19:10",
+      "1 OMEGA Lea BEL 6 OCT 1998 4.80 4.75 42",
+    ].join("\n");
+    const parsed = parseProgramPdf(text);
+    if ("error" in parsed) throw new Error(parsed.error);
+    expect(parsed.finals.map((f) => [f.discipline, f.gender])).toEqual([
+      ["800m", "M"],
+      ["Pole Vault", "F"],
+    ]);
+  });
 });
