@@ -4656,7 +4656,6 @@ export const messages = {
       `Barème : ${values.slice(0, -1).join(", ")} et ${values.at(-1)} point pour les ${values.length} premiers de chaque épreuve.`,
   },
   managerRules: {
-    title: "Règles Manager",
     subtitle:
       "Les règles générales de French Track Manager. Une ligue copie les règles en vigueur à sa création et les garde : un changement ne touche que les ligues créées ensuite.",
     team: "Budget et équipe",
@@ -4790,7 +4789,6 @@ export const messages = {
   },
   /** Manager › Cotes in the back-office (#1265): the current and suggested price of every athlete. */
   adminManagerPrices: {
-    title: "Cotes Manager",
     subtitle: "Admins de l'app seulement",
     curve: "Courbe de prix",
     editRules: "Modifier dans les règles",

@@ -1,39 +1,46 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 
 import { messages } from "../../messages.fr";
-
-const tab = (on: boolean) =>
-  on
-    ? "flex min-h-11 items-center justify-center rounded-full bg-brand font-bold text-brand-foreground"
-    : "flex min-h-11 items-center justify-center rounded-full font-semibold text-muted-foreground";
+import { AdminShell } from "../competitions/admin-shell";
 
 const TABS = [
-  { key: "rules", href: "/admin/manager", label: messages.managerRules.rulesTab },
-  { key: "prices", href: "/admin/manager/cotes", label: messages.managerRules.pricesTab },
-  { key: "mercatos", href: "/admin/manager/mercatos", label: messages.managerRules.mercatosTab },
-  { key: "points", href: "/admin/manager/points", label: messages.managerRules.pointsTab },
+  { id: "rules", href: "/admin/manager", label: messages.managerRules.rulesTab },
+  { id: "prices", href: "/admin/manager/cotes", label: messages.managerRules.pricesTab },
+  { id: "mercatos", href: "/admin/manager/mercatos", label: messages.managerRules.mercatosTab },
+  { id: "points", href: "/admin/manager/points", label: messages.managerRules.pointsTab },
 ] as const;
 
+export type ManagerTab = (typeof TABS)[number]["id"];
+
+const TAB_PREFIX = "manager-tab";
+const PANEL = "manager-panel";
+
 /**
- * Manager in the back-office (#1307): its rules, the points computed for each competition, the
- * athletes' prices, and the Manager express evenings (#2039).
+ * Manager in the back-office (#1307, #1314): its rules, the athletes' prices, the mercatos under
+ * way and the points computed for each competition. Each page is titled by its own tab, and the
+ * tabs are the segmented `ViewTabs` of Leagues and Messages (the chosen one reads at night too).
  */
-export function ManagerTabs({ current }: { current: (typeof TABS)[number]["key"] }) {
+export function ManagerShell({ current, children }: { current: ManagerTab; children: ReactNode }) {
+  const title = TABS.find((t) => t.id === current)!.label;
   return (
-    <nav
-      aria-label={messages.managerRules.tabs}
-      className="grid grid-cols-4 gap-1 rounded-full bg-muted p-1"
-    >
-      {TABS.map((t) => (
-        <Link
-          key={t.key}
-          href={t.href}
-          aria-current={current === t.key ? "page" : undefined}
-          className={tab(current === t.key)}
-        >
-          {t.label}
-        </Link>
-      ))}
-    </nav>
+    <AdminShell title={title} section="manager">
+      <ViewTabs
+        label={messages.managerRules.tabs}
+        tabs={TABS}
+        selected={current}
+        idPrefix={TAB_PREFIX}
+        panelId={PANEL}
+        fit
+      />
+      <div
+        id={PANEL}
+        {...tabPanelProps(TABS.length, TAB_PREFIX, current)}
+        className="flex flex-col gap-4"
+      >
+        {children}
+      </div>
+    </AdminShell>
   );
 }

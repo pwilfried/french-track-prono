@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 
 import { messages } from "../../../messages.fr";
 import { computeManagerScoresAction } from "../../competitions/actions";
-import { ActionNotice, AdminShell } from "../../competitions/admin-shell";
+import { ActionNotice } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
-import { ManagerTabs } from "../manager-tabs";
+import { ManagerShell } from "../manager-tabs";
 
 /**
  * Manager › Points (#1307): every results sheet computes the Manager scores of its competition;
@@ -38,8 +38,7 @@ export default async function ManagerPointsPage({
   const t = messages.adminManagerPoints;
 
   return (
-    <AdminShell title={messages.managerRules.title} section="manager">
-      <ManagerTabs current="points" />
+    <ManagerShell current="points">
       <p className="text-sm text-muted-foreground">{t.subtitle}</p>
       <ActionNotice saved={false} error={error} />
       {search.manager !== undefined && !error && (
@@ -101,6 +100,6 @@ export default async function ManagerPointsPage({
           ))}
         </ul>
       )}
-    </AdminShell>
+    </ManagerShell>
   );
 }
