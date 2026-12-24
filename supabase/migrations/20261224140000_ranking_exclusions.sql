@@ -48,17 +48,6 @@ alter table admin_actions add constraint admin_actions_action_check
                     'admin_sign_in', 'add_admin', 'remove_admin', 'search_email',
                     'export_personal_data'));
 
--- The player is excluded from that ranking.
-create function private.excluded_from_ranking(p_user uuid, p_league uuid, p_season int)
-returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from ranking_exclusions x
-                 where x.user_id = p_user and x.league_id is not distinct from p_league
-                   and x.season = p_season)
-$$;
-revoke execute on function private.excluded_from_ranking(uuid, uuid, int)
-  from public, anon, authenticated;
-
 -- A frozen ranking of the league for the season is frozen again (after an exclusion or its undo);
 -- none frozen yet: nothing to do, the daily task freezes it with the exclusions.
 create function private.refreeze_league_season(p_league uuid, p_season int) returns void
@@ -240,6 +229,15 @@ grant execute on function league_ranking_exclusions(uuid) to authenticated;
 create or replace function private.ranking_totals(p_competitions text[], p_family text)
 returns table (user_id uuid, points int, perfect_podiums int, winners_found int)
 language sql stable set search_path = public, pg_temp as $$
+  -- The excluded players of each competition asked, computed once: season_of (not inlined, it
+  -- sets search_path) runs per competition, never per line of points. A direct read of the table:
+  -- the callers (ranking_page, club_ranking) are security definer.
+  with excluded as materialized (
+    select x.user_id, c.id as competition_id
+    from ranking_exclusions x
+    join competitions c on c.slug = any(p_competitions) and season_of(c.ends_on) = x.season
+    where x.league_id is null
+  )
   select s.user_id, sum(s.points)::int,
          (count(*) filter (where s.detail -> 'reasons' @> '[{"kind": "perfect_podium"}]'))::int,
          (count(*) filter (where s.detail -> 'reasons' @> '[{"kind": "exact", "slot": 1}]'))::int
@@ -252,7 +250,8 @@ language sql stable set search_path = public, pg_temp as $$
     and (p_family is null
          or s.user_id in (select a.profile_id from private.family_ranking_animals() a
                           where a.animal = p_family))
-    and not private.excluded_from_ranking(s.user_id, null, season_of(co.ends_on))
+    and not exists (select 1 from excluded x
+                    where x.user_id = s.user_id and x.competition_id = co.id)
   group by s.user_id
 $$;
 revoke execute on function private.ranking_totals(text[], text) from public, anon, authenticated;
@@ -283,7 +282,9 @@ language sql stable security definer set search_path = public as $$
   left join league_joker_plays jp on jp.league_id = m.league_id and jp.user_id = m.user_id
                                  and jp.event_id = s.event_id
   where m.league_id = p_league
-    and not private.excluded_from_ranking(m.user_id, p_league, p_season)
+    and not exists (select 1 from ranking_exclusions x
+                    where x.user_id = m.user_id and x.league_id = p_league
+                      and x.season = p_season)
   group by m.user_id
 $$;
 revoke execute on function private.league_season_points(uuid, int)

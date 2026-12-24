@@ -4,7 +4,7 @@
 -- back the state before.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(30);
+select plan(31);
 
 insert into auth.users (id, email) values
   ('13160000-0000-0000-0000-000000000001', 'owner-exclusion@example.test'),
@@ -56,6 +56,13 @@ from (values ('13160000-0000-0000-0000-000000000002'::uuid, 20),
 insert into league_predictions (league_id, user_id, event_id)
 select '13161000-0000-0000-0000-000000000001', user_id, event_id from score_events
 where reason = 'test' and competition_id = '1316c000-0000-0000-0000-000000000001';
+-- The season before, the cheater 7, on a competition out of the league.
+insert into competitions (id, slug, name, starts_on, ends_on) values
+  ('1316c000-0000-0000-0000-000000000002', 'test-exclusion-older', 'Juin exclusion avant',
+   make_date((select prev from s) - 1, 6, 15), make_date((select prev from s) - 1, 6, 15));
+insert into score_events (user_id, competition_id, source, points, reason)
+values ('13160000-0000-0000-0000-000000000002', '1316c000-0000-0000-0000-000000000002',
+        'prediction', 7, 'test-older');
 -- The season over is frozen with the cheater first.
 select private.freeze_league_season('13161000-0000-0000-0000-000000000001', (select prev from s));
 
@@ -65,8 +72,7 @@ select ok(not has_function_privilege('anon', 'admin_exclude_from_ranking(uuid[],
 select ok(not has_function_privilege('anon', 'league_ranking_exclusions(uuid)', 'execute'),
   'a visitor cannot read the exclusions of a league');
 select ok(
-  not has_function_privilege('authenticated', 'private.excluded_from_ranking(uuid, uuid, int)', 'execute')
-  and not has_function_privilege('authenticated', 'private.undo_ranking_exclusion(admin_actions)', 'execute')
+  not has_function_privilege('authenticated', 'private.undo_ranking_exclusion(admin_actions)', 'execute')
   and not has_function_privilege('authenticated', 'private.refreeze_league_season(uuid, int)', 'execute'),
   'the private helpers are for the database only');
 select ok(
@@ -204,6 +210,12 @@ select results_eq(
   $$select user_id::text, points from league_season_ranking('13161000-0000-0000-0000-000000000001', (select prev from s)) where rank = 1$$,
   $$values ('13160000-0000-0000-0000-000000000002', 20::bigint)$$,
   'an exclusion from the general ranking leaves the league rankings as they are');
+-- Competitions over two seasons: only the season of the exclusion is taken out.
+select results_eq(
+  $$select pseudo, points from ranking_page(array['test-exclusion-june', 'test-exclusion-older'])
+    order by line_no$$,
+  $$values ('Exclu Jumeau'::text, 15), ('Exclu Tricheur'::text, 7), ('Exclu Loyal'::text, 5)$$,
+  'over two seasons, the excluded player keeps the points of the other season only');
 
 select * from finish();
 rollback;
