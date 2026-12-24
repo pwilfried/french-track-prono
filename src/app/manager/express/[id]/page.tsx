@@ -11,6 +11,7 @@ import {
   expressScoredTeam,
   getExpressPlay,
   getExpressRanking,
+  getExpressTeamOf,
 } from "@/application/manager-express-team";
 import { LockLine } from "@/components/countdown/lock-line";
 import { ErrorNotice } from "@/components/error-notice";
@@ -18,20 +19,15 @@ import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { ChevronLeft } from "@/components/game/icons";
 import { PAGE_TITLE } from "@/components/game/section-title";
 import { Singlet } from "@/components/game/singlet";
-import { TIME_ZONE } from "@/domain/competition";
 import { createSupabaseExpressTeamRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
 import { getCurrentUser, getSessionClient } from "../../../session";
 import { ExpressComposer } from "./composer";
-import { EveningRanking, RANKING_PAGE } from "./evening-ranking";
+import { EveningRanking, type OpenedTeam, RANKING_PAGE } from "./evening-ranking";
+import { ScoredTeam } from "./scored-team";
 
 const t = messages.managerExpressPlay;
-const hour = new Intl.DateTimeFormat("fr-FR", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: TIME_ZONE,
-});
 
 export const metadata: Metadata = { title: t.title };
 
@@ -40,16 +36,23 @@ export const metadata: Metadata = { title: t.title };
  * everyone; the player picks one athlete per event within the evening's credits and validates
  * (an account is asked then). Once validated, the team is shown ready, changeable until the lock.
  * Once locked (#2041, views 6 and 7): the points of each athlete and the ranking of the evening,
- * for signed-in players only (`?vue=ligues`: « Mes ligues », `?voir=`: more lines).
+ * for signed-in players only (`?vue=ligues`: « Mes ligues », `?voir=`: more lines,
+ * `?joueur=<id>`: the team of a player of my leagues, opened under their line).
  */
 export default async function ExpressEveningPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ changer?: string; equipe?: string; vue?: string; voir?: string }>;
+  searchParams: Promise<{
+    changer?: string;
+    equipe?: string;
+    vue?: string;
+    voir?: string;
+    joueur?: string;
+  }>;
 }) {
-  const [{ id }, { changer, equipe, vue, voir }, user] = await Promise.all([
+  const [{ id }, { changer, equipe, vue, voir, joueur }, user] = await Promise.all([
     params,
     searchParams,
     getCurrentUser(),
@@ -71,12 +74,20 @@ export default async function ExpressEveningPage({
   const showTeam = team !== null && changer === undefined;
   const leagues = vue === "ligues";
   let rankings: { all: ExpressRankingView; view: ExpressRankingView } | null = null;
+  let opened: OpenedTeam | null = null;
   if (locked && user) {
     const ranking = (only: boolean) =>
       getExpressRanking({ teams }).execute({ id, userId: user.userId, leagues: only });
+    // Another player's team opens from « Mes ligues » only: the players of my leagues.
+    const other = leagues && joueur && joueur !== user.userId ? joueur : null;
     try {
-      const [all, view] = await Promise.all([ranking(false), leagues ? ranking(true) : null]);
+      const [all, view, scored] = await Promise.all([
+        ranking(false),
+        leagues ? ranking(true) : null,
+        other ? getExpressTeamOf({ teams }).execute({ evening, userId: other }) : null,
+      ]);
       rankings = { all, view: view ?? all };
+      if (other) opened = { userId: other, scored };
     } catch (error) {
       if (!(error instanceof UseCaseError)) throw error;
       return <Unavailable retryHref={self} />;
@@ -103,6 +114,7 @@ export default async function ExpressEveningPage({
           evening={evening}
           team={team}
           rankings={rankings}
+          opened={opened}
           leagues={leagues}
           shown={shown}
           self={self}
@@ -184,6 +196,7 @@ function LockedEvening({
   evening,
   team,
   rankings,
+  opened,
   leagues,
   shown,
   self,
@@ -191,6 +204,7 @@ function LockedEvening({
   evening: ExpressPlayEvening;
   team: ExpressTeam | null;
   rankings: { all: ExpressRankingView; view: ExpressRankingView } | null;
+  opened: OpenedTeam | null;
   leagues: boolean;
   shown: number;
   self: string;
@@ -220,54 +234,15 @@ function LockedEvening({
           <p className="text-game-ink-soft">{t.lockedEmpty}</p>
         </header>
       )}
-      {scored.length > 0 && (
-        <ul
-          aria-label={t.teamLabel}
-          className="divide-y divide-game-line overflow-hidden rounded-2xl bg-game-card"
-        >
-          {scored.map(({ event, athlete, points }) => {
-            const result = athlete.result;
-            return (
-              <li key={event.eventId} className="flex items-center gap-3 px-4 py-3">
-                <Singlet country={athlete.countryCode} bib={athlete.countryCode} size={44} />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-bold">{athlete.name}</span>
-                  <span className="text-sm text-game-ink-soft">
-                    {messages.events.name(event.discipline, event.gender)}
-                  </span>
-                </div>
-                {result ? (
-                  <span className="flex shrink-0 flex-col items-end gap-0.5">
-                    <span
-                      aria-label={t.gainLabel(points)}
-                      className={
-                        points > 0
-                          ? "rounded-full bg-game-win px-2.5 font-game text-xl font-black text-game-night tabular-nums"
-                          : "font-game text-xl font-black tabular-nums"
-                      }
-                    >
-                      {t.gain(points)}
-                    </span>
-                    <span className="text-sm text-game-ink-soft">
-                      {result.status === "ok"
-                        ? result.place === null
-                          ? t.outOfTop
-                          : t.place(result.place)
-                        : t.outcome[result.status]}
-                    </span>
-                  </span>
-                ) : (
-                  <span className="shrink-0 text-game-ink-soft tabular-nums">
-                    {hour.format(new Date(event.startsAt))}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {scored.length > 0 && <ScoredTeam scored={scored} label={t.teamLabel} />}
       {rankings ? (
-        <EveningRanking view={rankings.view} leagues={leagues} shown={shown} self={self} />
+        <EveningRanking
+          view={rankings.view}
+          leagues={leagues}
+          opened={opened}
+          shown={shown}
+          self={self}
+        />
       ) : (
         <div className="flex flex-col gap-3">
           <p>{t.signInToSee}</p>

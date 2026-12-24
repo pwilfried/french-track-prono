@@ -5,6 +5,7 @@ import {
   expressScoredTeam,
   getExpressPlay,
   getExpressRanking,
+  getExpressTeamOf,
   saveExpressTeam,
 } from "@/application/manager-express-team";
 import { UseCaseError } from "@/application/errors";
@@ -69,6 +70,11 @@ async function given(teams: Record<string, [number, number, number]>) {
       }),
     play: (player: string) =>
       getExpressPlay({ teams: store.session(player) }).execute("soiree", true, now),
+    teamOf: async (viewer: string, player: string) => {
+      const teams = store.session(viewer);
+      const seen = await teams.evening("soiree");
+      return getExpressTeamOf({ teams }).execute({ evening: seen!, userId: player });
+    },
     visitor: () =>
       getExpressRanking({ teams: store.session(null) }).execute({
         id: "soiree",
@@ -154,5 +160,20 @@ describe("Manager express: the points and the ranking of the evening", () => {
   it("shows the ranking to signed-in players only", async () => {
     const w = await given({ ana: [1, 3, 5] });
     await expect(w.visitor()).rejects.toThrowError(new UseCaseError("EXPRESS_SIGN_IN"));
+  });
+
+  it("shows the team of a player of my leagues with its points, never the team of another", async () => {
+    // Given Ana and Bob, who share a league, and Cid, who shares none
+    const w = await given({ ana: [1, 3, 5], bob: [2, 2, 5], cid: [5, 5, 5] });
+    w.place(0, 2, 1);
+    // When Ana opens Bob's team, then Cid's
+    const bob = await w.teamOf("ana", "bob");
+    // Then she sees Bob's athletes and what each brings, and nothing of Cid's
+    expect(bob?.map((s) => [s.athlete.athleteId, s.points])).toEqual([
+      ["e0-2", 10],
+      ["e1-2", 0],
+      ["e2-5", 0],
+    ]);
+    expect(await w.teamOf("ana", "cid")).toBeNull();
   });
 });

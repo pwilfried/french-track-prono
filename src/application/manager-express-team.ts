@@ -58,6 +58,11 @@ export interface ExpressTeamRepository {
   evening(id: string): Promise<ExpressPlayEvening | null>;
   /** The signed-in player's team for the evening, or null (none yet, or a visitor). */
   myTeam(id: string): Promise<ExpressTeam | null>;
+  /**
+   * Another player's team (#2041), or null when it is not readable: before the lock, or without a
+   * league in common (the rules of #2040, held by the database).
+   */
+  teamOf(id: string, userId: string): Promise<ExpressTeam | null>;
   save(id: string, picks: ExpressPick[]): Promise<{ spent: number } | ExpressTeamRefusal>;
   /**
    * The points and the credits of every team of the evening (#2041), computed by the database; no
@@ -157,6 +162,22 @@ export function expressScoredTeam(
       ? [{ event, athlete, points: expressPlacePoints(athlete.result ?? undefined) }]
       : [];
   });
+}
+
+/**
+ * The team of another player of the evening with the points of each athlete (#2041), or null when
+ * it is not readable (before the lock, no league in common, or no team).
+ */
+export function getExpressTeamOf(ports: { teams: ExpressTeamRepository }) {
+  return {
+    async execute(input: {
+      evening: ExpressPlayEvening;
+      userId: string;
+    }): Promise<ExpressScoredPick[] | null> {
+      const team = await ports.teams.teamOf(input.evening.id, input.userId);
+      return team ? expressScoredTeam(input.evening, team) : null;
+    },
+  };
 }
 
 /** How many events of the evening have no result yet. */

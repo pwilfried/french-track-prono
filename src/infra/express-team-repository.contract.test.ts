@@ -45,6 +45,7 @@ expressTeamRepositoryContract("in-memory fake", async () => {
     player: store.session("player"),
     other: store.session("other"),
     visitor: store.session(null),
+    playerId: "player",
     eveningId: "evening",
     events,
     lock: async () => {
@@ -56,6 +57,7 @@ expressTeamRepositoryContract("in-memory fake", async () => {
       for (const [n, place] of places)
         store.enterResult(eventId, athleteIds[n - 1]!, { status: "ok", place });
     },
+    shareLeague: async () => store.addLeague(["player", "other"]),
     restore: async () => {},
   };
 });
@@ -109,6 +111,7 @@ if (url && key) {
       player: createSupabaseExpressTeamRepository(player.client, player.userId),
       other: createSupabaseExpressTeamRepository(other.client, other.userId),
       visitor: createSupabaseExpressTeamRepository(visitor, null),
+      playerId: player.userId,
       eveningId,
       events,
       lock: async () => {
@@ -125,8 +128,16 @@ if (url && key) {
           from unnest(array['${places.map(([n]) => athleteIds[n - 1]).join("','")}'],
                       array[${places.map(([, place]) => place).join(",")}]) as a(id, place)`);
       },
+      shareLeague: async () => {
+        sql(`with l as (insert into leagues (name, owner_id)
+              values ('Ligue ${slug}', '${player.userId}') returning id)
+          insert into league_members (league_id, user_id, role)
+          select id, '${player.userId}'::uuid, 'owner'::league_role from l
+          union all select id, '${other.userId}'::uuid, 'member'::league_role from l`);
+      },
       restore: async () => {
-        sql(`delete from competitions where slug = '${slug}'`);
+        sql(`delete from leagues where name = 'Ligue ${slug}';
+          delete from competitions where slug = '${slug}'`);
       },
     };
   });
