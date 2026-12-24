@@ -59,6 +59,11 @@ export {
   createSupabaseRewardsAdminReader,
   type WitnessPick,
 } from "./supabase/rewards-admin-reader";
+export {
+  createInMemoryRankingExclusionStore,
+  type RankingExclusionFixture,
+} from "./in-memory/ranking-exclusion-repository";
+export { createSupabaseRankingExclusionRepository } from "./supabase/ranking-exclusion-repository";
 export { createInMemoryClubRankingSettingsStore } from "./in-memory/club-ranking-settings-repository";
 export { createSupabaseClubRankingSettingsRepository } from "./supabase/club-ranking-settings-repository";
 export { createInMemorySeasonStore } from "./in-memory/season-repository";

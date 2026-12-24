@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { DisciplineFamily } from "./discipline";
 import {
   competitionOver,
+  exclusionPodium,
   freshTrophies,
   generalMetal,
   generalTrophies,
@@ -506,5 +507,63 @@ describe("invariants", () => {
         expect(new Set(all.map(trophyKey)).size).toBe(all.length);
       }),
     );
+  });
+});
+
+describe("the podium after an exclusion (#1316)", () => {
+  const lines = [line("ana", 30), line("bob", 20), line("cyd", 10), line("dan", 5), line("eve", 2)];
+  const members = ["ana", "bob", "cyd", "dan", "eve"];
+
+  it("moves the next ones up and tells each place where it was", () => {
+    const preview = exclusionPodium(lines, members, ["ana"]);
+
+    expect(preview.after).toEqual([
+      { userId: "bob", rank: 1, points: 20, rankBefore: 2 },
+      { userId: "cyd", rank: 2, points: 10, rankBefore: 3 },
+      { userId: "dan", rank: 3, points: 5, rankBefore: 4 },
+    ]);
+    expect(preview.before.map((p) => p.userId)).toEqual(["ana", "bob", "cyd"]);
+    expect(preview.excludedRanks).toEqual([{ userId: "ana", rank: 1 }]);
+    expect(preview.players).toBe(5);
+  });
+
+  it("leaves out several linked accounts at once", () => {
+    const preview = exclusionPodium(lines, members, ["ana", "cyd"]);
+
+    expect(preview.after.map((p) => [p.userId, p.rank, p.rankBefore])).toEqual([
+      ["bob", 1, 2],
+      ["dan", 2, 4],
+      ["eve", 3, 5],
+    ]);
+  });
+
+  it("changes nothing on the podium for a player below it", () => {
+    const preview = exclusionPodium(lines, members, ["eve"]);
+
+    expect(preview.after).toEqual(preview.before);
+    expect(preview.excludedRanks).toEqual([{ userId: "eve", rank: 5 }]);
+  });
+
+  it("never puts a player without any point on the podium", () => {
+    const preview = exclusionPodium(
+      [line("ana", 30), line("bob", 20)],
+      ["ana", "bob", "cyd"],
+      ["ana"],
+    );
+
+    expect(preview.after.map((p) => p.userId)).toEqual(["bob"]);
+  });
+
+  it("ranks every player with a line when no members are given (the general ranking)", () => {
+    const preview = exclusionPodium(lines, null, ["bob"]);
+
+    expect(preview.after.map((p) => p.userId)).toEqual(["ana", "cyd", "dan"]);
+    expect(preview.excludedRanks).toEqual([{ userId: "bob", rank: 2 }]);
+  });
+
+  it("gives no rank to an excluded player outside the ranking", () => {
+    expect(exclusionPodium(lines, members, ["zoe"]).excludedRanks).toEqual([
+      { userId: "zoe", rank: null },
+    ]);
   });
 });

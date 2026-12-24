@@ -1,13 +1,19 @@
 import { UseCaseError } from "@/application/errors";
+import { getPodiumFlags, type PodiumFlag } from "@/application/ranking-exclusions";
 import { ErrorNotice } from "@/components/error-notice";
 import { competitionSeason, seasonBounds, seasonName, seasonOf } from "@/domain/season";
 import { MedalDot } from "@/components/game/medal-dot";
-import { createSupabaseJobRunReader, createSupabaseRewardsAdminReader } from "@/infra";
+import {
+  createSupabaseJobRunReader,
+  createSupabaseRankingExclusionRepository,
+  createSupabaseRewardsAdminReader,
+} from "@/infra";
 
 import { currentCompetitionDay, loadCompetitions, loadSeasonCutover } from "../../competition";
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
+import { PodiumFlags } from "./podium-flags";
 import { AwardForm, CutoverForm } from "./trophy-forms";
 
 const text = messages.adminTrophies;
@@ -17,13 +23,24 @@ const MEDAL = { gold: 1, silver: 2, bronze: 3 } as const;
 
 /**
  * The season trophies (#822, #1315): the last automatic draw, the roll of the season, the
- * catalogue, the cutover of the athletics season (#1225) and the draw by hand.
+ * catalogue, the cutover of the athletics season (#1225) and the draw by hand. On top, the
+ * podiums to check (#1316).
  */
 export default async function AdminTrophiesPage() {
   const { client } = await adminOnly();
   const rewards = createSupabaseRewardsAdminReader(client);
   const [{ coming, past }, cutover] = await Promise.all([loadCompetitions(), loadSeasonCutover()]);
   const current = seasonOf(currentCompetitionDay(), cutover);
+  // « Podium à vérifier » (#1316): the suspect groups of the season, computed in the database.
+  let flags: PodiumFlag[] | "error";
+  try {
+    flags = await getPodiumFlags({
+      exclusions: createSupabaseRankingExclusionRepository(client),
+    }).execute({ season: current });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    flags = "error";
+  }
   const seasons = [
     ...new Set([current, ...[...coming, ...past].map((c) => competitionSeason(c, cutover))]),
   ]
@@ -59,6 +76,11 @@ export default async function AdminTrophiesPage() {
       back={{ href: "/admin/recompenses", label: text.backToRewards }}
     >
       <p className="text-sm text-muted-foreground">{text.subtitle}</p>
+      {flags === "error" ? (
+        <ErrorNotice retryHref="/admin/trophees" message={messages.adminExclusion.flagsError} />
+      ) : (
+        <PodiumFlags flags={flags} />
+      )}
       <section
         aria-labelledby="run-title"
         className="flex flex-col gap-1 rounded-card border border-border bg-card p-3"
