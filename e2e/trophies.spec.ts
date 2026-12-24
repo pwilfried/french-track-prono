@@ -30,16 +30,21 @@ test("an admin sets the FrenchTrack account and draws the trophies; a player see
     await openAdminSection(page, "Récompenses");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Récompenses");
 
-    await page.getByLabel("Pseudo du compte (vide : aucun)").fill("Personne ne porte ce nom");
-    await page.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(page.locator("main").getByRole("alert")).toHaveText(
-      "Aucun joueur ne porte ce pseudo.",
-    );
-    await page.getByLabel("Pseudo du compte (vide : aucun)").fill(player.pseudo.toLowerCase());
+    // The witness is picked among the team (the player is an admin here), on its own page.
+    await page.getByRole("link", { name: /Témoin d'or/ }).click();
+    await page.getByLabel("Compte de l'équipe").selectOption({ label: player.pseudo });
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.locator("main").getByRole("status")).toHaveText(
-      "Compte FrenchTrack enregistré.",
+      "Compte de référence enregistré, noté dans l'Historique.",
     );
+    await page
+      .getByRole("link", { name: /Récompenses/ })
+      .first()
+      .click();
+    await page.getByRole("link", { name: /Trophées/ }).click();
+    await expect(
+      page.getByRole("region", { name: /Dernière attribution automatique/ }),
+    ).toBeVisible();
 
     // Drawing the trophies says how many the season has, in its own section (it comes first,
     // above the FrenchTrack account and its own status).

@@ -3487,6 +3487,60 @@ export const messages = {
     cutoverConfirmBody: (cutover: string) =>
       `Chaque saison commencera le ${cutover}. Les compétitions proches de la date peuvent changer de saison ; les trophées déjà attribués gardent la leur. Le changement est noté dans l'Historique.`,
     cutoverSaved: (cutover: string) => `La saison commence désormais le ${cutover}.`,
+    /** The « Récompenses » tab: what the players win (#1315, #2308). */
+    hubTitle: "Ce que gagnent les joueurs",
+    backToRewards: "Récompenses",
+    hub: {
+      trophies: {
+        name: "Trophées",
+        help: "Podiums des ligues, exploits et attribution automatique.",
+      },
+      badges: { name: "Badges", help: "Part des joueurs actifs à chaque niveau." },
+      witness: { name: "Témoin d'or", help: "Le compte de référence de la saison." },
+    },
+    toCheck: (n: number) => `${n} ${n === 1 ? "podium à vérifier" : "podiums à vérifier"}`,
+    runTitle: "Dernière attribution automatique",
+    runNever: "Aucune attribution automatique n'est encore passée.",
+    runOk: (when: string, done: number) =>
+      `${when} : ${done} ${done === 1 ? "trophée donné" : "trophées donnés"}.`,
+    runFailed: (when: string, failed: number) =>
+      `${when} : échec (${failed} ${failed === 1 ? "erreur" : "erreurs"}). Relance l'attribution.`,
+    rollTitle: (season: string) => `Palmarès ${season}`,
+    rollEmpty: "Aucun trophée n'est encore attribué cette saison.",
+    rollMore: (n: number) => `${n} autres trophées non listés.`,
+    exclude: "Exclure",
+    catalogTitle: "Les trophées",
+    kinds: {
+      general: {
+        name: "Laurier",
+        rule: "Finir dans le top 10 du classement général de la saison.",
+      },
+      league: { name: "Statuette de ligue", rule: "Finir sur le podium d'une ligue finie." },
+      manager: { name: "Statuette Manager", rule: "Finir sur le podium d'une saison Manager." },
+      chrono: { name: "Chrono figé", rule: "Un exploit de chrono, dans une ligue." },
+      record: { name: "Record de ligue", rule: "Battre le record de points de sa ligue." },
+      witness: { name: "Témoin d'or", rule: "Finir une compétition devant le compte de l'équipe." },
+    },
+    given: (n: number) => `${n} ${n === 1 ? "donné" : "donnés"} cette saison`,
+    metals: { gold: "Or", silver: "Argent", bronze: "Bronze" },
+    badgesTitle: "Badges",
+    badgesHelp: "Part des joueurs actifs (au moins un point gagné) à chaque niveau.",
+    badgesEmpty: "Aucun joueur actif pour l'instant.",
+    levels: { bronze: "Bronze", silver: "Argent", gold: "Or" },
+    badgeNobodyGold: "Personne en or : le niveau est peut-être trop dur.",
+    badgeFewGold: "Or presque introuvable : moins de 1 % des joueurs actifs.",
+    witnessPageTitle: "Témoin d'or",
+    witnessCurrent: (pseudo: string) => `Compte de référence actuel : ${pseudo}.`,
+    witnessNone: "Aucun compte de référence : le Témoin d'or n'est pas proposé.",
+    witnessPick: "Compte de l'équipe",
+    witnessPickHelp:
+      "Seuls les comptes de l'équipe se choisissent. En cours de saison, le changement attend la saison suivante, sauf pour corriger une erreur.",
+    witnessCorrect: "Corriger une erreur",
+    witnessSavedPick: "Compte de référence enregistré, noté dans l'Historique.",
+    witnessUnchanged: "C'est déjà le compte de référence.",
+    witnessNotTeam: "Seuls les comptes de l'équipe se choisissent.",
+    witnessRunning:
+      "La saison est en cours : le changement attend la suivante. Coche « Corriger une erreur » pour le faire maintenant.",
   },
   adminExclusion: {
     title: "Exclure d'un classement",

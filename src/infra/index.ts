@@ -56,6 +56,10 @@ export { createSupabaseManagerHonoursRepository } from "./supabase/manager-honou
 export { createInMemoryTrophyStore, type TrophyFixture } from "./in-memory/trophy-repository";
 export { createSupabaseTrophyRepository } from "./supabase/trophy-repository";
 export {
+  createSupabaseRewardsAdminReader,
+  type WitnessPick,
+} from "./supabase/rewards-admin-reader";
+export {
   createInMemoryRankingExclusionStore,
   type RankingExclusionFixture,
 } from "./in-memory/ranking-exclusion-repository";
