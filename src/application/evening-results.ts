@@ -2,12 +2,18 @@ import { eventPhase } from "@/domain/countdown";
 import {
   matchEvening,
   splitEveningDocument,
+  type EveningChoices,
   type EveningEvent,
   type EveningItem,
   type EveningSkipped,
 } from "@/domain/evening-results";
 import type { EventSummary } from "@/domain/event";
-import type { Performance } from "@/domain/performance";
+import {
+  podiumFromPerformances,
+  tidyPerformances,
+  type Performance,
+  type PodiumLine,
+} from "@/domain/performance";
 import {
   MAX_FILE_BYTES,
   MAX_PASTE_CHARS,
@@ -93,6 +99,8 @@ export type EveningPreview = {
     /** A result already stored for the event, and whether the document gives the same. */
     stored: "none" | "same" | "different";
     previous: Performance[];
+    /** The podium already stored, shown before the corrected one. */
+    previousPodium: PodiumLine[];
   })[];
   skipped: EveningSkipped[];
 };
@@ -112,6 +120,7 @@ export function previewEvening(ports: Ports) {
     async execute(input: {
       competitionSlug: string;
       source: EveningSource | { kind: "read"; text: string };
+      choices?: EveningChoices;
     }): Promise<EveningPreview> {
       const text =
         input.source.kind === "read"
@@ -121,13 +130,16 @@ export function previewEvening(ports: Ports) {
       if (finals.length === 0 && skipped.length === 0) throw new UseCaseError("EVENING_EMPTY");
       const { events, summaries } = await eveningEvents(ports, input.competitionSlug);
       const items = [];
-      for (const item of matchEvening(finals, events)) {
+      for (const item of matchEvening(finals, events, input.choices)) {
         const summary = item.event ? summaries.get(item.event.id) : undefined;
         const previous = item.event ? await ports.performances.find(item.event.id) : [];
         items.push({
           ...item,
           open: summary ? eventPhase(now(), summary.lockAt) === "open" : false,
           previous,
+          previousPodium: podiumFromPerformances(
+            tidyPerformances(previous, item.event?.unit ?? "time"),
+          ),
           stored:
             previous.length === 0 ? "none" : sameSheet(previous, item.lines) ? "same" : "different",
         } as const);
@@ -146,16 +158,19 @@ export function sendEveningEvent(ports: Ports & Parameters<typeof saveResultShee
   return {
     async execute(input: {
       competitionSlug: string;
-      eventSlug: string;
+      /** The block of the document, counted from the top: the one sent. */
+      block: number;
       text: string;
+      choices?: EveningChoices;
       correct: boolean;
       confirmOutOfRange?: boolean;
     }): Promise<void> {
       const preview = await previewEvening(ports).execute({
         competitionSlug: input.competitionSlug,
         source: { kind: "read", text: input.text },
+        ...(input.choices ? { choices: input.choices } : {}),
       });
-      const item = preview.items.find((i) => i.event?.slug === input.eventSlug);
+      const item = preview.items[input.block];
       if (!item?.event) throw new UseCaseError("EVENT_NOT_FOUND");
       if (item.open) throw new UseCaseError("EVENING_EVENT_OPEN");
       const blocking = item.problems.filter(
