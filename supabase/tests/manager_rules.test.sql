@@ -1,7 +1,7 @@
 -- pgTAP: the admin of French Track Prono sets the Manager rules (#418); a player cannot.
 -- Rolled back at the end.
 begin;
-select plan(12);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('ababab00-0000-0000-0000-000000000001', 'admin@example.test'),
@@ -46,6 +46,19 @@ select throws_ok($$select admin_set_manager_rules(
 select throws_ok($$select admin_set_manager_rules(
     (select rules from manager_rules), '{no-such-meeting}')$$, 'P0002', null,
   'an unknown competition is refused');
+
+-- The admin without the second factor (#1296): an e-mail code only (aal1), or a token without
+-- aal, cannot set the rules, and the rules are left as they were.
+select set_config('request.jwt.claims',
+  '{"sub":"ababab00-0000-0000-0000-000000000001","role":"authenticated","aal":"aal1"}', true);
+select throws_ok($$select admin_set_manager_rules(
+    (select rules from manager_rules) || '{"budget": 999}', '{}')$$, '42501', null,
+  'an admin in aal1 cannot set the rules');
+select set_config('request.jwt.claims',
+  '{"sub":"ababab00-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select throws_ok($$select admin_set_manager_rules(
+    (select rules from manager_rules) || '{"budget": 999}', '{}')$$, '42501', null,
+  'an admin whose token has no aal cannot set the rules');
 
 select * from finish();
 rollback;

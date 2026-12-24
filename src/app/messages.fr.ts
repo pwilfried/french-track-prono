@@ -4724,6 +4724,16 @@ export const messages = {
       line: (family: string, athletes: number, teams: number) =>
         `${family} : ${athletes} athlètes, de quoi remplir ${teams} équipes`,
     },
+    /** The table of changes shown before saving (#1313). */
+    changes: {
+      title: "Ce qui change",
+      before: "Avant",
+      after: "Après",
+      none: "Rien n'a changé.",
+      empty: "vide",
+      hint: "Rien n'est enregistré tant que tu n'as pas validé un bloc.",
+      quota: (family: string, bound: string) => `Quota ${family}, ${bound}`,
+    },
     inconsistent: {
       unplayable:
         "Règles incohérentes : les quotas, l'alignement et la taille minimum de l'équipe ne tiennent pas ensemble.",

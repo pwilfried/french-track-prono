@@ -103,3 +103,47 @@ export function catalogueCoverage(
     return [{ family, athletes: women + men, teams }];
   });
 }
+
+export type RuleChange = { key: string; before: number | null; after: number | null };
+
+/** Every number of the rules under a dotted key, the quotas by family (#1313). */
+function flatRules(rules: ManagerRules): Map<string, number> {
+  const flat = new Map<string, number>();
+  const add = (key: string, value: number | undefined) => {
+    if (value !== undefined) flat.set(key, value);
+  };
+  add("budget", rules.budget);
+  add("minTeamSize", rules.minTeamSize);
+  for (const q of rules.quotas) {
+    add(`quota.${q.family}.min`, q.min);
+    add(`quota.${q.family}.minPerSex`, q.minPerSex);
+    add(`quota.${q.family}.maxPerSex`, q.maxPerSex);
+  }
+  add("lineup.families", rules.lineup.families ?? 4);
+  add("lineup.perFamily", rules.lineup.perFamily);
+  add("lineup.bench", rules.lineup.bench);
+  add("tablesDivisor", rules.tablesDivisor);
+  add("rounds.firstHours", rules.rounds.firstHours);
+  add("rounds.longRounds", rules.rounds.longRounds);
+  add("rounds.nextHours", rules.rounds.nextHours);
+  for (const [bonus, value] of Object.entries(rules.bonuses)) add(`bonus.${bonus}`, value);
+  const { curve, participation } = rules.pricing;
+  add("pricing.curve.a", curve.a);
+  add("pricing.curve.b", curve.b);
+  add("pricing.curve.cap", curve.cap);
+  for (const [name, value] of Object.entries(participation)) {
+    add(`pricing.participation.${name}`, value);
+  }
+  add("pricing.oldMarkPenalty", rules.pricing.oldMarkPenalty);
+  add("pricing.unfitFactor", rules.pricing.unfitFactor);
+  return flat;
+}
+
+/** The values the admin changed, before and after: the table shown before saving (#1313). */
+export function changedRules(before: ManagerRules, after: ManagerRules): RuleChange[] {
+  const [was, now] = [flatRules(before), flatRules(after)];
+  return [...new Set([...was.keys(), ...now.keys()])].flatMap((key) => {
+    const [b, a] = [was.get(key) ?? null, now.get(key) ?? null];
+    return Object.is(b, a) ? [] : [{ key, before: b, after: a }];
+  });
+}
