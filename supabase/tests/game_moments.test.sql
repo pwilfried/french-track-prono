@@ -3,7 +3,7 @@
 -- every signed-in player reads them, with a league or not, never a visitor; a blocked player
 -- disappears from them. Rolled back at the end.
 begin;
-select plan(19);
+select plan(24);
 
 insert into auth.users (id, email) values
   ('d1992000-0000-0000-0000-000000000001', 'gm-one@example.test'),
@@ -105,6 +105,44 @@ select is((select row(pseudo, other_pseudo, is_me)::text from game_moments() whe
 select pg_temp.as_user('d1992000-0000-0000-0000-000000000002');
 select is((select is_me from game_moments() where key = 'new_leader:2041-03-02'), true,
   'the new n° 1 reads it as theirs');
+reset role;
+
+-- A player who withdrew from the family ranking after the publication is no longer named there
+-- (#2349): neither as the n° 1 of the family, nor behind it, nor their points.
+insert into player_details (profile_id, sex, disciplines, family_ranking) values
+  ('d1992000-0000-0000-0000-000000000001', 'F', '{100 m}', true),
+  ('d1992000-0000-0000-0000-000000000002', 'F', '{200 m}', true);
+select pg_temp.as_user('d1992000-0000-0000-0000-000000000004');
+set local role authenticated;
+select is(admin_publish_game_moments('gm-1992', '{2041-03-02}', jsonb_build_array(
+  jsonb_build_object('key', 'new_leader:2041-03-02', 'kind', 'new_leader', 'day', '2041-03-02',
+    'user_id', 'd1992000-0000-0000-0000-000000000002',
+    'other_user_id', 'd1992000-0000-0000-0000-000000000001',
+    'data', jsonb_build_object('points', 25, 'other_points', 12)),
+  jsonb_build_object('key', 'family_leader:guepard:2041-03-02', 'kind', 'family_leader',
+    'day', '2041-03-02', 'animal', 'guepard', 'user_id', 'd1992000-0000-0000-0000-000000000002',
+    'other_user_id', 'd1992000-0000-0000-0000-000000000001',
+    'data', jsonb_build_object('points', 25, 'other_points', 12)))), 2,
+  'the n° 1 of the family is published with their runner-up');
+reset role;
+update player_details set family_ranking = false
+where profile_id = 'd1992000-0000-0000-0000-000000000001';
+select pg_temp.as_user('d1992000-0000-0000-0000-000000000003');
+set local role authenticated;
+select is((select row(pseudo, other_pseudo, data ? 'other_points')::text from game_moments()
+           where key = 'family_leader:guepard:2041-03-02'), '(GmDeux1992,,f)',
+  'a runner-up who withdrew from the family ranking is not named, nor their points');
+select is((select row(other_pseudo, data ->> 'other_points')::text from game_moments()
+           where key = 'new_leader:2041-03-02'), '(GmUn1992,12)',
+  'the general ranking still names them');
+reset role;
+update player_details set family_ranking = false
+where profile_id = 'd1992000-0000-0000-0000-000000000002';
+set local role authenticated;
+select is((select count(*)::int from game_moments() where key = 'family_leader:guepard:2041-03-02'),
+  0, 'the moment of a n° 1 who withdrew from the family ranking disappears');
+select is((select pseudo from game_moments() where key = 'new_leader:2041-03-02'), 'GmDeux1992',
+  'the n° 1 of the general ranking stays');
 reset role;
 
 -- A blocked player disappears: their moment, or their name behind the n° 1.
