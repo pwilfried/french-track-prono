@@ -24,11 +24,15 @@ test("the admin sets the French Track Manager rules and its eligible competition
     await openAdminSection(page, "Manager");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Règles Manager");
 
+    // One block open at a time (#1313): open each before filling it.
+    const openBlock = (name: string) => page.locator("summary").filter({ hasText: name }).click();
+    await openBlock("Budget et équipe");
     await page.getByLabel("Budget de départ (crédits)").fill("150");
     await expect(page.getByLabel("Taille minimum d'une équipe")).toHaveValue(
       sql("select rules ->> 'minTeamSize' from manager_rules"),
     );
     await page.getByLabel("Sprint et haies, Par sexe, max").fill("3");
+    await openBlock("Alignement");
     // Three families of two places by default (#2099); the preview follows the choice.
     const families = page.getByRole("group", { name: "Familles d'épreuves" });
     const places = page.getByRole("group", { name: "Places par famille" });
@@ -44,13 +48,17 @@ test("the admin sets the French Track Manager rules and its eligible competition
       3,
     );
     await expect(page.getByText("12 titulaires et 4 remplaçants")).toBeVisible();
+    await openBlock("Budget et équipe");
     await expect(page.getByLabel("Lancers, Par sexe, max")).toBeVisible();
+    await openBlock("Alignement");
     await families.getByText("3, avec les concours réunis").click();
     await places.getByText("2", { exact: true }).click();
     await expect(page.getByText("6 titulaires et 4 remplaçants")).toBeVisible();
+    await openBlock("Points");
     await expect(page.getByLabel("Diviseur des points des tables")).toHaveValue("10");
+    await openBlock("Compétitions éligibles");
     await page.getByRole("checkbox", { name: new RegExp(meeting) }).check();
-    await page.getByRole("button", { name: "Enregistrer les règles" }).click();
+    await page.getByRole("button", { name: "Enregistrer ce bloc" }).click();
     await expect(page.getByRole("status")).toContainText("Règles enregistrées");
     expect(sql("select rules ->> 'budget' from manager_rules")).toBe("150");
     expect(
@@ -70,8 +78,9 @@ test("the admin sets the French Track Manager rules and its eligible competition
 
     // Rules whose starters and bench do not fit in the minimum team are refused.
     await openAdminSection(page, "Manager");
+    await openBlock("Alignement");
     await page.getByLabel("Remplaçants sur le banc").fill("13");
-    await page.getByRole("button", { name: "Enregistrer les règles" }).click();
+    await page.getByRole("button", { name: "Enregistrer ce bloc" }).click();
     await expect(page.locator("main").getByRole("alert")).toContainText(
       "ne permettent pas de jouer",
     );

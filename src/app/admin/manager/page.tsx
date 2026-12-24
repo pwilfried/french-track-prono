@@ -1,9 +1,11 @@
 import { UseCaseError } from "@/application/errors";
 import { listCompetitions } from "@/application/list-competitions";
-import { getManagerRules } from "@/application/manager-rules";
+import { checkRules, getManagerRules } from "@/application/manager-rules";
 import { ErrorNotice } from "@/components/error-notice";
 import {
+  createSupabaseAthleteAdminRepository,
   createSupabaseCompetitionAdminRepository,
+  createSupabaseDisciplineRepository,
   createSupabaseManagerRuleRepository,
 } from "@/infra";
 
@@ -29,8 +31,13 @@ export default async function ManagerRulesPage() {
     const shown = [...competitions.coming, ...competitions.past].filter(
       (c) => competitions.coming.includes(c) || set.competitionSlugs.includes(c.slug),
     );
+    const check = await checkRules({
+      athletes: createSupabaseAthleteAdminRepository(client),
+      disciplines: createSupabaseDisciplineRepository(client),
+    }).execute(set.rules);
     loaded = {
       set,
+      check,
       competitions: shown.map((c) => ({
         slug: c.slug,
         name: c.name,
@@ -47,7 +54,11 @@ export default async function ManagerRulesPage() {
       <ManagerTabs current="rules" />
       <p className="text-sm text-muted-foreground">{messages.managerRules.subtitle}</p>
       {loaded ? (
-        <ManagerRulesForm initial={loaded.set} competitions={loaded.competitions} />
+        <ManagerRulesForm
+          initial={loaded.set}
+          check={loaded.check}
+          competitions={loaded.competitions}
+        />
       ) : (
         <ErrorNotice
           retryHref="/admin/manager"
