@@ -51,12 +51,20 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
   const byPseudo = (pseudo: string) =>
     players.find((p) => p.pseudo.toLowerCase() === pseudo.trim().toLowerCase() && !p.blocked);
   const pending = (i: Invitation) => i.status === "pending" && i.expiresAt > now();
+  /**
+   * A refusal protects the player until the next matchday locks (#2286); no matchday is played
+   * here, so it lasts.
+   */
+  const refused = (league: League, leavingId: string) =>
+    invitations.some(
+      (i) => i.leagueId === league.id && i.leavingId === leavingId && i.status === "refused",
+    );
   const mayReplace = (me: string, league: League | undefined, leavingId: string) =>
     !!league &&
     league.members.includes(leavingId) &&
     (me === leavingId ||
       !!player(me)?.admin ||
-      (league.ownerId === me && !league.active.has(leavingId)));
+      (league.ownerId === me && !league.active.has(leavingId) && !refused(league, leavingId)));
   const numbers = (league: League, userId: string): ReplacementNumbers => ({
     ...(league.teams.get(userId) ?? {
       rank: league.members.indexOf(userId) + 1,
@@ -146,10 +154,11 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
             league?.ownerId === me &&
             me !== leavingId &&
             !admin &&
-            league.members.includes(leavingId) &&
-            league.active.has(leavingId)
-          )
-            return "active";
+            league.members.includes(leavingId)
+          ) {
+            if (league.active.has(leavingId)) return "active";
+            if (refused(league, leavingId)) return "refused";
+          }
           if (!league || !mayReplace(me, league, leavingId)) return "not_allowed";
           if (!league.mercatoOpen) return "mercato_not_open";
           if (league.seasonOver) return "season_over";

@@ -9,7 +9,7 @@ import { bibOf } from "@/domain/bib";
 
 /**
  * The refusals of the replacement functions (migrations 20261223130000_manager_replacement and
- * 20261223160000_manager_replacement_inactive).
+ * 20261223160000_manager_replacement_inactive, 20261224020000_manager_refusal_protection).
  */
 const REFUSALS = {
   "42501": "not_allowed",
@@ -23,6 +23,7 @@ const REFUSALS = {
   FT084: "expired",
   FT085: "active",
   FT086: "notice",
+  FT089: "refused",
 } as const;
 type Refusal = (typeof REFUSALS)[keyof typeof REFUSALS];
 
@@ -128,6 +129,7 @@ export function createSupabaseManagerReplacementRepository(
       return refusal(error, [
         "not_allowed",
         "active",
+        "refused",
         "mercato_not_open",
         "member",
         "unknown_player",

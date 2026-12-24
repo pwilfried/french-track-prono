@@ -94,6 +94,8 @@ export function managerReplacementContract(name: string, world: () => Promise<Re
       expect(await w.invitee.answer(received.id, true)).toBe("expired");
       const place = await w.leaving.place(w.leagueId, w.leavingId);
       expect(place !== "not_allowed" && place.pending).toBeNull();
+      // A withdrawal is no refusal: the creator may invite again (#2286).
+      expect(await w.creator.invite(w.leagueId, w.leavingId, w.inviteePseudo)).toBe("invited");
     });
 
     it("makes the replacement of the creator the creator", async () => {
@@ -157,6 +159,12 @@ export function managerReplacementContract(name: string, world: () => Promise<Re
       expect(await w.leaving.cancel(received.id)).toBe("cancelled");
       expect(await w.leaving.notices()).toEqual([]);
       expect(await w.invitee.answer(received.id, true)).toBe("expired");
+
+      // The refusal protects the player until the next matchday locks (#2286): no link, no
+      // new invitation from the creator.
+      expect(await w.creator.replaceable(w.leagueId)).toEqual([w.creatorId]);
+      expect(await w.creator.invite(w.leagueId, w.leavingId, w.inviteePseudo)).toBe("refused");
+      expect(await w.creator.place(w.leagueId, w.leavingId)).toBe("not_allowed");
     });
   });
 }

@@ -207,7 +207,12 @@ select pg_temp.as_player(4);
 select throws_ok(format('select answer_manager_replacement(%L, true)', (pg_temp.last(3)).id),
   'FT084', null, 'a refused invitation cannot be taken, even after the 48 hours');
 
--- Validating a lineup refuses too.
+-- Validating a lineup refuses too. The refusal above protects player 3 until the next matchday
+-- locks (#2286): it is moved before c2, which locked since.
+reset role;
+update manager_replacements set answered_at = now() - interval '5 days'
+where id = (pg_temp.last(3)).id;
+set local role authenticated;
 select pg_temp.as_player(1);
 select lives_ok(format('select invite_manager_replacement(%L, %L, %L)', pg_temp.league(1),
   pg_temp.player(3), 'Absent 4'), 'the creator invites again');
@@ -232,6 +237,8 @@ alter table manager_lineups disable trigger trg_manager_lineup_lock;
 delete from manager_lineups where league_id = pg_temp.league(1)
   and competition_id = pg_temp.competition(3) and user_id = pg_temp.player(3);
 alter table manager_lineups enable trigger trg_manager_lineup_lock;
+update manager_replacements set answered_at = now() - interval '5 days'
+where leaving_id = pg_temp.player(3) and status = 'refused';
 
 -- After 48 hours without refusal, the invitee takes the team.
 set local role authenticated;

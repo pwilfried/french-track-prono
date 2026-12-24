@@ -93,6 +93,7 @@ describe("inviteReplacement", () => {
   it.each([
     ["not_allowed", "MANAGER_REPLACE_NOT_ALLOWED"],
     ["active", "MANAGER_REPLACE_ACTIVE"],
+    ["refused", "MANAGER_REPLACE_REFUSED"],
     ["mercato_not_open", "MANAGER_REPLACE_MERCATO_NOT_OPEN"],
     ["member", "MANAGER_REPLACE_MEMBER"],
     ["unknown_player", "MANAGER_REPLACE_UNKNOWN_PLAYER"],
