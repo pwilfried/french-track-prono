@@ -13,6 +13,10 @@ export type PdfFinal = {
   athletes: PdfAthlete[];
   /** Pace makers (PM, PACE): never entered, listed so the admin can check. */
   pacers: PdfAthlete[];
+  /** A relay: one line per team (the nation as written is the name), relayers never read. */
+  relay: boolean;
+  /** Country codes with two teams in a relay ("France", "France U23"): flagged, never merged. */
+  sameCountryTeams: string[];
 };
 
 /** A block left out of the program. */
@@ -38,20 +42,42 @@ const GENDER_WORDS: Record<string, EventGender> = {
   mixed: "X",
 };
 
+// "100m Men", "4x100m Relay Mixed", "400m Men Para": the sex comes after the discipline.
+const TITLE = /^(.+?)\s+(men|women|mixed)(\s+para)?$/i;
+// The round sits left of "Start Time:" on the line after the title ("Heat 1 Start Time: 16:55").
+const START_LINE = /^(?:(.*?)\s+)?start\s*time:?\s*(\d{1,2})[:h](\d{2})$/i;
+const RELAY = /relay|relais|\b4 ?x ?\d/i;
 const HEADER = /^(men|man|women|woman|mixed)(?:['’]s)?\s+(.+)$/i;
 const NOT_FINAL = /\b(heats?|semi-?finals?|semis?|quarter-?finals?|qualifications?|qualifying)\b/i;
 const ROUND_WORD = /\b(?:round|rd)\b/i;
 const FINAL = /\bfinals?\b/i;
 const TIME = /^(?:start\s*time:?\s*)?(\d{1,2})[:h](\d{2})$/i;
 const PACER = /\((?:PM|PACE|PACER|PACEMAKER)\)/i;
-// A name, then a three-letter country code, then whatever follows (birth date, marks).
-const ATHLETE = /^(?:\d+\s+)?(?:\d+-\d+\s+)?(.+?)\s+([A-Z]{3})(?:\s|$)/;
+// A lane or order number ("4", "8-1"), a name, then a three-letter country code, then whatever
+// follows (birth date, marks). The number keeps "printed at SAT 27 JUN" out.
+const ATHLETE = /^\d+(?:-\d+)?\s+(?:\d+-\d+\s+)?(.+?)\s+([A-Z]{3})(?:\s|$)/;
+// A relay team: lane, country code, nation as written.
+const TEAM = /^\d+\s+([A-Z]{3})\s+(.+)$/;
+// A relayer of a team: "1 - DUPONT V (2004) 2 - EXEMPLE L".
+const RELAYER = /^\d+\s+-\s/;
+
+/** A title written twice on one line ("800m Men 800m Men") is read once. */
+function readOnce(line: string): string {
+  const words = line.split(/\s+/);
+  const half = words.length / 2;
+  if (words.length < 4 || !Number.isInteger(half)) return line;
+  const first = words.slice(0, half).join(" ");
+  return first === words.slice(half).join(" ") ? first : line;
+}
 
 function readTime(line: string): string | null {
   const m = line.trim().match(TIME);
-  if (!m) return null;
-  const hour = Number(m[1]);
-  const minute = Number(m[2]);
+  return m ? formatTime(m[1]!, m[2]!) : null;
+}
+
+function formatTime(h: string, min: string): string | null {
+  const hour = Number(h);
+  const minute = Number(min);
   if (hour > 23 || minute > 59) return null;
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
@@ -63,9 +89,19 @@ function splitTitle(title: string): { discipline: string; round: string | null }
   );
   const round = found ? found[0].trim() : null;
   const bare = found ? title.slice(0, found.index) : title;
-  // Weights tell the implement, not the discipline.
-  const discipline = bare.replace(/\s+\d+(?:[.,]\d+)?\s?(?:g|kg)$/i, "").trim();
-  return { discipline, round };
+  return { discipline: stripWeight(bare), round };
+}
+
+/** Weights tell the implement, not the discipline. */
+function stripWeight(name: string): string {
+  return name.replace(/\s+\d+(?:[.,]\d+)?\s?(?:g|kg)$/i, "").trim();
+}
+
+/** The round written left of "Start Time:" (new layout): a lone letter is a side race. */
+function classifyPrefix(round: string): "final" | "other" | "unreadable" {
+  if (round === "") return "final";
+  if (/^[A-Z]$/.test(round)) return round === "A" ? "final" : "other";
+  return classifyRound(round);
 }
 
 /** What a round written after the discipline means for the game: only finals are played. */
@@ -86,39 +122,110 @@ function classifyRound(round: string | null): "final" | "other" | "unreadable" {
 export function parseProgramPdf(text: string): ProgramPdfParse {
   const lines = text
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map((line) => readOnce(line.trim()))
     .filter(Boolean);
   if (lines.join("").length < MIN_TEXT_LENGTH) return { error: "PDF_NO_TEXT" };
 
   const finals: PdfFinal[] = [];
   const skipped: PdfSkipped[] = [];
   let current: PdfFinal | null = null; // the block being read, when it is kept
+  // A title of the new layout waits for the line after it, which carries the round.
+  let pending: { discipline: string; gender: EventGender } | null = null;
+
+  const open = (
+    discipline: string,
+    gender: EventGender,
+    round: string | null,
+    time: string | null,
+  ) => {
+    const kind = round === null ? "final" : classifyRound(round);
+    openBlock(discipline, gender, kind, round ?? "", time);
+  };
+  const openBlock = (
+    discipline: string,
+    gender: EventGender,
+    kind: "final" | "other" | "unreadable",
+    round: string,
+    time: string | null,
+  ) => {
+    if (kind === "final") {
+      current = {
+        discipline,
+        gender,
+        time,
+        athletes: [],
+        pacers: [],
+        relay: RELAY.test(discipline),
+        sameCountryTeams: [],
+      };
+      finals.push(current);
+    } else {
+      current = null;
+      skipped.push({
+        discipline,
+        gender,
+        reason: kind === "other" ? "NOT_A_FINAL" : "UNREADABLE_ROUND",
+        round,
+      });
+    }
+  };
 
   for (const line of lines) {
+    const start = line.match(START_LINE);
+    if (start && pending) {
+      const { discipline, gender } = pending;
+      pending = null;
+      openBlock(
+        discipline,
+        gender,
+        classifyPrefix((start[1] ?? "").trim()),
+        (start[1] ?? "").trim(),
+        formatTime(start[2]!, start[3]!),
+      );
+      continue;
+    }
+    if (pending) {
+      // No "Start Time:" after the title: no round written, a final.
+      open(pending.discipline, pending.gender, null, null);
+      pending = null;
+    }
+    if (start) {
+      const open = current as PdfFinal | null;
+      if (open) open.time ??= formatTime(start[2]!, start[3]!);
+      continue;
+    }
     const header = line.match(HEADER);
     // A title has no country code; an athlete line starts with a number, never with "Men".
     if (header && !/\s[A-Z]{3}(?:\s|$)/.test(header[2]!)) {
       const gender = GENDER_WORDS[header[1]!.toLowerCase()]!;
       const { discipline, round } = splitTitle(header[2]!.trim());
-      const kind = classifyRound(round);
-      if (kind === "final") {
-        current = { discipline, gender, time: null, athletes: [], pacers: [] };
-        finals.push(current);
-      } else {
-        current = null;
-        skipped.push({
-          discipline,
-          gender,
-          reason: kind === "other" ? "NOT_A_FINAL" : "UNREADABLE_ROUND",
-          round: round ?? "",
-        });
-      }
+      open(discipline, gender, round, null);
       continue;
     }
-    if (!current) continue; // lines of a block left out, or before any title
+    const title = line.match(TITLE);
+    if (title) {
+      const para = title[3] ? " Para" : "";
+      pending = {
+        discipline: stripWeight(title[1]!) + para,
+        gender: GENDER_WORDS[title[2]!.toLowerCase()]!,
+      };
+      continue;
+    }
+    const block = current as PdfFinal | null;
+    if (!block) continue; // lines of a block left out, or before any title
     const time = readTime(line);
     if (time) {
-      current.time ??= time;
+      block.time ??= time;
+      continue;
+    }
+    if (RELAYER.test(line)) continue;
+    if (block.relay) {
+      const team = line.match(TEAM);
+      if (!team) continue;
+      if (block.athletes.some((a) => a.countryCode === team[1])) {
+        if (!block.sameCountryTeams.includes(team[1]!)) block.sameCountryTeams.push(team[1]!);
+      }
+      block.athletes.push({ name: team[2]!.trim(), countryCode: team[1]! });
       continue;
     }
     const athlete = line.match(ATHLETE);
@@ -128,8 +235,9 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
       countryCode: athlete[2]!,
     };
     if (!entry.name) continue;
-    (PACER.test(line) ? current.pacers : current.athletes).push(entry);
+    (PACER.test(line) ? block.pacers : block.athletes).push(entry);
   }
+  if (pending) open(pending.discipline, pending.gender, null, null);
 
   if (finals.length === 0 && skipped.length === 0) return { error: "PDF_NO_EVENT" };
   return { finals, skipped };

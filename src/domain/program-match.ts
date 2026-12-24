@@ -1,27 +1,32 @@
+import { eventDiscipline } from "./race-history";
 import type { PdfFinal } from "./program-pdf";
 import { importReport, plain, type ImportLine } from "./start-list-import";
 
 type KnownDiscipline = { id: string; name: string };
 type KnownAthlete = { athleteId: string; name: string; countryCode: string };
 
-/** English field-event names as written in start lists, with the French name kept in the base. */
-const FIELD_NAMES: Record<string, string> = {
-  "high jump": "saut en hauteur",
-  "long jump": "saut en longueur",
-  "triple jump": "triple saut",
-  "pole vault": "saut a la perche",
-  "shot put": "lancer du poids",
-  "discus throw": "lancer du disque",
-  "javelin throw": "lancer du javelot",
-  "hammer throw": "lancer du marteau",
-};
+/**
+ * The name of the base a final's discipline should have, or null when it is unknown. Reuses
+ * `eventDiscipline` (English titles to French names) and completes it for relays and the mile.
+ * "Para" is never the ordinary discipline: unknown, the admin adds it or leaves it out.
+ */
+function wantedName(final: PdfFinal): string | null {
+  const title = final.discipline;
+  if (/\bpara\b/i.test(title)) return null;
+  if (final.relay) {
+    const relay = plain(title).match(/\b4 ?x ?(100|400)(?!\d)/);
+    if (!relay) return null;
+    return final.gender === "X" ? `Relais mixte 4x${relay[1]} m` : `Relais 4x${relay[1]} m`;
+  }
+  if (/^mile\b/i.test(plain(title))) return "Mile";
+  return eventDiscipline(title);
+}
 
-/** "800m", "800 m" and "800 M" are one discipline; known English field names become French. */
+/** "800m", "800 m" and "800 M" are one discipline. */
 export function disciplineKey(name: string): string {
-  const text = plain(name).replace(/\s+/g, " ");
-  const field = FIELD_NAMES[text];
-  if (field) return field;
-  return text.replace(/^(\d+)\s*m(?:etres?)?\b/, "$1 m").replace(/\s+/g, " ");
+  return plain(name)
+    .replace(/\s+/g, " ")
+    .replace(/^(\d+)\s*m(?:etres?)?\b/, "$1 m");
 }
 
 /** One final of the preview, matched against the base. */
@@ -44,7 +49,7 @@ export function matchProgram(
   const byKey = new Map(disciplines.map((d) => [disciplineKey(d.name), d]));
   return finals.map((final) => ({
     final,
-    discipline: byKey.get(disciplineKey(final.discipline)) ?? null,
+    discipline: byKey.get(disciplineKey(wantedName(final) ?? "\u0000")) ?? null,
     athletes: importReport(
       final.athletes.map((a) => ({
         name: a.name,
