@@ -260,6 +260,24 @@ export default async function AdminCompetitionPage({
           )}
         </p>
       )}
+      <section aria-labelledby="competition-extras" className="flex flex-col gap-2">
+        <h2 id="competition-extras" className="font-display text-xl font-bold uppercase">
+          {messages.adminCompetitions.extras.title}
+        </h2>
+        <ul className="flex flex-col gap-2">
+          <li>
+            <Link
+              href="/admin/manager/express"
+              className="flex min-h-11 flex-col rounded-2xl border-2 border-border bg-card px-3.5 py-2"
+            >
+              <span className="font-semibold">{messages.adminCompetitions.extras.express}</span>
+              <span className="text-xs text-muted-foreground">
+                {messages.adminCompetitions.extras.expressHelp}
+              </span>
+            </Link>
+          </li>
+        </ul>
+      </section>
       <ViewTabs
         label={messages.adminCompetitions.tabs}
         idPrefix="file"

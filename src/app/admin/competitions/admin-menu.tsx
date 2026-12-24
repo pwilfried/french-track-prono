@@ -302,6 +302,7 @@ export async function AdminTabs({ section }: { section: AdminSection }) {
       idPrefix="admin-tab"
       panelId="admin-panel"
       tone="game"
+      fit
     />
   );
 }

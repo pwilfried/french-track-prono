@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # After Claude's run: releases its claim, then asks the owners when needed.
 #   NEEDS-ANSWER: line in its message      -> mention the owners, label agent:needs-answer;
+#   RESTE À FAIRE line in its message      -> its PR no longer closes the issue (Part of);
 #   failed on its plan's quota             -> wait (agent:waiting-quota), retried every hour;
 #   failed otherwise                       -> mention the owners;
 #   autonomous run that changed nothing    -> mention the owners.
@@ -12,6 +13,19 @@ here=$(dirname "$0")
 . "$here/lib.sh"
 
 remove_label "$NUMBER" agent:working-claude
+
+# Its summary (#2433): the final message of the session may be short, the full summary living only
+# in the comment the agent keeps up to date. That comment is read too: the one written by the
+# Claude app (never another person, nor the chain's own github-actions) that links this very run,
+# so not a comment of an earlier run; its quoted lines (« > ») are left out.
+if [[ ${GITHUB_RUN_ID:-} =~ ^[0-9]+$ ]]; then
+  agent_comment=$(as_bot gh api --paginate "repos/$repo/issues/$NUMBER/comments" 2>/dev/null |
+    jq -r --arg run "/actions/runs/$GITHUB_RUN_ID([^0-9]|$)" \
+      '.[] | select(.user.login == "claude[bot]") | select((.body // "") | test($run)) | .body' 2>/dev/null |
+    grep -vE '^[[:space:]]*>' || true)
+  [ -n "$agent_comment" ] && MESSAGE="${MESSAGE:-}
+$agent_comment"
+fi
 
 # Work left undone (#1577): its PR must not close the issue on merge. "Closes #n" becomes
 # "Part of #n": the issue stays open, holds no new agent while the PR is open, and the chain takes it
