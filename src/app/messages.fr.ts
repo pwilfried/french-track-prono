@@ -5753,6 +5753,15 @@ export const messages = {
       return `${where}, même place qu'avant la soirée`;
     },
     detail: "Voir le détail",
+    /** The kicker over the title: « Hier soir, Ligue de diamant de Rome ». */
+    kicker: (competition: string | null) =>
+      competition ? `Hier soir, ${competition}` : "Hier soir",
+    /** The mini race on the tartan, for a screen reader (the text below says the same). */
+    raceLabel: "Ta place dans la ligue, par rapport à celui de devant",
+    /** « Inès Haies est à 21 pts devant toi. » */
+    ahead: (pseudo: string, gap: number) =>
+      `${pseudo} est à ${gap} ${gap <= 1 ? "pt" : "pts"} devant toi.`,
+    bestShot: "Ton meilleur coup",
   },
   /** The « Mes pronos » space next to the game (#1347, #1445): to play, placed, scored. No emoji. */
   myPredictions: {
@@ -6289,7 +6298,33 @@ export const messages = {
     kindLegend: "C'est…",
     kind: { idea: "Idée", bug: "Bug", other: "Autre" },
     message: "Ton message",
-    placeholder: "Ex. : pouvoir voir les pronos de ma ligue après le verrouillage…",
+    placeholder: {
+      idea: "Ex. : voir les pronos de ma ligue après le verrou.",
+      bug: "Ce que tu faisais, et ce qui s'est passé.",
+      other: "Dis-nous tout.",
+    },
+    kindGroup: "Type de message",
+    tooShort: "Écris au moins 10 caractères, pour qu'on comprenne.",
+    pageNames: {
+      home: "L'accueil",
+      leagues: "Tes ligues",
+      league: "La page d'une ligue",
+      event: "Une épreuve",
+      competitions: "Les compétitions",
+      competition: "Une compétition",
+      leaderboard: "Le classement",
+      predictions: "Tes pronos",
+      points: "Tes points",
+      athletes: "Les athlètes",
+      athlete: "La fiche d'un athlète",
+      manager: "Le Manager",
+      rules: "Les règles",
+      profile: "Ton profil",
+      settings: "Tes réglages",
+      community: "La communauté",
+      other: "Une autre page",
+    },
+    pageChange: "Changer",
     noPersonalData: "N'écris pas d'informations personnelles.",
     counter: (n: number, max: number) =>
       `${n.toLocaleString("fr-FR")} / ${max.toLocaleString("fr-FR")}`,
@@ -6297,15 +6332,19 @@ export const messages = {
       left <= 1 ? `${left} caractère restant` : `${left} caractères restants`,
     page: "Page concernée",
     pageHint: "Remplie toute seule, tu peux la changer.",
+    limit: {
+      title: "Reviens demain",
+      text: "Tu as envoyé 5 messages aujourd'hui, c'est le maximum. Reviens demain, on lit déjà ceux-là.",
+      see: "Voir mes suggestions",
+    },
     send: "Envoyer",
     sending: "Envoi en cours…",
     mine: (n: number) => `Mes suggestions (${n})`,
-    limitReached: "Tu as envoyé 5 suggestions aujourd'hui : reviens demain",
     thanks: {
-      title: "Merci !",
-      text: "On lit tout. Tu suis ton idée dans « Mes suggestions », et on te prévient quand elle est faite.",
+      title: "Merci, c'est parti !",
+      text: "On lit tout. Suis ton message ici, on te prévient quand c'est fait.",
       see: "Voir mes suggestions",
-      another: "Envoyer une autre idée",
+      another: "Envoyer autre chose",
     },
     list: {
       title: "Mes suggestions",
@@ -6324,8 +6363,10 @@ export const messages = {
           timeZone: "Europe/Paris",
         }).format(at),
       reply: "Réponse de l'équipe FrenchTrack",
-      legend: "Les statuts",
       propose: "Proposer une idée",
+      more: "Voir plus",
+      step: (label: string) => `Étape : ${label}`,
+      track: "Avancement de la suggestion",
       unavailable: "Tes suggestions n'ont pas pu être chargées. Réessaie dans un instant.",
     },
     status: {
@@ -6334,13 +6375,6 @@ export const messages = {
       planned: "Prévue",
       done: "Faite",
       declined: "Pas pour l'instant",
-    },
-    statusHelp: {
-      received: "on l'a bien reçue",
-      studying: "on y réfléchit",
-      planned: "on va la faire",
-      done: "c'est en ligne",
-      declined: "pas pour le moment, mais on la garde",
     },
     /** The entries: Réglages › Appli, the footer, the end of the welcome tour. */
     settingsEntry: "Une idée pour l'app ?",

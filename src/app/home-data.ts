@@ -12,6 +12,8 @@ import { listMyManagerLeagues } from "@/application/manager-leagues";
 import { getMyLeagueEvenings } from "@/application/rankings";
 import type { PlayerHomeProps } from "@/components/home/player-home";
 import type { Bib } from "@/domain/bib";
+import { animalOrHare } from "@/domain/band";
+import type { DisciplineFamily } from "@/domain/discipline";
 import { competitionDay } from "@/domain/competition";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
 import type { FunFact } from "@/domain/fun-facts";
@@ -38,6 +40,7 @@ import {
   loadSeasonCutover,
   playerCompetitions,
 } from "./competition";
+import { loadFamilies } from "./event-cards";
 import { loadMyScope, myPredictionsReader } from "./my-predictions-data";
 import { gameFunFacts } from "./fun-facts";
 import { loadScale } from "./scale";
@@ -259,6 +262,8 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     true,
   );
 
+  const families = eveningCard?.best ? await loadFamilies() : new Map<string, DisciplineFamily>();
+
   const friends = leagues.flatMap((league) => {
     const recap = evenings?.[league.id];
     return recap
@@ -283,6 +288,9 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     shareEvening: eveningCard !== null,
     // « Hier soir » (#805): from the morning after an evening played; tonight, only the share button.
     morningRecap: eveningCard !== null && eveningCard.day < day ? eveningCard : null,
+    morningRecapAnimal: animalOrHare(
+      eveningCard?.best ? families.get(eveningCard.best.discipline) : null,
+    ),
     managerTodo: managerTodo ?? [],
     competitionSlug:
       (action?.kind === "predict" && slugOf.get(action.final.id)) || competition.slug,
