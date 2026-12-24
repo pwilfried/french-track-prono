@@ -12,21 +12,26 @@ function afterAgent({
   issueBody = "",
   open = [],
   doorbell = "",
+  comments = [],
 }: {
   message: string;
   prBody: string;
   issueBody?: string;
   open?: number[];
   doorbell?: string;
+  /** Comments on the issue, as the REST API returns them. */
+  comments?: { user: { login: string }; body: string }[];
 }) {
   const dir = mkdtempSync(join(tmpdir(), "agents-after-"));
   writeFileSync(join(dir, "pr.txt"), prBody);
   writeFileSync(join(dir, "issue.txt"), issueBody);
+  writeFileSync(join(dir, "comments.json"), JSON.stringify(comments));
   writeFileSync(
     join(dir, "gh"),
     `#!/usr/bin/env bash
 case "$*" in
   *"pulls?state=open&head=owner:chore/agents-doorbell"*) echo "${doorbell}" ;;
+  *"issues/1305/comments"*) cat "${dir}/comments.json" ;;
   *"pulls/1638 "*) cat "${dir}/pr.txt" ;;
   *"issues/1305 "*) cat "${dir}/issue.txt" ;;
 ${open.map((n) => `  *"issues/${n} "*) echo open ;;`).join("\n")}
@@ -41,6 +46,8 @@ esac
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
       GITHUB_REPOSITORY: "owner/repo",
+      GITHUB_RUN_ID: "777",
+      AGENTS_OWNER: "owner",
       DRY_RUN: "1",
       BOT_TOKEN: "bot",
       PAT_TOKEN: "pat",
@@ -123,4 +130,49 @@ it("asks the owner as before when no doorbell PR is open", () => {
   expect(writes).toContain("a besoin d'une réponse : On ferme ?");
   expect(writes).toContain("labels[]=agent:needs-answer");
   expect(writes.match(/\/comments/g)).toHaveLength(1);
+});
+
+const runLink = "[View job run](https://github.com/owner/repo/actions/runs/777)";
+
+it("reads the question and the rest in the agent's comment when its final message is short (#2433)", () => {
+  const writes = afterAgent({
+    message: "Done.",
+    prBody: "Closes #1305",
+    comments: [
+      {
+        user: { login: "claude[bot]" },
+        body: `Résumé.\nRESTE À FAIRE : l'écran de création.\nNEEDS-ANSWER: Quel format ?\n\n${runLink}`,
+      },
+    ],
+  });
+  expect(writes).toContain("pulls/1638 -f body=Part of #1305");
+  expect(writes).toContain("a besoin d'une réponse : Quel format ?");
+  expect(writes).toContain("labels[]=agent:needs-answer");
+});
+
+it("ignores the comment of an earlier run, of another person or a quoted line (#2433)", () => {
+  const writes = afterAgent({
+    message: "Done.",
+    prBody: "Closes #1305",
+    comments: [
+      {
+        user: { login: "claude[bot]" },
+        body: "RESTE À FAIRE : ancien.\nNEEDS-ANSWER: Ancienne ?\n\n[View job run](https://github.com/owner/repo/actions/runs/7770)",
+      },
+      {
+        user: { login: "someone" },
+        body: `RESTE À FAIRE : autre.\nNEEDS-ANSWER: Autre ?\n\n${runLink}`,
+      },
+      {
+        user: { login: "github-actions[bot]" },
+        body: `NEEDS-ANSWER: Bot de la chaîne ?\n\n${runLink}`,
+      },
+      {
+        user: { login: "claude[bot]" },
+        body: `> RESTE À FAIRE : cité.\n> NEEDS-ANSWER: Citée ?\n\n${runLink}`,
+      },
+    ],
+  });
+  expect(writes).not.toContain("Part of");
+  expect(writes).not.toContain("a besoin d'une réponse");
 });
