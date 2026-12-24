@@ -95,8 +95,8 @@ test("a player sees the points of a locked Manager express evening and its ranki
       l as (insert into leagues (name, owner_id) select 'Ligue Soir ${tag}', id from u
             returning id, owner_id)
       insert into league_members (league_id, user_id, role)
-      select id, owner_id, 'owner' from l
-      union all select l.id, f.id, 'member' from l, auth.users f where f.email = '${friend.email}'`);
+      select id, owner_id, 'owner'::league_role from l
+      union all select l.id, f.id, 'member'::league_role from l, auth.users f where f.email = '${friend.email}'`);
     // 15 + 10 + 4 = 29 credits for the player, 12 + 12 + 4 = 28 for the friend.
     saveTeam(player.email, [1, 3, 5]);
     saveTeam(friend.email, [2, 2, 5]);
