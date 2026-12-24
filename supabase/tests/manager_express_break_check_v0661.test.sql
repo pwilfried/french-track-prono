@@ -201,18 +201,17 @@ select throws_ok($$delete from events where slug = 'ce-1500m'$$,
 set local role authenticated;
 select pg_temp.as_user('e2412000-0000-0000-0000-000000000004');
 
--- 6. E, before the lock: the picked athlete leaves the start list, then comes back on it. They stay
--- a withdrawal (#2420 tracks it): the team is still consistent.
+-- 6. E, before the lock: the picked athlete leaves the start list, then comes back on it. They are
+-- no longer a withdrawal (#2420): the player picks them again, the team is still consistent.
 select set_start_list((select id from events where slug = 'ce-1500m'),
                       pg_temp.start_list_without('ce-1500m', 4));
 select set_start_list((select id from events where slug = 'ce-1500m'),
                       pg_temp.start_list_without('ce-1500m', 0));
 select pg_temp.as_user('e2412000-0000-0000-0000-000000000001');
-select throws_ok($$select save_express_team((select id from evening where k = 'e'),
-                                            pg_temp.team('e', 3, 4, 2))$$,
-  'FT098', null, 'an athlete back on the start list stays a withdrawal until the sheet is cleared');
+select is(save_express_team((select id from evening where k = 'e'), pg_temp.team('e', 3, 4, 2)), 29,
+  'an athlete back on the start list is picked again');
 select is(save_express_team((select id from evening where k = 'e'), pg_temp.team('e', 3, 5, 2)), 26,
-  'the player replaces them and saves a valid team');
+  'the player changes their team and saves a valid team');
 reset role;
 select is(pg_temp.credit_gap('e', 'e2412000-0000-0000-0000-000000000001'), 0,
   'the credits spent are those of the athletes picked');
