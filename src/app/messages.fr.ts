@@ -2798,6 +2798,9 @@ export const messages = {
             : kind === "record"
               ? `Record de ligue battu par ${pseudo}${score !== null ? ` : ${points(score)} sur une compétition` : ""}.`
               : `${podium ? `Podium final : ${podium}. ` : ""}${pseudo} décroche le ${statuette}. Rendez-vous la saison prochaine pour la revanche.`,
+        /** The podium of the season made again (#1316): nobody is named. */
+        podium_updated:
+          "Podium mis à jour : le classement de la saison a été revu. Les nouveaux du podium reçoivent leur trophée.",
       },
       /** The athletes of a mercato round, folded under its card (#979). */
       athletes: "Voir les athlètes",
@@ -3566,6 +3569,7 @@ export const messages = {
       apply_manager_prices: "Prix Manager appliqués",
       review_suggestion: "Suggestion traitée",
       set_joker: "Joker modifié",
+      exclude_from_ranking: "Exclusion d'un classement",
       admin_sign_in: "Connexion admin",
       add_admin: "Admin ajouté",
       remove_admin: "Admin retiré",
@@ -3595,6 +3599,8 @@ export const messages = {
           return "ligue publique";
         case "moderate_player":
           return "compte joueur";
+        case "exclude_from_ranking":
+          return "classement de saison";
         case "create_discipline":
           return "discipline";
         case "moderate_club":
@@ -3625,6 +3631,7 @@ export const messages = {
       budget: "budget",
       teamSize: "taille d'équipe",
       competitions: "compétitions",
+      excluded: "comptes exclus",
     } as Record<string, string>,
     change: (field: string, before: string, after: string) => `${field} de ${before} à ${after}`,
     changed: (field: string) => `${field} modifié`,
@@ -3632,7 +3639,13 @@ export const messages = {
     yes: "actif",
     no: "retiré",
     none: "rien",
-    reason: (reason: string) => `motif : ${reason}`,
+    /** The ready reasons of an exclusion from a ranking (#1316), by code; others are shown as written. */
+    reasons: {
+      multi_account: "multi-compte",
+      copied_predictions: "pronos copiés",
+      other: "autre",
+    } as Record<string, string>,
+    reason: (reason: string) => `motif : ${messages.adminLog.reasons[reason] ?? reason}`,
     by: (pseudo: string | null) => pseudo ?? "Compte supprimé",
     security: "Action de sécurité",
     undoes: "Annulation",

@@ -27,6 +27,7 @@ type FactsJson = {
     ended_at: string;
     standings: { user_id: string; rank: number }[];
   }[];
+  exclusions?: { user_id: string; league_id: string | null }[];
 };
 
 type TrophyRow = {
@@ -69,6 +70,7 @@ const toFacts = (json: FactsJson): SeasonFacts => ({
     endedAt: iso(h.ended_at)!,
     standings: (h.standings ?? []).map((s) => ({ userId: s.user_id, rank: s.rank })),
   })),
+  exclusions: (json.exclusions ?? []).map((x) => ({ userId: x.user_id, leagueId: x.league_id })),
 });
 
 const toTrophy = (row: TrophyRow): Trophy => ({
@@ -125,6 +127,7 @@ export function createSupabaseTrophyRepository(client: SupabaseClient): TrophyRe
             ...(m.podium
               ? { podium: m.podium.map((p) => ({ user_id: p.userId, metal: p.metal })) }
               : {}),
+            ...(m.updated ? { updated: true } : {}),
           },
         })),
         p_news: announcements.news.map((t) => ({ ...toRow(t), points: t.points ?? null })),

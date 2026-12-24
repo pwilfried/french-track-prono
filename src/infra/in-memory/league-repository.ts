@@ -66,6 +66,8 @@ export function createInMemoryLeagueStore(
   const gone = new Map<string, { leftAt: string; removed: boolean }>();
   /** The absences of the members who came back, by `${leagueId}:${userId}`. */
   const absences = new Map<string, { leftAt: string; backAt: string }[]>();
+  /** The admin's exclusions (#1316), by `${leagueId}:${userId}`: the competitions of the season. */
+  const exclusions = new Map<string, string[]>();
   const enter = (league: Stored, userId: string) => {
     league.members.push(userId);
     const key = `${league.id}:${userId}`;
@@ -116,6 +118,14 @@ export function createInMemoryLeagueStore(
   });
 
   return {
+    /**
+     * The admin excludes a member from the league ranking of the season of `competitionSlug`
+     * (#1316); this double knows no dates: the competition stands for its season.
+     */
+    excludeFromSeason(leagueId: string, userId: string, competitionSlug: string) {
+      const key = `${leagueId}:${userId}`;
+      exclusions.set(key, [...(exclusions.get(key) ?? []), competitionSlug]);
+    },
     /** The admin's moderation of the same leagues (#321). */
     moderation(options: { isAdmin: boolean }): LeagueModerationRepository {
       return {
@@ -242,6 +252,7 @@ export function createInMemoryLeagueStore(
               joinedAt: joinedAt.get(key),
               ...(left ? { leftAt: left.leftAt, ...(left.removed ? { removed: true } : {}) } : {}),
               ...(past ? { absences: past.map((a) => ({ ...a })) } : {}),
+              ...(exclusions.has(key) ? { excludedFrom: [...exclusions.get(key)!] } : {}),
             };
           });
         },
