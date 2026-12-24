@@ -1,0 +1,223 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-24T04:20:00Z"
+ },
+ "title": "Résultats d'une soirée en un seul collage",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Entree.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Onglet Soirées (sombre)",
+   "is_interactive": true
+  },
+  "EntreeClair.dc.html": {
+   "x": 0,
+   "y": 3136,
+   "w": 390,
+   "h": 844,
+   "title": "1. Onglet Soirées (clair)",
+   "is_interactive": true
+  },
+  "Depart.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 846,
+   "title": "2. Donner le document (sombre)",
+   "is_interactive": true
+  },
+  "DepartClair.dc.html": {
+   "x": 470,
+   "y": 3136,
+   "w": 390,
+   "h": 846,
+   "title": "2. Donner le document (clair)",
+   "is_interactive": true
+  },
+  "Main.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 2776,
+   "title": "3. Relire, 3 points à régler (sombre)",
+   "is_interactive": true
+  },
+  "MainClair.dc.html": {
+   "x": 940,
+   "y": 3136,
+   "w": 390,
+   "h": 2776,
+   "title": "3. Relire, 3 points à régler (clair)",
+   "is_interactive": true
+  },
+  "Pret.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 2650,
+   "title": "4. Tout est réglé (sombre)",
+   "is_interactive": true
+  },
+  "PretClair.dc.html": {
+   "x": 1410,
+   "y": 3136,
+   "w": 390,
+   "h": 2650,
+   "title": "4. Tout est réglé (clair)",
+   "is_interactive": true
+  },
+  "Feuille.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 1000,
+   "title": "5. Une épreuve ouverte, ex aequo (sombre)",
+   "is_interactive": true
+  },
+  "FeuilleClair.dc.html": {
+   "x": 1880,
+   "y": 3136,
+   "w": 390,
+   "h": 1000,
+   "title": "5. Une épreuve ouverte, ex aequo (clair)",
+   "is_interactive": true
+  },
+  "Fait.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 1102,
+   "title": "6. Envoyé, une épreuve en échec (sombre)",
+   "is_interactive": true
+  },
+  "FaitClair.dc.html": {
+   "x": 2350,
+   "y": 3136,
+   "w": 390,
+   "h": 1102,
+   "title": "6. Envoyé, une épreuve en échec (clair)",
+   "is_interactive": true
+  },
+  "Maj.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 1100,
+   "title": "7. Le PDF a changé (sombre)",
+   "is_interactive": true
+  },
+  "MajClair.dc.html": {
+   "x": 2820,
+   "y": 3136,
+   "w": 390,
+   "h": 1100,
+   "title": "7. Le PDF a changé (clair)",
+   "is_interactive": true
+  },
+  "Illisible.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8. PDF illisible (sombre)",
+   "is_interactive": true
+  },
+  "IllisibleClair.dc.html": {
+   "x": 3290,
+   "y": 3136,
+   "w": 390,
+   "h": 844,
+   "title": "8. PDF illisible (clair)",
+   "is_interactive": true
+  },
+  "Main320.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 320,
+   "h": 2854,
+   "title": "Relire à 320 px",
+   "is_interactive": true
+  },
+  "Feuille320.dc.html": {
+   "x": 3760,
+   "y": 3136,
+   "w": 320,
+   "h": 1000,
+   "title": "Une épreuve à 320 px",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Entree.dc.html",
+  "EntreeClair.dc.html",
+  "Depart.dc.html",
+  "DepartClair.dc.html",
+  "Main.dc.html",
+  "MainClair.dc.html",
+  "Pret.dc.html",
+  "PretClair.dc.html",
+  "Feuille.dc.html",
+  "FeuilleClair.dc.html",
+  "Fait.dc.html",
+  "FaitClair.dc.html",
+  "Maj.dc.html",
+  "MajClair.dc.html",
+  "Illisible.dc.html",
+  "IllisibleClair.dc.html",
+  "Main320.dc.html",
+  "Feuille320.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -720,
+   "text": "Les résultats d'une soirée en un seul collage",
+   "kind": "title1",
+   "maxW": 1900
+  },
+  "t2": {
+   "x": 0,
+   "y": 2906,
+   "text": "Mode clair",
+   "kind": "title1",
+   "maxW": 1900
+  },
+  "n1": {
+   "x": 0,
+   "y": -520,
+   "w": 560,
+   "size": "s",
+   "text": "Pour essayer\nOuvre l'écran 3 en plein écran : règle les 3 points, touche une épreuve pour la voir en entier, puis envoie. Tout le parcours marche, de l'écran 1 à l'écran 7."
+  },
+  "n2": {
+   "x": 620,
+   "y": -520,
+   "w": 560,
+   "size": "s",
+   "text": "Ce qui fait gagner du temps\nUn document au lieu de 14 saisies. Les podiums se lisent en défilant, sans rien ouvrir. Un seul bouton envoie tout ce qui est prêt ; ce qui reste à régler ne bloque pas les autres."
+  },
+  "n3": {
+   "x": 1240,
+   "y": -520,
+   "w": 560,
+   "size": "s",
+   "text": "Ce que l'app ne fait jamais seule\nDeviner une épreuve, relier un nom, corriger une marque, remplacer un podium déjà envoyé. Elle propose, tu décides.\nUne épreuve dont les pronos sont encore ouverts n'est pas envoyée : sinon l'envoi les fermerait."
+  },
+  "n4": {
+   "x": 1860,
+   "y": -520,
+   "w": 560,
+   "size": "s",
+   "text": "Sécurité\nAdmin avec double vérification, contrôlé par le serveur. 5 Mo et 3 000 lignes au plus, fichier jamais gardé. Tout est revérifié à l'envoi, épreuve par épreuve.\nDonnées inventées. Issue #2300."
+  }
+ },
+ "designSystems": []
+}
