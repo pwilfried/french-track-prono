@@ -4,12 +4,19 @@ import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
+const tag = `${Date.now() % 1000000}`;
+const competition = `e2e-evening-${tag}`;
+
+// Cleanup runs even when the test fails midway, so no athlete is left behind.
+test.afterEach(() => {
+  sql(`delete from competitions where slug = '${competition}'`);
+  sql(`delete from athletes where slug like 'evening-_-${tag}'`);
+});
+
 /** Pasting the results of a whole evening: read, settle a close name, send, correct (#2300). */
 test("an admin pastes an evening, picks a close name, sends the podium and corrects it", async ({
   page,
 }) => {
-  const tag = `${Date.now() % 1000000}`;
-  const competition = `e2e-evening-${tag}`;
   const day = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   const event = sql(`with c as (
       insert into competitions (slug, name, starts_on, ends_on)
@@ -87,13 +94,10 @@ Men's 100m Heats
     .fill(document(`Carl Essaye ${tag}`, `Dan Reste ${tag}`));
   await page.getByRole("button", { name: "Lire la soirée" }).click();
   const changed = page.getByRole("listitem").filter({ hasText: "100m" });
-  await expect(changed.getByText("Déjà envoyé")).toBeVisible();
+  await expect(changed.getByText("Déjà envoyé", { exact: true })).toBeVisible();
   await expect(changed.getByText("Dans ce document")).toBeVisible();
   await expect(page.getByRole("button", { name: "Rien à envoyer pour l'instant" })).toBeDisabled();
   await changed.getByLabel("Corriger le résultat déjà envoyé").check();
   await changed.getByRole("button", { name: "Envoyer", exact: true }).click();
   await expect(changed.getByText("Envoyé", { exact: true })).toBeVisible();
-
-  sql(`delete from competitions where slug = '${competition}'`);
-  sql(`delete from athletes where slug like 'evening-_-${tag}'`);
 });
