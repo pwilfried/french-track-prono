@@ -1,11 +1,14 @@
 import type { GameMomentRepository } from "@/application/game-moments";
 import { DEFAULT_BIB, type Bib } from "@/domain/bib";
-import type { GameEvening, GameMoment, ShownGameMoment } from "@/domain/game-moments";
+import type { Contender, GameEvening, GameMoment, ShownGameMoment } from "@/domain/game-moments";
 
-type Stored = GameMoment & { competitionSlug: string };
+/** A moment of the end of the season has no competition. */
+type Stored = GameMoment & { competitionSlug?: string };
 
 type World = {
   competitions: Record<string, { name: string; evenings: GameEvening[] }>;
+  /** The general ranking of each season over, as the database would add it up. */
+  seasons?: Record<number, { podium: Contender[]; clubs: Contender[] }>;
   players: Record<string, { pseudo: string; bib?: Bib; clubId?: string }>;
   clubs?: Record<string, { name: string }>;
 };
@@ -25,9 +28,37 @@ export function createInMemoryGameMomentStore(world: World): {
   const blocked = new Set<string>();
   const sameFact = (a: Stored, b: Stored) => JSON.stringify(a) === JSON.stringify(b);
 
+  const podiumOf = (m: Stored, viewerId: string) =>
+    (m.podium ?? []).flatMap((c) => {
+      const p = world.players[c.id];
+      return p && !blocked.has(c.id)
+        ? [
+            {
+              pseudo: p.pseudo,
+              bib: p.bib ?? DEFAULT_BIB,
+              points: c.points,
+              rank: c.rank,
+              isMe: c.id === viewerId,
+            },
+          ]
+        : [];
+    });
+
   const shown = (m: Stored, viewerId: string): ShownGameMoment | null => {
+    if (m.kind === "season_podium") {
+      const podium = podiumOf(m, viewerId);
+      if (podium.length === 0) return null;
+      return {
+        key: m.key,
+        kind: m.kind,
+        day: m.day,
+        season: m.season,
+        isMe: podium.some((s) => s.isMe),
+        podium,
+      };
+    }
     const player = m.subjectId ? world.players[m.subjectId] : undefined;
-    const isClub = m.kind === "club_leader";
+    const isClub = m.kind === "club_leader" || m.kind === "season_club";
     if (!isClub && m.subjectId && (blocked.has(m.subjectId) || !player)) return null;
     const other =
       m.otherId && !blocked.has(m.otherId) && !isClub ? world.players[m.otherId] : undefined;
@@ -35,8 +66,13 @@ export function createInMemoryGameMomentStore(world: World): {
       key: m.key,
       kind: m.kind,
       day: m.day,
-      competitionName: world.competitions[m.competitionSlug]?.name ?? "",
-      competitionSlug: m.competitionSlug,
+      ...(m.competitionSlug
+        ? {
+            competitionName: world.competitions[m.competitionSlug]?.name ?? "",
+            competitionSlug: m.competitionSlug,
+          }
+        : {}),
+      ...(m.season !== undefined ? { season: m.season } : {}),
       isMe: isClub
         ? world.players[viewerId]?.clubId === m.subjectId
         : m.kind === "rare_podium"
@@ -66,6 +102,7 @@ export function createInMemoryGameMomentStore(world: World): {
       stored = stored.filter(
         (s) =>
           !days.includes(s.day) ||
+          s.season !== undefined ||
           (s.kind === "rare_podium" && s.competitionSlug !== competitionSlug) ||
           keys.has(s.key),
       );
@@ -75,6 +112,26 @@ export function createInMemoryGameMomentStore(world: World): {
         const at = stored.findIndex((s) => s.key === moment.key);
         if (at === -1) stored.push(next);
         else if (!sameFact(stored[at], next)) stored[at] = next;
+        else continue;
+        count += 1;
+      }
+      return count;
+    },
+
+    async season(season) {
+      if (!options.admin) return "not_admin";
+      return world.seasons?.[season] ?? { podium: [], clubs: [] };
+    },
+
+    async publishSeason(season, moments) {
+      if (!options.admin) return "not_admin";
+      const keys = new Set(moments.map((m) => m.key));
+      stored = stored.filter((s) => s.season !== season || keys.has(s.key));
+      let count = 0;
+      for (const moment of moments) {
+        const at = stored.findIndex((s) => s.key === moment.key);
+        if (at === -1) stored.push(moment);
+        else if (!sameFact(stored[at], moment)) stored[at] = moment;
         else continue;
         count += 1;
       }

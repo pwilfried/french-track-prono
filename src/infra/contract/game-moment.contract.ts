@@ -6,7 +6,8 @@ import type { GameMoment } from "@/domain/game-moments";
 /**
  * A competition `competitionSlug` named `competitionName`; two players, `leaderId` (pseudo
  * `leaderPseudo`) and `otherId` (`otherPseudo`). `admin` acts as an admin, `leader` as the first
- * player, `reader` as a player in no league. `day` is an evening of the test alone.
+ * player, `reader` as a player in no league. `day` is an evening of the test alone, `season` a
+ * season of the test alone.
  */
 export type GameMomentWorld = {
   admin: GameMomentRepository;
@@ -19,6 +20,7 @@ export type GameMomentWorld = {
   otherId: string;
   otherPseudo: string;
   day: string;
+  season: number;
 };
 
 /** Contract of the GameMomentRepository port, run against the in-memory fake AND Supabase. */
@@ -69,6 +71,49 @@ export function gameMomentContract(name: string, world: () => Promise<GameMoment
       });
       expect(JSON.stringify(seen)).not.toContain(w.leaderId);
       expect((await mine(w.leader, w))[0]?.isMe).toBe(true);
+    });
+
+    const seasonPodium = (w: GameMomentWorld): GameMoment => ({
+      key: `season_podium:${w.season}`,
+      kind: "season_podium",
+      day: `${w.season}-09-30`,
+      season: w.season,
+      podium: [
+        { id: w.leaderId, points: 2184, rank: 1 },
+        { id: w.otherId, points: 2170, rank: 2 },
+      ],
+    });
+    const ofSeason = async (repo: GameMomentRepository, w: GameMomentWorld) =>
+      (await repo.latest()).filter((m) => m.season === w.season);
+
+    it("refuses the season to a player who is not an admin", async () => {
+      const w = await world();
+      expect(await w.leader.season(w.season)).toBe("not_admin");
+      expect(await w.leader.publishSeason(w.season, [seasonPodium(w)])).toBe("not_admin");
+    });
+
+    it("keeps the podium of a season once, with pseudos and points, and takes it out when gone", async () => {
+      const w = await world();
+      expect(await w.admin.publishSeason(w.season, [seasonPodium(w)])).toBe(1);
+      expect(await w.admin.publishSeason(w.season, [seasonPodium(w)])).toBe(0);
+      const [seen] = await ofSeason(w.reader, w);
+      expect(seen).toMatchObject({
+        kind: "season_podium",
+        day: `${w.season}-09-30`,
+        season: w.season,
+        isMe: false,
+        podium: [
+          { pseudo: w.leaderPseudo, points: 2184, rank: 1, isMe: false },
+          { pseudo: w.otherPseudo, points: 2170, rank: 2, isMe: false },
+        ],
+      });
+      expect(seen?.competitionSlug).toBeUndefined();
+      expect(JSON.stringify(seen)).not.toContain(w.leaderId);
+      const [theirs] = await ofSeason(w.leader, w);
+      expect(theirs?.isMe).toBe(true);
+      expect(theirs?.podium?.[0]?.isMe).toBe(true);
+      await w.admin.publishSeason(w.season, []);
+      expect(await ofSeason(w.reader, w)).toEqual([]);
     });
   });
 }

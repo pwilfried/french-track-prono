@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { GameEvening } from "@/domain/game-moments";
 import { createInMemoryGameMomentStore } from "./in-memory/game-moment-repository";
 
-import { getGameMoments, publishGameMoments } from "@/application/game-moments";
+import {
+  getGameMoments,
+  publishGameMoments,
+  publishSeasonMoments,
+} from "@/application/game-moments";
+import { DEFAULT_CUTOVER } from "@/domain/season";
 
 const evening = (day: string, before: string, after: string): GameEvening => ({
   day,
@@ -82,5 +87,80 @@ describe("reading the big moments of the game", () => {
     });
     store.block("puma");
     expect(await getGameMoments({ gameMoments: store.as("lynx") }).execute()).toBeNull();
+  });
+});
+
+describe("publishing the end of a season", () => {
+  const seasonWorld = () =>
+    createInMemoryGameMomentStore({
+      competitions: { lievin: { name: "Meeting de Liévin", evenings: [] } },
+      players: {
+        puma: { pseudo: "Agile Puma", clubId: "jeudi" },
+        bison: { pseudo: "Rapide Bison" },
+        lynx: { pseudo: "Lynx" },
+      },
+      clubs: { jeudi: { name: "Démo Club du jeudi" } },
+      seasons: {
+        2027: {
+          podium: [
+            { id: "puma", points: 2184, rank: 1 },
+            { id: "bison", points: 2170, rank: 2 },
+            { id: "lynx", points: 2098, rank: 3 },
+          ],
+          clubs: [
+            { id: "jeudi", points: 61.5, rank: 1 },
+            { id: "bureau", points: 58, rank: 2 },
+          ],
+        },
+      },
+    });
+  const seasons = { cutover: async () => DEFAULT_CUTOVER, setCutover: async () => {} };
+
+  it("publishes the podium and the club of the season once, on its last day", async () => {
+    // given a season over, Agile Puma 1st and their club 1st
+    const store = seasonWorld();
+    const publish = publishSeasonMoments({
+      gameMoments: store.as("admin", { admin: true }),
+      seasons,
+    });
+    // when the trophies are drawn twice
+    expect(await publish.execute({ season: 2027 })).toBe(2);
+    expect(await publish.execute({ season: 2027 })).toBe(0);
+    // then the podium leads the screen, on the last day of the season
+    const seen = await getGameMoments({ gameMoments: store.as("puma") }).execute();
+    expect(seen?.day).toBe("2027-09-30");
+    expect(seen?.competitionName).toBeUndefined();
+    expect(seen?.hero).toMatchObject({ kind: "season_podium", isMe: true });
+    expect(seen?.hero.podium?.map((s) => s.pseudo)).toEqual(["Agile Puma", "Rapide Bison", "Lynx"]);
+    expect(seen?.rows).toMatchObject([
+      { kind: "season_club", clubName: "Démo Club du jeudi", isMe: true },
+    ]);
+  });
+
+  it("takes a blocked player off the podium already published", async () => {
+    const store = seasonWorld();
+    await publishSeasonMoments({
+      gameMoments: store.as("admin", { admin: true }),
+      seasons,
+    }).execute({ season: 2027 });
+    store.block("puma");
+    const seen = await getGameMoments({ gameMoments: store.as("lynx") }).execute();
+    expect(seen?.hero.podium?.map((s) => s.pseudo)).toEqual(["Rapide Bison", "Lynx"]);
+  });
+
+  it("keeps the season moments when the points of its last evening are computed again", async () => {
+    const store = seasonWorld();
+    const admin = store.as("admin", { admin: true });
+    await publishSeasonMoments({ gameMoments: admin, seasons }).execute({ season: 2027 });
+    await admin.publish("lievin", ["2027-09-30"], []);
+    expect(store.stored().map((m) => m.key)).toEqual(["season_podium:2027", "season_club:2027"]);
+  });
+
+  it("refuses a player who is not an admin", async () => {
+    await expect(
+      publishSeasonMoments({ gameMoments: seasonWorld().as("puma"), seasons }).execute({
+        season: 2027,
+      }),
+    ).rejects.toMatchObject({ code: "NOT_ADMIN" });
   });
 });

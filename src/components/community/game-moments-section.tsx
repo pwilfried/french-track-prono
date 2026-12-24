@@ -8,8 +8,11 @@ import { Animal } from "@/components/band/animal";
 import { Bib } from "@/components/game/bib";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { ChevronRight } from "@/components/game/icons";
+import { Podium } from "@/components/game/podium";
 import { SECTION_TITLE } from "@/components/game/section-title";
+import { rankingHref } from "@/components/leaderboard/ranking-href";
 import type { GameMomentRow, GameMomentsView, ShownGameMoment } from "@/domain/game-moments";
+import { seasonName } from "@/domain/season";
 import { cn } from "@/lib/utils";
 
 import { COMMUNITY_CARD } from "./community-tile";
@@ -31,6 +34,10 @@ export function gameMomentHref(m: ShownGameMoment): string {
       return "/classement?clubs=1";
     case "rare_podium":
       return m.eventSlug ? `/epreuves/${m.eventSlug}` : "/classement";
+    case "season_podium":
+      return rankingHref("general", { saison: m.season });
+    case "season_club":
+      return rankingHref("general", { clubs: true, saison: m.season });
   }
 }
 
@@ -38,6 +45,7 @@ const event = (m: ShownGameMoment) =>
   m.discipline && m.gender ? messages.events.name(m.discipline, m.gender) : "";
 const pts = (n: number | undefined) => text.points(n ?? 0);
 const plural = (m: ShownGameMoment) => (m.animal ? messages.familyRanking.plural[m.animal] : "");
+const season = (m: ShownGameMoment) => (m.season ? seasonName(m.season) : "");
 
 function heroTitle(m: ShownGameMoment): string {
   switch (m.kind) {
@@ -49,12 +57,37 @@ function heroTitle(m: ShownGameMoment): string {
       return m.isMe ? text.yourClub : text.newClub;
     case "rare_podium":
       return text.rare;
+    case "season_podium":
+      return text.seasonPodium(season(m));
+    case "season_club":
+      return m.isMe ? text.yourSeasonClub : text.seasonClub;
   }
+}
+
+const isClub = (m: ShownGameMoment) => m.kind === "club_leader" || m.kind === "season_club";
+
+/** The podium of the season on the screen: the steps of the game, the reader's own in bold. */
+function SeasonPodium({ m }: { m: ShownGameMoment }) {
+  return (
+    <div className="mt-3">
+      <Podium
+        label={heroTitle(m)}
+        steps={(m.podium ?? []).map((step) => ({
+          key: `${step.rank}:${step.pseudo}`,
+          rank: step.rank,
+          name: step.isMe ? text.me : step.pseudo,
+          score: pts(step.points),
+          mine: step.isMe,
+        }))}
+      />
+      {m.isMe && <p className="mt-2 text-sm font-bold text-game-gold">{text.youOnPodium}</p>}
+    </div>
+  );
 }
 
 /** « Juste devant Rapide Bison, 405 pts. », when the one behind is still there. */
 function JustAhead({ m }: { m: ShownGameMoment }) {
-  const who = m.kind === "club_leader" ? m.otherClubName : m.otherPseudo;
+  const who = isClub(m) ? m.otherClubName : m.otherPseudo;
   if (!who || m.otherPoints === undefined) return null;
   return <p className="text-sm text-game-ink-soft">{text.justAhead(who, pts(m.otherPoints))}</p>;
 }
@@ -70,7 +103,9 @@ function StadiumScreen({ m }: { m: ShownGameMoment }) {
         className="rounded-2xl border-4 border-game-card bg-game-nav p-4 text-game-ink hover:brightness-110"
       >
         <p className="font-game text-4xl leading-none font-black break-words uppercase">{title}</p>
-        {m.kind === "rare_podium" ? (
+        {m.kind === "season_podium" ? (
+          <SeasonPodium m={m} />
+        ) : m.kind === "rare_podium" ? (
           <div className="mt-3 flex flex-col gap-1">
             <p className="text-base font-bold break-words">
               {text.rareFound(m.finders ?? 0, m.predictions ?? 0, event(m))}
@@ -79,14 +114,14 @@ function StadiumScreen({ m }: { m: ShownGameMoment }) {
           </div>
         ) : (
           <div className="mt-3 flex items-center gap-3">
-            {m.kind === "club_leader" ? null : m.animal && m.kind === "family_leader" ? (
+            {isClub(m) ? null : m.animal && m.kind === "family_leader" ? (
               <Animal kind={m.animal} size="medium" />
             ) : (
               <Bib number={m.bib ? String(m.bib.number) : null} band={m.bib?.color} size="lg" />
             )}
             <span className="flex min-w-0 flex-col">
               <span className="text-lg font-bold break-words">
-                {m.kind === "club_leader" ? m.clubName : m.isMe ? text.me : m.pseudo}
+                {isClub(m) ? m.clubName : m.isMe ? text.me : m.pseudo}
               </span>
               <span className="font-game text-3xl leading-none font-black text-game-gold">
                 {pts(m.points)}
@@ -95,9 +130,7 @@ function StadiumScreen({ m }: { m: ShownGameMoment }) {
           </div>
         )}
         <div className="mt-2">
-          {m.kind === "club_leader" && (
-            <p className="text-sm text-game-ink-soft">{text.clubAverage}</p>
-          )}
+          {isClub(m) && <p className="text-sm text-game-ink-soft">{text.clubAverage}</p>}
           <JustAhead m={m} />
         </div>
       </Link>
@@ -111,17 +144,41 @@ function StadiumScreen({ m }: { m: ShownGameMoment }) {
 
 const LINE = "flex min-h-11 items-center gap-3 py-2 hover:bg-game-tile";
 
+/** The sentence of a line: what happened, and to whom. */
+function lineSentence(m: ShownGameMoment): string {
+  const first = m.podium?.[0];
+  switch (m.kind) {
+    case "rare_podium":
+      return text.rareFound(m.finders ?? 0, m.predictions ?? 0, event(m));
+    case "club_leader":
+      return text.clubLine(m.clubName ?? "");
+    case "season_club":
+      return text.seasonClubLine(m.clubName ?? "");
+    case "new_leader":
+      return text.leaderLine(m.isMe ? text.me : (m.pseudo ?? ""));
+    case "season_podium":
+      return text.seasonPodiumLine(season(m), first?.isMe ? text.me : (first?.pseudo ?? ""));
+    case "family_leader":
+      return `${text.newFamily(plural(m))} : ${m.isMe ? text.me : m.pseudo}`;
+  }
+}
+
+function lineLabel(m: ShownGameMoment): string {
+  switch (m.kind) {
+    case "rare_podium":
+      return m.isMe ? text.youFound : text.rareLabel;
+    case "season_podium":
+      return m.isMe ? text.youOnPodium : pts(m.podium?.[0]?.points);
+    case "season_club":
+      return text.clubAverage;
+    default:
+      return pts(m.points);
+  }
+}
+
 function MomentLine({ m }: { m: ShownGameMoment }) {
-  const sentence =
-    m.kind === "rare_podium"
-      ? text.rareFound(m.finders ?? 0, m.predictions ?? 0, event(m))
-      : m.kind === "club_leader"
-        ? text.clubLine(m.clubName ?? "")
-        : m.kind === "new_leader"
-          ? text.leaderLine(m.isMe ? text.me : (m.pseudo ?? ""))
-          : `${text.newFamily(plural(m))} : ${m.isMe ? text.me : m.pseudo}`;
-  const label =
-    m.kind === "rare_podium" ? (m.isMe ? text.youFound : text.rareLabel) : pts(m.points);
+  const sentence = lineSentence(m);
+  const label = lineLabel(m);
   return (
     <Link href={gameMomentHref(m)} className={cn(COMMUNITY_CARD, LINE)}>
       {m.kind === "rare_podium" ? (
@@ -201,7 +258,7 @@ export function GameMomentsSection({
         {text.title}
       </h2>
       <p className="-mt-1 text-xs text-game-ink-soft">
-        {text.when(view.day, today, view.competitionName)}
+        {text.when(view.day, today, view.competitionName ?? text.seasonEnd)}
       </p>
       <StadiumScreen m={view.hero} />
       {view.rows.length > 0 && (

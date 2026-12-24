@@ -131,3 +131,71 @@ export const SeeMore: Story = {
     await expect(canvas.queryByRole("button", { name: text.seeMore })).toBeNull();
   },
 };
+
+const seasonPodium: ShownGameMoment = {
+  key: "season_podium:2026",
+  kind: "season_podium",
+  day: "2026-09-30",
+  season: 2026,
+  isMe: false,
+  podium: [
+    { pseudo: "Agile Puma", bib: { number: 7, color: "gold" }, points: 2184, rank: 1, isMe: false },
+    {
+      pseudo: "LaFusée_de_Charléty",
+      bib: { number: 1048, color: "red" },
+      points: 2170,
+      rank: 2,
+      isMe: false,
+    },
+    {
+      pseudo: "Rapide Bison",
+      bib: { number: 31, color: "blue" },
+      points: 2098,
+      rank: 3,
+      isMe: false,
+    },
+  ],
+};
+const seasonClub: ShownGameMoment = {
+  key: "season_club:2026",
+  kind: "season_club",
+  day: "2026-09-30",
+  season: 2026,
+  isMe: false,
+  clubName: "Démo Club du jeudi",
+  points: 61.5,
+};
+
+/** The end of the season: its podium on the screen, the club of the season below. */
+export const EndOfSeason: Story = {
+  args: { view: gameMomentsView([seasonPodium, seasonClub]), today: "2026-10-02" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/^Mercredi 30 septembre, fin de la saison$/)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: text.seasonPodium("2025-26") })).toHaveAttribute(
+      "href",
+      "/classement?vue=general&saison=2026",
+    );
+    await expect(canvas.getByText("Agile Puma")).toBeVisible();
+    await expect(canvas.getByText(text.seasonClubLine("Démo Club du jeudi"))).toBeVisible();
+  },
+};
+
+/** The reader is on the podium of the season. */
+export const OnSeasonPodium: Story = {
+  args: {
+    view: gameMomentsView([
+      {
+        ...seasonPodium,
+        isMe: true,
+        podium: seasonPodium.podium?.map((s, i) => (i === 1 ? { ...s, isMe: true } : s)),
+      },
+    ]),
+    today: "2026-10-02",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.youOnPodium)).toBeVisible();
+    await expect(canvas.getByText(text.me)).toBeVisible();
+  },
+};

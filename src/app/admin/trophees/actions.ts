@@ -6,6 +6,7 @@ import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { setSeasonCutover } from "@/application/season";
 import { awardSeasonTrophies, setTrophyWitness } from "@/application/trophies";
 import {
+  createSupabaseGameMomentRepository,
   createSupabaseRankingRepository,
   createSupabaseSeasonRepository,
   createSupabaseTrophyRepository,
@@ -53,8 +54,10 @@ export async function awardTrophiesAction(_: AwardState, data: FormData): Promis
       ranking: createSupabaseRankingRepository(client),
       seasons: createSupabaseSeasonRepository(client),
       today: currentCompetitionDay,
+      gameMoments: createSupabaseGameMomentRepository(client),
     }).execute({ season });
     revalidatePath("/profil");
+    revalidatePath("/communaute");
     return { awarded: { season, count: trophies.length, fresh: fresh.length } };
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
