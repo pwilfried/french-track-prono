@@ -1,11 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { SeasonCompetition } from "@/application/manager-leagues";
+import { JokerChoicePicker } from "@/components/leagues/joker-choice";
 import { LeagueNameField, PublicSwitch } from "@/components/leagues/league-forms";
 import { SeasonCompetitionPicker } from "@/components/leagues/season-competition-picker";
+import { managerPublicHand } from "@/domain/manager-joker-choice";
+import type { ManagerJoker } from "@/domain/manager-jokers";
 
 import { createManagerLeagueAction, type ManagerLeagueFormState } from "./actions";
 
@@ -23,13 +26,28 @@ const DEFAULT_PLAYERS = 4;
 
 /**
  * The name of the league, whether anyone may join it (#419), its number of players, then its
- * competitions: the format follows (#2100). The picker ends with the submit button (#663).
+ * competitions: the format follows (#2100). The picker ends with its jokers, then the submit
+ * button (#663): the creator of a private league picks 5 cards, a selection proposed; a public one
+ * shows its fixed set (#2212, boards/2043/choix `Manager`).
  */
-export function CreateManagerLeagueForm({ competitions }: { competitions: SeasonCompetition[] }) {
+export function CreateManagerLeagueForm({
+  competitions,
+  jokers = [],
+  freshJokers = [],
+}: {
+  competitions: SeasonCompetition[];
+  /** The jokers the admin turned on, the cards to pick from (#2212). */
+  jokers?: readonly ManagerJoker[];
+  /** Among them, the ones turned on recently: « Nouveau ». */
+  freshJokers?: readonly ManagerJoker[];
+}) {
   const [state, action] = useActionState<ManagerLeagueFormState, FormData>(
     createManagerLeagueAction,
     { value: "", isPublic: false, players: DEFAULT_PLAYERS, competitionIds: [] },
   );
+  const [isPublicNow, setPublicNow] = useState(state.isPublic);
+  const [missing, setMissing] = useState(0);
+  const jokersMissing = !isPublicNow && jokers.length > 0 && missing > 0;
   const competitionError = state.error && COMPETITION_ERRORS.has(state.error);
   return (
     <form action={action} noValidate className="flex flex-col gap-[22px]">
@@ -43,6 +61,7 @@ export function CreateManagerLeagueForm({ competitions }: { competitions: Season
         defaultChecked={state.isPublic}
         label={text.publicLabel}
         hint={text.publicHint}
+        onChange={setPublicNow}
       />
       {competitionError && (
         <p role="alert" className="text-sm font-semibold text-game-alert-text">
@@ -57,8 +76,23 @@ export function CreateManagerLeagueForm({ competitions }: { competitions: Season
         label={text.competitionsLabel}
         hint={text.competitionsHint}
         empty={text.competitionsNone}
-        submitLabel={text.submit}
+        submitLabel={jokersMissing ? messages.leagueJokers.choose.missing(missing) : text.submit}
         pendingLabel={text.creating}
+        blocked={jokersMissing}
+        footer={
+          jokers.length > 0 && (
+            <JokerChoicePicker
+              key={state.jokers?.join() ?? ""}
+              game="manager"
+              available={jokers}
+              fresh={freshJokers}
+              initial={state.jokers}
+              isPublic={isPublicNow}
+              publicJokers={managerPublicHand(jokers)}
+              onMissingChange={setMissing}
+            />
+          )
+        }
       />
     </form>
   );

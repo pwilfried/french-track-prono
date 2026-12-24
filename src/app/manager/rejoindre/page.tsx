@@ -1,7 +1,8 @@
 import Link from "next/link";
 
-import { checkManagerInvite } from "@/application/manager-leagues";
+import { checkManagerInvite, type ManagerInvite } from "@/application/manager-leagues";
 import { BackHeader } from "@/components/game/back-header";
+import { LeagueJokerList } from "@/components/leagues/joker-choice";
 import { buttonVariants } from "@/components/ui/button";
 
 import { messages } from "../../messages.fr";
@@ -12,7 +13,7 @@ import { JoinManagerLeagueForm } from "../join-forms";
 /**
  * Joining a Manager league with its code; the invite link fills it in (`?code=K7M2QX`, #420). A
  * league whose mercato is open or that is full says so instead of the button (#781); an open one
- * tells its format before the player joins (#2100).
+ * tells its format and its jokers before the player joins (#2100, #2212).
  */
 export default async function JoinManagerLeaguePage({
   searchParams,
@@ -27,13 +28,18 @@ export default async function JoinManagerLeaguePage({
       : "/manager/rejoindre",
   );
   // The database refuses anyway: when the status cannot be read, the form stays.
-  const { status, season } = initialCode
+  const fallback: ManagerInvite = { status: "open", season: null };
+  const {
+    status,
+    season,
+    jokers = [],
+  } = initialCode
     ? await readOr(
         "manager invite status",
         checkManagerInvite(ports).execute({ code: initialCode }),
-        { status: "open" as const, season: null },
+        fallback,
       )
-    : { status: "open" as const, season: null };
+    : fallback;
   const closed =
     status === "mercato_open"
       ? messages.errors.MERCATO_OPEN
@@ -72,6 +78,20 @@ export default async function JoinManagerLeaguePage({
               >
                 {messages.manager.formatSentence(season.legs, season.duelDays, season.bonusDays)}
               </p>
+            )}
+            {status === "open" && jokers.length > 0 && (
+              <section aria-labelledby="invite-jokers" className="flex flex-col gap-3">
+                <h2
+                  id="invite-jokers"
+                  className="font-game text-2xl leading-none font-black uppercase"
+                >
+                  {messages.managerJokers.invite.title(jokers.length)}
+                </h2>
+                <LeagueJokerList jokers={jokers} game="manager" />
+                <p className="text-[13px] leading-snug text-game-ink-soft">
+                  {messages.managerJokers.invite.note}
+                </p>
+              </section>
             )}
             <JoinManagerLeagueForm initialCode={initialCode} />
           </>

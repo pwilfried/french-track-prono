@@ -8,7 +8,6 @@ import {
   getMyLeagueJokers,
   getSpyTrend,
   listJokerChoices,
-  listNewLeagueJokers,
   playLeagueJoker,
   setJokerActive,
   type JokerOutcome,
@@ -164,14 +163,6 @@ describe("league jokers", () => {
       leagueId: "amis",
       hand: { onEvent: "outsider", canChange: true },
     });
-  });
-
-  it("gives a new league the active jokers of its game only", async () => {
-    const { repository } = jokersOf();
-
-    expect(
-      await listNewLeagueJokers({ jokers: repository }).execute({ game: "predictions" }),
-    ).toEqual(["double", "all_or_nothing", "safety_net", "spy", "chrono"]);
   });
 
   it("marks « Nouveau » the cards the admin turned on less than 30 days ago (#2043)", async () => {

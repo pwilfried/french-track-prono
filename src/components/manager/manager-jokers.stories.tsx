@@ -4,7 +4,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { messages } from "@/app/messages.fr";
 import { MANAGER_JOKERS } from "@/domain/manager-jokers";
 
-import { DuelJokers, JokerEffects, ManagerJokerList, MatchdayJokers } from "./manager-jokers";
+import { DuelJokers, JokerEffects, MatchdayJokers } from "./manager-jokers";
 
 const text = messages.managerJokers;
 const hand = messages.jokerHand;
@@ -324,16 +324,6 @@ export const HandEmpty: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.handCount(0))).toBeVisible();
     for (const button of canvas.getAllByRole("button")) await expect(button).toBeDisabled();
-  },
-};
-
-/** The jokers a new league receives, read only. */
-export const List: StoryObj<typeof ManagerJokerList> = {
-  render: () => <ManagerJokerList jokers={all} />,
-  play: async ({ canvasElement }) => {
-    for (const joker of all) {
-      await expect(within(canvasElement).getByText(text.explain[joker])).toBeVisible();
-    }
   },
 };
 

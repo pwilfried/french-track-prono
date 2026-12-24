@@ -15,6 +15,8 @@ import {
   type SeasonFormat,
   type SeasonLegs,
 } from "@/domain/manager-league";
+import { validateManagerJokerChoice } from "@/domain/manager-joker-choice";
+import { MANAGER_JOKERS, type ManagerJoker } from "@/domain/manager-jokers";
 import type { ManagerRules } from "@/domain/manager-rules";
 
 import { UseCaseError } from "./errors";
@@ -92,7 +94,12 @@ export type PublicManagerLeague = {
 export type InviteStatus = "open" | "full" | "mercato_open" | "unknown";
 
 /** What the invite link tells before joining (#781, #2100): the status, and the format. */
-export type ManagerInvite = { status: InviteStatus; season: SeasonFormat | null };
+/** `jokers`: the jokers of the league behind the code, told before joining (#2212). */
+export type ManagerInvite = {
+  status: InviteStatus;
+  season: SeasonFormat | null;
+  jokers?: ManagerJoker[];
+};
 
 export type JoinOutcome =
   | { outcome: "joined"; leagueId: string }
@@ -104,14 +111,19 @@ export interface ManagerLeagueRepository {
   availableCompetitions(): Promise<SeasonCompetition[]>;
   /**
    * The database checks the players (4, 6, 8 or 10) and the competitions again: available, at
-   * least N − 1.
+   * least N − 1. `jokers`: the 5 of a private league (null: the proposed selection); a public
+   * league always gets the active cards of its fixed set (#2212). The database refuses a joker
+   * turned off (« jokers_refused »).
    */
   create(
     name: string,
     isPublic: boolean,
     competitionIds: string[],
     players: number,
-  ): Promise<{ id: string } | "banned" | "competitions_refused" | "players_refused">;
+    jokers?: string[] | null,
+  ): Promise<
+    { id: string } | "banned" | "competitions_refused" | "players_refused" | "jokers_refused"
+  >;
   /** With a code; joining a league twice simply answers it. */
   join(code: string): Promise<JoinOutcome>;
   joinPublic(id: string): Promise<JoinOutcome>;
@@ -152,6 +164,20 @@ export interface ManagerLeagueRepository {
    * the other participants are told. Deleting a league already gone answers « deleted ».
    */
   remove(id: string): Promise<"deleted" | "not_owner" | "mercato_open">;
+  /**
+   * The creator of a private league changes its 5 jokers while the mercato is not open (#2212); the
+   * save, even unchanged, stops offering the jokers turned on before it. « frozen »: the mercato is
+   * open, or the league is public. The database refuses a joker turned off (« jokers_refused »).
+   */
+  setJokers(
+    id: string,
+    jokers: ManagerJoker[],
+  ): Promise<"set" | "not_owner" | "frozen" | "jokers_refused">;
+  /**
+   * The jokers the admin turned on since the creator last saved, that the league does not have:
+   * for the creator of a private league whose mercato is not open; anyone else, none (#2212).
+   */
+  newJokers(id: string): Promise<ManagerJoker[]>;
 }
 
 type Ports = { managerLeagues: ManagerLeagueRepository };
@@ -178,7 +204,8 @@ function chosenCompetitions(ids: readonly string[], players: number): string[] {
 /**
  * Any player creates a league and is its admin; every name is moderated, public or not. They
  * choose its number of players (4, 6, 8 or 10), then its competitions, at least N − 1: the format
- * follows (#2100).
+ * follows (#2100). The creator of a private league picks its 5 jokers, the proposed selection
+ * untouched; a public league gets its fixed set, whatever is sent (#2212).
  */
 export function createManagerLeague(ports: Ports) {
   return {
@@ -187,10 +214,18 @@ export function createManagerLeague(ports: Ports) {
       isPublic: boolean;
       players: number;
       competitionIds: string[];
+      jokers?: readonly string[];
     }): Promise<{ id: string }> {
       const name = validateLeagueName(input.name);
       if (!name.ok) throw new UseCaseError(name.code);
       if (isBannedName(name.name)) throw new UseCaseError("LEAGUE_NAME_BANNED");
+      let jokers: ManagerJoker[] | null = null;
+      if (!input.isPublic && input.jokers) {
+        // Whether each one is turned on, the database says.
+        const choice = validateManagerJokerChoice(input.jokers, MANAGER_JOKERS);
+        if (!choice.ok) throw new UseCaseError(choice.code);
+        jokers = choice.jokers;
+      }
       const players = chosenPlayers(input.players);
       const competitions = chosenCompetitions(input.competitionIds, players);
       const created = await ports.managerLeagues.create(
@@ -198,8 +233,10 @@ export function createManagerLeague(ports: Ports) {
         input.isPublic,
         competitions,
         players,
+        jokers,
       );
       if (created === "banned") throw new UseCaseError("LEAGUE_NAME_BANNED");
+      if (created === "jokers_refused") throw new UseCaseError("LEAGUE_JOKERS_INVALID");
       if (created === "players_refused") throw new UseCaseError("MANAGER_PLAYERS_INVALID");
       if (created === "competitions_refused") {
         throw new UseCaseError("MANAGER_COMPETITIONS_REFUSED");
@@ -273,6 +310,27 @@ export function checkManagerInvite(ports: Ports) {
 
 export function listPublicManagerLeagues(ports: Ports) {
   return { execute: () => ports.managerLeagues.listPublic() };
+}
+
+/** The creator changes the 5 jokers of a private league, until the mercato opens (#2212). */
+export function changeManagerLeagueJokers(ports: Ports) {
+  return {
+    async execute(input: { leagueId: string; jokers: readonly string[] }): Promise<void> {
+      const choice = validateManagerJokerChoice(input.jokers, MANAGER_JOKERS);
+      if (!choice.ok) throw new UseCaseError(choice.code);
+      const outcome = await ports.managerLeagues.setJokers(input.leagueId, choice.jokers);
+      if (outcome === "not_owner") throw new UseCaseError("NOT_LEAGUE_OWNER");
+      if (outcome === "frozen") throw new UseCaseError("MANAGER_JOKERS_FROZEN");
+      if (outcome === "jokers_refused") throw new UseCaseError("LEAGUE_JOKERS_INVALID");
+    },
+  };
+}
+
+/** The jokers turned on since, offered to the creator of a league not started (#2212). */
+export function listManagerNewJokers(ports: Ports) {
+  return {
+    execute: (input: { leagueId: string }) => ports.managerLeagues.newJokers(input.leagueId),
+  };
 }
 
 /** What the launch rules read of a league. */

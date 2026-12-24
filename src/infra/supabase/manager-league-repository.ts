@@ -8,6 +8,7 @@ import type {
 } from "@/application/manager-leagues";
 import { bibOf } from "@/domain/bib";
 import { competitionVenue } from "@/domain/competition";
+import { isManagerJoker } from "@/domain/manager-jokers";
 import { seasonFormat } from "@/domain/manager-league";
 import type { ManagerRules } from "@/domain/manager-rules";
 
@@ -86,14 +87,16 @@ export function createSupabaseManagerLeagueRepository(client: SupabaseClient): M
       return competitions(await client.rpc("list_manager_available_competitions"));
     },
 
-    async create(name, isPublic, competitionIds, players) {
+    async create(name, isPublic, competitionIds, players, jokers = null) {
       const { data, error } = await client.rpc("create_manager_league", {
         p_name: name,
         p_public: isPublic,
         p_competitions: competitionIds,
         p_players: players,
+        p_jokers: jokers,
       });
       if (error?.code === "FT010") return "banned";
+      if (error?.code === "FT087") return "jokers_refused";
       if (error?.code === "FT025") return "players_refused";
       if (error?.code === "FT027" || error?.code === "22P02") return "competitions_refused";
       if (error?.code === "23514" || error?.code === "FT076") throw new UseCaseError("LEAGUE_NAME_INVALID");
@@ -114,13 +117,22 @@ export function createSupabaseManagerLeagueRepository(client: SupabaseClient): M
       if (error?.code === "FT012") return { status: "unknown", season: null };
       if (error) throw new UseCaseError("LEAGUES_UNAVAILABLE");
       const row = (
-        data as { status: string; player_target: number; competition_count: number }[]
+        data as {
+          status: string;
+          player_target: number;
+          competition_count: number;
+          jokers: string[] | null;
+        }[]
       )[0];
       const status = row?.status;
       if (status !== "open" && status !== "full" && status !== "mercato_open") {
         return { status: "unknown", season: null };
       }
-      return { status, season: plannedSeason(row!) };
+      return {
+        status,
+        season: plannedSeason(row!),
+        jokers: (row!.jokers ?? []).filter(isManagerJoker),
+      };
     },
 
     async listPublic() {
@@ -258,6 +270,25 @@ export function createSupabaseManagerLeagueRepository(client: SupabaseClient): M
       if (error.code === "42501") return "not_owner";
       if (error.code === "FT015") return "mercato_open";
       throw new UseCaseError("LEAGUES_UNAVAILABLE");
+    },
+
+    async setJokers(id, jokers) {
+      const { error } = await client.rpc("set_manager_league_jokers", {
+        p_league: id,
+        p_jokers: jokers,
+      });
+      if (!error) return "set";
+      if (error.code === "42501" || error.code === "22P02") return "not_owner";
+      if (error.code === "FT088") return "frozen";
+      if (error.code === "FT087") return "jokers_refused";
+      throw new UseCaseError("LEAGUES_UNAVAILABLE");
+    },
+
+    async newJokers(id) {
+      const { data, error } = await client.rpc("manager_league_new_jokers", { p_league: id });
+      if (error?.code === "42501" || error?.code === "22P02") return [];
+      if (error) throw new UseCaseError("LEAGUES_UNAVAILABLE");
+      return ((data as string[] | null) ?? []).filter(isManagerJoker);
     },
   };
 }

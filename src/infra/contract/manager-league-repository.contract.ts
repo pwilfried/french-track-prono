@@ -110,6 +110,87 @@ export function managerLeagueRepositoryContract(
       expect(await w.other.joinPublic(late.id)).toEqual({ outcome: "mercato_open" });
     });
 
+    it("gives a private league the 5 jokers its creator chose, shown before joining", async () => {
+      const w = await world();
+      const created = await w.creator.create(
+        "Les Perchistes",
+        false,
+        w.competitionIds.slice(0, 6),
+        4,
+        ["scout", "captain", "coaching", "false_start", "personal_best"],
+      );
+      if (typeof created === "string") throw new Error("the league is created");
+      const code = (await w.creator.find(created.id))!.inviteCode;
+
+      expect((await w.other.inviteStatus(code)).jokers).toEqual([
+        "captain",
+        "false_start",
+        "coaching",
+        "personal_best",
+        "scout",
+      ]);
+      expect(
+        await w.creator.create("Les Six", false, w.competitionIds.slice(0, 6), 4, [
+          "scout",
+          "captain",
+          "coaching",
+          "false_start",
+          "personal_best",
+          "home_advantage",
+        ]),
+      ).toBe("jokers_refused");
+    });
+
+    it("lets the creator change the jokers until the mercato opens, and nobody else", async () => {
+      const w = await world();
+      const created = await w.creator.create("Les Haies", false, w.competitionIds.slice(0, 6), 4);
+      if (typeof created === "string") throw new Error("the league is created");
+      const code = (await w.creator.find(created.id))!.inviteCode;
+      const five = ["captain", "false_start", "coaching", "personal_best", "scout"] as const;
+
+      expect(await w.other.setJokers(created.id, [...five])).toBe("not_owner");
+      expect(await w.creator.setJokers(created.id, [...five])).toBe("set");
+      expect((await w.other.inviteStatus(code)).jokers).toEqual(five);
+      expect(await w.creator.newJokers(created.id)).toEqual([]);
+      expect(
+        await w.creator.setJokers(created.id, ["captain", "false_start", "coaching", "scout"]),
+      ).toBe("jokers_refused");
+      await w.openMercato(created.id);
+      expect(await w.creator.setJokers(created.id, [...five])).toBe("frozen");
+    });
+
+    it("gives a public league its fixed set, whatever is sent", async () => {
+      const w = await world();
+      const created = await w.creator.create("Les Publics", true, w.competitionIds.slice(0, 6), 4);
+      if (typeof created === "string") throw new Error("the league is created");
+      const code = (await w.creator.find(created.id))!.inviteCode;
+
+      expect((await w.other.inviteStatus(code)).jokers).toEqual([
+        "false_start",
+        "home_advantage",
+        "personal_best",
+        "scout",
+      ]);
+      expect(
+        await w.creator.create("Les Autres", true, w.competitionIds.slice(0, 6), 4, [
+          "captain",
+          "extended_bench",
+          "coaching",
+          "home_advantage",
+          "express_transfer",
+        ]),
+      ).toBe("jokers_refused");
+      expect(
+        await w.creator.setJokers(created.id, [
+          "captain",
+          "extended_bench",
+          "coaching",
+          "home_advantage",
+          "express_transfer",
+        ]),
+      ).toBe("frozen");
+    });
+
     it("tells an invited player whether the code still lets them in", async () => {
       const w = await world();
       const created = await w.creator.create(
@@ -124,6 +205,8 @@ export function managerLeagueRepositoryContract(
       expect(await w.other.inviteStatus(code)).toEqual({
         status: "open",
         season: { players: 4, legs: 2, duelDays: 6, bonusDays: 0 },
+        // The proposed selection (#2212), in the order of the catalogue.
+        jokers: ["captain", "extended_bench", "coaching", "home_advantage", "express_transfer"],
       });
       expect((await w.other.inviteStatus("ZZZZZZ")).status).toBe("unknown");
       await w.openMercato(created.id);

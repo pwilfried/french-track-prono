@@ -1,10 +1,9 @@
 import { UseCaseError } from "@/application/errors";
-import { listNewLeagueJokers } from "@/application/league-jokers";
+import { listJokerChoices } from "@/application/league-jokers";
 import { listSeasonCompetitions, type SeasonCompetition } from "@/application/manager-leagues";
 import { ErrorNotice } from "@/components/error-notice";
 import { BackHeader } from "@/components/game/back-header";
 import { Info } from "@/components/game/icons";
-import { ManagerJokerList } from "@/components/manager/manager-jokers";
 import { isManagerJoker, type ManagerJoker } from "@/domain/manager-jokers";
 import { createSupabaseLeagueJokerRepository } from "@/infra";
 
@@ -13,34 +12,40 @@ import { CreateManagerLeagueForm } from "../create-form";
 import { getSessionClient } from "../../session";
 import { managerPorts } from "../data";
 
-/** The jokers the new Manager league will receive (#1091); null when they cannot be read. */
-async function loadNewLeagueJokers(): Promise<ManagerJoker[] | null> {
+/**
+ * The cards the creator picks from (#2212): the Manager jokers the admin turned on, and the ones
+ * turned on recently (« Nouveau »). None when they cannot be read: the league gets the proposed
+ * selection.
+ */
+async function loadJokerChoices(): Promise<{ available: ManagerJoker[]; fresh: ManagerJoker[] }> {
   try {
     const jokers = createSupabaseLeagueJokerRepository(await getSessionClient());
-    return (await listNewLeagueJokers({ jokers }).execute({ game: "manager" })).filter(
-      isManagerJoker,
-    );
+    const choice = await listJokerChoices({ jokers }).execute({ game: "manager", now: new Date() });
+    return {
+      available: choice.available.filter(isManagerJoker),
+      fresh: choice.fresh.filter(isManagerJoker),
+    };
   } catch (error) {
-    if (error instanceof UseCaseError) return null;
+    if (error instanceof UseCaseError) return { available: [], fresh: [] };
     throw error;
   }
 }
 
 /**
  * Creating a French Track Manager league (#419): a name, its visibility and its competitions, the
- * number of players following from them (#644).
+ * number of players following from them (#644), then its jokers (#2212).
  */
 export default async function CreateManagerLeaguePage() {
   const ports = await managerPorts("/manager/creer");
   let competitions: SeasonCompetition[] | "error";
-  const jokers = loadNewLeagueJokers();
+  const jokers = loadJokerChoices();
   try {
     competitions = await listSeasonCompetitions(ports).execute();
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     competitions = "error";
   }
-  const newJokers = await jokers;
+  const choices = await jokers;
   return (
     <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       <div className="mx-auto w-full max-w-md px-4 pt-3">
@@ -59,18 +64,11 @@ export default async function CreateManagerLeaguePage() {
         {competitions === "error" ? (
           <ErrorNotice retryHref="/manager/creer" message={messages.errors.LEAGUES_UNAVAILABLE} />
         ) : (
-          <CreateManagerLeagueForm competitions={competitions} />
-        )}
-        {newJokers && (
-          <section aria-labelledby="league-jokers" className="flex flex-col gap-2">
-            <h2 id="league-jokers" className="font-game text-2xl leading-none font-black uppercase">
-              {messages.leagueJokers.createTitle}
-            </h2>
-            <p className="text-sm leading-snug text-game-ink-soft">
-              {messages.managerJokers.createText}
-            </p>
-            <ManagerJokerList jokers={newJokers} />
-          </section>
+          <CreateManagerLeagueForm
+            competitions={competitions}
+            jokers={choices.available}
+            freshJokers={choices.fresh}
+          />
         )}
       </div>
     </main>

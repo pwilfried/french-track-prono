@@ -5,12 +5,15 @@ import { redirect } from "next/navigation";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import {
+  changeManagerLeagueJokers,
   createManagerLeague,
   joinManagerLeague,
   joinPublicManagerLeague,
   deleteManagerLeague,
   leaveManagerLeague,
 } from "@/application/manager-leagues";
+
+import { isManagerJoker, type ManagerJoker } from "@/domain/manager-jokers";
 
 import { formText, formTexts } from "../form-data";
 import { managerPorts } from "./data";
@@ -23,6 +26,8 @@ export type ManagerLeagueFormState = {
   isPublic: boolean;
   players: number;
   competitionIds: string[];
+  /** The jokers chosen, given back with an error (#2212). */
+  jokers?: ManagerJoker[];
   error?: ErrorCode;
 };
 
@@ -34,15 +39,25 @@ export async function createManagerLeagueAction(
   const isPublic = formText(data, "public") === "1";
   const players = Number(formText(data, "players"));
   const competitionIds = formTexts(data, "competitions");
+  // A public league sends no card: it gets its fixed set (#2212).
+  const sent = formTexts(data, "joker");
+  const jokers = sent.length > 0 ? sent : undefined;
   const ports = await managerPorts("/manager/creer");
   let id: string;
   try {
     id = (
-      await createManagerLeague(ports).execute({ name: value, isPublic, players, competitionIds })
+      await createManagerLeague(ports).execute({
+        name: value,
+        isPublic,
+        players,
+        competitionIds,
+        jokers,
+      })
     ).id;
   } catch (error) {
     if (error instanceof UseCaseError) {
-      return { value, isPublic, players, competitionIds, error: error.code };
+      const kept = jokers?.filter(isManagerJoker);
+      return { value, isPublic, players, competitionIds, jokers: kept, error: error.code };
     }
     throw error;
   }
@@ -124,4 +139,30 @@ export async function deleteManagerLeagueAction(
   }
   refresh();
   redirect("/manager?supprimee=1");
+}
+
+export type ManagerJokersFormState = {
+  leagueId: string;
+  jokers?: ManagerJoker[];
+  error?: ErrorCode;
+};
+
+/** The creator changes the 5 jokers of the league, until the mercato opens (#2212). */
+export async function changeManagerLeagueJokersAction(
+  state: ManagerJokersFormState,
+  data: FormData,
+): Promise<ManagerJokersFormState> {
+  const leagueId = state.leagueId;
+  const sent = formTexts(data, "joker");
+  const ports = await managerPorts(`/manager/${leagueId}/jokers`);
+  try {
+    await changeManagerLeagueJokers(ports).execute({ leagueId, jokers: sent });
+  } catch (error) {
+    if (error instanceof UseCaseError) {
+      return { leagueId, jokers: sent.filter(isManagerJoker), error: error.code };
+    }
+    throw error;
+  }
+  refresh();
+  redirect(`/manager/${leagueId}`);
 }

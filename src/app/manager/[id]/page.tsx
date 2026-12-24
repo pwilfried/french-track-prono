@@ -8,6 +8,7 @@ import { getManagerSeason, type MySeason } from "@/application/manager-home";
 import { getSeasonHead, type SeasonHead } from "@/application/manager-season-head";
 import {
   getManagerLeague,
+  listManagerNewJokers,
   listSeasonCompetitions,
   mercatoLaunch,
   plannedCompetitions,
@@ -24,6 +25,8 @@ import {
   type Takeover,
 } from "@/application/manager-replacement";
 import { ErrorNotice } from "@/components/error-notice";
+import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
+import { JokerOffer } from "@/components/leagues/joker-choice";
 import { LeagueFeed } from "@/components/leagues/league-feed";
 import { LeagueHead } from "@/components/manager/league-head";
 import { LeagueTabs } from "@/components/leagues/league-tabs";
@@ -168,6 +171,14 @@ export default async function ManagerLeaguePage({
           .catch(() => [])
       : [];
   const short = !open && !seasonFits(league, new Date().toISOString());
+  // The creator of a private league changes its jokers until the mercato opens (#2212); a joker
+  // the admin turned on since is offered, never added by itself.
+  const jokersEditable = isOwner && !open && !league.isPublic;
+  const newJokers = jokersEditable
+    ? await listManagerNewJokers(ports)
+        .execute({ leagueId: league.id })
+        .catch(() => [])
+    : [];
   // Once the mercato is closed, what only served it leaves the page (#1169).
   const closed = mercato.closedAt !== null;
   // Once the mercato is open, nobody leaves: a player gets replaced (#1984).
@@ -309,6 +320,18 @@ export default async function ManagerLeaguePage({
                 <LaunchMercatoForm leagueId={league.id} awaited={awaited} short={short} />
               </section>
             )}
+
+            {jokersEditable &&
+              (newJokers.length > 0 ? (
+                <JokerOffer
+                  href={`/manager/${league.id}/jokers`}
+                  names={newJokers.map((j) => messages.managerJokers.name[j])}
+                />
+              ) : (
+                <Link href={`/manager/${league.id}/jokers`} className={GAME_OUTLINE_BUTTON}>
+                  {messages.managerJokers.edit.link}
+                </Link>
+              ))}
 
             {!closed && (
               <section aria-labelledby="calendar" className="flex flex-col gap-2">
