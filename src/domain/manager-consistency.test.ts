@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { checkManagerRules, cheapestValidTeam, type PricedAthlete } from "./manager-consistency";
+import {
+  catalogueCoverage,
+  checkManagerRules,
+  cheapestValidTeam,
+  type PricedAthlete,
+} from "./manager-consistency";
 import { MANAGER_FAMILIES, type ManagerRules } from "./manager-rules";
 
 const rules: ManagerRules = {
@@ -69,5 +74,20 @@ describe("checkManagerRules", () => {
 
   it("refuses when the catalogue cannot fill a team", () => {
     expect(checkManagerRules(rules, [])).toEqual({ ok: false, code: "catalogue_too_small" });
+  });
+});
+
+describe("catalogueCoverage", () => {
+  it("counts per family how many teams the priced athletes can fill, by sex and in total", () => {
+    // 4 athletes of each sex per family: 4 by sex, but 8 athletes for 3 places make 2 teams.
+    const coverage = catalogueCoverage(rules, catalogue(10));
+    expect(coverage).toHaveLength(4);
+    for (const line of coverage) expect(line).toMatchObject({ athletes: 8, teams: 2 });
+  });
+
+  it("is limited by the scarcer sex", () => {
+    const women = catalogue(10).filter((a) => !(a.family === "sprint" && a.sex === "F"));
+    const sprint = catalogueCoverage(rules, women).find((l) => l.family === "sprint");
+    expect(sprint?.teams).toBe(0);
   });
 });

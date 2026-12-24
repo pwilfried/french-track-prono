@@ -155,8 +155,9 @@ exclut le joueur du classement de la saison, et l'attribution refait le podium.
 - **Motif** : un code parmi des motifs tout prêts (multi-compte, pronos copiés, autre), noté dans
   l'Historique, jamais montré aux joueurs : la table n'est lue que par l'admin, les membres d'une
   ligue lisent seulement qui est exclu de quelles compétitions (`league_ranking_exclusions`).
-- **Podium refait** : au passage suivant de l'attribution (quotidien ou bouton du back-office),
-  les suivants montent ; un joueur exclu ne compte plus non plus pour le minimum de 4 joueurs du
+- **Podium refait** : l'écran « Exclure » relance l'attribution de la saison tout de suite, et
+  son « Annuler » aussi ; sinon, au passage suivant (quotidien ou bouton du back-office). Les
+  suivants montent ; un joueur exclu ne compte plus non plus pour le minimum de 4 joueurs du
   podium. Les nouveaux du podium reçoivent la notification et la célébration habituelles ; le fil
   de la ligue reçoit un moment « Podium mis à jour », sans nom ni dossard, une fois par podium
   refait. Ce moment ne sert pas de carte « fin de saison » sur l'accueil.
@@ -167,3 +168,16 @@ exclut le joueur du classement de la saison, et l'attribution refait le podium.
 - **Compte supprimé** : ses exclusions partent avec lui ; les saisons passées ne sont pas
   recalculées (l'attribution quotidienne ne reprend que la saison en cours, et la précédente le
   mois de la bascule).
+- **Podium à vérifier** : en tête de la page Récompenses, l'app signale les groupes suspects
+  calculés en base (`admin_podium_flags`), ligue par ligue, pour la saison en cours. Deux membres
+  sont liés quand ils ont posé le même podium (mêmes trois places, même ordre) à la même minute sur
+  au moins 3 épreuves, et sur au moins 2 de leurs épreuves communes sur 3 : deux joueurs qui
+  prennent les favoris par hasard, ou un jeu de démo écrit d'un coup, ne sont pas signalés. La
+  carte dit aussi si les comptes ont été créés le même jour. Les signaux ne lisent que les pronos
+  (podium et minute de la dernière modification) et la date de création des comptes, jamais une
+  adresse ni un appareil. « Voir et exclure » ouvre l'écran « Exclure » (comptes liés cochés) ;
+  « Rien à reprocher » garde le podium (`podium_flag_dismissals`, une ligne de l'Historique,
+  annulable) : ce groupe n'est plus signalé pour cette ligue et cette saison.
+- **Écran « Exclure »** : signaux rappelés, classement choisi (chaque ligue du joueur et le
+  général, avec son rang), case des comptes liés, motif en un tap, podium d'après dessiné avant de
+  valider ; pas de confirmation, le résultat s'affiche avec « Annuler ».

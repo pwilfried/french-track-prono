@@ -4,17 +4,12 @@ import { revalidatePath } from "next/cache";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { setSeasonCutover } from "@/application/season";
-import { awardSeasonTrophies, setTrophyWitness } from "@/application/trophies";
-import {
-  createSupabaseGameMomentRepository,
-  createSupabaseRankingRepository,
-  createSupabaseSeasonRepository,
-  createSupabaseTrophyRepository,
-} from "@/infra";
+import { setTrophyWitness } from "@/application/trophies";
+import { createSupabaseSeasonRepository, createSupabaseTrophyRepository } from "@/infra";
 
-import { currentCompetitionDay } from "../../competition";
 import { formText } from "../../form-data";
 import { adminOnly } from "../guard";
+import { redrawSeason } from "./redraw";
 
 export type WitnessState = { error?: ErrorCode; outcome?: "saved" | "cleared" };
 export type CutoverState = { error?: ErrorCode; saved?: { month: number; day: number } };
@@ -49,13 +44,7 @@ export async function awardTrophiesAction(_: AwardState, data: FormData): Promis
     return { error: "TROPHIES_UNAVAILABLE" };
   }
   try {
-    const { trophies, fresh } = await awardSeasonTrophies({
-      trophies: createSupabaseTrophyRepository(client),
-      ranking: createSupabaseRankingRepository(client),
-      seasons: createSupabaseSeasonRepository(client),
-      today: currentCompetitionDay,
-      gameMoments: createSupabaseGameMomentRepository(client),
-    }).execute({ season });
+    const { trophies, fresh } = await redrawSeason(client, season);
     revalidatePath("/profil");
     revalidatePath("/communaute");
     return { awarded: { season, count: trophies.length, fresh: fresh.length } };

@@ -1,6 +1,6 @@
 import { UseCaseError } from "@/application/errors";
 import { listCompetitions } from "@/application/list-competitions";
-import { checkRules, getManagerRules } from "@/application/manager-rules";
+import { checkRules, coverRules, getManagerRules } from "@/application/manager-rules";
 import { ErrorNotice } from "@/components/error-notice";
 import {
   createSupabaseAthleteAdminRepository,
@@ -31,13 +31,18 @@ export default async function ManagerRulesPage() {
     const shown = [...competitions.coming, ...competitions.past].filter(
       (c) => competitions.coming.includes(c) || set.competitionSlugs.includes(c.slug),
     );
-    const check = await checkRules({
+    const catalogue = {
       athletes: createSupabaseAthleteAdminRepository(client),
       disciplines: createSupabaseDisciplineRepository(client),
-    }).execute(set.rules);
+    };
+    const [check, coverage] = await Promise.all([
+      checkRules(catalogue).execute(set.rules),
+      coverRules(catalogue).execute(set.rules),
+    ]);
     loaded = {
       set,
       check,
+      coverage,
       competitions: shown.map((c) => ({
         slug: c.slug,
         name: c.name,
@@ -57,6 +62,7 @@ export default async function ManagerRulesPage() {
         <ManagerRulesForm
           initial={loaded.set}
           check={loaded.check}
+          coverage={loaded.coverage}
           competitions={loaded.competitions}
         />
       ) : (

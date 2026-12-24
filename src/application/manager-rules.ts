@@ -1,5 +1,9 @@
 import type { Discipline } from "@/domain/discipline";
-import { checkManagerRules, type PricedAthlete } from "@/domain/manager-consistency";
+import {
+  catalogueCoverage,
+  checkManagerRules,
+  type PricedAthlete,
+} from "@/domain/manager-consistency";
 import { isPlayableManagerRules, type ManagerRules } from "@/domain/manager-rules";
 
 import type { AthleteAdminRepository } from "./edit-athlete";
@@ -49,6 +53,18 @@ export function checkRules(ports: {
   return {
     async execute(rules: ManagerRules) {
       return checkManagerRules(rules, await pricedCatalogue(ports));
+    },
+  };
+}
+
+/** Per family, how many teams the catalogue can fill: the alert of a league of 10 (#1313). */
+export function coverRules(ports: {
+  athletes: Pick<AthleteAdminRepository, "list">;
+  disciplines: Pick<DisciplineRepository, "list">;
+}) {
+  return {
+    async execute(rules: ManagerRules) {
+      return catalogueCoverage(rules, await pricedCatalogue(ports));
     },
   };
 }
