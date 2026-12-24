@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { messages } from "@/app/messages.fr";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +13,10 @@ export type PodiumStep = {
   /** Already worded (« 13 pts »). */
   score: string;
   mine?: boolean;
+  /** Printed on the step instead of the number (« 1er »). */
+  rankLabel?: string;
+  /** The player's bib, above the name. */
+  bib?: ReactNode;
 };
 
 /** Medal token and height of the three steps, first to third. */
@@ -49,6 +55,7 @@ export function Podium({
               className="flex min-w-0 flex-col text-center"
               style={{ gridColumnStart: DISPLAY_ORDER.indexOf(i) + 1 }}
             >
+              {step.bib && <span className="mb-1 flex justify-center">{step.bib}</span>}
               <span
                 className={cn(
                   "mb-1.5 text-[13px] leading-tight break-words",
@@ -64,7 +71,7 @@ export function Podium({
                   look.height,
                 )}
               >
-                <span className={cn("leading-none", look.rank)}>{step.rank}</span>
+                <span className={cn("leading-none", look.rank)}>{step.rankLabel ?? step.rank}</span>
                 <span className={cn("font-bold", look.score)}>{step.score}</span>
               </span>
             </li>
