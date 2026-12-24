@@ -49,6 +49,7 @@ import {
   openingLeagueSeason,
 } from "@/domain/league-season";
 import {
+  displayedSeason,
   competitionSeason,
   scoredSeasons,
   seasonAsked,
@@ -499,6 +500,7 @@ export default async function LeaguePage({
         finished.length > 0 ? finished.reduce((n, e) => n + (myPoints[e.id] ?? 0), 0) : null,
       ),
       href: pronosHref(c.slug),
+      season: competitionSeason(c, cutover),
     };
   };
   const nowChoice: CompetitionChoice = {
@@ -767,6 +769,7 @@ export default async function LeaguePage({
                 <CompetitionPicker
                   current={chosen ? choice(chosen) : nowChoice}
                   now={nowChoice}
+                  preferredSeason={displayedSeason(counted, today, cutover)}
                   groups={{
                     current: groups.current.map(choice),
                     coming: groups.coming.map(choice),

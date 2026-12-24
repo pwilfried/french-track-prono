@@ -10,17 +10,16 @@ import {
   competitionGroups,
   finishedSeasons,
   searchResults,
-  seasonShown,
 } from "@/domain/competition-search";
 import { SEARCH_MAX_LENGTH } from "@/domain/list-view";
 import { seasonName, type SeasonCutover } from "@/domain/season";
 import { cn } from "@/lib/utils";
 
 import { BottomSheet } from "../ui/bottom-sheet";
-import { ChevronDown } from "../game/icons";
 import { ChipStatus } from "../ui/chip-status";
 import { segmentSurface, segmentedTrack } from "../ui/view-tabs";
 import { DateTile } from "./date-tile";
+import { MoreButton, SeasonButton, SeasonSheet, useSeasonPaging } from "./season-paging";
 import { VenueChip } from "./venue-chip";
 
 const text = messages.competitions;
@@ -72,24 +71,13 @@ export function CompetitionSheet({
 }) {
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<ScopeFilter>("all");
-  const [pickedSeason, setPickedSeason] = useState<number | null>(null);
-  const [view, setView] = useState<"list" | "seasons">("list");
-  const [pages, setPages] = useState(1);
-
   const seasons = finishedSeasons(competitions, today, cutover);
-  const season = seasonShown(
-    seasons,
-    pickedSeason !== null && seasons.includes(pickedSeason) ? pickedSeason : preferredSeason,
-  );
+  const paging = useSeasonPaging(seasons, preferredSeason);
+  const { season, pages } = paging;
   const searching = query.trim() !== "";
   const close = () => {
-    setView("list");
+    paging.backToList();
     onClose();
-  };
-  const changeSeason = (next: number) => {
-    setPickedSeason(next);
-    setPages(1);
-    setView("list");
   };
   const line = (c: SheetCompetition, state?: string) => (
     <li key={c.slug}>
@@ -103,36 +91,16 @@ export function CompetitionSheet({
     </li>
   );
 
-  if (view === "seasons") {
+  if (paging.view === "seasons") {
     return (
-      <BottomSheet open={open} onClose={close} title={text.sheet.seasonTitle}>
-        <button
-          type="button"
-          onClick={() => setView("list")}
-          className="mb-3 min-h-11 rounded-full px-3 text-sm font-bold underline"
-        >
-          {text.sheet.back}
-        </button>
-        <p className="mb-3 text-sm text-muted-foreground">{text.sheet.seasonIntro}</p>
-        <ul className="flex flex-col gap-1.5">
-          {seasons.map((s) => (
-            <li key={s}>
-              <button
-                type="button"
-                aria-pressed={s === season}
-                onClick={() => changeSeason(s)}
-                className={cn(
-                  "flex min-h-14 w-full items-center justify-between rounded-2xl border-2 px-4 py-2 text-left font-bold",
-                  s === season ? "border-brand bg-brand-soft" : "border-transparent bg-card",
-                )}
-              >
-                {messages.seasonChoice.name(seasonName(s))}
-                {s === season && <span aria-hidden="true">✓</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </BottomSheet>
+      <SeasonSheet
+        open={open}
+        onClose={close}
+        seasons={seasons}
+        season={season}
+        onPick={paging.pickSeason}
+        onBack={paging.backToList}
+      />
     );
   }
 
@@ -167,7 +135,7 @@ export function CompetitionSheet({
                 aria-checked={s === scope}
                 onClick={() => {
                   setScope(s);
-                  setPages(1);
+                  paging.resetPages();
                 }}
                 className={cn(
                   "min-h-11 rounded-full text-sm font-semibold",
@@ -179,15 +147,7 @@ export function CompetitionSheet({
             ))}
           </div>
           {!searching && season !== null && seasons.length > 1 && (
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => setView("seasons")}
-              className="flex min-h-11 w-full items-center justify-between rounded-full border border-border bg-card px-4 font-bold"
-            >
-              {messages.seasonChoice.name(seasonName(season))}
-              <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-            </button>
+            <SeasonButton season={season} onClick={paging.openSeasons} />
           )}
         </>
       }
@@ -224,7 +184,7 @@ export function CompetitionSheet({
             }
             more={
               group.kind === "past" && group.hidden > 0
-                ? { label: text.sheet.more(group.hidden), onMore: () => setPages(pages + 1) }
+                ? { hidden: group.hidden, onMore: paging.morePages }
                 : undefined
             }
           >
@@ -270,21 +230,13 @@ export function SheetGroup({
   label: string;
   children: ReactNode;
   /** A « Voir plus » button under the list (#2046). */
-  more?: { label: string; onMore: () => void };
+  more?: { hidden: number; onMore: () => void };
 }) {
   return (
     <section className="mb-4 flex flex-col gap-1.5">
       <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</h3>
       <ul className="flex flex-col gap-1.5">{children}</ul>
-      {more && (
-        <button
-          type="button"
-          onClick={more.onMore}
-          className="min-h-11 w-full rounded-full border border-border font-bold"
-        >
-          {more.label}
-        </button>
-      )}
+      {more && <MoreButton hidden={more.hidden} onMore={more.onMore} />}
     </section>
   );
 }

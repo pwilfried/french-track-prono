@@ -2956,6 +2956,10 @@ export const messages = {
       chip: (name: string | null) => `${name ?? "Une compétition"}`,
       sheetTitle: (count: number) => `Compétitions de la saison, ${count}`,
       empty: "Pas encore de compétition avec des finales cette saison.",
+      /** The sheet searches every season, and names each result's (#2047). */
+      search: "Chercher une compétition",
+      searchEmpty: "Aucune compétition ne correspond.",
+      seasonLine: (season: string) => `Saison ${season}`,
     },
     /** The league selector of the « Ligues » and « Ce soir » views and its sheet (#1385, #1435). */
     leagueSelector: {
@@ -5868,6 +5872,11 @@ export const messages = {
     scored: {
       competition: "Compétition",
       all: "Toutes",
+      /** The sheet of the competition choice, like the other pickers (#2047). */
+      sheetTitle: "Choisir une compétition",
+      search: "Chercher une compétition",
+      searchEmpty: "Aucune compétition ne correspond.",
+      seasonLine: (season: string) => `Saison ${season}`,
       empty: "Pas encore de points : ils arrivent quand le résultat est saisi.",
       headline: {
         perfect: "Podium parfait",
