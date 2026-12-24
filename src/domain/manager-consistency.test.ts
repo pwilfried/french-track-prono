@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   catalogueCoverage,
+  changedRules,
   checkManagerRules,
   cheapestValidTeam,
   type PricedAthlete,
@@ -89,5 +90,30 @@ describe("catalogueCoverage", () => {
     const women = catalogue(10).filter((a) => !(a.family === "sprint" && a.sex === "F"));
     const sprint = catalogueCoverage(rules, women).find((l) => l.family === "sprint");
     expect(sprint?.teams).toBe(0);
+  });
+});
+
+describe("changedRules", () => {
+  it("lists only the values that differ, with their key, before and after", () => {
+    const after: ManagerRules = {
+      ...rules,
+      budget: 120,
+      bonuses: { ...rules.bonuses, first: 12 },
+      quotas: rules.quotas.map((q, i) => (i === 0 ? { ...q, maxPerSex: 5 } : q)),
+    };
+    expect(changedRules(rules, after)).toEqual([
+      { key: "budget", before: 100, after: 120 },
+      { key: `quota.${rules.quotas[0]!.family}.maxPerSex`, before: 4, after: 5 },
+      { key: "bonus.first", before: 10, after: 12 },
+    ]);
+  });
+
+  it("is empty when nothing changes", () => {
+    expect(changedRules(rules, structuredClone(rules))).toEqual([]);
+  });
+
+  it("reads a lineup without a family count as four families", () => {
+    const after = { ...rules, lineup: { ...rules.lineup, families: 3 as const } };
+    expect(changedRules(rules, after)).toEqual([{ key: "lineup.families", before: 4, after: 3 }]);
   });
 });

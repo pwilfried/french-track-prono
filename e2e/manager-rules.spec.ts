@@ -28,6 +28,12 @@ test("the admin sets the French Track Manager rules and its eligible competition
     const openBlock = (name: string) => page.locator("summary").filter({ hasText: name }).click();
     await openBlock("Budget et équipe");
     await page.getByLabel("Budget de départ (crédits)").fill("150");
+    // The table of changes follows the typing, before anything is saved (#1313).
+    await expect(
+      page
+        .getByRole("region", { name: "Ce qui change" })
+        .getByRole("row", { name: /Budget de départ/ }),
+    ).toContainText("150");
     await expect(page.getByLabel("Taille minimum d'une équipe")).toHaveValue(
       sql("select rules ->> 'minTeamSize' from manager_rules"),
     );
@@ -81,9 +87,9 @@ test("the admin sets the French Track Manager rules and its eligible competition
     await openBlock("Alignement");
     await page.getByLabel("Remplaçants sur le banc").fill("13");
     await page.getByRole("button", { name: "Enregistrer ce bloc" }).click();
-    await expect(page.locator("main").getByRole("alert")).toContainText(
-      "ne permettent pas de jouer",
-    );
+    await expect(
+      page.getByRole("alert").filter({ hasText: "ne permettent pas de jouer" }),
+    ).toBeVisible();
     expect(sql("select rules ->> 'budget' from manager_rules")).toBe("150");
   } finally {
     sql(`update manager_rules set rules = '${rules.replaceAll("'", "''")}'`);

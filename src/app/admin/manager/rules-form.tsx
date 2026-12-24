@@ -8,8 +8,12 @@ import { SubmitButton } from "@/components/account/submit-button";
 import { EmptySpot, StadiumMap } from "@/components/manager/stadium";
 import { lineupPlaces } from "@/domain/manager-lineup";
 import {
+  changedRules,
+  checkManagerRules,
   COVERED_LEAGUE_SIZE,
   type FamilyCoverage,
+  type PricedAthlete,
+  type RuleChange,
   type RulesCheck,
 } from "@/domain/manager-consistency";
 import {
@@ -24,6 +28,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { saveManagerRulesAction, type ManagerRulesState } from "./actions";
+import { parseManagerRulesForm } from "./parse-form";
 
 const text = messages.managerRules;
 const familyName = messages.team.groups;
@@ -43,6 +48,50 @@ const START_QUOTA: Record<ManagerFamily, Omit<TeamQuota, "family">> = {
   jumps: { min: 3, minPerSex: 1, maxPerSex: 4 },
   throws: { min: 3, minPerSex: 1, maxPerSex: 4 },
 };
+
+/** The banner sentence of a check, the same above the form and under each save button. */
+function checkText(check: RulesCheck, budget: number): string {
+  if (check.ok) return text.consistent(check.cheapest, budget);
+  return check.code === "budget_too_low"
+    ? text.inconsistent.budget_too_low(check.cheapest, check.budget)
+    : text.inconsistent[check.code];
+}
+
+/** The label of a changed value, as the field shows it. */
+function changeLabel(key: string): string {
+  const [kind, a, b] = key.split(".") as [string, string, string];
+  if (kind === "quota") {
+    return text.changes.quota(
+      familyName[a as ManagerFamily],
+      text.quotaBound[b as keyof typeof text.quotaBound],
+    );
+  }
+  const labels: Record<string, string> = {
+    budget: text.budget,
+    minTeamSize: text.minTeamSize,
+    "lineup.families": text.lineupFamilies,
+    "lineup.perFamily": text.lineupPerFamily,
+    "lineup.bench": text.lineupBench,
+    tablesDivisor: text.tablesDivisor,
+    "rounds.firstHours": text.firstHours,
+    "rounds.longRounds": text.longRounds,
+    "rounds.nextHours": text.nextHours,
+    "pricing.curve.a": text.curveA,
+    "pricing.curve.b": text.curveB,
+    "pricing.curve.cap": text.curveCap,
+    "pricing.participation.minFactor": text.minFactor,
+    "pricing.participation.maxFactor": text.maxFactor,
+    "pricing.participation.fullRate": text.fullRate,
+    "pricing.participation.unknownFactor": text.unknownFactor,
+    "pricing.oldMarkPenalty": text.oldMarkPenalty,
+    "pricing.unfitFactor": text.unfitFactor,
+  };
+  if (kind === "bonus") return text.bonus[a as keyof typeof text.bonus];
+  return labels[key] ?? key;
+}
+
+const shown = (n: number | null) =>
+  n === null || Number.isNaN(n) ? text.changes.empty : String(n).replace(".", ",");
 
 const PLACE_COUNTS = Array.from({ length: MAX_PLACES_PER_FAMILY }, (_, i) => i + 1);
 
@@ -96,10 +145,12 @@ function Segmented<T extends number>({
 function Section({
   title,
   summary,
+  reason,
   children,
 }: {
   title: string;
   summary: string;
+  reason?: string;
   children: ReactNode;
 }) {
   return (
@@ -114,6 +165,7 @@ function Section({
       <div className="mt-3 flex flex-col gap-3">
         {children}
         <SubmitButton pendingLabel={text.saving}>{text.saveBlock}</SubmitButton>
+        {reason && <p className="text-sm font-semibold text-accent-text">{reason}</p>}
       </div>
     </details>
   );
@@ -151,11 +203,13 @@ export function ManagerRulesForm({
   initial,
   check,
   coverage,
+  catalogue,
   competitions,
 }: {
   initial: ManagerRuleSet;
   check: RulesCheck;
   coverage: FamilyCoverage[];
+  catalogue: PricedAthlete[];
   competitions: CompetitionChoice[];
 }) {
   const [state, action] = useActionState<ManagerRulesState, FormData>(saveManagerRulesAction, {});
@@ -167,23 +221,34 @@ export function ManagerRulesForm({
   const [bench, setBench] = useState(String(rules.lineup.bench));
   const families = managerFamilies({ families: familyCount });
   const places = lineupPlaces({ perFamily, families: familyCount });
+  // The form as typed: the banner and the table of changes follow every keystroke (#1313).
+  const [draft, setDraft] = useState<{
+    check: RulesCheck;
+    changes: RuleChange[];
+    budget: number;
+  }>();
+  const live = draft?.check ?? check;
+  const budget = draft?.budget ?? rules.budget;
+  const reason = live.ok ? undefined : checkText(live, budget);
+  const typed = (form: HTMLFormElement) => {
+    const next = parseManagerRulesForm(new FormData(form)).rules;
+    setDraft({
+      check: checkManagerRules(next, catalogue),
+      changes: changedRules(rules, next),
+      budget: next.budget,
+    });
+  };
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} onChange={(e) => typed(e.currentTarget)} className="flex flex-col gap-3">
       <p
-        role={check.ok ? undefined : "alert"}
+        role={live.ok ? undefined : "alert"}
         className={cn(
           "rounded-card border-2 p-3 text-sm font-semibold",
-          check.ok
-            ? "border-success-text text-success-text"
-            : "border-accent-text text-accent-text",
+          live.ok ? "border-success-text text-success-text" : "border-accent-text text-accent-text",
         )}
       >
-        {check.ok
-          ? text.consistent(check.cheapest, rules.budget)
-          : check.code === "budget_too_low"
-            ? text.inconsistent.budget_too_low(check.cheapest, check.budget)
-            : text.inconsistent[check.code]}
+        {checkText(live, budget)}
       </p>
       {coverage.some((c) => c.teams < COVERED_LEAGUE_SIZE) && (
         <div role="status" className="rounded-card border-2 border-border p-3 text-sm">
@@ -197,7 +262,11 @@ export function ManagerRulesForm({
           </ul>
         </div>
       )}
-      <Section title={text.team} summary={text.blockSummary.team(rules.budget, rules.minTeamSize)}>
+      <Section
+        reason={reason}
+        title={text.team}
+        summary={text.blockSummary.team(rules.budget, rules.minTeamSize)}
+      >
         <NumberField label={text.budget} name="budget" value={rules.budget} />
         <NumberField label={text.minTeamSize} name="minTeamSize" value={rules.minTeamSize} />
         <table className="w-full text-sm">
@@ -242,6 +311,7 @@ export function ManagerRulesForm({
       </Section>
 
       <Section
+        reason={reason}
         title={text.lineup}
         summary={text.blockSummary.lineup(rules.lineup.max, rules.lineup.bench)}
       >
@@ -288,6 +358,7 @@ export function ManagerRulesForm({
       </Section>
 
       <Section
+        reason={reason}
         title={text.mercato}
         summary={text.blockSummary.mercato(
           rules.rounds.firstHours,
@@ -312,11 +383,15 @@ export function ManagerRulesForm({
         />
       </Section>
 
-      <Section title={text.points} summary={text.blockSummary.points(rules.tablesDivisor)}>
+      <Section
+        reason={reason}
+        title={text.points}
+        summary={text.blockSummary.points(rules.tablesDivisor)}
+      >
         <NumberField label={text.tablesDivisor} name="tablesDivisor" value={rules.tablesDivisor} />
       </Section>
 
-      <Section title={text.bonusBlock} summary={text.blockSummary.bonus}>
+      <Section reason={reason} title={text.bonusBlock} summary={text.blockSummary.bonus}>
         <p className="font-semibold">{text.bonuses}</p>
         {MANAGER_BONUSES.map((bonus) => (
           <NumberField
@@ -328,7 +403,7 @@ export function ManagerRulesForm({
         ))}
       </Section>
 
-      <Section title={text.pricing} summary={text.blockSummary.pricing}>
+      <Section reason={reason} title={text.pricing} summary={text.blockSummary.pricing}>
         <p className="text-sm text-muted-foreground">{text.pricingHint}</p>
         <NumberField
           label={text.curveA}
@@ -386,6 +461,7 @@ export function ManagerRulesForm({
       </Section>
 
       <Section
+        reason={reason}
         title={text.competitions}
         summary={text.blockSummary.competitions(initial.competitionSlugs.length)}
       >
@@ -409,6 +485,39 @@ export function ManagerRulesForm({
           ))
         )}
       </Section>
+
+      <section aria-label={text.changes.title} className="rounded-card border border-border p-3.5">
+        <h2 className="font-bold">{text.changes.title}</h2>
+        {draft && draft.changes.length > 0 ? (
+          <table className="mt-1 w-full text-sm">
+            <thead>
+              <tr className="text-xs text-muted-foreground">
+                <th scope="col" className="text-left font-semibold" />
+                <th scope="col" className="text-right font-semibold">
+                  {text.changes.before}
+                </th>
+                <th scope="col" className="text-right font-semibold">
+                  {text.changes.after}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {draft.changes.map((c) => (
+                <tr key={c.key}>
+                  <th scope="row" className="py-1 pr-2 text-left font-normal">
+                    {changeLabel(c.key)}
+                  </th>
+                  <td className="text-right font-mono">{shown(c.before)}</td>
+                  <td className="text-right font-mono font-bold">{shown(c.after)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="text-sm text-muted-foreground">{text.changes.none}</p>
+        )}
+        <p className="mt-1 text-xs text-muted-foreground">{text.changes.hint}</p>
+      </section>
 
       {state.error && (
         <p role="alert" className="text-sm font-semibold text-accent-text">
