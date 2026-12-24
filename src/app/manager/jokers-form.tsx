@@ -1,0 +1,68 @@
+"use client";
+
+import { useActionState, useState } from "react";
+
+import { messages } from "@/app/messages.fr";
+import { SubmitButton } from "@/components/account/submit-button";
+import { JokerChoicePicker } from "@/components/leagues/joker-choice";
+import { excessCards, missingCards } from "@/domain/league-joker-choice";
+import type { ManagerJoker } from "@/domain/manager-jokers";
+
+import { changeManagerLeagueJokersAction, type ManagerJokersFormState } from "./actions";
+
+/**
+ * « Changer les jokers » of a Manager league (#2212): the creator picks the 5 cards again, until
+ * the mercato opens; the button tells how many cards are missing (a league made before has 8).
+ */
+export function ChangeManagerJokersForm({
+  leagueId,
+  current,
+  available,
+  fresh = [],
+}: {
+  leagueId: string;
+  current: readonly ManagerJoker[];
+  available: readonly ManagerJoker[];
+  /** The jokers turned on recently, or offered to swap a card: « Nouveau ». */
+  fresh?: readonly ManagerJoker[];
+}) {
+  const [state, action] = useActionState<ManagerJokersFormState, FormData>(
+    changeManagerLeagueJokersAction,
+    { leagueId },
+  );
+  const [missing, setMissing] = useState(missingCards(current));
+  const [excess, setExcess] = useState(excessCards(current));
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <JokerChoicePicker
+        key={state.jokers?.join() ?? ""}
+        game="manager"
+        available={available}
+        fresh={fresh}
+        initial={state.jokers ?? current}
+        onMissingChange={(m, e) => {
+          setMissing(m);
+          setExcess(e);
+        }}
+        note={messages.managerJokers.edit.note}
+      />
+      {state.error && (
+        <p role="alert" className="text-sm font-semibold text-game-alert-text">
+          {messages.errors[state.error]}
+        </p>
+      )}
+      <SubmitButton
+        variant="game"
+        pendingLabel={messages.leagueJokers.edit.saving}
+        disabled={missing > 0 || excess > 0}
+        className="min-h-14 w-full rounded-2xl text-[17px]"
+      >
+        {excess > 0
+          ? messages.leagueJokers.choose.excess(excess)
+          : missing > 0
+            ? messages.leagueJokers.choose.missing(missing)
+            : messages.leagueJokers.edit.save}
+      </SubmitButton>
+    </form>
+  );
+}

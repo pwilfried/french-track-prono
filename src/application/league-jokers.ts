@@ -120,18 +120,6 @@ export function listJokerCatalogue(ports: { jokers: Pick<LeagueJokerRepository, 
 }
 
 /**
- * The jokers a new league of the game receives (#1090): the active ones of the catalogue, shown
- * read only on the screen that creates a league.
- */
-export function listNewLeagueJokers(ports: { jokers: Pick<LeagueJokerRepository, "catalogue"> }) {
-  return {
-    async execute(input: { game: JokerGame }): Promise<string[]> {
-      return (await ports.jokers.catalogue(input.game)).filter((j) => j.active).map((j) => j.joker);
-    },
-  };
-}
-
-/**
  * The cards to choose from for a league (#2043): the active jokers of the game, and among them the
  * ones the admin turned on recently, marked « Nouveau ».
  */

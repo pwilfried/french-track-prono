@@ -9,6 +9,12 @@ import {
 } from "@/application/manager-leagues";
 import type { ManagerRuleSet } from "@/application/manager-rules";
 import { isBannedName } from "@/domain/banned-names";
+import {
+  managerPublicHand,
+  PROPOSED_MANAGER_JOKERS,
+  validateManagerJokerChoice,
+} from "@/domain/manager-joker-choice";
+import { MANAGER_JOKERS, type ManagerJoker } from "@/domain/manager-jokers";
 import { isManagerPlayerCount, mercatoRounds, seasonFormat } from "@/domain/manager-league";
 
 /**
@@ -23,6 +29,8 @@ export function createInMemoryManagerLeagueStore(
   const leagues: (Omit<ManagerLeagueFile, "memberCount" | "participants" | "target"> & {
     members: ManagerParticipant[];
   })[] = [];
+  /** The jokers of each league (#2212), in the order of the catalogue; every joker is on here. */
+  const jokersOf = new Map<string, ManagerJoker[]>();
   let next = 0;
   const view = (league: (typeof leagues)[number]): ManagerLeagueFile => {
     const { members, ...rest } = structuredClone(league);
@@ -68,7 +76,34 @@ export function createInMemoryManagerLeagueStore(
         async availableCompetitions() {
           return pick(available.map((c) => c.id))!;
         },
-        async create(name, isPublic, competitionIds, players) {
+        async setJokers(id, sent) {
+          const league = own(id);
+          if (league === "not_owner") return league;
+          if (league === "mercato_open" || league.isPublic) return "frozen";
+          const choice = validateManagerJokerChoice(sent, MANAGER_JOKERS);
+          if (!choice.ok) return "jokers_refused";
+          jokersOf.set(id, choice.jokers);
+          return "set";
+        },
+        // Every joker is on from the start here: none is ever new.
+        async newJokers() {
+          return [];
+        },
+        async create(name, isPublic, competitionIds, players, sent: string[] | null = null) {
+          let jokers: ManagerJoker[];
+          if (isPublic) {
+            jokers = managerPublicHand(MANAGER_JOKERS);
+            if (sent && [...sent].sort().join() !== [...jokers].sort().join()) {
+              return "jokers_refused";
+            }
+          } else {
+            const choice = validateManagerJokerChoice(
+              sent ?? PROPOSED_MANAGER_JOKERS,
+              MANAGER_JOKERS,
+            );
+            if (!choice.ok) return "jokers_refused";
+            jokers = choice.jokers;
+          }
           if (isBannedName(name)) return "banned";
           if (!isManagerPlayerCount(players)) return "players_refused";
           const competitions = pick(competitionIds);
@@ -76,6 +111,7 @@ export function createInMemoryManagerLeagueStore(
             return "competitions_refused";
           }
           const id = `manager-league-${++next}`;
+          jokersOf.set(id, jokers);
           leagues.push({
             id,
             name,
@@ -109,12 +145,13 @@ export function createInMemoryManagerLeagueStore(
           const league = leagues.find((l) => l.inviteCode === code);
           if (!league) return { status: "unknown", season: null };
           const season = plannedFormat(view(league), new Date().toISOString());
+          const jokers = MANAGER_JOKERS.filter((j) => jokersOf.get(league.id)?.includes(j));
           if (league.members.some((m) => m.userId === player.userId)) {
-            return { status: "open", season };
+            return { status: "open", season, jokers };
           }
-          if (isOpen(league)) return { status: "mercato_open", season };
+          if (isOpen(league)) return { status: "mercato_open", season, jokers };
           const full = league.members.length >= league.mercato.target;
-          return { status: full ? "full" : "open", season };
+          return { status: full ? "full" : "open", season, jokers };
         },
         async listPublic() {
           return leagues

@@ -4,6 +4,7 @@ import { DEFAULT_BIB } from "@/domain/bib";
 
 import { UseCaseError } from "./errors";
 import {
+  changeManagerLeagueJokers,
   checkManagerInvite,
   createManagerLeague,
   getManagerLeague,
@@ -30,12 +31,18 @@ function repository(
   invite: ManagerInvite = { status: "unknown", season: null },
 ) {
   const codes: string[] = [];
-  const created: { name: string; isPublic: boolean; competitionIds: string[]; players: number }[] =
-    [];
+  const saved: string[][] = [];
+  const created: {
+    name: string;
+    isPublic: boolean;
+    competitionIds: string[];
+    players: number;
+    jokers: string[] | null;
+  }[] = [];
   const repo: ManagerLeagueRepository = {
     availableCompetitions: async () => [],
-    create: async (name, isPublic, competitionIds, players) => {
-      created.push({ name, isPublic, competitionIds, players });
+    create: async (name, isPublic, competitionIds, players, jokers) => {
+      created.push({ name, isPublic, competitionIds, players, jokers: jokers ?? null });
       return { id: "league-1" };
     },
     listMine: async () => leagues,
@@ -55,11 +62,57 @@ function repository(
     launchMercato: async () => "launched",
     leave: async () => "left",
     remove: async () => "deleted",
+    setJokers: async (_, jokers) => {
+      saved.push(jokers);
+      return "set";
+    },
+    newJokers: async () => [],
   };
-  return { repo, created, codes };
+  return { repo, created, codes, saved };
 }
 
 const six = ["c1", "c2", "c3", "c4", "c5", "c6"];
+
+describe("changeManagerLeagueJokers", () => {
+  it("saves the 5 jokers the creator picked again, in catalogue order", async () => {
+    const { repo, saved } = repository();
+
+    await changeManagerLeagueJokers({ managerLeagues: repo }).execute({
+      leagueId: "league-1",
+      jokers: ["scout", "captain", "coaching", "false_start", "personal_best"],
+    });
+
+    expect(saved).toEqual([["captain", "false_start", "coaching", "personal_best", "scout"]]);
+  });
+
+  it("refuses four cards before asking the database", async () => {
+    const { repo, saved } = repository();
+
+    await expect(
+      changeManagerLeagueJokers({ managerLeagues: repo }).execute({
+        leagueId: "league-1",
+        jokers: ["scout", "captain", "coaching", "false_start"],
+      }),
+    ).rejects.toEqual(new UseCaseError("LEAGUE_JOKERS_INVALID"));
+    expect(saved).toEqual([]);
+  });
+
+  it.each([
+    ["not_owner", "NOT_LEAGUE_OWNER"],
+    ["frozen", "MANAGER_JOKERS_FROZEN"],
+    ["jokers_refused", "LEAGUE_JOKERS_INVALID"],
+  ] as const)("tells why the database refused (%s)", async (outcome, code) => {
+    const { repo } = repository();
+    repo.setJokers = async () => outcome;
+
+    await expect(
+      changeManagerLeagueJokers({ managerLeagues: repo }).execute({
+        leagueId: "league-1",
+        jokers: ["scout", "captain", "coaching", "false_start", "personal_best"],
+      }),
+    ).rejects.toEqual(new UseCaseError(code));
+  });
+});
 
 describe("createManagerLeague", () => {
   it("creates a private league with the name as typed, spaces tidied", async () => {
@@ -74,8 +127,77 @@ describe("createManagerLeague", () => {
 
     expect(league).toEqual({ id: "league-1" });
     expect(created).toEqual([
-      { name: "Les Lanceurs", isPublic: false, competitionIds: six, players: 4 },
+      { name: "Les Lanceurs", isPublic: false, competitionIds: six, players: 4, jokers: null },
     ]);
+  });
+
+  it("creates a private league with the 5 jokers its creator chose, in catalogue order", async () => {
+    // Given a creator who changed the proposed selection
+    const { repo, created } = repository();
+    // When they create the league
+    await createManagerLeague({ managerLeagues: repo }).execute({
+      name: "Les Lanceurs",
+      isPublic: false,
+      players: 4,
+      competitionIds: six,
+      jokers: ["scout", "captain", "coaching", "false_start", "personal_best"],
+    });
+    // Then the league is created with those 5
+    expect(created[0]?.jokers).toEqual([
+      "captain",
+      "false_start",
+      "coaching",
+      "personal_best",
+      "scout",
+    ]);
+  });
+
+  it.each([
+    ["four cards", ["captain", "coaching", "scout", "false_start"]],
+    ["a card twice", ["captain", "captain", "scout", "false_start", "coaching"]],
+    ["a joker of the predictions", ["captain", "double", "scout", "false_start", "coaching"]],
+  ])("refuses a private league with %s, before asking the database", async (_, jokers) => {
+    const { repo, created } = repository();
+
+    await expect(
+      createManagerLeague({ managerLeagues: repo }).execute({
+        name: "Les Lanceurs",
+        isPublic: false,
+        players: 4,
+        competitionIds: six,
+        jokers,
+      }),
+    ).rejects.toEqual(new UseCaseError("LEAGUE_JOKERS_INVALID"));
+    expect(created).toEqual([]);
+  });
+
+  it("creates a public league without sending jokers: it gets its fixed set", async () => {
+    const { repo, created } = repository();
+
+    await createManagerLeague({ managerLeagues: repo }).execute({
+      name: "Les Lanceurs",
+      isPublic: true,
+      players: 4,
+      competitionIds: six,
+      jokers: ["captain", "coaching", "extended_bench", "home_advantage", "express_transfer"],
+    });
+
+    expect(created[0]).toMatchObject({ isPublic: true, jokers: null });
+  });
+
+  it("says the jokers are refused when the database refuses one (turned off)", async () => {
+    const { repo } = repository();
+    repo.create = async () => "jokers_refused";
+
+    await expect(
+      createManagerLeague({ managerLeagues: repo }).execute({
+        name: "Les Lanceurs",
+        isPublic: false,
+        players: 4,
+        competitionIds: six,
+        jokers: ["captain", "coaching", "scout", "false_start", "personal_best"],
+      }),
+    ).rejects.toEqual(new UseCaseError("LEAGUE_JOKERS_INVALID"));
   });
 
   it("creates a league on the competitions chosen, each once", async () => {

@@ -4,10 +4,13 @@ import { expect, userEvent, within } from "storybook/test";
 import { messages } from "@/app/messages.fr";
 import { PUBLIC_LEAGUE_JOKERS } from "@/domain/league-joker-choice";
 import { PREDICTION_JOKERS } from "@/domain/league-jokers";
+import { PUBLIC_MANAGER_JOKERS } from "@/domain/manager-joker-choice";
+import { MANAGER_JOKERS } from "@/domain/manager-jokers";
 
 import { JokerChoicePicker, JokerOffer, LeagueJokerList } from "./joker-choice";
 
 const text = messages.leagueJokers;
+const manager = messages.managerJokers;
 
 const meta = {
   title: "Leagues/JokerChoicePicker",
@@ -128,6 +131,78 @@ export const Narrow: Story = {
   },
 };
 
+/** Manager (#2212): the proposed selection, the 8 cards shown, no ready-made set, no fold. */
+export const Manager: Story = {
+  args: { game: "manager", available: MANAGER_JOKERS },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("group", { name: text.choose.sets })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: text.choose.open })).toBeNull();
+    await expect(canvas.getAllByRole("checkbox")).toHaveLength(8);
+    await expect(canvas.getByText(text.choose.count(5))).toBeVisible();
+    await expect(canvas.getByText(manager.sentence.scout)).toBeVisible();
+    await expect(canvas.getByText(manager.choose.until)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: manager.choose.reset })).toBeNull();
+    const sent = [...canvasElement.querySelectorAll<HTMLInputElement>('input[name="joker"]')];
+    await expect(sent.map((i) => i.value)).toEqual([
+      "captain",
+      "extended_bench",
+      "coaching",
+      "home_advantage",
+      "express_transfer",
+    ]);
+  },
+};
+
+/** Manager, one card taken back: « Choisis encore 1 carte », and the selection comes back. */
+export const ManagerMissing: Story = {
+  args: { game: "manager", available: MANAGER_JOKERS },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("checkbox", { name: /Transfert express/ }));
+    await expect(canvas.getByText(text.choose.count(4))).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: manager.choose.reset }));
+    await expect(canvas.getByText(text.choose.count(5))).toBeVisible();
+    await expect(canvas.getByRole("checkbox", { name: /Transfert express/ })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  },
+};
+
+/** A public Manager league: its 4 fixed cards, nothing to choose. */
+export const ManagerPublic: Story = {
+  args: {
+    game: "manager",
+    available: MANAGER_JOKERS,
+    isPublic: true,
+    publicJokers: PUBLIC_MANAGER_JOKERS,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.choose.publicText)).toBeVisible();
+    await expect(canvas.queryByRole("checkbox")).toBeNull();
+    await expect(canvas.getByText(manager.sentence.personal_best)).toBeVisible();
+  },
+};
+
+/** Manager at 320 px, a joker turned on recently: each sentence wraps, « Nouveau » shows. */
+export const ManagerNarrow: Story = {
+  args: { game: "manager", available: MANAGER_JOKERS, fresh: ["scout"] },
+  decorators: [
+    (Story) => (
+      <div className="game-night w-[320px] p-2">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(manager.sentence.coaching)).toBeVisible();
+    await expect(canvas.getByText(text.choose.fresh)).toBeVisible();
+  },
+};
+
 /** The list read only: before joining, for the members. */
 export const ReadOnlyList: StoryObj<typeof LeagueJokerList> = {
   render: () => <LeagueJokerList jokers={["sabotage", "mirror", "double"]} />,
@@ -197,4 +272,14 @@ export const OfferLongText: StoryObj<typeof JokerOffer> = {
       />
     </div>
   ),
+};
+
+/** The Manager list read only: before joining a Manager league (#2212). */
+export const ManagerReadOnlyList: StoryObj<typeof LeagueJokerList> = {
+  render: () => <LeagueJokerList game="manager" jokers={["captain", "coaching", "scout"]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(manager.sentence.captain)).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
 };

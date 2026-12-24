@@ -3984,8 +3984,32 @@ export const messages = {
     brought: (points: number) => `${pts(points)} apportés`,
     inTotal: (points: number) =>
       `Jokers : ${points > 0 ? "+" : ""}${pts(points)}, compris dans le total.`,
-    /** The jokers of a Manager league being created, read only. */
-    createText: "Chaque joueur reçoit ces jokers, à jouer chacun une fois dans la saison.",
+    /** #2212: each card's effect in one sentence, readable at 320 px (boards/2043/choix). */
+    sentence: {
+      captain: "Les points d'un titulaire comptent double.",
+      false_start: "Vise un athlète adverse à l'aveugle : ses points sont divisés par 2.",
+      extended_bench: "Un titulaire de plus compte cette journée.",
+      coaching: "Après le verrou, change un titulaire qui n'a pas encore concouru.",
+      home_advantage: "À domicile, + 5 % sur ta journée.",
+      personal_best: "Un titulaire bat son record : ses points comptent double.",
+      scout: "Avant le verrou, vois l'alignement de ton adversaire. Il est prévenu.",
+      express_transfer: "Échange un de tes athlètes contre un athlète libre.",
+    },
+    /** #2212: the creator of a Manager league picks 5 cards, a selection proposed. */
+    choose: {
+      until: "Tu pourras changer les cartes jusqu'à l'ouverture du mercato.",
+      reset: "Remettre la sélection proposée",
+    },
+    /** #2212: before « Rejoindre la ligue », the jokers of the league behind the code. */
+    invite: {
+      title: (count: number) => `Ses ${count} joker${count > 1 ? "s" : ""}`,
+      note: "Un seul joker par confrontation, chacun une fois dans la saison.",
+    },
+    /** #2212: the creator changes the cards until the mercato opens. */
+    edit: {
+      link: "Changer les jokers",
+      note: "Modifiable jusqu'à l'ouverture du mercato. Tous les joueurs gardent les mêmes cartes.",
+    },
   },
   /** « Transfert express » on the team page (#1249). */
   expressTransfer: {
@@ -7835,6 +7859,8 @@ export const messages = {
     EXPRESS_OVER_BUDGET:
       "Ton équipe dépasse les crédits de la soirée : choisis un athlète moins cher.",
     MERCATO_OPEN: "Le mercato de cette ligue a commencé : les inscriptions sont closes.",
+    MANAGER_JOKERS_FROZEN:
+      "Le mercato de cette ligue a commencé (ou elle est publique) : ses jokers ne changent plus.",
     MANAGER_LEAVE_MERCATO_OPEN:
       "Le mercato a commencé : tu ne peux plus quitter la ligue, mais un autre joueur peut reprendre ton équipe.",
     MANAGER_DELETE_MERCATO_OPEN: "Le mercato a commencé : la ligue ne peut plus être supprimée.",

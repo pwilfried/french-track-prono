@@ -25,24 +25,7 @@ import { MANAGER_FAMILIES, type ManagerFamily } from "@/domain/manager-rules";
 import { cn } from "@/lib/utils";
 
 const text = messages.managerJokers;
-const common = messages.leagueJokers;
 const heading = SECTION_TITLE;
-
-/** The jokers of a Manager league, each with what it does (#1091): read only. */
-export function ManagerJokerList({ jokers }: { jokers: readonly ManagerJoker[] }) {
-  if (jokers.length === 0)
-    return <p className="text-sm text-game-ink-soft">{common.createEmpty}</p>;
-  return (
-    <ul className="flex flex-col gap-2">
-      {jokers.map((joker) => (
-        <li key={joker} className="rounded-2xl bg-game-gold px-3.5 py-2.5 text-game-night">
-          <span className="block font-extrabold">{text.name[joker]}</span>
-          <span className="block text-sm">{text.explain[joker]}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** An athlete of the player's team, as the jokers need them. */
 export type JokerAthlete = { athleteId: string; name: string; family: ManagerFamily | null };
@@ -108,7 +91,7 @@ export function FamilyMark({ family }: { family: ManagerFamily | null }) {
 }
 
 /** The drawing of each joker (boards/1480 « MJoker »): one object per card. */
-const JOKER_DRAWING: Record<ManagerJoker, JokerArtKind> = {
+export const MANAGER_JOKER_DRAWING: Record<ManagerJoker, JokerArtKind> = {
   captain: "armband",
   false_start: "false_start",
   extended_bench: "bench",
@@ -226,7 +209,7 @@ function ManagerHand({
                 name={card.name}
                 number={jokerNumber(card.id)}
                 total={MANAGER_JOKERS.length}
-                art={JOKER_DRAWING[card.id]}
+                art={MANAGER_JOKER_DRAWING[card.id]}
                 selected={isDown}
                 played={card.played}
                 off={card.off ?? null}
@@ -513,7 +496,7 @@ function FaceUp({
           name={text.name[kind]}
           number={jokerNumber(kind)}
           total={MANAGER_JOKERS.length}
-          art={JOKER_DRAWING[kind]}
+          art={MANAGER_JOKER_DRAWING[kind]}
         />
       ) : (
         <span className="flex aspect-[2/3] w-full max-w-28 items-center justify-center rounded-[10px] border-2 border-dashed border-current/40 px-1 text-sm font-extrabold">

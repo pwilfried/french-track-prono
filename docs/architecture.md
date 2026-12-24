@@ -301,8 +301,17 @@ compte pas le bonus du Chrono pour le top 3 (`private.league_member_points()`). 
 (marque absente ou implausible, ou marque sur un autre joker), FT056 (Cocorico grisé).
 
 **Jokers Manager (v0.24, #1091, décision du propriétaire du 22 nov. 2026).** Même catalogue (jeu
-`manager`) : une ligue Manager reçoit ses jokers actifs à sa création (`manager_league_jokers`).
-Chaque joueur joue chacun une fois dans la saison, au plus un par confrontation
+`manager`) : une ligue Manager reçoit ses jokers à sa création (`manager_league_jokers`). Depuis
+#2212 (v0.66), le créateur d'une ligue privée en choisit exactement 5 actifs
+(`create_manager_league(…, p_jokers)`, sélection proposée sans choix : Capitaine, Banc élargi,
+Coaching, Avantage terrain, Transfert express ; `src/domain/manager-joker-choice.ts`), qu'il change
+(`set_manager_league_jokers`) jusqu'à l'ouverture du mercato. Une ligue publique a les cartes
+actives de son jeu fixe : Avantage terrain, Record perso, Faux départ, Scout. Un joker retiré par
+l'admin est refusé à la création, au changement et à la pose (FT045, carte de journée comme
+Transfert express) ; un joker activé n'entre jamais seul dans une ligue :
+`manager_league_new_jokers` le propose au créateur tant que le mercato n'est pas ouvert. Avant de
+rejoindre, `manager_invite_status(code)` donne aussi les jokers. Les ligues créées avant gardent
+leurs huit jokers. Chaque joueur joue chacun une fois dans la saison, au plus un par confrontation
 (`manager_joker_plays`, par ligue, joueur et compétition de la journée), jamais sur une journée
 bonus. Le joker se choisit avec l'alignement (`play_manager_joker()`, `remove_manager_joker()`),
 modifiable jusqu'au verrou de l'alignement ; l'adversaire le voit à partir du verrou. Capitaine
