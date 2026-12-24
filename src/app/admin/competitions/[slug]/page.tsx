@@ -38,6 +38,7 @@ import {
   setAthleteAction,
 } from "../actions";
 import { ActionNotice, AdminShell } from "../admin-shell";
+import { ProgramPdfForm } from "./program-pdf-form";
 import { TimetableForm } from "./timetable-form";
 
 /** Athletes proposed when the admin searches one to add. */
@@ -469,6 +470,12 @@ export default async function AdminCompetitionPage({
                   {messages.adminCompetitions.addEventSubmit}
                 </button>
               </form>
+            </details>
+            <details className="rounded-card border-2 border-dashed border-border p-3.5">
+              <summary className="flex min-h-11 cursor-pointer items-center font-bold">
+                {messages.adminCompetitions.programPdf.title}
+              </summary>
+              <ProgramPdfForm city={file.city} startsOn={file.startsOn} endsOn={file.endsOn} />
             </details>
             <details className="rounded-card border-2 border-dashed border-border p-3.5">
               <summary className="flex min-h-11 cursor-pointer items-center font-bold">

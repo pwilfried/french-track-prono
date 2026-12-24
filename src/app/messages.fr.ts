@@ -5805,6 +5805,120 @@ export const messages = {
       none: "Aucune épreuve à créer.",
       submitting: "Création en cours…",
     },
+    /** The program read from the start list PDF (#2057): a preview, nothing created yet. */
+    programPdf: {
+      title: "Donner le PDF des listes de départ",
+      intro:
+        "Les épreuves, les engagés et les athlètes manquants sont préparés pour toi. Rien n'est créé avant ta confirmation.",
+      file: "PDF des listes de départ",
+      limits: "5 Mo et 50 pages au plus. Le fichier est lu, puis oublié.",
+      read: "Lire le PDF",
+      reading: "Lecture en cours…",
+      pasteInstead: "Coller le texte des listes",
+      pdfInstead: "Donner un PDF",
+      paste: "Texte des listes de départ",
+      readText: "Lire le texte",
+      heading: "Lire le PDF",
+      nothingCreated: "Rien n'est créé avant ta confirmation.",
+      stats: {
+        events: (n: number) => (n > 1 ? "épreuves" : "épreuve"),
+        entries: (n: number) => (n > 1 ? "engagés" : "engagé"),
+        toCreate: (n: number) => (n > 1 ? "athlètes à créer" : "athlète à créer"),
+      },
+      toSettle: "À régler",
+      left: (n: number) => `reste ${n}`,
+      zone: {
+        title: "Heure de quelle ville ?",
+        text: (event: string, stadium: string, city: string, paris: string) =>
+          `Le PDF donne l'heure du stade. ${event} : ${stadium} à ${city}, ${paris} à Paris.`,
+        textNoTime: "Le PDF donne l'heure du stade.",
+        label: "Heure du PDF",
+        hint: "Le verrou des pronos en dépend : une heure de décalage, et on pourrait pronostiquer pendant la course.",
+        confirm: (city: string) => `Oui, heure de ${city}`,
+        done: (city: string) => `Heure de ${city}`,
+        change: "Changer",
+      },
+      cities: {
+        "Europe/Paris": "Paris",
+        "Europe/London": "Londres",
+        "Europe/Lisbon": "Lisbonne",
+        "Europe/Athens": "Athènes",
+        "Africa/Casablanca": "Rabat",
+        "Africa/Nairobi": "Nairobi",
+        "Asia/Qatar": "Doha",
+        "Asia/Shanghai": "Xiamen",
+        "Asia/Tokyo": "Tokyo",
+        "America/New_York": "New York",
+        "America/Jamaica": "Kingston",
+        "America/Los_Angeles": "Eugene",
+      } as Record<string, string>,
+      day: {
+        title: "Quel jour ?",
+        text: "Les jours ne sont pas dans le PDF. L'app coupe là où les heures repartent en arrière.",
+        noCut: "Les jours ne sont pas dans le PDF, et les heures ne repartent jamais en arrière.",
+        summary: (day: string, n: number, first: string, last: string) =>
+          n === 0
+            ? `${day} : aucune épreuve`
+            : `${day} : ${n} épreuve${n > 1 ? "s" : ""}, ${first === last ? first : `de ${first} à ${last}`}`,
+        startsWith: (day: string) => `${day} commence par`,
+        elsewhere: "Couper ailleurs",
+        confirm: "C'est bon",
+        done: "Jours confirmés",
+        change: "Changer",
+      },
+      unknown: {
+        title: "Discipline inconnue",
+        text: (event: string, n: number) =>
+          `${event}, ${n} engagé${n > 1 ? "s" : ""} : absente du catalogue. « Ajouter » ouvre la fiche de discipline, déjà remplie.`,
+        ignore: "Ignorer l'épreuve",
+        add: "Ajouter",
+        ignored: (event: string) => `${event} : épreuve ignorée, avec ses athlètes.`,
+        undo: "Reprendre",
+      },
+      noTime: {
+        title: "Heure absente",
+        text: (event: string) =>
+          `${event} : le PDF ne donne pas d'heure. Ajoute l'épreuve à la main ou ignore-la.`,
+      },
+      near: {
+        title: "Nom presque reconnu",
+        text: (name: string, country: string, event: string) =>
+          `« ${name} », ${country}, ${event}, ressemble à :`,
+        link: (name: string) => `Oui, ${name}`,
+        other: "Non, un autre",
+        linked: (name: string, to: string) => `« ${name} » relié à ${to}.`,
+        created: (name: string) => `« ${name} » sera créé.`,
+        change: "Changer",
+      },
+      warnings: {
+        noEntry: (event: string) => `${event} : aucun engagé lu. Vérifie le PDF.`,
+        unreadable: (event: string, round: string) =>
+          `${event} : tour « ${round} » illisible, épreuve laissée de côté (jamais devinée).`,
+        sameCountry: (event: string, countries: string) =>
+          `${event} : deux équipes de ${countries}, gardées séparément.`,
+      },
+      program: "Le programme",
+      parisTime: "heure de Paris",
+      dayTitle: (day: string, events: number, entries: number) =>
+        `${day} : ${events} épreuve${events > 1 ? "s" : ""}, ${entries} engagé${entries > 1 ? "s" : ""}`,
+      eventLine: (entries: number, toCreate: number) =>
+        `finale, ${entries} engagé${entries > 1 ? "s" : ""}${toCreate > 0 ? `, ${toCreate} à créer` : ""}`,
+      noTimeShort: "sans heure",
+      status: { matched: "reconnu", near: "à confirmer", new: "à créer" },
+      toCreateList: (n: number) => `${n} athlète${n > 1 ? "s" : ""} à créer`,
+      toCreateHint: "Absents de la base : créés avec le programme.",
+      pacers: (n: number) => `${n} meneur${n > 1 ? "s" : ""} d'allure écarté${n > 1 ? "s" : ""}`,
+      pacersHint: "Notés PM ou PACE : on ne peut pas les pronostiquer.",
+      skipped: (n: number) =>
+        `${n} série${n > 1 ? "s" : ""}, demi-finale${n > 1 ? "s" : ""} et course${n > 1 ? "s" : ""} secondaire${n > 1 ? "s" : ""} laissée${n > 1 ? "s" : ""} de côté`,
+      skippedHint: "Le jeu n'a que des finales à pronostiquer.",
+      round: (round: string) => (/^[A-Z]$/.test(round) ? `course ${round}` : round),
+      create: "Créer le programme",
+      remaining: (n: number) => `Encore ${n} point${n > 1 ? "s" : ""} à régler plus haut.`,
+      notYet:
+        "Tout est réglé. La création du programme n'est pas encore ouverte : l'aperçu seul est prêt.",
+      another: "Lire un autre PDF",
+    },
     enter: "Engager",
     enterHint:
       "Les listes de départ se choisissent parmi les engagés (tous les athlètes de la discipline si aucun engagé ne la court). Un athlète absent ?",
