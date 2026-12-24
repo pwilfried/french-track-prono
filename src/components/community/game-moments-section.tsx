@@ -24,7 +24,7 @@ const FIRST_LINES = 3;
 const MORE_LINES = 10;
 
 /** Where a tap leads: the ranking concerned, or the result of the final. */
-export function gameMomentHref(m: ShownGameMoment): string {
+function gameMomentHref(m: ShownGameMoment): string {
   switch (m.kind) {
     case "new_leader":
       return "/classement";

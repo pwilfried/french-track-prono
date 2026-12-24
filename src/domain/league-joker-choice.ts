@@ -71,7 +71,7 @@ export function missingCards(jokers: readonly string[]): number {
 }
 
 /** How long a joker the admin turned on shows « Nouveau » on the cards to choose from (#2043). */
-export const NEW_JOKER_DAYS = 30;
+const NEW_JOKER_DAYS = 30;
 
 /** Whether a joker turned on at `activatedAt` (null: on since the start) is still « Nouveau ». */
 export function isNewJoker(activatedAt: string | null, now: Date): boolean {

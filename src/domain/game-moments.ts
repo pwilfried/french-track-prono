@@ -7,7 +7,7 @@ import { familyRankingShown } from "./family-ranking";
  * live in the messages file; a moment holds facts only. In the order of the screen: the biggest
  * first.
  */
-export const GAME_MOMENT_KINDS = [
+const GAME_MOMENT_KINDS = [
   "season_podium",
   "new_leader",
   "rare_podium",
@@ -15,13 +15,13 @@ export const GAME_MOMENT_KINDS = [
   "club_leader",
   "family_leader",
 ] as const;
-export type GameMomentKind = (typeof GAME_MOMENT_KINDS)[number];
+type GameMomentKind = (typeof GAME_MOMENT_KINDS)[number];
 
 export const isGameMomentKind = (kind: string): kind is GameMomentKind =>
   (GAME_MOMENT_KINDS as readonly string[]).includes(kind);
 
 /** A perfect podium is rare when fewer than 2 % of at least 50 predictions found it. */
-export const RARE_PODIUM = { maxShare: 0.02, minPredictions: 50 } as const;
+const RARE_PODIUM = { maxShare: 0.02, minPredictions: 50 } as const;
 
 /** One of the first lines of a ranking: a player, or a club ranked on its average. */
 export type Contender = { id: string; points: number; rank: number };
@@ -181,7 +181,7 @@ export function seasonMoments(s: GameSeason): GameMoment[] {
 }
 
 /** A step of the podium of the season, as the community shows it. */
-export type ShownPodiumStep = {
+type ShownPodiumStep = {
   pseudo: string;
   bib: Bib;
   points: number;
