@@ -138,6 +138,26 @@ export const ReadOnlyList: StoryObj<typeof LeagueJokerList> = {
   },
 };
 
+/** A league made before v0.65 keeps its 9 cards: the list is open, it says to keep 5, on two rows. */
+export const LeagueBeforeV065: Story = {
+  args: { initial: PREDICTION_JOKERS },
+  decorators: [
+    (Story) => (
+      <div className="max-w-[320px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const extra = PREDICTION_JOKERS.length - 5;
+    await expect(canvas.getByRole("button", { name: text.choose.close })).toBeVisible();
+    await expect(canvas.getByText(text.choose.excess(extra))).toBeVisible();
+    await userEvent.click(canvas.getAllByRole("checkbox", { checked: true })[0]);
+    await expect(canvas.getByText(text.choose.excess(extra - 1))).toBeVisible();
+  },
+};
+
 /** A joker the admin turned on recently says « Nouveau », and is not chosen by itself (#2043). */
 export const NewJoker: Story = {
   args: { fresh: ["cocorico"] },

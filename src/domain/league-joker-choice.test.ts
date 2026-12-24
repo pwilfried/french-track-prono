@@ -6,6 +6,7 @@ import {
   isNewJoker,
   PUBLIC_LEAGUE_JOKERS,
   jokerSetOf,
+  excessCards,
   missingCards,
   toggleJoker,
   validateJokerChoice,
@@ -94,5 +95,13 @@ describe("isNewJoker", () => {
 
   it("never marks a joker on since the start", () => {
     expect(isNewJoker(null, now)).toBe(false);
+  });
+
+  it("counts the cards to take back when a league made before v0.65 keeps its nine", () => {
+    expect(excessCards(ALL)).toBe(ALL.length - JOKER_HAND_SIZE);
+    expect(missingCards(ALL)).toBe(0);
+    expect(excessCards(JOKER_SETS.classic)).toBe(0);
+    expect(excessCards(["double"])).toBe(0);
+    expect(validateJokerChoice(ALL, ALL)).toEqual({ ok: false, code: "LEAGUE_JOKERS_INVALID" });
   });
 });
