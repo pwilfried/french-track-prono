@@ -3,7 +3,7 @@
 -- them again never duplicates one) and sets the FrenchTrack account of the Témoin d'or.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(18);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('7a0f0000-0000-0000-0000-000000000001', 'admin-trophies@example.test'),
