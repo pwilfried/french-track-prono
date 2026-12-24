@@ -22,7 +22,7 @@ test("the admin sets the French Track Manager rules and its eligible competition
   try {
     await page.goto("/admin/tableau-de-bord");
     await openAdminSection(page, "Manager");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Règles Manager");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Règles");
 
     // One block open at a time (#1313): open each before filling it.
     const openBlock = (name: string) => page.locator("summary").filter({ hasText: name }).click();

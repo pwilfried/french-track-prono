@@ -11,9 +11,9 @@ import {
 import { cn } from "@/lib/utils";
 
 import { messages } from "../../../messages.fr";
-import { ActionNotice, AdminShell } from "../../competitions/admin-shell";
+import { ActionNotice } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
-import { ManagerTabs } from "../manager-tabs";
+import { ManagerShell } from "../manager-tabs";
 import { rerunRoundAction } from "./actions";
 
 const t = messages.adminMercatos;
@@ -76,8 +76,7 @@ export default async function ManagerMercatosPage({
   const seasonAll = search.voir === "tout";
 
   return (
-    <AdminShell title={messages.managerRules.title} section="manager">
-      <ManagerTabs current="mercatos" />
+    <ManagerShell current="mercatos">
       <p className="text-sm text-muted-foreground">{t.subtitle}</p>
       <ActionNotice
         saved={false}
@@ -156,6 +155,6 @@ export default async function ManagerMercatosPage({
           </section>
         </>
       )}
-    </AdminShell>
+    </ManagerShell>
   );
 }

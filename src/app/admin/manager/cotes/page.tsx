@@ -19,9 +19,8 @@ import { cn } from "@/lib/utils";
 
 import { currentDay } from "../../../competition";
 import { messages } from "../../../messages.fr";
-import { AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
-import { ManagerTabs } from "../manager-tabs";
+import { ManagerShell } from "../manager-tabs";
 import { ApplyPrices } from "./apply-prices";
 
 /** Athletes listed at once; « Voir … de plus » shows the next ones. */
@@ -78,12 +77,8 @@ export default async function ManagerPricesPage({
   }
 
   return (
-    <AdminShell title={messages.managerRules.title} section="manager">
-      <ManagerTabs current="prices" />
-      <div>
-        <h2 className="font-display text-2xl font-extrabold uppercase leading-tight">{t.title}</h2>
-        <p className="text-sm text-muted-foreground">{t.subtitle}</p>
-      </div>
+    <ManagerShell current="prices">
+      <p className="text-sm text-muted-foreground">{t.subtitle}</p>
       {loaded === null ? (
         <ErrorNotice
           retryHref="/admin/manager/cotes"
@@ -92,7 +87,7 @@ export default async function ManagerPricesPage({
       ) : (
         <Prices {...loaded} view={view} shown={shown} />
       )}
-    </AdminShell>
+    </ManagerShell>
   );
 }
 

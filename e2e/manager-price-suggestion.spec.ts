@@ -75,10 +75,10 @@ test("the admin reads every Manager price on the Cotes screen, with its detail",
   try {
     await page.goto("/admin/manager");
     await page
-      .getByRole("navigation", { name: "Sections Manager" })
-      .getByRole("link", { name: "Cotes" })
+      .getByRole("tablist", { name: "Sections Manager" })
+      .getByRole("tab", { name: "Cotes" })
       .click();
-    await expect(page.getByRole("heading", { name: "Cotes Manager" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cotes");
     await expect(page.getByRole("region", { name: "Courbe de prix" })).toContainText("Plafond");
 
     // Without a price yet, the athlete is among those that change; every one is shown at once.
