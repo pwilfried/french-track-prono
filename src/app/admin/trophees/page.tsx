@@ -71,7 +71,7 @@ export default async function AdminTrophiesPage() {
 
   return (
     <AdminShell
-      title={messages.adminCompetitions.section.trophies}
+      title={text.title}
       section="trophies"
       back={{ href: "/admin/recompenses", label: text.backToRewards }}
     >

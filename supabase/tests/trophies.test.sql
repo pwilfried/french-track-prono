@@ -3,7 +3,7 @@
 -- them again never duplicates one) and sets the FrenchTrack account of the Témoin d'or.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(18);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('7a0f0000-0000-0000-0000-000000000001', 'admin-trophies@example.test'),
@@ -46,11 +46,16 @@ set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub": "7a0f0000-0000-0000-0000-000000000001", "role": "authenticated", "aal": "aal2"}', true);
 
-select is(admin_set_trophy_witness('ana TROPHEES'), 'saved',
-  'the admin designates the FrenchTrack account by its pseudo, whatever the case');
-select is(admin_trophy_witness(), 'Ana Trophees', 'the admin reads the FrenchTrack account');
+select is(admin_set_trophy_witness('ana TROPHEES'), 'unknown',
+  'a player who is not of the team cannot be the FrenchTrack account');
+select is(admin_set_trophy_witness(pseudo), 'saved',
+  'the admin designates a team account by its pseudo, whatever the case')
+  from profiles where id = '7a0f0000-0000-0000-0000-000000000001';
+select is(admin_trophy_witness(), (select pseudo from profiles where id = '7a0f0000-0000-0000-0000-000000000001'),
+  'the admin reads the FrenchTrack account');
 select is(admin_set_trophy_witness('Personne'), 'unknown', 'an unknown pseudo is refused');
-select is(admin_trophy_witness(), 'Ana Trophees', 'an unknown pseudo changes nothing');
+select is(admin_trophy_witness(), (select pseudo from profiles where id = '7a0f0000-0000-0000-0000-000000000001'),
+  'an unknown pseudo changes nothing');
 
 select is((admin_trophy_facts(2031) -> 'leagues' -> 0 ->> 'name'), 'Ligue Trophées',
   'the facts of a season list the leagues whose last competition ends in it');
@@ -68,7 +73,7 @@ select ok((select j @> '[{"user_id": "7a0f0000-0000-0000-0000-000000000003", "ki
             from (select admin_trophy_facts(2031) -> 'leagues' -> 0 -> 'jokers' as j) f),
   'the facts carry the jokers played in a league, with the target of a sabotage and when');
 select is((admin_trophy_facts(2031) ->> 'witness_id')::uuid,
-  '7a0f0000-0000-0000-0000-000000000002'::uuid, 'the facts carry the FrenchTrack account');
+  '7a0f0000-0000-0000-0000-000000000001'::uuid, 'the facts carry the FrenchTrack account');
 
 select lives_ok($$select admin_replace_trophies(2031, '[
   {"user_id": "7a0f0000-0000-0000-0000-000000000002", "kind": "league", "metal": "gold",
