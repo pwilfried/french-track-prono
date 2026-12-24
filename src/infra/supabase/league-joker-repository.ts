@@ -41,12 +41,16 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
     async catalogue(game) {
       const { data, error } = await client
         .from("jokers")
-        .select("kind, active")
+        .select("kind, active, activated_at")
         .eq("game", game)
         .order("position")
-        .returns<{ kind: string; active: boolean }[]>();
+        .returns<{ kind: string; active: boolean; activated_at: string | null }[]>();
       if (error) fail();
-      return data!.map((row) => ({ joker: row.kind, active: row.active }));
+      return data!.map((row) => ({
+        joker: row.kind,
+        active: row.active,
+        activatedAt: row.activated_at,
+      }));
     },
 
     async setActive(game, joker, active) {
@@ -115,6 +119,13 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
       if (error?.code === "42501" || error?.code === "22P02") return false;
       if (error) fail();
       return data === true;
+    },
+
+    async newJokers(leagueId) {
+      const { data, error } = await client.rpc("league_new_jokers", { p_league: leagueId });
+      if (error?.code === "42501" || error?.code === "22P02") return [];
+      if (error) fail();
+      return (data as string[] | null) ?? [];
     },
 
     async spyTrend(leagueId, eventId) {

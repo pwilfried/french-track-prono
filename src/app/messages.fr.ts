@@ -4034,6 +4034,8 @@ export const messages = {
       missing: (n: number) => `Choisis encore ${n} carte${n > 1 ? "s" : ""}`,
       until: "Tu pourras changer les cartes jusqu'au premier verrou de la ligue.",
       leagueOnly: "Les jokers ne comptent que dans la ligue.",
+      /** #2043: a joker the admin turned on less than 30 days ago. */
+      fresh: "Nouveau",
     },
     /** #2043: before « Rejoindre la ligue », the jokers of the league behind the code. */
     invite: {
@@ -4049,6 +4051,16 @@ export const messages = {
       save: "Enregistrer",
       saving: "Enregistrement…",
       frozen: "Une épreuve de la ligue est verrouillée : ses jokers ne changent plus.",
+    },
+    /**
+     * #2043: the creator of a league not started yet, when the admin turned a joker on. It never
+     * joins the league by itself; saving the cards, changed or not, hides this notice.
+     */
+    offer: {
+      title: (names: string[]) =>
+        names.length > 1 ? `Nouveaux jokers : ${names.join(", ")}` : `Nouveau joker : ${names[0]}`,
+      text: "Ta ligue n'a pas commencé : tu peux échanger une carte, ou garder les tiennes en enregistrant.",
+      link: "Voir les cartes",
     },
     /** On the event page, in the card of a league. */
     spySpent: "Espion joué : il reste sur cette épreuve.",

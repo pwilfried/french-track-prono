@@ -125,6 +125,7 @@ export function CreateLeagueForm({
   chosen,
   isPublic = false,
   jokers = [],
+  freshJokers = [],
 }: {
   /** The competitions a league can count: not finished. */
   competitions: PickableCompetition[];
@@ -134,6 +135,8 @@ export function CreateLeagueForm({
   isPublic?: boolean;
   /** The jokers the admin turned on, the cards to pick from (#2043). */
   jokers?: readonly PredictionJoker[];
+  /** Among them, the ones turned on recently: « Nouveau » (#2043). */
+  freshJokers?: readonly PredictionJoker[];
 }) {
   const [state, action] = useActionState<LeagueFormState, FormData>(createLeagueAction, {
     value: "",
@@ -175,6 +178,7 @@ export function CreateLeagueForm({
               <JokerChoicePicker
                 key={state.jokers?.join() ?? ""}
                 available={jokers}
+                fresh={freshJokers}
                 initial={state.jokers}
                 isPublic={isPublicNow}
                 publicJokers={PUBLIC_LEAGUE_JOKERS.filter((j) => jokers.includes(j))}
@@ -710,10 +714,13 @@ export function ChangeLeagueJokersForm({
   leagueId,
   current,
   available,
+  fresh = [],
 }: {
   leagueId: string;
   current: readonly PredictionJoker[];
   available: readonly PredictionJoker[];
+  /** The jokers turned on recently: « Nouveau » (#2043). */
+  fresh?: readonly PredictionJoker[];
 }) {
   const [state, action] = useActionState<LeagueFormState, FormData>(changeLeagueJokersAction, {
     value: leagueId,
@@ -725,6 +732,7 @@ export function ChangeLeagueJokersForm({
       <JokerChoicePicker
         key={state.jokers?.join() ?? ""}
         available={available}
+        fresh={fresh}
         initial={state.jokers ?? current}
         onMissingChange={setMissing}
         note={messages.leagueJokers.edit.note}

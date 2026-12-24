@@ -1,5 +1,5 @@
 import type { SpyLeader } from "@/domain/consensus";
-import { inCatalogueOrder, validateJokerChoice } from "@/domain/league-joker-choice";
+import { inCatalogueOrder, isNewJoker, validateJokerChoice } from "@/domain/league-joker-choice";
 import {
   PREDICTION_JOKERS,
   isPredictionJoker,
@@ -12,8 +12,11 @@ import {
 
 import { UseCaseError } from "./errors";
 
-/** A joker of the catalogue: whether a new league of its game receives it. */
-export type CatalogueJoker = { joker: string; active: boolean };
+/**
+ * A joker of the catalogue: whether a new league of its game may have it, and when the admin last
+ * turned it on (null or absent: on since the start), for « Nouveau » (#2043).
+ */
+export type CatalogueJoker = { joker: string; active: boolean; activatedAt?: string | null };
 
 /** A joker played in a league, by one of its members. */
 export type LeagueJokerPlay = LeaguePlay;
@@ -84,6 +87,12 @@ export interface LeagueJokerRepository {
   ): Promise<"saved" | "not_owner" | "frozen" | "invalid">;
   /** Whether the jokers of a league can still change (false outside the league). */
   jokersEditable(leagueId: string): Promise<boolean>;
+  /**
+   * The jokers the admin turned on since the league was created or its creator last saved its
+   * cards, that the league does not have (#2043): offered to swap a card. Only for the creator of
+   * a private league not started yet; empty for anyone else.
+   */
+  newJokers(leagueId: string): Promise<string[]>;
 }
 
 const CODES = {
@@ -122,6 +131,27 @@ export function listNewLeagueJokers(ports: { jokers: Pick<LeagueJokerRepository,
   };
 }
 
+/**
+ * The cards to choose from for a league (#2043): the active jokers of the game, and among them the
+ * ones the admin turned on recently, marked « Nouveau ».
+ */
+export function listJokerChoices(ports: { jokers: Pick<LeagueJokerRepository, "catalogue"> }) {
+  return {
+    async execute(input: {
+      game: JokerGame;
+      now: Date;
+    }): Promise<{ available: string[]; fresh: string[] }> {
+      const active = (await ports.jokers.catalogue(input.game)).filter((j) => j.active);
+      return {
+        available: active.map((j) => j.joker),
+        fresh: active
+          .filter((j) => isNewJoker(j.activatedAt ?? null, input.now))
+          .map((j) => j.joker),
+      };
+    },
+  };
+}
+
 /** The admin turns a joker on or off; the leagues already created keep theirs. */
 export function setJokerActive(ports: { jokers: Pick<LeagueJokerRepository, "setActive"> }) {
   return {
@@ -153,19 +183,27 @@ export function changeLeagueJokers(ports: {
   };
 }
 
-/** The jokers of a league, in the order of the catalogue, and whether they can still change. */
+/**
+ * The jokers of a league, in the order of the catalogue, whether they can still change, and the
+ * jokers the admin turned on since, offered to its creator while the league has not started.
+ */
 export function getLeagueJokerChoice(ports: {
-  jokers: Pick<LeagueJokerRepository, "leagueJokers" | "jokersEditable">;
+  jokers: Pick<LeagueJokerRepository, "leagueJokers" | "jokersEditable" | "newJokers">;
 }) {
   return {
     async execute(input: {
       leagueId: string;
-    }): Promise<{ jokers: PredictionJoker[]; editable: boolean }> {
-      const [jokers, editable] = await Promise.all([
+    }): Promise<{ jokers: PredictionJoker[]; editable: boolean; offered: PredictionJoker[] }> {
+      const [jokers, editable, offered] = await Promise.all([
         ports.jokers.leagueJokers(input.leagueId),
         ports.jokers.jokersEditable(input.leagueId),
+        ports.jokers.newJokers(input.leagueId),
       ]);
-      return { jokers: inCatalogueOrder(known(jokers)), editable };
+      return {
+        jokers: inCatalogueOrder(known(jokers)),
+        editable,
+        offered: inCatalogueOrder(known(offered)),
+      };
     },
   };
 }

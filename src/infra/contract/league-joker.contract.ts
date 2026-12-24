@@ -74,12 +74,18 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
       const chaos = ["double", "all_or_nothing", "sabotage", "mirror", "chrono"] as const;
       expect(await w.anna.play(w.leagueId, w.first, "safety_net")).toBe("done");
       expect(await w.anna.jokersEditable(w.leagueId)).toBe(true);
+      // The league has every joker: none turned on since is left to offer.
+      expect(await w.anna.newJokers(w.leagueId)).toEqual([]);
+      expect(await w.bob.newJokers(w.leagueId)).toEqual([]);
+      expect(await w.cleo.newJokers(w.leagueId)).toEqual([]);
 
       expect(await w.bob.setLeagueJokers(w.leagueId, chaos)).toBe("not_owner");
       expect(await w.cleo.setLeagueJokers(w.leagueId, chaos)).toBe("not_owner");
       expect(await w.cleo.jokersEditable(w.leagueId)).toBe(false);
       expect(await w.anna.setLeagueJokers(w.leagueId, chaos.slice(0, 4))).toBe("invalid");
       expect(await w.anna.setLeagueJokers(w.leagueId, chaos)).toBe("saved");
+      // Saved just now: nothing turned on since.
+      expect(await w.anna.newJokers(w.leagueId)).toEqual([]);
 
       expect((await w.bob.leagueJokers(w.leagueId)).sort()).toEqual([...chaos].sort());
       expect(await w.anna.plays(w.leagueId)).toEqual([]);
@@ -87,6 +93,7 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
 
       w.lock(w.third);
       expect(await w.anna.jokersEditable(w.leagueId)).toBe(false);
+      expect(await w.anna.newJokers(w.leagueId)).toEqual([]);
       expect(
         await w.anna.setLeagueJokers(w.leagueId, [
           "double",
