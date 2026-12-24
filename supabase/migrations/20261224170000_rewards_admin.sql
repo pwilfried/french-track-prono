@@ -75,7 +75,7 @@ alter table admin_actions add constraint admin_actions_action_check
                     'set_performances', 'run_manager_scoring', 'lock_event', 'reopen_event',
                     'set_season_cutover', 'review_suggestion', 'set_joker', 'publish_competition',
                     'set_race_history', 'apply_manager_prices', 'set_club_min_players',
-                    'edit_discipline_sheet', 'exclude_from_ranking', 'set_trophy_witness',
+                    'edit_discipline_sheet', 'exclude_from_ranking', 'dismiss_podium_flag', 'set_trophy_witness',
                     -- Security events.
                     'admin_sign_in', 'add_admin', 'remove_admin', 'search_email',
                     'export_personal_data'));
