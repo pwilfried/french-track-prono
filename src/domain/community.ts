@@ -243,7 +243,10 @@ export function homeCommunityCard(
   const announcement = latestOf(community.announcements, (a) => a.publishedAt);
   if (announcement) return { kind: "announcement", announcement };
   const moment = latestOf(
-    community.moments.filter((m) => m.kind === "trophy" && m.trophy?.kind === "league"),
+    // A podium made again (#1316) names nobody: it is no end of season.
+    community.moments.filter(
+      (m) => m.kind === "trophy" && m.trophy?.kind === "league" && !m.trophy.updated,
+    ),
     (m) => m.happenedAt,
   );
   return moment ? { kind: "season_end", moment } : null;

@@ -53,6 +53,7 @@ function statuetteOf(trophy: FeedTrophy): string {
 
 /** The sentence of a trophy moment (#1134). */
 function trophyText(pseudo: string, trophy: FeedTrophy): string {
+  if (trophy.updated) return text.text.podium_updated;
   const podium = trophy.podium
     ?.map((step) => `${text.medals[step.metal]} ${step.pseudo}`)
     .join(" ");
@@ -302,7 +303,7 @@ export function MomentCard({
             <MomentGlyph kind={moment.kind} trophy={moment.trophy} />
           </MomentIcon>
         )}
-        {game && moment.bib && (
+        {game && moment.bib && !moment.trophy?.updated && (
           <Bib number={String(moment.bib.number)} band={moment.bib.color} size="md" />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -325,7 +326,7 @@ export function MomentCard({
             )}
           </div>
           <p className={`flex min-w-0 items-start gap-2 ${game ? "text-base" : "text-sm"}`}>
-            {!game && moment.bib && (
+            {!game && moment.bib && !moment.trophy?.updated && (
               <Bib number={String(moment.bib.number)} band={moment.bib.color} size="sm" />
             )}
             <span className="min-w-0 break-words">

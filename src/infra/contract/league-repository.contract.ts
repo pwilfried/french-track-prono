@@ -17,6 +17,8 @@ export function leagueRepositoryContract(
     finishedCompetitionSlug: string;
     /** A competition under way, every event locked: nothing left to predict, closed (#1202). */
     lockedCompetitionSlug: string;
+    /** The admin excludes a member from the league ranking of the competition's season (#1316). */
+    excludeFromSeason: (leagueId: string, userId: string, competitionSlug: string) => Promise<void>;
   }>,
 ) {
   describe(`LeagueRepository contract: ${name}`, () => {
@@ -312,6 +314,21 @@ export function leagueRepositoryContract(
       expect((await owner.leagues.members(league.id))!.map((m) => m.userId).sort()).toEqual(
         [owner.userId, friend.userId].sort(),
       );
+    });
+
+    it("tells the members which competitions an excluded member is out of, nothing more (#1316)", async () => {
+      const { newPlayer, competitionSlug, excludeFromSeason } = await setup();
+      const [owner, cheat] = [await newPlayer(), await newPlayer()];
+      const league = await owner.leagues.create("Triche", [competitionSlug], false);
+      await cheat.leagues.join(league.inviteCode);
+
+      await excludeFromSeason(league.id, cheat.userId, competitionSlug);
+
+      const members = (await owner.leagues.members(league.id))!;
+      expect(members.find((m) => m.userId === cheat.userId)?.excludedFrom).toEqual([
+        competitionSlug,
+      ]);
+      expect(members.find((m) => m.userId === owner.userId)?.excludedFrom).toBeUndefined();
     });
 
     it("refuses an unknown code", async () => {

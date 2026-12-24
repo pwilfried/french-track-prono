@@ -175,11 +175,18 @@ export async function leagueScoreLines(
   /** Lines already read, tagged with their competition: those of the league are kept. */
   readBefore?: RankingLine[],
 ): Promise<{ lines: RankingLine[]; members: LeagueMember[]; plays: LeaguePlay[] }> {
-  const [members, plays] = await Promise.all([
+  const [everyone, plays] = await Promise.all([
     ports.leagues.members(input.leagueId),
     ports.jokers?.plays(input.leagueId) ?? [],
   ]);
-  if (!members) throw new UseCaseError("LEAGUE_NOT_FOUND");
+  if (!everyone) throw new UseCaseError("LEAGUE_NOT_FOUND");
+  // A member excluded from a season (#1316) is out of a ranking of that season's competitions.
+  const members = everyone.filter(
+    (m) =>
+      !m.excludedFrom ||
+      input.competitionSlugs.length === 0 ||
+      !input.competitionSlugs.every((slug) => m.excludedFrom!.includes(slug)),
+  );
   // The members first, then only their lines: a league of 15 read every player's lines of every
   // competition, thousands per competition, and /classement waited for them (#1955).
   const read = readBefore
@@ -189,12 +196,16 @@ export async function leagueScoreLines(
         input.competitionSlugs,
         members.map((m) => m.userId),
       );
+  const excluded = new Map(members.map((m) => [m.userId, new Set(m.excludedFrom)]));
   const lines = withLeagueJokers(
-    leagueLines(read, {
-      members,
-      families: input.families,
-      competitionAddedAt: input.competitionAddedAt,
-    }),
+    leagueLines(
+      read.filter((l) => !excluded.get(l.userId)?.has(l.competitionSlug ?? "")),
+      {
+        members,
+        families: input.families,
+        competitionAddedAt: input.competitionAddedAt,
+      },
+    ),
     plays,
     members,
   );

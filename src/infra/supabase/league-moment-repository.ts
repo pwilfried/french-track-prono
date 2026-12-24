@@ -48,6 +48,8 @@ export type FeedRow = {
     animal?: string;
     points?: number;
     podium?: { pseudo: string; metal: string }[];
+    /** A podium made again (#1316). */
+    updated?: boolean;
     /** A departure (#1202): removed by the creator or the admin. */
     removed?: boolean;
     /** A sabotage (#1262): the target's points before it; a mirror: the leader's points. */
@@ -108,6 +110,7 @@ function trophyOf(data: FeedRow["data"]): FeedTrophy | null {
     ...(ANIMALS.includes(data.animal as Animal) ? { animal: data.animal as Animal } : {}),
     ...(typeof data.points === "number" ? { points: data.points } : {}),
     ...(podium.length > 0 ? { podium } : {}),
+    ...(data.updated === true ? { updated: true as const } : {}),
   };
 }
 
