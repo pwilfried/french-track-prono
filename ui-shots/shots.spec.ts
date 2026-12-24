@@ -7,11 +7,14 @@ import { test } from "../e2e/fixtures";
 import { newPlayer, signUp } from "../e2e/players";
 import { sql } from "../src/infra/contract/database";
 import {
+  captureLine,
   captureOrder,
   isAdminRoute,
+  landedOnNotFound,
   redirectedToSecondFactor,
   routesToCapture,
   SECOND_FACTOR,
+  segmentKind,
 } from "./routes";
 
 /**
@@ -74,26 +77,24 @@ function touchedRoutes(files: string[]): string[] {
   return [...new Set(appFiles.map(routeOf).filter((r): r is string => r !== undefined))].sort();
 }
 
-/** Values for the dynamic segments, keyed by the segment and the one before it (/admin/competitions/[slug]
- * is "competitions/[slug]"). Undefined: the page is listed as not captured. */
+/** An example value for a dynamic segment. Undefined: the page is listed as not captured. */
 function segmentValue(parent: string, segment: string, email: string): string | undefined {
   const league = () =>
     sql(`select l.id || ' ' || l.invite_code from leagues l join auth.users u on u.id = l.owner_id
          where u.email = '${email}'`).split(" ");
-  switch (`${parent}/${segment}`) {
-    case "competitions/[slug]":
-    case "admin/[slug]":
+  switch (segmentKind(parent, segment)) {
+    case "competition":
       return competition;
-    case "epreuves/[slug]":
+    case "event":
       return sql(`select e.slug from events e join competitions c on c.id = e.competition_id
                   where c.slug = '${competition}' order by e.lock_at limit 1`);
-    case "athletes/[slug]":
+    case "athlete":
       return sql(`select slug from athletes order by slug limit 1`);
-    case "clubs/[id]":
+    case "club":
       return sql(`select id from clubs order by id limit 1`);
-    case "ligues/[id]":
+    case "league":
       return league()[0];
-    case "rejoindre/[code]":
+    case "invite":
       return league()[1];
     default:
       return undefined;
@@ -152,22 +153,21 @@ test("screenshots of the touched pages", async ({ page }) => {
       secondFactorPassed = true;
     }
     let redirected = false;
+    let notFound = false;
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto(url);
+      const response = await page.goto(url);
       await page.waitForLoadState("networkidle");
       redirected ||= redirectedToSecondFactor(route, new URL(page.url()).pathname);
+      notFound ||= landedOnNotFound(response?.status(), await page.title());
       await page.screenshot({
         path: join(out, `${fileName(route)}-${scheme}.png`),
         fullPage: true,
       });
     }
-    lines.push(
-      redirected
-        ? `- \`${url}\` : ${fileName(route)} (renvoyée vers la double vérification : capture inutile)`
-        : `- \`${url}\` : ${fileName(route)}`,
-    );
+    lines.push(captureLine(url, fileName(route), { secondFactor: redirected, notFound }));
     if (redirected) console.error(`::warning::ui-shots: ${url} ends on ${SECOND_FACTOR}`);
+    if (notFound) console.error(`::warning::ui-shots: ${url} answers "not found" (404)`);
   }
   if (skipped > 0) lines.push(`- … et ${skipped} autres pages, non capturées.`);
   writeFileSync(join(out, "routes.md"), lines.join("\n") + "\n");
