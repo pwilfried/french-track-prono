@@ -1,0 +1,76 @@
+import {
+  inManagerFamily,
+  isPlayableManagerRules,
+  managerFamilies,
+  type ManagerRules,
+  type ManagerSex,
+} from "./manager-rules";
+import type { DisciplineFamily } from "./discipline";
+
+/** An athlete of the catalogue as the consistency check reads them: family, sex and price. */
+export type PricedAthlete = { family: DisciplineFamily; sex: ManagerSex; price: number };
+
+/** Why a set of rules cannot be played; the screen turns each code into a sentence. */
+export type RulesInconsistency =
+  | { code: "unplayable" }
+  | { code: "catalogue_too_small" }
+  | { code: "budget_too_low"; cheapest: number; budget: number };
+
+export type RulesCheck = { ok: true; cheapest: number } | ({ ok: false } & RulesInconsistency);
+
+/**
+ * What the cheapest valid team costs in the catalogue: the cheapest athletes each family needs
+ * of each sex, then the cheapest of those left to fill the families' totals and the minimum
+ * team, never more than `maxPerSex` of a sex in a family. Null when the catalogue has too few.
+ */
+export function cheapestValidTeam(rules: ManagerRules, catalogue: PricedAthlete[]): number | null {
+  const families = managerFamilies(rules.lineup);
+  let cost = 0;
+  let size = 0;
+  const leftovers: number[] = [];
+  for (const family of families) {
+    const quota = rules.quotas.find((q) => q.family === family);
+    if (!quota) return null;
+    const prices = (sex: ManagerSex) =>
+      catalogue
+        .filter((a) => a.sex === sex && inManagerFamily(family, a.family))
+        .map((a) => a.price)
+        .sort((a, b) => a - b)
+        .slice(0, quota.maxPerSex);
+    const bySex = [prices("F"), prices("M")];
+    if (bySex.some((p) => p.length < quota.minPerSex)) return null;
+    const extra: number[] = [];
+    for (const p of bySex) {
+      for (const [i, price] of p.entries()) {
+        if (i < quota.minPerSex) {
+          cost += price;
+          size += 1;
+        } else extra.push(price);
+      }
+    }
+    extra.sort((a, b) => a - b);
+    const total = Math.max(quota.min, quota.minPerSex * 2);
+    const needed = total - quota.minPerSex * 2;
+    if (extra.length < needed) return null;
+    for (const price of extra.slice(0, needed)) {
+      cost += price;
+      size += 1;
+    }
+    leftovers.push(...extra.slice(needed));
+  }
+  const missing = Math.max(0, rules.minTeamSize - size);
+  if (leftovers.length < missing) return null;
+  leftovers.sort((a, b) => a - b);
+  return cost + leftovers.slice(0, missing).reduce((sum, p) => sum + p, 0);
+}
+
+/** The consistency check of the rules (#1313): playable, and the budget buys a valid team. */
+export function checkManagerRules(rules: ManagerRules, catalogue: PricedAthlete[]): RulesCheck {
+  if (!isPlayableManagerRules(rules)) return { ok: false, code: "unplayable" };
+  const cheapest = cheapestValidTeam(rules, catalogue);
+  if (cheapest === null) return { ok: false, code: "catalogue_too_small" };
+  if (cheapest > rules.budget) {
+    return { ok: false, code: "budget_too_low", cheapest, budget: rules.budget };
+  }
+  return { ok: true, cheapest };
+}
