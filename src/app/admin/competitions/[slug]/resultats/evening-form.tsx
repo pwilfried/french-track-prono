@@ -11,80 +11,161 @@ const t = messages.eveningResults;
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-2.5 text-base";
 const button =
   "flex min-h-12 items-center justify-center rounded-full bg-primary px-4 text-center font-extrabold text-primary-foreground disabled:opacity-60";
+const ghost =
+  "flex min-h-11 items-center justify-center rounded-full border-2 border-border px-4 text-center font-bold disabled:opacity-60";
 
 type Item = EveningView["items"][number];
 type State = "idle" | "sending" | "sent" | { error: ErrorCode };
+type Choices = {
+  event: Record<number, string>;
+  athlete: Record<number, Record<number, string>>;
+};
+type Podium = Item["podium"];
+
+function PodiumList({ podium, label }: { podium: Podium; label?: string }) {
+  return (
+    <div>
+      {label && <p className="text-xs font-extrabold text-muted-foreground">{label}</p>}
+      <ol className="text-sm">
+        {podium.map((p) => (
+          <li key={`${p.rank}-${p.name}`}>
+            {p.rank}. {p.name} {p.mark && <span className="font-mono">{p.mark}</span>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 /**
  * Drop or paste the results of a whole evening, read the podiums one by one, send what is ready:
- * one event after the other, a failure keeps the others and is sent again alone. The server reads
- * the text again on every sending; nothing of the preview is trusted.
+ * one event after the other, a failure keeps the others and is sent again alone. Where the app only
+ * proposes (event, close name, mark out of range) the admin chooses; the server reads the text and
+ * the choices again on every sending, nothing of the preview is trusted.
  */
 export function EveningForm({ competition }: { competition: string }) {
-  const form = useRef<HTMLFormElement>(null);
   const [view, setView] = useState<EveningView | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
-  const [states, setStates] = useState<Record<string, State>>({});
-  const [correct, setCorrect] = useState<Record<string, boolean>>({});
-  const [confirm, setConfirm] = useState<Record<string, boolean>>({});
+  const [states, setStates] = useState<Record<number, State>>({});
+  const [correct, setCorrect] = useState<Record<number, boolean>>({});
+  const [confirm, setConfirm] = useState<Record<number, boolean>>({});
+  const [choices, setChoices] = useState<Choices>({ event: {}, athlete: {} });
+  const [opened, setOpened] = useState<number | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const [reading, startRead] = useTransition();
   const [sendingAll, startSendAll] = useTransition();
 
   const sendable = (i: Item) => {
-    const blocking = i.problems.filter(
-      (p) => !(p === "MARK_OUT_OF_RANGE" && confirm[i.slug ?? ""]),
-    );
+    const blocking = i.problems.filter((p) => !(p === "MARK_OUT_OF_RANGE" && confirm[i.block]));
     return (
       i.slug !== null &&
       !i.open &&
       blocking.length === 0 &&
-      states[i.slug] !== "sent" &&
-      (i.stored !== "different" || correct[i.slug]) &&
+      states[i.block] !== "sent" &&
+      (i.stored !== "different" || correct[i.block]) &&
       i.stored !== "same"
     );
   };
 
+  function read(data: FormData, next: Choices, keepStates: boolean) {
+    data.set("competition", competition);
+    data.set("choices", JSON.stringify(next));
+    setError(null);
+    startRead(async () => {
+      const outcome = await readEveningAction(data);
+      if ("error" in outcome) {
+        setView(null);
+        setError(outcome.error);
+        return;
+      }
+      setView(outcome);
+      setChoices(next);
+      if (!keepStates) {
+        setStates({});
+        setConfirm({});
+        setCorrect({});
+        setOpened(null);
+      }
+    });
+  }
+
+  /** The admin picks an event or a name: the same text is read again with the pick. */
+  function choose(next: Choices) {
+    if (!view) return;
+    const data = new FormData();
+    data.set("text", view.text);
+    read(data, next, true);
+  }
+
   async function send(i: Item) {
     if (!view || !i.slug) return;
-    const slug = i.slug;
-    setStates((s) => ({ ...s, [slug]: "sending" }));
+    const block = i.block;
+    setStates((s) => ({ ...s, [block]: "sending" }));
     const data = new FormData();
     data.set("competition", competition);
-    data.set("event", slug);
+    data.set("block", String(block));
     data.set("text", view.text);
-    if (correct[slug]) data.set("correct", "on");
-    if (confirm[slug]) data.set("confirmOutOfRange", "on");
+    data.set("choices", JSON.stringify(choices));
+    if (correct[block]) data.set("correct", "on");
+    if (confirm[block]) data.set("confirmOutOfRange", "on");
     const outcome = await sendEveningEventAction(data);
-    setStates((s) => ({ ...s, [slug]: "error" in outcome ? { error: outcome.error } : "sent" }));
+    setStates((s) => ({ ...s, [block]: "error" in outcome ? { error: outcome.error } : "sent" }));
   }
 
   const ready = view?.items.filter(sendable) ?? [];
+  const sheet = view && opened !== null ? view.items[opened] : undefined;
+
+  function controls(i: Item) {
+    const state = states[i.block] ?? "idle";
+    return (
+      <>
+        {i.stored === "different" && (
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={correct[i.block] ?? false}
+              onChange={(e) => setCorrect((c) => ({ ...c, [i.block]: e.target.checked }))}
+            />
+            {t.correct}
+          </label>
+        )}
+        {typeof state === "object" && (
+          <p role="alert" className="text-sm font-bold">
+            {messages.errors[state.error]}
+          </p>
+        )}
+        {sendable(i) && (
+          <button
+            type="button"
+            disabled={state === "sending"}
+            onClick={() => void send(i)}
+            className={button}
+          >
+            {state === "sending" ? t.sending : typeof state === "object" ? t.retry : t.sendOne}
+          </button>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
       <form
-        ref={form}
         className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          const data = new FormData(e.currentTarget);
-          data.set("competition", competition);
-          setError(null);
-          startRead(async () => {
-            const outcome = await readEveningAction(data);
-            if ("error" in outcome) {
-              setView(null);
-              setError(outcome.error);
-              return;
-            }
-            setView(outcome);
-            setStates({});
-          });
+          read(new FormData(e.currentTarget), { event: {}, athlete: {} }, false);
         }}
       >
-        <label className="flex flex-col gap-1 font-bold">
+        <label className="flex flex-col gap-1 text-sm font-semibold">
           {t.pdf}
-          <input name="file" type="file" accept="application/pdf" className={field} />
+          <input
+            name="file"
+            type="file"
+            accept="application/pdf,.pdf"
+            className="min-h-11 text-sm"
+          />
+          <span className="font-normal text-muted-foreground">{t.fileHint}</span>
         </label>
         <label className="flex flex-col gap-1 font-bold">
           {t.paste}
@@ -105,11 +186,12 @@ export function EveningForm({ competition }: { competition: string }) {
             <p className="rounded-card bg-muted p-3">{t.skipped(view.skipped)}</p>
           )}
           <ul className="flex flex-col gap-2">
-            {view.items.map((i, n) => {
-              const state = i.slug ? (states[i.slug] ?? "idle") : "idle";
+            {view.items.map((i) => {
+              const state = states[i.block] ?? "idle";
+              const pickedEvent = choices.event[i.block] !== undefined;
               return (
                 <li
-                  key={`${i.slug ?? "none"}-${n}`}
+                  key={i.block}
                   className="flex flex-col gap-1.5 rounded-card border border-border bg-card p-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -124,62 +206,120 @@ export function EveningForm({ competition }: { competition: string }) {
                             : t.ready}
                     </span>
                   </div>
-                  {i.podium.length > 0 && (
-                    <ol className="text-sm">
-                      {i.podium.map((p) => (
-                        <li key={`${p.rank}-${p.name}`}>
-                          {p.rank}. {p.name} {p.mark && <span className="font-mono">{p.mark}</span>}
-                        </li>
-                      ))}
-                    </ol>
+                  {i.slug === null && i.proposals.length > 0 && (
+                    <label className="flex flex-col gap-1 text-sm font-bold">
+                      {t.chooseEvent}
+                      <select
+                        className={field}
+                        value=""
+                        onChange={(e) =>
+                          e.target.value &&
+                          choose({
+                            ...choices,
+                            event: { ...choices.event, [i.block]: e.target.value },
+                          })
+                        }
+                      >
+                        <option value="">{t.chooseEventPlaceholder}</option>
+                        {i.proposals.map((p) => (
+                          <option key={p.slug} value={p.slug}>
+                            {p.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   )}
+                  {pickedEvent && (
+                    <button
+                      type="button"
+                      className={ghost}
+                      onClick={() => {
+                        const event = Object.fromEntries(
+                          Object.entries(choices.event).filter(([k]) => Number(k) !== i.block),
+                        );
+                        choose({ ...choices, event });
+                      }}
+                    >
+                      {t.change}
+                    </button>
+                  )}
+                  {i.podium.length > 0 &&
+                    (i.stored === "different" ? (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <PodiumList podium={i.previousPodium} label={t.before} />
+                        <PodiumList podium={i.podium} label={t.after} />
+                      </div>
+                    ) : (
+                      <PodiumList podium={i.podium} />
+                    ))}
                   {i.stored === "different" && <p className="text-sm font-bold">{t.different}</p>}
                   {i.open && <p className="text-sm font-bold">{t.open}</p>}
                   {i.unmatched > 0 && <p className="text-sm">{t.unmatched(i.unmatched)}</p>}
-                  {i.problems.map((p) => (
-                    <p key={p} className="text-sm font-bold">
-                      {t.problem[p as keyof typeof t.problem]}
-                    </p>
-                  ))}
-                  {i.slug && i.problems.includes("MARK_OUT_OF_RANGE") && (
-                    <label className="flex min-h-11 items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={confirm[i.slug] ?? false}
-                        onChange={(e) => setConfirm((c) => ({ ...c, [i.slug!]: e.target.checked }))}
-                      />
-                      {t.confirmMark}
-                    </label>
+                  {i.problems
+                    .filter((p) => !(p === "ATHLETE_UNKNOWN" && i.suggestions.length > 0))
+                    .map((p) => (
+                      <p key={p} className="text-sm font-bold">
+                        {t.problem[p as keyof typeof t.problem]}
+                      </p>
+                    ))}
+                  {i.problems.includes("ATHLETE_UNKNOWN") &&
+                    i.suggestions.map((x) => (
+                      <label key={x.row} className="flex flex-col gap-1 text-sm font-bold">
+                        {t.nameAlmost(x.name)}
+                        <select
+                          className={field}
+                          value=""
+                          disabled={x.options.length === 0}
+                          onChange={(e) =>
+                            e.target.value &&
+                            choose({
+                              ...choices,
+                              athlete: {
+                                ...choices.athlete,
+                                [i.block]: { ...choices.athlete[i.block], [x.row]: e.target.value },
+                              },
+                            })
+                          }
+                        >
+                          <option value="">
+                            {x.options.length === 0 ? t.nameNone : t.nameChoose}
+                          </option>
+                          {x.options.map((o) => (
+                            <option key={o.athleteId} value={o.athleteId}>
+                              {o.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  {i.problems.includes("MARK_OUT_OF_RANGE") && (
+                    <div className="flex flex-col gap-1 rounded-xl bg-muted p-2">
+                      <p className="text-sm font-bold">{t.markCard}</p>
+                      <label className="flex min-h-11 items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={confirm[i.block] ?? false}
+                          onChange={(e) =>
+                            setConfirm((c) => ({ ...c, [i.block]: e.target.checked }))
+                          }
+                        />
+                        {t.confirmMark}
+                      </label>
+                    </div>
                   )}
-                  {i.slug && i.stored === "different" && (
-                    <label className="flex min-h-11 items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={correct[i.slug] ?? false}
-                        onChange={(e) => setCorrect((c) => ({ ...c, [i.slug!]: e.target.checked }))}
-                      />
-                      {t.correct}
-                    </label>
-                  )}
-                  {typeof state === "object" && (
-                    <p role="alert" className="text-sm font-bold">
-                      {messages.errors[state.error]}
-                    </p>
-                  )}
-                  {i.slug && sendable(i) && (
+                  {i.slug && (
                     <button
                       type="button"
-                      disabled={state === "sending"}
-                      onClick={() => void send(i)}
-                      className={button}
+                      className={ghost}
+                      onClick={(e) => {
+                        opener.current = e.currentTarget;
+                        setOpened(i.block);
+                      }}
                     >
-                      {state === "sending"
-                        ? t.sending
-                        : typeof state === "object"
-                          ? t.retry
-                          : t.sendOne}
+                      {t.details}
                     </button>
                   )}
+                  {controls(i)}
                 </li>
               );
             })}
@@ -203,6 +343,76 @@ export function EveningForm({ competition }: { competition: string }) {
             </button>
           </div>
         </>
+      )}
+      {view && sheet && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.sheetTitle(sheet.title)}
+          className="fixed inset-0 z-50 flex items-end bg-black/50 sm:items-center sm:justify-center"
+        >
+          <div className="flex max-h-[90dvh] w-full flex-col gap-3 overflow-y-auto rounded-t-3xl bg-background p-4 sm:max-w-lg sm:rounded-3xl">
+            <h2 className="text-lg font-extrabold">{sheet.title}</h2>
+            {sheet.stored === "different" && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <PodiumList podium={sheet.previousPodium} label={t.before} />
+                <PodiumList podium={sheet.podium} label={t.after} />
+              </div>
+            )}
+            <ul className="flex flex-col gap-1 text-sm">
+              {sheet.sheet.map((l) => (
+                <li key={`${l.name}-${l.place}`} className="flex flex-wrap justify-between gap-2">
+                  <span>
+                    {t.place(l.place)} {l.name}
+                  </span>
+                  <span>
+                    {l.status === "ok" ? (
+                      l.mark ? (
+                        <span className="font-mono">{l.mark}</span>
+                      ) : (
+                        t.noMark
+                      )
+                    ) : (
+                      t.status[l.status as keyof typeof t.status]
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-sm text-muted-foreground">{t.effect}</p>
+            {controls(sheet)}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className={ghost}
+                disabled={opened === 0}
+                onClick={() => setOpened((n) => (n === null ? n : Math.max(0, n - 1)))}
+              >
+                {t.previous}
+              </button>
+              <button
+                type="button"
+                className={ghost}
+                disabled={opened === view.items.length - 1}
+                onClick={() =>
+                  setOpened((n) => (n === null ? n : Math.min(view.items.length - 1, n + 1)))
+                }
+              >
+                {t.next}
+              </button>
+            </div>
+            <button
+              type="button"
+              className={ghost}
+              onClick={() => {
+                setOpened(null);
+                opener.current?.focus();
+              }}
+            >
+              {t.close}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

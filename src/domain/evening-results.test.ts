@@ -57,4 +57,40 @@ describe("evening results", () => {
     const events = [ev("e1", "100 m", "M", ["Alex EXEMPLE", "Ben TEST"])];
     expect(matchEvening(finals, events)[0]!.problems).toContain("ATHLETE_UNKNOWN");
   });
+
+  it("proposes the closest name of the start list and takes it only when the admin picks it", () => {
+    const { finals } = splitEveningDocument(DOC);
+    const events = [ev("e1", "100 m", "M", ["Alex EXEMPLE", "Ben TEST", "Carl ESSAYE"])];
+    const [item] = matchEvening(finals, events);
+    expect(item!.problems).toContain("ATHLETE_UNKNOWN");
+    const [suggestion] = item!.suggestions;
+    expect(suggestion!.name).toBe("Carl ESSAI");
+    expect(suggestion!.options[0]!.name).toBe("Carl ESSAYE");
+    const [picked] = matchEvening(finals, events, {
+      athlete: { 0: { [suggestion!.row]: suggestion!.options[0]!.athleteId } },
+    });
+    expect(picked!.problems).toEqual([]);
+    expect(picked!.podium).toHaveLength(3);
+  });
+
+  it("ignores a pick that is not in the start list", () => {
+    const { finals } = splitEveningDocument(DOC);
+    const events = [ev("e1", "100 m", "M", ["Alex EXEMPLE", "Ben TEST"])];
+    const [item] = matchEvening(finals, events, { athlete: { 0: { 2: "someone-else" } } });
+    expect(item!.problems).toContain("ATHLETE_UNKNOWN");
+  });
+
+  it("lets the admin pick the event among the proposals, never outside them", () => {
+    const { finals } = splitEveningDocument(DOC);
+    const events = [
+      ev("e1", "100 m", "M", ["Alex EXEMPLE", "Ben TEST", "Carl ESSAI"]),
+      ev("e2", "100 m", "M", ["Alex EXEMPLE", "Ben TEST", "Carl ESSAI"]),
+      ev("e3", "100 m", "F", ["Zoe X"]),
+    ];
+    const [ambiguous] = matchEvening(finals, events);
+    expect(ambiguous!.problems).toEqual(["EVENT_AMBIGUOUS"]);
+    expect(ambiguous!.proposals.map((e) => e.id)).toEqual(["e1", "e2"]);
+    expect(matchEvening(finals, events, { event: { 0: "e2" } })[0]!.event?.id).toBe("e2");
+    expect(matchEvening(finals, events, { event: { 0: "e3" } })[0]!.event).toBeNull();
+  });
 });
