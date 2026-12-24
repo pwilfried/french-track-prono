@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createInMemoryDocumentReader, fakePdf } from "@/infra";
+import { createInMemoryDocumentReader, fakePdf } from "./index";
 
-import { UseCaseError } from "./errors";
-import { previewProgramPdf } from "./preview-program-pdf";
+import { UseCaseError } from "@/application/errors";
+import { previewProgramPdf } from "@/application/preview-program-pdf";
 
 const disciplines = [{ name: "100 m" }, { name: "800 m" }] as never[];
 const world = (athletes: { athleteId: string; name: string; countryCode: string }[] = []) =>
