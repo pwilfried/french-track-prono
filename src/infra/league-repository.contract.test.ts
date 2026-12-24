@@ -17,6 +17,8 @@ leagueRepositoryContract("in-memory fake", async () => {
     comingCompetitionSlug: "contract-league-coming",
     finishedCompetitionSlug: "contract-league-finished",
     lockedCompetitionSlug: "contract-league-locked",
+    excludeFromSeason: async (leagueId, userId, competitionSlug) =>
+      store.excludeFromSeason(leagueId, userId, competitionSlug),
     newPlayer: async () => {
       const userId = crypto.randomUUID();
       return {
@@ -60,6 +62,12 @@ if (url && key) {
       comingCompetitionSlug: "contract-league-coming",
       finishedCompetitionSlug: "contract-league-finished",
       lockedCompetitionSlug: "contract-league-locked",
+      // As admin_exclude_from_ranking writes it, straight in the table (#1316).
+      excludeFromSeason: async (leagueId, userId, competitionSlug) => {
+        sql(`insert into ranking_exclusions (user_id, league_id, season, reason)
+          select '${userId}', '${leagueId}', season_of(ends_on), 'other'
+          from competitions where slug = '${competitionSlug}'`);
+      },
       newPlayer: async () => {
         const player = await signedInPlayer(url, key);
         return { userId: player.userId, leagues: createSupabaseLeagueRepository(player.client) };

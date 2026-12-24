@@ -396,6 +396,28 @@ describe("trophyMoments (#1134)", () => {
     ]);
   });
 
+  it("tells a podium made again as an update naming nobody (#1316)", () => {
+    // Given ana, bob, cyd announced; ana excluded, dan enters the podium
+    const after = [
+      trophy({ userId: "bob", metal: "gold" }),
+      trophy({ userId: "cyd", metal: "silver" }),
+      trophy({ userId: "dan", metal: "bronze" }),
+    ];
+
+    expect(trophyMoments(after, after, podium)).toEqual([
+      {
+        feed: "league",
+        leagueId: "L",
+        key: "trophy:2026:league:L:updated:bob,cyd,dan",
+        userId: "bob",
+        trophy: "league",
+        season: 2026,
+        animal: "guepard",
+        updated: true,
+      },
+    ]);
+  });
+
   it("tells the Manager podium in the feed of the Manager league", () => {
     const manager = trophy({ kind: "manager", leagueId: "M", animal: "lievre" });
     expect(trophyMoments([manager], [manager])).toMatchObject([

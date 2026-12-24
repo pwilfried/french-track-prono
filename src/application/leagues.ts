@@ -76,6 +76,11 @@ export type LeagueMember = {
    * real adapter always reads them; absent, every prediction counts.
    */
   countedEvents?: string[];
+  /**
+   * The league's competitions of the seasons the admin excluded them from (#1316): their lines
+   * there do not count, and a ranking made of those competitions only leaves them out. Absent: none.
+   */
+  excludedFrom?: string[];
 };
 
 export type JoinOutcome =

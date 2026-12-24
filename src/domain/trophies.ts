@@ -344,14 +344,25 @@ export type TrophyMoment = {
   points?: number;
   /** The whole final podium of the league, for a podium moment. */
   podium?: PodiumStep[];
+  /**
+   * The podium already announced changed (#1316: a player excluded from the ranking): the feed
+   * says « Podium mis à jour » without naming anybody, so no podium is given.
+   */
+  updated?: true;
 };
 
 /**
  * The moments of the fresh trophies (#1134): one per league for its final podium (the whole
  * podium, read from `all`, the trophies of the draw), one per player for a Chrono figé or a
- * Record de ligue. The general ranking and the Témoin d'or have no league, so no moment.
+ * Record de ligue. The general ranking and the Témoin d'or have no league, so no moment. A podium
+ * made again after its announcement (#1316) is one « Podium mis à jour » moment, naming nobody.
  */
-export function trophyMoments(fresh: Trophy[], all: Trophy[]): TrophyMoment[] {
+export function trophyMoments(
+  fresh: Trophy[],
+  all: Trophy[],
+  /** The trophies of the season before the draw: a podium they held already is an update. */
+  before: Trophy[] = [],
+): TrophyMoment[] {
   const moments: TrophyMoment[] = [];
   const podiums = new Set<string>();
   for (const t of fresh) {
@@ -366,15 +377,19 @@ export function trophyMoments(fresh: Trophy[], all: Trophy[]): TrophyMoment[] {
         .sort(
           (a, b) => metalRank(a.metal) - metalRank(b.metal) || a.userId.localeCompare(b.userId),
         );
+      const announced = before.some(
+        (o) => o.kind === t.kind && o.leagueId === t.leagueId && o.season === t.season && o.metal,
+      );
       moments.push({
         feed: t.kind === "manager" ? "manager" : "league",
         leagueId: t.leagueId,
-        key,
+        // One update per podium made again: the same podium drawn twice is announced once.
+        key: announced ? `${key}:updated:${podium.map((p) => p.userId).join(",")}` : key,
         userId: podium[0]?.userId ?? t.userId,
         trophy: t.kind,
         season: t.season,
         ...(t.animal ? { animal: t.animal } : {}),
-        podium,
+        ...(announced ? { updated: true as const } : { podium }),
       });
     } else if (t.kind === "chrono" || t.kind === "record") {
       moments.push({
