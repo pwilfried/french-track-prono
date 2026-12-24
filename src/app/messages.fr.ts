@@ -5749,6 +5749,15 @@ export const messages = {
       return `${where}, même place qu'avant la soirée`;
     },
     detail: "Voir le détail",
+    /** The kicker over the title: « Hier soir, Ligue de diamant de Rome ». */
+    kicker: (competition: string | null) =>
+      competition ? `Hier soir, ${competition}` : "Hier soir",
+    /** The mini race on the tartan, for a screen reader (the text below says the same). */
+    raceLabel: "Ta place dans la ligue, par rapport à celui de devant",
+    /** « Inès Haies est à 21 pts devant toi. » */
+    ahead: (pseudo: string, gap: number) =>
+      `${pseudo} est à ${gap} ${gap <= 1 ? "pt" : "pts"} devant toi.`,
+    bestShot: "Ton meilleur coup",
   },
   /** The « Mes pronos » space next to the game (#1347, #1445): to play, placed, scored. No emoji. */
   myPredictions: {

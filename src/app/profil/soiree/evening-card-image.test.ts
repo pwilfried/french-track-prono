@@ -19,7 +19,7 @@ const card: EveningCard = {
   pseudo: "Démo Gazelle",
   bib: { number: 27, color: "blue" },
   total: 23,
-  place: { league: "Ligue démo", rank: 3, rankBefore: 5 },
+  place: { league: "Ligue démo", rank: 3, rankBefore: 5, ahead: null },
   board: {
     finals: [
       { ...final("a", "100 m", 12), joker: "double", perfect: true },
@@ -59,6 +59,7 @@ describe("eveningCardImage", () => {
           league: "Les Pointes du Mardi soir à Charléty démo",
           rank: 11,
           rankBefore: 10,
+          ahead: null,
         },
         board: {
           finals: [
