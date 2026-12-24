@@ -236,7 +236,11 @@ retirée quitte les podiums où elle était posée, dans la même transaction, e
 (moment `jokers_changed`). Une ligue publique a toujours Filet, Espion, Outsider et Cocorico. Un
 joker retiré par l'admin est refusé à la création, au changement et à la pose (FT045) ; une ligue
 existante garde les siens (`league_jokers`). Avant de rejoindre, `league_invite_jokers(code)`
-montre les jokers d'un code, jamais le nom ni les joueurs, avec la même limite d'essais. Ligues de pronos : Double (×2), Tout ou rien (×3 sur un podium parfait,
+montre les jokers d'un code, jamais le nom ni les joueurs, avec la même limite d'essais. Un joker
+que l'admin active (`jokers.activated_at`) porte « Nouveau » 30 jours sur les cartes au choix
+(`isNewJoker`) et n'entre jamais seul dans une ligue ; `league_new_jokers(ligue)` le propose au
+seul créateur d'une ligue privée pas encore commencée, jusqu'à ce qu'il enregistre ses cartes,
+changées ou non (`leagues.jokers_seen_at`). Ligues de pronos : Double (×2), Tout ou rien (×3 sur un podium parfait,
 0 sinon), Filet (un athlète du podium mal placé compte bien placé, points et cote ; le bonus podium
 parfait reste pour un vrai), Espion (avant le verrou, la tendance des pronos des membres de la
 ligue sur l'épreuve : `league_spy_trend(ligue, épreuve)` rend, par place, seulement l'athlète le

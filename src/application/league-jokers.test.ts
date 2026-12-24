@@ -7,6 +7,7 @@ import {
   getLeagueJokerChoice,
   getMyLeagueJokers,
   getSpyTrend,
+  listJokerChoices,
   listNewLeagueJokers,
   playLeagueJoker,
   setJokerActive,
@@ -21,7 +22,18 @@ const ALL = ["double", "all_or_nothing", "safety_net", "spy", "outsider"];
 function jokersOf(plays: LeagueJokerPlay[] = [], outcome: JokerOutcome = "done") {
   const calls: string[] = [];
   const repository: LeagueJokerRepository = {
-    catalogue: async () => ALL.map((joker) => ({ joker, active: joker !== "outsider" })),
+    catalogue: async () =>
+      [...ALL, "chrono"].map((joker) => ({
+        joker,
+        active: joker !== "outsider",
+        // The chrono was turned on a week before 24 Dec 2026; the double long ago (#2043).
+        activatedAt:
+          joker === "chrono"
+            ? "2026-12-17T08:00:00Z"
+            : joker === "double"
+              ? "2026-10-01T08:00:00Z"
+              : null,
+      })),
     setActive: async (_game, joker) => (joker === "unknown" ? "unknown" : "saved"),
     leagueJokers: async (leagueId) => (leagueId === "amis" ? [...ALL, "retired_kind"] : []),
     plays: async (leagueId) => (leagueId === "amis" ? plays : []),
@@ -41,6 +53,7 @@ function jokersOf(plays: LeagueJokerPlay[] = [], outcome: JokerOutcome = "done")
       return leagueId === "amis" ? "saved" : leagueId === "started" ? "frozen" : "not_owner";
     },
     jokersEditable: async (leagueId) => leagueId === "amis",
+    newJokers: async (leagueId) => (leagueId === "amis" ? ["chrono", "retired_kind"] : []),
   };
   return { repository, calls };
 }
@@ -158,7 +171,21 @@ describe("league jokers", () => {
 
     expect(
       await listNewLeagueJokers({ jokers: repository }).execute({ game: "predictions" }),
-    ).toEqual(["double", "all_or_nothing", "safety_net", "spy"]);
+    ).toEqual(["double", "all_or_nothing", "safety_net", "spy", "chrono"]);
+  });
+
+  it("marks « Nouveau » the cards the admin turned on less than 30 days ago (#2043)", async () => {
+    const { repository } = jokersOf();
+
+    expect(
+      await listJokerChoices({ jokers: repository }).execute({
+        game: "predictions",
+        now: new Date("2026-12-24T12:00:00Z"),
+      }),
+    ).toEqual({
+      available: ["double", "all_or_nothing", "safety_net", "spy", "chrono"],
+      fresh: ["chrono"],
+    });
   });
 
   it("refuses to turn on a joker the catalogue does not know", async () => {
@@ -250,7 +277,7 @@ describe("league jokers", () => {
     expect(await change("started")).toBe("LEAGUE_JOKERS_FROZEN");
   });
 
-  it("reads the jokers of a league and whether they can still change (#2043)", async () => {
+  it("reads the jokers of a league, whether they can still change and the new ones offered to the creator (#2043)", async () => {
     const { repository } = jokersOf();
 
     expect(
@@ -258,9 +285,10 @@ describe("league jokers", () => {
     ).toEqual({
       jokers: ["double", "all_or_nothing", "safety_net", "spy", "outsider"],
       editable: true,
+      offered: ["chrono"],
     });
     expect(
       await getLeagueJokerChoice({ jokers: repository }).execute({ leagueId: "club" }),
-    ).toEqual({ jokers: [], editable: false });
+    ).toEqual({ jokers: [], editable: false, offered: [] });
   });
 });

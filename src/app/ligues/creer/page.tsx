@@ -1,5 +1,5 @@
 import { UseCaseError } from "@/application/errors";
-import { listNewLeagueJokers } from "@/application/league-jokers";
+import { listJokerChoices } from "@/application/league-jokers";
 import { BackHeader } from "@/components/game/back-header";
 import { CreateLeagueForm } from "@/components/leagues/league-forms";
 import { isOpenToLeagues } from "@/domain/league";
@@ -11,13 +11,22 @@ import { paramList } from "../../search-params";
 import { messages } from "../../messages.fr";
 import { leaguePorts } from "../data";
 
-/** The jokers the new league will receive (#1090); null when they cannot be read. */
-async function loadNewLeagueJokers(
+/**
+ * The cards to pick from for the new league, and the ones marked « Nouveau » (#2043); null when
+ * they cannot be read.
+ */
+async function loadJokerChoices(
   ports: Awaited<ReturnType<typeof leaguePorts>>,
-): Promise<PredictionJoker[] | null> {
+): Promise<{ available: PredictionJoker[]; fresh: PredictionJoker[] } | null> {
   try {
-    const jokers = await listNewLeagueJokers(ports).execute({ game: "predictions" });
-    return jokers.filter(isPredictionJoker);
+    const choices = await listJokerChoices(ports).execute({
+      game: "predictions",
+      now: new Date(),
+    });
+    return {
+      available: choices.available.filter(isPredictionJoker),
+      fresh: choices.fresh.filter(isPredictionJoker),
+    };
   } catch (error) {
     if (error instanceof UseCaseError) return null;
     throw error;
@@ -41,7 +50,7 @@ export default async function CreateLeaguePage({
       ? `/ligues/creer?${new URLSearchParams(asked.map((slug) => ["competition", slug]))}`
       : "/ligues/creer",
   );
-  const [{ coming }, jokers] = await Promise.all([loadCompetitions(), loadNewLeagueJokers(ports)]);
+  const [{ coming }, jokers] = await Promise.all([loadCompetitions(), loadJokerChoices(ports)]);
   const now = new Date().toISOString();
   const competitions = coming.filter((c) => isOpenToLeagues(c, now)).map(pickableFromDays);
   const chosen = competitions.filter((c) => asked.includes(c.id)).map((c) => c.id);
@@ -61,7 +70,8 @@ export default async function CreateLeaguePage({
           competitions={competitions}
           chosen={chosen}
           isPublic={params.publique === "1"}
-          jokers={jokers ?? []}
+          jokers={jokers?.available ?? []}
+          freshJokers={jokers?.fresh ?? []}
         />
       </div>
     </main>

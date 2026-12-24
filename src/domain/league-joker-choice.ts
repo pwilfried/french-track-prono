@@ -69,3 +69,12 @@ export function toggleJoker<T extends string>(
 export function missingCards(jokers: readonly string[]): number {
   return Math.max(0, JOKER_HAND_SIZE - jokers.length);
 }
+
+/** How long a joker the admin turned on shows « Nouveau » on the cards to choose from (#2043). */
+export const NEW_JOKER_DAYS = 30;
+
+/** Whether a joker turned on at `activatedAt` (null: on since the start) is still « Nouveau ». */
+export function isNewJoker(activatedAt: string | null, now: Date): boolean {
+  if (!activatedAt) return false;
+  return now.getTime() - Date.parse(activatedAt) < NEW_JOKER_DAYS * 24 * 60 * 60 * 1000;
+}

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   JOKER_HAND_SIZE,
   JOKER_SETS,
+  isNewJoker,
   PUBLIC_LEAGUE_JOKERS,
   jokerSetOf,
   missingCards,
@@ -77,5 +78,21 @@ describe("the jokers chosen for a league", () => {
   it("counts the cards still missing", () => {
     expect(missingCards(["double", "spy", "chrono"])).toBe(2);
     expect(missingCards(JOKER_SETS.classic)).toBe(0);
+  });
+});
+
+describe("isNewJoker", () => {
+  const now = new Date("2026-12-24T12:00:00Z");
+
+  it("marks a joker turned on less than 30 days ago as new", () => {
+    expect(isNewJoker("2026-12-20T08:00:00Z", now)).toBe(true);
+  });
+
+  it("no longer marks it after 30 days", () => {
+    expect(isNewJoker("2026-11-24T11:59:00Z", now)).toBe(false);
+  });
+
+  it("never marks a joker on since the start", () => {
+    expect(isNewJoker(null, now)).toBe(false);
   });
 });
