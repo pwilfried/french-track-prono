@@ -4937,7 +4937,7 @@ export const messages = {
     unmatched: (n: number) => `${n} ${n <= 1 ? "nom non reconnu" : "noms non reconnus"}`,
     problem: {
       EVENT_UNKNOWN: "Épreuve non reconnue dans cette compétition",
-      EVENT_AMBIGUOUS: "Plusieurs épreuves possibles : ouvre-la à la main",
+      EVENT_AMBIGUOUS: "Plusieurs épreuves possibles : choisis la bonne dans la liste",
       ATHLETE_UNKNOWN: "Un athlète du podium n'est pas reconnu",
       MARK_OUT_OF_RANGE: "Une marque est hors bornes",
       RESULT_INVALID: "Podium impossible : vérifie les places et les marques",
@@ -6020,7 +6020,7 @@ export const messages = {
         unreadable: (event: string, round: string) =>
           `${event} : tour « ${round} » illisible, épreuve laissée de côté (jamais devinée).`,
         sameCountry: (event: string, countries: string) =>
-          `${event} : deux équipes de ${countries}, gardées séparément.`,
+          `${event} : deux équipes de ${countries} dans le PDF, une seule inscrite.`,
       },
       program: "Le programme",
       parisTime: "heure de Paris",

@@ -7,7 +7,7 @@ import type { ErrorCode } from "@/application/errors";
 import type { ProgramPreview } from "@/application/preview-program-pdf";
 import { buttonVariants } from "@/components/ui/button";
 import { TIME_ZONE } from "@/domain/competition";
-import { isNearName, type MatchedFinal } from "@/domain/program-match";
+import { enteredCount, isNearName, type MatchedFinal } from "@/domain/program-match";
 import {
   absentKey,
   nameChoiceKey,
@@ -240,7 +240,7 @@ export function ProgramPdfForm({
       if (outcome && "error" in outcome) setCreateError(outcome.error);
     });
   };
-  const entries = kept.reduce((n, { e }) => n + e.athletes.length, 0);
+  const entries = kept.reduce((n, { e }) => n + enteredCount(e.athletes), 0);
   const pacers = kept.flatMap(({ e }) => e.final.pacers.map((p) => ({ p, e })));
   const firstTimed = kept.find(({ e }) => e.final.time);
   const cityName = cityOf(zone);
@@ -737,7 +737,7 @@ export function ProgramPdfForm({
                 {text.dayTitle(
                   dayName(day),
                   list.length,
-                  list.reduce((n, { e }) => n + e.athletes.length, 0),
+                  list.reduce((n, { e }) => n + enteredCount(e.athletes), 0),
                 )}
               </summary>
               <ol className="mt-2 flex flex-col divide-y divide-border rounded-card bg-card">
@@ -749,12 +749,12 @@ export function ProgramPdfForm({
                       <details className="p-3">
                         <summary className="flex min-h-11 cursor-pointer items-center gap-3">
                           <span className="w-14 font-mono text-lg font-bold">
-                            {startsAt ? parisTime(startsAt) : text.noTimeShort}
+                            {startsAt ? parisTime(startsAt) : (e.final.time ?? text.noTimeShort)}
                           </span>
                           <span className="flex flex-col">
                             <span className="font-bold">{eventName(e)}</span>
                             <span className="text-sm text-muted-foreground">
-                              {text.eventLine(e.athletes.length, create)}
+                              {text.eventLine(enteredCount(e.athletes), create)}
                             </span>
                           </span>
                         </summary>
