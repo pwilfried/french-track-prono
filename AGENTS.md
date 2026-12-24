@@ -471,7 +471,13 @@ sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en 
   Le renvoi d'une PR rouge (`ci/agents/merge-sweep.sh`) le rappelle quand le log contient cette
   erreur ;
 - ne fait pas tourner de tâche lourde (recalcul de tout le classement, attribution de trophées pour
-  tous) : il appelle la fonction ciblée sur ses propres données.
+  tous) : il appelle la fonction ciblée sur ses propres données ;
+- **prépare toutes les lignes que le calcul exige** quand il lit un classement ou des points de
+  ligue : l'inscription (`entries`) de l'athlète avant son résultat, un `joined_at` des joueurs
+  antérieur au verrouillage de la finale, chaque finale comptée dans `league_predictions`
+  (modèles : `e2e/final-result.spec.ts`, `e2e/league-competitions.spec.ts`). En v0.64.0, la PR
+  #2284 est restée rouge après deux corrections : ces trois oublis du `setUp`, vus un par un
+  (REX v0.64.0, #2321).
 
 Base de données : toute nouvelle fonction SQL commence par `revoke execute … from public, anon`
 (et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
