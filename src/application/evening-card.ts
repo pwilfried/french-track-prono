@@ -29,6 +29,12 @@ type Shown = {
   plays: LeaguePlay[];
 };
 
+/** The player just ahead in the league, with the points between; null when first. */
+function aheadOf(recap: Shown["recap"]): { pseudo: string; gap: number } | null {
+  const next = recap.above.at(-1);
+  return next && recap.gap !== null ? { pseudo: next.pseudo, gap: recap.gap } : null;
+}
+
 /**
  * « Ma soirée » (#1353): the story card of the player's last evening, tonight or last night. The
  * points are those of the league where the player ranks best among those counting the evening
@@ -131,6 +137,7 @@ export function getMyEveningCard(ports: LeaguePorts & { events: EventReader }) {
               league: league.name,
               rank: league.recap.rank,
               rankBefore: league.recap.day === day ? league.recap.rankBefore : null,
+              ahead: aheadOf(league.recap),
             }
           : null,
       });
