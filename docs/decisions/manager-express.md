@@ -23,7 +23,11 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
   (FT093) : il faut au moins 2 équipes dans les crédits de la soirée et au moins 1 au-dessus.
   L'écran fait le même calcul en direct (`expressTeamCounts`, `expressProblem`) ; la base le refait.
 - **Verrou commun** : le départ de la première épreuve de la soirée (`lock_at`, posé à la
-  publication).
+  publication). Il suit les épreuves (#2409) : une épreuve déplacée (heure corrigée, compétition
+  décalée) le déplace au nouveau premier départ, et un résultat saisi avant le verrou ferme la
+  soirée (un forfait « DNS » ne la ferme pas). Un verrou passé ne recule jamais : les équipes ont
+  déjà été lues. `save_express_team` refuse aussi (FT095) dès qu'une épreuve a commencé ou a un
+  résultat.
 - **Gel** : une fois publiée, ni les réglages, ni les épreuves, ni les prix ne changent (FT090),
   quel que soit l'auteur de l'écriture (déclencheurs) ; seule la suppression en cascade d'une
   compétition, d'une épreuve ou d'un engagé passe encore.
