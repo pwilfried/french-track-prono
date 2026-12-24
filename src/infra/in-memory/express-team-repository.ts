@@ -62,6 +62,14 @@ export function createInMemoryExpressTeamStore(
         async evening(id) {
           return find(id);
         },
+        async openEvening() {
+          const open = evenings
+            .filter((e) => Date.parse(e.lockAt) > now().getTime())
+            .sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt))[0];
+          return open
+            ? { id: open.id, budget: open.budget, events: open.events.length, lockAt: open.lockAt }
+            : null;
+        },
         async myTeam(id) {
           if (!userId) return null;
           return structuredClone(teams.get(key(id, userId)) ?? null);

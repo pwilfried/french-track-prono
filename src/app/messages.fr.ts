@@ -265,6 +265,15 @@ export const messages = {
       seeAll: (count: number) => `Tout voir (${count})`,
       line: (league: string, opponent: string | null) =>
         opponent ? `${league}, contre ${opponent}` : league,
+      /** The open Manager express evening (#2042): the line reads its own settings. */
+      express: {
+        cue: "Soirée Manager express",
+        cueComposed: "Ton équipe express est prête",
+        line: (athletes: number, budget: number) =>
+          `Choisis ${athletesCount(athletes)} pour ${budget} crédits`,
+        lineComposed: "Tu peux la changer jusqu'au verrou",
+        locks: (duration: string) => `Verrouille dans ${duration}`,
+      },
     },
     action: {
       label: "Ta prochaine action",

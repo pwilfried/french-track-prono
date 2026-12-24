@@ -18,6 +18,7 @@ import { competitionDay } from "@/domain/competition";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
 import type { FunFact } from "@/domain/fun-facts";
 import { eveningNews, mainLeague, nextAction } from "@/domain/home";
+import { getOpenExpressEvening } from "@/application/manager-express-team";
 import { managerTodos } from "@/domain/manager-home-todo";
 import {
   createSupabaseClubNoticeRepository,
@@ -25,6 +26,7 @@ import {
   createSupabaseFunFactRepository,
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueRepository,
+  createSupabaseExpressTeamRepository,
   createSupabaseManagerLeagueRepository,
   createSupabaseManagerLineups,
   createSupabaseManagerSeasonRepository,
@@ -255,6 +257,13 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     );
   });
 
+  // The open Manager express evening (#2042): a line of « Manager », even without a Manager league.
+  const managerExpress = await safely(() =>
+    getOpenExpressEvening({ teams: createSupabaseExpressTeamRepository(client, userId) }).execute(
+      true,
+    ),
+  );
+
   // « Partager ma soirée » (#1353): only the player's own lines, the image reads the rest.
   const eveningCard = await loadEveningCard(
     { userId, pseudo: profile.pseudo, bib: profile.bib },
@@ -292,6 +301,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
       eveningCard?.best ? families.get(eveningCard.best.discipline) : null,
     ),
     managerTodo: managerTodo ?? [],
+    managerExpress: managerExpress ?? null,
     competitionSlug:
       (action?.kind === "predict" && slugOf.get(action.final.id)) || competition.slug,
     friends: leagues.length > 0 ? { leagues: friends, initialId: mainLeague(friends) } : null,

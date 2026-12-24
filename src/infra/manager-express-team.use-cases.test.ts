@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { getExpressPlay, saveExpressTeam } from "@/application/manager-express-team";
+import {
+  getExpressPlay,
+  getOpenExpressEvening,
+  saveExpressTeam,
+} from "@/application/manager-express-team";
 
 import type { ExpressFakeEvening } from "./in-memory/express-team-repository";
 import { createInMemoryExpressTeamStore } from "./index";
@@ -108,5 +112,26 @@ describe("Manager express: the player builds a team", () => {
     await expect(
       getExpressPlay(given().as("lea")).execute("brouillon", true, BEFORE),
     ).rejects.toMatchObject({ code: "EXPRESS_NOT_FOUND" });
+  });
+});
+
+describe("Manager express: the home offers the open evening", () => {
+  it("offers the evening with its own credits and athletes, and notes a composed team", async () => {
+    // Given an evening of 40 credits and 4 events
+    const world = given(40, 4);
+    // When a player without a team opens the home
+    const before = await getOpenExpressEvening(world.as("anne")).execute(true);
+    // Then the line reads the evening's own settings
+    expect(before).toMatchObject({ id: "soiree", budget: 40, events: 4, composed: false });
+    // When they validate a team
+    await world.save("anne", [pick(0, 1), pick(1, 5), pick(2, 5), pick(3, 5)]);
+    // Then the line knows it, and a visitor is never marked as having a team
+    expect((await getOpenExpressEvening(world.as("anne")).execute(true))?.composed).toBe(true);
+    expect((await getOpenExpressEvening(world.as(null)).execute(false))?.composed).toBe(false);
+  });
+
+  it("offers nothing once the evening is locked", async () => {
+    const world = given(30, 3, new Date("2030-08-13T19:00:00Z"));
+    expect(await getOpenExpressEvening(world.as("anne")).execute(true)).toBeNull();
   });
 });

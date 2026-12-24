@@ -144,6 +144,22 @@ export function createSupabaseExpressTeamRepository(
       };
     },
 
+    async openEvening() {
+      const { data, error } = await client
+        .from("express_evenings")
+        .select("id, budget, event_count, lock_at")
+        .not("published_at", "is", null)
+        .gt("lock_at", new Date().toISOString())
+        .order("lock_at", { ascending: true })
+        .limit(1)
+        .returns<{ id: string; budget: number; event_count: number; lock_at: string }[]>();
+      if (error) throw new UseCaseError("EXPRESS_UNAVAILABLE");
+      const open = data[0];
+      return open
+        ? { id: open.id, budget: open.budget, events: open.event_count, lockAt: iso(open.lock_at) }
+        : null;
+    },
+
     async myTeam(id) {
       return userId ? team(id, userId) : null;
     },
