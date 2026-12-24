@@ -98,6 +98,25 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
       return outcomeOf(error);
     },
 
+    async setLeagueJokers(leagueId, jokers) {
+      const { error } = await client.rpc("set_league_jokers", {
+        p_league: leagueId,
+        p_jokers: jokers,
+      });
+      if (!error) return "saved";
+      if (error.code === "42501" || error.code === "22P02") return "not_owner";
+      if (error.code === "FT088") return "frozen";
+      if (error.code === "FT087") return "invalid";
+      return fail();
+    },
+
+    async jokersEditable(leagueId) {
+      const { data, error } = await client.rpc("league_jokers_editable", { p_league: leagueId });
+      if (error?.code === "42501" || error?.code === "22P02") return false;
+      if (error) fail();
+      return data === true;
+    },
+
     async spyTrend(leagueId, eventId) {
       const { data, error } = await client.rpc("league_spy_trend", {
         p_league: leagueId,

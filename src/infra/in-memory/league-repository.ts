@@ -5,6 +5,13 @@ import { UseCaseError } from "@/application/errors";
 import { isBannedName } from "@/domain/banned-names";
 import { DEFAULT_BIB } from "@/domain/bib";
 import { inScreenOrder, type LeagueFamilyRule } from "@/domain/league-families";
+import {
+  JOKER_SETS,
+  PUBLIC_LEAGUE_JOKERS,
+  inCatalogueOrder,
+  validateJokerChoice,
+} from "@/domain/league-joker-choice";
+import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
 
 type Stored = {
   id: string;
@@ -22,6 +29,8 @@ type Stored = {
   createdAt: string;
   /** ISO 8601, once the admin closed it (#1201). */
   closedAt?: string;
+  /** Its jokers, in the order of the catalogue (#2043). */
+  jokers: PredictionJoker[];
 };
 
 /** The families in the order of the screen; absent for a league on all events. */
@@ -172,7 +181,12 @@ export function createInMemoryLeagueStore(
       profiles.set(player.userId, player);
       const me = player.userId;
       return {
-        async create(name, competitionSlugs, isPublic, families = []) {
+        async create(name, competitionSlugs, isPublic, families = [], chosen) {
+          // A public league plays its 4 fixed jokers; a private one 5, « Classique » by default.
+          const jokers = isPublic
+            ? { ok: true as const, jokers: inCatalogueOrder(PUBLIC_LEAGUE_JOKERS) }
+            : validateJokerChoice(chosen ?? JOKER_SETS.classic, PREDICTION_JOKERS);
+          if (!jokers.ok) throw new UseCaseError("LEAGUE_JOKERS_INVALID");
           if (isPublic && isBannedName(name)) throw new UseCaseError("LEAGUE_NAME_BANNED");
           const slugs = [...new Set(competitionSlugs)].sort();
           if (slugs.length === 0) throw new UseCaseError("LEAGUE_COMPETITION_REQUIRED");
@@ -192,6 +206,7 @@ export function createInMemoryLeagueStore(
             ownerId: me,
             members: [],
             createdAt: new Date().toISOString(),
+            jokers: jokers.jokers,
           };
           enter(league, me);
           leagues.set(league.id, league);
@@ -345,6 +360,15 @@ export function createInMemoryLeagueStore(
           }
           if (league.members.includes(me)) return "member";
           return nothingLeft(league) ? "nothing_left" : "open";
+        },
+        async inviteJokers(code) {
+          if ((wrongCodes.get(me) ?? 0) >= 10) return null;
+          const league = [...leagues.values()].find((l) => l.inviteCode === code);
+          if (!league) {
+            wrongCodes.set(me, (wrongCodes.get(me) ?? 0) + 1);
+            return null;
+          }
+          return [...league.jokers];
         },
         async report(leagueId) {
           if (!leagues.get(leagueId)?.isPublic) return "unknown";

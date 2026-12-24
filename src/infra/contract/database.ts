@@ -310,8 +310,9 @@ export function joinTestLeague(userId: string, competitionSlug: string): void {
 
 /**
  * Gives a test league every joker of its game (#1361): the end-to-end tests hold whatever the
- * back-office switched off. The catalogue's `active` setting is neither read nor changed: it only
- * decides what a new league receives (pgTAP, supabase/tests/*_jokers.test.sql).
+ * back-office switched off. The catalogue's `active` setting is neither read nor changed; since
+ * #2043 a joker switched off is refused when put down, so a test plays a joker turned on (pgTAP,
+ * supabase/tests/*_jokers.test.sql, league_joker_choice.test.sql).
  */
 export function giveEveryJoker(game: "predictions" | "manager", leagueId: string): void {
   const table = game === "manager" ? "manager_league_jokers" : "league_jokers";

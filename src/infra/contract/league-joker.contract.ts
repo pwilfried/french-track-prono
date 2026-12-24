@@ -12,7 +12,7 @@ const seen = (plays: LeagueJokerPlay[]) =>
   });
 
 /**
- * A league of its own with Anna and Bob, every joker, counting three open events: Anna's
+ * A league of its own created by Anna, with Bob, every joker, counting three open events: Anna's
  * predictions of `first` and `second` are added to the league, the one of `third` is not. Cleo is
  * not in the league; Bob predicted nothing. The events are 100 m. `lock` locks an event, `national` makes the competition
  * a national one (#1248). `crowd` adds members to the league who each predicted the event
@@ -67,6 +67,35 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
         "safety_net",
         "spy",
       ]);
+    });
+
+    it("lets the creator change the 5 jokers until the first lock, and takes the cards out of the podiums (#2043)", async () => {
+      const w = await world();
+      const chaos = ["double", "all_or_nothing", "sabotage", "mirror", "chrono"] as const;
+      expect(await w.anna.play(w.leagueId, w.first, "safety_net")).toBe("done");
+      expect(await w.anna.jokersEditable(w.leagueId)).toBe(true);
+
+      expect(await w.bob.setLeagueJokers(w.leagueId, chaos)).toBe("not_owner");
+      expect(await w.cleo.setLeagueJokers(w.leagueId, chaos)).toBe("not_owner");
+      expect(await w.cleo.jokersEditable(w.leagueId)).toBe(false);
+      expect(await w.anna.setLeagueJokers(w.leagueId, chaos.slice(0, 4))).toBe("invalid");
+      expect(await w.anna.setLeagueJokers(w.leagueId, chaos)).toBe("saved");
+
+      expect((await w.bob.leagueJokers(w.leagueId)).sort()).toEqual([...chaos].sort());
+      expect(await w.anna.plays(w.leagueId)).toEqual([]);
+      expect(await w.anna.play(w.leagueId, w.first, "safety_net")).toBe("not_available");
+
+      w.lock(w.third);
+      expect(await w.anna.jokersEditable(w.leagueId)).toBe(false);
+      expect(
+        await w.anna.setLeagueJokers(w.leagueId, [
+          "double",
+          "all_or_nothing",
+          "safety_net",
+          "spy",
+          "outsider",
+        ]),
+      ).toBe("frozen");
     });
 
     it("plays a joker once in the league, one per event", async () => {
