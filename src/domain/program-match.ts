@@ -46,7 +46,12 @@ export function matchProgram(
     final,
     discipline: byKey.get(disciplineKey(final.discipline)) ?? null,
     athletes: importReport(
-      final.athletes.map((a) => ({ name: a.name, countryCode: a.countryCode, seasonBest: null })),
+      final.athletes.map((a) => ({
+        name: a.name,
+        countryCode: a.countryCode,
+        seasonBest: null,
+        personalBest: null,
+      })),
       athletes,
     ),
   }));
