@@ -162,3 +162,19 @@ export const LongText: Story = {
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth + 1);
   },
 };
+
+/** Five badges of one day: three show, the other two fold under « Voir les 2 badges » (#1989). */
+export const GroupedBadges: Story = {
+  args: {
+    groups: feedGroups(
+      [1, 2, 3, 4, 5].map((n) => moment(`badge-${n}`, "badge", `2026-11-15T19:0${n}:00.000Z`)),
+      NOW,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.seeBadges(2))).toBeVisible();
+    await userEvent.click(canvas.getByText(text.seeBadges(2)));
+    await expect(canvas.getAllByRole("article")).toHaveLength(5);
+  },
+};
