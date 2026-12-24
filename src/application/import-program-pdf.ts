@@ -66,6 +66,7 @@ export function readChoices(raw: unknown): ProgramChoices {
     names: record(o.names, (s): s is string => typeof s === "string"),
     times: record(o.times, (s): s is "keep" | "take" => s === "keep" || s === "take"),
     removed: strings(o.removed),
+    countries: record(o.countries, (s): s is string => typeof s === "string" && s.length <= 3),
   };
 }
 
@@ -89,6 +90,7 @@ export function importProgramPdf(ports: Ports) {
       const preview = await previewProgramPdf(ports).execute({
         competition: input.competition,
         source: input.source,
+        countries: input.choices.countries,
       });
       const schedule = scheduleProgram(
         preview.events.map((e) => e.final.time),

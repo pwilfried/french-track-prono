@@ -55,13 +55,14 @@ export function matchProgram(
   finals: PdfFinal[],
   disciplines: KnownDiscipline[],
   athletes: KnownAthlete[],
+  countries: Record<string, string> = {},
 ): MatchedFinal[] {
   const byKey = new Map(disciplines.map((d) => [disciplineKey(d.name), d]));
-  return finals.map((final) => ({
+  return finals.map((final, index) => ({
     final,
     discipline: byKey.get(disciplineKey(wantedName(final) ?? "\u0000")) ?? null,
     athletes: final.relay
-      ? matchRelayTeams(final, athletes)
+      ? matchRelayTeams(final, athletes, index, countries)
       : importReport(
           final.athletes.map((a) => ({
             name: a.name,
@@ -79,9 +80,16 @@ export function matchProgram(
  * in the PDF (English there, French in the base). A team really absent is created under its French
  * name; an unknown country stays without a code, a point for the admin (never created silently).
  */
-function matchRelayTeams(final: PdfFinal, athletes: KnownAthlete[]): ImportLine[] {
-  return final.athletes.map((a): ImportLine => {
-    const code = relayCountryCode(a.countryCode, a.name);
+function matchRelayTeams(
+  final: PdfFinal,
+  athletes: KnownAthlete[],
+  index: number,
+  countries: Record<string, string>,
+): ImportLine[] {
+  return final.athletes.map((a, j): ImportLine => {
+    // The country the admin chose for a line that had none (a code of the list, checked here).
+    const chosen = countries[`${index}:${j}`];
+    const code = relayCountryCode(a.countryCode, a.name) ?? relayCountryCode(chosen ?? null, "");
     const frenchName = code ? relayTeamName(code) : null;
     if (!code || !frenchName) {
       const row = { name: a.name, countryCode: null, seasonBest: null, personalBest: null };

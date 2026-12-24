@@ -68,6 +68,44 @@ test("the admin previews the program of a start list, nothing created (#2057)", 
   deleteCompetition(slug);
 });
 
+const RELAY_LIST = `Meeting Exemple League
+Start lists
+4x100m Relay Men
+Start Time: 17:41
+World
+Lane Nat Nation Sport Class NR SB
+Ranking
+1 ZZZ Atlantis
+1 - ALPHA A 2 - BETA B`;
+
+test("an unknown relay country is a point to settle, never a silent team (#2449)", async ({
+  page,
+}) => {
+  const slug = comingCompetition(`e2e-program-relay-${Date.now() % 1000000}`);
+  const admin = newPlayer("programrelay");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${admin.email}')`,
+  );
+  await passSecondFactor(page);
+
+  await page.goto(`/admin/competitions/${slug}`);
+  await page.getByText("Donner le PDF des listes de départ").click();
+  await page.getByRole("button", { name: "Coller le texte des listes" }).click();
+  await page.getByLabel("Texte des listes de départ").fill(RELAY_LIST);
+  await page.getByRole("button", { name: "Lire le texte" }).click();
+
+  await expect(page.getByRole("heading", { name: "Pays inconnu" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Créer le programme" })).toBeDisabled();
+  await page.getByRole("button", { name: "Laisser l'équipe de côté" }).click();
+  await expect(page.getByRole("heading", { name: "Pays inconnu" })).toHaveCount(0);
+  await expect(page.getByText(/laissée de côté\./)).toBeVisible();
+
+  deleteCompetition(slug);
+});
+
 test("the admin creates the program of a start list, then undoes it all (#2057)", async ({
   page,
 }) => {

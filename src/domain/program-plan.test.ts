@@ -43,6 +43,7 @@ const settled = (over: Partial<ProgramChoices> = {}): ProgramChoices => ({
   names: {},
   times: {},
   removed: [],
+  countries: {},
   ...over,
 });
 
@@ -250,6 +251,36 @@ describe("relay teams written in English", () => {
 
   it("recognises the English name when the code is missing", () => {
     const { plan: p } = plan(relay([["", "United States"]]));
+    expect(p).toMatchObject({ events: [{ entries: [{ athleteId: "t1" }] }], athletes: [] });
+  });
+
+  it("settles an unknown country by a chosen country or by leaving the team out", () => {
+    const { events, schedule } = plan(relay([["XXX", "Atlantis"]]));
+    const answer = (countries: Record<string, string>) =>
+      openPoints(events, schedule, [], settled({ countries }));
+    expect(answer({ "0:0": "skip" })).toEqual([]);
+    expect(answer({ "0:0": "USA" })).toEqual([]);
+    expect(answer({ "0:0": "ZZZ" })).toHaveLength(1);
+    const skipped = programPlan(
+      "c",
+      events,
+      schedule,
+      [],
+      settled({ countries: { "0:0": "skip" } }),
+    );
+    expect(skipped).toMatchObject({ events: [{ entries: [] }], athletes: [] });
+  });
+
+  it("links a team to the base once its country is chosen", () => {
+    const final = relay([["XXX", "Atlantis"]]);
+    const events = matchProgram(
+      [final],
+      [{ id: "Relais 4x100 m", name: "Relais 4x100 m" }],
+      teams,
+      { "0:0": "USA" },
+    );
+    const schedule = scheduleProgram([final.time], ["2099-06-28"], [], "Europe/London");
+    const p = programPlan("c", events, schedule, [], settled({ countries: { "0:0": "USA" } }));
     expect(p).toMatchObject({ events: [{ entries: [{ athleteId: "t1" }] }], athletes: [] });
   });
 });

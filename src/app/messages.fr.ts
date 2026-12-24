@@ -5982,6 +5982,17 @@ export const messages = {
         text: (event: string) =>
           `${event} : le PDF ne donne pas d'heure. Ajoute l'épreuve à la main ou ignore-la.`,
       },
+      country: {
+        title: "Pays inconnu",
+        text: (name: string, event: string) =>
+          `« ${name} », ${event} : l'app ne reconnaît pas ce pays. Choisis-le, ou laisse l'équipe de côté.`,
+        label: "Pays de l'équipe",
+        choose: "Choisir un pays",
+        skip: "Laisser l'équipe de côté",
+        chosen: (name: string, country: string) => `« ${name} » : ${country}.`,
+        skipped: (name: string) => `« ${name} » laissée de côté.`,
+        change: "Changer",
+      },
       near: {
         title: "Nom presque reconnu",
         text: (name: string, country: string, event: string) =>

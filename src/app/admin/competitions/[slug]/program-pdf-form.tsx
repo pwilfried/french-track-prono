@@ -25,6 +25,7 @@ import {
   zoneOfCity,
 } from "@/domain/program-time";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
+import { COUNTRY_SKIP, RELAY_COUNTRY_CHOICES } from "@/domain/relay-country";
 import type { ImportLine } from "@/domain/start-list-import";
 
 import { importProgramPdfAction, previewProgramPdfAction } from "./program-pdf-actions";
@@ -111,6 +112,8 @@ export function ProgramPdfForm({
   const [ignored, setIgnored] = useState<number[]>([]);
   // Near names: "eventIndex:lineIndex" to the athlete linked, or "new" to create one.
   const [names, setNames] = useState<Record<string, string>>({});
+  // Relay teams without a known country: "eventIndex:lineIndex" to a country code, or "skip".
+  const [countries, setCountries] = useState<Record<string, string>>({});
   const days = competitionDays(startsOn, endsOn);
 
   const read = (data: FormData) => {
@@ -132,6 +135,7 @@ export function ProgramPdfForm({
       setEditCuts(false);
       setIgnored([]);
       setNames({});
+      setCountries({});
       setCuts(initialCuts(outcome.preview.dayCuts, days.length, outcome.preview.events.length));
     });
   };
@@ -205,9 +209,16 @@ export function ProgramPdfForm({
   const nearOpen = kept.flatMap(({ e, i }) =>
     e.athletes.flatMap((line, j) => (isNearName(line) ? [{ e, i, j, line }] : [])),
   );
+  const countryLines = kept.flatMap(({ e, i }) =>
+    e.final.relay
+      ? e.athletes.flatMap((line, j) =>
+          line.status === "new" && !line.row.countryCode ? [{ e, i, j, line }] : [],
+        )
+      : [],
+  );
   const unknown = events.flatMap((e, i) => (e.discipline ? [] : [{ e, i }]));
   const noTime = kept.filter(({ e }) => e.discipline && !e.final.time);
-  const choices: ProgramChoices = { zone, cuts, ignored, names, times, removed };
+  const choices: ProgramChoices = { zone, cuts, ignored, names, times, removed, countries };
   const existing = preview.existing;
   const updates = programUpdates(events, schedule, existing, choices);
   const open = openPoints(events, schedule, existing, choices).filter((p) => p.kind !== "zone");
@@ -509,6 +520,69 @@ export function ProgramPdfForm({
                   </button>
                 ))}
               </div>
+            </div>
+          );
+        })}
+
+        {countryLines.map(({ e, i, j, line }) => {
+          const answer = countries[key(i, j)];
+          if (answer) {
+            return (
+              <p
+                key={key(i, j)}
+                className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm"
+              >
+                {answer === COUNTRY_SKIP
+                  ? text.country.skipped(line.row.name)
+                  : text.country.chosen(
+                      line.row.name,
+                      RELAY_COUNTRY_CHOICES.find((c) => c.code === answer)?.name ?? answer,
+                    )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCountries(
+                      Object.fromEntries(
+                        Object.entries(countries).filter(([k]) => k !== key(i, j)),
+                      ),
+                    )
+                  }
+                  className="min-h-11 font-semibold underline"
+                >
+                  {text.country.change}
+                </button>
+              </p>
+            );
+          }
+          return (
+            <div key={key(i, j)} className={card}>
+              <h5 className="text-base font-bold">{text.country.title}</h5>
+              <p>{text.country.text(line.row.name, eventName(e))}</p>
+              <label className="flex flex-col gap-1.5 font-semibold">
+                {text.country.label}
+                <select
+                  value=""
+                  onChange={(ev) => {
+                    if (ev.target.value)
+                      setCountries({ ...countries, [key(i, j)]: ev.target.value });
+                  }}
+                  className={field}
+                >
+                  <option value="">{text.country.choose}</option>
+                  {RELAY_COUNTRY_CHOICES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => setCountries({ ...countries, [key(i, j)]: COUNTRY_SKIP })}
+                className={outline}
+              >
+                {text.country.skip}
+              </button>
             </div>
           );
         })}

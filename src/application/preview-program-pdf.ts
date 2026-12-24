@@ -51,7 +51,12 @@ async function readText(source: ProgramSource, reader: DocumentReader): Promise<
 /** The admin previews the program of a competition from its start list PDF (or pasted text). */
 export function previewProgramPdf(ports: Ports) {
   return {
-    async execute(input: { competition: string; source: ProgramSource }): Promise<ProgramPreview> {
+    async execute(input: {
+      competition: string;
+      source: ProgramSource;
+      /** Countries the admin chose for relay lines without one, "event:line" → code. */
+      countries?: Record<string, string>;
+    }): Promise<ProgramPreview> {
       const text = await readText(input.source, ports.documents);
       if (text.split("\n").length > MAX_PROGRAM_LINES) {
         throw new UseCaseError("PROGRAM_PDF_TOO_LONG");
@@ -72,6 +77,7 @@ export function previewProgramPdf(ports: Ports) {
         parsed.finals,
         disciplines.map((d) => ({ id: d.name, name: d.name })),
         athletes,
+        input.countries,
       );
       return {
         events,
