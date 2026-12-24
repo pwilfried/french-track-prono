@@ -1,20 +1,24 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { MySuggestion } from "@/application/suggestions";
-import { SUGGESTION_STATUSES } from "@/domain/suggestion";
+import { GAME_ACTION_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { Bulb } from "@/components/game/icons";
 
-import { SuggestionStatusChip } from "./suggestion-status";
+import { KIND_BAND } from "./suggestion-bib";
+import { SuggestionTrack } from "./suggestion-track";
+import { cn } from "@/lib/utils";
 
 const text = messages.suggestions;
-const PROPOSE =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-6 font-bold text-primary-foreground hover:bg-primary/90";
+/** A list is cut after this many, then « Voir plus » (no endless scroll). */
+export const SUGGESTIONS_PAGE = 10;
 
 /**
- * « Mes suggestions » (#1349): one card per suggestion, its kind, date and status, the text, and
- * the team's reply if any; the legend of the statuses; « Proposer une idée » at the bottom.
- * `suggestions: null`: they could not be read.
+ * « Mes suggestions » (#1349, #2097): « Proposer une idée » on top, then one card per suggestion
+ * (kind, date, text, its track, the team's reply). `suggestions: null`: they could not be read.
  */
 export function SuggestionList({
   suggestions,
@@ -23,19 +27,23 @@ export function SuggestionList({
   suggestions: MySuggestion[] | null;
   remainingToday: number;
 }) {
+  const [shown, setShown] = useState(SUGGESTIONS_PAGE);
   if (suggestions === null) {
     return (
-      <p role="alert" className="rounded-card bg-muted p-4 font-semibold">
+      <p
+        role="alert"
+        className="rounded-card bg-game-card p-4 font-semibold ring-2 ring-game-alert-text"
+      >
         {text.list.unavailable}
       </p>
     );
   }
   if (suggestions.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-card border border-border bg-card px-4 py-8 text-center">
-        <Bulb aria-hidden="true" className="size-12 text-muted-foreground" />
-        <p className="text-muted-foreground">{text.list.empty}</p>
-        <Link href="/profil/idee" className={PROPOSE}>
+      <div className="flex flex-col items-center gap-4 rounded-card bg-game-card px-4 py-8 text-center ring-1 ring-game-edge">
+        <Bulb aria-hidden="true" className="size-12 text-game-ink-soft" />
+        <p className="text-game-ink-soft">{text.list.empty}</p>
+        <Link href="/profil/idee" className={GAME_ACTION_BUTTON}>
           {text.list.propose}
         </Link>
       </div>
@@ -43,51 +51,50 @@ export function SuggestionList({
   }
   return (
     <>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-game-ink-soft">
         {text.list.summary(suggestions.length, remainingToday)}
       </p>
+      <Link href="/profil/idee" className={GAME_ACTION_BUTTON}>
+        {text.list.propose}
+      </Link>
       <ul className="flex flex-col gap-3">
-        {suggestions.map((s) => (
+        {suggestions.slice(0, shown).map((s) => (
           <li
             key={s.id}
-            className="flex flex-col gap-2 rounded-card border border-border bg-card p-4"
+            className="flex flex-col gap-3 rounded-card bg-game-card p-4 ring-1 ring-game-edge"
           >
-            <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 text-sm font-semibold text-muted-foreground">
-                {text.kind[s.kind]} : {text.list.sentOn(s.createdAt)}
-              </p>
-              <SuggestionStatusChip status={s.status} />
+            <div className="flex items-center gap-3">
+              <span
+                className={cn(
+                  "rounded-md px-2.5 py-1 font-game text-lg leading-none font-black uppercase",
+                  KIND_BAND[s.kind],
+                )}
+              >
+                {text.kind[s.kind]}
+              </span>
+              <span className="text-sm text-game-ink-soft">{text.list.sentOn(s.createdAt)}</span>
             </div>
             {/* Plain text, as typed: line breaks kept, nothing turned into a link. */}
-            <p className="whitespace-pre-line break-words">{s.text}</p>
+            <p className="break-words whitespace-pre-line text-game-ink">{s.text}</p>
+            <SuggestionTrack status={s.status} />
             {s.reply && (
-              <div className="rounded-xl bg-brand-soft px-3 py-2 text-brand-ink">
-                <p className="text-xs font-bold uppercase tracking-wide">{text.list.reply}</p>
-                <p className="whitespace-pre-line break-words text-sm">{s.reply}</p>
+              <div className="border-t border-game-edge pt-3">
+                <p className="text-sm text-game-ink-soft">{text.list.reply}</p>
+                <p className="break-words whitespace-pre-line text-game-ink">{s.reply}</p>
               </div>
             )}
           </li>
         ))}
       </ul>
-      <section aria-labelledby="suggestion-legend" className="flex flex-col gap-2">
-        <h2
-          id="suggestion-legend"
-          className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+      {shown < suggestions.length && (
+        <button
+          type="button"
+          onClick={() => setShown((n) => n + SUGGESTIONS_PAGE)}
+          className={GAME_OUTLINE_BUTTON}
         >
-          {text.list.legend}
-        </h2>
-        <ul className="flex flex-col gap-1.5 text-sm">
-          {SUGGESTION_STATUSES.map((status) => (
-            <li key={status} className="flex flex-wrap items-center gap-2">
-              <SuggestionStatusChip status={status} />
-              <span className="text-muted-foreground">{text.statusHelp[status]}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <Link href="/profil/idee" className={PROPOSE}>
-        {text.list.propose}
-      </Link>
+          {text.list.more}
+        </button>
+      )}
     </>
   );
 }

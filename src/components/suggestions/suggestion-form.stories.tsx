@@ -26,13 +26,45 @@ export const Empty: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("radio", { name: text.kind.idea })).toBeChecked();
-    await expect(canvas.getByLabelText(text.page)).toHaveValue("/epreuves/100m-f");
+    await expect(canvas.getByText(text.pageNames.event)).toBeVisible();
+    await expect(canvas.getByPlaceholderText(text.placeholder.idea)).toBeVisible();
     await expect(canvas.getByText("0 / 1 000")).toBeInTheDocument();
     await expect(canvas.getByText(text.noPersonalData)).toBeVisible();
   },
 };
 
-/** Sent: « Merci ! » in place of the form, and a fresh form for another idea. */
+/** Each kind has its band and its example. */
+export const EveryKind: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const kind of ["idea", "bug", "other"] as const) {
+      await userEvent.click(canvas.getByRole("radio", { name: text.kind[kind] }));
+      await expect(canvas.getByPlaceholderText(text.placeholder[kind])).toBeVisible();
+    }
+  },
+};
+
+/** The page opens on « Changer »: the address can be edited. */
+export const ChangePage: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: text.pageChange }));
+    await expect(canvas.getByLabelText(text.page)).toHaveValue("/epreuves/100m-f");
+  },
+};
+
+/** Under 10 characters: said under the form, nothing sent. */
+export const TooShort: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText(text.message), "court");
+    await userEvent.click(canvas.getByRole("button", { name: text.send }));
+    await expect(canvas.getByRole("alert")).toHaveTextContent(text.tooShort);
+    await expect(canvas.getByLabelText(text.message)).toHaveValue("court");
+  },
+};
+
+/** Sent: « Merci, c'est parti ! » in place of the form, and a fresh form for another idea. */
 export const Sent: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -41,6 +73,7 @@ export const Sent: Story = {
     await expect(canvas.getByText("23 / 1 000")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: text.send }));
     await expect(await canvas.findByRole("heading", { name: text.thanks.title })).toBeVisible();
+    await expect(canvas.getByLabelText(text.list.step(text.status.received))).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: text.thanks.see })).toHaveAttribute(
       "href",
       "/profil/suggestions",
@@ -50,13 +83,14 @@ export const Sent: Story = {
   },
 };
 
-/** Five sent today: the form says so and cannot be sent. */
+/** Five sent today: the limit is announced in place of the form. */
 export const LimitReached: Story = {
   args: { limitReached: true, mineCount: 5 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("alert")).toHaveTextContent(text.limitReached);
-    await expect(canvas.getByRole("button", { name: text.send })).toBeDisabled();
+    await expect(canvas.getByText(text.limit.text)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: text.limit.see })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: text.send })).toBeNull();
   },
 };
 
