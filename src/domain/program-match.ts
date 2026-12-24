@@ -10,7 +10,9 @@ type KnownAthlete = { athleteId: string; name: string; countryCode: string };
  * `eventDiscipline` (English titles to French names) and completes it for relays and the mile.
  * "Para" is never the ordinary discipline: unknown, the admin adds it or leaves it out.
  */
-function wantedName(final: PdfFinal): string | null {
+export function wantedName(
+  final: Pick<PdfFinal, "discipline" | "gender" | "relay">,
+): string | null {
   const title = final.discipline;
   if (/\bpara\b/i.test(title)) return null;
   if (final.relay) {

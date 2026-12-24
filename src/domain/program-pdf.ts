@@ -242,3 +242,55 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
   if (finals.length === 0 && skipped.length === 0) return { error: "PDF_NO_EVENT" };
   return { finals, skipped };
 }
+
+/** A title line of a document ("Men's 800m Final", "800m Men"), read once. */
+export type EventTitle = {
+  discipline: string;
+  gender: EventGender;
+  /** The round as written on the title line; null when it comes on the next line or is absent. */
+  round: string | null;
+  /** The title has no round yet: the line after it may carry one ("Heat 1", "Final A"). */
+  roundPending: boolean;
+};
+
+/** The title a line holds, or null for an athlete line, a header or anything else. */
+export function readEventTitle(raw: string): EventTitle | null {
+  const line = readOnce(raw.trim());
+  const header = line.match(HEADER);
+  if (header && !/\s[A-Z]{3}(?:\s|$)/.test(header[2]!)) {
+    const { discipline, round } = splitTitle(header[2]!.trim());
+    return {
+      discipline,
+      gender: GENDER_WORDS[header[1]!.toLowerCase()]!,
+      round,
+      roundPending: false,
+    };
+  }
+  const title = line.match(TITLE);
+  if (!title) return null;
+  const para = title[3] ? " Para" : "";
+  return {
+    discipline: stripWeight(title[1]!) + para,
+    gender: GENDER_WORDS[title[2]!.toLowerCase()]!,
+    round: null,
+    roundPending: true,
+  };
+}
+
+/** What a round written for a block means: only finals are played; a block without one is a final. */
+export function roundKind(round: string | null): "final" | "other" | "unreadable" {
+  return classifyRound(round);
+}
+
+/** A line that only gives the round of the title above it ("Heat 1", "Final A", "Final"). */
+export function readRoundLine(raw: string): string | null {
+  const line = raw.trim();
+  if (
+    !/^(?:(?:heats?|semi-?finals?|semis?|quarter-?finals?|qualifications?|qualifying|finals?|round|rd)(?:\s+\S+)?)$/i.test(
+      line,
+    )
+  ) {
+    return null;
+  }
+  return line;
+}
