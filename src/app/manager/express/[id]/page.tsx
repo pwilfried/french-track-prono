@@ -19,6 +19,7 @@ import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { ChevronLeft } from "@/components/game/icons";
 import { PAGE_TITLE } from "@/components/game/section-title";
 import { Singlet } from "@/components/game/singlet";
+import { EXPRESS_PLACE_POINTS } from "@/domain/manager-express-score";
 import { createSupabaseExpressTeamRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
@@ -26,6 +27,7 @@ import { getCurrentUser, getSessionClient } from "../../../session";
 import { ExpressComposer } from "./composer";
 import { EveningRanking, type OpenedTeam, RANKING_PAGE } from "./evening-ranking";
 import { ScoredTeam } from "./scored-team";
+import { ShareEvening } from "./share-evening";
 
 const t = messages.managerExpressPlay;
 
@@ -159,11 +161,12 @@ export default async function ExpressEveningPage({
             })}
           </ul>
           <p>
-            {t.spent(team.spent)} {t.tiebreak}
+            {t.spent(team.spent)} {t.scale(...EXPRESS_PLACE_POINTS)} {t.tiebreak}
           </p>
           <Link href={`${self}?changer=1`} className={GAME_OUTLINE_BUTTON}>
             {t.change}
           </Link>
+          <ShareEvening path={self} />
         </section>
       ) : (
         <ExpressComposer

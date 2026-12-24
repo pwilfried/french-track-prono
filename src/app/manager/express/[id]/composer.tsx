@@ -114,18 +114,17 @@ export function ExpressComposer({
                         )}
                       >
                         <span className="w-9 shrink-0 text-sm font-bold">{a.countryCode}</span>
-                        <span
-                          className={cn(
-                            "min-w-0 flex-1 truncate font-bold",
-                            a.withdrawn && "line-through",
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className={cn("truncate font-bold", a.withdrawn && "line-through")}>
+                            {a.name}
+                          </span>
+                          {(a.withdrawn || a.seasonBest) && (
+                            <span className="truncate text-sm">
+                              {a.withdrawn
+                                ? t.withdrawn
+                                : messages.picker.seasonBest(a.seasonBest!)}
+                            </span>
                           )}
-                        >
-                          {a.name}
-                        </span>
-                        <span className="shrink-0 text-sm">
-                          {a.withdrawn
-                            ? t.withdrawn
-                            : a.seasonBest && messages.picker.seasonBest(a.seasonBest)}
                         </span>
                         <span className="w-8 shrink-0 text-right font-game text-2xl font-black tabular-nums">
                           {a.price}

@@ -114,3 +114,25 @@ export const LongText: Story = {
     await expect(card.scrollHeight).toBeLessThanOrEqual(card.clientHeight + 1);
   },
 };
+
+/** « Transfert express » keeps its words whole in a hand of five, on 320 and 390 px. */
+export const WholeWords: Story = {
+  args: { name: "Transfert express", art: "batons", number: 3, total: 5 },
+  render: (args) => (
+    <div className="flex flex-col gap-3">
+      {[51, 62].map((width) => (
+        <div key={width} data-testid={`w-${width}`} style={{ width }}>
+          <JokerCard {...args} />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const label of canvasElement.querySelectorAll<HTMLElement>('[role="group"]')) {
+      const name = [...label.querySelectorAll("span")].find((s) =>
+        /transfert/i.test(s.textContent ?? ""),
+      )!;
+      await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth + 1);
+    }
+  },
+};
