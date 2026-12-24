@@ -15,8 +15,14 @@ import { CreateDisciplineForm } from "./create-discipline-form";
 import { SheetForm } from "./sheet-form";
 import { ToleranceForm } from "./tolerance-form";
 
-export default async function DisciplinesPage() {
+export default async function DisciplinesPage({
+  searchParams,
+}: {
+  /** `nom`: the name to fill in (a discipline unknown to a start list PDF, #2057). */
+  searchParams: Promise<{ nom?: string }>;
+}) {
   const { client } = await adminOnly();
+  const name = ((await searchParams).nom ?? "").slice(0, 40);
   let disciplines: Discipline[] | "error";
   let sheets = new Map<string, DisciplineSheetData>();
   try {
@@ -35,7 +41,7 @@ export default async function DisciplinesPage() {
   return (
     <AdminShell title={messages.disciplines.title} section="disciplines">
       <p className="text-sm text-muted-foreground">{messages.disciplines.subtitle}</p>
-      <CreateDisciplineForm />
+      <CreateDisciplineForm name={name} />
       {disciplines === "error" ? (
         <ErrorNotice
           retryHref="/admin/disciplines"
