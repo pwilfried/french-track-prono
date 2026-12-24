@@ -4443,10 +4443,46 @@ export const messages = {
     readyHint: "Tu peux la changer jusqu'au verrou.",
     spent: (n: number) => `${n} ${n <= 1 ? "crédit dépensé" : "crédits dépensés"}.`,
     change: "Changer mon équipe",
-    locked: "La soirée est verrouillée : les équipes ne changent plus.",
     lockedEmpty: "La soirée est verrouillée, sans équipe à ton nom.",
     tiebreak: "À égalité de points, le moins de crédits dépensés passe devant.",
     teamLabel: "Mon équipe",
+    /** The evening once locked (#2041, boards/2039 views 6 and 7). */
+    points: (n: number) => points(n),
+    summary: (rank: number, total: number, city: string | null, left: number) =>
+      `${ordinal(rank)} sur ${total} ce soir${city ? ` à ${city}` : ""}, ${
+        left === 0
+          ? "toutes les épreuves sont courues"
+          : left === 1
+            ? "il reste une épreuve"
+            : `il reste ${eventsCount(left)}`
+      }.`,
+    place: (rank: number) => ordinal(rank),
+    gain: (n: number) => `+${n}`,
+    gainLabel: (n: number) => points(n),
+    outcome: { dns: "forfait", dnf: "abandon", dq: "disqualifié" },
+    outOfTop: "hors des six",
+    rankingTitle: "Le classement de la soirée",
+    views: { all: "Tous", leagues: "Mes ligues" },
+    viewsLabel: "Tous les joueurs ou ceux de mes ligues",
+    me: "Toi",
+    rankingPoints: (n: number) => pts(n),
+    rankingCredits: (n: number) => credits(n),
+    rankLabel: (rank: number) => `${ordinal(rank)} :`,
+    seeMore: "Voir plus",
+    noTeams: "Aucune équipe pour cette soirée.",
+    noLeague: "Tu n'es dans aucune ligue Prono : ce filtre montre les joueurs de tes ligues.",
+    toLeagues: "Voir les ligues",
+    aloneInLeagues:
+      "Personne de tes ligues n'a joué ce soir. Partage le lien pour la prochaine soirée.",
+    share: "Partager le lien",
+    shareTitle: "Manager express",
+    shareText: "Compose ton équipe pour la soirée Manager express.",
+    copied: "Lien copié",
+    signInToSee: "Connecte-toi pour voir le classement de la soirée.",
+    seeSignIn: "Me connecter",
+    /** The scale of the evening, from EXPRESS_PLACE_POINTS (never written by hand). */
+    scale: (...values: number[]) =>
+      `Barème : ${values.slice(0, -1).join(", ")} et ${values.at(-1)} point pour les ${values.length} premiers de chaque épreuve.`,
   },
   managerRules: {
     title: "Règles Manager",

@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  type ExpressPlayEvening,
-  getExpressPlay,
-  saveExpressTeam,
-} from "@/application/manager-express-team";
+import { getExpressPlay, saveExpressTeam } from "@/application/manager-express-team";
 
+import type { ExpressFakeEvening } from "./in-memory/express-team-repository";
 import { createInMemoryExpressTeamStore } from "./index";
 
 const PRICES = [15, 12, 10, 7, 4];
@@ -13,7 +10,7 @@ const LOCK = "2030-08-13T18:15:00.000Z";
 const BEFORE = new Date("2030-08-13T16:00:00Z");
 
 /** A published evening of `events` events and `budget` credits; the third of the 100 m withdrew. */
-function evening(budget: number, events: number): ExpressPlayEvening {
+function evening(budget: number, events: number): ExpressFakeEvening {
   return {
     id: "soiree",
     competitionName: "Meeting Express",

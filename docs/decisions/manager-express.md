@@ -55,5 +55,34 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
   une ligue en commun (pronos ou Manager, `private.express_team_visible`). Un visiteur ne lit aucune
   équipe. Tests : `supabase/tests/manager_express_teams.test.sql`.
 
-Les points et le classement de la soirée (#2041) et la ligne de l'accueil (#2042) viennent
-ensuite.
+## Les points et le classement de la soirée (#2041)
+
+- Barème par place dans l'épreuve (`event_performances`) : 10, 7, 5, 3, 2 et 1 pour les six
+  premiers, rien sinon (pas encore de résultat, DNS, DNF, DQ). Une valeur du jeu, pas un réglage de
+  la soirée : `EXPRESS_PLACE_POINTS` (`src/domain/manager-express-score.ts`), et le même tableau
+  dans `express_ranking`. Le texte du barème se construit à partir de lui.
+- **Départage** (Prince, 22 déc. 2026) : à égalité de points, le moins de crédits dépensés passe
+  devant ; mêmes points et mêmes crédits : ex æquo (même rang, le suivant saute). Les crédits sont
+  ceux de toute l'équipe verrouillée (`express_teams.spent`, calculés par `save_express_team` à
+  partir des prix figés), même l'athlète d'une épreuve annulée. Quand les crédits départagent deux
+  voisins, leur ligne le dit (« 24 crédits », `expressRanking`, `showSpent`). Le même ordre vaut
+  pour « Tous » et « Mes ligues ».
+- **Calcul à la lecture** : `express_ranking(soirée, ligues)` fait la somme en base à chaque
+  lecture ; un résultat saisi ou corrigé change le classement tout de suite, sans tâche ni table de
+  points. Une épreuve annulée ne compte pour personne : elle n'a pas de résultat, ou, supprimée, ses
+  choix partent avec elle (cascade), les crédits restant ceux de l'équipe. Le schéma n'a pas
+  d'état « annulée » pour une épreuve : on n'en ajoute pas pour le Manager express.
+- **Droits** : joueurs connectés seulement (42501 sinon), soirée publiée (P0002 sinon). Avant le
+  verrou, aucune ligne : les crédits d'un autre joueur ne se lisent pas. Un joueur bloqué sort du
+  classement des autres, garde sa ligne. Rien ne s'écrit par l'API (`express_teams`, résultats).
+- **Écran** (maquette, vues 6 et 7) : après le verrou, `/manager/express/<id>` montre mes points, mon
+  rang (« 12e sur 148 ce soir à Lisbonne, il reste une épreuve. »), les points de chaque athlète
+  (« +5 », sa place, ou l'heure de départ), puis le classement, coupé à 20 lignes (« Voir plus »,
+  `?voir=`), ma ligne toujours visible. « Mes ligues » (`?vue=ligues`) garde les joueurs qui
+  partagent au moins une ligue Prono avec moi, classés entre eux ; sans ligue, l'écran le dit et
+  mène aux ligues ; seul de mes ligues à jouer, il propose de partager le lien. Un visiteur est
+  invité à se connecter. Aucun cumul : rien sur le classement général ni les ligues, pas de ligue
+  Manager express. Tests : `supabase/tests/manager_express_ranking.test.sql`,
+  `src/infra/manager-express-ranking.use-cases.test.ts`, `e2e/manager-express-ranking.spec.ts`.
+
+La ligne de l'accueil (#2042) vient ensuite.

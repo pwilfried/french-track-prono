@@ -5,7 +5,8 @@ import type { ExpressTeamRepository } from "@/application/manager-express-team";
 /**
  * A published evening of 30 credits and three events, before its lock; each event prices five
  * athletes at 15, 12, 10, 7 and 4 credits, in that order, and the third of the first event withdrew.
- * Two players and a visitor.
+ * Two players, who share no league, and a visitor. `lock` starts the evening; `enterPlaces` enters
+ * (or corrects) the places of an event: [athlete number, place].
  */
 export type ExpressTeamWorld = {
   player: ExpressTeamRepository;
@@ -13,6 +14,8 @@ export type ExpressTeamWorld = {
   visitor: ExpressTeamRepository;
   eveningId: string;
   events: { eventId: string; athleteIds: string[] }[];
+  lock: () => Promise<void>;
+  enterPlaces: (event: number, places: [number, number][]) => Promise<void>;
   restore: () => Promise<void>;
 };
 
@@ -63,6 +66,62 @@ export function expressTeamRepositoryContract(
         // The same athletes are open to every player; a team is not seen before the lock.
         expect(await w.other.myTeam(w.eveningId)).toBeNull();
         expect(await w.other.save(w.eveningId, changed)).toEqual({ spent: 28 });
+      } finally {
+        await w.restore();
+      }
+    });
+
+    it("ranks the teams once the evening is locked, from the results entered", async () => {
+      const w = await world();
+      const pick = (event: number, n: number) => ({
+        eventId: w.events[event]!.eventId,
+        athleteId: w.events[event]!.athleteIds[n - 1]!,
+      });
+      const lines = async (repository: ExpressTeamRepository, leagues = false) =>
+        (await repository.ranking(w.eveningId, leagues))
+          ?.map((l) => [l.points, l.spent])
+          .sort((a, b) => b[0]! - a[0]! || a[1]! - b[1]!);
+      try {
+        expect(await w.player.save(w.eveningId, [pick(0, 1), pick(1, 3), pick(2, 5)])).toEqual({
+          spent: 29,
+        });
+        expect(await w.other.save(w.eveningId, [pick(0, 2), pick(1, 2), pick(2, 5)])).toEqual({
+          spent: 28,
+        });
+        expect(await w.visitor.ranking(w.eveningId, false)).toBeNull();
+        // Before the lock, no line: the credits of another player are not readable.
+        expect(await w.player.ranking(w.eveningId, false)).toEqual([]);
+
+        await w.lock();
+        await w.enterPlaces(0, [
+          [1, 1],
+          [2, 2],
+        ]);
+        await w.enterPlaces(1, [
+          [2, 1],
+          [3, 2],
+        ]);
+        await w.enterPlaces(2, [[5, 3]]);
+        const seen = await w.player.evening(w.eveningId);
+        expect(seen?.events[0]?.athletes[0]?.result).toEqual({ status: "ok", place: 1 });
+        expect(seen?.events[2]?.athletes[0]?.result).toBeNull();
+        // 10 + 7 + 5 for 29 credits; 7 + 10 + 5 for 28.
+        expect(await lines(w.player)).toEqual([
+          [22, 28],
+          [22, 29],
+        ]);
+        expect(await lines(w.player, true)).toEqual([[22, 29]]);
+        expect(await w.player.hasLeague()).toBe(false);
+
+        // A corrected result: the second of the 1500 m wins it.
+        await w.enterPlaces(1, [
+          [3, 1],
+          [2, 2],
+        ]);
+        expect(await lines(w.other)).toEqual([
+          [25, 29],
+          [19, 28],
+        ]);
       } finally {
         await w.restore();
       }

@@ -6,6 +6,7 @@ import type {
   ExpressTeamRefusal,
   ExpressTeamRepository,
 } from "@/application/manager-express-team";
+import type { ExpressPerformance } from "@/domain/manager-express-score";
 
 /** The error codes of save_express_team (20261224070000_manager_express_teams.sql). */
 const REFUSALS: Record<string, ExpressTeamRefusal> = {
@@ -68,14 +69,26 @@ export function createSupabaseExpressTeamRepository(
       }
       if (!data) return null;
       const eventIds = data.express_events.map((e) => e.event_id);
-      const withdrawals = await client
+      // The results of the evening's events (public): the withdrawals (DNS) and the places.
+      const performances = await client
         .from("event_performances")
-        .select("event_id, athlete_id")
+        .select("event_id, athlete_id, status, place")
         .in("event_id", eventIds)
-        .eq("status", "dns")
-        .returns<{ event_id: string; athlete_id: string }[]>();
-      if (withdrawals.error) throw new UseCaseError("EXPRESS_UNAVAILABLE");
-      const withdrawn = new Set(withdrawals.data.map((w) => `${w.event_id}/${w.athlete_id}`));
+        .returns<
+          {
+            event_id: string;
+            athlete_id: string;
+            status: ExpressPerformance["status"];
+            place: number | null;
+          }[]
+        >();
+      if (performances.error) throw new UseCaseError("EXPRESS_UNAVAILABLE");
+      const results = new Map(
+        performances.data.map((r) => [
+          `${r.event_id}/${r.athlete_id}`,
+          { status: r.status, place: r.place },
+        ]),
+      );
       const events: ExpressPlayEvent[] = [...data.express_events]
         .sort((a, b) => a.position - b.position)
         .map((e) => ({
@@ -90,7 +103,8 @@ export function createSupabaseExpressTeamRepository(
               countryCode: p.entries.athletes.country_code,
               seasonBest: p.entries.season_best || null,
               price: p.price,
-              withdrawn: withdrawn.has(`${e.event_id}/${p.athlete_id}`),
+              withdrawn: results.get(`${e.event_id}/${p.athlete_id}`)?.status === "dns",
+              result: results.get(`${e.event_id}/${p.athlete_id}`) ?? null,
             }))
             .sort((a, b) => b.price - a.price || a.name.localeCompare(b.name, "fr")),
         }));
@@ -139,6 +153,35 @@ export function createSupabaseExpressTeamRepository(
       const refusal = REFUSALS[error.code];
       if (refusal) return refusal;
       throw new UseCaseError("EXPRESS_UNAVAILABLE");
+    },
+
+    async ranking(id, leagues) {
+      if (!userId) return null;
+      const { data, error } = await client.rpc("express_ranking", {
+        p_evening: id,
+        p_leagues: leagues,
+      });
+      if (error) {
+        if (error.code === "P0002" || error.code === "22P02") return [];
+        throw new UseCaseError("EXPRESS_UNAVAILABLE");
+      }
+      type Row = { user_id: string; pseudo: string; points: number; spent: number };
+      return ((data ?? []) as Row[]).map((r) => ({
+        userId: r.user_id,
+        pseudo: r.pseudo,
+        points: r.points,
+        spent: r.spent,
+      }));
+    },
+
+    async hasLeague() {
+      if (!userId) return false;
+      const { count, error } = await client
+        .from("league_members")
+        .select("league_id", { count: "exact", head: true })
+        .eq("user_id", userId);
+      if (error) throw new UseCaseError("EXPRESS_UNAVAILABLE");
+      return (count ?? 0) > 0;
     },
   };
 }
