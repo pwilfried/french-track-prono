@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { disciplineKey, matchProgram } from "./program-match";
+import { disciplineKey, isNearName, matchProgram } from "./program-match";
 import type { PdfFinal } from "./program-pdf";
 
 const final = (discipline: string, names: string[]): PdfFinal => ({
@@ -55,5 +55,16 @@ describe("matchProgram", () => {
       athletes,
     );
     expect(m!.athletes.map((l) => l.status)).toEqual(["matched", "new"]);
+  });
+});
+
+describe("isNearName", () => {
+  it("asks the admin about a name close to a known one, never about the same name", () => {
+    const [m] = matchProgram(
+      [final("800m", ["DUPONT Jean", "DUPONTE Jean", "NOUVEAU Paul"])],
+      disciplines,
+      athletes,
+    );
+    expect(m!.athletes.map(isNearName)).toEqual([false, true, false]);
   });
 });
