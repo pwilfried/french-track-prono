@@ -23,7 +23,13 @@ import {
 import { UseCaseError } from "./errors";
 import { publishSeasonMoments, type GameMomentRepository } from "./game-moments";
 import type { LeagueJokerPlay } from "./league-jokers";
-import { leagueLines, linesOf, withLeagueJokers, type RankingRepository } from "./rankings";
+import {
+  leagueLines,
+  linesOf,
+  withLeagueJokers,
+  type RankingLine,
+  type RankingRepository,
+} from "./rankings";
 import type { SeasonRepository } from "./season";
 
 /** A predictions league as the trophies need it. */
@@ -98,6 +104,31 @@ export interface TrophyRepository {
 }
 
 /**
+ * The lines of a league's ranking for the season, as its podium is drawn: its competitions only,
+ * the members `ranked` (those excluded left out, #1316), its families and its jokers.
+ */
+export function seasonLeagueLines(
+  league: TrophyLeague,
+  lines: RankingLine[],
+  ranked: TrophyLeague["members"],
+): RankingLine[] {
+  return withLeagueJokers(
+    leagueLines(
+      lines.filter((l) => league.competitions.some((c) => c.slug === l.competitionSlug)),
+      {
+        members: ranked,
+        families: league.families,
+        competitionAddedAt: Object.fromEntries(
+          league.competitions.flatMap((c) => (c.addedAt ? [[c.slug, c.addedAt]] : [])),
+        ),
+      },
+    ),
+    league.jokerPlays ?? [],
+    ranked,
+  );
+}
+
+/**
  * Draws the trophies of a season and replaces them (#822): the podium and the feats of each
  * finished predictions league, the Manager podiums, the Témoin d'or of each finished competition
  * and, once the season is over, the laurels of the general ranking. The season is the athletics
@@ -142,20 +173,7 @@ export function awardSeasonTrophies(ports: {
             season: leagueSeason(league.competitions, cutover),
             memberIds: ranked.map((m) => m.userId),
             competitions: league.competitions,
-            lines: withLeagueJokers(
-              leagueLines(
-                lines.filter((l) => league.competitions.some((c) => c.slug === l.competitionSlug)),
-                {
-                  members: ranked,
-                  families: league.families,
-                  competitionAddedAt: Object.fromEntries(
-                    league.competitions.flatMap((c) => (c.addedAt ? [[c.slug, c.addedAt]] : [])),
-                  ),
-                },
-              ),
-              league.jokerPlays ?? [],
-              ranked,
-            ),
+            lines: seasonLeagueLines(league, lines, ranked),
           });
         }),
         ...facts.manager.flatMap((league) => managerTrophies(league, cutover)),
