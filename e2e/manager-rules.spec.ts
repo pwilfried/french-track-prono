@@ -59,7 +59,7 @@ test("the admin sets the French Track Manager rules and its eligible competition
     await openBlock("Compétitions éligibles");
     await page.getByRole("checkbox", { name: new RegExp(meeting) }).check();
     await page.getByRole("button", { name: "Enregistrer ce bloc" }).click();
-    await expect(page.getByRole("status")).toContainText("Règles enregistrées");
+    await expect(page.getByRole("status").filter({ hasText: "Règles enregistrées" })).toBeVisible();
     expect(sql("select rules ->> 'budget' from manager_rules")).toBe("150");
     expect(
       sql(`select q ->> 'maxPerSex' from manager_rules, jsonb_array_elements(rules -> 'quotas') q

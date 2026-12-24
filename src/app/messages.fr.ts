@@ -4716,6 +4716,13 @@ export const messages = {
     /** The consistency banner (#1313). */
     consistent: (cheapest: number, budget: number) =>
       `Règles cohérentes : l'équipe valide la moins chère coûte ${cheapest} crédits pour un budget de ${budget}.`,
+    /** The catalogue alert for a league of 10, without blocking the save (#1313). */
+    coverage: {
+      title: (league: number) =>
+        `Le catalogue ne suffit pas pour une ligue de ${league} : certaines familles manquent d'athlètes avec un prix.`,
+      line: (family: string, athletes: number, teams: number) =>
+        `${family} : ${athletes} athlètes, de quoi remplir ${teams} équipes`,
+    },
     inconsistent: {
       unplayable:
         "Règles incohérentes : les quotas, l'alignement et la taille minimum de l'équipe ne tiennent pas ensemble.",
@@ -4929,6 +4936,32 @@ export const messages = {
     retry: "Renvoyer",
     sendAll: (n: number) => `Envoyer ${n === 1 ? "le podium" : `les ${n} podiums`}`,
     nothingToSend: "Rien à envoyer pour l'instant",
+    fileHint: "Le fichier est lu puis oublié.",
+    before: "Déjà envoyé",
+    after: "Dans ce document",
+    chooseEvent: "Quelle épreuve ?",
+    chooseEventPlaceholder: "Choisis l'épreuve",
+    change: "Changer",
+    nameAlmost: (name: string) => `« ${name} » n'est pas reconnu. Qui est-ce ?`,
+    nameNone: "Aucun nom proche dans la liste de départ.",
+    nameChoose: "Choisis un athlète",
+    markCard: "Une marque est hors bornes. Vérifie-la dans le document, puis confirme.",
+    markConfirmed: "Marque confirmée",
+    details: "Voir la feuille",
+    sheetTitle: (title: string) => `Feuille : ${title}`,
+    close: "Fermer",
+    previous: "Précédente",
+    next: "Suivante",
+    effect:
+      "À l'envoi, l'épreuve est terminée : les pronos sont comptés et les points des joueurs calculés.",
+    place: (n: number | null) => (n === null ? "—" : `${n}.`),
+    status: {
+      ok: "Classé",
+      dns: "DNS (non partant)",
+      dnf: "DNF (abandon)",
+      dq: "DQ (disqualifié)",
+    },
+    noMark: "sans marque",
   },
   adminRaces: {
     title: "Meetings passés",
