@@ -41,6 +41,8 @@ trophyRepositoryContract("in-memory fake", async () => {
     season,
     playerId: "ana",
     playerPseudo: "Ana Lyse",
+    adminId: "adm",
+    adminPseudo: "Arbitre",
     mateId: "bob",
     leagueId: "L",
     leagueName: "Les copains",
@@ -85,10 +87,13 @@ if (url && key) {
               '${season}-07-10 17:00+00') returning id`);
     playTestJokers(leagueId, eventId, player.userId, mate.userId);
     const playerPseudo = sql(`select pseudo from profiles where id = '${player.userId}'`);
+    const adminPseudo = sql(`select pseudo from profiles where id = '${admin.userId}'`);
     return {
       season,
       playerId: player.userId,
       playerPseudo,
+      adminId: admin.userId,
+      adminPseudo,
       mateId: mate.userId,
       leagueId,
       leagueName,

@@ -100,7 +100,8 @@ export function createInMemoryTrophyStore(fixture: TrophyFixture) {
             return "cleared";
           }
           const found = Object.entries(fixture.players).find(
-            ([, p]) => p.toLowerCase() === pseudo.trim().toLowerCase(),
+            ([id, p]) =>
+              p.toLowerCase() === pseudo.trim().toLowerCase() && fixture.admins?.includes(id),
           );
           if (!found) return "unknown";
           witnessId = found[0];

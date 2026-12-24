@@ -42,6 +42,7 @@ test("an admin sets the FrenchTrack account and draws the trophies; a player see
       .first()
       .click();
     await page.getByRole("link", { name: /Trophées/ }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Trophées");
     await expect(
       page.getByRole("region", { name: /Dernière attribution automatique/ }),
     ).toBeVisible();
