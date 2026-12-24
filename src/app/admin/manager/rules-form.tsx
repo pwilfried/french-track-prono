@@ -314,6 +314,9 @@ export function ManagerRulesForm({
 
       <Section title={text.points} summary={text.blockSummary.points(rules.tablesDivisor)}>
         <NumberField label={text.tablesDivisor} name="tablesDivisor" value={rules.tablesDivisor} />
+      </Section>
+
+      <Section title={text.bonusBlock} summary={text.blockSummary.bonus}>
         <p className="font-semibold">{text.bonuses}</p>
         {MANAGER_BONUSES.map((bonus) => (
           <NumberField

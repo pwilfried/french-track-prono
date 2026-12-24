@@ -4630,6 +4630,7 @@ export const messages = {
     nextHours: "Durée des tours suivants (heures)",
     points: "Points",
     tablesDivisor: "Diviseur des points des tables",
+    bonusBlock: "Bonus",
     bonuses: "Bonus sportifs (points)",
     bonus: {
       first: "1re place",
@@ -4683,6 +4684,7 @@ export const messages = {
       mercato: (first: number, long: number, next: number) =>
         `${long} tours de ${first} h, puis ${next} h`,
       points: (divisor: number) => `Tables divisées par ${divisor}`,
+      bonus: "Podium et records",
       pricing: "Courbe et coefficients du prix proposé",
       competitions: (n: number) => (n === 1 ? "1 compétition" : `${n} compétitions`),
     },
