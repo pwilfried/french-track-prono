@@ -16,7 +16,7 @@ update trophy_settings set witness_id = null;
 
 create function pg_temp.as_user(p_id uuid) returns void language plpgsql as $$
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 end $$;
 grant execute on function pg_temp.as_user(uuid) to authenticated, anon;
 
