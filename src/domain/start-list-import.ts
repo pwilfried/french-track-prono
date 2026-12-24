@@ -1,5 +1,11 @@
 /** One line of a pasted start list. */
-export type ImportRow = { name: string; countryCode: string | null; seasonBest: string | null };
+export type ImportRow = {
+  name: string;
+  countryCode: string | null;
+  seasonBest: string | null;
+  /** Read and shown to the admin only: the import never writes it. */
+  personalBest: string | null;
+};
 
 export type ImportParse = { rows: ImportRow[] } | { error: "CSV_EMPTY" | "CSV_NO_NAME" };
 
@@ -21,6 +27,7 @@ export const COUNTRY_HEADERS = [
   "pays",
   "country",
   "nat",
+  "nat.",
   "nation",
   "ctry",
   "nationalite",
@@ -29,6 +36,8 @@ export const COUNTRY_HEADERS = [
 
 const HEADERS = {
   name: NAME_HEADERS,
+  firstName: ["prenom", "prenoms", "first name", "firstname"],
+  personalBest: ["pb", "record personnel", "meilleure perf"],
   country: COUNTRY_HEADERS,
   seasonBest: ["sb", "mps", "perf", "season best", "meilleure", "marque"],
 };
@@ -41,15 +50,22 @@ export const plain = (text: string) =>
     .toLowerCase()
     .trim();
 
+/** A cell that stands for "no mark": a lone dash. */
+const isBlank = (cell: string) => /^[-–—]$/.test(cell);
+
 const isCountry = (cell: string) => /^[A-Z]{3}$/.test(cell);
 const isMark = (cell: string) => /^\d+([.:,]\d+)*$/.test(cell);
 
 /**
  * The cells of a pasted table, blank lines left out. The first line tells the separator: a tab,
- * otherwise the more frequent of semicolon and comma.
+ * otherwise the more frequent of semicolon and comma. When the paste has tabs, the lines without
+ * any (a title such as "60 m Femmes") are left out.
  */
 export function readTable(text: string): string[][] {
-  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== "");
+  const all = text.split(/\r?\n/).filter((line) => line.trim() !== "");
+  const lines = all.some((line) => line.includes("\t"))
+    ? all.filter((line) => line.includes("\t"))
+    : all;
   const first = lines[0] ?? "";
   const separator = first.includes("\t")
     ? "\t"
@@ -74,6 +90,8 @@ export function parseStartListCsv(text: string): ImportParse {
     name: find(HEADERS.name),
     country: find(HEADERS.country),
     seasonBest: find(HEADERS.seasonBest),
+    personalBest: find(HEADERS.personalBest),
+    firstName: find(HEADERS.firstName),
   };
   let body = table;
   if (columns.name >= 0) {
@@ -85,16 +103,20 @@ export function parseStartListCsv(text: string): ImportParse {
     const name = sample.findIndex(
       (cell, i) => i !== country && i !== seasonBest && /\p{L}/u.test(cell),
     );
-    columns = { name, country, seasonBest };
+    columns = { name, country, seasonBest, personalBest: -1, firstName: -1 };
   }
   if (columns.name < 0) return { error: "CSV_NO_NAME" };
 
-  const cell = (row: string[], index: number) => (index >= 0 ? row[index]?.trim() || null : null);
+  const cell = (row: string[], index: number) => {
+    const value = index >= 0 ? row[index]?.trim() || null : null;
+    return value !== null && isBlank(value) ? null : value;
+  };
   const rows = body
     .map((row) => ({
-      name: cell(row, columns.name) ?? "",
+      name: [cell(row, columns.name), cell(row, columns.firstName)].filter(Boolean).join(" "),
       countryCode: cell(row, columns.country)?.toUpperCase() ?? null,
       seasonBest: cell(row, columns.seasonBest),
+      personalBest: cell(row, columns.personalBest),
     }))
     .filter((row) => row.name !== "");
   return rows.length === 0 ? { error: "CSV_EMPTY" } : { rows };
