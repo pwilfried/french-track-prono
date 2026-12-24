@@ -29,7 +29,12 @@ export type ProgramPreview = {
 type Ports = {
   documents: DocumentReader;
   disciplines: { list(): Promise<Discipline[]> };
-  athletes: { list(): Promise<Pick<AthleteListItem, "athleteId" | "name" | "countryCode">[]> };
+  athletes: {
+    list(): Promise<
+      (Pick<AthleteListItem, "athleteId" | "name" | "countryCode"> &
+        Partial<Pick<AthleteListItem, "gender" | "team">>)[]
+    >;
+  };
   programs: { finals(competition: string): Promise<ExistingFinal[] | "not_admin"> };
 };
 
