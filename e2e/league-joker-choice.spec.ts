@@ -77,10 +77,9 @@ test("the creator picks the 5 jokers of a private league and changes them until 
     await expect(main.getByRole("button", { name: /Filet/ })).toBeVisible();
     await expect(main.getByRole("button", { name: /Sabotage/ })).toHaveCount(0);
 
-    // The only event of the league locks: the choice is frozen.
-    sql(
-      `update events set lock_at = now() - interval '1 minute' where slug = '${competition}-100m'`,
-    );
+    // The only event of the league locks: the choice is frozen. It locks now, not a minute ago:
+    // an event locked before the competition entered the league does not count.
+    sql(`update events set lock_at = now() where slug = '${competition}-100m'`);
     await page.reload();
     await expect(main.getByRole("button", { name: /Filet/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Changer les jokers" })).toHaveCount(0);
