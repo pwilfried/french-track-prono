@@ -23,6 +23,11 @@ export type EveningPlace = {
   rank: number;
   /** The rank before the evening; null when not ranked then. */
   rankBefore: number | null;
+  /**
+   * The player just ahead in that league and the points between them; null when first. Another
+   * player's pseudo: only the home recap reads it (#2318), never the card to share (#1353).
+   */
+  ahead: { pseudo: string; gap: number } | null;
 };
 
 /**
@@ -73,6 +78,11 @@ export function eveningCardDay(lines: { eventStartsAt: string }[], today: string
   return last !== null && daysBetween(last, today) <= 1 ? last : null;
 }
 
+/** The card as it leaves the home for the story image: no other player's pseudo (#1353, #2318). */
+export function cardToShare(card: EveningCard): EveningCard {
+  return { ...card, place: card.place ? { ...card.place, ahead: null } : null };
+}
+
 /** The card of the evening; null without any final predicted, so nothing is offered. */
 export function eveningCardOf(input: {
   day: string;
@@ -96,6 +106,7 @@ export function eveningCardOf(input: {
           league: input.place.league,
           rank: input.place.rank,
           rankBefore: input.place.rankBefore,
+          ahead: input.place.ahead ? { ...input.place.ahead } : null,
         }
       : null,
     board,
