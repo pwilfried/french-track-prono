@@ -1,13 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { GAME_ACTION_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { PAGE_TITLE } from "@/components/game/section-title";
 import { buttonVariants } from "@/components/ui/button";
-import { firstMoments, type FeedGroup, type FeedGroupTitle } from "@/domain/league-moments";
+import {
+  firstMoments,
+  type FeedGroup,
+  type FeedGroupTitle,
+  type FeedMoment,
+} from "@/domain/league-moments";
 import { NO_REACTIONS, type MomentReactions as Reactions } from "@/domain/moment-reactions";
 
 import { MomentCard } from "./moment-card";
@@ -15,12 +20,35 @@ import { MomentReactions, type MomentReactionActions } from "./moment-reactions"
 
 const text = messages.leagues.feed;
 
+/** Badges of one day shown before the rest fold under « Voir les n badges » (#1989). */
+const BADGES_SHOWN = 3;
+
 const titleOf = (title: FeedGroupTitle) =>
   title.kind === "tonight"
     ? text.tonight(title.competitionName)
     : title.kind === "yesterday"
       ? text.yesterday
       : text.day(title.day);
+
+/** The moments of a group; badges past the third fold under « Voir les n badges ». */
+function withFoldedBadges(moments: FeedMoment[], render: (m: FeedMoment) => ReactNode) {
+  const badges = moments.filter((m) => m.kind === "badge");
+  if (badges.length <= BADGES_SHOWN) return moments.map(render);
+  const hidden = new Set(badges.slice(BADGES_SHOWN).map((m) => m.key));
+  return [
+    ...moments.filter((m) => !hidden.has(m.key)).map(render),
+    <li key="badges-more">
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-primary [&::-webkit-details-marker]:hidden">
+          {text.seeBadges(hidden.size)}
+        </summary>
+        <ul className="flex flex-col gap-2 pt-2">
+          {moments.filter((m) => hidden.has(m.key)).map(render)}
+        </ul>
+      </details>
+    </li>,
+  ];
+}
 
 /**
  * The « Fil » tab of a league (#671), prediction or Manager (#875): the moments the app tells,
@@ -50,6 +78,20 @@ export function LeagueFeed({
   pageSize?: number;
 }) {
   const [shown, setShown] = useState(pageSize ?? Infinity);
+  const renderMoment = (moment: FeedMoment) => (
+    <li key={moment.key}>
+      <MomentCard moment={moment} game={game}>
+        {reactions && (
+          <MomentReactions
+            leagueId={reactions.leagueId}
+            momentKey={moment.key}
+            reactions={reactions.byMoment[moment.key] ?? NO_REACTIONS}
+            actions={reactions.actions}
+          />
+        )}
+      </MomentCard>
+    </li>
+  );
   const total = groups.reduce((n, g) => n + g.moments.length, 0);
   if (groups.length === 0) {
     return (
@@ -94,22 +136,7 @@ export function LeagueFeed({
           >
             {titleOf(group.title)}
           </h2>
-          <ul className="flex flex-col gap-2">
-            {group.moments.map((moment) => (
-              <li key={moment.key}>
-                <MomentCard moment={moment} game={game}>
-                  {reactions && (
-                    <MomentReactions
-                      leagueId={reactions.leagueId}
-                      momentKey={moment.key}
-                      reactions={reactions.byMoment[moment.key] ?? NO_REACTIONS}
-                      actions={reactions.actions}
-                    />
-                  )}
-                </MomentCard>
-              </li>
-            ))}
-          </ul>
+          <ul className="flex flex-col gap-2">{withFoldedBadges(group.moments, renderMoment)}</ul>
         </section>
       ))}
       {pageSize !== undefined && shown < total && (
