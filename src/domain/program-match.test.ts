@@ -8,11 +8,16 @@ const final = (discipline: string, names: string[]): PdfFinal => ({
   time: "19:00",
   athletes: names.map((name) => ({ name, countryCode: "FRA" })),
   pacers: [],
+  relay: /relay/i.test(discipline),
+  sameCountryTeams: [],
 });
 
 const disciplines = [
   { id: "d1", name: "800 m" },
-  { id: "d2", name: "Lancer du javelot" },
+  { id: "d2", name: "Javelot" },
+  { id: "d3", name: "Relais mixte 4x100 m" },
+  { id: "d4", name: "Mile" },
+  { id: "d5", name: "110 m haies" },
 ];
 const athletes = [{ athleteId: "a1", name: "Jean Dupont", countryCode: "FRA" }];
 
@@ -24,6 +29,18 @@ describe("matchProgram", () => {
   it("matches a discipline written in English to the French name", () => {
     const [m] = matchProgram([final("Javelin Throw", [])], disciplines, athletes);
     expect(m!.discipline?.id).toBe("d2");
+  });
+
+  it("matches hurdles, a mixed relay and the mile, and never a para event", () => {
+    const names = ["110m Hurdles", "4x100m Relay", "Mile", "400m Para"].map(
+      (d) =>
+        matchProgram(
+          [{ ...final(d, []), gender: d.includes("Relay") ? "X" : "M" }],
+          disciplines,
+          athletes,
+        )[0]!.discipline?.id ?? null,
+    );
+    expect(names).toEqual(["d5", "d3", "d4", null]);
   });
 
   it("flags an unknown discipline instead of guessing", () => {
