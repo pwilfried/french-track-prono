@@ -244,6 +244,23 @@ export const TrophyPodium: Story = {
   },
 };
 
+/** The podium made again after an exclusion (#1316): nobody is named, no bib. */
+export const TrophyPodiumUpdated: Story = {
+  args: {
+    moment: {
+      ...base,
+      key: "trophy:2026:league:L:updated:a,b,c",
+      kind: "trophy",
+      trophy: { kind: "league", animal: "guepard", updated: true },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(sentence(canvas, /Podium mis à jour/)).toBeVisible();
+    await expect(canvas.queryByText(new RegExp(base.pseudo))).toBeNull();
+  },
+};
+
 /** The best evening of the league (#1134), with its points. */
 export const TrophyChrono: Story = {
   args: {

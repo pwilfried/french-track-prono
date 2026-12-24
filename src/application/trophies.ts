@@ -51,7 +51,15 @@ export type SeasonFacts = {
   leagues: TrophyLeague[];
   /** The Manager seasons that ended in the season, Paris time. */
   manager: FinishedManagerLeague[];
+  /**
+   * The players the admin excluded from a ranking of the season (#1316): from a league's
+   * (`leagueId`) or the general one (null). Absent: none.
+   */
+  exclusions?: RankingExclusion[];
 };
+
+/** A player out of a ranking of the season (#1316); `leagueId` null: the general ranking. */
+export type RankingExclusion = { userId: string; leagueId: string | null };
 
 /**
  * What a draw announces (#1134): the moments of the league feeds, and the fresh trophies, each
@@ -121,20 +129,24 @@ export function awardSeasonTrophies(ports: {
         ...new Set([...ofSeason, ...finished.flatMap((l) => l.competitions)].map((c) => c.slug)),
       ];
       const lines = await linesOf(ports.ranking, slugs);
+      // A player excluded from a ranking of the season (#1316) is out of its podium and feats.
+      const excluded = (userId: string, leagueId: string | null) =>
+        (facts.exclusions ?? []).some((x) => x.userId === userId && x.leagueId === leagueId);
 
       const trophies = [
-        ...finished.flatMap((league) =>
-          leagueTrophies({
+        ...finished.flatMap((league) => {
+          const ranked = league.members.filter((m) => !excluded(m.userId, league.id));
+          return leagueTrophies({
             id: league.id,
             name: league.name,
             season: leagueSeason(league.competitions, cutover),
-            memberIds: league.members.map((m) => m.userId),
+            memberIds: ranked.map((m) => m.userId),
             competitions: league.competitions,
             lines: withLeagueJokers(
               leagueLines(
                 lines.filter((l) => league.competitions.some((c) => c.slug === l.competitionSlug)),
                 {
-                  members: league.members,
+                  members: ranked,
                   families: league.families,
                   competitionAddedAt: Object.fromEntries(
                     league.competitions.flatMap((c) => (c.addedAt ? [[c.slug, c.addedAt]] : [])),
@@ -142,10 +154,10 @@ export function awardSeasonTrophies(ports: {
                 },
               ),
               league.jokerPlays ?? [],
-              league.members,
+              ranked,
             ),
-          }),
-        ),
+          });
+        }),
         ...facts.manager.flatMap((league) => managerTrophies(league, cutover)),
         ...witnessTrophies(
           input.season,
@@ -155,13 +167,16 @@ export function awardSeasonTrophies(ports: {
         ...(seasonOver(input.season, today, cutover)
           ? generalTrophies(
               input.season,
-              lines.filter((l) => ofSeason.some((c) => c.slug === l.competitionSlug)),
+              lines.filter(
+                (l) =>
+                  ofSeason.some((c) => c.slug === l.competitionSlug) && !excluded(l.userId, null),
+              ),
             )
           : []),
       ].filter((t) => t.season === input.season);
       const fresh = freshTrophies(before, trophies);
       await ports.trophies.replaceSeason(input.season, trophies, {
-        moments: trophyMoments(fresh, trophies),
+        moments: trophyMoments(fresh, trophies, before),
         news: fresh,
       });
       if (ports.gameMoments && seasonOver(input.season, today, cutover)) {

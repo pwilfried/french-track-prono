@@ -242,6 +242,8 @@ export type FeedTrophy = {
   /** The best evening of a Chrono figé, the total of a Record de ligue. */
   points?: number;
   podium?: { pseudo: string; metal: "gold" | "silver" | "bronze" }[];
+  /** The podium was made again (#1316): « Podium mis à jour », naming nobody. */
+  updated?: true;
 };
 
 /** How the feed titles a group of moments: tonight with its competition, yesterday, or a day. */

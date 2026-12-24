@@ -141,3 +141,29 @@ Décision du propriétaire du 22 novembre 2026 : les trophées s'attribuent seul
 - **Pas de factorisation avec le lièvre** : la célébration des badges est un bandeau du profil
   marqué vu à l'affichage ; celle des trophées est un dialogue marqué vu à la fermeture. Revue du
   22 nov. 2026 (#1136) : aucune clé de messages inutilisée.
+
+## Exclusion d'un tricheur d'un classement de saison (#1316)
+
+Décision du propriétaire du 29 novembre 2026 : on ne retire jamais un trophée seul ; l'admin
+exclut le joueur du classement de la saison, et l'attribution refait le podium.
+
+- **Ce qu'on exclut** : un joueur (ou plusieurs comptes liés d'un coup, une seule ligne de
+  l'Historique) d'un classement d'une saison sportive : celui d'une ligue, ou le classement
+  général (`ranking_exclusions`, `admin_exclude_from_ranking`). Ses pronos et ses points restent :
+  il ne sort que de ce classement (classement de la ligue, son classement gelé et ses trophées ;
+  ou classements général, par famille et des clubs de la saison, et le top 10).
+- **Motif** : un code parmi des motifs tout prêts (multi-compte, pronos copiés, autre), noté dans
+  l'Historique, jamais montré aux joueurs : la table n'est lue que par l'admin, les membres d'une
+  ligue lisent seulement qui est exclu de quelles compétitions (`league_ranking_exclusions`).
+- **Podium refait** : au passage suivant de l'attribution (quotidien ou bouton du back-office),
+  les suivants montent ; un joueur exclu ne compte plus non plus pour le minimum de 4 joueurs du
+  podium. Les nouveaux du podium reçoivent la notification et la célébration habituelles ; le fil
+  de la ligue reçoit un moment « Podium mis à jour », sans nom ni dossard, une fois par podium
+  refait. Ce moment ne sert pas de carte « fin de saison » sur l'accueil.
+- **Annulation** depuis l'Historique (`admin_undo_action`) : l'exclusion disparaît, le
+  classement gelé est regelé tout de suite, et le passage suivant de l'attribution rend les
+  trophées d'avant. Une exclusion disparue entre-temps (compte supprimé) bloque l'annulation
+  (FT070).
+- **Compte supprimé** : ses exclusions partent avec lui ; les saisons passées ne sont pas
+  recalculées (l'attribution quotidienne ne reprend que la saison en cours, et la précédente le
+  mois de la bascule).

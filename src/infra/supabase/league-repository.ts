@@ -129,7 +129,9 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
 
     async members(leagueId) {
       // Every member, gone or not (#1202): row level security shows them to the members present.
-      const { data, error } = await client
+      // Read with the competitions each excluded member is out of (#1316).
+      const [{ data, error }, exclusions] = await Promise.all([
+        client
         .from("league_memberships")
         .select(
           "user_id, joined_at, left_at, removed, profiles!inner(pseudo, bib_number, bib_color, club:clubs(name)), league_predictions(event_id), league_member_absences(left_at, back_at)",
@@ -150,10 +152,18 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
               club: { name: string } | null;
             };
           }[]
-        >();
+        >(),
+        client.rpc("league_ranking_exclusions", { p_league: leagueId }),
+      ]);
       if (error) fail();
       // A non member reads no row (row level security); a league has at least its owner.
       if (data!.length === 0) return null;
+      if (exclusions.error) fail();
+      const excludedFrom = new Map<string, string[]>();
+      const excludedRows = (exclusions.data ?? []) as { user_id: string; competition_slug: string }[];
+      for (const x of excludedRows) {
+        excludedFrom.set(x.user_id, [...(excludedFrom.get(x.user_id) ?? []), x.competition_slug]);
+      }
       const iso = (value: string) => new Date(value).toISOString();
       return data!.map(
         (row): LeagueMember => ({
@@ -174,6 +184,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
                   .sort((a, b) => a.leftAt.localeCompare(b.leftAt)),
               }
             : {}),
+          ...(excludedFrom.has(row.user_id) ? { excludedFrom: excludedFrom.get(row.user_id) } : {}),
         }),
       );
     },
