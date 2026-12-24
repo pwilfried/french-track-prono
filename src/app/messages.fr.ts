@@ -8,6 +8,9 @@ import type { ManagerFamily } from "@/domain/manager-rules";
 
 /** « 1er », « 2e »… */
 const ordinal = (rank: number) => (rank === 1 ? "1er" : `${rank}e`);
+/** « A », « A et B », « A, B et C ». */
+const namesFr = (names: string[]) =>
+  names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
 /** When the last evening with points was, for « Toi et tes potes » (#1451). */
 const EVENING = { tonight: "ce soir", yesterday: "hier soir", earlier: "à la dernière soirée" };
 /**
@@ -3485,6 +3488,62 @@ export const messages = {
       `Chaque saison commencera le ${cutover}. Les compétitions proches de la date peuvent changer de saison ; les trophées déjà attribués gardent la leur. Le changement est noté dans l'Historique.`,
     cutoverSaved: (cutover: string) => `La saison commence désormais le ${cutover}.`,
   },
+  adminExclusion: {
+    title: "Exclure d'un classement",
+    back: "Récompenses",
+    flagsTitle: "podium à vérifier",
+    flagTitle: (pseudos: string[], league: string) =>
+      `${pseudos[0]} et ${pseudos.length - 1 === 1 ? "1 autre compte" : `${pseudos.length - 1} autres comptes`}, ${league}`,
+    flagBody: (pseudos: string[], same: number, events: number, sameDay: boolean) =>
+      `${namesFr(pseudos)} ont posé les mêmes podiums, à la même minute, sur ${same} finales sur ${events}.${sameDay ? ` Ces ${pseudos.length} comptes ont été créés le même jour.` : ""}`,
+    seeAndExclude: "Voir et exclure",
+    keep: "Rien à reprocher",
+    keeping: "Enregistrement en cours…",
+    kept: "Podium gardé tel quel. Noté dans l'Historique.",
+    undo: "Annuler",
+    undoing: "Annulation en cours…",
+    flagsError: "Les podiums à vérifier n'ont pas pu être chargés.",
+    whyTitle: "pourquoi l'app l'a signalé",
+    whySame: (others: string[], same: number, events: number) =>
+      `Mêmes podiums que ${namesFr(others)}, posés à la même minute, sur ${same} finales sur ${events}.`,
+    whySameDay: (n: number) => `Les ${n} comptes ont été créés le même jour.`,
+    whyNote:
+      "Signaux calculés en base, sur les pronos seulement. Aucune adresse ni appareil montrés.",
+    rankingTitle: "quel classement",
+    general: "Classement général",
+    choice: (name: string, season: string) => `${name}, ${season}`,
+    choiceHint: (rank: number | null, players: number) =>
+      rank === null ? "pas classé" : `${ordinal(rank)} sur ${players}`,
+    linked: (pseudos: string[]) =>
+      `Exclure aussi ${pseudos.length === 1 ? "le compte lié" : `les ${pseudos.length} comptes liés`} (${pseudos.join(", ")})`,
+    reasonTitle: "motif, jamais montré aux joueurs",
+    reason: {
+      multi_account: "Multi-compte",
+      copied_predictions: "Pronos copiés",
+      other: "Autre",
+    },
+    podiumTitle: "le podium refait",
+    podium: "Podium après l'exclusion",
+    was: (rank: number) => `était ${ordinal(rank)}`,
+    unchanged: "inchangé",
+    noPoints: "Personne n'a encore de points dans ce classement.",
+    hintNoChange: (n: number) =>
+      `${n > 1 ? "Aucun n'était" : "Il n'était pas"} sur le podium : rien ne change pour les autres.`,
+    hintChange: (excluded: number[], entrants: number[]) =>
+      `${excluded.length > 1 ? `Les ${excluded.length} comptes étaient ${namesFr(excluded.map(ordinal))}` : `Il était ${ordinal(excluded[0]!)}`} : ${entrants.length === 0 ? "les suivants montent." : `${namesFr(entrants.map((r) => `le ${ordinal(r)}`))} ${entrants.length > 1 ? "entrent" : "entre"} sur le podium.`}`,
+    hintLinked: "Un compte lié entre sur le podium : pense à l'exclure aussi.",
+    go: (n: number) =>
+      n > 1 ? `Exclure les ${n} comptes et refaire le podium` : "Exclure et refaire le podium",
+    going: "Exclusion en cours…",
+    goNote:
+      "Ses pronos restent. Il ne sort que de ce classement, et l'Historique permet de revenir à l'état d'avant.",
+    done: (n: number) =>
+      `${n > 1 ? `${n} comptes exclus` : "Exclu"} de ce classement. Podium refait.`,
+    doneNote:
+      "Les nouveaux du podium reçoivent leur célébration. Le fil de la ligue dit « Podium mis à jour », sans nommer personne. Motif noté dans l'Historique.",
+    undone: "Exclusion annulée : le classement et les trophées sont revenus à l'état d'avant.",
+    undoFailed: "L'annulation n'a pas pu se faire ici. Passe par l'Historique.",
+  },
   adminFunFacts: {
     heading: "Le saviez-vous ?",
     subtitle:
@@ -3570,6 +3629,7 @@ export const messages = {
       review_suggestion: "Suggestion traitée",
       set_joker: "Joker modifié",
       exclude_from_ranking: "Exclusion d'un classement",
+      dismiss_podium_flag: "Podium gardé tel quel",
       admin_sign_in: "Connexion admin",
       add_admin: "Admin ajouté",
       remove_admin: "Admin retiré",
@@ -3601,6 +3661,8 @@ export const messages = {
           return "compte joueur";
         case "exclude_from_ranking":
           return "classement de saison";
+        case "dismiss_podium_flag":
+          return "podium à vérifier";
         case "create_discipline":
           return "discipline";
         case "moderate_club":
@@ -7777,6 +7839,10 @@ export const messages = {
     FUN_FACT_TIE_INVALID: "Cette compétition ou cette discipline n'existe pas.",
     FUN_FACTS_UNAVAILABLE: "Les faits n'ont pas pu être chargés. Réessaie.",
     TROPHIES_UNAVAILABLE: "Les trophées n'ont pas pu être chargés. Réessaie.",
+    RANKING_EXCLUSION_INVALID: "Ce joueur ou ce classement est introuvable.",
+    RANKING_ALREADY_EXCLUDED: "Déjà exclu de ce classement.",
+    PODIUM_FLAG_ALREADY_DISMISSED: "Ce podium est déjà gardé tel quel.",
+    RANKING_EXCLUSION_UNAVAILABLE: "L'exclusion n'a pas pu être enregistrée. Réessaie.",
     SEASON_CUTOVER_INVALID: "Choisis un jour qui existe, entre juillet et décembre.",
     SEASON_UNAVAILABLE: "La date de début de saison n'a pas pu être enregistrée. Réessaie.",
     CLUB_MIN_PLAYERS_INVALID: "Choisis un nombre de joueurs entre 2 et 10.",
