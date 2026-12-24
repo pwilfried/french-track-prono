@@ -8,7 +8,6 @@ import {
 } from "@/application/admin-evenings";
 import { UseCaseError } from "@/application/errors";
 import { ErrorNotice } from "@/components/error-notice";
-import { FilterChips } from "@/components/ui/filter-chips";
 import type { EveningTab, EveningWhen, Step } from "@/domain/admin-evenings";
 import { TIME_ZONE } from "@/domain/competition";
 import { cn } from "@/lib/utils";
@@ -26,13 +25,11 @@ import { adminOnly } from "./guard";
 const text = messages.admin;
 const checks = messages.adminDashboard.checks;
 
-/** The tabs, with their address (`?onglet=`); « À traiter » is the default. */
-const TABS: { tab: EveningTab; param: string | null }[] = [
-  { tab: "todo", param: null },
+/** The folded parts, with their address (`?onglet=`); « À traiter » is always shown. */
+const FOLDED: { tab: Exclude<EveningTab, "todo">; param: string }[] = [
   { tab: "upcoming", param: "a-venir" },
   { tab: "done", param: "terminees" },
 ];
-const tabHref = (param: string | null) => (param ? `/admin?onglet=${param}` : "/admin");
 
 const stepStyle: Record<Step, string> = {
   done: "bg-success-soft text-success-ink",
@@ -114,6 +111,18 @@ function Row({ row, now }: { row: EveningRow; now: Date }) {
   );
 }
 
+function Blocks({ blocks, empty, now }: { blocks: EveningBlock[]; empty: string; now: Date }) {
+  return blocks.length === 0 ? (
+    <p className="rounded-card bg-muted p-4">{empty}</p>
+  ) : (
+    <>
+      {blocks.map((block) => (
+        <Block key={`${block.day}-${block.competitionSlug}`} block={block} now={now} />
+      ))}
+    </>
+  );
+}
+
 function Block({ block, now }: { block: EveningBlock; now: Date }) {
   const id = `soiree-${block.day}-${block.competitionSlug}`;
   return (
@@ -185,7 +194,7 @@ export default async function AdminPage({
 }) {
   const { client } = await adminOnly();
   const { onglet } = await searchParams;
-  const wanted = TABS.find((t) => t.param === onglet)?.tab ?? "todo";
+  const wanted = FOLDED.find((t) => t.param === onglet)?.tab;
   const now = new Date();
   const loaded = await load(client, now);
 
@@ -196,27 +205,37 @@ export default async function AdminPage({
         <ErrorNotice retryHref="/admin" message={messages.errors.EVENTS_UNAVAILABLE} />
       ) : (
         <>
-          <FilterChips
-            label={text.filters}
-            selected={wanted}
-            hrefOf={(id) => tabHref(TABS.find((t) => t.tab === id)?.param ?? null)}
-            chips={TABS.map(({ tab }) => ({
-              id: tab,
-              label: text.tab[tab],
-              count:
-                tab === "todo"
-                  ? loaded.tabs.todo.reduce((n, b) => n + b.toEnter + b.toPrepare, 0)
-                  : undefined,
-            }))}
-          />
-          {loaded.tabs[wanted].length === 0 ? (
-            <p className="rounded-card bg-muted p-4">{text.emptyTab[wanted]}</p>
-          ) : (
-            loaded.tabs[wanted].map((block) => (
-              <Block key={`${block.day}-${block.competitionSlug}`} block={block} now={now} />
-            ))
-          )}
-          {wanted === "todo" && loaded.enter && (
+          <Blocks blocks={loaded.tabs.todo} empty={text.emptyTab.todo} now={now} />
+          {FOLDED.map(({ tab }) => (
+            <details
+              key={tab}
+              open={wanted === tab}
+              className="group rounded-card border border-border bg-card"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 font-bold [&::-webkit-details-marker]:hidden">
+                <span>
+                  {text.tab[tab]} ({loaded.tabs[tab].length})
+                </span>
+                <svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  className="transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                >
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </summary>
+              <div className="flex flex-col gap-3 px-3 pb-3">
+                <Blocks blocks={loaded.tabs[tab]} empty={text.emptyTab[tab]} now={now} />
+              </div>
+            </details>
+          ))}
+          {loaded.enter && (
             <div className="sticky bottom-4">
               <EnterButton enter={loaded.enter} />
             </div>

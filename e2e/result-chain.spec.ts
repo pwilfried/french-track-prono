@@ -45,7 +45,7 @@ test("the admin enters two results of an evening in a row, from the results page
   // The evenings page (#1301) still shows the meeting once it is over, in its own block of the
   // evening, each final with its steps, and leads to the oldest evening left to enter.
   await page.goto("/admin");
-  await expect(page.getByRole("link", { name: /^À traiter\s*\d+$/ })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /^À faire/ }).first()).toHaveAttribute(
     "aria-current",
     "page",
   );
