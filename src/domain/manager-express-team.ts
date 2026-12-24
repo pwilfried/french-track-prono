@@ -5,7 +5,7 @@
  */
 
 /** An athlete the admin priced for an event; `withdrawn`: a withdrawal announced (DNS). */
-export type ExpressOfferAthlete = { athleteId: string; price: number; withdrawn: boolean };
+type ExpressOfferAthlete = { athleteId: string; price: number; withdrawn: boolean };
 
 /** What a player may pick from: the evening's credits, its lock and its priced athletes. */
 export type ExpressOffer = {
