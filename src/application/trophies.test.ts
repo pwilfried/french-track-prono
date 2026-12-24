@@ -5,6 +5,8 @@ import { DEFAULT_CUTOVER } from "@/domain/season";
 import { trophyKey, type Trophy, type TrophyMoment } from "@/domain/trophies";
 
 import { UseCaseError } from "./errors";
+import type { GameMoment } from "@/domain/game-moments";
+import type { GameMomentRepository } from "./game-moments";
 import { getLeagueRanking, type RankingLine, type RankingRepository } from "./rankings";
 import type { SeasonRepository } from "./season";
 import {
@@ -206,7 +208,7 @@ function world(trophies: Trophy[] = [], options: { closedA?: boolean } = {}) {
   });
   const award = (today: string) => awardSeasonTrophies(ports(today)).execute({ season: 2026 });
   const daily = (today: string) => awardDueTrophies(ports(today)).execute();
-  return { store, award, daily };
+  return { store, award, daily, ports };
 }
 
 const summary = (
@@ -280,6 +282,28 @@ describe("awardSeasonTrophies", () => {
     // « Ligue de septembre » is over too: its podium is counted once.
     expect(store.all().filter((t) => t.kind === "league" && t.leagueId === "A")).toHaveLength(3);
     expect(store.all().filter((t) => t.kind === "league" && t.userId === "bob")).toHaveLength(2);
+  });
+
+  it("publishes the podium of the season in the community once the season is over (#1992)", async () => {
+    const { ports } = world();
+    const published: { season: number; moments: GameMoment[] }[] = [];
+    const gameMoments = {
+      async season() {
+        return { podium: [{ id: "ana", points: 32, rank: 1 }], clubs: [] };
+      },
+      async publishSeason(season: number, moments: GameMoment[]) {
+        published.push({ season, moments });
+        return moments.length;
+      },
+    } as unknown as GameMomentRepository;
+
+    await awardSeasonTrophies({ ...ports("2026-08-14"), gameMoments }).execute({ season: 2026 });
+    expect(published).toEqual([]);
+
+    await awardSeasonTrophies({ ...ports("2026-10-02"), gameMoments }).execute({ season: 2026 });
+    expect(published.map((p) => p.moments.map((m) => [m.key, m.day]))).toEqual([
+      [["season_podium:2026", "2026-09-30"]],
+    ]);
   });
 
   it("counts only the predictions a member made after joining the league", async () => {

@@ -1,13 +1,18 @@
 import {
   gameMoments,
   gameMomentsView,
+  seasonMoments,
+  type Contender,
   type GameEvening,
   type GameMoment,
   type GameMomentsView,
   type ShownGameMoment,
 } from "@/domain/game-moments";
 
+import { seasonBounds } from "@/domain/season";
+
 import { UseCaseError } from "./errors";
+import type { SeasonRepository } from "./season";
 
 /**
  * Port: the big moments of the whole game (#1992). Real adapter = Supabase (the admin's
@@ -26,6 +31,16 @@ export interface GameMomentRepository {
     days: string[],
     moments: GameMoment[],
   ): Promise<number | "not_admin">;
+  /**
+   * The general ranking of a season over its published competitions: its first three lines and
+   * its first two clubs. Admin only.
+   */
+  season(season: number): Promise<{ podium: Contender[]; clubs: Contender[] } | "not_admin">;
+  /**
+   * Publishes the moments of the end of a season: what it no longer tells is taken out, a fact
+   * already published is kept once. Returns how many are new or changed. Admin only.
+   */
+  publishSeason(season: number, moments: GameMoment[]): Promise<number | "not_admin">;
   /** The latest moments, latest evening first; a blocked player's are left out. */
   latest(): Promise<ShownGameMoment[]>;
 }
@@ -45,6 +60,29 @@ export function publishGameMoments(ports: { gameMoments: GameMomentRepository })
         input.competitionSlug,
         evenings.map((e) => e.day),
         evenings.flatMap(gameMoments),
+      );
+      if (count === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      return count;
+    },
+  };
+}
+
+/**
+ * Once a season is over, publishes its podium and its club of the season, told on its last day
+ * (#1992). The draw of the trophies runs it; run again, it publishes nothing new.
+ */
+export function publishSeasonMoments(ports: {
+  gameMoments: GameMomentRepository;
+  seasons: SeasonRepository;
+}) {
+  return {
+    async execute(input: { season: number }): Promise<number> {
+      const standing = await ports.gameMoments.season(input.season);
+      if (standing === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      const { endsOn } = seasonBounds(input.season, await ports.seasons.cutover());
+      const count = await ports.gameMoments.publishSeason(
+        input.season,
+        seasonMoments({ season: input.season, day: endsOn, ...standing }),
       );
       if (count === "not_admin") throw new UseCaseError("NOT_ADMIN");
       return count;

@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { awardDueTrophies } from "@/application/trophies";
 import { competitionDay } from "@/domain/competition";
 import { seasonName } from "@/domain/season";
+import { createSupabaseGameMomentRepository } from "@/infra/supabase/game-moment-repository";
 import { createSupabaseRankingRepository } from "@/infra/supabase/ranking-repository";
 import { createSupabaseSeasonRepository } from "@/infra/supabase/season-repository";
 import { createSupabaseTrophyRepository } from "@/infra/supabase/trophy-repository";
@@ -23,6 +24,7 @@ export async function awardTrophies(
     ranking: createSupabaseRankingRepository(client),
     seasons: createSupabaseSeasonRepository(client),
     today: () => competitionDay(now.toISOString()),
+    gameMoments: createSupabaseGameMomentRepository(client),
   }).execute();
   return {
     lines: done.map(

@@ -4,11 +4,14 @@ import { familyRankingShown } from "./family-ranking";
 
 /**
  * The big moments of the whole game (#1992), shown to every player in « Ma communauté ». The texts
- * live in the messages file; a moment holds facts only.
+ * live in the messages file; a moment holds facts only. In the order of the screen: the biggest
+ * first.
  */
 export const GAME_MOMENT_KINDS = [
+  "season_podium",
   "new_leader",
   "rare_podium",
+  "season_club",
   "club_leader",
   "family_leader",
 ] as const;
@@ -62,6 +65,9 @@ export type GameMoment = {
   eventId?: string;
   finders?: number;
   predictions?: number;
+  /** A moment of the end of the season: its season, and its podium. */
+  season?: number;
+  podium?: Contender[];
 };
 
 export function isRarePodium(p: { predictions: number; finders: number }): boolean {
@@ -131,13 +137,66 @@ export function gameMoments(evening: GameEvening): GameMoment[] {
   return moments;
 }
 
+/**
+ * The general ranking of a season once it is over, as the database adds it up: its first three
+ * lines (a tie can share a step), and the first two clubs ranked on their average.
+ */
+export type GameSeason = {
+  season: number;
+  /** YYYY-MM-DD: the last day of the season, the evening its moments are told on. */
+  day: string;
+  podium: Contender[];
+  clubs: Contender[];
+};
+
+/**
+ * The moments of the end of a season (#1992): its podium (the players with points among its first
+ * three), and the club of the season when one club is alone in 1st place. Named by the season: the
+ * trophies drawn again tell the same facts.
+ */
+export function seasonMoments(s: GameSeason): GameMoment[] {
+  const moments: GameMoment[] = [];
+  const podium = s.podium.filter((c) => c.rank <= 3 && c.points > 0).slice(0, 3);
+  if (podium.length > 0) {
+    moments.push({
+      key: `season_podium:${s.season}`,
+      kind: "season_podium",
+      day: s.day,
+      season: s.season,
+      podium,
+    });
+  }
+  const club = leaderOf(s.clubs);
+  if (club) {
+    moments.push({
+      key: `season_club:${s.season}`,
+      kind: "season_club",
+      day: s.day,
+      season: s.season,
+      subjectId: club.id,
+      points: club.points,
+    });
+  }
+  return moments;
+}
+
+/** A step of the podium of the season, as the community shows it. */
+export type ShownPodiumStep = {
+  pseudo: string;
+  bib: Bib;
+  points: number;
+  rank: number;
+  isMe: boolean;
+};
+
 /** A published moment as the community shows it: pseudos and bibs, never an id. */
 export type ShownGameMoment = {
   key: string;
   kind: GameMomentKind;
   day: string;
-  competitionName: string;
-  competitionSlug: string;
+  /** Absent for a moment of the end of the season. */
+  competitionName?: string;
+  competitionSlug?: string;
   /** The reader is the new n° 1, plays for the new 1st club, or found the rare podium. */
   isMe: boolean;
   pseudo?: string;
@@ -155,6 +214,9 @@ export type ShownGameMoment = {
   gender?: "F" | "M" | "X";
   finders?: number;
   predictions?: number;
+  season?: number;
+  /** The podium of the season, without a blocked or deleted player. */
+  podium?: ShownPodiumStep[];
 };
 
 /** A line of the section: a moment, or the families of one evening gathered. */
@@ -164,7 +226,8 @@ export type GameMomentRow =
 /** The section « Dans tout le jeu »: the last evening, its biggest moment, then the others. */
 export type GameMomentsView = {
   day: string;
-  competitionName: string;
+  /** Absent when the screen tells the end of the season. */
+  competitionName?: string;
   hero: ShownGameMoment;
   rows: GameMomentRow[];
 };
@@ -173,8 +236,8 @@ const order = (m: ShownGameMoment) => GAME_MOMENT_KINDS.indexOf(m.kind);
 const animalOrder = (m: ShownGameMoment) => (m.animal ? BAND_ORDER.indexOf(m.animal) : 0);
 
 /**
- * The section of the community (#1992): the biggest moment of the last evening with one (new n° 1,
- * rare podium, club, family) on the screen, then every other moment, latest evening first, the
+ * The section of the community (#1992): the biggest moment of the last evening with one (season
+ * podium, new n° 1, rare podium, club of the season, new 1st club, family) on the screen, then every other moment, latest evening first, the
  * families of one evening on one line. Null without any moment: no section.
  */
 export function gameMomentsView(moments: readonly ShownGameMoment[]): GameMomentsView | null {

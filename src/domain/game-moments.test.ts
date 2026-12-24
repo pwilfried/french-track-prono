@@ -5,7 +5,9 @@ import {
   gameMoments,
   gameMomentsView,
   isRarePodium,
+  seasonMoments,
   type GameEvening,
+  type GameSeason,
   type ShownGameMoment,
   type Standing,
 } from "./game-moments";
@@ -285,5 +287,73 @@ describe("game moments: what the community shows", () => {
     expect(view?.day).toBe("2027-02-10");
     expect(view?.hero.kind).toBe("club_leader");
     expect(view?.rows).toEqual([]);
+  });
+});
+
+const season = (over: Partial<GameSeason> = {}): GameSeason => ({
+  season: 2027,
+  day: "2027-09-30",
+  podium: [],
+  clubs: [],
+  ...over,
+});
+
+describe("game moments: end of the season", () => {
+  it("tells the podium of the season, its three first players with points", () => {
+    const moments = seasonMoments(
+      season({ podium: top(["puma", 2184, 1], ["fusee", 2170, 2], ["bison", 2098, 3]) }),
+    );
+    expect(moments).toEqual([
+      {
+        key: "season_podium:2027",
+        kind: "season_podium",
+        day: "2027-09-30",
+        season: 2027,
+        podium: top(["puma", 2184, 1], ["fusee", 2170, 2], ["bison", 2098, 3]),
+      },
+    ]);
+  });
+
+  it("leaves out the players without points, and tells no podium when nobody scored", () => {
+    expect(
+      seasonMoments(season({ podium: top(["puma", 12, 1], ["fusee", 0, 2], ["bison", 0, 2]) }))[0]
+        ?.podium,
+    ).toEqual(top(["puma", 12, 1]));
+    expect(seasonMoments(season({ podium: top(["puma", 0, 1]) }))).toEqual([]);
+  });
+
+  it("keeps a tie on the podium: two players share a step", () => {
+    const podium = top(["puma", 50, 1], ["fusee", 50, 1], ["bison", 40, 3]);
+    expect(seasonMoments(season({ podium }))[0]?.podium).toEqual(podium);
+  });
+
+  it("tells the club of the season when one club is alone in 1st place", () => {
+    expect(seasonMoments(season({ clubs: top(["jeudi", 61.5, 1], ["bureau", 58, 2]) }))).toEqual([
+      {
+        key: "season_club:2027",
+        kind: "season_club",
+        day: "2027-09-30",
+        season: 2027,
+        subjectId: "jeudi",
+        points: 61.5,
+      },
+    ]);
+    expect(seasonMoments(season({ clubs: top(["jeudi", 60, 1], ["bureau", 60, 1]) }))).toEqual([]);
+  });
+
+  it("names each fact by its season: drawn again, the same keys", () => {
+    const s = season({ podium: top(["puma", 9, 1]), clubs: top(["jeudi", 9, 1]) });
+    expect(seasonMoments(s).map((m) => m.key)).toEqual(seasonMoments(s).map((m) => m.key));
+    expect(seasonMoments(s).map((m) => m.key)).toEqual(["season_podium:2027", "season_club:2027"]);
+  });
+
+  it("puts the podium of the season on the screen before any other moment of the evening", () => {
+    const view = gameMomentsView([
+      shown({ key: "new_leader:2027-09-30", kind: "new_leader", day: "2027-09-30" }),
+      shown({ key: "season_club:2027", kind: "season_club", day: "2027-09-30" }),
+      shown({ key: "season_podium:2027", kind: "season_podium", day: "2027-09-30" }),
+    ]);
+    expect(view?.hero.kind).toBe("season_podium");
+    expect(view?.rows.map((r) => r.kind)).toEqual(["new_leader", "season_club"]);
   });
 });

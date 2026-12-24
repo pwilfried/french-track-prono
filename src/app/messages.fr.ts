@@ -443,6 +443,8 @@ export const messages = {
         });
         return `${label.charAt(0).toUpperCase()}${label.slice(1)}, ${competition}`;
       },
+      /** The end of the season, written after the day: « Mercredi 30 septembre, fin de la saison ». */
+      seasonEnd: "fin de la saison",
       points: (n: number) => `${n.toLocaleString("fr-FR")} pts`,
       me: "Toi",
       newLeader: "Nouveau n° 1",
@@ -461,6 +463,14 @@ export const messages = {
       clubAverage: "Moyenne par joueur",
       leaderLine: (pseudo: string) => `${pseudo} devient n° 1 du général`,
       clubLine: (club: string) => `${club} devient le club n° 1`,
+      /** « Podium 2025-26 »: the season already written by seasonName. */
+      seasonPodium: (season: string) => `Podium ${season}`,
+      /** A line: « Podium 2025-26 : Agile Puma 1er ». */
+      seasonPodiumLine: (season: string, pseudo: string) => `Podium ${season} : ${pseudo} 1er`,
+      youOnPodium: "Tu es sur le podium",
+      seasonClub: "Club de la saison",
+      yourSeasonClub: "Ton club est le club de la saison",
+      seasonClubLine: (club: string) => `${club} est le club de la saison`,
       familiesChange: (n: number) =>
         n <= 1 ? "1 famille change de premier" : `${n} familles changent de premier`,
       seeMore: "Voir plus",

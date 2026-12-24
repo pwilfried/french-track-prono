@@ -21,6 +21,7 @@ import {
 } from "@/domain/trophies";
 
 import { UseCaseError } from "./errors";
+import { publishSeasonMoments, type GameMomentRepository } from "./game-moments";
 import type { LeagueJokerPlay } from "./league-jokers";
 import { leagueLines, linesOf, withLeagueJokers, type RankingRepository } from "./rankings";
 import type { SeasonRepository } from "./season";
@@ -94,7 +95,8 @@ export interface TrophyRepository {
  * and, once the season is over, the laurels of the general ranking. The season is the athletics
  * one (#1225), with the cutover of the game. Can be run again at any time:
  * the season's trophies are replaced, never duplicated. The fresh ones (absent before, or now in
- * another metal) are announced (#1134): in the feed of their league, and to their winner.
+ * another metal) are announced (#1134): in the feed of their league, and to their winner. A season
+ * over also publishes its podium and its club in « Dans tout le jeu » (#1992).
  */
 export function awardSeasonTrophies(ports: {
   trophies: TrophyRepository;
@@ -102,6 +104,8 @@ export function awardSeasonTrophies(ports: {
   seasons: SeasonRepository;
   /** YYYY-MM-DD, Paris time. */
   today: () => string;
+  /** The big moments of the game (#1992): a season over publishes its podium. Absent: none. */
+  gameMoments?: GameMomentRepository;
 }) {
   return {
     async execute(input: { season: number }): Promise<{ trophies: Trophy[]; fresh: Trophy[] }> {
@@ -160,6 +164,12 @@ export function awardSeasonTrophies(ports: {
         moments: trophyMoments(fresh, trophies),
         news: fresh,
       });
+      if (ports.gameMoments && seasonOver(input.season, today, cutover)) {
+        await publishSeasonMoments({
+          gameMoments: ports.gameMoments,
+          seasons: ports.seasons,
+        }).execute({ season: input.season });
+      }
       return { trophies, fresh };
     },
   };

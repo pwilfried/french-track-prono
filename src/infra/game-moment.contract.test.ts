@@ -21,6 +21,7 @@ gameMomentContract("in-memory fake", async () => {
     otherId: "bob",
     otherPseudo: "Bob",
     day: "2027-02-14",
+    season: 2090,
   };
 });
 
@@ -59,6 +60,7 @@ if (url && key) {
       otherId: other.userId,
       otherPseudo: pseudoOf(other.userId),
       day: testDay(),
+      season: 2060 + Math.floor(Math.random() * 40),
     };
   });
 } else {

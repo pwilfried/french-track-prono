@@ -1113,9 +1113,16 @@ recalculées, donc une soirée garde un seul n° 1, celui de la fin ; relancer l
 Table `game_moments` sans lecture directe ; `game_moments()` donne pseudo, dossard, points, club,
 le slug de la finale, jamais un identifiant, et « c'est toi » pour le seul lecteur ; un joueur
 bloqué ou supprimé disparaît des moments déjà publiés. Écran de stade (toujours sombre) pour le plus
-grand moment de la dernière soirée (n° 1, podium rare, club, famille), puis 3 lignes et « Voir
-plus » (10 de plus) ; les familles d'une soirée sur une ligne. Le podium de fin de saison n'est pas
-encore publié.
+grand moment de la dernière soirée (podium de la saison, n° 1, podium rare, club de la saison,
+club, famille), puis 3 lignes et « Voir plus » (10 de plus) ; les familles d'une soirée sur une
+ligne. Fin de saison : une fois la saison finie, le tirage des trophées (bouton du back-office et
+tirage quotidien, `awardSeasonTrophies`) lance `publishSeasonMoments` : `admin_game_season()`
+additionne le général de la saison (ses trois premières lignes, ses deux premiers clubs),
+`seasonMoments` publie le podium de la saison (joueurs avec des points) et le club de la saison (seul
+en tête), datés du dernier jour de la saison, clés `season_podium:<saison>` et
+`season_club:<saison>` (`admin_publish_season_moments()`) ; le calcul d'une soirée ne les retire
+jamais. Le podium garde les identifiants dans la table ; `game_moments()` le rend en pseudos,
+dossards et points, sans joueur bloqué ou supprimé.
 
 Programmation des annonces (v0.59, #1328, `announcement_schedule.sql`) : une annonce a une date de
 publication (`published_at`, future = programmée) et une date de retrait facultative (`remove_at`,
