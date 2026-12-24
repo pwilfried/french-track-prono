@@ -46,7 +46,7 @@ test("an admin without a second factor sets up their app, then reaches the dashb
   await page.getByRole("button", { name: "Valider" }).click();
   await page.waitForURL(/\/admin\/tableau-de-bord$/);
 
-  sql(`delete from auth.users where email = '${admin.email}'`);
+  sql(`delete from auth.users where email = '${admin.email}'`, { idempotent: true });
 });
 
 test("a player who is not an admin finds no back-office page", async ({ page }) => {
@@ -58,7 +58,7 @@ test("a player who is not an admin finds no back-office page", async ({ page }) 
   for (const path of ["/admin/competitions", "/admin/manager/points"]) {
     expect((await page.goto(path))?.status(), path).toBe(404);
   }
-  sql(`delete from auth.users where email = '${player.email}'`);
+  sql(`delete from auth.users where email = '${player.email}'`, { idempotent: true });
 });
 
 // The helper the other back-office tests use.
@@ -70,5 +70,5 @@ test("passSecondFactor opens the back-office to a new admin", async ({ page }) =
   await passSecondFactor(page);
   await page.goto("/admin/joueurs");
   await expect(page).toHaveURL(/\/admin\/joueurs$/);
-  sql(`delete from auth.users where email = '${admin.email}'`);
+  sql(`delete from auth.users where email = '${admin.email}'`, { idempotent: true });
 });

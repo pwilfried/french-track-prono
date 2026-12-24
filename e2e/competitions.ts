@@ -75,7 +75,7 @@ export function competitionEndingTheSeason(slug: string, name: string): string {
 }
 
 export function deleteCompetition(slug: string) {
-  sql(`delete from competitions where slug = '${slug}'`);
+  sql(`delete from competitions where slug = '${slug}'`, { idempotent: true });
 }
 
 /**
