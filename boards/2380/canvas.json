@@ -1,0 +1,188 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-24T07:30:00Z"
+ },
+ "title": "Joueur averti ou suspendu",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Averti (à essayer)",
+   "is_interactive": true
+  },
+  "AvertiClair.dc.html": {
+   "x": 0,
+   "y": 980,
+   "w": 390,
+   "h": 844,
+   "title": "1. Averti, clair",
+   "is_interactive": true
+  },
+  "Suspendu.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 820,
+   "title": "2. Suspendu 7 jours, accueil"
+  },
+  "SuspenduClair.dc.html": {
+   "x": 470,
+   "y": 980,
+   "w": 390,
+   "h": 820,
+   "title": "2. Suspendu 7 jours, accueil, clair"
+  },
+  "Definitif.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 700,
+   "title": "4. Suspendu définitivement"
+  },
+  "DefinitifClair.dc.html": {
+   "x": 1410,
+   "y": 980,
+   "w": 390,
+   "h": 700,
+   "title": "4. Suspendu définitivement, clair"
+  },
+  "Retour.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5. Suspension terminée (à essayer)",
+   "is_interactive": true
+  },
+  "RetourClair.dc.html": {
+   "x": 1880,
+   "y": 980,
+   "w": 390,
+   "h": 844,
+   "title": "5. Suspension terminée, clair",
+   "is_interactive": true
+  },
+  "Finale.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. Suspendu, sur une finale"
+  },
+  "FinaleClair.dc.html": {
+   "x": 940,
+   "y": 980,
+   "w": 390,
+   "h": 844,
+   "title": "3. Suspendu, sur une finale, clair"
+  },
+  "Averti320.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 320,
+   "h": 844,
+   "title": "Averti à 320 px",
+   "is_interactive": true
+  },
+  "Suspendu320.dc.html": {
+   "x": 2350,
+   "y": 980,
+   "w": 320,
+   "h": 900,
+   "title": "Suspendu à 320 px"
+  },
+  "Signaler.dc.html": {
+   "x": 0,
+   "y": 2300,
+   "w": 390,
+   "h": 844,
+   "title": "6. Carte du joueur, signaler (à essayer)",
+   "is_interactive": true
+  },
+  "SignalerMotif.dc.html": {
+   "x": 470,
+   "y": 2300,
+   "w": 390,
+   "h": 844,
+   "title": "7. Choisir le motif",
+   "is_interactive": true
+  },
+  "SignalerEnvoye.dc.html": {
+   "x": 940,
+   "y": 2300,
+   "w": 390,
+   "h": 844,
+   "title": "8. Envoyé",
+   "is_interactive": true
+  },
+  "SignalerMotifClair.dc.html": {
+   "x": 1410,
+   "y": 2300,
+   "w": 390,
+   "h": 844,
+   "title": "7. Choisir le motif, clair",
+   "is_interactive": true
+  },
+  "Renomme.dc.html": {
+   "x": 1880,
+   "y": 2300,
+   "w": 390,
+   "h": 844,
+   "title": "9. Pseudo changé par l'équipe",
+   "is_interactive": true
+  },
+  "Signaler320.dc.html": {
+   "x": 2350,
+   "y": 2300,
+   "w": 320,
+   "h": 844,
+   "title": "7. Le motif à 320 px",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "AvertiClair.dc.html",
+  "Suspendu.dc.html",
+  "SuspenduClair.dc.html",
+  "Definitif.dc.html",
+  "DefinitifClair.dc.html",
+  "Retour.dc.html",
+  "RetourClair.dc.html",
+  "Finale.dc.html",
+  "FinaleClair.dc.html",
+  "Averti320.dc.html",
+  "Suspendu320.dc.html",
+  "Signaler.dc.html",
+  "SignalerMotif.dc.html",
+  "SignalerEnvoye.dc.html",
+  "SignalerMotifClair.dc.html",
+  "Renomme.dc.html",
+  "Signaler320.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Ce que voit un joueur averti ou suspendu",
+   "kind": "title1",
+   "maxW": 2670
+  },
+  "t2": {
+   "x": 0,
+   "y": 2040,
+   "text": "En option : signaler un pseudo",
+   "kind": "title1",
+   "maxW": 2670
+  }
+ },
+ "designSystems": []
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Finale vue par un joueur suspendu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.94;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible+span{outline:3px solid #FFC857;outline-offset:2px}
+ul,ol{list-style:none;margin:0;padding:0}
+</style>
+</helmet>
+<div style="width: {{w}}px; height: 844px; box-sizing: border-box; background: {{t.bg}}; color: {{t.ink}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4">
+  <header style="height: 60px; box-sizing: border-box; display: flex; align-items: center; gap: 4px; padding: 0 8px; border-bottom: 1px solid {{t.edge}}">
+    <a href="#" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span class="ttl" style="font-size: 24px">60 m haies femmes</span>
+  </header>
+  <div style="padding: 16px">
+    <div role="status" style="border-radius: 14px; background: {{t.tile}}; padding: 12px 14px; display: flex; align-items: center; gap: 14px">
+      <span aria-hidden="true" style="width: 26px; height: 37px; flex-shrink: 0; border-radius: 4px; background: #E03020; box-shadow: 0 2px 0 #9E1F14; transform: rotate(9deg)"></span>
+      <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 700">Suspendu jusqu'au 29 décembre</span><a href="#" style="min-height: 44px; margin: -4px 0 -10px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; color: {{t.link}}">Voir pourquoi</a></span>
+    </div>
+    <p style="margin: 16px 0 0; color: {{t.soft}}">Finale samedi à 18 h 20. Tu peux regarder les engagées, pas poser de podium.</p>
+    <h2 class="ttl" style="font-size: 24px; margin: 20px 0 8px">Les engagées</h2>
+    <ul style="border-radius: 16px; background: {{t.card}}; border: 1px solid {{t.edge}}; overflow: hidden">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+        <li style="min-height: 58px; box-sizing: border-box; padding: 8px 14px; display: flex; align-items: center; gap: 12px; border-top: {{r.line}}">
+          <span class="num" style="width: 26px; font-size: 22px; font-weight: 900; color: {{t.soft}}">{{r.lane}}</span>
+          <span style="flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere">{{r.name}} <span style="font-weight: 500; font-size: 14px; color: {{t.soft}}">{{r.nat}}</span></span>
+          <span class="num" style="font-size: 20px; font-weight: 700">{{r.sb}}</span>
+        </li>
+      </sc-for>
+    </ul>
+    <button type="button" disabled style="margin-top: 20px; min-height: 52px; width: 100%; border: 0; border-radius: 12px; background: {{t.off}}; color: {{t.soft}}; font-weight: 700; font-size: 16px">Pronos fermés pour toi</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"w":{"editor":"enum","options":[390,320],"default":390},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = {}; }
+  renderVals() {
+    var dark = this.props.dark ?? true;
+    var t = dark ? {
+      bg: '#052B5C', card: '#0A3A7A', edge: '#1D4A8A', edgeStrong: '#6F8FC0', ink: '#F8F8F8', soft: '#B7C6E0', tile: '#1F4B85',
+      goldText: '#FFC857', link: '#FFC857', logo: '#FFFFFF', bibLine: '#FFFFFF', win: '#2BB673', alert: '#FF8A7D', veil: 'rgba(4,31,69,.72)', off: '#1F4B85', pick: '#0D4690', shade: '#041F45'
+    } : {
+      bg: '#FDFBF5', card: '#FFFFFF', edge: '#E0D9C6', edgeStrong: '#8A8268', ink: '#052B5C', soft: '#4A5A78', tile: '#F1EDE1',
+      goldText: '#6E4A08', link: '#084595', logo: '#084595', bibLine: '#D6CFBB', win: '#0F6E42', alert: '#C42818', veil: 'rgba(5,43,92,.5)', off: '#F1EDE1', pick: '#FFF4D6', shade: '#E0D9C6'
+    };
+    var self = this, s = this.state;
+    var rows = [['3', 'Maëlle Tournier', 'FRA', '7.88'], ['4', 'Ines van Aalst', 'NED', '7.91'], ['5', 'Dorota Wilk', 'POL', '7.94'], ['6', 'Carla Benítez', 'ESP', '7.97'], ['7', 'Hanna Lindqvist-Berg', 'SWE', '8.01'], ['8', 'Leïla Marchetti', 'ITA', '8.03']].map(function (r, i) {
+      return { lane: r[0], name: r[1], nat: r[2], sb: r[3], line: i ? '1px solid ' + t.edge : '0' };
+    });
+    return { t: t, w: this.props.w ?? 390, rows: rows };
+  }
+}
+</script>
+</body>
+</html>

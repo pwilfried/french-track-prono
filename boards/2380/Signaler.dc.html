@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Signaler un pseudo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.94;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible+span{outline:3px solid #FFC857;outline-offset:2px}
+ul,ol{list-style:none;margin:0;padding:0}
+</style>
+</helmet>
+<div style="width: {{w}}px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: {{t.bg}}; color: {{t.ink}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4">
+  <header style="height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid {{t.edge}}">
+    <a href="#" aria-label="French Track, accueil" style="display: flex; flex-direction: column; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 900; font-size: 19px; line-height: .86; margin-right: auto">
+      <span style="color: {{t.logo}}">FRENCH</span>
+      <span style="color: #FFFFFF; background: #E03020; padding: 1px 2px 0; margin-top: 1px">TRACK</span>
+    </a>
+    <a href="#" style="height: 44px; border-radius: 22px; background: {{t.tile}}; border: 1px solid {{t.edge}}; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px; font-weight: 700; font-size: 14px; max-width: 190px">
+      <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{pseudo}}</span>
+      <span class="num" style="width: 40px; height: 30px; flex-shrink: 0; border-radius: 4px; background: #FFFFFF; box-shadow: inset 0 4px 0 #FFC857, inset 0 -4px 0 #E03020, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; color: #111214">412</span>
+    </a>
+  </header>
+  <h1 class="ttl" style="font-size: 40px; padding: 20px 16px 12px">Classement</h1>
+  <ol style="margin: 0 16px; border-radius: 14px; background: {{t.card}}; border: 1px solid {{t.edge}}; overflow: hidden">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+      <li style="border-top: {{r.line}}"><button type="button" onClick="{{r.open}}" aria-label="{{r.aria}}" style="width: 100%; min-height: 56px; border: 0; background: {{r.bg}}; display: flex; align-items: center; gap: 10px; padding: 6px 12px; text-align: left">
+        <span class="num" style="width: 44px; flex-shrink: 0; font-size: 20px; font-weight: 800; color: {{t.soft}}">{{r.rank}}</span>
+        <span style="flex: 1; min-width: 0; font-weight: {{r.weight}}; overflow-wrap: anywhere">{{r.name}}</span>
+        <span class="num" style="font-size: 22px; font-weight: 800">{{r.pts}}</span>
+      </button></li>
+    </sc-for>
+  </ol>
+  <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+    <div aria-hidden="true" style="position: absolute; inset: 0; background: {{t.veil}}"></div>
+    <section role="dialog" aria-modal="true" aria-label="{{sheetLabel}}" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; background: {{t.card}}; border-top: 1px solid {{t.edge}}; padding: 12px 16px 28px">
+      <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+        <h2 class="ttl" style="flex: 1; font-size: 24px">{{sheetTitle}}</h2>
+        <button type="button" onClick="{{close}}" aria-label="Fermer" style="width: 44px; height: 44px; margin-right: -8px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <div style="margin-top: 8px; display: flex; align-items: center; gap: 14px">
+        <span class="num" aria-hidden="true" style="width: 74px; height: 54px; flex-shrink: 0; border-radius: 6px; background: #FFFFFF; color: #111214; box-shadow: inset 0 7px 0 #2BB673, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; padding-top: 4px; box-sizing: border-box; font-size: 32px; font-weight: 900">58</span>
+        <div style="flex: 1; min-width: 0">
+          <p style="margin: 0; font-size: 18px; font-weight: 700; overflow-wrap: anywhere">FrenchTrack_Officiel</p>
+          <p style="margin: 2px 0 0; font-size: 14px; color: {{t.soft}}">Sans club, 411e sur 1 284</p>
+        </div>
+      </div>
+      <sc-if value="{{isCard}}" hint-placeholder-val="{{ true }}">
+        <button type="button" onClick="{{ask}}" style="margin-top: 20px; min-height: 48px; width: 100%; border: 0; border-top: 1px solid {{t.edge}}; background: transparent; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; color: {{t.alert}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h13l-3 4.5 3 4.5H5"></path></svg>Signaler ce pseudo</button>
+      </sc-if>
+      <sc-if value="{{isAsk}}" hint-placeholder-val="{{ false }}">
+        <div>
+          <fieldset style="border: 0; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+            <legend style="padding: 0; margin-bottom: 8px; font-weight: 600">Qu'est-ce qui ne va pas ?</legend>
+            <sc-for list="{{reasons}}" as="r" hint-placeholder-count="3">
+              <button type="button" aria-pressed="{{r.on}}" onClick="{{r.pick}}" style="min-height: 50px; padding: 0 14px; border-radius: 12px; border: 2px solid {{r.edge}}; background: {{r.bg}}; font-weight: 600; text-align: left; display: flex; align-items: center; gap: 12px">
+                <span aria-hidden="true" style="width: 20px; height: 20px; box-sizing: border-box; flex-shrink: 0; border-radius: 10px; border: {{r.dot}}"></span>{{r.label}}</button>
+            </sc-for>
+          </fieldset>
+          <p style="margin: 12px 0 16px; font-size: 14px; color: {{t.soft}}">Ton nom n'est jamais montré à ce joueur.</p>
+          <button type="button" onClick="{{send}}" disabled="{{busy}}" style="min-height: 52px; width: 100%; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; box-shadow: 0 4px 0 #9E1F14; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center">{{sendLabel}}</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{isSent}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="margin-top: 18px; padding: 14px; border-radius: 12px; background: {{t.tile}}; display: flex; gap: 10px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{t.win}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+          <span><strong>Merci, c'est envoyé.</strong><br>L'équipe regarde ce pseudo et décide.</span>
+        </div>
+      </sc-if>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"etape":{"editor":"enum","options":["carte","motif","envoye"],"default":"carte"},"dark":{"editor":"boolean","default":true},"w":{"editor":"enum","options":[390,320],"default":390},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: null, r: 1, busy: false }; }
+  renderVals() {
+    var dark = this.props.dark ?? true;
+    var t = dark ? {
+      bg: '#052B5C', card: '#0A3A7A', edge: '#1D4A8A', edgeStrong: '#6F8FC0', ink: '#F8F8F8', soft: '#B7C6E0', tile: '#1F4B85',
+      goldText: '#FFC857', link: '#FFC857', logo: '#FFFFFF', bibLine: '#FFFFFF', win: '#2BB673', alert: '#FF8A7D', veil: 'rgba(4,31,69,.72)', off: '#1F4B85', pick: '#0D4690', shade: '#041F45'
+    } : {
+      bg: '#FDFBF5', card: '#FFFFFF', edge: '#E0D9C6', edgeStrong: '#8A8268', ink: '#052B5C', soft: '#4A5A78', tile: '#F1EDE1',
+      goldText: '#6E4A08', link: '#084595', logo: '#084595', bibLine: '#D6CFBB', win: '#0F6E42', alert: '#C42818', veil: 'rgba(5,43,92,.5)', off: '#F1EDE1', pick: '#FFF4D6', shade: '#E0D9C6'
+    };
+    var self = this, s = this.state;
+    var step = s.step || (this.props.etape ?? 'carte');
+    var names = ['Chrono Man', 'Cendrée', 'FrenchTrack_Officiel', 'Kenji du 400', 'Marteau Max', 'Hauteur Hugo', 'Coach Céline', 'Témoin Perdu', 'Virage 200', 'Steeple Chase', 'Foulée 77'];
+    var pts = [66, 65, 63, 61, 61, 60, 58, 57, 55, 54, 52], ranks = [409, 410, 411, 412, 412, 414, 415, 416, 417, 418, 419];
+    var rows = names.map(function (n, i) {
+      var me = i === 3;
+      return { name: n, pts: pts[i], rank: ranks[i] + 'e', weight: me ? 700 : 600, bg: me ? t.pick : 'transparent', line: i ? '1px solid ' + t.edge : '0', aria: ranks[i] + 'e, ' + n + ', ' + pts[i] + ' points',
+        open: function () { if (i === 2) self.setState({ step: 'carte' }); } };
+    });
+    var reasons = ['Insultant ou choquant', 'Se fait passer pour quelqu\u2019un', 'Publicité'].map(function (l, i) {
+      var on = s.r === i;
+      return { label: l, on: on, edge: on ? '#FFC857' : t.edge, bg: on ? t.pick : 'transparent', dot: on ? '6px solid ' + t.goldText : '2px solid ' + t.edgeStrong, pick: function () { self.setState({ r: i }); } };
+    });
+    return {
+      t: t, w: this.props.w ?? 390, pseudo: 'Kenji du 400', rows: rows, reasons: reasons,
+      open: step !== 'ferme', isCard: step === 'carte', isAsk: step === 'motif', isSent: step === 'envoye', busy: s.busy,
+      sheetTitle: step === 'motif' ? 'Signaler ce pseudo' : step === 'envoye' ? 'Signalement envoyé' : 'Carte du joueur',
+      sheetLabel: 'Carte de FrenchTrack_Officiel',
+      ask: function () { self.setState({ step: 'motif' }); }, close: function () { self.setState({ step: 'ferme' }); },
+      sendLabel: s.busy ? 'Envoi en cours…' : 'Envoyer le signalement',
+      send: function () { self.setState({ busy: true }); setTimeout(function () { self.setState({ busy: false, step: 'envoye' }); }, 900); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Joueur averti ou suspendu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ttl{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:.94;margin:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible+span{outline:3px solid #FFC857;outline-offset:2px}
+ul,ol{list-style:none;margin:0;padding:0}
+</style>
+</helmet>
+<div style="width: {{w}}px; height: {{h}}px; position: relative; overflow: hidden; box-sizing: border-box; background: {{t.bg}}; color: {{t.ink}}; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4">
+  <header style="height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid {{t.edge}}">
+    <a href="#" aria-label="French Track, accueil" style="display: flex; flex-direction: column; font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 900; font-size: 19px; line-height: .86; margin-right: auto">
+      <span style="color: {{t.logo}}">FRENCH</span>
+      <span style="color: #FFFFFF; background: #E03020; padding: 1px 2px 0; margin-top: 1px">TRACK</span>
+    </a>
+    <a href="#" style="height: 44px; border-radius: 22px; background: {{t.tile}}; border: 1px solid {{t.edge}}; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px; font-weight: 700; font-size: 14px; max-width: 190px">
+      <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{pseudo}}</span>
+      <span class="num" style="width: 40px; height: 30px; flex-shrink: 0; border-radius: 4px; background: #FFFFFF; box-shadow: inset 0 4px 0 #FFC857, inset 0 -4px 0 #E03020, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; color: #111214">412</span>
+    </a>
+  </header>
+
+  <sc-if value="{{isOut}}" hint-placeholder-val="{{ false }}">
+    <section aria-labelledby="sus" style="margin: 16px 16px 0; border-radius: 18px; background: {{t.card}}; border: 1px solid {{t.edge}}; overflow: hidden">
+      <div style="padding: 18px 16px 0; display: flex; align-items: center; gap: 12px">
+        <div aria-hidden="true" style="position: relative; width: 104px; height: 118px; flex-shrink: 0">
+          <span style="position: absolute; left: 34px; top: 4px; width: 58px; height: 82px; border-radius: 6px; background: #E03020; box-shadow: 0 3px 0 #9E1F14; transform: rotate(9deg)"></span>
+          <span class="num" style="position: absolute; left: 0; bottom: 0; width: 78px; height: 56px; border-radius: 6px; background: #FFFFFF; color: #111214; box-shadow: inset 0 7px 0 #FFC857, inset 0 -7px 0 #E03020, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 900">412</span>
+        </div>
+        <div style="flex: 1; min-width: 0">
+          <h1 id="sus" class="ttl" style="font-size: 32px">{{outTitle}}</h1>
+          <p style="margin: 8px 0 0; font-size: 15px; font-weight: 600">{{outUntil}}</p>
+        </div>
+      </div>
+
+      <sc-if value="{{isTemp}}" hint-placeholder-val="{{ true }}">
+        <div style="padding: 18px 16px 0">
+          <div role="img" aria-label="Jour 3 sur 7" style="display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: {{t.shade}}">
+            <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+              <span style="flex: 1; background: {{d.bg}}; border-right: 2px solid {{d.line}}"></span>
+            </sc-for>
+            <span style="width: 16px; background: repeating-conic-gradient(#FFFFFF 0 25%, #111214 0 50%) 0 0 / 8px 8px"></span>
+          </div>
+          <p style="margin: 6px 0 0; display: flex; justify-content: space-between; font-size: 14px; color: {{t.soft}}"><span>Jour 3 sur 7</span><span>Retour dans 5 jours</span></p>
+        </div>
+      </sc-if>
+
+      <div style="margin: 16px 16px 0; padding: 12px 14px; border-radius: 12px; background: {{t.tile}}">
+        <p style="margin: 0; font-size: 14px; color: {{t.soft}}">Motif donné par l'équipe</p>
+        <p style="margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere">{{motif}}</p>
+      </div>
+
+      <ul style="margin: 16px 16px 0; display: flex; flex-direction: column; gap: 12px">
+        <sc-for list="{{effects}}" as="e" hint-placeholder-count="3">
+          <li style="display: flex; gap: 10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{e.color}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="{{e.d}}"></path></svg><span>{{e.text}}</span></li>
+        </sc-for>
+      </ul>
+
+      <div style="padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 6px">
+        <p style="margin: 0 0 4px; font-size: 14px; color: {{t.soft}}">Tu penses que c'est une erreur ? Écris-nous, quelqu'un de l'équipe relit ton cas.</p>
+        <a href="#" style="min-height: 48px; width: 100%; box-sizing: border-box; border: 2px solid {{t.edgeStrong}}; border-radius: 12px; background: transparent; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; text-align: center">Écrire à l'équipe</a>
+        <sc-if value="{{isDef}}" hint-placeholder-val="{{ false }}"><a href="#" style="min-height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: {{t.alert}}">Supprimer mon compte</a></sc-if>
+      </div>
+    </section>
+    <sc-if value="{{isTemp}}" hint-placeholder-val="{{ true }}"><section aria-label="Ta ligue" style="margin: 16px 16px 0; border-radius: 16px; background: {{t.card}}; border: 1px solid {{t.edge}}; padding: 14px 16px; display: flex; align-items: center; gap: 14px">
+      <span class="num" style="font-size: 48px; font-weight: 900; line-height: 1; color: {{t.goldText}}">7<span style="font-size: 24px">e</span></span>
+      <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 700">Les Potes du 200</span><span style="display: block; font-size: 14px; color: {{t.soft}}">sur 14, 212 pts</span></span>
+      <a href="#" style="min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 14px; color: {{t.link}}">Voir</a>
+    </section></sc-if>
+  </sc-if>
+
+  <sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+    <h1 class="ttl" style="font-size: 40px; padding: 20px 16px 0">{{hello}}</h1>
+    <sc-if value="{{isBack}}" hint-placeholder-val="{{ false }}">
+      <section role="status" style="margin: 14px 16px 0; border-radius: 14px; background: {{t.tile}}; padding: 12px 6px 12px 14px; display: flex; align-items: center; gap: 10px">
+        <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 700">Te revoilà en piste</span><span style="display: block; font-size: 14px; color: {{t.soft}}">Ta suspension est terminée. Tu peux de nouveau tout jouer.</span></span>
+        <button type="button" onClick="{{closeBack}}" aria-label="Fermer ce message" style="width: 44px; height: 44px; flex-shrink: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </section>
+    </sc-if>
+    <section aria-label="À faire samedi" style="margin: 16px 16px 0; border-radius: 18px; background: {{t.card}}; border: 1px solid {{t.edge}}; overflow: hidden">
+      <div style="height: 10px; background: repeating-linear-gradient(90deg, #C24A33 0 46px, #FFFFFF 46px 48px)" aria-hidden="true"></div>
+      <div style="padding: 16px">
+        <p style="margin: 0; font-size: 14px; font-weight: 600; color: {{t.soft}}">samedi à Gand</p>
+        <h2 class="ttl" style="font-size: 36px; margin-top: 6px"><span style="color: {{t.goldText}}">9</span> podiums à faire</h2>
+        <p style="margin: 8px 0 16px; color: {{t.soft}}">Première fermeture samedi à 18 h 05.</p>
+        <button type="button" style="min-height: 52px; width: 100%; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; box-shadow: 0 4px 0 #9E1F14; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center">Faire mes 9 podiums</button>
+      </div>
+    </section>
+    <section aria-label="Ta ligue" style="margin: 16px 16px 0; border-radius: 16px; background: {{t.card}}; border: 1px solid {{t.edge}}; padding: 14px 16px; display: flex; align-items: center; gap: 14px">
+      <span class="num" style="font-size: 48px; font-weight: 900; line-height: 1; color: {{t.goldText}}">7<span style="font-size: 24px">e</span></span>
+      <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 700">Les Potes du 200</span><span style="display: block; font-size: 14px; color: {{t.soft}}">sur 14, 212 pts</span></span>
+      <a href="#" style="min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 14px; color: {{t.link}}">Voir</a>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{ true }}">
+    <div aria-hidden="true" style="position: absolute; inset: 0; background: {{t.veil}}"></div>
+    <section role="dialog" aria-modal="true" aria-labelledby="av" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; background: {{t.card}}; border-top: 1px solid {{t.edge}}; padding: 22px 16px 28px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div aria-hidden="true" style="position: relative; width: 104px; height: 118px; flex-shrink: 0">
+          <span style="position: absolute; left: 34px; top: 4px; width: 58px; height: 82px; border-radius: 6px; background: #FFC857; box-shadow: 0 3px 0 #B07800; transform: rotate(9deg)"></span>
+          <span class="num" style="position: absolute; left: 0; bottom: 0; width: 78px; height: 56px; border-radius: 6px; background: #FFFFFF; color: #111214; box-shadow: inset 0 7px 0 #FFC857, inset 0 -7px 0 #E03020, 0 0 0 1px {{t.bibLine}}; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 900">412</span>
+        </div>
+        <div style="flex: 1; min-width: 0">
+          <h2 id="av" class="ttl" style="font-size: 32px">Carton jaune</h2>
+          <p style="margin: 8px 0 0; font-weight: 600">L'équipe te donne un avertissement.</p>
+        </div>
+      </div>
+      <div style="margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: {{t.tile}}">
+        <p style="margin: 0; font-size: 14px; color: {{t.soft}}">Motif donné par l'équipe</p>
+        <p style="margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere">{{motif}}</p>
+        <sc-if value="{{isRenamed}}" hint-placeholder-val="{{ false }}"><p style="margin: 8px 0 0">En attendant, tu t'appelles <strong>Joueur_4821</strong>.</p></sc-if>
+      </div>
+      <p style="margin: 14px 0 0">Rien ne change pour tes pronos, tes points et tes ligues. La prochaine fois, ton compte peut être suspendu.</p>
+      <div style="margin-top: 18px; display: flex; flex-direction: column; gap: 10px">
+        <button type="button" onClick="{{ok}}" style="min-height: 52px; width: 100%; border: 0; border-radius: 12px; background: #E03020; color: #FFFFFF; box-shadow: 0 4px 0 #9E1F14; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center">{{okLabel}}</button>
+        <a href="#" style="min-height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: {{t.link}}">Ce n'est pas juste ? Écris-nous</a>
+      </div>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ecran":{"editor":"enum","options":["averti","renomme","suspendu","definitif","retour"],"default":"averti"},"dark":{"editor":"boolean","default":true},"w":{"editor":"enum","options":[390,320],"default":390},"h":{"editor":"int","default":844},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { seen: false, closed: false }; }
+  renderVals() {
+    var dark = this.props.dark ?? true;
+    var t = dark ? {
+      bg: '#052B5C', card: '#0A3A7A', edge: '#1D4A8A', edgeStrong: '#6F8FC0', ink: '#F8F8F8', soft: '#B7C6E0', tile: '#1F4B85',
+      goldText: '#FFC857', link: '#FFC857', logo: '#FFFFFF', bibLine: '#FFFFFF', win: '#2BB673', alert: '#FF8A7D', veil: 'rgba(4,31,69,.72)', off: '#1F4B85', pick: '#0D4690', shade: '#041F45'
+    } : {
+      bg: '#FDFBF5', card: '#FFFFFF', edge: '#E0D9C6', edgeStrong: '#8A8268', ink: '#052B5C', soft: '#4A5A78', tile: '#F1EDE1',
+      goldText: '#6E4A08', link: '#084595', logo: '#084595', bibLine: '#D6CFBB', win: '#0F6E42', alert: '#C42818', veil: 'rgba(5,43,92,.5)', off: '#F1EDE1', pick: '#FFF4D6', shade: '#E0D9C6'
+    };
+    var self = this, s = this.state;
+    var e = this.props.ecran ?? 'averti';
+    var warn = e === 'averti' || e === 'renomme', temp = e === 'suspendu', def = e === 'definitif';
+    var no = 'M6 6l12 12M18 6L6 18', yes = 'M5 12.5l4.5 4.5L19 7.5';
+    var days = [];
+    for (var i = 0; i < 7; i++) days.push({ bg: i < 3 ? '#C24A33' : 'transparent', line: i < 3 ? '#FFFFFF' : t.edgeStrong });
+    var effects = temp ? [
+      { d: no, color: t.alert, text: 'Pas de nouveau prono, de joker, d\u2019enchère ni de réaction, et pas de nouvelle ligue.' },
+      { d: yes, color: t.win, text: 'Tes points et ta place restent. Les podiums déjà posés comptent.' },
+      { d: yes, color: t.win, text: 'Tu peux suivre les finales et tes ligues.' }
+    ] : [
+      { d: no, color: t.alert, text: 'Tu ne peux plus jouer et tu sors des classements en cours.' },
+      { d: yes, color: t.win, text: 'Tes points restent dans les saisons terminées.' }
+    ];
+    return {
+      t: t, w: this.props.w ?? 390, h: this.props.h ?? 844,
+      pseudo: e === 'renomme' ? 'Joueur_4821' : 'Kenji du 400',
+      isOut: temp || def, isTemp: temp, isDef: def, isHome: !(temp || def), isBack: e === 'retour' && !s.closed,
+      outTitle: temp ? 'Suspendu 7\u00a0jours' : 'Compte suspendu',
+      outUntil: temp ? 'Jusqu\u2019au mardi 29\u00a0décembre à 18\u00a0h\u00a040' : 'Sans date de fin',
+      motif: e === 'renomme' ? 'Pseudo inapproprié' : temp ? 'Propos insultants dans le nom d\u2019une ligue, après un avertissement' : def ? 'Triche ou multi-compte' : 'Propos insultants dans le nom d\u2019une ligue',
+      days: days, effects: effects, sheet: warn && !s.seen, isRenamed: e === 'renomme',
+      hello: e === 'renomme' ? 'Salut' : 'Salut Kenji',
+      okLabel: e === 'renomme' ? 'Choisir un autre pseudo' : 'J\u2019ai compris',
+      ok: function () { self.setState({ seen: true }); }, closeBack: function () { self.setState({ closed: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
