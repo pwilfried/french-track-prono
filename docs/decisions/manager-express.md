@@ -33,5 +33,27 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
 - Les résultats sont ceux des épreuves existantes : rien n'est saisi deux fois. Les ligues Manager
   de saison ne changent pas (tables à part).
 
-La composition des équipes (#2040), les points et le classement de la soirée (#2041) et la ligne
-de l'accueil (#2042) viennent ensuite.
+## Le joueur compose son équipe (#2040)
+
+- Page `/manager/express/<id>` (maquette, vues 1 à 5) : les épreuves de la soirée, leurs athlètes
+  et leurs prix, lisibles par tous, visiteurs compris. Un toucher choisit l'athlète d'une épreuve
+  (un seul par épreuve) ; la jauge et le bouton restent en bas de l'écran. Le texte, la jauge et
+  les refus lisent les réglages de la soirée (« Choisis 5 athlètes pour 50 crédits »).
+- Sans compte, on compose aussi ; « Me connecter pour valider » garde l'équipe dans l'adresse
+  (`?equipe=`) et la rend après la connexion.
+- Une équipe par joueur et par soirée (`express_teams`, ses athlètes dans `express_picks`), écrite
+  d'un bloc par `save_express_team`, qui la remplace jusqu'au verrou commun. La base refuse : sans
+  compte ou joueur bloqué (42501), soirée non publiée (P0002), verrou passé (FT095), pas un athlète
+  par épreuve de la soirée (FT096), athlète sans prix pour cette épreuve (FT097), athlète forfait
+  (FT098), plus que les crédits de la soirée (FT099). Les crédits dépensés sont gardés (`spent`)
+  pour le départage de #2041. Le domaine fait le même contrôle (`expressTeamProblem`,
+  `src/domain/manager-express-team.ts`).
+- **Forfait** : un athlète dont l'admin a saisi un « DNS » (`event_performances`) avant le verrou
+  est barré et ne peut plus être choisi ; l'écran demande au joueur qui l'avait de le remplacer.
+  Après le verrou, il rapporte 0 (#2041).
+- Lecture : son équipe, toujours ; celle d'un autre joueur, seulement après le verrou et s'ils ont
+  une ligue en commun (pronos ou Manager, `private.express_team_visible`). Un visiteur ne lit aucune
+  équipe. Tests : `supabase/tests/manager_express_teams.test.sql`.
+
+Les points et le classement de la soirée (#2041) et la ligne de l'accueil (#2042) viennent
+ensuite.

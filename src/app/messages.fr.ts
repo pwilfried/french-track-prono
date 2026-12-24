@@ -4417,6 +4417,37 @@ export const messages = {
     published: (lock: string) =>
       `Soirée publiée, verrou le ${managerRunAt(lock)}. Les règles et les prix ne changent plus.`,
   },
+  /** The player's Manager express evening (#2040, boards/2039 views 1 to 5). */
+  managerExpressPlay: {
+    title: "Manager express",
+    back: "Accueil",
+    /** The evening's own settings: never a number written here. */
+    intro: (competition: string, events: number, budget: number) =>
+      `${competition}. Choisis ${athletesCount(events)} pour ${budget} crédits, leurs places te rapportent des points.`,
+    lockHint: "avant la première épreuve",
+    eventMeta: (time: string) => `${time}, prix en crédits`,
+    pick: (name: string, price: number) => `Choisir ${name}, ${price} crédits`,
+    withdrawn: "forfait",
+    withdrawnNotice: (name: string) => `${name} est forfait.`,
+    withdrawnHint: (event: string) =>
+      `Choisis quelqu'un d'autre sur le ${event} avant le verrou : après, un forfait rapporte 0.`,
+    left: (n: number) => `Il te reste ${n} ${n <= 1 ? "crédit" : "crédits"}`,
+    over: (n: number) => `${n} ${n <= 1 ? "crédit" : "crédits"} de trop`,
+    of: (budget: number) => `sur ${budget} crédits`,
+    more: (n: number) => `Encore ${athletesCount(n)}`,
+    tooExpensive: "Équipe trop chère",
+    validate: "Valider mon équipe",
+    validating: "Validation en cours…",
+    signIn: "Me connecter pour valider",
+    ready: "Ton équipe est prête",
+    readyHint: "Tu peux la changer jusqu'au verrou.",
+    spent: (n: number) => `${n} ${n <= 1 ? "crédit dépensé" : "crédits dépensés"}.`,
+    change: "Changer mon équipe",
+    locked: "La soirée est verrouillée : les équipes ne changent plus.",
+    lockedEmpty: "La soirée est verrouillée, sans équipe à ton nom.",
+    tiebreak: "À égalité de points, le moins de crédits dépensés passe devant.",
+    teamLabel: "Mon équipe",
+  },
   managerRules: {
     title: "Règles Manager",
     subtitle:
@@ -7749,6 +7780,13 @@ export const messages = {
     EXPRESS_LATE: "La première épreuve a commencé : la soirée ne peut plus être publiée.",
     EXPRESS_CHOICE:
       "Les prix ne laissent pas de vrai choix : il faut plusieurs équipes dans le budget et au moins une trop chère.",
+    EXPRESS_SIGN_IN: "Connecte-toi pour valider ton équipe.",
+    EXPRESS_LOCKED: "La soirée est verrouillée : les équipes ne changent plus.",
+    EXPRESS_TEAM_EVENTS: "Choisis un athlète dans chaque épreuve, un seul par épreuve.",
+    EXPRESS_TEAM_ATHLETE: "Cet athlète n'est pas proposé pour cette soirée.",
+    EXPRESS_WITHDRAWN: "Un athlète de ton équipe est forfait : choisis quelqu'un d'autre.",
+    EXPRESS_OVER_BUDGET:
+      "Ton équipe dépasse les crédits de la soirée : choisis un athlète moins cher.",
     MERCATO_OPEN: "Le mercato de cette ligue a commencé : les inscriptions sont closes.",
     MANAGER_LEAVE_MERCATO_OPEN:
       "Le mercato a commencé : tu ne peux plus quitter la ligue, mais un autre joueur peut reprendre ton équipe.",

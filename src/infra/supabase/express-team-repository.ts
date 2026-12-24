@@ -1,0 +1,144 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { UseCaseError } from "@/application/errors";
+import type {
+  ExpressPlayEvent,
+  ExpressTeamRefusal,
+  ExpressTeamRepository,
+} from "@/application/manager-express-team";
+
+/** The error codes of save_express_team (20261224070000_manager_express_teams.sql). */
+const REFUSALS: Record<string, ExpressTeamRefusal> = {
+  "42501": "sign_in",
+  P0002: "not_found",
+  "22P02": "events",
+  FT095: "locked",
+  FT096: "events",
+  FT097: "athlete",
+  FT098: "withdrawn",
+  FT099: "budget",
+};
+
+type EveningRow = {
+  id: string;
+  budget: number;
+  lock_at: string;
+  competitions: { name: string; city: string | null };
+  express_events: {
+    event_id: string;
+    position: number;
+    events: { discipline: string; gender: "F" | "M" | "X"; starts_at: string };
+    express_prices: {
+      athlete_id: string;
+      price: number;
+      entries: { season_best: string | null; athletes: { name: string; country_code: string } };
+    }[];
+  }[];
+};
+
+const iso = (at: string) => new Date(at).toISOString();
+
+/**
+ * The player's side of a Manager express evening (#2040): the published evening read from the
+ * tables (by visitors too), the team written through save_express_team, which checks everything
+ * again. `userId`: the signed-in player, or null for a visitor.
+ */
+export function createSupabaseExpressTeamRepository(
+  client: SupabaseClient,
+  userId: string | null,
+): ExpressTeamRepository {
+  return {
+    async evening(id) {
+      const { data, error } = await client
+        .from("express_evenings")
+        .select(
+          `id, budget, lock_at, competitions!inner(name, city),
+           express_events(event_id, position, events!inner(discipline, gender, starts_at),
+             express_prices(athlete_id, price,
+               entries!inner(season_best, athletes!inner(name, country_code))))`,
+        )
+        .eq("id", id)
+        .not("published_at", "is", null)
+        .returns<EveningRow[]>()
+        .maybeSingle();
+      if (error) {
+        // Not a uuid: no such evening.
+        if (error.code === "22P02") return null;
+        throw new UseCaseError("EXPRESS_UNAVAILABLE");
+      }
+      if (!data) return null;
+      const eventIds = data.express_events.map((e) => e.event_id);
+      const withdrawals = await client
+        .from("event_performances")
+        .select("event_id, athlete_id")
+        .in("event_id", eventIds)
+        .eq("status", "dns")
+        .returns<{ event_id: string; athlete_id: string }[]>();
+      if (withdrawals.error) throw new UseCaseError("EXPRESS_UNAVAILABLE");
+      const withdrawn = new Set(withdrawals.data.map((w) => `${w.event_id}/${w.athlete_id}`));
+      const events: ExpressPlayEvent[] = [...data.express_events]
+        .sort((a, b) => a.position - b.position)
+        .map((e) => ({
+          eventId: e.event_id,
+          discipline: e.events.discipline,
+          gender: e.events.gender,
+          startsAt: iso(e.events.starts_at),
+          athletes: e.express_prices
+            .map((p) => ({
+              athleteId: p.athlete_id,
+              name: p.entries.athletes.name,
+              countryCode: p.entries.athletes.country_code,
+              seasonBest: p.entries.season_best || null,
+              price: p.price,
+              withdrawn: withdrawn.has(`${e.event_id}/${p.athlete_id}`),
+            }))
+            .sort((a, b) => b.price - a.price || a.name.localeCompare(b.name, "fr")),
+        }));
+      return {
+        id: data.id,
+        competitionName: data.competitions.name,
+        city: data.competitions.city,
+        budget: data.budget,
+        lockAt: iso(data.lock_at),
+        events,
+      };
+    },
+
+    async myTeam(id) {
+      if (!userId) return null;
+      const [team, picks] = await Promise.all([
+        client
+          .from("express_teams")
+          .select("spent")
+          .eq("evening_id", id)
+          .eq("user_id", userId)
+          .returns<{ spent: number }[]>()
+          .maybeSingle(),
+        client
+          .from("express_picks")
+          .select("event_id, athlete_id")
+          .eq("evening_id", id)
+          .eq("user_id", userId)
+          .returns<{ event_id: string; athlete_id: string }[]>(),
+      ]);
+      if (team.error?.code === "22P02") return null;
+      if (team.error || picks.error) throw new UseCaseError("EXPRESS_UNAVAILABLE");
+      if (!team.data) return null;
+      return {
+        spent: team.data.spent,
+        picks: picks.data.map((p) => ({ eventId: p.event_id, athleteId: p.athlete_id })),
+      };
+    },
+
+    async save(id, picks) {
+      const { data, error } = await client.rpc("save_express_team", {
+        p_evening: id,
+        p_picks: picks.map((p) => ({ event_id: p.eventId, athlete_id: p.athleteId })),
+      });
+      if (!error) return { spent: data as number };
+      const refusal = REFUSALS[error.code];
+      if (refusal) return refusal;
+      throw new UseCaseError("EXPRESS_UNAVAILABLE");
+    },
+  };
+}

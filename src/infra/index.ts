@@ -163,6 +163,8 @@ export { createInMemoryManagerRuleStore } from "./in-memory/manager-rule-reposit
 export { createSupabaseManagerRuleRepository } from "./supabase/manager-rule-repository";
 export { createInMemoryExpressEveningStore } from "./in-memory/express-evening-repository";
 export { createSupabaseExpressEveningRepository } from "./supabase/express-evening-repository";
+export { createInMemoryExpressTeamStore } from "./in-memory/express-team-repository";
+export { createSupabaseExpressTeamRepository } from "./supabase/express-team-repository";
 export { createInMemoryManagerLeagueStore } from "./in-memory/manager-league-repository";
 export { createSupabaseManagerLeagueRepository } from "./supabase/manager-league-repository";
 export { createInMemoryManagerReplacementStore } from "./in-memory/manager-replacement-repository";
