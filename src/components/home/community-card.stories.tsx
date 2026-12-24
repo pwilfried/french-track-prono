@@ -71,14 +71,14 @@ export const News: Story = {
   args: {
     card: null,
     news: [
-      { id: "b", kind: "badges", at: "2026-11-15T09:00:00Z", count: 6 },
+      { id: "b", kind: "leagues", at: "2026-11-15T09:00:00Z", count: 6 },
       { id: "e", kind: "episode", at: "2026-11-15T08:00:00Z", text: episode.title },
       { id: "a", kind: "announcement", at: "2026-11-14T08:00:00Z", text: competitionOpen.title },
     ],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(text.news.badgesText(6))).toBeVisible();
+    await expect(canvas.getByText(text.news.leaguesText(6))).toBeVisible();
     await expect(canvas.getByText(episode.title)).toBeVisible();
     await expect(canvas.getAllByRole("listitem")).toHaveLength(3);
   },
