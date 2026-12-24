@@ -41,6 +41,9 @@ test("a visitor picks another competition from the sheet, then a day shows only 
   await page.getByRole("button", { name: /^Changer de compétition/ }).click();
   const sheet = page.getByRole("dialog", { name: "Choisir une compétition" });
   await sheet.getByRole("searchbox").fill("songeville");
+  // A search covers every season and names the season of each result (#2046).
+  await expect(sheet.getByText(/^1 résultat, toutes saisons$/)).toBeVisible();
+  await expect(sheet.getByText(/^À venir, saison \d{4}-\d{2}$/)).toBeVisible();
   await sheet.getByRole("link", { name: new RegExp(name) }).click();
 
   await page.waitForURL(new RegExp(`competition=e2e-days-${tag}`));

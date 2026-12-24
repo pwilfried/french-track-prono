@@ -42,7 +42,7 @@ test("a player whose accepted texts are out of date accepts the new rules before
   await expect(page.getByText("À jour")).toHaveCount(2);
   await expect(page.getByText(/^Acceptées le /)).toBeVisible();
 
-  sql(`delete from auth.users where email = '${player.email}'`);
+  sql(`delete from auth.users where email = '${player.email}'`, { idempotent: true });
 });
 
 test("a player who joined before the consents were kept accepts them once", async ({ page }) => {
@@ -50,7 +50,7 @@ test("a player who joined before the consents were kept accepts them once", asyn
   await page.goto("/connexion");
   await signUp(page, player);
   const me = `(select id from auth.users where email = '${player.email}')`;
-  sql(`delete from consents where user_id = ${me}`);
+  sql(`delete from consents where user_id = ${me}`, { idempotent: true });
 
   await page.goto("/");
   await page.waitForURL(/\/nouvelles-regles/);
@@ -62,5 +62,5 @@ test("a player who joined before the consents were kept accepts them once", asyn
   await page.goto("/profil");
   await expect(page).toHaveURL(/\/profil$/);
 
-  sql(`delete from auth.users where email = '${player.email}'`);
+  sql(`delete from auth.users where email = '${player.email}'`, { idempotent: true });
 });
