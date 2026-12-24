@@ -289,6 +289,9 @@ export function MomentCard({
             <MomentGlyph kind={moment.kind} trophy={moment.trophy} />
           </MomentIcon>
         )}
+        {game && moment.bib && (
+          <Bib number={String(moment.bib.number)} band={moment.bib.color} size="md" />
+        )}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             {game ? (
@@ -309,7 +312,7 @@ export function MomentCard({
             )}
           </div>
           <p className={`flex min-w-0 items-start gap-2 ${game ? "text-base" : "text-sm"}`}>
-            {moment.bib && (
+            {!game && moment.bib && (
               <Bib number={String(moment.bib.number)} band={moment.bib.color} size="sm" />
             )}
             <span className="min-w-0 break-words">{momentText(moment)}</span>
