@@ -7852,6 +7852,12 @@ export const messages = {
     MEETING_FILE_TOO_BIG: "Fichier trop gros : 5 Mo et 50 pages au plus.",
     MEETING_FILE_UNREADABLE:
       "Fichier illisible : dépose le PDF du chronométreur ou la page de résultats enregistrée (.html).",
+    PROGRAM_PDF_NO_TEXT:
+      "Ce PDF ne contient pas de texte (un scan ?) : rien n'est créé. Donne un autre PDF ou colle le texte.",
+    PROGRAM_PDF_NO_EVENT:
+      "Aucune épreuve reconnue dans ce texte : vérifie que c'est bien la liste de départ.",
+    PROGRAM_PDF_TOO_LONG:
+      "Fichier trop gros ou trop long : 5 Mo, 50 pages et 5 000 lignes au plus.",
     MEETING_INVALID: "Donne un nom (120 caractères au plus), une date et un niveau au meeting.",
     MEETING_CREATE_INVALID:
       "Création refusée : un nom est déjà au catalogue, ou le pays ou le sexe manque dans la liste.",
