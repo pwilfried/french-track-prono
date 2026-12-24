@@ -5,6 +5,12 @@ import { passSecondFactor } from "./admin";
 import { comingCompetition, deleteCompetition } from "./competitions";
 import { newPlayer, signUp } from "./players";
 
+// Letters only (a name compares without digits): the athletes this run creates are its own.
+const runTag = () =>
+  Array.from({ length: 6 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join(
+    "",
+  );
+
 // The layout of a real start list, invented names (#2057).
 const START_LIST = `Meeting Exemple League
 Start lists
@@ -46,7 +52,8 @@ test("the admin previews the program of a start list, nothing created (#2057)", 
   await expect(page.getByText("1 meneur d'allure écarté")).toBeVisible();
   await expect(page.getByText(/1 série.*laissée de côté/)).toBeVisible();
 
-  // The stadium's city, then the days of a two-day competition.
+  // The stadium's city (never Paris in silence: the competition names none), then the days.
+  await expect(page.getByRole("button", { name: "Choisis la ville du stade" })).toBeDisabled();
   await page.getByLabel("Heure du PDF").selectOption({ label: "Londres" });
   await page.getByRole("button", { name: "Oui, heure de Londres" }).click();
   await page.getByRole("button", { name: "C'est bon" }).click();
@@ -57,6 +64,52 @@ test("the admin previews the program of a start list, nothing created (#2057)", 
     sql(`select count(*) from events e join competitions c on c.id = e.competition_id
     where c.slug = '${slug}'`),
   ).toBe("1");
+
+  deleteCompetition(slug);
+});
+
+test("the admin creates the program of a start list, then undoes it all (#2057)", async ({
+  page,
+}) => {
+  const slug = comingCompetition(`e2e-program-new-${Date.now() % 1000000}`);
+  const tag = runTag();
+  const newName = `ZORVEX${tag} Quillan`;
+  const admin = newPlayer("programnew");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${admin.email}')`,
+  );
+  await passSecondFactor(page);
+
+  await page.goto(`/admin/competitions/${slug}`);
+  await page.getByText("Donner le PDF des listes de départ").click();
+  await page.getByRole("button", { name: "Coller le texte des listes" }).click();
+  await page
+    .getByLabel("Texte des listes de départ")
+    .fill(START_LIST.replace("ZORVEX Quillan", newName));
+  await page.getByRole("button", { name: "Lire le texte" }).click();
+
+  // Every time zone, searched by city.
+  await page.getByLabel("Chercher la ville du stade").fill("Lisb");
+  await page.getByLabel("Heure du PDF").selectOption({ label: "Lisbonne" });
+  await page.getByRole("button", { name: "Oui, heure de Lisbonne" }).click();
+  await page.getByRole("button", { name: "C'est bon" }).click();
+  await page.getByRole("button", { name: "Créer le programme" }).click();
+
+  await expect(page.getByRole("heading", { name: "Programme créé" })).toBeVisible();
+  await expect(page.getByText(/2 épreuves créées/)).toBeVisible();
+  const events = () =>
+    sql(`select count(*) from events e join competitions c on c.id = e.competition_id
+    where c.slug = '${slug}'`);
+  expect(events()).toBe("3");
+  expect(sql(`select count(*) from athletes where name = '${newName}'`)).toBe("1");
+
+  await page.getByRole("button", { name: "Tout annuler" }).click();
+  await expect(page.getByRole("heading", { name: "Programme créé" })).toBeHidden();
+  expect(events()).toBe("1");
+  expect(sql(`select count(*) from athletes where name = '${newName}'`)).toBe("0");
 
   deleteCompetition(slug);
 });

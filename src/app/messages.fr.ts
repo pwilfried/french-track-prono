@@ -3748,6 +3748,7 @@ export const messages = {
       teamSize: "taille d'équipe",
       competitions: "compétitions",
       excluded: "comptes exclus",
+      program_events: "épreuves créées depuis le PDF",
     } as Record<string, string>,
     change: (field: string, before: string, after: string) => `${field} de ${before} à ${after}`,
     changed: (field: string) => `${field} modifié`,
@@ -5930,6 +5931,11 @@ export const messages = {
           `Le PDF donne l'heure du stade. ${event} : ${stadium} à ${city}, ${paris} à Paris.`,
         textNoTime: "Le PDF donne l'heure du stade.",
         label: "Heure du PDF",
+        search: "Chercher la ville du stade",
+        searchHint: "Ostrava, São Paulo…",
+        choose: "Choisis la ville du stade",
+        none: "ville à choisir",
+        noMatch: "Aucune ville trouvée : essaie la capitale du pays.",
         hint: "Le verrou des pronos en dépend : une heure de décalage, et on pourrait pronostiquer pendant la course.",
         confirm: (city: string) => `Oui, heure de ${city}`,
         done: (city: string) => `Heure de ${city}`,
@@ -6011,10 +6017,47 @@ export const messages = {
       skippedHint: "Le jeu n'a que des finales à pronostiquer.",
       round: (round: string) => (/^[A-Z]$/.test(round) ? `course ${round}` : round),
       create: "Créer le programme",
+      creating: "Création en cours…",
       remaining: (n: number) => `Encore ${n} point${n > 1 ? "s" : ""} à régler plus haut.`,
-      notYet:
-        "Tout est réglé. La création du programme n'est pas encore ouverte : l'aperçu seul est prêt.",
+      ready: "Tout est réglé. Le serveur relit le fichier et refait chaque contrôle.",
       another: "Lire un autre PDF",
+      update: {
+        title: "Nouvelle version",
+        intro: "Comparée au programme déjà créé. Rien ne change avant ta confirmation.",
+        newcomers: (n: number) => (n > 1 ? "nouveaux engagés" : "nouvel engagé"),
+        absents: (n: number) => (n > 1 ? "absents du PDF" : "absent du PDF"),
+        moved: (n: number) => (n > 1 ? "heures changées" : "heure changée"),
+        movedTitle: (event: string) => `${event} change d'heure`,
+        movedText: (from: string, to: string) => `${from} devient ${to}. Le verrou suit.`,
+        keep: (from: string) => `Garder ${from}`,
+        take: (to: string) => `Prendre ${to}`,
+        kept: (event: string, from: string) => `${event} : ${from} gardée.`,
+        taken: (event: string, to: string) => `${event} : passe à ${to}.`,
+        absentsTitle: "Absents du nouveau PDF",
+        absentsHint:
+          "Personne n'est retiré tout seul. Sans réponse, on les garde. Un athlète dans un podium reste.",
+        podiums: (n: number) =>
+          n === 0 ? "aucun prono sur ce nom" : `dans le podium de ${n} joueur${n > 1 ? "s" : ""}`,
+        remove: (name: string) => `Retirer ${name}`,
+        removed: (name: string) => `${name} sera retiré : garder`,
+        locked: (event: string) => `${event} est déjà verrouillée : elle ne change plus.`,
+        submit: "Mettre à jour le programme",
+      },
+      done: {
+        title: "Programme créé",
+        summary: (created: number, updated: number, entries: number, athletes: number) =>
+          [
+            `${created} épreuve${created > 1 ? "s" : ""} créée${created > 1 ? "s" : ""}`,
+            ...(updated > 0 ? [`${updated} mise${updated > 1 ? "s" : ""} à jour`] : []),
+            `${entries} engagé${entries > 1 ? "s" : ""} ajouté${entries > 1 ? "s" : ""}`,
+            `${athletes} athlète${athletes > 1 ? "s" : ""} créé${athletes > 1 ? "s" : ""}`,
+          ].join(", "),
+        lockHint: "Le verrou de chaque épreuve suit son heure, 5 minutes avant.",
+        undo: "Tout annuler",
+        undoing: "Annulation en cours…",
+        undoHint:
+          "Possible tant que personne n'a pronostiqué. Les fiches créées partent aussi, si rien d'autre ne s'en sert. Aussi dans l'Historique.",
+      },
     },
     enter: "Engager",
     enterHint:
@@ -8202,6 +8245,16 @@ export const messages = {
       "Aucune épreuve reconnue dans ce texte : vérifie que c'est bien la liste de départ.",
     PROGRAM_PDF_TOO_LONG:
       "Fichier trop gros ou trop long : 5 Mo, 50 pages et 5 000 lignes au plus.",
+    PROGRAM_NOT_SETTLED: "Il reste un point à régler dans l'aperçu : rien n'est créé.",
+    PROGRAM_NOTHING_TO_DO: "Rien à créer : toutes les épreuves sont ignorées ou déjà verrouillées.",
+    PROGRAM_DUPLICATE:
+      "Création refusée : une finale existe déjà, ou un athlète à créer est déjà au catalogue. Relis le PDF.",
+    PROGRAM_ABSENT_IN_PODIUM:
+      "Un absent est dans le podium d'un joueur : il reste sur la liste de départ.",
+    PROGRAM_INVALID: "Programme refusé par le serveur : relis le PDF et recommence.",
+    PROGRAM_NOTHING_TO_UNDO: "Aucun import de programme à annuler pour cette compétition.",
+    PROGRAM_UNDO_PREDICTED:
+      "Des joueurs ont déjà pronostiqué : le programme ne peut plus être annulé en entier.",
     MEETING_INVALID: "Donne un nom (120 caractères au plus), une date et un niveau au meeting.",
     MEETING_CREATE_INVALID:
       "Création refusée : un nom est déjà au catalogue, ou le pays ou le sexe manque dans la liste.",

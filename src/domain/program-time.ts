@@ -148,3 +148,45 @@ export function scheduleProgram(
     return { day, startsAt, locksAt: startsAt ? lockInstant(startsAt) : null };
   });
 }
+
+/** The city of a time zone, as the zone names it: "America/Argentina/Buenos_Aires" → "Buenos Aires". */
+export function zoneCity(zone: string): string {
+  return (zone.split("/").at(-1) ?? zone).replace(/_/g, " ");
+}
+
+const folded = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+
+/**
+ * The time zones whose city (its French label when there is one, else the zone's own) or name
+ * holds the search, accents and case aside; all of them for an empty search.
+ */
+export function searchZones(
+  zones: readonly string[],
+  query: string,
+  labels: Record<string, string> = {},
+): string[] {
+  const wanted = folded(query);
+  if (!wanted) return [...zones];
+  return zones.filter((zone) =>
+    [labels[zone] ?? "", zoneCity(zone), zone].some((name) => folded(name).includes(wanted)),
+  );
+}
+
+/** The zone of a city, when exactly one zone (or its French label) is named like it; else "". */
+export function zoneOfCity(
+  zones: readonly string[],
+  city: string | null,
+  labels: Record<string, string> = {},
+): string {
+  const wanted = folded(city ?? "");
+  if (!wanted) return "";
+  const found = zones.filter((zone) =>
+    [labels[zone] ?? "", zoneCity(zone)].some((name) => folded(name) === wanted),
+  );
+  return found.length === 1 ? found[0]! : "";
+}

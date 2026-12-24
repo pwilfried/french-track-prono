@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   STADIUM_ZONES,
+  searchZones,
+  zoneCity,
+  zoneOfCity,
   competitionDays,
   dayIndexes,
   isTimeZone,
@@ -73,5 +76,31 @@ describe("program time", () => {
   it("offers only time zones the runtime knows", () => {
     expect(STADIUM_ZONES.every(isTimeZone)).toBe(true);
     expect(STADIUM_ZONES).toContain("Europe/Paris");
+  });
+});
+
+describe("time zones searched by city", () => {
+  const zones = [
+    "Europe/Paris",
+    "America/Sao_Paulo",
+    "America/Argentina/Buenos_Aires",
+    "Asia/Qatar",
+  ];
+  const labels = { "Asia/Qatar": "Doha" };
+
+  it("names the city of a zone", () => {
+    expect(zoneCity("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
+  });
+
+  it("finds a zone by its city, accents and case aside, or by its French label", () => {
+    expect(searchZones(zones, "são paulo", labels)).toEqual(["America/Sao_Paulo"]);
+    expect(searchZones(zones, "doha", labels)).toEqual(["Asia/Qatar"]);
+    expect(searchZones(zones, "", labels)).toEqual(zones);
+  });
+
+  it("guesses the zone of the competition's city, and never Paris by default", () => {
+    expect(zoneOfCity(zones, "Doha", labels)).toBe("Asia/Qatar");
+    expect(zoneOfCity(zones, "Ostrava", labels)).toBe("");
+    expect(zoneOfCity(zones, null, labels)).toBe("");
   });
 });
