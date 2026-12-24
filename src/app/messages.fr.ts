@@ -3655,7 +3655,7 @@ export const messages = {
     link: "Importer une liste (CSV)",
     paste: "Colle la liste de départ",
     placeholder: "Nom;Pays;SB\nRICHARDSON Sha'Carri;USA;10.71",
-    hint: "Une ligne par athlète. Virgules, points-virgules ou tabulations ; colonnes nom, pays et SB dans n'importe quel ordre (SB facultatif).",
+    hint: "Une ligne par athlète. Virgules, points-virgules ou tabulations ; colonnes nom (et prénom), pays et SB dans n'importe quel ordre (SB et PB facultatifs, « - » = pas de marque). Une ligne de titre est ignorée.",
     analyse: "Analyser",
     errors: {
       CSV_EMPTY: "Rien à importer : colle au moins une ligne.",
@@ -3669,6 +3669,9 @@ export const messages = {
     skip: "Ne pas importer",
     create: "Créer cet athlète",
     country: "Pays",
+    /** The marks read from the paste; only the SB is written, after the admin applies. */
+    marks: (sb: string | null, pb: string | null) =>
+      [sb && `SB ${sb}`, pb && `PB ${pb}`].filter(Boolean).join(" · "),
     apply: (n: number) => `Appliquer (${n} ${n <= 1 ? "athlète" : "athlètes"})`,
     applying: "Import…",
   },

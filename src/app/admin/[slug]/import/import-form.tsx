@@ -119,6 +119,11 @@ export function ImportForm({
                       {messages.import.status[line.status]}
                     </span>
                   </span>
+                  {(line.row.seasonBest || line.row.personalBest) && (
+                    <span className="text-sm text-muted-foreground">
+                      {messages.import.marks(line.row.seasonBest, line.row.personalBest)}
+                    </span>
+                  )}
                   {line.status === "matched" && (
                     <span className="font-semibold">
                       ✓ {line.athlete.name} · {line.athlete.countryCode}
