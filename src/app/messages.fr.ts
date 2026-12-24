@@ -4841,6 +4841,41 @@ export const messages = {
     },
   },
   /** Races of the athletes (#1264): meetings of the past, counts and corrections. */
+  eveningResults: {
+    title: "Toute la soirée",
+    back: "Soirées",
+    enter: "Saisir toute la soirée",
+    intro:
+      "Dépose le PDF du chronométreur (5 Mo au plus) ou colle les résultats : seules les finales sont lues. Rien n'est gardé ni envoyé avant ton accord.",
+    pdf: "PDF du chronométreur",
+    paste: "Ou colle les résultats",
+    read: "Lire la soirée",
+    reading: "Lecture en cours…",
+    skipped: (n: number) =>
+      `${n} ${n <= 1 ? "bloc laissé de côté" : "blocs laissés de côté"} : séries, demies ou qualifications. Ouvre ces épreuves une à une.`,
+    ready: "Prêt",
+    toFix: "À régler",
+    same: "Identique : ignoré",
+    different: "Podium modifié",
+    open: "Pronos encore ouverts : vérifie l'heure",
+    sent: "Envoyé",
+    unmatched: (n: number) => `${n} ${n <= 1 ? "nom non reconnu" : "noms non reconnus"}`,
+    problem: {
+      EVENT_UNKNOWN: "Épreuve non reconnue dans cette compétition",
+      EVENT_AMBIGUOUS: "Plusieurs épreuves possibles : ouvre-la à la main",
+      ATHLETE_UNKNOWN: "Un athlète du podium n'est pas reconnu",
+      MARK_OUT_OF_RANGE: "Une marque est hors bornes",
+      RESULT_INVALID: "Podium impossible : vérifie les places et les marques",
+      NO_RESULT: "Aucun résultat lu",
+    },
+    confirmMark: "Je confirme les marques hors bornes",
+    correct: "Corriger le résultat déjà envoyé",
+    sendOne: "Envoyer",
+    sending: "Envoi en cours…",
+    retry: "Renvoyer",
+    sendAll: (n: number) => `Envoyer ${n === 1 ? "le podium" : `les ${n} podiums`}`,
+    nothingToSend: "Rien à envoyer pour l'instant",
+  },
   adminRaces: {
     title: "Meetings passés",
     intro:
@@ -7943,6 +7978,16 @@ export const messages = {
     ATHLETE_PRICE_INVALID:
       "Le prix est un nombre entier de crédits, au moins 1 (vide pour retirer l'athlète du catalogue).",
     ATHLETE_PROFILE_INVALID: "Choisis un état dans la liste.",
+    EVENING_EMPTY: "Aucun podium trouvé : dépose le PDF du chronométreur ou colle les résultats.",
+    EVENING_TOO_LONG: "Texte trop long : 3 000 lignes au plus.",
+    EVENING_FILE_TOO_BIG: "Fichier trop gros : 5 Mo et 50 pages au plus.",
+    EVENING_FILE_UNREADABLE:
+      "Fichier illisible, ou sans texte : essaie un autre PDF ou colle les résultats.",
+    EVENING_EVENT_OPEN:
+      "Les pronos de cette épreuve sont encore ouverts : enregistrer un résultat les verrouillerait. Vérifie l'heure.",
+    EVENING_EVENT_NOT_READY: "Un point reste à régler sur cette épreuve : elle n'est pas envoyée.",
+    EVENING_RESULT_KEPT:
+      "Cette épreuve a déjà un résultat différent : utilise « Corriger » pour le remplacer.",
     MEETING_EMPTY: "Aucun athlète trouvé : vérifie le fichier ou colle une ligne par athlète.",
     MEETING_TOO_LONG: "Texte trop long : 3 000 lignes au plus.",
     MEETING_FILE_TOO_BIG: "Fichier trop gros : 5 Mo et 50 pages au plus.",

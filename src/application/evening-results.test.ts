@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+
+import type { EventDetail } from "@/domain/event";
+
+import { UseCaseError } from "./errors";
+import { previewEvening, sendEveningEvent } from "./evening-results";
+
+const DOC = `Men's 100m Final
+1 Alex EXEMPLE FRA 9.85
+2 Ben TEST FRA 9.90
+3 Carl ESSAI FRA 9.95
+Men's 100m Heats
+1 Dan AUTRE FRA 10.20`;
+
+const names = ["Alex EXEMPLE", "Ben TEST", "Carl ESSAI"];
+const event = (lockAt: string): EventDetail =>
+  ({
+    id: "e1",
+    slug: "100-m-men-final",
+    discipline: "100 m",
+    gender: "M",
+    startsAt: lockAt,
+    lockAt,
+    isFeatured: false,
+    status: "upcoming",
+    round: "final",
+    entries: names.map((name, i) => ({
+      athleteId: `a${i}`,
+      slug: `a${i}`,
+      name,
+      countryCode: "FRA",
+      seasonBest: null,
+    })),
+    results: [],
+    subDisciplines: [],
+    previousRounds: [],
+    markUnit: "time",
+  }) as EventDetail;
+
+const ports = (lockAt: string) =>
+  ({
+    events: {
+      listByCompetition: async () => [event(lockAt)],
+      findBySlug: async () => event(lockAt),
+    },
+    performances: { find: async () => [], linedUp: async () => [], replace: async () => "saved" },
+    documents: { pdfLines: async () => "unreadable" },
+    now: () => new Date("2026-07-10T20:00:00Z"),
+  }) as never;
+
+describe("evening results use cases", () => {
+  it("reads a whole evening and leaves the heats apart", async () => {
+    const preview = await previewEvening(ports("2026-07-10T18:00:00Z")).execute({
+      competitionSlug: "meet",
+      source: { kind: "text", text: DOC },
+    });
+    expect(preview.items).toHaveLength(1);
+    expect(preview.items[0]!.problems).toEqual([]);
+    expect(preview.skipped).toHaveLength(1);
+  });
+
+  it("refuses to send an event whose predictions are still open", async () => {
+    await expect(
+      sendEveningEvent(ports("2026-07-11T18:00:00Z")).execute({
+        competitionSlug: "meet",
+        eventSlug: "100-m-men-final",
+        text: DOC,
+        correct: false,
+      }),
+    ).rejects.toMatchObject({ code: "EVENING_EVENT_OPEN" });
+  });
+
+  it("refuses a document that is too long", async () => {
+    await expect(
+      previewEvening(ports("2026-07-10T18:00:00Z")).execute({
+        competitionSlug: "meet",
+        source: { kind: "text", text: "x\n".repeat(3_001) },
+      }),
+    ).rejects.toBeInstanceOf(UseCaseError);
+  });
+});
