@@ -8,13 +8,14 @@ const competition = (n: number, name = `Meeting démo ${n}`): RankableCompetitio
   slug: `meeting-${n}`,
   name,
   href: `/classement?vue=general&competition=meeting-${n}`,
+  season: 2027,
 });
 const season = [5, 4, 3, 2, 1].map((n) => competition(n));
 
 const meta = {
   title: "Leaderboard/CompetitionSheet",
   component: CompetitionSheet,
-  args: { competitions: season, chosen: null },
+  args: { competitions: season, preferredSeason: 2027, chosen: null },
   parameters: { nextjs: { appDirectory: true } },
   decorators: [
     (Story) => (
@@ -76,5 +77,27 @@ export const SheetOpen: Story = {
       "aria-current",
       "true",
     );
+  },
+};
+
+// Twelve competitions of 2026-27, then two of 2025-26.
+const many = [
+  ...Array.from({ length: 12 }, (_, i) => competition(20 - i)),
+  { ...competition(2, "Meeting ancien"), season: 2026 },
+  { ...competition(1, "Finale ancienne"), season: 2026 },
+];
+
+/** One season at a time: ten lines, then « Voir plus », and a search reaches the older season. */
+export const ManySeasons: Story = {
+  args: { competitions: many },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Une compétition" }));
+    const sheet = within(await within(document.body).findByRole("dialog"));
+    await expect(sheet.getAllByRole("link")).toHaveLength(10);
+    await userEvent.click(sheet.getByRole("button", { name: "Voir plus (2)" }));
+    await expect(sheet.getAllByRole("link")).toHaveLength(12);
+    await userEvent.type(sheet.getByRole("searchbox"), "ancien");
+    await expect(sheet.getAllByRole("link")).toHaveLength(2);
+    await expect(sheet.getAllByText("Saison 2025-26")).toHaveLength(2);
   },
 };

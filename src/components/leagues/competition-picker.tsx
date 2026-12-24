@@ -4,13 +4,28 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
+import {
+  MoreButton,
+  SeasonButton,
+  SeasonSheet,
+  useSeasonPaging,
+} from "@/components/events/season-paging";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { FINISHED_PAGE_SIZE } from "@/domain/competition-search";
+import { seasonName } from "@/domain/season";
 import { cn } from "@/lib/utils";
 
 const text = messages.leagues.pronos;
 
 /** One choice of the sheet: its name, the line under it, where it leads. */
-export type CompetitionChoice = { key: string; name: string; sub: string; href: string };
+export type CompetitionChoice = {
+  key: string;
+  name: string;
+  sub: string;
+  href: string;
+  /** The season of a finished competition: one season at a time, searches reach all (#2047). */
+  season?: number;
+};
 
 /** Case and accents aside: « rome » finds « Golden Gala Rome », « ostrava » finds « Ostrava ». */
 const fold = (value: string) =>
@@ -29,6 +44,7 @@ export function CompetitionPicker({
   current,
   now,
   groups,
+  preferredSeason = null,
   defaultOpen = false,
 }: {
   /** The choice shown on the button. */
@@ -40,13 +56,22 @@ export function CompetitionPicker({
     coming: CompetitionChoice[];
     finished: CompetitionChoice[];
   };
+  /** The season the finished competitions open on: `displayedSeason()` (#2047). */
+  preferredSeason?: number | null;
   /** Opened at first (stories). */
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState("");
   const button = useRef<HTMLButtonElement>(null);
-  const close = () => setOpen(false);
+  const seasons = [
+    ...new Set(groups.finished.flatMap((c) => (c.season === undefined ? [] : [c.season]))),
+  ].sort((a, b) => b - a);
+  const paging = useSeasonPaging(seasons, preferredSeason);
+  const close = () => {
+    paging.backToList();
+    setOpen(false);
+  };
   // Once the sheet has closed (its own effect runs first), the focus goes back to the button.
   const wasOpen = useRef(open);
   useEffect(() => {
@@ -56,12 +81,38 @@ export function CompetitionPicker({
   const wanted = fold(query.trim());
   const keep = (choices: CompetitionChoice[]) =>
     wanted ? choices.filter((c) => fold(c.name).includes(wanted)) : choices;
+  // Without a search, one season of finished competitions, 10 then « Voir plus »; a search
+  // reaches every season and names it (#2047).
+  const inSeason = groups.finished.filter(
+    (c) => paging.season === null || c.season === undefined || c.season === paging.season,
+  );
+  const finished = wanted
+    ? groups.finished.map((c) =>
+        c.season === undefined
+          ? c
+          : { ...c, sub: `${c.sub}, ${messages.seasonChoice.name(seasonName(c.season))}` },
+      )
+    : inSeason.slice(0, FINISHED_PAGE_SIZE * paging.pages);
+  const hidden = wanted ? 0 : inSeason.length - finished.length;
   const shown = [
     { key: "current", title: text.groups.current, choices: keep(groups.current) },
     { key: "coming", title: text.groups.coming, choices: keep(groups.coming) },
-    { key: "finished", title: text.groups.finished, choices: keep(groups.finished) },
+    { key: "finished", title: text.groups.finished, choices: keep(finished) },
   ].filter((g) => g.choices.length > 0);
   const showNow = !wanted || fold(now.name).includes(wanted);
+
+  if (paging.view === "seasons") {
+    return (
+      <SeasonSheet
+        open={open}
+        onClose={close}
+        seasons={seasons}
+        season={paging.season}
+        onPick={paging.pickSeason}
+        onBack={paging.backToList}
+      />
+    );
+  }
 
   return (
     <>
@@ -88,15 +139,23 @@ export function CompetitionPicker({
         onClose={close}
         title={text.sheetTitle}
         header={
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value.slice(0, 60))}
-            maxLength={60}
-            placeholder={text.search}
-            aria-label={text.search}
-            className="min-h-11 w-full rounded-xl border border-border bg-card px-3 text-base text-card-foreground"
-          />
+          <div className="flex flex-col gap-2">
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value.slice(0, 60));
+                paging.resetPages();
+              }}
+              maxLength={60}
+              placeholder={text.search}
+              aria-label={text.search}
+              className="min-h-11 w-full rounded-xl border border-border bg-card px-3 text-base text-card-foreground"
+            />
+            {!wanted && paging.season !== null && seasons.length > 1 && (
+              <SeasonButton season={paging.season} onClick={paging.openSeasons} />
+            )}
+          </div>
         }
       >
         <div className="flex flex-col gap-4">
@@ -118,6 +177,9 @@ export function CompetitionPicker({
                   <Choice key={c.key} choice={c} active={current.key === c.key} onPick={close} />
                 ))}
               </ul>
+              {group.key === "finished" && hidden > 0 && (
+                <MoreButton hidden={hidden} onMore={paging.morePages} />
+              )}
             </section>
           ))}
           {!showNow && shown.length === 0 && (

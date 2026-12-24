@@ -60,8 +60,8 @@ export function finishedSeasons(
  * The season whose finished competitions the sheet lists (#2046): the preferred one
  * (`displayedSeason`) when it holds some, else the newest that does; null with none.
  */
-export function seasonShown(offered: number[], preferred: number): number | null {
-  return offered.includes(preferred) ? preferred : (offered[0] ?? null);
+export function seasonShown(offered: number[], preferred: number | null): number | null {
+  return preferred !== null && offered.includes(preferred) ? preferred : (offered[0] ?? null);
 }
 
 /** What a search finds: every season, the latest competition first, each with its season (#2046). */
