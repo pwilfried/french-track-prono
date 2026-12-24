@@ -13,7 +13,6 @@ import { currentDay } from "../../../competition";
 import { messages } from "../../../messages.fr";
 import { AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
-import { ManagerTabs } from "../manager-tabs";
 import { NewEveningForm } from "./new-evening-form";
 
 const t = messages.managerExpress;
@@ -43,8 +42,11 @@ export default async function ManagerExpressPage() {
   }
 
   return (
-    <AdminShell title={t.title} section="manager">
-      <ManagerTabs current="express" />
+    <AdminShell
+      title={t.title}
+      section="manager"
+      back={{ href: "/admin/competitions", label: t.backToCompetitions }}
+    >
       <p className="text-sm text-muted-foreground">{t.subtitle}</p>
       {loaded ? (
         <>
