@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import type { SeasonCutover } from "@/domain/season";
+
 import { CompetitionButton } from "./competition-button";
 import { CompetitionSheet, type SheetCompetition } from "./competition-sheet";
 
@@ -11,11 +13,15 @@ export function CompetitionSwitcher({
   competitions,
   myLeagueSlugs,
   today,
+  cutover,
+  preferredSeason,
 }: {
   shown: SheetCompetition;
   competitions: SheetCompetition[];
   myLeagueSlugs: string[];
   today: string;
+  cutover: SeasonCutover;
+  preferredSeason: number;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -32,6 +38,8 @@ export function CompetitionSwitcher({
         myLeagueSlugs={myLeagueSlugs}
         selected={shown.slug}
         today={today}
+        cutover={cutover}
+        preferredSeason={preferredSeason}
       />
     </>
   );
