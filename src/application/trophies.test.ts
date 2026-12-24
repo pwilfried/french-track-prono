@@ -147,7 +147,15 @@ const member = (userId: string, joinedAt = joined) => ({ userId, joinedAt });
  * and dan; « Ligue de septembre » plays « Meeting de septembre » too, not over on 2026-08-14. The
  * FrenchTrack account `ft` played in June. Mercato, a Manager league, ended in July.
  */
-function world(trophies: Trophy[] = [], options: { closedA?: boolean } = {}) {
+function world(
+  trophies: Trophy[] = [],
+  options: {
+    closedA?: boolean;
+    /** The FrenchTrack account plays « Les lanceurs » too: five players. */
+    ftInL?: boolean;
+    exclusions?: SeasonFacts["exclusions"];
+  } = {},
+) {
   const june = { slug: "meeting-juin", endsOn: "2026-06-14" };
   const september = { slug: "meeting-septembre", endsOn: "2026-09-26" };
   const facts: Omit<SeasonFacts, "witnessId"> = {
@@ -156,7 +164,9 @@ function world(trophies: Trophy[] = [], options: { closedA?: boolean } = {}) {
       {
         id: "L",
         name: "Les lanceurs",
-        members: ["ana", "bob", "cyd", "dan"].map((id) => member(id)),
+        members: ["ana", "bob", "cyd", "dan", ...(options.ftInL ? ["ft"] : [])].map((id) =>
+          member(id),
+        ),
         competitions: [{ ...june, addedAt: null }],
         families: [],
       },
@@ -183,6 +193,7 @@ function world(trophies: Trophy[] = [], options: { closedA?: boolean } = {}) {
         ],
       },
     ],
+    ...(options.exclusions ? { exclusions: options.exclusions } : {}),
   };
   const store = createInMemoryTrophyStore({
     players,
@@ -208,7 +219,11 @@ function world(trophies: Trophy[] = [], options: { closedA?: boolean } = {}) {
   });
   const award = (today: string) => awardSeasonTrophies(ports(today)).execute({ season: 2026 });
   const daily = (today: string) => awardDueTrophies(ports(today)).execute();
-  return { store, award, daily, ports };
+  /** The admin excludes (or takes back) players from the rankings of 2026 (#1316). */
+  const exclude = (exclusions: NonNullable<SeasonFacts["exclusions"]>) => {
+    facts.exclusions = exclusions;
+  };
+  return { store, award, daily, ports, exclude };
 }
 
 const summary = (
@@ -557,6 +572,105 @@ describe("announcing the fresh trophies (#1134)", () => {
     expect(kinds(store.news())).toContain("witness");
     expect(kinds(store.moments())).not.toContain("general");
     expect(kinds(store.moments())).not.toContain("witness");
+  });
+});
+
+describe("excluding a cheater from a season ranking (#1316)", () => {
+  const leaguePodium = (trophies: Trophy[]) =>
+    summary(trophies.filter((t) => t.kind === "league" && t.leagueId === "L"));
+
+  it("makes the podium of the league again without the player excluded, without duplicates", async () => {
+    // Given « Les lanceurs » with five players, its podium drawn: ana, bob, ft
+    const { store, award, exclude } = world([], { ftInL: true });
+    await award("2026-08-14");
+    expect(leaguePodium(store.all())).toEqual([
+      "ana league gold L",
+      "bob league silver L",
+      "ft league bronze L",
+    ]);
+
+    // When the admin excludes ana from the league ranking and the trophies are drawn again
+    exclude([{ userId: "ana", leagueId: "L" }]);
+    const { fresh } = await award("2026-08-14");
+
+    // Then bob moves up to gold, ft to silver, cyd enters the podium; ana keeps her Manager silver
+    expect(leaguePodium(store.all())).toEqual([
+      "bob league gold L",
+      "cyd league bronze L",
+      "ft league silver L",
+    ]);
+    expect(summary(fresh)).toEqual([
+      "bob league gold L",
+      "cyd league bronze L",
+      "ft league silver L",
+    ]);
+    expect(
+      store
+        .all()
+        .filter((t) => t.userId === "ana")
+        .map((t) => t.kind),
+    ).toEqual(["manager"]);
+  });
+
+  it("tells the league the podium changed, without naming anybody", async () => {
+    // Given the podium of « Les lanceurs » announced
+    const { store, award, exclude } = world([], { ftInL: true });
+    await award("2026-08-14");
+
+    // When ana is excluded and the trophies are drawn again
+    exclude([{ userId: "ana", leagueId: "L" }]);
+    await award("2026-08-14");
+
+    // Then the feed gets one « Podium mis à jour » moment, with no podium (no names)
+    const updated = store.moments().filter((m) => m.updated);
+    expect(updated).toHaveLength(1);
+    expect(updated[0]).toMatchObject({ feed: "league", leagueId: "L", trophy: "league" });
+    expect(updated[0]!.podium).toBeUndefined();
+    expect(updated[0]!.userId).not.toBe("ana");
+  });
+
+  it("leaves a player excluded from the general ranking out of its laurels only", async () => {
+    // Given ana excluded from the general ranking of 2026
+    const { store, award } = world([], { exclusions: [{ userId: "ana", leagueId: null }] });
+
+    // When the season is over and drawn
+    await award("2026-10-02");
+
+    // Then she has no laurels, but keeps the podium of her league
+    const ana = store.all().filter((t) => t.userId === "ana");
+    expect(ana.some((t) => t.kind === "general")).toBe(false);
+    expect(ana.some((t) => t.kind === "league" && t.leagueId === "L")).toBe(true);
+    expect(store.all().some((t) => t.kind === "general" && t.userId === "bob")).toBe(true);
+  });
+
+  it("gives the trophies of before back once the exclusion is undone", async () => {
+    // Given the podium drawn, then ana excluded and the podium made again
+    const { store, award, exclude } = world([], { ftInL: true });
+    await award("2026-08-14");
+    const before = summary(store.all());
+    exclude([{ userId: "ana", leagueId: "L" }]);
+    await award("2026-08-14");
+
+    // When the exclusion is undone and the trophies drawn again
+    exclude([]);
+    await award("2026-08-14");
+
+    // Then the trophies are those of before
+    expect(summary(store.all())).toEqual(before);
+  });
+
+  it("does not draw a past season again when an account is deleted", async () => {
+    // Given the 2026 season drawn once over
+    const { store, daily } = world();
+    await daily("2026-10-02");
+    const season2026 = summary(store.all().filter((t) => t.season === 2026));
+
+    // When, in November, the daily draw runs (an account deleted since takes its lines away)
+    const drawn = await daily("2026-11-15");
+
+    // Then only the season running is drawn: the podiums of 2026 are not made again
+    expect(drawn.map((d) => d.season)).toEqual([2027]);
+    expect(summary(store.all().filter((t) => t.season === 2026))).toEqual(season2026);
   });
 });
 

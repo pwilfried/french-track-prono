@@ -295,6 +295,17 @@ describe("homeCommunityCard", () => {
     ).toEqual({ kind: "season_end", moment: later });
   });
 
+  it("never takes a podium made again for an end of season (#1316)", () => {
+    const first = seasonEnd("first", "2026-11-14T11:00:00.000Z");
+    const updated = {
+      ...seasonEnd("updated", "2026-11-15T11:00:00.000Z"),
+      trophy: { kind: "league" as const, updated: true as const },
+    };
+    expect(
+      homeCommunityCard({ polls: [], announcements: [], moments: [first, updated] }, NOW),
+    ).toEqual({ kind: "season_end", moment: first });
+  });
+
   it("is null when there is nothing of the kind", () => {
     const other = {
       ...moment("podium", "2026-11-14T12:00:00.000Z"),

@@ -118,6 +118,47 @@ describe("reading several competitions", () => {
   });
 });
 
+describe("a member excluded from the league ranking of a season (#1316)", () => {
+  it("leaves the member out of the ranking of that season, their points kept elsewhere", async () => {
+    // given Ana excluded from the 2026 season of the league (competitions june and july), not
+    // from 2027 (competition october)
+    const byCompetition = {
+      june: [line("ana", 9), line("bob", 3)],
+      july: [line("ana", 4), line("cyd", 1)],
+      october: [line("ana", 2), line("bob", 1)],
+    };
+    const ports = {
+      ranking: ranking([], byCompetition),
+      leagues: leagues([
+        { ...member("ana"), excludedFrom: ["june", "july"] },
+        member("bob"),
+        member("cyd"),
+      ]),
+    };
+
+    // when the rankings of both seasons are read
+    const season2026 = await getLeagueRanking(ports).execute({
+      leagueId: "l1",
+      competitionSlugs: ["june", "july"],
+    });
+    const season2027 = await getLeagueRanking(ports).execute({
+      leagueId: "l1",
+      competitionSlugs: ["october"],
+    });
+
+    // then she is not in 2026, the others move up; she is in 2027 with her points
+    expect(season2026.map((p) => [p.pseudo, p.rank])).toEqual([
+      ["BOB", 1],
+      ["CYD", 2],
+    ]);
+    expect(season2027.map((p) => [p.pseudo, p.points])).toEqual([
+      ["ANA", 2],
+      ["BOB", 1],
+      ["CYD", 0],
+    ]);
+  });
+});
+
 describe("rank movement since the last finished competition (#661)", () => {
   it("moves a league member without points down when the others scored in the last competition", async () => {
     const byCompetition = { first: [line("ana", 2)], last: [line("bob", 5)] };

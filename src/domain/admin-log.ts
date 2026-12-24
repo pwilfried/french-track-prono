@@ -37,6 +37,7 @@ const CATEGORY = {
   moderate_player: "moderation",
   moderate_club: "moderation",
   review_suggestion: "moderation",
+  exclude_from_ranking: "moderation",
 } as const satisfies Record<string, AdminLogCategory>;
 
 /** Every kind of line the database writes (`admin_actions.action`). */
