@@ -50,7 +50,7 @@ export default async function SuggestionPage({
         href={from}
         label={fromSettings ? text.backToSettings : text.back}
         title={text.title}
-        subtitle={text.intro}
+        subtitle={mine?.remainingToday === 0 ? undefined : text.intro}
       />
       <SuggestionForm
         send={sendSuggestionAction}
