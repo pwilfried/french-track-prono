@@ -396,49 +396,26 @@ export const messages = {
       poll: "Sondage",
       episode: "Podcast",
       announcement: "FrenchTrack",
-      badges: "Badges",
-      season_end: "Fin de saison",
-      badgesText: (n: number) =>
-        n <= 1 ? "1 badge gagné dans tes ligues" : `${n} badges gagnés dans tes ligues`,
-      seasonEndText: (league: string) => `${league} a son podium`,
+      leagues: "Dans tes ligues",
+      leaguesText: (n: number) => (n <= 1 ? "1 nouveauté" : `${n} nouveautés`),
     },
     pageTitle: "Ma communauté",
-    pageSubtitle: "Les moments de tes ligues, les annonces FrenchTrack et les sondages.",
+    pageSubtitle: "Les nouveautés de tes ligues, les annonces FrenchTrack et les sondages.",
     back: "Retour à l'accueil",
     empty:
-      "Rien de neuf pour l'instant. Les moments de tes ligues, les annonces FrenchTrack et les sondages arriveront ici.",
-    /** The page feed (#1452): filters, one card per league evening. */
+      "Rien de neuf pour l'instant. Les nouveautés de tes ligues, les annonces FrenchTrack et les sondages arriveront ici.",
+    /** The page « Ma communauté » (#1989): polls, one line per league with news, FrenchTrack. */
     feed: {
       back: "Retour",
       title: "Ma communauté",
-      filtersLabel: "Filtrer le fil",
-      filters: {
-        all: "Tout",
-        leagues: "Ligues",
-        frenchtrack: "FrenchTrack",
-      },
       leaguesTitle: "Dans tes ligues",
       frenchtrackTitle: "De FrenchTrack",
-      /** The card of the badges of one day, in any of the leagues of the player (#1846). */
-      badgesTitle: (n: number, leagues: number) =>
-        `${n} ${n <= 1 ? "badge gagné" : "badges gagnés"}, dans ${leagues} de tes ligues`,
-      badgesDay: (day: string) => `Badges, ${day}`,
-      badgeLine: (pseudo: string, badge: string, level: string | null, league: string) =>
-        `${pseudo} : ${badge}${level ? ` ${level}` : ""}, ${league}`,
-      badgesMore: (n: number) => `Voir les ${n} badges`,
-      badgesLess: "Réduire",
-      empty:
-        "Rien ici pour l'instant. Les nouvelles de tes ligues arriveront après la prochaine soirée.",
+      /** « Les Pointes : 3 nouveautés »: the moments of the last 24 hours of a league. */
+      leagueNews: (league: string, n: number) =>
+        `${league} : ${n <= 1 ? "1 nouveauté" : `${n} nouveautés`}`,
+      seeLeagues: "Voir mes ligues",
+      empty: "Rien ici pour l'instant. Les annonces FrenchTrack et les sondages arriveront ici.",
       emptyAction: "Voir les compétitions",
-      seasonEnd: (day: string) => `Fin de saison, ${day}`,
-      /** A trophy or a badge of the evening: « Podium parfait pour Nadia ». */
-      awardLine: (label: string, pseudo: string) => `${label} pour ${pseudo}`,
-      winnerLine: (pseudo: string, trophy: string) => `${pseudo} repart avec le ${trophy}.`,
-      awards: (n: number) =>
-        n <= 1 ? `${n} trophée ou badge de la soirée` : `${n} trophées et badges de la soirée`,
-      podiumLabel: "Podium",
-      places: { gold: "1er", silver: "2e", bronze: "3e" },
-      lineMeta: (league: string, day: string) => `${league}, ${day}`,
       episode: "Nouvel épisode du podcast",
       ago: (iso: string, now: Date) => {
         const days = Math.floor((now.getTime() - Date.parse(iso)) / 86_400_000);
@@ -2662,7 +2639,7 @@ export const messages = {
     },
     /** The feed of a league (#671): the app tells the moments, nobody writes in it. */
     feed: {
-      title: "Les moments de la ligue",
+      title: "Le vestiaire",
       empty:
         "Rien encore. Le fil raconte les podiums parfaits, les changements de leader et les séries dès les premiers résultats.",
       tonight: (competition: string | null) =>
@@ -2980,6 +2957,10 @@ export const messages = {
       chip: (name: string | null) => `${name ?? "Une compétition"}`,
       sheetTitle: (count: number) => `Compétitions de la saison, ${count}`,
       empty: "Pas encore de compétition avec des finales cette saison.",
+      /** The sheet searches every season, and names each result's (#2047). */
+      search: "Chercher une compétition",
+      searchEmpty: "Aucune compétition ne correspond.",
+      seasonLine: (season: string) => `Saison ${season}`,
     },
     /** The league selector of the « Ligues » and « Ce soir » views and its sheet (#1385, #1435). */
     leagueSelector: {
@@ -5892,6 +5873,11 @@ export const messages = {
     scored: {
       competition: "Compétition",
       all: "Toutes",
+      /** The sheet of the competition choice, like the other pickers (#2047). */
+      sheetTitle: "Choisir une compétition",
+      search: "Chercher une compétition",
+      searchEmpty: "Aucune compétition ne correspond.",
+      seasonLine: (season: string) => `Saison ${season}`,
       empty: "Pas encore de points : ils arrivent quand le résultat est saisi.",
       headline: {
         perfect: "Podium parfait",

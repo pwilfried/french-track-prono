@@ -50,7 +50,7 @@ import { ANIMALS, BAND_ORDER, type Animal } from "@/domain/band";
 import { competitionDay, rankingStart } from "@/domain/competition";
 import { animalsOfDisciplines } from "@/domain/family-ranking";
 import { placeOf, previousCompetitionSlugs, rankingCompetitions } from "@/domain/ranking";
-import { ALL_SEASONS, seasonName } from "@/domain/season";
+import { ALL_SEASONS, competitionSeason, seasonName } from "@/domain/season";
 import {
   createSupabaseDisciplineRepository,
   createSupabaseFamilyRankingRepository,
@@ -68,6 +68,7 @@ import {
   currentDay,
   loadCompetitions,
   loadMyLeagues,
+  loadSeasonCutover,
   chosenRankingSeason,
 } from "../competition";
 import { messages } from "../messages.fr";
@@ -439,15 +440,15 @@ export default async function RankingPage({
           },
         ]
       : [];
-  // The competitions of the season with finals, the most recent first, in their sheet (#1435).
-  const seasonSlugs = new Set(ofSeason.map((c) => c.slug));
-  const seasonCompetitions = rankable
-    .filter((c) => seasonSlugs.has(c.slug))
-    .map((c) => ({
-      slug: c.slug,
-      name: c.name,
-      href: rankingHref("general", { competition: c.slug, saison }),
-    }));
+  // The competitions with finals, the most recent first, in their sheet: one season at a time,
+  // a search reaches all of them (#1435, #2047).
+  const cutover = await loadSeasonCutover();
+  const rankableCompetitions = rankable.map((c) => ({
+    slug: c.slug,
+    name: c.name,
+    season: competitionSeason(c, cutover),
+    href: rankingHref("general", { competition: c.slug, saison: competitionSeason(c, cutover) }),
+  }));
   // The league shown in « Ligues » or « Ce soir » stays the one shown in the other (#1435).
   const shownLeague = view === "ligue" ? league : view === "soir" ? tonightLeague : null;
   const tabHref = (v: RankingView) =>
@@ -572,7 +573,8 @@ export default async function RankingPage({
                   : []),
                 <CompetitionSheet
                   key="competition"
-                  competitions={seasonCompetitions}
+                  competitions={rankableCompetitions}
+                  preferredSeason={cumulative ? null : season}
                   chosen={chosen}
                 />,
               ]}
