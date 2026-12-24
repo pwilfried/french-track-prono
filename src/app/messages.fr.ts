@@ -4078,6 +4078,7 @@ export const messages = {
       close: "Replier les cartes",
       count: (n: number) => `${n} carte${n > 1 ? "s" : ""} sur 5`,
       full: "Tes 5 places sont prises : retire d'abord une carte.",
+      excess: (n: number) => `Garde 5 cartes : retires-en ${n}`,
       missing: (n: number) => `Choisis encore ${n} carte${n > 1 ? "s" : ""}`,
       until: "Tu pourras changer les cartes jusqu'au premier verrou de la ligue.",
       leagueOnly: "Les jokers ne comptent que dans la ligue.",

@@ -70,6 +70,11 @@ export function missingCards(jokers: readonly string[]): number {
   return Math.max(0, JOKER_HAND_SIZE - jokers.length);
 }
 
+/** How many cards too many: a league made before v0.65 keeps its 9 until the creator saves 5. */
+export function excessCards(jokers: readonly string[]): number {
+  return Math.max(0, jokers.length - JOKER_HAND_SIZE);
+}
+
 /** How long a joker the admin turned on shows « Nouveau » on the cards to choose from (#2043). */
 const NEW_JOKER_DAYS = 30;
 

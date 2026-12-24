@@ -11,6 +11,8 @@ import { Check } from "@/components/game/icons";
 import { cn } from "@/lib/utils";
 import {
   JOKER_SETS,
+  JOKER_HAND_SIZE,
+  excessCards,
   inCatalogueOrder,
   jokerSetOf,
   missingCards,
@@ -37,7 +39,9 @@ function JokerHandStrip({
     <ul
       aria-label={label}
       className="grid gap-1.5 rounded-2xl bg-game-action p-2"
-      style={{ gridTemplateColumns: `repeat(${Math.max(jokers.length, 1)}, minmax(0, 1fr))` }}
+      style={{
+        gridTemplateColumns: `repeat(${Math.min(Math.max(jokers.length, 1), JOKER_HAND_SIZE)}, minmax(0, 1fr))`,
+      }}
     >
       {jokers.map((joker, i) => (
         <li key={joker} className="flex min-w-0">
@@ -117,14 +121,15 @@ export function JokerChoicePicker({
   isPublic?: boolean;
   /** The 4 fixed jokers of a public league. */
   publicJokers?: readonly PredictionJoker[];
-  onMissingChange?: (missing: number) => void;
+  /** How many cards are missing, and how many too many (a league made before v0.65 has 9). */
+  onMissingChange?: (missing: number, excess: number) => void;
   /** The line under the cards. */
   note?: string;
 }) {
   const [chosen, setChosen] = useState<readonly PredictionJoker[]>(() =>
     initial.filter((j) => available.includes(j)),
   );
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => excessCards(chosen) > 0);
   const [refused, setRefused] = useState<PredictionJoker | null>(null);
   const hand = inCatalogueOrder(chosen);
   const set = jokerSetOf(chosen);
@@ -132,7 +137,7 @@ export function JokerChoicePicker({
   const choose = (next: readonly PredictionJoker[]) => {
     setChosen(next);
     setRefused(null);
-    onMissingChange?.(missingCards(next));
+    onMissingChange?.(missingCards(next), excessCards(next));
   };
   const toggle = (joker: PredictionJoker) => {
     const next = toggleJoker(chosen, joker);
@@ -204,7 +209,9 @@ export function JokerChoicePicker({
           </button>
           <div id="joker-cards" hidden={!open} className="flex flex-col gap-2">
             <p role="status" aria-live="polite" className="text-sm font-bold">
-              {text.choose.count(chosen.length)}
+              {excessCards(chosen) > 0
+                ? text.choose.excess(excessCards(chosen))
+                : text.choose.count(chosen.length)}
             </p>
             <ul className="flex flex-col gap-2">
               {available.map((joker) => {

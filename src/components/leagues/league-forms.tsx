@@ -10,7 +10,7 @@ import { Flag } from "@/components/game/icons";
 import type { Bib as BibValue } from "@/domain/bib";
 import { LEAGUE_NAME_MAX } from "@/domain/league";
 import type { LeagueFamily } from "@/domain/league-families";
-import { PUBLIC_LEAGUE_JOKERS } from "@/domain/league-joker-choice";
+import { PUBLIC_LEAGUE_JOKERS, excessCards, missingCards } from "@/domain/league-joker-choice";
 import type { PredictionJoker } from "@/domain/league-jokers";
 import type { PickableCompetition } from "@/domain/season-picker";
 
@@ -725,7 +725,8 @@ export function ChangeLeagueJokersForm({
   const [state, action] = useActionState<LeagueFormState, FormData>(changeLeagueJokersAction, {
     value: leagueId,
   });
-  const [missing, setMissing] = useState(0);
+  const [missing, setMissing] = useState(missingCards(current));
+  const [excess, setExcess] = useState(excessCards(current));
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="leagueId" value={leagueId} />
@@ -734,7 +735,10 @@ export function ChangeLeagueJokersForm({
         available={available}
         fresh={fresh}
         initial={state.jokers ?? current}
-        onMissingChange={setMissing}
+        onMissingChange={(m, e) => {
+          setMissing(m);
+          setExcess(e);
+        }}
         note={messages.leagueJokers.edit.note}
       />
       {state.error && (
@@ -745,12 +749,14 @@ export function ChangeLeagueJokersForm({
       <SubmitButton
         variant="game"
         pendingLabel={messages.leagueJokers.edit.saving}
-        disabled={missing > 0}
+        disabled={missing > 0 || excess > 0}
         className="min-h-14 w-full rounded-2xl text-[17px]"
       >
-        {missing > 0
-          ? messages.leagueJokers.choose.missing(missing)
-          : messages.leagueJokers.edit.save}
+        {excess > 0
+          ? messages.leagueJokers.choose.excess(excess)
+          : missing > 0
+            ? messages.leagueJokers.choose.missing(missing)
+            : messages.leagueJokers.edit.save}
       </SubmitButton>
     </form>
   );
