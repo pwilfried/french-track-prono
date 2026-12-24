@@ -1,6 +1,6 @@
 import { eventDiscipline } from "./race-history";
 import type { PdfFinal } from "./program-pdf";
-import { importReport, plain, type ImportLine } from "./start-list-import";
+import { importReport, nameKey, plain, type ImportLine } from "./start-list-import";
 
 type KnownDiscipline = { id: string; name: string };
 type KnownAthlete = { athleteId: string; name: string; countryCode: string };
@@ -62,4 +62,13 @@ export function matchProgram(
       athletes,
     ),
   }));
+}
+
+/**
+ * A line the admin confirms before anything is created: several known athletes are close, or the
+ * one found is spelt differently ("Ines Valadie" for "Inès Valadier"), never linked silently.
+ */
+export function isNearName(line: ImportLine): boolean {
+  if (line.status === "ambiguous") return true;
+  return line.status === "matched" && nameKey(line.athlete.name) !== nameKey(line.row.name);
 }
