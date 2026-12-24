@@ -15,6 +15,7 @@ import { InstallPrompt } from "@/components/shell/install-prompt";
 import { buttonVariants } from "@/components/ui/button";
 import { daysUntil, nextCompetition } from "@/domain/competition";
 import type { EventSummary } from "@/domain/event";
+import { displayedSeason } from "@/domain/season";
 import { eventsProgress, filterCounts, filterEvents, type EventFilter } from "@/domain/event-list";
 import { defaultDay, eventsBySession, eventsOfDay, programDays } from "@/domain/program";
 import { createSupabaseProgramAlertRepository } from "@/infra";
@@ -25,6 +26,7 @@ import {
   currentDay,
   loadCompetitions,
   loadMyLeaguesState,
+  loadSeasonCutover,
   playerCompetitions,
   type ShownCompetition,
 } from "../../competition";
@@ -94,11 +96,12 @@ export default async function CompetitionsPage({
 }) {
   const search = await searchParams;
   // A competition chosen (?competition=), else the next one of my leagues (#352).
-  const [choices, lists, leagues, user] = await Promise.all([
+  const [choices, lists, leagues, user, cutover] = await Promise.all([
     playerCompetitions(),
     loadCompetitions(),
     loadMyLeaguesState(),
     getCurrentUser(),
+    loadSeasonCutover(),
   ]);
   const competition = await currentCompetition(paramText(search.competition) ?? choices.preferred);
   const [loaded, mine, families, toDo] = await Promise.all([
@@ -132,6 +135,8 @@ export default async function CompetitionsPage({
             (league) => league.competitionSlugs,
           )}
           today={currentDay()}
+          cutover={cutover}
+          preferredSeason={displayedSeason(all, currentCompetitionDay(), cutover)}
         />
       </div>
     </header>
