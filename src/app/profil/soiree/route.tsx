@@ -1,6 +1,8 @@
 import { getProfile } from "@/application/get-profile";
 import { createSupabaseProfileRepository } from "@/infra";
 
+import { cardToShare } from "@/domain/evening-card";
+
 import { getSessionClient, getVerifiedUser } from "../../session";
 import { eveningCardImage } from "./evening-card-image";
 import { loadEveningCard } from "./evening-card-data";
@@ -26,5 +28,5 @@ export async function GET() {
     true,
   );
   if (!card) return new Response(null, { status: 404 });
-  return eveningCardImage(card, site());
+  return eveningCardImage(cardToShare(card), site());
 }
