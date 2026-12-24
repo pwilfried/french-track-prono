@@ -61,6 +61,15 @@ const TEAM = /^\d+\s+([A-Z]{3})\s+(.+)$/;
 // A relayer of a team: "1 - DUPONT V (2004) 2 - EXEMPLE L".
 const RELAYER = /^\d+\s+-\s/;
 
+/** A title written twice on one line ("800m Men 800m Men") is read once. */
+function readOnce(line: string): string {
+  const words = line.split(/\s+/);
+  const half = words.length / 2;
+  if (words.length < 4 || !Number.isInteger(half)) return line;
+  const first = words.slice(0, half).join(" ");
+  return first === words.slice(half).join(" ") ? first : line;
+}
+
 function readTime(line: string): string | null {
   const m = line.trim().match(TIME);
   return m ? formatTime(m[1]!, m[2]!) : null;
@@ -113,7 +122,7 @@ function classifyRound(round: string | null): "final" | "other" | "unreadable" {
 export function parseProgramPdf(text: string): ProgramPdfParse {
   const lines = text
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map((line) => readOnce(line.trim()))
     .filter(Boolean);
   if (lines.join("").length < MIN_TEXT_LENGTH) return { error: "PDF_NO_TEXT" };
 
