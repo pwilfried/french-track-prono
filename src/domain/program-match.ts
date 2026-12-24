@@ -1,9 +1,17 @@
 import { eventDiscipline } from "./race-history";
 import type { PdfFinal } from "./program-pdf";
+import { relayCountryCode, relayTeamName } from "./relay-country";
 import { importReport, nameKey, plain, type ImportLine } from "./start-list-import";
 
 type KnownDiscipline = { id: string; name: string };
-type KnownAthlete = { athleteId: string; name: string; countryCode: string };
+type KnownAthlete = {
+  athleteId: string;
+  name: string;
+  countryCode: string;
+  /** A relay team (kind "team"); only these match a relay line. */
+  team?: boolean;
+  gender?: PdfFinal["gender"];
+};
 
 /**
  * The name of the base a final's discipline should have, or null when it is unknown. Reuses
@@ -52,16 +60,44 @@ export function matchProgram(
   return finals.map((final) => ({
     final,
     discipline: byKey.get(disciplineKey(wantedName(final) ?? "\u0000")) ?? null,
-    athletes: importReport(
-      final.athletes.map((a) => ({
-        name: a.name,
-        countryCode: a.countryCode,
-        seasonBest: null,
-        personalBest: null,
-      })),
-      athletes,
-    ),
+    athletes: final.relay
+      ? matchRelayTeams(final, athletes)
+      : importReport(
+          final.athletes.map((a) => ({
+            name: a.name,
+            countryCode: a.countryCode,
+            seasonBest: null,
+            personalBest: null,
+          })),
+          athletes,
+        ),
   }));
+}
+
+/**
+ * A relay line is linked to the team of the base by country code and sex, never by the name written
+ * in the PDF (English there, French in the base). A team really absent is created under its French
+ * name; an unknown country stays without a code, a point for the admin (never created silently).
+ */
+function matchRelayTeams(final: PdfFinal, athletes: KnownAthlete[]): ImportLine[] {
+  return final.athletes.map((a): ImportLine => {
+    const code = relayCountryCode(a.countryCode, a.name);
+    const frenchName = code ? relayTeamName(code) : null;
+    if (!code || !frenchName) {
+      const row = { name: a.name, countryCode: null, seasonBest: null, personalBest: null };
+      return { row, status: "new" };
+    }
+    const team = athletes.find(
+      (k) => k.team === true && k.countryCode === code && k.gender === final.gender,
+    );
+    const row = {
+      name: team?.name ?? frenchName,
+      countryCode: code,
+      seasonBest: null,
+      personalBest: null,
+    };
+    return team ? { row, status: "matched", athlete: team } : { row, status: "new" };
+  });
 }
 
 /**

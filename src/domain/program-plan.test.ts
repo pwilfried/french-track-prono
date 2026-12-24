@@ -206,3 +206,50 @@ describe("a new version of the PDF", () => {
     expect(plan).toEqual({ events: [], athletes: [] });
   });
 });
+
+describe("relay teams written in English", () => {
+  const teams = [
+    { athleteId: "t1", name: "États-Unis", countryCode: "USA", gender: "M" as const, team: true },
+    { athleteId: "t2", name: "États-Unis", countryCode: "USA", gender: "F" as const, team: true },
+    { athleteId: "a9", name: "Zed Usa", countryCode: "USA", gender: "M" as const },
+  ];
+  const relay = (names: [string, string][], gender: PdfFinal["gender"] = "M"): PdfFinal => ({
+    discipline: "4x100m Relay",
+    gender,
+    time: "19:00",
+    athletes: names.map(([countryCode, name]) => ({ name, countryCode })),
+    pacers: [],
+    relay: true,
+    sameCountryTeams: [],
+  });
+  const plan = (final: PdfFinal) => {
+    const events = matchProgram([final], [{ id: "Relais 4x100 m", name: "Relais 4x100 m" }], teams);
+    const schedule = scheduleProgram([final.time], ["2099-06-28"], [], "Europe/London");
+    return { events, schedule, plan: programPlan("c", events, schedule, [], settled()) };
+  };
+
+  it("links a team written in English to the team of the base by country and sex", () => {
+    const { plan: p } = plan(relay([["USA", "United States"]]));
+    expect(p).toMatchObject({ events: [{ entries: [{ athleteId: "t1" }] }], athletes: [] });
+    const women = plan(relay([["USA", "United States"]], "F")).plan;
+    expect(women).toMatchObject({ events: [{ entries: [{ athleteId: "t2" }] }], athletes: [] });
+  });
+
+  it("creates a team really absent under its French name", () => {
+    const { plan: p } = plan(relay([["JAM", "Jamaica"]]));
+    expect(p).toMatchObject({ athletes: [{ name: "Jamaïque", countryCode: "JAM", team: true }] });
+  });
+
+  it("raises a point for an unknown country instead of creating a team", () => {
+    const { events, schedule, plan: p } = plan(relay([["XXX", "Atlantis"]]));
+    expect(p).toEqual({ error: "PROGRAM_NOT_SETTLED" });
+    expect(openPoints(events, schedule, [], settled())).toEqual([
+      { kind: "country", index: 0, line: 0 },
+    ]);
+  });
+
+  it("recognises the English name when the code is missing", () => {
+    const { plan: p } = plan(relay([["", "United States"]]));
+    expect(p).toMatchObject({ events: [{ entries: [{ athleteId: "t1" }] }], athletes: [] });
+  });
+});

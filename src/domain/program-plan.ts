@@ -102,6 +102,8 @@ export type OpenPoint =
   | { kind: "discipline"; index: number }
   | { kind: "time"; index: number }
   | { kind: "name"; index: number; line: number }
+  /** A relay team whose country is unknown: never created in silence. */
+  | { kind: "country"; index: number; line: number }
   | { kind: "moved"; index: number; slug: string };
 
 /**
@@ -125,6 +127,9 @@ export function openPoints(
     const update = updates.get(index);
     if (update?.final.locked) return;
     event.athletes.forEach((line, j) => {
+      if (event.final.relay && line.status === "new" && !line.row.countryCode) {
+        return void points.push({ kind: "country", index, line: j });
+      }
       if (lineAthlete(line, choices.names[nameChoiceKey(index, j)]) === null) {
         points.push({ kind: "name", index, line: j });
       }
