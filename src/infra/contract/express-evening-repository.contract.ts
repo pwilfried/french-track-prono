@@ -6,7 +6,7 @@ import type { ExpressEveningRepository } from "@/application/manager-express-adm
  * An admin session, a player session, and a competition with a sprint, a distance race and a
  * field event in the future, in that order, each with six entrants; an athlete entered in none.
  */
-export type ExpressEveningWorld = {
+type ExpressEveningWorld = {
   admin: ExpressEveningRepository;
   player: ExpressEveningRepository;
   competitionSlug: string;

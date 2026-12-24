@@ -9,7 +9,7 @@ import type { ExpressTeamRepository } from "@/application/manager-express-team";
  * (or corrects) the places of an event: [athlete number, place]; `shareLeague` puts the two players
  * in one predictions league.
  */
-export type ExpressTeamWorld = {
+type ExpressTeamWorld = {
   player: ExpressTeamRepository;
   other: ExpressTeamRepository;
   visitor: ExpressTeamRepository;

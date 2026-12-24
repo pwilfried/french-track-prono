@@ -15,7 +15,7 @@ export const EXPRESS_BOUNDS = {
 } as const;
 
 /** An event of the evening: its discipline family, its start and the price of each kept athlete. */
-export type ExpressDraftEvent = { family: DisciplineFamily; startsAt: string; prices: number[] };
+type ExpressDraftEvent = { family: DisciplineFamily; startsAt: string; prices: number[] };
 
 export type ExpressDraft = { budget: number; eventCount: number; events: ExpressDraftEvent[] };
 

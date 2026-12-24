@@ -87,4 +87,11 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
   Manager express. Tests : `supabase/tests/manager_express_ranking.test.sql`,
   `src/infra/manager-express-ranking.use-cases.test.ts`, `e2e/manager-express-ranking.spec.ts`.
 
-La ligne de l'accueil (#2042) vient ensuite.
+## L'accueil et les jokers des ligues (#2042, #2212)
+
+- La ligne d'accueil de l'unique soirée ouverte et le signal de réussite (joueurs avec une équipe
+  dans deux soirées) sont décrits dans `docs/architecture.md`, « Manager express : ligne d'accueil
+  et signal de réussite (#2042) ».
+- Les jokers d'une ligue Manager (5 au choix du créateur d'une ligue privée, jeu fixe pour une
+  ligue publique) vivent dans `docs/architecture.md`, « Jokers Manager », et
+  `src/domain/manager-joker-choice.ts`. Le Manager express n'a aucun joker.

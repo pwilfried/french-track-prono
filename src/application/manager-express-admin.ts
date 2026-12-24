@@ -9,7 +9,7 @@ import {
 import { type ErrorCode, UseCaseError } from "./errors";
 
 /** A Manager express evening in the back-office list (#2039). */
-export type ExpressEveningSummary = {
+type ExpressEveningSummary = {
   id: string;
   competitionName: string;
   startsOn: string;
@@ -18,7 +18,7 @@ export type ExpressEveningSummary = {
 };
 
 /** An entrant of an event the admin may keep for the evening. */
-export type ExpressEntrant = { athleteId: string; name: string; seasonBest: string | null };
+type ExpressEntrant = { athleteId: string; name: string; seasonBest: string | null };
 
 /** An event of the competition, with its entrants. */
 export type ExpressCandidateEvent = {
@@ -30,10 +30,10 @@ export type ExpressCandidateEvent = {
   entrants: ExpressEntrant[];
 };
 
-export type ExpressPrice = { athleteId: string; price: number };
+type ExpressPrice = { athleteId: string; price: number };
 
 /** The events of the evening, in order, each with its kept athletes and their prices. */
-export type ExpressEveningEvents = { eventId: string; prices: ExpressPrice[] }[];
+type ExpressEveningEvents = { eventId: string; prices: ExpressPrice[] }[];
 
 /** An evening as the admin prepares it: its settings, its events and the competition's events. */
 export type ExpressEvening = {
