@@ -17,7 +17,6 @@ import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
 import { dismissEpisodeAction, publishEpisodeAction, removeCommunityItemAction } from "./actions";
-import { CommunityTabs } from "./community-tabs";
 import { AnnouncementForm, PodcastFeedForm, PollForm } from "./community-forms";
 
 const text = messages.adminCommunity;
@@ -215,7 +214,6 @@ export default async function AdminCommunityPage({
 
   return (
     <AdminShell title={text.title} section="community">
-      <CommunityTabs selected="announcements" />
       <p className="text-sm text-muted-foreground">{text.subtitle}</p>
       {podcast && podcast.pending.length > 0 && (
         <section aria-labelledby="podcast-ready" className={box}>

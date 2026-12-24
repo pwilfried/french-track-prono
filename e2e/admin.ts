@@ -7,15 +7,46 @@ export function adminMenu(page: Page) {
   return page.getByRole("navigation", { name: "Sections du back-office" });
 }
 
+/** The entry of the menu that holds each page that is only a tab (#2308). */
+const ENTRY_OF_TAB: Record<string, string> = {
+  "Tableau de bord": "À faire",
+  Soirées: "À faire",
+  Meetings: "Athlètes",
+  Disciplines: "Athlètes",
+  Clubs: "Joueurs",
+  Annonces: "Messages",
+  Sondages: "Messages",
+  Push: "Messages",
+  Anecdotes: "Messages",
+  Barème: "Règles du jeu",
+  Jokers: "Règles du jeu",
+  Récompenses: "Règles du jeu",
+  Équipe: "Administration",
+  Historique: "Administration",
+};
+
+/**
+ * Opens a page of the back-office from its menu entry or its tab: a tab is reached through its
+ * entry, then its own tab (the first tab is where the entry leads).
+ */
 export async function openAdminSection(page: Page, name: string) {
+  const entry = ENTRY_OF_TAB[name] ?? name;
   const menu = adminMenu(page);
-  const link = menu.getByRole("link", { name });
+  const link = menu.getByRole("link", { name: entry, exact: true });
   const from = page.url();
   // The page has hydrated (e2e/fixtures.ts, #1526): the clicks are not lost (#1520, #1529).
   const toggle = menu.locator("summary");
   if ((await toggle.isVisible()) && !(await link.isVisible())) await toggle.click();
   await link.click();
-  await page.waitForURL((url) => url.href !== from);
+  await page.waitForURL((url) => entry !== name || url.href !== from);
+  if (entry !== name) {
+    const tab = page.getByRole("tab", { name, exact: true });
+    if ((await tab.getAttribute("aria-selected")) !== "true") {
+      const before = page.url();
+      await tab.click();
+      await page.waitForURL((url) => url.href !== before);
+    }
+  }
 }
 
 /** The key of each test admin's authenticator app, read under the QR code. */
