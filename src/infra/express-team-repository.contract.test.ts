@@ -10,6 +10,7 @@ const PRICES = [15, 12, 10, 7, 4];
 const DISCIPLINES = ["100 m", "1500 m", "Saut en longueur"];
 
 expressTeamRepositoryContract("in-memory fake", async () => {
+  let now = new Date("2030-08-13T10:00:00Z");
   const events = DISCIPLINES.map((_, i) => ({
     eventId: `event-${i}`,
     athleteIds: PRICES.map((_, n) => `athlete-${i}-${n}`),
@@ -38,7 +39,7 @@ expressTeamRepositoryContract("in-memory fake", async () => {
         })),
       },
     ],
-    { now: () => new Date("2030-08-13T10:00:00Z") },
+    { now: () => now },
   );
   return {
     player: store.session("player"),
@@ -46,6 +47,15 @@ expressTeamRepositoryContract("in-memory fake", async () => {
     visitor: store.session(null),
     eveningId: "evening",
     events,
+    lock: async () => {
+      now = new Date("2030-08-13T18:16:00Z");
+    },
+    enterPlaces: async (event, places) => {
+      const { eventId, athleteIds } = events[event]!;
+      for (const athleteId of athleteIds) store.enterResult(eventId, athleteId, null);
+      for (const [n, place] of places)
+        store.enterResult(eventId, athleteIds[n - 1]!, { status: "ok", place });
+    },
     restore: async () => {},
   };
 });
@@ -101,6 +111,20 @@ if (url && key) {
       visitor: createSupabaseExpressTeamRepository(visitor, null),
       eveningId,
       events,
+      lock: async () => {
+        // A published evening is frozen (its triggers): set aside for this statement only.
+        sql(`begin; set local session_replication_role = replica;
+          update express_evenings set lock_at = now() - interval '1 minute'
+          where id = '${eveningId}'; commit;`);
+      },
+      enterPlaces: async (event, places) => {
+        const { eventId } = events[event]!;
+        sql(`delete from event_performances where event_id = '${eventId}' and status = 'ok';
+          insert into event_performances (event_id, athlete_id, status, place, mark)
+          select '${eventId}', a.id::uuid, 'ok', a.place, '10.00'
+          from unnest(array['${places.map(([n]) => athleteIds[n - 1]).join("','")}'],
+                      array[${places.map(([, place]) => place).join(",")}]) as a(id, place)`);
+      },
       restore: async () => {
         sql(`delete from competitions where slug = '${slug}'`);
       },

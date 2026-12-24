@@ -4,6 +4,13 @@ import {
   type ExpressTeamProblem,
   expressTeamProblem,
 } from "@/domain/manager-express-team";
+import {
+  type ExpressPerformance,
+  type ExpressRankedLine,
+  type ExpressScoreLine,
+  expressPlacePoints,
+  expressRanking,
+} from "@/domain/manager-express-score";
 
 import { type ErrorCode, UseCaseError } from "./errors";
 
@@ -15,6 +22,8 @@ export type ExpressPlayAthlete = {
   seasonBest: string | null;
   price: number;
   withdrawn: boolean;
+  /** Their result in the event (#2041), or null while there is none. */
+  result: ExpressPerformance | null;
 };
 
 export type ExpressPlayEvent = {
@@ -50,6 +59,14 @@ export interface ExpressTeamRepository {
   /** The signed-in player's team for the evening, or null (none yet, or a visitor). */
   myTeam(id: string): Promise<ExpressTeam | null>;
   save(id: string, picks: ExpressPick[]): Promise<{ spent: number } | ExpressTeamRefusal>;
+  /**
+   * The points and the credits of every team of the evening (#2041), computed by the database; no
+   * line before the lock. `leagues`: only the players who share a predictions league with the
+   * signed-in player (and them). Null for a visitor.
+   */
+  ranking(id: string, leagues: boolean): Promise<ExpressScoreLine[] | null>;
+  /** Whether the signed-in player belongs to a predictions league. */
+  hasLeague(): Promise<boolean>;
 }
 
 const REFUSALS: Record<ExpressTeamRefusal, ErrorCode> = {
@@ -117,6 +134,62 @@ export function saveExpressTeam(ports: { teams: ExpressTeamRepository }) {
       const outcome = await ports.teams.save(input.id, input.picks);
       if (typeof outcome === "string") throw new UseCaseError(REFUSALS[outcome]);
       return outcome;
+    },
+  };
+}
+
+/** An athlete of the player's team and what they bring (#2041). */
+export type ExpressScoredPick = {
+  event: ExpressPlayEvent;
+  athlete: ExpressPlayAthlete;
+  points: number;
+};
+
+/** The player's team with the points of each athlete, in the order of the events. */
+export function expressScoredTeam(
+  evening: ExpressPlayEvening,
+  team: ExpressTeam,
+): ExpressScoredPick[] {
+  return evening.events.flatMap((event) => {
+    const picked = team.picks.find((p) => p.eventId === event.eventId);
+    const athlete = event.athletes.find((a) => a.athleteId === picked?.athleteId);
+    return athlete
+      ? [{ event, athlete, points: expressPlacePoints(athlete.result ?? undefined) }]
+      : [];
+  });
+}
+
+/** How many events of the evening have no result yet. */
+export function expressEventsLeft(evening: ExpressPlayEvening): number {
+  return evening.events.filter((e) => e.athletes.every((a) => a.result === null)).length;
+}
+
+export type ExpressRankingView = {
+  lines: ExpressRankedLine[];
+  /** The signed-in player's line, or null when they have no team. */
+  me: ExpressRankedLine | null;
+  /** With `leagues`: whether the player is in a predictions league at all. */
+  hasLeague: boolean;
+};
+
+/**
+ * The ranking of a locked evening (#2041), for a signed-in player: points, then fewer credits
+ * spent; « Mes ligues » keeps the players who share a predictions league with them.
+ */
+export function getExpressRanking(ports: { teams: ExpressTeamRepository }) {
+  return {
+    async execute(input: {
+      id: string;
+      userId: string;
+      leagues: boolean;
+    }): Promise<ExpressRankingView> {
+      const [scores, hasLeague] = await Promise.all([
+        ports.teams.ranking(input.id, input.leagues),
+        input.leagues ? ports.teams.hasLeague() : true,
+      ]);
+      if (scores === null) throw new UseCaseError("EXPRESS_SIGN_IN");
+      const lines = expressRanking(scores);
+      return { lines, me: lines.find((l) => l.userId === input.userId) ?? null, hasLeague };
     },
   };
 }
