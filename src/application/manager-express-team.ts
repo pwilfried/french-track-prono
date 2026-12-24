@@ -44,6 +44,15 @@ export type ExpressPlayEvening = {
   events: ExpressPlayEvent[];
 };
 
+/** The evening the home offers (#2042): published, not yet locked, the one that locks first. */
+export type ExpressOpenEvening = {
+  id: string;
+  budget: number;
+  /** How many events, so how many athletes in a team: read from the evening, never written. */
+  events: number;
+  lockAt: string;
+};
+
 export type ExpressTeam = { picks: ExpressPick[]; spent: number };
 
 /** Why the database refused a team (the same checks as expressTeamProblem, done again there). */
@@ -56,6 +65,8 @@ export type ExpressTeamRefusal = "sign_in" | "not_found" | ExpressTeamProblem;
 export interface ExpressTeamRepository {
   /** A published evening, or null (a draft, or no such evening). */
   evening(id: string): Promise<ExpressPlayEvening | null>;
+  /** The published evening that is not locked yet (the first to lock), or null. */
+  openEvening(): Promise<ExpressOpenEvening | null>;
   /** The signed-in player's team for the evening, or null (none yet, or a visitor). */
   myTeam(id: string): Promise<ExpressTeam | null>;
   /**
@@ -211,6 +222,21 @@ export function getExpressRanking(ports: { teams: ExpressTeamRepository }) {
       if (scores === null) throw new UseCaseError("EXPRESS_SIGN_IN");
       const lines = expressRanking(scores);
       return { lines, me: lines.find((l) => l.userId === input.userId) ?? null, hasLeague };
+    },
+  };
+}
+
+/**
+ * The home line of an open evening (#2042): the evening and whether the player already has a
+ * team in it. Null when no evening is open.
+ */
+export function getOpenExpressEvening(ports: { teams: ExpressTeamRepository }) {
+  return {
+    async execute(signedIn: boolean): Promise<(ExpressOpenEvening & { composed: boolean }) | null> {
+      const open = await ports.teams.openEvening();
+      if (!open) return null;
+      const team = signedIn ? await ports.teams.myTeam(open.id) : null;
+      return { ...open, composed: team !== null };
     },
   };
 }

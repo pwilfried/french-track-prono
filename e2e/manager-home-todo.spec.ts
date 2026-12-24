@@ -13,8 +13,14 @@ test("the home lists a Manager league waiting for bids and opens it in one tap; 
   await page.waitForURL(/\/$/);
   const playerId = sql(`select id from auth.users where email = '${player.email}'`);
 
-  // No Manager league: no « Manager » block on the home.
-  await expect(page.getByRole("heading", { name: "Manager", exact: true })).toHaveCount(0);
+  // No Manager league: no league line in the « Manager » block (an open express evening of
+  // another test may show its own line there, #2042).
+  await expect(
+    page
+      .getByRole("region", { name: "Manager", exact: true })
+      .getByRole("listitem")
+      .filter({ hasNotText: /express/i }),
+  ).toHaveCount(0);
 
   // The schedule is drawn when the mercato closes, which takes a rival: alone, no matchday.
   const rivalId = sql(`with u as (

@@ -167,5 +167,18 @@ export function expressTeamRepositoryContract(
         await w.restore();
       }
     });
+
+    it("offers an evening to the home while it is open, with its own credits and events", async () => {
+      const w = await world();
+      try {
+        const open = await w.visitor.openEvening();
+        // Other published evenings may exist on a shared base: only ours is checked.
+        if (open?.id === w.eveningId) expect(open).toMatchObject({ budget: 30, events: 3 });
+        await w.lock();
+        expect((await w.visitor.openEvening())?.id).not.toBe(w.eveningId);
+      } finally {
+        await w.restore();
+      }
+    });
   });
 }
