@@ -58,8 +58,11 @@ export function statuetteOf(trophy: Trophy) {
   };
 }
 
-/** The line drawing of each kind of trophy (#1489): a cup for a league, the drawing of the feat else. */
-const ART = {
+/**
+ * The line drawing of each kind of trophy (#1489): a cup for a league, the drawing of the feat
+ * else. Also the catalogue of the back-office (#1315).
+ */
+export const TROPHY_ART = {
   general: Laurel,
   league: Cup,
   manager: Cup,
@@ -89,7 +92,7 @@ function TrophyObject({
   lines: string[];
   fresh?: boolean;
 }) {
-  const Art = ART[kind];
+  const Art = TROPHY_ART[kind];
   return (
     <li
       data-kind={kind}

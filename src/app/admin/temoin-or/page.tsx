@@ -1,5 +1,6 @@
 import { UseCaseError } from "@/application/errors";
 import { ErrorNotice } from "@/components/error-notice";
+import { seasonName } from "@/domain/season";
 import { createSupabaseRewardsAdminReader, createSupabaseTrophyRepository } from "@/infra";
 
 import { messages } from "../../messages.fr";
@@ -9,17 +10,26 @@ import { WitnessPickForm } from "./witness-pick-form";
 
 const text = messages.adminTrophies;
 
-/** The reference account of the Témoin d'or, chosen among the team only (#1315). */
+/**
+ * The reference account of the Témoin d'or, chosen among the team only (#1315), and the account
+ * waiting for the next season.
+ */
 export default async function AdminWitnessPage() {
   const { client } = await adminOnly();
   const back = { href: "/admin/recompenses", label: text.backToRewards };
-  let data: { pseudo: string | null; candidates: { id: string; pseudo: string }[] } | null;
+  const rewards = createSupabaseRewardsAdminReader(client);
+  let data: {
+    pseudo: string | null;
+    candidates: { id: string; pseudo: string }[];
+    pending: { pseudo: string; fromSeason: number } | null;
+  } | null;
   try {
-    const [pseudo, candidates] = await Promise.all([
+    const [pseudo, candidates, pending] = await Promise.all([
       createSupabaseTrophyRepository(client).witness(),
-      createSupabaseRewardsAdminReader(client).witnessCandidates(),
+      rewards.witnessCandidates(),
+      rewards.witnessPending(),
     ]);
-    data = { pseudo, candidates };
+    data = { pseudo, candidates, pending };
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     data = null;
@@ -31,7 +41,7 @@ export default async function AdminWitnessPage() {
       </AdminShell>
     );
   }
-  const { pseudo, candidates } = data;
+  const { pseudo, candidates, pending } = data;
   const current = candidates.find((c) => c.pseudo === pseudo) ?? null;
   return (
     <AdminShell title={text.witnessPageTitle} section="trophies" back={back}>
@@ -39,6 +49,11 @@ export default async function AdminWitnessPage() {
       <p className="text-sm font-semibold">
         {pseudo ? text.witnessCurrent(pseudo) : text.witnessNone}
       </p>
+      {pending && (
+        <p className="text-sm font-semibold">
+          {text.witnessWaiting(pending.pseudo, seasonName(pending.fromSeason))}
+        </p>
+      )}
       <WitnessPickForm candidates={candidates} currentId={current?.id ?? null} />
     </AdminShell>
   );
