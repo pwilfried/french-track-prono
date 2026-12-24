@@ -31,7 +31,9 @@ test("the admin closes a league, then reopens it", async ({ page }) => {
 
   // It is listed with the finished leagues.
   await page.goto("/ligues");
-  await expect(page.getByRole("heading", { name: "Ligues terminées" })).toBeVisible();
+  // The group is folded: the closed league stays hidden until it is opened.
+  await expect(page.getByText("Les Clôturés E2E")).toBeHidden();
+  await page.getByRole("button", { name: /^Terminées \(\d+\)/ }).click();
   await expect(page.getByText("Les Clôturés E2E")).toBeVisible();
 
   // Reopened in the same season: the banner goes.
