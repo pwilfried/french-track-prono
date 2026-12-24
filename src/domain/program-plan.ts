@@ -2,6 +2,7 @@ import { eventSlug } from "./competition";
 import type { EventGender } from "./event";
 import { disciplineKey, isNearName, type MatchedFinal } from "./program-match";
 import type { ScheduledEvent } from "./program-time";
+import { COUNTRY_SKIP, relayTeamName } from "./relay-country";
 import { athleteSlug, nameKey, type ImportLine } from "./start-list-import";
 
 /** A final already in the competition, compared with a new version of the PDF. */
@@ -30,9 +31,15 @@ export type ProgramChoices = {
   times: Record<string, "keep" | "take">;
   /** Absents of the new PDF to take off the start list, "slug:athleteId" (none by default). */
   removed: string[];
+  /** A relay line without a known country, "event:line" → a country code, or "skip" to leave it out. */
+  countries: Record<string, string>;
 };
 
 export const nameChoiceKey = (event: number, line: number) => `${event}:${line}`;
+/** A country answer counts when it leaves the team out or names a country of the list. */
+const countrySettled = (answer: string | undefined) =>
+  answer === COUNTRY_SKIP || (answer !== undefined && relayTeamName(answer) !== null);
+
 export const absentKey = (slug: string, athleteId: string) => `${slug}:${athleteId}`;
 
 /** The athlete a line names once the admin answered, "new" to create, null while not answered. */
@@ -127,7 +134,12 @@ export function openPoints(
     const update = updates.get(index);
     if (update?.final.locked) return;
     event.athletes.forEach((line, j) => {
-      if (event.final.relay && line.status === "new" && !line.row.countryCode) {
+      if (
+        event.final.relay &&
+        line.status === "new" &&
+        !line.row.countryCode &&
+        !countrySettled(choices.countries[nameChoiceKey(index, j)])
+      ) {
         return void points.push({ kind: "country", index, line: j });
       }
       if (lineAthlete(line, choices.names[nameChoiceKey(index, j)]) === null) {
@@ -199,6 +211,7 @@ export function programPlan(
     const { gender } = event.final;
     const entries: PlannedEntry[] = [];
     event.athletes.forEach((line, j) => {
+      if (choices.countries[nameChoiceKey(index, j)] === COUNTRY_SKIP) return;
       const id = lineAthlete(line, choices.names[nameChoiceKey(index, j)]);
       if (id && id !== "new") {
         if (!entries.some((e) => "athleteId" in e && e.athleteId === id)) {

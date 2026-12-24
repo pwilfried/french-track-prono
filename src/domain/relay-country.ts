@@ -50,3 +50,9 @@ export function relayCountryCode(code: string | null, nameAsWritten: string): st
 export function relayTeamName(code: string): string | null {
   return byCode.get(code)?.fr ?? null;
 }
+
+/** The nations a relay country can be chosen among: code and French name. */
+export const RELAY_COUNTRY_CHOICES = COUNTRIES.map(({ code, fr }) => ({ code, name: fr }));
+
+/** The answer that leaves a relay team out of the program. */
+export const COUNTRY_SKIP = "skip";

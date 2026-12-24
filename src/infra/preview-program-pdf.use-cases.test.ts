@@ -88,6 +88,7 @@ describe("importProgramPdf", () => {
     names: {},
     times: {},
     removed: [],
+    countries: {},
     ...over,
   });
 
