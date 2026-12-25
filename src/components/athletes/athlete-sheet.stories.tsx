@@ -13,8 +13,7 @@ const record = (
   mark: string,
   date: string,
   meeting: string | null = "Meeting de démo",
-  verified = true,
-): SheetRecord => ({ discipline, kind, mark, date, meeting, verified });
+): SheetRecord => ({ discipline, kind, mark, date, meeting });
 
 // A fictitious athlete: no real name in the stories.
 const sheet: AthleteSheet = {
@@ -27,7 +26,7 @@ const sheet: AthleteSheet = {
   managerPrice: 18,
   records: [
     { ...record("100 m", "pr", "10.95", "2025-07-14", "Paris"), source: "wikidata" },
-    record("100 m", "sb", "11.02", "2026-06-20", "Rome", false),
+    { ...record("100 m", "sb", "11.02", "2026-06-20", "Rome"), source: "world_athletics" },
   ],
 };
 
@@ -83,10 +82,9 @@ export const Default: Story = {
     await expect(canvas.getByText("Cote Manager : 18 crédits")).toBeInTheDocument();
     await expect(canvas.getByText("10.95")).toBeVisible();
     await expect(canvas.getByText("Source : Wikidata")).toBeVisible();
-    // A mark to check says so in words, a tap explains (no more red « ? »).
-    await expect(canvas.queryByText("?")).toBeNull();
-    await userEvent.click(canvas.getByText("à vérifier"));
-    await expect(canvas.getByText(/pas encore contrôlé/)).toBeVisible();
+    // The source alone: no mark is said to be checked or not (#2500).
+    await expect(canvas.getByText("Source : World Athletics")).toBeVisible();
+    await expect(canvas.queryByText(/vérifi/)).toBeNull();
     // The reference season is open; « Régulière » from 50 %.
     await expect(canvas.getByRole("tab", { selected: true })).toHaveTextContent("2025-26");
     await expect(canvas.getByText("Régulière")).toBeVisible();
@@ -128,7 +126,14 @@ export const SeveralDisciplines: Story = {
         ...sheet.records,
         record("200 m", "pr", "22.30", "2024-08-02", "Lyon"),
         record("200 m", "sb", "22.41", "2026-07-10", "Marseille"),
-        record("400 m", "pr", "51.20", "2023-05-01", null, false),
+        {
+          discipline: "400 m",
+          kind: "pr",
+          mark: "51.20",
+          date: null,
+          meeting: null,
+          source: "world_athletics",
+        },
       ],
     },
   },
@@ -137,6 +142,8 @@ export const SeveralDisciplines: Story = {
     const others = canvas.getByRole("region", { name: "Ses autres épreuves" });
     await expect(within(others).getAllByRole("listitem")).toHaveLength(2);
     await expect(within(others).getByText("Lyon, 2024")).toBeVisible();
+    // Neither place nor date: the source.
+    await expect(within(others).getByText("Source : World Athletics")).toBeVisible();
     await expect(canvas.getByRole("link", { name: "Retour aux athlètes" })).toHaveAttribute(
       "href",
       "/athletes?tri=nom",

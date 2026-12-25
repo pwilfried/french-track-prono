@@ -58,18 +58,6 @@ function Banner({ back, country }: { back: SheetBack; country: string | null }) 
   );
 }
 
-/** A mark still to check, said in words; a tap tells why (no more red « ? »). */
-function ToCheck() {
-  return (
-    <details className="group text-xs">
-      <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 font-bold text-game-copper-text underline underline-offset-2">
-        {text.toCheck}
-      </summary>
-      <span className="mt-1 block text-game-ink-soft">{text.toCheckHelp}</span>
-    </details>
-  );
-}
-
 /** One tile, Record or Saison: the mark, where and when on two lines, its source. */
 function MarkTile({
   title,
@@ -95,7 +83,6 @@ function MarkTile({
           <span className="font-game text-3xl leading-tight font-extrabold tabular-nums">
             {record.mark}
           </span>
-          {!record.verified && <ToCheck />}
           {record.meeting && <span className="text-xs break-words">{record.meeting}</span>}
           {record.date && <span className="text-xs text-game-ink-soft">{dayOf(record.date)}</span>}
           {record.source && (
@@ -114,10 +101,10 @@ function MarkTile({
   );
 }
 
-/** « Lyon, 2024 », or « à vérifier » for a mark not checked yet. */
+/** « Lyon, 2024 »; the source when neither place nor date is known. */
 function noteOf(record: SheetRecord): string {
-  if (!record.verified) return text.toCheck;
-  return [record.meeting, record.date?.slice(0, 4)].filter(Boolean).join(", ");
+  const where = [record.meeting, record.date?.slice(0, 4)].filter(Boolean).join(", ");
+  return where || (record.source ? text.sources[record.source] : "");
 }
 
 /**
