@@ -155,6 +155,13 @@ describe("player texts follow the settings of the back-office", () => {
     expect(messages.clubRanking.notRanked("AC Test", 13)).toContain("13");
   });
 
+  it("writes the budget and the events of an express evening", () => {
+    const { intro, of } = messages.managerExpressPlay;
+    expect(plain(intro("Paris", 4, 83))).toContain("83 crédits");
+    expect(plain(intro("Paris", 4, 83))).toContain("4 ");
+    expect(plain(of(83))).toBe("sur 83 crédits");
+  });
+
   it("lists every setting of the database in the survey of docs/", () => {
     const survey = readFileSync("docs/player-settings.md", "utf8");
     const sql = readdirSync("supabase/migrations")
