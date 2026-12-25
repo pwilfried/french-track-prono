@@ -5,6 +5,7 @@ import {
   type EventFixture,
   type PredictionWorld,
 } from "./contract/prediction-repository.contract";
+import type { PredictionEventFixture } from "./in-memory/prediction-repository";
 import { createTestCompetition, joinTestLeague, sql } from "./contract/database";
 import { signedInPlayer } from "./contract/test-player";
 import { createInMemoryPredictionRepository, createSupabasePredictionRepository } from "./index";
@@ -15,7 +16,7 @@ function fakeWorld(): PredictionWorld {
   const past = new Date(Date.now() - 3600_000).toISOString();
   // Like the real test events: a 100 m.
   const markRange = { min: 9, max: 14 };
-  const fixtures = [
+  const fixtures: PredictionEventFixture[] = [
     { id: "open-1", competitionSlug: "c", lockAt: future, athleteIds: athletes, markRange },
     { id: "open-2", competitionSlug: "c", lockAt: future, athleteIds: athletes, markRange },
     { id: "locked", competitionSlug: "c", lockAt: past, athleteIds: athletes },
@@ -32,6 +33,9 @@ function fakeWorld(): PredictionWorld {
     newPlayer: async () => ({ userId: crypto.randomUUID(), predictions: shared }),
     newPlayerWithoutLeague: async () => ({ userId: crypto.randomUUID(), predictions: shared }),
     openEvents: [event("open-1"), event("open-2")],
+    setNewBounds: (eventId) => {
+      fixtures.find((e) => e.id === eventId)!.markRange = { min: 18.5, max: 28 };
+    },
     lockedEvent: event("locked"),
     semiFinal: event("semi"),
   };
@@ -73,6 +77,10 @@ if (url && key) {
       newPlayer,
       newPlayerWithoutLeague,
       openEvents: [a, b],
+      // The bounds of the 100 m are shared by every test: the event becomes a 200 m instead.
+      setNewBounds: (eventId) => {
+        sql(`update events set discipline = '200 m' where id = '${eventId}'`);
+      },
       lockedEvent: c,
       semiFinal: semi,
     };

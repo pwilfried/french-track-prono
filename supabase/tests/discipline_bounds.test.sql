@@ -2,7 +2,7 @@
 -- only, counting at once, suggested from the marks on file; and the end of a discipline never used.
 -- Rolled back at the end.
 begin;
-select plan(48);
+select plan(54);
 
 insert into auth.users (id, email) values
   ('c2379000-0000-0000-0000-000000000001', 'admin@example.test'),
@@ -80,6 +80,20 @@ select is((select trim_scale(m1) from predictions where event_id = 'c2379000-000
   'a mark already saved stays');
 select throws_ok($$update predictions set m2 = 61 where event_id = 'c2379000-0000-0000-0000-0000000000e1'$$,
   'FT031', null, 'a new mark out of the new bounds is refused at once');
+-- #2552: the app sends the podium and the three marks together; a mark goes with its athlete.
+select lives_ok($$update predictions set p2 = 'c2379000-0000-0000-0000-000000000104', m1 = 80, m2 = null, m3 = null
+  where event_id = 'c2379000-0000-0000-0000-0000000000e1'$$, 'the podium changes with a mark saved before the bounds');
+select lives_ok($$update predictions set p1 = p3, p3 = p1, m1 = null, m3 = 80
+  where event_id = 'c2379000-0000-0000-0000-0000000000e1'$$, 'the mark follows its athlete to another step');
+select throws_ok($$update predictions set m3 = 81 where event_id = 'c2379000-0000-0000-0000-0000000000e1'$$,
+  'FT031', null, 'changed, it is checked against the new bounds');
+select throws_ok($$update predictions set m3 = 80, m2 = 80 where event_id = 'c2379000-0000-0000-0000-0000000000e1'$$,
+  'FT031', null, 'the same mark for another athlete is a new one');
+select throws_ok($$update predictions set p3 = 'c2379000-0000-0000-0000-000000000102', m3 = 80
+  where event_id = 'c2379000-0000-0000-0000-0000000000e1'$$,
+  'FT031', null, 'so is one left on the step of an athlete who goes');
+select lives_ok($$update predictions set p1 = p3, p3 = p1, m1 = 80, m3 = null
+  where event_id = 'c2379000-0000-0000-0000-0000000000e1'$$, 'and it moves back');
 select lives_ok($$update predictions set m1 = 60.5 where event_id = 'c2379000-0000-0000-0000-0000000000e1'$$,
   'a bound itself is plausible');
 

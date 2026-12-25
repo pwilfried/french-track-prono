@@ -16,6 +16,8 @@ export type PredictionWorld = {
   newPlayerWithoutLeague(): Promise<Player>;
   /** At least two events still open, in the same competition: 100 m races (marks in seconds). */
   openEvents: EventFixture[];
+  /** From now on, the marks of an open event are plausible from 18.5 to 28 s only. */
+  setNewBounds(eventId: string): void;
   /** An event already locked. */
   lockedEvent: EventFixture;
   /** A semi-final still open: rounds before the final are never predicted. */
@@ -79,6 +81,31 @@ export function predictionRepositoryContract(name: string, world: () => Promise<
       expect(await player.predictions.save(absurd)).toBe("mark_out_of_range");
 
       expect(await player.predictions.find(player.userId, absurd.eventId)).toBeNull();
+    });
+
+    it("keeps a mark saved before new bounds with its athlete, refuses any other (#2552)", async () => {
+      const w = await world();
+      const player = await w.newPlayer();
+      const before: Prediction = {
+        ...prediction(player, w.openEvents[0]!),
+        marks: { first: 10.85, second: null, third: null },
+      };
+      expect(await player.predictions.save(before)).toBe("saved");
+      w.setNewBounds(before.eventId);
+
+      const { first, second, third } = before.podium;
+      const swapped: Prediction = {
+        ...before,
+        podium: { first: second, second: first, third },
+        marks: { first: null, second: 10.85, third: null },
+      };
+      expect(await player.predictions.save(swapped)).toBe("saved");
+      const changed = { ...swapped, marks: { first: null, second: 10.86, third: null } };
+      expect(await player.predictions.save(changed)).toBe("mark_out_of_range");
+      const copied = { ...swapped, marks: { first: 10.85, second: 10.85, third: null } };
+      expect(await player.predictions.save(copied)).toBe("mark_out_of_range");
+
+      expect(await player.predictions.find(player.userId, before.eventId)).toEqual(swapped);
     });
 
     it("refuses « autre athlète » on an event played without odds", async () => {

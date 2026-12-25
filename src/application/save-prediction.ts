@@ -1,6 +1,12 @@
 import type { MarkUnit } from "@/domain/discipline";
 import { readMark, type MarkRange } from "@/domain/mark-range";
-import { isValidPodium, OTHER_ATHLETE, type Podium, type PodiumMarks } from "@/domain/podium-draft";
+import {
+  isValidPodium,
+  keptMark,
+  OTHER_ATHLETE,
+  type Podium,
+  type PodiumMarks,
+} from "@/domain/podium-draft";
 
 import { UseCaseError } from "./errors";
 
@@ -48,11 +54,12 @@ const SLOTS = ["first", "second", "third"] as const;
 
 /**
  * The typed marks as numbers; null when none is typed; "invalid" when one cannot be read;
- * "out_of_range" when one is not a plausible mark of the discipline.
+ * "out_of_range" when one is neither a plausible mark of the discipline nor the one in `saved`.
  */
 function readMarks(
   input: SavePredictionInput,
   podium: Podium,
+  saved: Prediction | null,
 ): PodiumMarks | null | "invalid" | "out_of_range" {
   const typed = SLOTS.map((slot) => [slot, (input.marks?.[slot] ?? "").trim()] as const);
   if (typed.every(([, text]) => text === "")) return null;
@@ -61,7 +68,7 @@ function readMarks(
     if (text === "") continue;
     // « Autre athlète » is nobody in particular: no mark to predict.
     if (!input.markUnit || !input.markRange || podium[slot] === OTHER_ATHLETE) return "invalid";
-    const value = readMark(text, input.markUnit, input.markRange);
+    const value = readMark(text, input.markUnit, input.markRange, keptMark(saved, podium[slot]));
     if (value === "bad_mark") return "invalid";
     if (value === "out_of_range") return "out_of_range";
     marks[slot] = value;
@@ -82,7 +89,12 @@ export function savePrediction(ports: { predictions: PredictionRepository }) {
     async execute(input: SavePredictionInput): Promise<Prediction> {
       const podium: Podium = { first: input.first, second: input.second, third: input.third };
       if (!isValidPodium(podium)) throw new UseCaseError("PODIUM_INVALID");
-      const marks = readMarks(input, podium);
+      let marks = readMarks(input, podium, null);
+      if (marks === "out_of_range") {
+        // Perhaps a mark saved before the discipline got new bounds: it is kept (#2552).
+        const saved = await ports.predictions.find(input.userId, input.eventId);
+        marks = readMarks(input, podium, saved);
+      }
       if (marks === "invalid") throw new UseCaseError("MARK_INVALID");
       if (marks === "out_of_range") throw new UseCaseError("MARK_OUT_OF_RANGE");
 
