@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { UseCaseError } from "@/application/errors";
 import { getCompetitionFile } from "@/application/list-competitions";
 import { getPentathlonForAdmin } from "@/application/pentathlon-admin";
+import { getPentathlonAnswers } from "@/application/pentathlon-answers";
 import { ErrorNotice } from "@/components/error-notice";
 import { pentathlonPoints as points } from "@/components/pentathlon/points";
 import { TIME_ZONE } from "@/domain/competition";
@@ -11,6 +12,7 @@ import { defaultPentathlon, pentathlonTotal, type PentathlonQuestion } from "@/d
 import {
   createSupabaseCompetitionAdminRepository,
   createSupabasePentathlonAdminRepository,
+  createSupabasePentathlonAnswersRepository,
 } from "@/infra";
 
 import { messages } from "../../../../messages.fr";
@@ -18,6 +20,7 @@ import { adminOnly } from "../../../guard";
 import { AdminShell } from "../../admin-shell";
 import { PentathlonForm } from "./pentathlon-form";
 import { questionSummary } from "./question-summary";
+import { RightAnswers, type RightAnswersSearch } from "./right-answers";
 
 const text = messages.adminPentathlon;
 const day = (isoDay: string) =>
@@ -75,13 +78,16 @@ function PlayerQuestion({ index, question }: { index: number; question: Pentathl
   );
 }
 
-/** The championship pentathlon of a competition (#2339, boards/1833 overview 7). */
+/**
+ * The championship pentathlon of a competition: its questions (#2339, boards/1833 overview 7), then
+ * the right answers from the start of the first event (#2340, overview 8).
+ */
 export default async function AdminPentathlonPage({
   params,
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ apercu?: string; publie?: string }>;
+  searchParams: Promise<{ apercu?: string; publie?: string } & RightAnswersSearch>;
 }) {
   const { client } = await adminOnly();
   const { slug } = await params;
@@ -98,7 +104,13 @@ export default async function AdminPentathlonPage({
       competitionSlug: slug,
       proposed: defaultPentathlon(file.startsOn, text.defaults),
     });
-    loaded = { file, state, pentathlon };
+    const answers =
+      state === "published"
+        ? await getPentathlonAnswers({
+            answers: createSupabasePentathlonAnswersRepository(client),
+          }).execute({ competitionSlug: slug, now: new Date() })
+        : null;
+    loaded = { file, state, pentathlon, answers };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "COMPETITION_NOT_FOUND") notFound();
@@ -115,7 +127,19 @@ export default async function AdminPentathlonPage({
       </AdminShell>
     );
   }
-  const { file, state, pentathlon } = loaded;
+  const { file, state, pentathlon, answers } = loaded;
+  if (answers?.locked) {
+    return (
+      <RightAnswers
+        client={client}
+        slug={slug}
+        competition={file.name}
+        answers={answers}
+        search={search}
+        back={back}
+      />
+    );
+  }
   const total = points(pentathlonTotal(pentathlon.questions));
   const dates = (
     <p className="text-muted-foreground">

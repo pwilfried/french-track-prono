@@ -132,7 +132,7 @@ select set_config('request.jwt.claims',
 select is((select count(*) from bonus_questions
            where competition_id = '7f23c000-0000-0000-0000-000000000001')::int, 5,
   'a player reads the five published questions');
-select throws_ok($$select correct_answer from bonus_questions limit 1$$, '42501', null,
+select throws_ok($$select correct_answers from bonus_questions limit 1$$, '42501', null,
   'a player never reads the right answer');
 
 -- Even the owner of the database does not change a published question; the lock follows the
@@ -147,7 +147,7 @@ select throws_ok($$update pentathlons set opens_on = opens_on + 1
 select throws_ok($$delete from bonus_questions
   where competition_id = '7f23c000-0000-0000-0000-000000000001'$$, 'FT103', null,
   'a published question is not deleted');
-select lives_ok($$update bonus_questions set correct_answer = '12'
+select lives_ok($$update bonus_questions set correct_answers = '{12}'
   where competition_id = '7f23c000-0000-0000-0000-000000000001' and position = 1$$,
   'the right answer is still set after the publication');
 update events set starts_at = now() + interval '41 days', lock_at = now() + interval '41 days'

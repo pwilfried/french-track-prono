@@ -3784,6 +3784,64 @@ export const messages = {
       recordChoices: ["Aucun", "Un seul", "Deux", "Trois ou plus"],
     },
   },
+  /** The right answers of the pentathlon (#2340, boards/1833 overview 8). */
+  adminPentathlonAnswers: {
+    title: "Les réponses",
+    players: (n: number) =>
+      n === 0
+        ? "Aucun joueur n'a répondu."
+        : `${n} ${n <= 1 ? "joueur a" : "joueurs ont"} répondu.`,
+    list: "Les cinq réponses",
+    toType: "À saisir",
+    /** Several right answers: a tie. */
+    tied: {
+      athlete: (n: number) => `${n} athlètes à égalité`,
+      other: (n: number) => `${n} réponses à égalité`,
+    },
+    allRight: "Toutes seront comptées justes.",
+    /** What the app counted: the text of a question is free, the admin compares. */
+    proposed: {
+      number: "D'après les résultats : podiums français, relais compris.",
+      country: "D'après les résultats : l'or d'abord, puis l'argent et le bronze.",
+      athlete: "D'après les résultats : podiums individuels, sans les relais.",
+      family: "D'après les résultats : premier podium français.",
+    } as Record<string, string>,
+    waiting: (n: number) =>
+      n === 1
+        ? "Proposition après le résultat d'une finale."
+        : `Proposition après le résultat de ${n} finales.`,
+    validated: "Validé",
+    /** A result corrected after the validation. */
+    differs: (answer: string) => `Les résultats donnent maintenant : ${answer}.`,
+    validate: "Valider",
+    validating: "Validation…",
+    validateLabel: (n: number) => `Valider la réponse ${n}`,
+    type: "Saisir",
+    typeLabel: (n: number) => `Saisir la réponse ${n}`,
+    other: "Saisir une autre réponse",
+    otherLabel: (n: number) => `Saisir une autre réponse à la question ${n}`,
+    correct: "Corriger",
+    correctLabel: (n: number) => `Corriger la réponse ${n}`,
+    saved: "Réponse validée, points calculés.",
+    rank: "Calculer le classement final",
+    rankAgain: "Relancer le calcul",
+    ranking: "Calcul en cours…",
+    ranked: "Classement final calculé.",
+    rankedOn: (at: string) => `Classement final calculé le ${at}.`,
+    left: (n: number) =>
+      `Encore ${n} ${n === 1 ? "réponse" : "réponses"} à valider. Une correction reste possible après, notée dans l'Historique.`,
+    correctable: "Une correction reste possible, notée dans l'Historique.",
+    /** The form of one question. */
+    question: (n: number) => `Question ${n}`,
+    severalHint: "À égalité, choisis toutes les bonnes réponses.",
+    chosen: "Bonnes réponses choisies",
+    remove: (name: string) => `Retirer ${name}`,
+    addCountry: "Ajouter un pays",
+    choose: "Choisir",
+    number: "La bonne réponse, un nombre",
+    save: "Valider la réponse",
+    cancel: "Annuler",
+  },
   adminFunFacts: {
     heading: "Le saviez-vous ?",
     subtitle:
@@ -3870,6 +3928,8 @@ export const messages = {
       set_joker: "Joker modifié",
       exclude_from_ranking: "Exclusion d'un classement",
       dismiss_podium_flag: "Podium gardé tel quel",
+      set_pentathlon_answer: "Réponse du pentathlon validée",
+      rank_pentathlon: "Classement du pentathlon calculé",
       admin_sign_in: "Connexion admin",
       add_admin: "Admin ajouté",
       remove_admin: "Admin retiré",
@@ -3905,6 +3965,8 @@ export const messages = {
           return "podium à vérifier";
         case "create_discipline":
           return "discipline";
+        case "rank_pentathlon":
+          return "cinq réponses validées";
         case "moderate_club":
           return "club";
         case "edit_athlete":
@@ -3936,6 +3998,8 @@ export const messages = {
       excluded: "comptes exclus",
       program_events: "épreuves créées depuis le PDF",
     } as Record<string, string>,
+    /** A right answer of the pentathlon (#2340), by the number of its question. */
+    pentathlonAnswer: (n: string) => `question ${n}`,
     change: (field: string, before: string, after: string) => `${field} de ${before} à ${after}`,
     changed: (field: string) => `${field} modifié`,
     more: (n: number) => `+${n}`,
@@ -8196,6 +8260,12 @@ export const messages = {
     PENTATHLON_ANSWER_INVALID: "Cette réponse ne va pas avec la question. Choisis-en une autre.",
     PENTATHLON_ANSWER_UNSAVED: "Ta réponse n'a pas pu être enregistrée. Réessaie.",
     PENTATHLON_UNREADABLE: "Le pentathlon n'a pas pu être chargé. Réessaie.",
+    PENTATHLON_STILL_OPEN:
+      "Les joueurs peuvent encore répondre : attends le départ de la première épreuve.",
+    PENTATHLON_RIGHT_ANSWER_INVALID: "Cette réponse ne va pas avec la question. Vérifie-la.",
+    PENTATHLON_ANSWERS_MISSING: "Valide d'abord les cinq réponses.",
+    PENTATHLON_ANSWERS_UNAVAILABLE:
+      "Les réponses n'ont pas pu être chargées ou enregistrées. Réessaie.",
     TROPHIES_UNAVAILABLE: "Les trophées n'ont pas pu être chargés. Réessaie.",
     RANKING_EXCLUSION_INVALID: "Ce joueur ou ce classement est introuvable.",
     RANKING_ALREADY_EXCLUDED: "Déjà exclu de ce classement.",

@@ -9,12 +9,16 @@ import {
   publishPentathlon,
   savePentathlon,
 } from "@/application/pentathlon-admin";
+import { rankPentathlon, validatePentathlonAnswer } from "@/application/pentathlon-answers";
 import {
   PENTATHLON_SIZE,
   type PentathlonAnswerType,
   type PentathlonDraft,
 } from "@/domain/pentathlon";
-import { createSupabasePentathlonAdminRepository } from "@/infra";
+import {
+  createSupabasePentathlonAdminRepository,
+  createSupabasePentathlonAnswersRepository,
+} from "@/infra";
 
 import { formText, formTexts } from "../../../../form-data";
 import { messages } from "../../../../messages.fr";
@@ -82,4 +86,61 @@ export async function pentathlonAction(
   if (intent === "publish") redirect(`${page}?publie=1`);
   if (intent === "preview") redirect(`${page}?apercu=1`);
   return { saved: true };
+}
+
+/** Runs a step of the right answers, then shows the page with its outcome (`query` once done). */
+async function answersStep(
+  slug: string,
+  step: () => Promise<void>,
+  query: { done: string; refused?: string },
+): Promise<never> {
+  const page = `/admin/competitions/${slug}/pentathlon`;
+  let shown = query.done;
+  try {
+    await step();
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    shown = `${query.refused ? `${query.refused}&` : ""}erreur=${error.code}`;
+  }
+  revalidatePath(page);
+  redirect(`${page}?${shown}`);
+}
+
+/**
+ * « Valider » a proposed answer, or the one typed in the form of a question (#2340): every player
+ * gets their points at once. A refused form stays open, on its question.
+ */
+export async function validateAnswerAction(data: FormData): Promise<void> {
+  const { client } = await adminOnly();
+  const slug = formText(data, "slug");
+  const position = formText(data, "position");
+  await answersStep(
+    slug,
+    () =>
+      validatePentathlonAnswer({
+        answers: createSupabasePentathlonAnswersRepository(client),
+      }).execute({
+        competitionSlug: slug,
+        questionId: formText(data, "question"),
+        answers: formTexts(data, "answer").map((answer) => answer.trim()),
+      }),
+    {
+      done: "valide=1",
+      refused: position ? `question=${encodeURIComponent(position)}` : undefined,
+    },
+  );
+}
+
+/** « Calculer le classement final » (#2340). */
+export async function rankPentathlonAction(data: FormData): Promise<void> {
+  const { client } = await adminOnly();
+  const slug = formText(data, "slug");
+  await answersStep(
+    slug,
+    () =>
+      rankPentathlon({ answers: createSupabasePentathlonAnswersRepository(client) }).execute({
+        competitionSlug: slug,
+      }),
+    { done: "classement=1" },
+  );
 }

@@ -46,10 +46,10 @@ create function pg_temp.q(p_competition int, p_position int) returns uuid langua
 $$;
 grant execute on function pg_temp.q(int, int) to anon, authenticated;
 insert into bonus_questions (id, competition_id, position, label, answer_type, choices, points,
-                             points_per_gap, correct_answer)
+                             points_per_gap, correct_answers)
 select pg_temp.q(c.n, t.position),
        ('7f33c000-0000-0000-0000-00000000000' || c.n)::uuid, t.position, 'Question ' || t.position,
-       t.type, t.choices, 1000, t.gap, 'secret-answer'
+       t.type, t.choices, 1000, t.gap, array['secret-answer']
 from generate_series(1, 4) c(n)
 cross join (values
   (1, 'number', null::text[], 200), (2, 'country', null, null),

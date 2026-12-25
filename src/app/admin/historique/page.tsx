@@ -12,6 +12,7 @@ import {
 } from "@/application/list-admin-actions";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
+import { answerText } from "@/components/pentathlon/answer-text";
 import { Lock } from "@/components/game/icons";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import {
   isAdminLogCategory,
 } from "@/domain/admin-log";
 import { TIME_ZONE } from "@/domain/competition";
+import type { PentathlonAnswerType } from "@/domain/pentathlon";
 import { createSupabaseAdminLogRepository } from "@/infra";
 import { cn } from "@/lib/utils";
 
@@ -60,9 +62,21 @@ function queryOf(filter: AdminLogFilter): string {
   return value ? `?${value}` : "";
 }
 
+/** The right answers of a pentathlon question, whose field is « 2_country » (#2340). */
+function rightAnswersText(field: string, value: string): string {
+  const answerType = field.slice(field.indexOf("_") + 1) as PentathlonAnswerType;
+  // A choice is free text, which may hold a comma; an athlete is already a name.
+  if (answerType === "choice" || answerType === "athlete") return value;
+  return value
+    .split(", ")
+    .map((answer) => answerText({ answerType }, answer) ?? answer)
+    .join(", ");
+}
+
 /** How a value before or after reads: a joker is on or off, a list is counted. */
-function valueOf(value: unknown): string {
+function valueOf(action: AdminAction, field: string, value: unknown): string {
   if (value === undefined || value === null) return text.none;
+  if (action.kind === "set_pentathlon_answer") return rightAnswersText(field, String(value));
   if (typeof value === "boolean") return value ? text.yes : text.no;
   if (typeof value === "number" || typeof value === "string") return String(value);
   return "";
@@ -70,6 +84,7 @@ function valueOf(value: unknown): string {
 
 function fieldName(action: AdminAction, field: string): string {
   if (action.kind === "set_rule") return messages.scale.rules[field]?.toLowerCase() ?? field;
+  if (action.kind === "set_pentathlon_answer") return text.pentathlonAnswer(field.split("_")[0]!);
   if (action.kind === "set_joker") {
     const names: Record<string, string> = {
       ...messages.leagueJokers.name,
@@ -91,8 +106,8 @@ function detailOf(action: AdminAction): string[] {
   }
   const parts = changes.slice(0, SHOWN_CHANGES).map((c) => {
     const name = fieldName(action, c.field);
-    const before = valueOf(c.before);
-    const after = valueOf(c.after);
+    const before = valueOf(action, c.field, c.before);
+    const after = valueOf(action, c.field, c.after);
     return before && after ? text.change(name, before, after) : text.changed(name);
   });
   if (changes.length > SHOWN_CHANGES) parts.push(text.more(changes.length - SHOWN_CHANGES));

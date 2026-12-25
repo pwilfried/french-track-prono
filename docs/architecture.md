@@ -598,6 +598,19 @@ de « Ton résultat ». Le mot est « PB », jamais « RP ».
   (`src/domain/photo-finish.ts`, `src/application/photo-finish.ts`, bloc de `/epreuves/[slug]`).
   Calculé sur tous les résultats encore possibles, jamais écrit.
 
+### Bonnes réponses du pentathlon (#2340)
+
+Dès le départ de la première épreuve, la ligne « Pentathlon » de la fiche de compétition ouvre
+« Les réponses ». `src/domain/pentathlon-result.ts` propose ce que les résultats disent et calcule
+les points (décision B) : juste ou faux, ou points perdus par écart pour un nombre, jamais sous
+zéro. Le texte d'une question est libre : l'app ne propose que si le type et les mots
+(« médaille », « France ») correspondent à une question proposée d'office, et une fois toutes les
+finales pourvues d'un résultat (celles d'avant suffisent pour la première médaille française).
+Pays : l'or d'abord, puis l'argent, puis le bronze. Athlète : nombre de podiums, sans les relais,
+dont les coureurs ne sont pas connus. Records du monde, choix et oui ou non : saisis par l'admin.
+Les points d'une question sont donnés dès sa validation ; « Calculer le classement final » recalcule
+les cinq et date le classement (`pentathlons.ranked_at`), qui est la somme des points.
+
 ## Modèle de données
 
 Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
@@ -611,7 +624,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts` |
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
 | Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `league_spy_trend()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
-| Prévues, hors v0.x en cours | `bonus_questions`, `bonus_answers` |
+| Pentathlon du championnat (v0.68) | `pentathlons` (ouverture, publication, verrou passé, classement calculé), `bonus_questions` (`correct_answers` : les bonnes réponses, plusieurs à égalité), `bonus_answers` (`points_awarded`) |
 
 Garanties portées par la base : pronostic impossible après `lock_at`, pronos des autres
 illisibles avant verrouillage, chaque joker de ligue joué une fois par ligue et un par épreuve, un pronostic
@@ -1608,6 +1621,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R19 | Un joueur crée une ligue (ou une ligue Manager) dont le nom cache un mot interdit ou se rend invisible par un appel direct : espace de largeur nulle, nom invisible, retour à la ligne, U+202E, lettre cyrillique sosie (#1762) | refusé (FT076, ou FT010 pour un nom public) ; un pseudo du même genre est refusé (FT013) |
 | R20 | Pentathlon du championnat (#2339) : un joueur, ou un admin sans second facteur, lit un brouillon ou la bonne réponse, enregistre ou publie ; l'admin enregistre plus ou moins de cinq questions, 1 ou 9 choix, un choix en double, des points hors de 1 à 10 000 ; il publie sans épreuve, après le départ de la première épreuve, ou avec une ouverture qui ne la précède pas ; il change une question publiée, même en propriétaire de la base | refusés (42501, FT104, FT105, 23514, FT106, FT103) ; un joueur ne lit qu'un pentathlon publié, sans `correct_answer` ; seule la bonne réponse s'écrit encore après la publication ; le verrou (`pentathlon_lock_at`) suit le départ de la première épreuve tant qu'elle n'est pas partie ; ensuite, repousser ou supprimer cette épreuve ne rouvre rien (`locked_at`) |
 | R21 | Réponses au pentathlon (#1833) : un joueur répond avant l'ouverture, à un brouillon, dès le départ de la première épreuve (même si elle est repoussée ensuite), avec une réponse qui ne va pas avec la question (nombre hors de 0 à 999, choix non proposé, athlète non engagé), ou en écrivant dans `bonus_answers` ; il lit les réponses d'un autre ; un joueur bloqué répond | refusés (FT108, FT109, FT110, 42501, FT014) ; seule `answer_pentathlon` écrit, jamais `points_awarded` ; chacun ne lit que ses réponses, la bonne réponse n'est jamais donnée. Une réponse s'écrit d'une seule façon (en-tête de la migration `20261225020000_pentathlon_answers.sql`) : la correction (#2340) compare avec la même |
+| R22 | Bonnes réponses du pentathlon (#2340) : un joueur, ou un admin sans second facteur, lit la page des réponses, valide ou calcule ; un joueur écrit `points_awarded`, `correct_answers` ou `ranked_at` ; l'admin valide avant le départ de la première épreuve, sans réponse, avec deux nombres, un athlète non engagé, des points manquants ou hors de 0 aux points de la question ; il calcule le classement final avant les cinq réponses | refusés (42501, FT111, FT110, 22023, FT112) ; `admin_validate_pentathlon_answer` écrit d'un coup les bonnes réponses (plusieurs à égalité) et les points de tous ; une correction change les points et laisse une ligne d'Historique, avant et après ; la même réponse, ou un calcul relancé, ne change rien |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile
