@@ -254,7 +254,9 @@ Conséquences :
   mêmes joueurs. Les deux classements passent par `scoreEvent` ; « avant » prend le barème de cette
   compétition, et les joueurs bloqués ou exclus du général n'y comptent pas. Ne rend que des totaux.
 - **Écran Barème (#1310).** `/admin/bareme` : valeurs avec − et +, bornées par règle (`scaleBounds`,
-  `src/domain/scale.ts` ; 0 coupe un bonus), simulateur (`src/domain/scale-simulator.ts`, qui passe
+  `src/domain/scale.ts` ; 0 coupe un bonus ; les mêmes bornes en base, dans `scoring_rules`,
+  comparées par un test, #2550 : une valeur enregistrée avant hors bornes reste jusqu'à son prochain
+  changement), simulateur (`src/domain/scale-simulator.ts`, qui passe
   par `scorePrediction`). Le brouillon vit dans l'adresse (`?perfect_podium=4`) ;
   `/admin/bareme/verifier` le relit, le rejoue et l'enregistre en une fois : `saveScale`
   (`admin_set_scale()` : toutes les valeurs, une ligne d'historique, l'annonce, ou rien) pour la
