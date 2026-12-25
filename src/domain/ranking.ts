@@ -54,6 +54,27 @@ export function rankPlayers(players: PlayerTotals[]): RankedPlayer[] {
   });
 }
 
+/**
+ * How many of the first `places` ranks are no longer held by the same players from one ranking to
+ * the other (#2376): two players who swap count for 2, a player who drops out of the last one for
+ * 1, a tie that breaks for the ranks it touches.
+ */
+export function placesChanged(
+  before: readonly Pick<RankedPlayer, "userId" | "rank">[],
+  after: readonly Pick<RankedPlayer, "userId" | "rank">[],
+  places: number,
+): number {
+  const holders = (ranking: typeof before, rank: number) =>
+    ranking
+      .filter((p) => p.rank === rank)
+      .map((p) => p.userId)
+      .sort()
+      .join();
+  return Array.from({ length: places }, (_, i) => i + 1).filter(
+    (rank) => holders(before, rank) !== holders(after, rank),
+  ).length;
+}
+
 /** A score line with its event; an empty `eventStartsAt` is a player without any event yet. */
 type DatedLine = {
   userId: string;
