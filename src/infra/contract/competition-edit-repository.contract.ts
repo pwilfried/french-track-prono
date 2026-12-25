@@ -5,11 +5,13 @@ import type { CompetitionEditRepository } from "@/application/edit-competition";
 
 type Repository = CompetitionAdminRepository & CompetitionEditRepository;
 
-/** An admin, a player, and a way to have someone predict an event. */
+/** An admin, a player, and ways to have someone predict an event and to let its lock pass. */
 export type CompetitionEditWorld = {
   admin: Repository;
   player: Repository;
   predict: (eventSlug: string) => Promise<void>;
+  /** As if the lock of this event, now past, had been typed before its time. */
+  typedInTime: (eventSlug: string) => Promise<void>;
 };
 
 /** Contract of the CompetitionEditRepository port, run against the in-memory fake AND Supabase. */
@@ -141,6 +143,7 @@ export function competitionEditRepositoryContract(
       const second = await add(2, "2000-06-10T19:30:00.000Z");
       expect(await firstLock()).toBeNull();
 
+      await w.typedInTime(first);
       await w.admin.publish(slug);
       await w.admin.updateEvent(first, {
         round: "final",
@@ -154,6 +157,37 @@ export function competitionEditRepositoryContract(
       await w.admin.removeEvent(second);
       await add(3, "2000-06-09T18:30:00.000Z");
       expect(await firstLock()).toBe(FIRST);
+      await w.admin.remove(slug);
+    });
+
+    it("keeps no first lock from a date mistyped in the past, once corrected (#2565)", async () => {
+      const w = await world();
+      const { slug } = await setUp(w);
+      await w.admin.publish(slug);
+      const mistyped = (n: number) =>
+        w.admin.addEvent(slug, {
+          slug: `${slug}-f-200m-${n}`,
+          discipline: "200 m",
+          gender: "F",
+          round: "final",
+          startsAt: "2000-06-10T18:30:00.000Z",
+          lockAt: "2000-06-10T18:30:00.000Z",
+        }) as Promise<string>;
+      const firstLock = async () =>
+        (await w.admin.list()).find((c) => c.slug === slug)?.firstLockAt ?? null;
+
+      const moved = await mistyped(1);
+      await w.admin.updateEvent(moved, {
+        round: "final",
+        startsAt: "2099-06-10T18:30:00.000Z",
+        lockAt: "2099-06-10T18:30:00.000Z",
+        reopen: true,
+        reason: "Wrong year",
+      });
+      expect(await firstLock()).toBeNull();
+
+      await w.admin.removeEvent(await mistyped(2));
+      expect(await firstLock()).toBeNull();
       await w.admin.remove(slug);
     });
 

@@ -548,6 +548,11 @@ join demo_competitions k using (k)
 join competitions c on c.slug = k.slug
 where ev.competition_id = c.id and ev.slug = k.slug || '-' || lower(e.gender) || '-' || e.key;
 
+-- As if typed in time, before their lock (#2565).
+update events ev set lock_typed_late = false
+from demo_competitions k join competitions c on c.slug = k.slug
+where ev.competition_id = c.id and ev.lock_typed_late;
+
 -- The first lock kept from an earlier load goes: each competition follows its new dates (#2548).
 update competitions c set first_lock_at = null
 from demo_competitions k

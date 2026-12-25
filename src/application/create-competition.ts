@@ -34,7 +34,8 @@ export type CompetitionSummary = {
   finalEvents: { id: string; slug: string; startsAt: string }[];
   /**
    * ISO 8601, UTC: the first lock, kept once passed when an event is then added, moved or deleted
-   * (#2548); null until then: the earliest lock of the events counts.
+   * (#2548), unless it was typed once its time was over (#2565); null until then: the earliest lock
+   * of the events counts.
    */
   firstLockAt: string | null;
   /** A draft (#1305): players and visitors see nothing of it until an admin publishes it. */

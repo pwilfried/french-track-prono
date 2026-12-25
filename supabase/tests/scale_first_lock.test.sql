@@ -21,7 +21,8 @@ from (values ('deleted', 1, interval '-3 hours'), ('deleted', 2, '-1 hour'),
              ('coming', 1, '1 day'), ('coming', 2, '2 days'),
              ('draft', 1, '-3 hours')) as e (s, n, at)
 join competitions c on c.slug = 't2548-' || e.s;
--- As when time alone has passed since the events were typed: no lock is kept yet.
+-- As when time alone has passed since the events were typed: in time (#2565), no lock is kept yet.
+update events set lock_typed_late = false where slug like 't2548-%';
 update competitions set first_lock_at = null where slug like 't2548-%';
 
 -- Values long ago, then others 2 hours ago: between the two locks.
