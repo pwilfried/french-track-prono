@@ -38,7 +38,7 @@ comments_of() { as_bot gh api --paginate "repos/$repo/issues/$1/comments" --jq '
 model_for() {
   case ",$1," in
     *,p1,* | *,p2,* | *,zone:db,* | *,c:scoring,* | *,milestone-plan,* | *,break-check,* | *,model:opus,*) echo claude-opus-5-6 ;;
-    *) echo claude-sonnet-5-5 ;;
+    *) echo claude-sonnet-5-6 ;;
   esac
 }
 

@@ -32,5 +32,5 @@ it("runs Opus for the adversarial break-check", () => {
 
 it("runs Sonnet for the rest: p3, refactor-check, docs-check (#1012)", () => {
   for (const labels of ["feature,zone:app,p3", "chore,refactor-check", "docs,docs-check", ""])
-    expect(modelFor(labels), labels).toBe("claude-sonnet-5-5");
+    expect(modelFor(labels), labels).toBe("claude-sonnet-5-6");
 });
