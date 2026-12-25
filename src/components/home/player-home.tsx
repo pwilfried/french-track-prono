@@ -5,10 +5,12 @@ import { messages } from "@/app/messages.fr";
 import { myPredictionsHref } from "@/components/my-predictions/href";
 import { EveningCard, OutsideLeagues } from "@/components/my-predictions/to-play";
 import type { Animal as AnimalName } from "@/domain/band";
+import type { ChampionshipHomeCard } from "@/domain/championship-home";
 import type { EveningCard as EveningCardData } from "@/domain/evening-card";
 import type { NextAction } from "@/domain/home";
 import type { ManagerTodo } from "@/domain/manager-home-todo";
 
+import { ChampionshipCard } from "./championship-card";
 import { DismissibleHowItWorks } from "./dismissible-how-it-works";
 import { type HomeExpress, ManagerTodoBlock } from "./manager-todo";
 import { FriendsBlock, type FriendsChallenge, type FriendsLeague } from "./friends-block";
@@ -44,6 +46,8 @@ export type PlayerHomeProps = {
   managerTodo?: ManagerTodo[];
   /** The open Manager express evening (#2042): a line of « Manager », for every player. */
   managerExpress?: HomeExpress | null;
+  /** The games of the championship (#2345); null: neither card nor title. */
+  championship?: ChampionshipHomeCard | null;
   /** « Toi et tes potes » (#1451); null without a league. */
   friends: { leagues: FriendsLeague[]; initialId: string | null } | null;
   /** « Battez FrenchTrack » (#674): the open challenge that locks first, else the last one. */
@@ -112,6 +116,7 @@ export function PlayerHome(props: PlayerHomeProps) {
           now={now}
           express={props.managerExpress ?? null}
         />
+        {props.championship ? <ChampionshipCard card={props.championship} now={now} /> : null}
         <FriendsBlock
           leagues={friends?.leagues ?? null}
           initialId={friends?.initialId ?? null}

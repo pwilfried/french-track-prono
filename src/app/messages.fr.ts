@@ -326,6 +326,34 @@ export const messages = {
       others: (n: number) => `${n} ${n <= 1 ? "autre finale" : "autres finales"} dans Mes pronos`,
     },
     /** « Manager » of the home (#1988): one line per league where something waits. */
+    /** The card of the championship games (#2345), under the name of the championship. */
+    championship: {
+      toDo: { nationalTeam: "Fais ta sélection", pentathlon: "Remplis ton pentathlon" },
+      names: { nationalTeam: "Ma sélection", pentathlon: "Le pentathlon" },
+      done: {
+        nationalTeam: (done: number, size: number) => `${athletesCount(done)} sur ${size}`,
+        pentathlon: (done: number, size: number) =>
+          `${done} ${done <= 1 ? "réponse" : "réponses"} sur ${size}`,
+      },
+      timeLeft: ({ days, hours, minutes }: { days: number; hours: number; minutes: number }) => {
+        if (days > 0) return `${days} ${days === 1 ? "jour" : "jours"}`;
+        if (hours > 0) return `${hours} h`;
+        return `${Math.max(1, minutes)} min`;
+      },
+      beforeLock: "avant le verrou",
+      going: (going: number, picked: number) => {
+        if (going === 0)
+          return picked === 1 ? "Ton athlète ne part pas" : `Aucun de tes ${picked} ne part`;
+        return `${going} de tes ${picked} ${going === 1 ? "part" : "partent"}`;
+      },
+      announced: (points: number) => `${points} ${points <= 1 ? "point" : "points"} à l'annonce`,
+      place: (rank: number) => ordinal(rank),
+      outOf: (players: number) => `sur ${players.toLocaleString("fr-FR")}`,
+      standing: (rank: number, players: number) =>
+        `${ordinal(rank)} sur ${players.toLocaleString("fr-FR")} ${players <= 1 ? "joueur" : "joueurs"}`,
+      points: (points: number) => points.toLocaleString("fr-FR"),
+      unit: (points: number) => (points <= 1 ? "pt" : "pts"),
+    },
     manager: {
       title: "Manager",
       seeAll: (count: number) => `Tout voir (${count})`,
@@ -8611,6 +8639,7 @@ export const messages = {
       "Les réglages de Ma sélection n'ont pas pu être chargés ou enregistrés. Réessaie.",
     NOT_LEAGUE_MEMBER: "Seuls les membres de la ligue peuvent voir ça.",
     NATIONAL_TEAM_UNREADABLE: "Ta sélection n'a pas pu être chargée. Réessaie.",
+    CHAMPIONSHIP_HOME_UNREADABLE: "Les jeux du championnat n'ont pas pu être chargés. Réessaie.",
     NATIONAL_TEAM_NOT_OPEN: "Ce jeu n'est pas ouvert.",
     NATIONAL_TEAM_LOCKED: "Trop tard : les sélections sont fermées, plus rien ne change.",
     NATIONAL_TEAM_ATHLETE_INVALID: "Cet athlète ne peut plus être choisi. Prends-en un autre.",
