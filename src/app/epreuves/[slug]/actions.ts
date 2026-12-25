@@ -7,7 +7,6 @@ import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { playLeagueJoker } from "@/application/league-jokers";
 import { savePredictionLeagues } from "@/application/prediction-leagues";
 import { savePrediction } from "@/application/save-prediction";
-import { DISCIPLINE_FAMILIES } from "@/domain/discipline";
 import { isPredictionJoker, type PredictionJoker } from "@/domain/league-jokers";
 import type { PodiumDraft } from "@/domain/podium-draft";
 import {
@@ -17,6 +16,7 @@ import {
 } from "@/infra";
 
 import { formText } from "../../form-data";
+import { publicDisciplines } from "../../public-data";
 import { getCurrentUser, getSessionClient } from "../../session";
 
 export type MarkTexts = { first: string; second: string; third: string };
@@ -43,17 +43,15 @@ export async function savePredictionAction(
       third: formText(data, "m3"),
     },
   };
-  const unit = formText(data, "markUnit");
-  const markUnit = (["time", "distance", "points"] as const).find((u) => u === unit);
-  // Bounds the marks here for a clear message; the database checks them against the event anyway.
-  const family = formText(data, "markFamily");
-  const markFamily = DISCIPLINE_FAMILIES.find((f) => f === family);
-  const markDiscipline = formText(data, "markDiscipline") || undefined;
-
   const user = await getCurrentUser();
   if (!user) redirect(`/connexion?next=${encodeURIComponent(`/epreuves/${slug}`)}`);
 
   try {
+    // Reads the marks and says clearly why one is refused; the database checks them against the
+    // event anyway. The bounds are the ones of now, not of when the page was opened (#2379).
+    const discipline = Object.values(state.marks).some((mark) => mark.trim() !== "")
+      ? (await publicDisciplines().list()).find((d) => d.name === formText(data, "discipline"))
+      : undefined;
     await savePrediction({
       predictions: createSupabasePredictionRepository(await getSessionClient()),
     }).execute({
@@ -63,9 +61,8 @@ export async function savePredictionAction(
       second: formText(data, "second"),
       third: formText(data, "third"),
       marks: state.marks,
-      markUnit,
-      markFamily,
-      markDiscipline,
+      markUnit: discipline?.unit,
+      markRange: discipline?.markRange,
     });
   } catch (error) {
     // Only known error codes are expected here; anything else is a bug and stays visible.

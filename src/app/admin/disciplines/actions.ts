@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { setDisciplineRecord, setDisciplineTexts } from "@/application/discipline-sheets";
 import {
   createDiscipline,
+  deleteDiscipline,
   setDisciplineRules,
   type DisciplineRulesChange,
 } from "@/application/disciplines";
@@ -27,7 +28,10 @@ function rulesChanged() {
   revalidatePath("/admin/disciplines");
 }
 
-/** Sets the tolerance and the « Chrono » margin of a discipline, or of its family (#1320). */
+/**
+ * Sets the tolerance and the « Chrono » margin of a discipline, or of its family (#1320), and its
+ * plausible marks (#2379).
+ */
 export async function saveRulesAction(
   change: DisciplineRulesChange,
 ): Promise<{ undoId: string } | { error: ErrorCode }> {
@@ -59,6 +63,21 @@ export async function undoRulesAction(
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
   }
+}
+
+/** Deletes a discipline never used (#2379). */
+export async function deleteDisciplineAction(name: string): Promise<{ error?: ErrorCode }> {
+  const { client } = await adminOnly();
+  try {
+    await deleteDiscipline({ disciplines: createSupabaseDisciplineRepository(client) }).execute({
+      name,
+    });
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
+  rulesChanged();
+  return {};
 }
 
 export type CreateDisciplineState = { error?: ErrorCode; created?: string };

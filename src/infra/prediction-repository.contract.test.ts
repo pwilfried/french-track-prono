@@ -14,10 +14,10 @@ function fakeWorld(): PredictionWorld {
   const future = new Date(Date.now() + 3600_000).toISOString();
   const past = new Date(Date.now() - 3600_000).toISOString();
   // Like the real test events: a 100 m.
-  const discipline = { unit: "time", family: "sprint", name: "100 m" } as const;
+  const markRange = { min: 9, max: 14 };
   const fixtures = [
-    { id: "open-1", competitionSlug: "c", lockAt: future, athleteIds: athletes, discipline },
-    { id: "open-2", competitionSlug: "c", lockAt: future, athleteIds: athletes, discipline },
+    { id: "open-1", competitionSlug: "c", lockAt: future, athleteIds: athletes, markRange },
+    { id: "open-2", competitionSlug: "c", lockAt: future, athleteIds: athletes, markRange },
     { id: "locked", competitionSlug: "c", lockAt: past, athleteIds: athletes },
     { id: "semi", competitionSlug: "c", lockAt: future, athleteIds: athletes, predictable: false },
   ];

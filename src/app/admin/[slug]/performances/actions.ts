@@ -82,7 +82,7 @@ export async function savePerformancesAction(
       competitionSlug: event.competitionSlug ?? null,
       final: event.round === "final",
       unit: event.markUnit ?? "time",
-      family: event.markFamily,
+      range: event.markRange,
       lines: linesOf(data),
       confirmOutOfRange: data.get("confirmOutOfRange") === "on",
     };

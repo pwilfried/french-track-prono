@@ -4,119 +4,146 @@ import { describe, expect, it } from "vitest";
 import { DISCIPLINE_FAMILIES, MARK_UNITS } from "./discipline";
 import {
   isInRange,
+  isValidRange,
   markExample,
   markFormat,
   markInputMode,
-  markRange,
   readMark,
+  suggestedRange,
 } from "./mark-range";
 
-describe("markRange", () => {
-  it("accepts a triple jump from 5 m to 20 m", () => {
-    expect(markRange("distance", "horizontal_jumps")).toEqual({ min: 5, max: 20 });
+/** Bounds an admin could set; the real ones are in the database (#2379). */
+const RANGE = {
+  "100 m": { min: 9, max: 14 },
+  "400 m": { min: 42, max: 65 },
+  "800 m": { min: 95, max: 160 },
+  "1500 m": { min: 200, max: 330 },
+  "3000 m steeple": { min: 450, max: 720 },
+  Marathon: { min: 6900, max: 12600 },
+  "Relais 4x400 m": { min: 170, max: 240 },
+  "Saut en longueur": { min: 5, max: 9.5 },
+  "Saut en hauteur": { min: 1.5, max: 2.6 },
+  Décathlon: { min: 6000, max: 9400 },
+};
+
+describe("readMark", () => {
+  it.each([
+    ["9.58 for a 100 m", "time", "100 m", "9.58", 9.58],
+    ["2:05:30 for a marathon", "time", "Marathon", "2:05:30", 7530],
+    ["2m04 for a high jump", "distance", "Saut en hauteur", "2m04", 2.04],
+    ["9 126 pts for a decathlon", "points", "Décathlon", "9 126 pts", 9126],
+    ["4,02 for a 1500 m", "time", "1500 m", "4,02", 242],
+    ["4.02 for a 1500 m", "time", "1500 m", "4.02", 242],
+    ["4'02 for a 1500 m", "time", "1500 m", "4'02", 242],
+    ["3'35\"20 for a 1500 m", "time", "1500 m", "3'35\"20", 215.2],
+    ["7,45 for a steeple", "time", "3000 m steeple", "7,45", 465],
+    ["7,45 for a long jump", "distance", "Saut en longueur", "7,45", 7.45],
+    ["10,85 for a 100 m", "time", "100 m", "10,85", 10.85],
+    ["1'59 for an 800 m", "time", "800 m", "1'59", 119],
+  ] as const)("reads %s", (_, unit, discipline, text, value) => {
+    expect(readMark(text, unit, RANGE[discipline])).toBeCloseTo(value);
   });
 
   it.each([
-    ["a 100 m", "sprint", "time", "9.58", 9.58],
-    ["a 400 m hurdles", "hurdles", "time", "46.70", 46.7],
-    ["a 4x400 m relay", "relay", "time", "2:58.10", 178.1],
-    ["a 1500 m", "middle", "time", "3:26.00", 206],
-    ["a 10 000 m", "long", "time", "26:11.00", 1571],
-    ["a marathon", "long", "time", "2:05:30", 7530],
-    ["a 20 km walk", "long", "time", "1:17:30", 4650],
-    ["a long jump", "horizontal_jumps", "distance", "8,95 m", 8.95],
-    ["a pole vault", "vertical_jumps", "distance", "6.26", 6.26],
-    ["a high jump", "vertical_jumps", "distance", "2m04", 2.04],
-    ["a javelin throw", "throws", "distance", "98.48", 98.48],
-    ["a decathlon", "combined", "points", "9 126 pts", 9126],
-    ["a heptathlon", "combined", "points", "6800", 6800],
-  ] as const)("accepts %s", (_, family, unit, text, value) => {
-    expect(readMark(text, unit, family)).toBe(value);
+    ["a 300-digit long jump", "distance", "Saut en longueur", `8${"0".repeat(297)}989`],
+    ["a 1500 m in 2 minutes", "time", "1500 m", "2:00.00"],
+    ["a 100 m in 15 seconds", "time", "100 m", "15.00"],
+    ["a 400 m in 1,10 (neither 1.10 s nor 1:10)", "time", "400 m", "1,10"],
+    ["a high jump of 3 m", "distance", "Saut en hauteur", "3.00"],
+    ["a marathon in 5 hours", "time", "Marathon", "5:00:00"],
+    ["a decathlon of 12 000 points", "points", "Décathlon", "12000"],
+  ] as const)("refuses %s as out of range", (_, unit, discipline, text) => {
+    expect(readMark(text, unit, RANGE[discipline])).toBe("out_of_range");
   });
 
-  it.each([
-    ["a 300-digit triple jump", "horizontal_jumps", "distance", `8${"0".repeat(297)}989`],
-    ["a 100 m in 2 seconds", "sprint", "time", "2.10"],
-    ["a 400 m hurdles in two minutes", "hurdles", "time", "2:00.00"],
-    ["a 4x100 m relay in 10 seconds", "relay", "time", "10.00"],
-    ["an 800 m in 40 seconds", "middle", "time", "40.00"],
-    ["a marathon in a day", "long", "time", "24:00:00"],
-    ["a long jump of 30 m", "horizontal_jumps", "distance", "30"],
-    ["a high jump of 8 m", "vertical_jumps", "distance", "8.00"],
-    ["a shot put of 200 m", "throws", "distance", "200"],
-    ["a decathlon of 12 000 points", "combined", "points", "12000"],
-  ] as const)("refuses %s as out of range", (_, family, unit, text) => {
-    expect(readMark(text, unit, family)).toBe("out_of_range");
-  });
-
-  it.each([
-    ["a 1500 m", "time", "middle", "1500 m", { min: 200, max: 330 }],
-    ["a 100 m", "time", "sprint", "100 m", { min: 9, max: 14 }],
-    ["a triple jump", "distance", "horizontal_jumps", "Triple saut", { min: 11, max: 19 }],
-    ["a decathlon", "points", "combined", "Décathlon", { min: 6000, max: 9400 }],
-  ] as const)("bounds %s around its records", (_, unit, family, discipline, range) => {
-    expect(markRange(unit, family, discipline)).toEqual(range);
-  });
-
-  it.each([
-    ["4,02 for a 1500 m", "time", "middle", "1500 m", "4,02", 242],
-    ["4.02 for a 1500 m", "time", "middle", "1500 m", "4.02", 242],
-    ["4'02 for a 1500 m", "time", "middle", "1500 m", "4'02", 242],
-    ["3'35\"20 for a 1500 m", "time", "middle", "1500 m", "3'35\"20", 215.2],
-    ["7,45 for a steeple", "time", "long", "3000 m steeple", "7,45", 465],
-    ["7,45 for a long jump", "distance", "horizontal_jumps", "Saut en longueur", "7,45", 7.45],
-    ["10,85 for a 100 m", "time", "sprint", "100 m", "10,85", 10.85],
-    ["1'59 for an 800 m", "time", "middle", "800 m", "1'59", 119],
-  ] as const)("reads %s", (_, unit, family, discipline, text, value) => {
-    expect(readMark(text, unit, family, discipline)).toBeCloseTo(value);
-  });
-
-  it.each([
-    ["a 1500 m in 2 minutes", "time", "middle", "1500 m", "2:00.00"],
-    ["a 100 m in 15 seconds", "time", "sprint", "100 m", "15.00"],
-    ["a 400 m in 1,10 (neither 1.10 s nor 1:10)", "time", "sprint", "400 m", "1,10"],
-    ["a high jump of 3 m", "distance", "vertical_jumps", "Saut en hauteur", "3.00"],
-    ["a marathon in 5 hours", "time", "long", "Marathon", "5:00:00"],
-  ] as const)("refuses %s as out of range", (_, unit, family, discipline, text) => {
-    expect(readMark(text, unit, family, discipline)).toBe("out_of_range");
-  });
-
-  it("keeps the range of the family for a discipline it does not know", () => {
-    expect(markRange("time", "middle", "Mile")).toEqual({ min: 90, max: 900 });
-  });
-
-  it("keeps the range of the unit when a known discipline measures another way", () => {
-    expect(markRange("distance", undefined, "1500 m")).toEqual({ min: 1, max: 110 });
+  it("follows the bounds it is given, included", () => {
+    expect(readMark("62.00", "time", { min: 45, max: 62 })).toBe(62);
+    expect(readMark("62.00", "time", { min: 45, max: 61.99 })).toBe("out_of_range");
   });
 
   it("refuses a mark that does not read as one", () => {
-    expect(readMark("vite", "time", "sprint")).toBe("bad_mark");
-  });
-
-  it("falls back to the widest marks of the unit when the family measures another way", () => {
-    expect(markRange("time", "throws")).toEqual({ min: 5, max: 21600 });
-    expect(markRange("distance")).toEqual({ min: 1, max: 110 });
+    expect(readMark("vite", "time", RANGE["100 m"])).toBe("bad_mark");
   });
 
   it("accepts any mark read as finite and inside its range", () => {
     fc.assert(
       fc.property(
         fc.constantFrom(...MARK_UNITS),
-        fc.option(fc.constantFrom(...DISCIPLINE_FAMILIES), { nil: undefined }),
-        fc.option(fc.constantFrom("100 m", "1500 m", "Marathon", "Javelot", "Décathlon"), {
-          nil: undefined,
-        }),
+        fc.constantFrom(...Object.values(RANGE)),
         fc.oneof(
           fc.stringMatching(/^\d{1,400}([.,]\d{1,3})?$/),
           fc.stringMatching(/^\d{1,3}(:\d{1,3}){0,2}(\.\d{1,2})?$/),
           fc.stringMatching(/^\d{1,3}(['’]\d{1,2}){0,2}("\d{1,2})?$/),
           fc.string(),
         ),
-        (unit, family, discipline, text) => {
-          const value = readMark(text, unit, family, discipline);
+        (unit, range, text) => {
+          const value = readMark(text, unit, range);
           if (typeof value !== "number") return;
           expect(Number.isFinite(value)).toBe(true);
-          expect(isInRange(value, markRange(unit, family, discipline))).toBe(true);
+          expect(isInRange(value, range)).toBe(true);
+        },
+      ),
+    );
+  });
+});
+
+describe("isValidRange", () => {
+  it.each([
+    [45.94, 62.5],
+    [0.01, 99999.99],
+    [6000, 9400],
+  ])("accepts %d to %d", (min, max) => {
+    expect(isValidRange({ min, max })).toBe(true);
+  });
+
+  it.each([
+    ["the same twice", 60, 60],
+    ["a minimum over the maximum", 70, 60],
+    ["a minimum of zero", 0, 60],
+    ["a negative minimum", -5, 60],
+    ["a maximum no mark reaches", 45, 100000],
+    ["a minimum in thousandths", 45.005, 60],
+    ["a maximum in thousandths", 45, 60.005],
+    ["no number", 45, NaN],
+  ])("refuses %s", (_, min, max) => {
+    expect(isValidRange({ min, max })).toBe(false);
+  });
+});
+
+describe("suggestedRange", () => {
+  it.each([
+    ["a 400 m hurdles", "time", 46, 60, { min: 43.5, max: 65 }],
+    ["an 800 m", "time", 101, 131, { min: 95, max: 140 }],
+    ["a 10 000 m", "time", 1571, 2000, { min: 1490, max: 2100 }],
+    ["a marathon", "time", 7200, 10000, { min: 6840, max: 10500 }],
+    ["a high jump", "distance", 1.8, 2.4, { min: 1.7, max: 2.6 }],
+    ["a decathlon", "points", 7000, 9000, { min: 6650, max: 9450 }],
+  ] as const)(
+    "leaves 5 %% around the marks of %s, rounded outwards",
+    (_, unit, low, high, range) => {
+      expect(suggestedRange({ count: 10, lowest: low, highest: high }, unit)).toEqual(range);
+    },
+  );
+
+  it("suggests nothing from fewer than ten marks", () => {
+    expect(suggestedRange({ count: 9, lowest: 46, highest: 60 }, "time")).toBeNull();
+  });
+
+  it("suggests nothing the admin could not save", () => {
+    expect(suggestedRange({ count: 10, lowest: 0.02, highest: 0.03 }, "distance")).toBeNull();
+  });
+
+  it("always holds the marks it comes from", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...MARK_UNITS),
+        fc.integer({ min: 100, max: 900000 }),
+        fc.integer({ min: 0, max: 900000 }),
+        (unit, low, more) => {
+          const marks = { count: 10, lowest: low / 100, highest: (low + more) / 100 };
+          const range = suggestedRange(marks, unit);
+          if (!range) return;
+          expect(isInRange(marks.lowest, range) && isInRange(marks.highest, range)).toBe(true);
         },
       ),
     );
@@ -134,78 +161,44 @@ describe("markInputMode", () => {
 
 describe("markFormat", () => {
   it.each([
-    ["a 100 m", "time", "sprint", "100 m", "seconds"],
-    ["a 4x100 m relay", "time", "relay", "Relais 4x100 m", "seconds"],
-    ["a 1500 m", "time", "middle", "1500 m", "minutes"],
-    ["a 4x400 m relay", "time", "relay", "Relais 4x400 m", "minutes"],
-    ["a 10 000 m", "time", "long", "10 000 m", "minutes"],
-    ["a marathon", "time", "long", "Marathon", "hours"],
-    ["a sprint the app does not know", "time", "sprint", undefined, "seconds"],
-    ["a pole vault", "distance", "vertical_jumps", "Saut à la perche", "metres"],
-    ["a heptathlon", "points", "combined", "Heptathlon", "points"],
-  ] as const)("writes %s as %s", (_, unit, family, discipline, format) => {
-    expect(markFormat(unit, markRange(unit, family, discipline))).toBe(format);
+    ["a 100 m", "time", "100 m", "seconds"],
+    ["a 1500 m", "time", "1500 m", "minutes"],
+    ["a 4x400 m relay", "time", "Relais 4x400 m", "minutes"],
+    ["a marathon", "time", "Marathon", "hours"],
+    ["a high jump", "distance", "Saut en hauteur", "metres"],
+    ["a decathlon", "points", "Décathlon", "points"],
+  ] as const)("writes %s as %s", (_, unit, discipline, format) => {
+    expect(markFormat(unit, RANGE[discipline])).toBe(format);
   });
 });
 
 describe("markExample", () => {
   it.each([
-    ["time", "sprint", "10.85"],
-    ["time", "middle", "4:01.20"],
-    ["distance", "horizontal_jumps", "7.45"],
-    ["distance", "vertical_jumps", "1.95"],
-    ["distance", "throws", "62.40"],
-    ["points", "combined", "8250"],
-  ] as const)("shows a %s mark of the %s family as %s", (unit, family, example) => {
-    expect(markExample(unit, family)).toBe(example);
-  });
-
-  it("falls back on a mark of the unit when the family is unknown or uses another unit", () => {
-    expect(markExample("time")).toBe("10.85");
-    expect(markExample("distance", "sprint")).toBe("8.15");
-  });
-
-  it.each([
+    ["time", "sprint", "100 m", "10.85"],
     ["time", "long", "Marathon", "2:06:30.00"],
     ["time", "relay", "Relais 4x400 m", "3:00.50"],
-    ["distance", "horizontal_jumps", "Triple saut", "17.20"],
+    ["distance", "vertical_jumps", "Saut en hauteur", "2.30"],
+    ["points", "combined", "Décathlon", "8250"],
   ] as const)("shows a %s mark of the %s %s as %s", (unit, family, discipline, example) => {
-    expect(markExample(unit, family, discipline)).toBe(example);
+    expect(markExample(unit, RANGE[discipline], family, discipline)).toBe(example);
   });
 
-  it("gives every known discipline an example inside its own range", () => {
-    const known = [
-      ["time", "sprint", ["100 m", "200 m", "400 m"]],
-      ["time", "hurdles", ["100 m haies", "110 m haies", "400 m haies"]],
-      ["time", "middle", ["800 m", "1500 m", "3000 m steeple"]],
-      ["time", "long", ["5000 m", "10 000 m", "Marathon"]],
-      [
-        "time",
-        "relay",
-        ["Relais 4x100 m", "Relais 4x400 m", "Relais mixte 4x100 m", "Relais mixte 4x400 m"],
-      ],
-      ["distance", "horizontal_jumps", ["Saut en longueur", "Triple saut"]],
-      ["distance", "vertical_jumps", ["Saut en hauteur", "Saut à la perche"]],
-      [
-        "distance",
-        "throws",
-        ["Lancer du poids", "Lancer du disque", "Lancer du marteau", "Javelot"],
-      ],
-      ["points", "combined", ["Heptathlon", "Décathlon"]],
-    ] as const;
-    for (const [unit, family, disciplines] of known) {
-      for (const discipline of disciplines) {
-        const read = readMark(markExample(unit, family, discipline), unit, family, discipline);
-        expect(typeof read, discipline).toBe("number");
-      }
-    }
+  it("shows a mark of the family for a discipline it does not know", () => {
+    expect(markExample("time", { min: 90, max: 900 }, "middle", "Mile")).toBe("4:01.20");
   });
 
-  it("gives every family and unit an example that reads and lies in its range", () => {
+  it("follows the bounds: the middle of them when its own example is out", () => {
+    expect(markExample("time", { min: 14, max: 18 }, "sprint", "100 m")).toBe("16.00");
+    expect(markExample("distance", { min: 1, max: 2 }, "sprint")).toBe("1.50");
+  });
+
+  it("gives every family and unit an example the bounds accept", () => {
     for (const unit of MARK_UNITS) {
       for (const family of [undefined, ...DISCIPLINE_FAMILIES]) {
-        const read = readMark(markExample(unit, family), unit, family);
-        expect(typeof read, `${unit} ${family}`).toBe("number");
+        for (const range of Object.values(RANGE)) {
+          const read = readMark(markExample(unit, range, family), unit, range);
+          expect(typeof read, `${unit} ${family} ${range.min}`).toBe("number");
+        }
       }
     }
   });

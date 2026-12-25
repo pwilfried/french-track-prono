@@ -14,6 +14,8 @@ import {
 } from "@/domain/event";
 import { compareRounds, type Round } from "@/domain/rounds";
 
+import { toMarkRange, type MarkRangeRow } from "./mark-range-row";
+
 type EventRow = {
   id: string;
   slug: string;
@@ -133,7 +135,7 @@ export function createSupabaseEventReader(client: SupabaseClient): EventReader {
     async findBySlug(competitionSlug, eventSlug) {
       const query = client
         .from("events")
-        .select(`${EVENT_COLUMNS}, sub_disciplines, competitions!inner(slug, odds_enabled), disciplines(unit, family)`)
+        .select(`${EVENT_COLUMNS}, sub_disciplines, competitions!inner(slug, odds_enabled), disciplines(unit, family, mark_min, mark_max)`)
         .eq("slug", eventSlug);
       const found = await (competitionSlug === null
         ? query
@@ -142,7 +144,7 @@ export function createSupabaseEventReader(client: SupabaseClient): EventReader {
         EventRow & {
           sub_disciplines: string[] | null;
           competitions: { slug: string; odds_enabled: boolean };
-          disciplines: { unit: MarkUnit; family: DisciplineFamily } | null;
+          disciplines: ({ unit: MarkUnit; family: DisciplineFamily } & MarkRangeRow) | null;
         }
       >();
       if (found.error) throw unavailable("events", found.error);
@@ -200,6 +202,7 @@ export function createSupabaseEventReader(client: SupabaseClient): EventReader {
           ? {
               markUnit: found.data.disciplines.unit,
               markFamily: found.data.disciplines.family,
+              markRange: toMarkRange(found.data.disciplines),
             }
           : {}),
       };

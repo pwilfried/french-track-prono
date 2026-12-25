@@ -79,7 +79,7 @@ async function eveningEvents(
       discipline: detail.discipline,
       gender: detail.gender,
       unit: detail.markUnit ?? "time",
-      ...(detail.markFamily ? { family: detail.markFamily } : {}),
+      ...(detail.markRange ? { range: detail.markRange } : {}),
       entries: detail.entries.map((e) => ({
         athleteId: e.athleteId,
         name: e.name,
@@ -186,7 +186,7 @@ export function sendEveningEvent(ports: Ports & Parameters<typeof saveResultShee
         competitionSlug: input.competitionSlug,
         final: true,
         unit: item.event.unit,
-        ...(item.event.family ? { family: item.event.family } : {}),
+        ...(item.event.range ? { range: item.event.range } : {}),
         lines: item.lines,
         confirmOutOfRange: input.confirmOutOfRange ?? false,
       });

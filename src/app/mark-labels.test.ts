@@ -35,3 +35,16 @@ describe("PB and SB labels (#1972)", () => {
     expect(label).not.toMatch(/\bPB\b|\bSB\b/);
   });
 });
+
+describe("the bounds of a discipline (#2379)", () => {
+  it.each([
+    [9, "time", "9,00 s"],
+    [62, "time", "1:02"],
+    [62.5, "time", "1:02,50"],
+    [6900, "time", "1:55:00"],
+    [2.6, "distance", "2,60 m"],
+    [9400, "points", "9400 pts"],
+  ] as const)("writes %d %s as %s", (value, unit, written) => {
+    expect(messages.picker.rangeMark(value, unit).replace(/\u00a0|\u202f/g, " ")).toBe(written);
+  });
+});

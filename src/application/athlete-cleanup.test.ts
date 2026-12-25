@@ -21,6 +21,7 @@ const disciplines: Discipline[] = [
     lowerIsBetter: true,
     tolerance: 0.05,
     chronoMargin: 0.1,
+    markRange: { min: 9, max: 14 },
   },
 ];
 

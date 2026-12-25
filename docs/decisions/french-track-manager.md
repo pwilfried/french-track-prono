@@ -375,7 +375,7 @@ les quotas, les 2 places par famille, la taille du banc et le diviseur sont livr
   (sans liste de départ : celles de sa fiche ; sans choix, la première, la principale d'abord),
   FT036 ; remplaçant désigné de la même famille Manager, homme ou femme, FT037 ; sur le banc,
   FT038 ; pour un seul titulaire, FT039 ; seuil plausible pour la discipline
-  (`discipline_mark_range`, `markRange`), FT040 ; au plus `lineup.bench` remplaçants, FT041 ;
+  (`disciplines.mark_min` et `mark_max`, lues par `discipline_mark_range`), FT040 ; au plus `lineup.bench` remplaçants, FT041 ;
   seuil sans remplaçant désigné, FT042 (décision de l'agent : un seuil sans remplaçant n'aurait
   aucun effet).
 - `my_manager_sheet(ligue, compétition)` relit la feuille pour l'écran « Mon alignement » (#1035) :

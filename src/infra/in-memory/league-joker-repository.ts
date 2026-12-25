@@ -7,7 +7,6 @@ import type {
 import { UseCaseError } from "@/application/errors";
 import { placePicks, spyLeaders, type SpyLeader } from "@/domain/consensus";
 import type { JokerCut } from "@/domain/joker-cut";
-import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
 import {
   cocoricoAllowed,
   FRANCE,
@@ -18,7 +17,7 @@ import {
   type JokerGame,
 } from "@/domain/league-jokers";
 import { validateJokerChoice } from "@/domain/league-joker-choice";
-import { isInRange, markRange } from "@/domain/mark-range";
+import { isInRange, type MarkRange } from "@/domain/mark-range";
 import type { Podium } from "@/domain/podium-draft";
 
 /** What the fake knows: the catalogue, the leagues of the players, the events and their predictions. */
@@ -49,7 +48,8 @@ export type LeagueJokerWorld = {
   events: {
     id: string;
     lockAt: string;
-    discipline?: { name: string; family: DisciplineFamily; unit: MarkUnit };
+    /** The plausible marks of its discipline; the ones of a 100 m by default. */
+    markRange?: MarkRange;
     national?: boolean;
     countries?: string[];
     winnerMarked?: boolean;
@@ -63,7 +63,7 @@ export type LeagueJokerWorld = {
   now?: () => Date;
 };
 
-const HUNDRED_METRES = { name: "100 m", family: "sprint", unit: "time" } as const;
+const HUNDRED_METRES: MarkRange = { min: 9, max: 14 };
 
 /**
  * Test double of the LeagueJokerRepository port (#1090), with the rules of the database: once per
@@ -310,11 +310,10 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
           }));
           if (joker === "mirror" && !mirrorAllowed(points, userId)) return "mirror_top";
           const event = eventOf(eventId)!;
-          const { name, family, unit } = event.discipline ?? HUNDRED_METRES;
           const timed = joker === "chrono";
           if (
             timed !== (mark != null) ||
-            (timed && !isInRange(mark!, markRange(unit, family, name)))
+            (timed && !isInRange(mark!, event.markRange ?? HUNDRED_METRES))
           ) {
             return "bad_mark";
           }

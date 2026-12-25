@@ -23,18 +23,37 @@ managerLineupContract("in-memory fake", async () => {
     {
       athleteId: "s1",
       family: "sprint" as const,
-      disciplines: [{ name: "100 m", family: "sprint" as const, unit: "time" as const }],
+      disciplines: [
+        {
+          name: "100 m",
+          family: "sprint" as const,
+          unit: "time" as const,
+          markRange: { min: 9, max: 14 },
+        },
+      ],
     },
     {
       athleteId: "m1",
       family: "middle" as const,
-      disciplines: [{ name: "800 m", family: "middle" as const, unit: "time" as const }],
+      disciplines: [
+        {
+          name: "800 m",
+          family: "middle" as const,
+          unit: "time" as const,
+          markRange: { min: 95, max: 160 },
+        },
+      ],
     },
     {
       athleteId: "t1",
       family: "throws" as const,
       disciplines: [
-        { name: "Lancer du poids", family: "throws" as const, unit: "distance" as const },
+        {
+          name: "Lancer du poids",
+          family: "throws" as const,
+          unit: "distance" as const,
+          markRange: { min: 12, max: 25 },
+        },
       ],
     },
   ];

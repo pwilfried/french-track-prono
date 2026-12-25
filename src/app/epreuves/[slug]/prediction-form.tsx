@@ -24,8 +24,8 @@ import {
   markFormat,
   markExample,
   markInputMode,
-  markRange,
   readMark,
+  type MarkRange,
 } from "@/domain/mark-range";
 import type { PredictionJoker } from "@/domain/league-jokers";
 import { leagueOffer } from "@/domain/prediction-league-offer";
@@ -61,6 +61,7 @@ export function PredictionForm({
   initial,
   markUnit,
   markFamily,
+  markRange,
   discipline,
   tolerance,
   scale,
@@ -75,6 +76,8 @@ export function PredictionForm({
   /** Known for the discipline: the player may then predict a mark per athlete. */
   markUnit?: MarkUnit;
   markFamily?: DisciplineFamily;
+  /** The plausible marks of the discipline (#2379), known with the unit. */
+  markRange?: MarkRange;
   discipline: string;
   tolerance?: number;
   /** The scale shown in the rules sheet of « Règles » (#703). */
@@ -190,9 +193,7 @@ export function PredictionForm({
       <form action={submit} onChange={edited} className="flex flex-col gap-4">
         <input type="hidden" name="eventId" value={eventId} />
         <input type="hidden" name="slug" value={slug} />
-        {markUnit && <input type="hidden" name="markUnit" value={markUnit} />}
-        {markFamily && <input type="hidden" name="markFamily" value={markFamily} />}
-        {markUnit && <input type="hidden" name="markDiscipline" value={discipline} />}
+        <input type="hidden" name="discipline" value={discipline} />
         {/* Once a podium is saved the tips only push it down (#493). */}
         {!isComplete(initial.draft) && <FirstPredictionTips />}
         {/* Stays for a player who comes back; the notice is what announces a save. */}
@@ -222,12 +223,13 @@ export function PredictionForm({
             onOpenAthlete={() => keep({ openedAthlete: true })}
           />
         </div>
-        {markUnit && !locked && (
+        {markUnit && markRange && !locked && (
           <MarkFields
             draft={draft}
             athletes={athletes}
             unit={markUnit}
             family={markFamily}
+            range={markRange}
             discipline={discipline}
             tolerance={tolerance}
             initialDraft={initial.draft}
@@ -376,6 +378,7 @@ function MarkFields({
   athletes,
   unit,
   family,
+  range,
   discipline,
   tolerance,
   initialDraft,
@@ -386,6 +389,7 @@ function MarkFields({
   athletes: PickerAthlete[];
   unit: MarkUnit;
   family?: DisciplineFamily;
+  range: MarkRange;
   discipline: string;
   tolerance?: number;
   initialDraft: PodiumDraft;
@@ -409,12 +413,11 @@ function MarkFields({
   });
   if (placed.length === 0) return null;
 
-  const range = markRange(unit, family, discipline);
   const format = markFormat(unit, range);
   const problemOf = (id: string) => {
     const text = (values[id] ?? "").trim();
     if (text === "") return null;
-    const read = readMark(text, unit, family, discipline);
+    const read = readMark(text, unit, range);
     if (read === "bad_mark") return messages.errors.MARK_INVALID;
     if (read === "out_of_range") {
       return messages.picker.markOutOfRange(
@@ -467,7 +470,7 @@ function MarkFields({
                 aria-labelledby={labelId}
                 aria-invalid={problem ? true : undefined}
                 aria-describedby={problem ? `${FORMAT_ID} ${errorId}` : FORMAT_ID}
-                placeholder={markExample(unit, family, discipline)}
+                placeholder={markExample(unit, range, family, discipline)}
                 className="h-12 w-28 rounded-xl border-2 border-game-edge-strong bg-game-page px-3 text-right font-game text-[22px] font-extrabold aria-invalid:border-game-alert-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-game-ink"
               />
             </label>
