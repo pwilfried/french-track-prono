@@ -6,7 +6,7 @@ import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError } from "@/application/errors";
 import { getAthlete } from "@/application/get-athlete";
 import { AthleteSheetView, type SheetBack } from "@/components/athletes/athlete-sheet";
-import type { AthleteSheet } from "@/domain/athlete";
+import { mainOutdoorPb, type AthleteSheet } from "@/domain/athlete";
 import { athleteLevel } from "@/domain/athlete-list";
 import { utcToParis } from "@/domain/competition";
 import type { DisciplineFamily } from "@/domain/discipline";
@@ -91,7 +91,7 @@ async function details(athlete: AthleteSheet) {
   const level = athleteLevel({
     sex: athlete.gender,
     discipline: disciplines.find((d) => d.name === main) ?? null,
-    pb: athlete.records.find((r) => r.discipline === main && r.kind === "pr")?.mark ?? null,
+    pb: mainOutdoorPb(athlete)?.mark ?? null,
   });
   return { participation, families, level };
 }

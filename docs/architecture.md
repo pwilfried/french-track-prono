@@ -973,9 +973,10 @@ propriétaire : l'app n'a pas l'historique des courses, donc ni résultats réce
 En tête : initiales (jamais de photo), pays, disciplines ; prix Manager ; puis un bloc par
 discipline avec son PB et son SB de la saison en cours (`disciplineRecords` dans
 `src/domain/athlete.ts` ; un SB daté d'une année passée est écarté, un SB égal au PB n'est pas
-répété). Chaque marque s'affiche une seule fois (#938). Une marque non vérifiée
-(`athlete_records.verified`, vraie pour une saisie de l'admin) porte un « ? », expliqué par une
-seule légende sous les records. « Retour » ramène d'où l'on vient (`?from=`, #699 : au podium en cours
+répété). Chaque marque s'affiche une seule fois (#938), avec sa source et jamais « à vérifier »
+(décision du propriétaire du 25 déc. 2026, #2500) : `athlete_records.verified`, vraie pour une
+saisie de l'admin, sert seulement à la protéger des imports. Le niveau de l'athlète se lit sur le PB
+plein air de sa discipline principale (`mainOutdoorPb`, #2499). « Retour » ramène d'où l'on vient (`?from=`, #699 : au podium en cours
 depuis une épreuve). Cas d'usage `getAthlete`, port `AthleteReader`. Enrichissement depuis
 Wikidata (identité, date de naissance, lien Wikipédia, PB quand Wikidata les connaît, jamais les
 médailles) : étudié en v0.20 (#895), décision et découpage dans

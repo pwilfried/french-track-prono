@@ -12,9 +12,8 @@ export type AthleteRecord = {
   meeting: string | null;
 };
 
-/** A record as the athlete page shows it: an unverified mark carries « ? » (#679). */
+/** A record as the athlete page shows it, with its source and never « à vérifier » (#2500). */
 export type SheetRecord = AthleteRecord & {
-  verified: boolean;
   /**
    * Where the mark comes from; absent or null when unknown. A « wikidata » (#1197) or
    * « world_athletics » (#1392) mark is credited.
@@ -52,6 +51,20 @@ export type DisciplineRecords = {
   indoorPb: SheetRecord | null;
   indoorSb: SheetRecord | null;
 };
+
+/**
+ * The outdoor PB of the main discipline, the one the level is read from (#2499): indoor marks never
+ * count there (docs/decisions/athletes-world-athletics.md). Null without one.
+ */
+export function mainOutdoorPb(
+  sheet: Pick<AthleteSheet, "disciplines" | "records">,
+): SheetRecord | null {
+  return (
+    sheet.records.find(
+      (r) => r.discipline === sheet.disciplines[0] && r.kind === "pr" && r.surface !== "indoor",
+    ) ?? null
+  );
+}
 
 /** An SB equal to the PB is the same mark: it is not repeated (#938). */
 const sbOf = (pb: SheetRecord | null, sb: SheetRecord | null) =>

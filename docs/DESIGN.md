@@ -222,8 +222,8 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
 - **AthleteSheet** (fiche athlète, #679) : initiales dans un rond (jamais de photo), pays,
   disciplines ; prix Manager ; un bloc par discipline avec PB et SB de la saison, lieu et date
   quand on les connaît ; chaque marque une seule fois (un SB égal au PB n'est pas répété, #938) ;
-  une marque non vérifiée porte un « ? » (lu « marque à vérifier »), expliqué par une seule légende
-  sous les records. Records seulement, pas de résultats.
+  la source sous la marque, jamais « à vérifier » (décision du propriétaire du 25 déc. 2026, #2500).
+  Records seulement, pas de résultats.
 - **ScoredPredictionCard** (#1155) : un prono révélé et noté : rang (🥇🥈🥉 puis « 4e »), dossard,
   pseudo, joker joué, ses trois choix en pastilles (✅ bonne place, 🔄 sur le podium mal placé,
   ✖ hors podium), total et « Détail ▾ » ; la toucher déplie une ligne par raison, le sous-total et

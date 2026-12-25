@@ -25,7 +25,6 @@ const sheet: AthleteSheet = {
       mark: "10.95",
       date: "2025-07-01",
       meeting: "Meeting",
-      verified: false,
     },
   ],
 };
