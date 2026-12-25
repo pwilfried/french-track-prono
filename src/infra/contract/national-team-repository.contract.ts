@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import type { NationalSelectionRepository } from "@/application/national-selection";
 import type { NationalTeamRepository } from "@/application/national-team";
+import { utcToParis } from "@/domain/competition";
 
 export type NationalTeamWorld = {
   ana: NationalTeamRepository;
@@ -16,6 +18,9 @@ export type NationalTeamWorld = {
   tag: string;
   /** The lock of the open game passes. */
   lock: () => Promise<void>;
+  /** The real selection of these games (#2343), for an admin and for a player. */
+  admin: NationalSelectionRepository;
+  notAdmin: NationalSelectionRepository;
 };
 
 /** Contract of the NationalTeamRepository port (#2098), run against the fake AND Supabase. */
@@ -110,6 +115,104 @@ export function nationalTeamRepositoryContract(
           code: "NATIONAL_TEAM_NOT_OPEN",
         });
       }
+    });
+
+    it("shows the real selection once locked: a player's own points and the great absent", async () => {
+      const w = await start();
+      for (const who of ["Fa", "Ma"]) await w.ana.setPick(w.openSlug, w.id(who), true);
+      await w.bob.setPick(w.openSlug, w.id("Fa"), true);
+      const today = utcToParis(new Date().toISOString()).slice(0, 10);
+      const wave = (...who: string[]) => ({
+        announcedOn: today,
+        nextOn: null,
+        selected: who.map((name) => ({ athleteId: w.id(name), points: 1, rare: false })),
+        greatAbsent: { athleteId: w.id("Ma"), percent: 50 },
+      });
+
+      // Before the lock: the number of players, no share, nothing to publish.
+      expect(await w.admin.find(w.openSlug)).toMatchObject({
+        players: 2,
+        counts: null,
+        published: null,
+        rules: { selectionPoints: 1, rareBonus: 2, rareBelowPercent: 10, rareMinPlayers: 50 },
+      });
+      await expect(w.admin.publish(w.openSlug, wave("Fa"))).rejects.toMatchObject({
+        code: "NATIONAL_SELECTION_TOO_EARLY",
+      });
+
+      await w.lock();
+      const sheet = await w.admin.find(w.openSlug);
+      expect(sheet?.counts?.map((c) => [c.athleteId, c.picks]).sort()).toEqual(
+        [
+          [w.id("Fa"), 2],
+          [w.id("Ma"), 1],
+        ].sort(),
+      );
+      expect(sheet?.french.find((a) => a.athleteId === w.id("Fb"))).toMatchObject({
+        gender: "F",
+        variants: [],
+      });
+      expect((await w.ana.find(w.openSlug))?.announcement).toBeNull();
+
+      await w.admin.publish(w.openSlug, wave("Fa", "Fb"));
+      expect((await w.ana.find(w.openSlug))?.announcement).toMatchObject({
+        announcedOn: today,
+        nextOn: null,
+        selected: [{ athleteId: w.id("Fa"), points: 1, rare: false }],
+        greatAbsent: { athleteId: w.id("Ma"), gender: "M", percent: 50 },
+      });
+
+      // A second wave replaces the list.
+      await w.admin.publish(w.openSlug, { ...wave("Fa", "Fb", "Ma"), greatAbsent: null });
+      expect((await w.admin.find(w.openSlug))?.published).toMatchObject({
+        announcedOn: today,
+        athletes: ["Fa", "Fb", "Ma"].map((who) => ({ athleteId: w.id(who) })),
+      });
+      const after = (await w.ana.find(w.openSlug))?.announcement;
+      expect(after?.selected).toHaveLength(2);
+      expect(after?.greatAbsent).toBeNull();
+
+      await expect(
+        w.admin.publish(w.openSlug, {
+          ...wave("Fa"),
+          selected: [{ athleteId: crypto.randomUUID(), points: 1, rare: false }],
+        }),
+      ).rejects.toMatchObject({ code: "NATIONAL_SELECTION_TO_CHECK" });
+      await expect(
+        w.admin.publish(w.openSlug, { ...wave("Fb"), nextOn: today }),
+      ).rejects.toMatchObject({ code: "NATIONAL_SELECTION_DATES_INVALID" });
+    });
+
+    it("creates the selected athletes the app does not know, once", async () => {
+      const w = await start();
+      const lina = { name: `Lina ${w.tag}`, gender: "F" as const, slug: `picks-lina-${w.tag}` };
+      const create = (slug: string) =>
+        w.admin.createAthletes([{ ...lina, slug: slug.toLowerCase().replace("é", "e") }]);
+      await create(lina.slug);
+      expect((await w.admin.find(w.openSlug))?.french.map((a) => a.name)).toContain(lina.name);
+      await expect(create(lina.slug)).rejects.toMatchObject({
+        code: "NATIONAL_SELECTION_ATHLETE_EXISTS",
+      });
+      await expect(create("Pas un slug")).rejects.toMatchObject({
+        code: "NATIONAL_SELECTION_ATHLETE_INVALID",
+      });
+    });
+
+    it("keeps the real selection to the admins", async () => {
+      const w = await start();
+      const notAdmin = { code: "NOT_ADMIN" };
+      await expect(w.notAdmin.find(w.openSlug)).rejects.toMatchObject(notAdmin);
+      await expect(
+        w.notAdmin.publish(w.openSlug, {
+          announcedOn: "2027-08-02",
+          nextOn: null,
+          selected: [],
+          greatAbsent: null,
+        }),
+      ).rejects.toMatchObject(notAdmin);
+      await expect(
+        w.notAdmin.createAthletes([{ name: "Lina Neuve", gender: "F", slug: "lina-neuve" }]),
+      ).rejects.toMatchObject(notAdmin);
     });
   });
 }

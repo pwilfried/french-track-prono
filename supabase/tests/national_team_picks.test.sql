@@ -82,7 +82,7 @@ select pg_temp.act_as(1);
 select is(my_national_team('picks-open') - 'lock_at', jsonb_build_object(
   'team_size', 4, 'min_per_gender', 1, 'selection_points', 1, 'rare_bonus', 2,
   'rare_below_percent', 10, 'rare_min_players', 50, 'final_points', '[8,7,6,5,4,3,2,1]'::jsonb,
-  'picks', '[]'::jsonb), 'a player reads the rules and no pick yet');
+  'picks', '[]'::jsonb, 'announcement', null), 'a player reads the rules and no pick yet');
 select is((my_national_team('picks-open') ->> 'lock_at')::timestamptz, now() + interval '30 days',
   'and the lock');
 select is(my_national_team('picks-soon'), null, 'nothing before the opening');

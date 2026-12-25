@@ -3,6 +3,11 @@ import { notFound, redirect } from "next/navigation";
 import { getMyNationalTeam, listPickableAthletes } from "@/application/national-team";
 import { ChampionshipHeader } from "@/components/championship/championship-header";
 import { ErrorNotice } from "@/components/error-notice";
+import {
+  announcementDay,
+  GreatAbsent,
+  NationalTeamAnnounced,
+} from "@/components/national-team/national-team-announced";
 import { NationalTeamLocked } from "@/components/national-team/national-team-locked";
 import { NationalTeamPlay } from "@/components/national-team/national-team-play";
 import { createSupabaseNationalTeamRepository } from "@/infra";
@@ -15,7 +20,10 @@ import { setNationalTeamPickAction } from "./actions";
 
 const text = messages.nationalTeam;
 
-/** « Ma sélection » (#2098): the player picks their French team, then reads it once locked. */
+/**
+ * « Ma sélection » (#2098): the player picks their French team, reads it once locked, then sees who
+ * goes (#2343).
+ */
 export default async function NationalTeamPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const competitionPath = `/competitions/${slug}`;
@@ -50,7 +58,26 @@ export default async function NationalTeamPage({ params }: { params: Promise<{ s
   return (
     <main id="main" className="game-surface flex flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-3">
-        {team !== "error" && team.locked ? (
+        {team !== "error" && team.announcement ? (
+          <>
+            {header(text.announcement.intro(announcementDay(team.announcement.announcedOn)))}
+            {team.picks.length > 0 ? (
+              <NationalTeamAnnounced
+                team={team}
+                announcement={team.announcement}
+                path={path}
+                competition={competition.name}
+              />
+            ) : (
+              <>
+                <NationalTeamLocked team={team} back={competitionPath} />
+                {team.announcement.greatAbsent && (
+                  <GreatAbsent athlete={team.announcement.greatAbsent} mine={false} />
+                )}
+              </>
+            )}
+          </>
+        ) : team !== "error" && team.locked ? (
           <>
             {header(text.lockedIntro(competition.name))}
             <NationalTeamLocked team={team} back={competitionPath} />

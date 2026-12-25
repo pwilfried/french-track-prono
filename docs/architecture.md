@@ -642,6 +642,26 @@ l'écran. Les limites (taille de l'équipe, places gardées pour l'autre sexe) s
 pour la base, qui décide. La liste des Français arrive entière et se filtre à l'écran. Après le
 verrou, la page se lit seulement et une sélection incomplète compte telle quelle.
 
+### Ma sélection : la vraie sélection et l'annonce (#2343)
+
+Une fois le verrou passé, la même page du back-office devient « La vraie sélection »
+(`src/components/national-team/real-selection-form.tsx`). Les noms collés sont liés aux Français de
+l'app comme dans les autres imports (`linkMeetingRows`) : un nom exact est reconnu ; un nom proche,
+ou porté par deux athlètes, se confirme ; un absent se crée (femme ou homme à choisir), sinon la
+publication l'ignore. Tant qu'un nom est à vérifier, rien ne se publie, à l'écran comme sur le
+serveur. Une vague de plus ou une correction, c'est la liste entière publiée à nouveau : elle est
+déjà dans le champ, et les noms retirés sont annoncés avant l'envoi.
+
+Les points sont calculés dans `src/domain/national-selection.ts` : un nombre par athlète
+sélectionné (`national_team_selected`), le même pour tous ceux qui l'ont choisi. Rare : strictement
+moins de `rare_below_percent` % des joueurs, à partir de `rare_min_players`. « Le grand absent » est
+le non retenu le plus choisi (à égalité, le premier par ordre alphabétique) ; il n'est pas donné à
+moins de 4 joueurs, où son pourcentage trahirait les choix des autres.
+
+Faux comptes : un joueur bloqué ne compte ni parmi les joueurs ni dans les pourcentages. Après avoir
+bloqué des comptes, ou fusionné un athlète, « Publier à nouveau » recalcule tout. Risque restant :
+des faux comptes pas encore repérés peuvent rendre un choix rare ou désigner le grand absent.
+
 ## Modèle de données
 
 Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
@@ -656,7 +676,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
 | Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `league_spy_trend()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
 | Pentathlon du championnat (v0.68) | `pentathlons` (ouverture, publication, verrou passé, classement calculé), `bonus_questions` (`correct_answers` : les bonnes réponses, plusieurs à égalité), `bonus_answers` (`points_awarded`) |
-| Ma sélection (v0.68) | `national_team_games` (une ligne par compétition : ouverture, verrou, règles, publication), `national_team_picks` (un athlète choisi par ligne) |
+| Ma sélection (v0.68) | `national_team_games` (une ligne par compétition : ouverture, verrou, règles, publication), `national_team_picks` (un athlète choisi par ligne), `national_team_selections` (dates de l'annonce, grand absent) et `national_team_selected` (un athlète vraiment sélectionné par ligne, ses points) |
 
 Garanties portées par la base : pronostic impossible après `lock_at`, pronos des autres
 illisibles avant verrouillage, chaque joker de ligue joué une fois par ligue et un par épreuve, un pronostic
@@ -1657,6 +1677,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R23 | Suivi et classement du pentathlon (#2341) : un joueur lit la bonne réponse ou les podiums avant le verrou, une bonne réponse pas encore validée, les réponses ou le compte d'un autre, ou le classement avant la première réponse validée ; un visiteur lit le classement ; un joueur bloqué ou supprimé y figure ; les points du pentathlon changent le général ou une ligue | rien n'est donné avant le verrou ni avant la validation ; `pentathlon_ranking` ne donne que pseudo, dossard, points et place, 100 lignes au plus et la sienne ; un bloqué n'y est pas, même pour lui-même, ni parmi les gagnants du trophée ; le général et les ligues ne bougent pas ; une correction déplace le classement et le gagnant |
 | R24 | Réglages de Ma sélection (#2342) : un visiteur, un joueur, ou un admin sans second facteur, lit un brouillon, enregistre ou publie ; l'admin met le verrou avant l'ouverture, un minimum par sexe au-delà de la moitié de l'équipe, des points négatifs ; il publie avec un verrou passé ou après le début du championnat, ou avec moins de Français dans l'app que d'athlètes à choisir (en tout, ou d'un sexe) ; il change un jeu publié, même en propriétaire de la base | refusés (42501, 23514, FT115, FT116, FT117, FT113) ; un joueur ne lit qu'un jeu publié d'une compétition publiée ; les relais ne comptent pas parmi les athlètes français |
 | R25 | Choix de Ma sélection (#2098) : un joueur choisit ou retire un athlète avant l'ouverture, sur un brouillon ou dès le verrou ; il prend un étranger, un relais, un athlète de trop, ou un de trop du même sexe, même avec deux onglets à la fois ; il écrit dans `national_team_picks`, ou lit les choix d'un autre ; un joueur bloqué choisit ; l'admin supprime ou fusionne un athlète choisi | refusés (FT118, FT119, FT120, FT121, FT122, 42501, FT014) ; seule `set_national_team_pick` écrit ; chacun ne lit que ses choix, avant comme après le verrou, et aucun pourcentage n'est donné ; la liste des athlètes ne donne pas la date de naissance ; un athlète choisi ne se supprime pas, une fusion déplace les choix sans doublon |
+| R26 | Vraie sélection (#2343) : un visiteur, un joueur, ou un admin sans second facteur, ouvre la page, publie ou crée un athlète ; l'admin publie avant le verrou, une liste vide, un athlète deux fois, un étranger, un relais, des points qui ne suivent pas les règles, un grand absent sélectionné ou que personne n'a choisi, une date avant le verrou ou à venir ; un joueur lit les tables ou un pourcentage avant le verrou ; des faux comptes gonflent les choix | refusés (42501, FT123, FT125, 22023, FT124) ; avant le verrou, même l'admin ne lit aucun pourcentage ; après, un joueur ne lit que les points de ses athlètes et le grand absent ; un joueur bloqué ne compte pas ; une vague ou une correction laisse une ligne d'Historique, la même publication ne change rien |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

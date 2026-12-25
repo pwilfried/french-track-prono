@@ -17,6 +17,7 @@ import { myPredictionsHref } from "@/components/my-predictions/href";
 import { NationalTeamCard } from "@/components/national-team/national-team-card";
 import { PentathlonCard } from "@/components/pentathlon/pentathlon-card";
 import { competitionPhase, countdownTarget, lastFinished } from "@/domain/competition-page";
+import { announcementResult } from "@/domain/national-selection";
 import type { EventSummary } from "@/domain/event";
 import { groupEventsByDay, openEvents } from "@/domain/event-list";
 import { missingAnswers } from "@/domain/pentathlon-answer";
@@ -116,6 +117,7 @@ async function loadNationalTeamCard(slug: string, now: Date): Promise<ReactNode>
       size={mine.teamSize}
       locked={mine.locked}
       when={text.when(mine.lockAt, now)}
+      result={mine.announcement && announcementResult(mine.picks, mine.announcement.selected)}
     />
   );
 }

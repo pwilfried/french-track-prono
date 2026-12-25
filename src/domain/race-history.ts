@@ -320,7 +320,7 @@ export type CatalogueAthlete = {
 };
 
 /** The words of a name in any order, without accents nor case: « NOM Prénom » = « Prénom NOM ». */
-const matchKey = (name: string) => nameKey(name).split(" ").filter(Boolean).sort().join(" ");
+export const matchKey = (name: string) => nameKey(name).split(" ").filter(Boolean).sort().join(" ");
 
 /** One person of the import: the events they ran, linked to the catalogue or not. */
 export type MeetingLine = {
