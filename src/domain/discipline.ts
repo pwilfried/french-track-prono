@@ -1,3 +1,5 @@
+import type { DisciplineRules } from "./discipline-rules";
+
 /** How a discipline measures a performance. */
 export type MarkUnit = "time" | "distance" | "points";
 
@@ -27,15 +29,13 @@ export const DISCIPLINE_FAMILIES: DisciplineFamily[] = [
 
 export const MARK_UNITS: MarkUnit[] = ["time", "distance", "points"];
 
-/** A discipline: how its marks read, which way is better, and the prediction tolerance. */
-export type Discipline = {
+/** A discipline: how its marks read, which way is better, and its current rules (#1320). */
+export type Discipline = DisciplineRules & {
   name: string;
   family: DisciplineFamily;
   unit: MarkUnit;
   /** Races: a lower time wins. Jumps, throws, combined events: a higher value wins. */
   lowerIsBetter: boolean;
-  /** Largest gap (seconds, metres or points) for a predicted mark to count as right. */
-  tolerance: number;
 };
 
 /**
@@ -93,11 +93,6 @@ export function formatMark(value: number, unit: MarkUnit): string {
 export function withinTolerance(predicted: number, official: number, tolerance: number): boolean {
   // Rounded to the hundredth, so 10.81 vs 10.76 with 0.05 counts despite floating point.
   return Math.round(Math.abs(predicted - official) * 100) <= Math.round(tolerance * 100);
-}
-
-/** A tolerance the admin can set: a positive number. */
-export function isValidTolerance(tolerance: number): boolean {
-  return Number.isFinite(tolerance) && tolerance > 0;
 }
 
 /** A mark as the admin typed it ("11,4"), written like the others ("11.40"); unchanged if unreadable. */

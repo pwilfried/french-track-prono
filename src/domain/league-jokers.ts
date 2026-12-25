@@ -1,4 +1,4 @@
-import { withinTolerance, type DisciplineFamily } from "./discipline";
+import { withinTolerance } from "./discipline";
 import { DEFAULT_JOKER_VALUES, type JokerValues, type ValuedJoker } from "./joker-values";
 import { countsForMember, type MembershipPeriods } from "./league";
 import { OTHER_ATHLETE } from "./podium-draft";
@@ -56,34 +56,14 @@ export type PredictionJoker = (typeof PREDICTION_JOKERS)[number];
 /** The jokers new in the game: a « NEW » tag on their card until played. */
 export const NEW_JOKERS: readonly PredictionJoker[] = ["sabotage", "mirror", "chrono", "cocorico"];
 
-/**
- * The margin of « Chrono », in the unit of the family (#1248): ±0.10 s up to the 400 m (hurdles
- * and relays included), ±1 s from the 800 m to the 1500 m, ±3 s beyond, ±5 cm in the jumps, ±30 cm
- * in the throws, ±50 points in the combined events (a proposal, the owner decides).
- */
-export function chronoMargin(family: DisciplineFamily): number {
-  const margins: Record<DisciplineFamily, number> = {
-    sprint: 0.1,
-    hurdles: 0.1,
-    relay: 0.1,
-    middle: 1,
-    long: 3,
-    horizontal_jumps: 0.05,
-    vertical_jumps: 0.05,
-    throws: 0.3,
-    combined: 50,
-  };
-  return margins[family];
-}
-
 /** True when the mark put down is within the margin of the winner's: no winner's mark, no bonus. */
 function chronoHit(
   mark: number | null | undefined,
   winnerMark: number | null | undefined,
-  family: DisciplineFamily | undefined,
+  margin: number | undefined,
 ): boolean {
-  if (mark == null || winnerMark == null || !family) return false;
-  return withinTolerance(mark, winnerMark, chronoMargin(family));
+  if (mark == null || winnerMark == null || margin === undefined) return false;
+  return withinTolerance(mark, winnerMark, margin);
 }
 
 /** The nationality « Cocorico » plays on. */
@@ -315,8 +295,8 @@ type LeagueLine = {
   points: number;
   reasons: ScoreReason[];
   jokers?: Partial<JokerPoints>;
-  /** The family of the event's discipline: the margin of « Chrono » (#1248). */
-  eventFamily?: DisciplineFamily;
+  /** The margin of « Chrono » on the event, in its competition (#1320); absent: no bonus. */
+  chronoMargin?: number;
   /** The winner's mark in the results, in the unit of the discipline (#1248). */
   winnerMark?: number | null;
   /** The joker values of the event's competition (#1311); absent: the first ones. */
@@ -383,7 +363,7 @@ export function leagueJokerEffects<T extends LeagueLine>(
     const play = playOf.get(key(l.userId, l.eventId));
     if (!play) return l;
     const bonus =
-      play.joker === "chrono" && chronoHit(play.mark, l.winnerMark, l.eventFamily)
+      play.joker === "chrono" && chronoHit(play.mark, l.winnerMark, l.chronoMargin)
         ? valuesOf(l).chrono
         : 0;
     return { ...l, points: pointsWithJoker(l, play.joker) + bonus };

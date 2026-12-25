@@ -32,7 +32,8 @@ create function pg_temp.act_as(p_user text) returns void language sql as $$
 grant execute on function pg_temp.act_as(text) to authenticated;
 
 select is((select count(*) from competition_scale('t1309-running')),
-  (select count(*) from scoring_rules), 'a competition has every rule once');
+  (select count(*) from scoring_rules) + 2 * (select count(*) from disciplines),
+  'a competition has every rule once, and two for each discipline');
 select is_empty($$select * from competition_scale('t1309-unknown')$$, 'an unknown competition has none');
 
 -- The values every check starts from, saved long ago.

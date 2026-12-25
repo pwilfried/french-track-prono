@@ -17,6 +17,7 @@ const sprint: Discipline = {
   unit: "time",
   lowerIsBetter: true,
   tolerance: 0.1,
+  chronoMargin: 0.1,
 };
 
 const NOW = new Date("2026-11-29T12:00:00Z");

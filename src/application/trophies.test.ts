@@ -467,6 +467,7 @@ describe("awardSeasonTrophies", () => {
       eventId: "javelin",
       competitionSlug: "meeting-juin",
       winnerMark: 70,
+      chronoMargin: 0.1,
     });
     const lines = ["ana:30", "bob:20", "cyd:10", "dan:2"].map((p) => {
       const [userId, points] = p.split(":");

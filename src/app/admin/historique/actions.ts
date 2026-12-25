@@ -27,8 +27,11 @@ export async function undoAdminActionAction(data: FormData): Promise<void> {
       log: createSupabaseAdminLogRepository(client),
     }).execute({ id: formText(data, "id") });
     back.set("annule", outcome);
-    // The line may be a change of the scale, which « Comment jouer » shows.
-    if (outcome === "undone") publicDataChanged("scale");
+    // The line may be a change of the scale or of a discipline, which « Comment jouer » shows.
+    if (outcome === "undone") {
+      publicDataChanged("scale");
+      publicDataChanged("discipline");
+    }
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     back.set("erreur", error.code);

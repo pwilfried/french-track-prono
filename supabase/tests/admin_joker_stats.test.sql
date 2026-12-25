@@ -6,7 +6,7 @@
 --   Manager: league M playing c1, league N whose mercato is not open.
 -- Every other league is deleted first, so that the figures are those of this file. Rolled back.
 begin;
-select plan(21);
+select plan(22);
 
 delete from leagues;
 delete from manager_leagues;
@@ -141,7 +141,7 @@ select is(pg_temp.stat('manager', 'scout'), '2 0 2 | 1 1 | 0 - 0',
 select is(pg_temp.stat('manager', 'express_transfer'), '2 0 2 | 1 1 | 0 - 0',
           'Transfert express, played away from a matchday, counts too');
 
--- The margins of Chrono, as chronoMargin() in src/domain/league-jokers.ts.
+-- The first margins of Chrono, as firstChronoMargin() in src/domain/discipline-rules.ts.
 reset role;
 select is((select string_agg(f || ' ' || private.chrono_margin(f), ', ' order by i)
            from unnest(array['sprint', 'hurdles', 'relay', 'middle', 'long', 'horizontal_jumps',
@@ -149,6 +149,14 @@ select is((select string_agg(f || ' ' || private.chrono_margin(f), ', ' order by
           'sprint 0.1, hurdles 0.1, relay 0.1, middle 1, long 3, horizontal_jumps 0.05, '
           'vertical_jumps 0.05, throws 0.3, combined 50',
           'the margins of Chrono are those of the app');
+
+-- The margin is the one of the discipline in the competition (#1320), not of the family.
+insert into scale_versions (key, value, corrects)
+values ('chrono_margin:100 m', 0.05, pg_temp.id('c', 1));
+set local role authenticated;
+select is(pg_temp.stat('predictions', 'chrono'), '3 0 3 | 1 1 | 1 0.0 0',
+          'Chrono: a mark outside the margin of the competition paid nothing');
+reset role;
 
 -- Turning a joker on: only an admin, on the History, and no league changes.
 update jokers set active = false where kind = 'cocorico' and game = 'predictions';

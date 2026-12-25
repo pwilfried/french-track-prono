@@ -35,7 +35,8 @@ export const STALE_AFTER = {
   startList: ["events", "competitions"],
   odds: ["events", "competitions"],
   result: ["events", "competitions", "rankings"],
-  discipline: ["disciplines", "events"],
+  // The scale of a competition holds the tolerance and the margin of each discipline (#1320).
+  discipline: ["disciplines", "events", "scale"],
   scale: ["scale"],
   player: ["rankings"],
   athlete: ["events"],

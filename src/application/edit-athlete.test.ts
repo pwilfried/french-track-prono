@@ -152,6 +152,7 @@ const sprint: Discipline = {
   unit: "time",
   lowerIsBetter: true,
   tolerance: 0.05,
+  chronoMargin: 0.1,
 };
 
 describe("athletes in the back-office", () => {

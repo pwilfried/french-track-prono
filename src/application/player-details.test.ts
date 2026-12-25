@@ -34,9 +34,10 @@ function world() {
         unit: name.startsWith("Saut") ? "distance" : "time",
         lowerIsBetter: !name.startsWith("Saut"),
         tolerance: 0.05,
+        chronoMargin: 0.1,
       }));
     },
-    async setTolerance() {
+    async saveRules() {
       return "not_admin";
     },
     async create() {

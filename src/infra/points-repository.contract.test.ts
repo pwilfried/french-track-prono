@@ -75,11 +75,12 @@ if (url && key) {
       // given a competition past its first lock, whose scale was put right
       const admin = await signedInPlayer(url, key);
       await promoteToAdmin(admin);
-      const { competitionSlug, events } = createTestCompetition({ open: 0, locked: 1 });
+      const { events } = createTestCompetition({ open: 0, locked: 1 });
       sql(`insert into scale_versions (key, value, corrects)
-        select r.key, r.value, c.id from competitions c,
-          (values ('exact_slot', 9), ('joker_double', 2.5)) r(key, value)
-        where c.slug = '${competitionSlug}'`);
+        select r.key, r.value, e.competition_id from events e,
+          lateral (values ('exact_slot', 9), ('joker_double', 2.5),
+                          ('tolerance:' || e.discipline, 0.33)) r(key, value)
+        where e.id = '${events[0]!.eventId}'`);
 
       // when its final is read to be scored
       const event = await createSupabasePointsRepository(admin.client).loadEvent(
@@ -89,6 +90,7 @@ if (url && key) {
       // then it counts with that scale
       expect(event!.rules).toEqual({ ...DEFAULT_RULES, exactSlot: 9 });
       expect(event!.jokerValues).toEqual({ ...DEFAULT_JOKER_VALUES, double: 2.5 });
+      expect(event!.bets!.tolerance).toBe(0.33);
     });
   });
 

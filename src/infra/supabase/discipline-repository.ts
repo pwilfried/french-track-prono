@@ -10,15 +10,16 @@ type Row = {
   unit: MarkUnit;
   lower_is_better: boolean;
   tolerance: number | string;
+  chrono_margin: number | string;
 };
 
-/** Disciplines are public; changing a tolerance needs the admin's own session. */
+/** Disciplines are public; changing one needs the admin's own session. */
 export function createSupabaseDisciplineRepository(client: SupabaseClient): DisciplineRepository {
   return {
     async list() {
       const { data, error } = await client
         .from("disciplines")
-        .select("name, family, unit, lower_is_better, tolerance")
+        .select("name, family, unit, lower_is_better, tolerance, chrono_margin")
         .returns<Row[]>();
       if (error) throw new UseCaseError("DISCIPLINES_UNAVAILABLE");
       return data.map(
@@ -29,19 +30,23 @@ export function createSupabaseDisciplineRepository(client: SupabaseClient): Disc
           lowerIsBetter: row.lower_is_better,
           // numeric columns come back as text.
           tolerance: Number(row.tolerance),
+          chronoMargin: Number(row.chrono_margin),
         }),
       );
     },
 
-    async setTolerance(name, tolerance) {
-      const { error } = await client.rpc("set_discipline_tolerance", {
+    async saveRules({ name, tolerance, chronoMargin, wholeFamily }) {
+      const { data, error } = await client.rpc("admin_set_discipline_rules", {
         p_discipline: name,
         p_tolerance: tolerance,
+        p_chrono_margin: chronoMargin,
+        p_family: wholeFamily,
       });
-      if (!error) return "saved";
+      if (!error) return { undoId: data as string };
       if (error.code === "42501") return "not_admin";
       // FT003: no discipline with this name.
       if (error.code === "FT003") return "unknown";
+      if (error.code === "22023") throw new UseCaseError("TOLERANCE_INVALID");
       throw new UseCaseError("DISCIPLINES_UNAVAILABLE");
     },
 

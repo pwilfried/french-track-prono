@@ -73,6 +73,7 @@ describe("league moderation", () => {
       eventLockAt: "2027-01-09T18:00:00.000Z",
       eventFamily: "sprint",
       winnerMark: 9.85,
+      chronoMargin: 0.1,
       jokerValues: { ...DEFAULT_JOKER_VALUES, sabotage: 25, chrono: 20, mirror: 8 },
     });
     const lines: Record<string, RankingLine[]> = {

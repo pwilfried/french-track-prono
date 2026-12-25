@@ -393,7 +393,12 @@ export const MirrorDark: Story = {
   },
 };
 
-const hundredMetres = { discipline: "100 m", unit: "time" as const, family: "sprint" as const };
+const hundredMetres = {
+  discipline: "100 m",
+  unit: "time" as const,
+  family: "sprint" as const,
+  margin: 0.15,
+};
 
 /**
  * « Chrono » (#1248): the panel asks for the winner's mark, refuses an implausible one, and the
@@ -409,7 +414,7 @@ export const Chrono: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /Chrono/ }));
-    await expect(canvas.getByText(jokerText.chronoAsk("0,10 s"))).toBeVisible();
+    await expect(canvas.getByText(jokerText.chronoAsk("0,15 s"))).toBeVisible();
     const field = canvas.getByRole("textbox", { name: jokerText.chronoLabel });
     await userEvent.type(field, "0,5");
     await userEvent.click(canvas.getByRole("button", { name: jokerText.chronoGo }));
@@ -419,7 +424,7 @@ export const Chrono: Story = {
     await userEvent.type(field, "9,85");
     await userEvent.click(canvas.getByRole("button", { name: jokerText.chronoGo }));
     await expect(args.play).toHaveBeenCalledWith(amis.id, "chrono", undefined, 9.85);
-    await expect(canvas.getByText(jokerText.chronoPlaced("9.85 s", "0,10 s", 20))).toBeVisible();
+    await expect(canvas.getByText(jokerText.chronoPlaced("9.85 s", "0,15 s", 20))).toBeVisible();
   },
 };
 

@@ -10,12 +10,16 @@ export function createInMemoryDisciplineStore(disciplines: Discipline[]) {
         async list() {
           return stored.map((d) => ({ ...d }));
         },
-        async setTolerance(name, tolerance) {
+        async saveRules({ name, tolerance, chronoMargin, wholeFamily }) {
           if (!options.isAdmin) return "not_admin";
           const found = stored.find((d) => d.name === name);
           if (!found) return "unknown";
-          found.tolerance = tolerance;
-          return "saved";
+          for (const d of stored) {
+            if (d === found || (wholeFamily && d.family === found.family)) {
+              Object.assign(d, { tolerance, chronoMargin });
+            }
+          }
+          return { undoId: crypto.randomUUID() };
         },
         async create(discipline) {
           if (!options.isAdmin) return "not_admin";

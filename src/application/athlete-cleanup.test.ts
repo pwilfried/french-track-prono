@@ -14,7 +14,14 @@ import type { AthleteAdminRepository, AthleteMergeConflict, AthleteUse } from ".
 import { UseCaseError } from "./errors";
 
 const disciplines: Discipline[] = [
-  { name: "100 m", family: "sprint", unit: "time", lowerIsBetter: true, tolerance: 0.05 },
+  {
+    name: "100 m",
+    family: "sprint",
+    unit: "time",
+    lowerIsBetter: true,
+    tolerance: 0.05,
+    chronoMargin: 0.1,
+  },
 ];
 
 // Application tests do not import the infra layer: a few lines of fake are enough here.

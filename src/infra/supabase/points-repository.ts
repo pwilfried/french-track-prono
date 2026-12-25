@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PointsRepository, ScoreLine } from "@/application/compute-event-points";
 import { UseCaseError } from "@/application/errors";
 import { parseMark, type MarkUnit } from "@/domain/discipline";
+import { disciplineRulesOf } from "@/domain/discipline-rules";
 import { jokerValuesOf } from "@/domain/joker-values";
 import type { JokerPoints } from "@/domain/league-jokers";
 import type { EventOdds } from "@/domain/odds";
@@ -61,12 +62,13 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
     async loadEvent(eventId) {
       const event = await client
         .from("events")
-        .select("lock_at, competitions!inner(slug, odds_enabled), disciplines(unit, tolerance)")
+        .select("lock_at, discipline, competitions!inner(slug, odds_enabled), disciplines(unit)")
         .eq("id", eventId)
         .maybeSingle<{
           lock_at: string;
+          discipline: string;
           competitions: { slug: string; odds_enabled: boolean };
-          disciplines: { unit: MarkUnit; tolerance: number | string } | null;
+          disciplines: { unit: MarkUnit } | null;
         }>();
       if (event.error) fail();
       if (!event.data) return null;
@@ -116,7 +118,9 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
 
       const scale = scaleOf(rules.data as RuleRow[]);
       const scoring = scoringRulesOf(Object.entries(scale).map(([key, value]) => ({ key, value })));
-      if (!isFullScale(scoring)) return fail();
+      // The tolerance of the competition too (#1320): every discipline has one in every scale.
+      const discipline = disciplineRulesOf(scale, event.data.discipline);
+      if (!isFullScale(scoring) || !discipline) return fail();
 
       return {
         lockAt: new Date(event.data.lock_at).toISOString(),
@@ -135,10 +139,7 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
         })),
         rules: scoring,
         jokerValues: jokerValuesOf(scale),
-        bets: {
-          odds: eventOdds,
-          tolerance: event.data.disciplines ? Number(event.data.disciplines.tolerance) : null,
-        },
+        bets: { odds: eventOdds, tolerance: discipline.tolerance },
         frenchAthletes: french.data!.map((e) => e.athlete_id),
       };
     },

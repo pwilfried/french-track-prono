@@ -36,6 +36,7 @@ const lines = (
     eventLockAt,
     eventFamily,
     jokerValues: { ...DEFAULT_JOKER_VALUES, mirror: 8 },
+    chronoMargin: 0.25,
   },
   {
     userId: bob,
@@ -48,6 +49,7 @@ const lines = (
     eventLockAt,
     eventFamily,
     jokerValues: { ...DEFAULT_JOKER_VALUES, mirror: 8 },
+    chronoMargin: 0.25,
   },
 ];
 
@@ -81,9 +83,11 @@ if (url && key) {
     const [ana, bob] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
     const pseudoOf = (id: string) => sql(`select pseudo from profiles where id = '${id}'`);
     const { competitionSlug, eventId } = createTestEvent();
-    // The values of this competition (#1311), not the current ones.
+    // The values of this competition (#1311, #1320), not the current ones.
     sql(`insert into scale_versions (key, value, corrects)
-      select 'joker_mirror', 8, id from competitions where slug = '${competitionSlug}'`);
+      select r.key, r.value, e.competition_id from events e,
+        lateral (values ('joker_mirror', 8), ('chrono_margin:' || e.discipline, 0.25)) r(key, value)
+      where e.id = '${eventId}'`);
     const isoOf = (column: string) =>
       new Date(
         sql(

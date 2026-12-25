@@ -49,10 +49,9 @@ export type EventDetail = EventSummary & {
   oddsRequired?: boolean;
   /** The competition it belongs to (event slugs are unique across competitions). */
   competitionSlug?: string;
-  /** How its discipline measures a mark, its family, and the tolerance of a predicted mark. */
+  /** How its discipline measures a mark, and its family. */
   markUnit?: MarkUnit;
   markFamily?: DisciplineFamily;
-  tolerance?: number;
 };
 
 /** A round leading to an event, as its page shows it. */

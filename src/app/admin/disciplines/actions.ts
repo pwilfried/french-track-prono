@@ -3,9 +3,16 @@
 import { revalidatePath } from "next/cache";
 
 import { setDisciplineRecord, setDisciplineTexts } from "@/application/discipline-sheets";
-import { createDiscipline, setDisciplineTolerance } from "@/application/disciplines";
-import { UseCaseError, type ErrorCode } from "@/application/errors";
 import {
+  createDiscipline,
+  setDisciplineRules,
+  type DisciplineRulesChange,
+} from "@/application/disciplines";
+import { UseCaseError, type ErrorCode } from "@/application/errors";
+import type { UndoOutcome } from "@/application/list-admin-actions";
+import { undoAdminAction } from "@/application/undo-admin-action";
+import {
+  createSupabaseAdminLogRepository,
   createSupabaseDisciplineRepository,
   createSupabaseDisciplineSheetRepository,
 } from "@/infra";
@@ -14,27 +21,44 @@ import { formText } from "../../form-data";
 import { publicDataChanged } from "../../public-data";
 import { adminOnly } from "../guard";
 
-export type ToleranceState = { error?: ErrorCode; saved?: boolean };
+/** The pages that show the rules of a discipline. */
+function rulesChanged() {
+  publicDataChanged("discipline");
+  revalidatePath("/admin/disciplines");
+}
 
-export async function saveToleranceAction(
-  _: ToleranceState,
-  data: FormData,
-): Promise<ToleranceState> {
+/** Sets the tolerance and the « Chrono » margin of a discipline, or of its family (#1320). */
+export async function saveRulesAction(
+  change: DisciplineRulesChange,
+): Promise<{ undoId: string } | { error: ErrorCode }> {
   const { client } = await adminOnly();
   try {
-    await setDisciplineTolerance({
+    const saved = await setDisciplineRules({
       disciplines: createSupabaseDisciplineRepository(client),
-    }).execute({
-      name: formText(data, "name"),
-      tolerance: Number(formText(data, "tolerance").replace(",", ".")),
-    });
+    }).execute(change);
+    rulesChanged();
+    return saved;
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
   }
-  publicDataChanged("discipline");
-  revalidatePath("/admin/disciplines");
-  return { saved: true };
+}
+
+/** « Annuler » after a save: every value goes back, or none when one changed since. */
+export async function undoRulesAction(
+  id: string,
+): Promise<{ outcome: UndoOutcome } | { error: ErrorCode }> {
+  const { client } = await adminOnly();
+  try {
+    const outcome = await undoAdminAction({
+      log: createSupabaseAdminLogRepository(client),
+    }).execute({ id });
+    rulesChanged();
+    return { outcome };
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
 }
 
 export type CreateDisciplineState = { error?: ErrorCode; created?: string };
@@ -58,8 +82,7 @@ export async function createDisciplineAction(
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
   }
-  publicDataChanged("discipline");
-  revalidatePath("/admin/disciplines");
+  rulesChanged();
   return { created: name.replace(/\s+/g, " ").trim() };
 }
 
