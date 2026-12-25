@@ -17,7 +17,7 @@ import {
 import { Check } from "@/components/game/icons";
 import type { ChainNext } from "@/components/my-predictions/href";
 import { PodiumPicker, type PickerAthlete } from "@/components/podium/podium-picker";
-import { ScaleRules } from "@/components/rules/scale-rules";
+import { paidRules, ScaleRules } from "@/components/rules/scale-rules";
 import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
 import {
   MARK_MAX_LENGTH,
@@ -216,6 +216,7 @@ export function PredictionForm({
               edited();
             }}
             helpHref="/regles"
+            oddsPay={paidRules(scale).odds}
             help={<ScaleRules scale={scale} jokers={jokersInPlay} level={3} idPrefix="rules-" />}
             athleteHref={(athlete) => athleteHref(athlete.slug, `/epreuves/${slug}`)}
             onOpenAthlete={() => keep({ openedAthlete: true })}
