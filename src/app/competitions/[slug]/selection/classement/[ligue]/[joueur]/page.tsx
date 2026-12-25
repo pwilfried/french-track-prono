@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { UseCaseError } from "@/application/errors";
 import { getNationalTeamMate } from "@/application/national-team-ranking";
 import { ChampionshipHeader } from "@/components/championship/championship-header";
+import { ChampionshipPage } from "@/components/championship/championship-page";
 import { ErrorNotice } from "@/components/error-notice";
 import { Bib } from "@/components/game/bib";
 import { NationalTeamMate } from "@/components/national-team/national-team-mate";
@@ -44,24 +45,22 @@ export default async function NationalTeamMatePage({
 
   const back = { href: ranking, label: messages.championship.ranking };
   return (
-    <main id="main" className="game-surface flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-3">
-        {mate === "error" ? (
-          <>
-            <ChampionshipHeader back={back} title={messages.nationalTeam.title} />
-            <ErrorNotice retryHref={path} message={messages.nationalTeam.mate.unreadable} />
-          </>
-        ) : (
-          <>
-            <ChampionshipHeader
-              back={back}
-              title={mate.pseudo}
-              bib={<Bib number={String(mate.bib.number)} band={mate.bib.color} size="lg" />}
-            />
-            <NationalTeamMate {...mate} />
-          </>
-        )}
-      </div>
-    </main>
+    <ChampionshipPage>
+      {mate === "error" ? (
+        <>
+          <ChampionshipHeader back={back} title={messages.nationalTeam.title} />
+          <ErrorNotice retryHref={path} message={messages.nationalTeam.mate.unreadable} />
+        </>
+      ) : (
+        <>
+          <ChampionshipHeader
+            back={back}
+            title={mate.pseudo}
+            bib={<Bib number={String(mate.bib.number)} band={mate.bib.color} size="lg" />}
+          />
+          <NationalTeamMate {...mate} />
+        </>
+      )}
+    </ChampionshipPage>
   );
 }

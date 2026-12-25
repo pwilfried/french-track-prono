@@ -1,5 +1,5 @@
 // The signed-in player's home (#346): the next final to predict and the next ones after it.
-import { competitionDay, daysBetween, daysUntil, utcToParis } from "./competition";
+import { competitionDay, daysBetween, daysUntil, utcToParis, parisDay } from "./competition";
 import { compareEvents, type EventSummary } from "./event";
 import type { EveningRecap } from "./ranking";
 
@@ -43,8 +43,6 @@ export type NextAction<C> =
       sameDay: number;
     }
   | { kind: "competition"; competition: C; daysLeft: number };
-
-const parisDay = (iso: string) => utcToParis(iso).slice(0, 10);
 
 /** The open finals the player has not predicted, the closest to their lock first. */
 const finalsToPredict = (events: EventSummary[], predicted: Set<string>, now: Date) =>

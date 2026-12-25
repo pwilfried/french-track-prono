@@ -81,6 +81,7 @@ Numérotées pour la planification. F11 et F12, d'abord repoussées, arrivent av
 | F19 | French Track Manager : équipe recrutée aux enchères secrètes, alignement avant chaque compétition, barème hongrois, bonus et pronos, championnat aller-retour (v0.12 à v0.16, `docs/decisions/french-track-manager.md`) | Jouer toute la saison en manager |
 | F20 | Ligues thématiques : une ligue limitée à une ou plusieurs familles d'épreuves (sprint, haies, lancers…), seul son classement change (v0.17, #613) | Jouer entre spécialistes d'une famille |
 | F21 | Communauté : fil de ligue écrit par l'app, réactions par emojis et messages prédéfinis, « Battez FrenchTrack », annonces et sondages de l'admin, « Le saviez-vous ? » (v0.19, `docs/decisions/communaute.md`) | Faire vivre les ligues sans texte libre |
+| F22 | Jeux du grand championnat : pentathlon (cinq questions, #2339) et Ma sélection (son équipe de France, #2098), chacun avec son classement à part (v0.68) | Jouer le championnat au-delà des podiums |
 
 Barème (modifiable en base) : 3 points par athlète à la bonne place, 1 point pour un athlète sur
 le podium mais à la mauvaise place, +3 pour un podium parfait, +2 de bonus coup de flair
@@ -597,6 +598,28 @@ de « Ton résultat ». Le mot est « PB », jamais « RP ».
   faut quoi pour gagner ? » compare le joueur au joueur juste devant lui dans la ligue
   (`src/domain/photo-finish.ts`, `src/application/photo-finish.ts`, bloc de `/epreuves/[slug]`).
   Calculé sur tous les résultats encore possibles, jamais écrit.
+
+### Jeux du championnat : ce qu'ils partagent (v0.68)
+
+Le pentathlon et Ma sélection se jouent sur toute une compétition. L'admin les règle en brouillon
+puis les publie une fois (état `src/domain/championship-game.ts`, la base refuse ensuite tout
+changement) ; le joueur joue jusqu'au verrou (`isLocked` pour l'écran, la base décide). Chacun a
+son classement, hors de `score_events` : ni le général ni les ligues ne bougent. Les écrans communs
+(cadre, en-tête, liste du classement, bandeau des points, partage) sont dans
+`src/components/championship/`.
+
+La page d'une compétition (#2103) montre leurs cartes sous « Pour tout le championnat », Ma
+sélection d'abord. L'accueil (#2345) a une seule carte, pour le championnat qui ferme le premier,
+et seulement s'il reste à jouer ou si un résultat est frais (`src/domain/championship-home.ts`,
+une lecture : `home_championship_games`).
+
+### Pentathlon : questions et réponses (#2339, #1833)
+
+L'admin écrit cinq questions de six types (bornes dans `src/domain/pentathlon.ts`, valeurs
+proposées avant le premier enregistrement). Le verrou n'est pas réglé : c'est le départ de la
+première épreuve, gardé une fois passé même si elle est déplacée ou supprimée
+(`pentathlons.locked_at`). Le joueur répond sur `/competitions/[slug]/pentathlon`, une question à la
+fois, chaque réponse enregistrée seule (`use-saved-answers.ts`) ; seule `answer_pentathlon` écrit.
 
 ### Bonnes réponses du pentathlon (#2340)
 
@@ -1476,6 +1499,7 @@ Chaque version livre quelque chose d'utilisable et devient un milestone GitHub.
 | v0.36 Modération et données | Ligues Manager modérées par l'admin (renommer, retirer un participant, supprimer), signalements du fil comptés dans le menu, pseudo choquant remplacé (#1213) ; athlètes collés en bloc, fusion des doublons, suppression d'une fiche inutilisée (#1214) ; recalcul d'une compétition après un changement de barème (#1215) ; notification d'une annonce ou d'un sondage et résultats des sondages (#1216) | …l'admin modère les ligues Manager et les pseudos, charge des athlètes en les collant, fusionne un doublon, recalcule les points d'une compétition après un nouveau barème et prévient les joueurs d'une annonce |
 | v0.40 Back-office : sécurité | Double vérification TOTP du back-office (#1296), équipe admin et rôle propriétaire (#1297), appareils connus (#1298), historique en ajout seul avec annulation (#1299) | …aucun admin n'ouvre le back-office ni une fonction SQL d'admin sans son code d'appli, seul le propriétaire ajoute ou retire un admin, et l'Historique ne s'efface ni ne se modifie |
 | v0.55 Prix Manager et Athlètes | Niveau de chaque compétition et courses par athlète (meetings passés déposés en PDF, HTML ou texte, #1264), prix Manager proposé = courbe du niveau × participation, plus de `france_presence` ni de grille à paliers (#1265), écran Manager › Cotes, onglet Athlètes (#1266) | …l'admin dépose un meeting passé, voit le prix suggéré de chaque athlète et l'applique d'un geste ; le catalogue Manager montre les courses de la saison |
+| v0.68 Grand championnat | **F22**, page de compétition en direction « Jeu », carte de l'accueil | …l'admin publie cinq questions et ouvre Ma sélection ; un joueur répond et compose ses 15 avant le verrou, puis la base refuse tout changement ; les réponses, la vraie sélection et les résultats saisis, il voit ses points et sa place dans deux classements à part, sans effet sur le général ni sur les ligues |
 | Plus tard | Carte « Mon podium du 100 m », questions bonus, connexion Google / Apple | à planifier |
 
 ## Sécurité du back-office (v0.40)
@@ -1697,6 +1721,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R25 | Choix de Ma sélection (#2098) : un joueur choisit ou retire un athlète avant l'ouverture, sur un brouillon ou dès le verrou ; il prend un étranger, un relais, un athlète de trop, ou un de trop du même sexe, même avec deux onglets à la fois ; il écrit dans `national_team_picks`, ou lit les choix d'un autre ; un joueur bloqué choisit ; l'admin supprime ou fusionne un athlète choisi | refusés (FT118, FT119, FT120, FT121, FT122, 42501, FT014) ; seule `set_national_team_pick` écrit ; chacun ne lit que ses choix, avant comme après le verrou, et aucun pourcentage n'est donné ; la liste des athlètes ne donne pas la date de naissance ; un athlète choisi ne se supprime pas, une fusion déplace les choix sans doublon |
 | R26 | Vraie sélection (#2343) : un visiteur, un joueur, ou un admin sans second facteur, ouvre la page, publie ou crée un athlète ; l'admin publie avant le verrou, une liste vide, un athlète deux fois, un étranger, un relais, des points qui ne suivent pas les règles, un grand absent sélectionné ou que personne n'a choisi, une date avant le verrou ou à venir ; un joueur lit les tables ou un pourcentage avant le verrou ; des faux comptes gonflent les choix | refusés (42501, FT123, FT125, 22023, FT124) ; avant le verrou, même l'admin ne lit aucun pourcentage ; après, un joueur ne lit que les points de ses athlètes et le grand absent ; un joueur bloqué ne compte pas ; une vague ou une correction laisse une ligne d'Historique, la même publication ne change rien |
 | R27 | Classement de Ma sélection (#2344) : un visiteur lit le classement ; un joueur lit, par appel direct, le classement d'une ligue où il n'est pas (ou n'est plus), ou les choix d'un de ses membres ; il lit les choix d'un ami avant le verrou, ou d'un joueur hors de la ligue ; un joueur bloqué ou supprimé y figure ; un relais ou une série donne des points ; les points changent le général ou une ligue | refusés (42501) ou rien n'est donné ; le classement de tous ne donne ni compte ni athlète ; un bloqué n'y est pas, même pour lui-même, ni parmi les gagnants du trophée ; le général et les ligues ne bougent pas ; un résultat corrigé déplace le classement et le gagnant |
+| R28 | Carte des jeux du championnat sur l'accueil (#2345) : un visiteur ou un joueur bloqué la lit ; un joueur en tire les choix, les réponses ou la place d'un autre | rien pour le visiteur ni le bloqué ; `home_championship_games` ne donne que les données du joueur connecté |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

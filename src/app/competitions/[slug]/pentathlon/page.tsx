@@ -8,6 +8,7 @@ import {
 import { ErrorNotice } from "@/components/error-notice";
 import { PentathlonFollow } from "@/components/pentathlon/pentathlon-follow";
 import { ChampionshipHeader } from "@/components/championship/championship-header";
+import { ChampionshipPage } from "@/components/championship/championship-page";
 import { PentathlonPlay } from "@/components/pentathlon/pentathlon-play";
 import { pentathlonPoints } from "@/components/pentathlon/points";
 import { daysBetween } from "@/domain/competition";
@@ -66,50 +67,48 @@ export default async function PentathlonPage({ params }: { params: Promise<{ slu
       : null;
 
   return (
-    <main id="main" className="game-surface flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-3">
-        <ChampionshipHeader
-          back={{ href: `/competitions/${slug}`, label: competition.name }}
-          title={text.title}
-          line={
-            mine === "error"
-              ? undefined
-              : mine.rankedAt
-                ? text.follow.over(mine.rankedAt)
-                : mine.locked
-                  ? text.follow.locked(
-                      championshipDay,
-                      mine.questions.some((q) => q.answer !== null),
-                    )
-                  : text.intro(
-                      messages.competition.dates(competition.startsOn, competition.endsOn),
-                      pentathlonPoints(pentathlonTotal(mine.questions)),
-                    )
-          }
+    <ChampionshipPage>
+      <ChampionshipHeader
+        back={{ href: `/competitions/${slug}`, label: competition.name }}
+        title={text.title}
+        line={
+          mine === "error"
+            ? undefined
+            : mine.rankedAt
+              ? text.follow.over(mine.rankedAt)
+              : mine.locked
+                ? text.follow.locked(
+                    championshipDay,
+                    mine.questions.some((q) => q.answer !== null),
+                  )
+                : text.intro(
+                    messages.competition.dates(competition.startsOn, competition.endsOn),
+                    pentathlonPoints(pentathlonTotal(mine.questions)),
+                  )
+        }
+      />
+      {mine === "error" ? (
+        <ErrorNotice retryHref={path} message={messages.errors.PENTATHLON_UNREADABLE} />
+      ) : mine.locked ? (
+        <PentathlonFollow
+          questions={mine.questions}
+          people={mine.people}
+          final={mine.rankedAt !== null}
+          ranking={ranking}
+          path={path}
+          competition={competition.name}
         />
-        {mine === "error" ? (
-          <ErrorNotice retryHref={path} message={messages.errors.PENTATHLON_UNREADABLE} />
-        ) : mine.locked ? (
-          <PentathlonFollow
-            questions={mine.questions}
-            people={mine.people}
-            final={mine.rankedAt !== null}
-            ranking={ranking}
-            path={path}
-            competition={competition.name}
-          />
-        ) : (
-          <PentathlonPlay
-            questions={mine.questions}
-            athletes={athletes}
-            when={messages.competitionPage.when(mine.lockAt, now)}
-            path={path}
-            competition={competition.name}
-            save={answerPentathlonAction.bind(null, slug)}
-            search={searchPentathlonAthletesAction.bind(null, slug)}
-          />
-        )}
-      </div>
-    </main>
+      ) : (
+        <PentathlonPlay
+          questions={mine.questions}
+          athletes={athletes}
+          when={messages.competitionPage.when(mine.lockAt, now)}
+          path={path}
+          competition={competition.name}
+          save={answerPentathlonAction.bind(null, slug)}
+          search={searchPentathlonAthletesAction.bind(null, slug)}
+        />
+      )}
+    </ChampionshipPage>
   );
 }

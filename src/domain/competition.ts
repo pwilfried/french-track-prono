@@ -97,6 +97,9 @@ export function parisToUtc(local: string): string {
   return new Date(guess.getTime() - offsetMinutes(first) * 60000).toISOString();
 }
 
+/** The calendar day (YYYY-MM-DD) of an instant in Paris. */
+export const parisDay = (iso: string) => utcToParis(iso).slice(0, 10);
+
 /** The Paris time ("YYYY-MM-DDTHH:mm") of an instant: the inverse of parisToUtc. */
 export function utcToParis(iso: string): string {
   const instant = new Date(iso);

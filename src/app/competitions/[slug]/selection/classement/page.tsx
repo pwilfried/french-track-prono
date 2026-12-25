@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getMyNationalTeam } from "@/application/national-team";
 import { getNationalTeamRankingPage } from "@/application/national-team-ranking";
 import { ChampionshipHeader } from "@/components/championship/championship-header";
+import { ChampionshipPage } from "@/components/championship/championship-page";
 import { ErrorNotice } from "@/components/error-notice";
 import { NationalTeamRankingView } from "@/components/national-team/national-team-ranking";
 import { createSupabaseNationalTeamRepository } from "@/infra";
@@ -51,23 +52,21 @@ export default async function NationalTeamRankingPage({
   if (mine === null) notFound();
 
   return (
-    <main id="main" className="game-surface flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-3">
-        <ChampionshipHeader
-          back={{ href: game, label: messages.nationalTeam.title }}
-          title={messages.championship.ranking}
-          line={
-            mine === "error" || mine.over || !mine.ranked
-              ? competition.name
-              : messages.championship.provisionalOf(competition.name)
-          }
-        />
-        {page === "error" ? (
-          <ErrorNotice retryHref={path} message={messages.errors.RANKING_UNAVAILABLE} />
-        ) : (
-          <NationalTeamRankingView {...page} path={path} />
-        )}
-      </div>
-    </main>
+    <ChampionshipPage>
+      <ChampionshipHeader
+        back={{ href: game, label: messages.nationalTeam.title }}
+        title={messages.championship.ranking}
+        line={
+          mine === "error" || mine.over || !mine.ranked
+            ? competition.name
+            : messages.championship.provisionalOf(competition.name)
+        }
+      />
+      {page === "error" ? (
+        <ErrorNotice retryHref={path} message={messages.errors.RANKING_UNAVAILABLE} />
+      ) : (
+        <NationalTeamRankingView {...page} path={path} />
+      )}
+    </ChampionshipPage>
   );
 }

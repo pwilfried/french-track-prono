@@ -1,3 +1,4 @@
+import { isLocked } from "@/domain/championship-game";
 import { nationCodesMatching } from "@/domain/nation";
 import type { PentathlonQuestion } from "@/domain/pentathlon";
 import { currentLead, type ChampionshipFinal } from "@/domain/pentathlon-result";
@@ -95,7 +96,7 @@ export function getMyPentathlon(ports: Ports) {
     } | null> {
       const mine = await ports.pentathlons.find(input.competitionSlug);
       if (!mine) return null;
-      const locked = Date.parse(mine.lockAt) <= input.now.getTime();
+      const locked = isLocked(mine.lockAt, input.now);
       return {
         lockAt: mine.lockAt,
         locked,

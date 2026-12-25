@@ -1,3 +1,4 @@
+import { isLocked } from "@/domain/championship-game";
 import type { PentathlonQuestion } from "@/domain/pentathlon";
 import {
   answerPoints,
@@ -81,7 +82,7 @@ export function getPentathlonAnswers(ports: Ports) {
       const sheet = await ports.answers.find(input.competitionSlug);
       if (!sheet) return null;
       return {
-        locked: Date.parse(sheet.lockAt) <= input.now.getTime(),
+        locked: isLocked(sheet.lockAt, input.now),
         rankedAt: sheet.rankedAt,
         players: sheet.players,
         toValidate: sheet.questions.filter((q) => q.rightAnswers === null).length,

@@ -1,4 +1,5 @@
-import { isDay, utcToParis } from "@/domain/competition";
+import { isLocked } from "@/domain/championship-game";
+import { isDay, parisDay } from "@/domain/competition";
 import {
   announce,
   readAnnouncedNames,
@@ -53,9 +54,6 @@ export interface NationalSelectionRepository {
   createAthletes(athletes: (NewSelectedAthlete & { slug: string })[]): Promise<void>;
 }
 
-/** The day of an instant in Paris, as the database counts it. */
-const parisDay = (iso: string) => utcToParis(iso).slice(0, 10);
-
 type Ports = { selections: NationalSelectionRepository };
 
 /** « La vraie sélection »: null while no game is published; `locked`: it can be entered. */
@@ -72,7 +70,7 @@ export function getNationalSelection(ports: Ports) {
         ? { announcedOn: next, nextOn: null }
         : { announcedOn: published?.announcedOn ?? today, nextOn: published?.nextOn ?? null };
       return {
-        locked: Date.parse(lockAt) <= input.now.getTime(),
+        locked: isLocked(lockAt, input.now),
         lockAt,
         players,
         french,
@@ -122,7 +120,7 @@ export function publishNationalSelection(ports: Ports) {
       const { announcedOn, nextOn } = input;
       const sheet = await ports.selections.find(input.competitionSlug);
       if (!sheet) throw new UseCaseError("NATIONAL_TEAM_NOT_FOUND");
-      if (!sheet.counts || Date.parse(sheet.lockAt) > input.now.getTime()) {
+      if (!sheet.counts || !isLocked(sheet.lockAt, input.now)) {
         throw new UseCaseError("NATIONAL_SELECTION_TOO_EARLY");
       }
       if (
