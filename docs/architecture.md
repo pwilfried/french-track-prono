@@ -198,7 +198,9 @@ Conséquences :
   passé, il ne bouge plus (#2548) : déplacer, supprimer ou ajouter une épreuve ne change pas le
   barème, et la compétition reste « en cours » même si toutes ses épreuves sont reportées. Des
   déclencheurs sur `events` le gardent dans `competitions.first_lock_at` au premier changement qui
-  suit (`private.first_lock()` le lit) ; un brouillon suit toujours ses épreuves. Chaque valeur enregistrée reste dans `scale_versions` (écrite par
+  suit (`private.first_lock()` le lit) ; un brouillon suit toujours ses épreuves. Un verrou écrit
+  après son heure (date saisie par erreur dans le passé) n'est jamais gardé (#2565,
+  `events.lock_typed_late`) : une fois la date corrigée, la compétition suit de nouveau ses épreuves. Chaque valeur enregistrée reste dans `scale_versions` (écrite par
   un déclencheur sur `scoring_rules`, qui garde le barème courant) ; `competition_scale(slug)` rend
   le barème d'une compétition, même règle que `src/domain/scale.ts`. Relancer un calcul donne donc
   les mêmes points, quel que soit le barème courant. Les pages d'une épreuve lisent le barème de sa
@@ -1679,7 +1681,7 @@ Le schéma et le seed ont été exécutés sur Supabase local et sont couverts p
 |---|---|---|
 | S19 | Changement pendant la compétition, ou à l'instant de son premier verrou | l'ancien ; la suivante prend le nouveau |
 | S20 | Changement avant le premier verrou | le nouveau, tout de suite |
-| S20 bis | Première épreuve déplacée, supprimée, ou épreuve plus ancienne ajoutée après le premier verrou (#2548) | celui du premier verrou passé, inchangé ; avant ce verrou, il suit les épreuves |
+| S20 bis | Première épreuve déplacée, supprimée, ou épreuve plus ancienne ajoutée après le premier verrou (#2548) | celui du premier verrou passé, inchangé ; avant ce verrou, il suit les épreuves. Un verrou écrit après son heure (date erronée, puis corrigée ou supprimée) n'est pas gardé (#2565) |
 | S21 | « Corriger une erreur » pendant la compétition | le corrigé, points recalculés ; un changement ultérieur n'y touche pas |
 | S22 | Recalcul après n'importe quels changements | mêmes points |
 

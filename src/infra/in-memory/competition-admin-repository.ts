@@ -22,11 +22,25 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
   const resulted = new Set<string>();
   /** The lock time of each event, by slug. */
   const locks = new Map<string, string>();
+  /** The events whose lock was typed once its time was over (#2565). */
+  const typedLate = new Set<string>();
   const withResults = (c: CompetitionFile) =>
     c.eventList.filter((e) => resulted.has(e.slug)).length;
-  /** Before its events change: the first lock of a published competition stays once passed (#2548). */
+  const setLock = (eventSlug: string, lockAt: string) => {
+    if (locks.get(eventSlug) === lockAt) return;
+    locks.set(eventSlug, lockAt);
+    if (Date.parse(lockAt) < Date.now()) typedLate.add(eventSlug);
+    else typedLate.delete(eventSlug);
+  };
+  /**
+   * Before its events change: the first lock of a published competition stays once passed (#2548),
+   * unless it was typed late (#2565).
+   */
   const keepFirstLock = (c: CompetitionFile) => {
-    const first = c.eventList.map((e) => locks.get(e.slug)!).sort()[0];
+    const first = c.eventList
+      .filter((e) => !typedLate.has(e.slug))
+      .map((e) => locks.get(e.slug)!)
+      .sort()[0];
     if (!c.draft && first && Date.parse(first) <= Date.now()) c.firstLockAt ??= first;
   };
   const free = (slug: string, taken: (s: string) => boolean) => {
@@ -46,6 +60,10 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
     /** Someone predicted this event: it cannot be deleted nor change its round. */
     predict(eventSlug: string) {
       predicted.add(eventSlug);
+    },
+    /** As if the lock of this event, now past, had been typed before its time. */
+    typedInTime(eventSlug: string) {
+      typedLate.delete(eventSlug);
     },
     session(options: { isAdmin: boolean }): CompetitionAdminRepository & CompetitionEditRepository {
       const find = (slug: string) => stored.find((c) => c.slug === slug);
@@ -124,7 +142,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
             finished: false,
             entrants: [],
           });
-          locks.set(slug, event.lockAt);
+          setLock(slug, event.lockAt);
           return slug;
         },
         async setAthlete(competition, athleteId, entered) {
@@ -175,7 +193,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
           keepFirstLock(owner);
           event.round = change.round;
           event.startsAt = change.startsAt;
-          if (!locked || change.reopen) locks.set(eventSlug, change.lockAt);
+          if (!locked || change.reopen) setLock(eventSlug, change.lockAt);
           return "saved";
         },
         async shiftEvents(slug, days) {
@@ -186,7 +204,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
           for (const event of found.eventList) {
             event.startsAt = shiftDays(event.startsAt, days);
             const lock = locks.get(event.slug);
-            if (lock) locks.set(event.slug, shiftDays(lock, days));
+            if (lock) setLock(event.slug, shiftDays(lock, days));
           }
           return "saved";
         },

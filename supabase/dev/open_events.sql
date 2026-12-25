@@ -26,6 +26,10 @@ set starts_at = e.starts_at + shift.by,
 from shift
 where e.competition_id = (select id from competitions where slug = 'ultimate-championship-2026');
 
+-- As if typed in time, before their lock (#2565).
+update events set lock_typed_late = false
+where competition_id = (select id from competitions where slug = 'ultimate-championship-2026');
+
 -- The competition's own days follow its moved schedule: it belongs to today's athletics season,
 -- like its events (#1225). Left in September, it fell into the season before while its events ran
 -- today, and the profile, badges and rankings of the season shown lost it. Pre-production moves

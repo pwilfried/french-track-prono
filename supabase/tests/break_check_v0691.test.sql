@@ -32,6 +32,8 @@ from (values ('shift', 1, '100 m', interval '-3 hours'), ('shift', 2, '200 m', '
              ('correct', 1, '100 m', '-3 hours'),
              ('empty', 1, '100 m', '-3 hours')) as e (s, n, d, at)
 join competitions c on c.slug = 'c2553-' || e.s;
+-- Typed in time (#2565): time alone has passed since.
+update events set lock_typed_late = false where slug like 'c2553-%';
 update competitions set first_lock_at = null where slug like 'c2553-%';
 update scoring_rules set value = 9 where key = 'exact_slot';
 delete from scale_versions where key = 'exact_slot';

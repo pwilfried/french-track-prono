@@ -15,6 +15,7 @@ competitionEditRepositoryContract("in-memory fake", async () => {
     admin: store.session({ isAdmin: true }),
     player: store.session({ isAdmin: false }),
     predict: async (eventSlug) => store.predict(eventSlug),
+    typedInTime: async (eventSlug) => store.typedInTime(eventSlug),
   };
 });
 
@@ -46,6 +47,9 @@ if (url && key) {
           select '${player.userId}', e.id,
                  (select id from a where n = 1), (select id from a where n = 2), (select id from a where n = 3)
           from e`);
+      },
+      typedInTime: async (eventSlug) => {
+        sql(`update events set lock_typed_late = false where slug = '${eventSlug}'`);
       },
     };
   });
