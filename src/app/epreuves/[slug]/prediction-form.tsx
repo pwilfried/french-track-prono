@@ -27,6 +27,7 @@ import {
   markRange,
   readMark,
 } from "@/domain/mark-range";
+import type { PredictionJoker } from "@/domain/league-jokers";
 import { leagueOffer } from "@/domain/prediction-league-offer";
 import { isComplete, OTHER_ATHLETE, type PodiumDraft } from "@/domain/podium-draft";
 import { athleteHref } from "@/domain/redirect";
@@ -63,6 +64,7 @@ export function PredictionForm({
   discipline,
   tolerance,
   scale,
+  jokersInPlay,
   leagues,
   chainNext,
 }: {
@@ -77,6 +79,8 @@ export function PredictionForm({
   tolerance?: number;
   /** The scale shown in the rules sheet of « Règles » (#703). */
   scale: Record<string, number>;
+  /** The league jokers the same sheet explains. */
+  jokersInPlay: readonly PredictionJoker[];
   /** None, or not readable: neither sheet nor block, the podium still counts in the general. */
   leagues?: FormLeagues | null;
   /** Chaining the evening of « Mes pronos » (#1445): a save leads there. */
@@ -212,7 +216,7 @@ export function PredictionForm({
               edited();
             }}
             helpHref="/regles"
-            help={<ScaleRules scale={scale} level={3} idPrefix="rules-" />}
+            help={<ScaleRules scale={scale} jokers={jokersInPlay} level={3} idPrefix="rules-" />}
             athleteHref={(athlete) => athleteHref(athlete.slug, `/epreuves/${slug}`)}
             onOpenAthlete={() => keep({ openedAthlete: true })}
           />

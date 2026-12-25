@@ -94,7 +94,7 @@ function fieldName(action: AdminAction, field: string): string {
     return text.disciplineRule(field.slice(0, dot), field.slice(dot + 1));
   }
   if (action.kind === "set_pentathlon_answer") return text.pentathlonAnswer(field.split("_")[0]!);
-  if (action.kind === "set_joker") {
+  if (JOKER_KINDS.includes(action.kind)) {
     const names: Record<string, string> = {
       ...messages.leagueJokers.name,
       ...messages.managerJokers.name,
@@ -125,8 +125,20 @@ function selectionDetail(action: AdminAction): string[] {
   );
 }
 
+/** The kinds whose values are the jokers they touch, by kind of joker (#1299, #2378). */
+const JOKER_KINDS: readonly string[] = [
+  "set_joker",
+  "cut_joker",
+  "cancel_joker_cut",
+  "restore_joker",
+];
+
 /** « mauvaise place 3 → 4 · coup de flair 5 → 0 », or the size of what was written. */
 function detailOf(action: AdminAction): string[] {
+  // Cancelled in time: the joker never left, nothing changed but its name is worth telling.
+  if (action.kind === "cancel_joker_cut") {
+    return Object.keys(action.after ?? {}).map((joker) => fieldName(action, joker));
+  }
   const changes = changesOf(action.before, action.after);
   if (changes.length === 0) {
     const size = text.size(action.kind, action.size);

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { UseCaseError } from "@/application/errors";
 import type { LeagueJokerPlay, LeagueJokerRepository } from "@/application/league-jokers";
+import type { PredictionJoker } from "@/domain/league-jokers";
 
 /** The plays without when they were put down: each adapter has its own clock. */
 const seen = (plays: LeagueJokerPlay[]) =>
@@ -33,6 +34,11 @@ export type LeagueJokerWorld = {
   lock: (eventId: string) => void;
   national: () => void;
   crowd: (eventId: string, count: number) => void;
+  /**
+   * A joker of its own in the catalogue and in the league, gone after the test: stopping a real one
+   * would take it from the other tests of the shared database. `forward`: 10 seconds go by.
+   */
+  spare: { joker: PredictionJoker; add: () => void; drop: () => void; forward: () => void };
 };
 
 /** Contract of the LeagueJokerRepository port (#1090), run against the in-memory fake AND Supabase. */
@@ -248,6 +254,72 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
       w.national();
 
       expect(await w.anna.play(w.leagueId, w.first, "cocorico")).toBe("cocorico_off");
+    });
+
+    it("stops a joker everywhere after 10 seconds to cancel, then puts it back (#2378)", async () => {
+      const w = await world();
+      const { joker } = w.spare;
+      const order = {
+        reason: "bug",
+        announcement: { title: "Retiré", subtitle: "Un bug" },
+      } as const;
+      const stop = async () => {
+        const cuts = await w.admin.cuts("predictions");
+        if (cuts === "not_admin") throw new Error("the admin reads the stops");
+        return cuts.find((c) => c.joker === joker);
+      };
+      const inCatalogue = async () =>
+        (await w.anna.catalogue("predictions")).find((j) => j.joker === joker)!;
+      w.spare.add();
+      try {
+        const { activatedAt } = await inCatalogue();
+        expect(await w.anna.play(w.leagueId, w.first, joker)).toBe("done");
+        expect(await w.anna.cut("predictions", joker, order)).toBe("not_admin");
+        expect(await w.anna.cuts("predictions")).toBe("not_admin");
+        expect(await w.admin.cut("predictions", "nothing", order)).toBe("unknown");
+        expect(
+          await w.admin.cut("predictions", joker, {
+            ...order,
+            announcement: { title: " ", subtitle: "Un bug" },
+          }),
+        ).toBe("invalid");
+
+        // Cancelled in time.
+        expect(await w.admin.cut("predictions", joker, order)).toBe("planned");
+        expect(await w.admin.cut("predictions", joker, order)).toBe("already_off");
+        const waiting = (await stop())!;
+        expect(waiting).toMatchObject({ reason: "bug", done: false, cards: 1 });
+        expect(waiting.seconds).toBeGreaterThan(0);
+        expect(waiting.seconds).toBeLessThanOrEqual(10);
+        expect(await w.anna.cancelCut(waiting.id)).toBe("not_admin");
+        expect(await w.anna.finishCut(waiting.id)).toBe("not_admin");
+        expect(await w.admin.finishCut(waiting.id)).toBe("waiting");
+        expect(await w.admin.cancelCut(waiting.id)).toBe("cancelled");
+        expect(await stop()).toBeUndefined();
+
+        // Stopped: the card not locked is given back, the hand no longer has the joker.
+        expect(await w.admin.cut("predictions", joker, order)).toBe("planned");
+        const { id } = (await stop())!;
+        w.spare.forward();
+        expect(await w.admin.cancelCut(id)).toBe("too_late");
+        expect(await w.admin.finishCut(id)).toBe("done");
+        expect(await w.admin.finishCut(id)).toBe("done");
+        expect(await stop()).toMatchObject({ id, done: true, seconds: 0, cards: 1 });
+        expect((await inCatalogue()).active).toBe(false);
+        expect(await w.anna.leagueJokers(w.leagueId)).not.toContain(joker);
+        expect(await w.anna.play(w.leagueId, w.first, joker)).toBe("not_available");
+        expect(await w.admin.cut("predictions", joker, order)).toBe("already_off");
+
+        // Back: in the league that had it, not as a new joker, and the card given back plays again.
+        expect(await w.anna.restore("predictions", joker)).toBe("not_admin");
+        expect(await w.admin.restore("predictions", joker)).toBe("saved");
+        expect(await w.admin.restore("predictions", joker)).toBe("unknown");
+        expect(await inCatalogue()).toMatchObject({ active: true, activatedAt });
+        expect(await w.anna.leagueJokers(w.leagueId)).toContain(joker);
+        expect(await w.anna.play(w.leagueId, w.second, joker)).toBe("done");
+      } finally {
+        w.spare.drop();
+      }
     });
 
     it("lets nobody outside the league play there", async () => {

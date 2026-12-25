@@ -7,6 +7,7 @@ import {
   PUBLIC_LEAGUE_JOKERS,
   jokerSetOf,
   excessCards,
+  missingAtFirst,
   missingCards,
   toggleJoker,
   validateJokerChoice,
@@ -79,6 +80,13 @@ describe("the jokers chosen for a league", () => {
   it("counts the cards still missing", () => {
     expect(missingCards(["double", "spy", "chrono"])).toBe(2);
     expect(missingCards(JOKER_SETS.classic)).toBe(0);
+  });
+
+  it("counts a card of the proposed set turned off as missing, never replaced (#2378)", () => {
+    const withoutDouble = ALL.filter((joker) => joker !== "double");
+
+    expect(missingAtFirst(JOKER_SETS.classic, withoutDouble)).toBe(1);
+    expect(missingAtFirst(JOKER_SETS.classic, ALL)).toBe(0);
   });
 });
 

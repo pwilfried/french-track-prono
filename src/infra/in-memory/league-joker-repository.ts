@@ -6,6 +6,7 @@ import type {
 } from "@/application/league-jokers";
 import { UseCaseError } from "@/application/errors";
 import { placePicks, spyLeaders, type SpyLeader } from "@/domain/consensus";
+import type { JokerCut } from "@/domain/joker-cut";
 import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
 import {
   cocoricoAllowed,
@@ -71,6 +72,7 @@ const HUNDRED_METRES = { name: "100 m", family: "sprint", unit: "time" } as cons
  * is scored; a sabotage aims at another member, a missed one goes back to the hand; the mirror is
  * refused to the top 3 (#1247); a chrono needs a plausible mark, and goes back to the hand once the
  * event is scored without the winner's mark; the cocorico is refused where it is greyed (#1248);
+ * a joker stopped gives back the cards not locked 10 seconds after it was asked (#2378);
  * the spy reads the most picked athlete at each place, no count, nothing on a tie, never a podium
  * (#1493, #1643), taken when it is played and refused below 3 other predictions of members (#1518).
  * One store shared by every session, one session per player.
@@ -87,6 +89,8 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
   const plays: (LeagueJokerPlay & { leagueId: string })[] = [];
   /** The trend each spy took when it was played, by `league:user:event` (#1518). */
   const spied = new Map<string, SpyLeader[]>();
+  /** The stops asked (#2378), by game: `endsAt`, when they can no longer be cancelled. */
+  const cuts: (Omit<JokerCut, "seconds"> & { game: JokerGame; endsAt: number })[] = [];
   let order = 0;
   const open = (eventId: string) => {
     const event = world.events.find((e) => e.id === eventId);
@@ -111,6 +115,9 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
       (o) => o.userId === play.userId,
     )?.hit;
   };
+
+  /** The cards of a joker on events not locked yet: the ones a stop gives back. */
+  const openCards = (joker: string) => plays.filter((p) => p.joker === joker && open(p.eventId));
 
   return {
     session(options: { userId: string; isAdmin?: boolean }): LeagueJokerRepository {
@@ -158,8 +165,68 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
             };
           });
         },
+        async cuts(game) {
+          if (!options.isAdmin) return "not_admin";
+          return cuts
+            .filter((c) => c.game === game)
+            .map(({ id, joker, reason, done, cards, endsAt }) => ({
+              id,
+              joker,
+              reason,
+              done,
+              seconds: done ? 0 : Math.max(0, Math.ceil((endsAt - now().getTime()) / 1000)),
+              cards: done ? cards : openCards(joker).length,
+            }));
+        },
+        async cut(game, joker, { reason, announcement }) {
+          if (!options.isAdmin) return "not_admin";
+          const found = catalogue[game].find((j) => j.joker === joker);
+          if (!found) return "unknown";
+          if (!found.active || cuts.some((c) => c.game === game && c.joker === joker)) {
+            return "already_off";
+          }
+          if (!announcement.title.trim() || !announcement.subtitle.trim()) return "invalid";
+          cuts.push({
+            id: crypto.randomUUID(),
+            game,
+            joker,
+            reason,
+            done: false,
+            cards: 0,
+            endsAt: now().getTime() + 10_000,
+          });
+          return "planned";
+        },
+        async cancelCut(id) {
+          if (!options.isAdmin) return "not_admin";
+          const i = cuts.findIndex((c) => c.id === id && !c.done && c.endsAt > now().getTime());
+          if (i < 0) return "too_late";
+          cuts.splice(i, 1);
+          return "cancelled";
+        },
+        async finishCut(id) {
+          if (!options.isAdmin) return "not_admin";
+          const cut = cuts.find((c) => c.id === id && (c.done || c.endsAt <= now().getTime()));
+          if (!cut) return "waiting";
+          if (cut.done) return "done";
+          catalogue[cut.game].find((j) => j.joker === cut.joker)!.active = false;
+          const back = openCards(cut.joker);
+          for (const play of back) plays.splice(plays.indexOf(play), 1);
+          Object.assign(cut, { done: true, cards: back.length });
+          return "done";
+        },
+        async restore(game, joker) {
+          if (!options.isAdmin) return "not_admin";
+          const i = cuts.findIndex((c) => c.game === game && c.joker === joker && c.done);
+          if (i < 0) return "unknown";
+          cuts.splice(i, 1);
+          // Not a new joker: `activatedAt` stays.
+          catalogue[game].find((j) => j.joker === joker)!.active = true;
+          return "saved";
+        },
         async leagueJokers(leagueId) {
-          return [...(leagueOf(leagueId)?.jokers ?? [])];
+          const off = catalogue.predictions.filter((j) => !j.active).map((j) => j.joker);
+          return (leagueOf(leagueId)?.jokers ?? []).filter((j) => !off.includes(j));
         },
         async setLeagueJokers(leagueId, jokers) {
           const league = leagueOf(leagueId);

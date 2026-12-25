@@ -96,6 +96,7 @@ it("slows the pg_cron jobs of pre-production down after the migrations (#2084)",
   expect(queries).toContain("cron.alter_job");
   expect(queries).toContain("('push-notifications', '*/5 * * * *')");
   expect(queries).toContain("('manager-rounds', '*/5 * * * *')");
+  expect(queries).toContain("('joker-cuts', '*/5 * * * *')");
   expect(queries).toContain("('manager-lineup-carry-over', '*/15 * * * *')");
 });
 

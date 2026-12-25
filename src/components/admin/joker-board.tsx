@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
@@ -14,6 +14,7 @@ import { hitsOthers, movesPoints, winnerShare, type JokerStats } from "@/domain/
 import { cn } from "@/lib/utils";
 
 const text = messages.leagueJokers.adminBoard;
+const cutText = messages.leagueJokers.adminCut;
 
 /** A joker as the back-office shows it: its texts, its drawing and its figures of the season. */
 export type JokerView = {
@@ -95,6 +96,22 @@ function JokerTile({ card }: { card: JokerView }) {
   );
 }
 
+/** A joker out of the cards to choose from, with what to do about it. */
+function JokerRow({ card, children }: { card: JokerView; children: ReactNode }) {
+  return (
+    <li className="flex items-center gap-3 rounded-card border border-border bg-card p-3">
+      <MiniJokerCard art={card.art} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-game text-lg leading-none font-black uppercase">{card.name}</span>
+        <span className="text-[13px] leading-snug text-muted-foreground">
+          {card.effect ?? text.unknown}
+        </span>
+      </span>
+      {children}
+    </li>
+  );
+}
+
 /**
  * Back-office › Jokers, one game (#1312, boards/2214 `Activer1` to `Activer3`, grid of boards/1310
  * `Jokers`): the jokers to turn on, one at a time, then the ones to choose from with their figures.
@@ -103,11 +120,14 @@ function JokerTile({ card }: { card: JokerView }) {
 export function JokerBoard({
   off,
   on,
+  stopped = [],
   watch,
   setActive,
 }: {
   off: readonly JokerView[];
   on: readonly JokerView[];
+  /** The jokers stopped everywhere (#2378): put back from their page only. */
+  stopped?: readonly JokerView[];
   /** The joker turned on last, still without figures: wait for them before the next one. */
   watch: string | null;
   setActive: (joker: string, active: boolean) => Promise<{ error?: ErrorCode }>;
@@ -135,7 +155,7 @@ export function JokerBoard({
     </p>
   );
 
-  if (off.length + on.length === 0) {
+  if (off.length + on.length + stopped.length === 0) {
     return <p className="text-sm text-muted-foreground">{messages.leagueJokers.adminEmpty}</p>;
   }
   return (
@@ -165,6 +185,27 @@ export function JokerBoard({
         </section>
       )}
 
+      {stopped.length > 0 && (
+        <section aria-labelledby="jokers-stopped" className="flex flex-col gap-2.5">
+          <h2 id="jokers-stopped" className="font-game text-2xl leading-none font-black uppercase">
+            {cutText.stoppedTitle(stopped.length)}
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {stopped.map((card) => (
+              <JokerRow key={card.joker} card={card}>
+                <Link
+                  href={card.href}
+                  aria-label={cutText.openNamed(card.name)}
+                  className={cn(GAME_OUTLINE_BUTTON, "w-auto shrink-0")}
+                >
+                  {cutText.open}
+                </Link>
+              </JokerRow>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {off.length > 0 && (
         <section aria-labelledby="jokers-off" className="flex flex-col gap-2.5">
           <h2 id="jokers-off" className="font-game text-2xl leading-none font-black uppercase">
@@ -175,19 +216,7 @@ export function JokerBoard({
           </p>
           <ul className="flex flex-col gap-2">
             {off.map((card) => (
-              <li
-                key={card.joker}
-                className="flex items-center gap-3 rounded-card border border-border bg-card p-3"
-              >
-                <MiniJokerCard art={card.art} />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-game text-lg leading-none font-black uppercase">
-                    {card.name}
-                  </span>
-                  <span className="text-[13px] leading-snug text-muted-foreground">
-                    {card.effect ?? text.unknown}
-                  </span>
-                </span>
+              <JokerRow key={card.joker} card={card}>
                 {card.effect && (
                   <button
                     type="button"
@@ -202,7 +231,7 @@ export function JokerBoard({
                     {text.activate}
                   </button>
                 )}
-              </li>
+              </JokerRow>
             ))}
           </ul>
         </section>

@@ -8,7 +8,8 @@ import { JokerChoicePicker } from "@/components/leagues/joker-choice";
 import { LeagueNameField, PublicSwitch } from "@/components/leagues/league-forms";
 import { SeasonCompetitionPicker } from "@/components/leagues/season-competition-picker";
 import type { JokerValues } from "@/domain/joker-values";
-import { managerPublicHand } from "@/domain/manager-joker-choice";
+import { missingAtFirst } from "@/domain/league-joker-choice";
+import { managerPublicHand, PROPOSED_MANAGER_JOKERS } from "@/domain/manager-joker-choice";
 import type { ManagerJoker } from "@/domain/manager-jokers";
 
 import { createManagerLeagueAction, type ManagerLeagueFormState } from "./actions";
@@ -50,7 +51,7 @@ export function CreateManagerLeagueForm({
     { value: "", isPublic: false, players: DEFAULT_PLAYERS, competitionIds: [] },
   );
   const [isPublicNow, setPublicNow] = useState(state.isPublic);
-  const [missing, setMissing] = useState(0);
+  const [missing, setMissing] = useState(() => missingAtFirst(PROPOSED_MANAGER_JOKERS, jokers));
   const jokersMissing = !isPublicNow && jokers.length > 0 && missing > 0;
   const competitionError = state.error && COMPETITION_ERRORS.has(state.error);
   return (

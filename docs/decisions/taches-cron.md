@@ -12,6 +12,7 @@ empilés. La prod a les mêmes tâches.
 | `push-notifications` | chaque minute | `private.push_notifications_call()` |
 | `manager-rounds` | chaque minute | `private.close_manager_rounds()` |
 | `manager-lineup-carry-over` | toutes les 5 minutes | `private.manager_carry_over_lineups()` |
+| `joker-cuts` (#2378) | chaque minute | `private.apply_joker_cuts()` |
 | `cron-history-purge` | toutes les 10 minutes | `private.purge_cron_history()` |
 
 - **Un passage à la fois** : chaque tâche passe par `private.cron_run('<tâche>')`, qui prend
@@ -39,6 +40,9 @@ empilés. La prod a les mêmes tâches.
   (`FT020`) et le tour suivant n'est pas ouvert : à 5 minutes, le joueur attendrait jusqu'à
   5 minutes devant un mercato bloqué. Sans mercato en cours, la sortie immédiate rend la tâche
   presque gratuite.
+- **Coupures de jokers : la minute** (#2378). La page de l'admin applique elle-même la coupure au
+  bout des 10 secondes ; la tâche ne sert que si la page a été fermée avant. Sans coupure en
+  attente, elle lit une table vide.
 - **Notifications : la minute.** Les rappels partent dans l'heure qui précède un verrouillage
   (délai réglable) et certains ne vivent que 15 minutes.
 
@@ -53,6 +57,7 @@ après chaque `supabase db push` (`ci/preprod/cron-preprod.sql`, `cron.alter_job
 |---|---|---|
 | `push-notifications` | toutes les 5 minutes | chaque minute |
 | `manager-rounds` | toutes les 5 minutes | chaque minute |
+| `joker-cuts` | toutes les 5 minutes | chaque minute |
 | `manager-lineup-carry-over` | toutes les 15 minutes | toutes les 5 minutes |
 
 Personne n'attend un rappel ni un tour d'enchères en préprod (un tour s'y clôt jusqu'à 5 minutes

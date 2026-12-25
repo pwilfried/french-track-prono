@@ -196,8 +196,8 @@ select is(league_jokers_editable(jc_league('classic')), false,
 -- Before joining: the jokers of the code, and the limit of wrong codes ---------------------------
 select jc_act_as('c2043000-0000-0000-0000-000000000003');
 select is(league_invite_jokers((select code from made where name = 'chaos')),
-          array['double', 'all_or_nothing', 'sabotage', 'mirror', 'chrono'],
-          'a code shows the jokers of its league, in the order of the catalogue');
+          array['double', 'all_or_nothing', 'sabotage', 'mirror'],
+          'a code shows the jokers of its league left on, in the order of the catalogue');
 select is(league_invite_jokers('ZZZZZZ'), null, 'an unknown code shows nothing');
 select is((select count(*)::int from (select league_invite_status('YYYY' || lpad(n::text, 2, '0'))
                                       from generate_series(1, 9) n) x), 9,

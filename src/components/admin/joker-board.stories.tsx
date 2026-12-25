@@ -93,6 +93,20 @@ export const Figures: Story = {
   },
 };
 
+/** A joker stopped everywhere (#2378) is put back from its page, never turned on as a new one. */
+export const StoppedEverywhere: Story = {
+  args: { on: ON.slice(1), stopped: [ON[0]!] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: "1 coupé partout" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Voir Double" })).toHaveAttribute(
+      "href",
+      "/admin/jokers/pronos/double",
+    );
+    await expect(canvas.queryByRole("button", { name: "Activer Double" })).toBeNull();
+  },
+};
+
 /** Turning a joker on: what it changes, then the notice that undoes it. */
 export const TurnOnThenUndo: Story = {
   render: function Render(args) {

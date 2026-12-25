@@ -11,7 +11,13 @@ import type { Bib as BibValue } from "@/domain/bib";
 import { LEAGUE_NAME_MAX } from "@/domain/league";
 import type { LeagueFamily } from "@/domain/league-families";
 import type { JokerValues } from "@/domain/joker-values";
-import { PUBLIC_LEAGUE_JOKERS, excessCards, missingCards } from "@/domain/league-joker-choice";
+import {
+  JOKER_SETS,
+  PUBLIC_LEAGUE_JOKERS,
+  excessCards,
+  missingAtFirst,
+  missingCards,
+} from "@/domain/league-joker-choice";
 import type { PredictionJoker } from "@/domain/league-jokers";
 import type { PickableCompetition } from "@/domain/season-picker";
 
@@ -148,7 +154,7 @@ export function CreateLeagueForm({
   });
   const [ready, setReady] = useState(true);
   const [isPublicNow, setPublicNow] = useState(state.isPublic ?? false);
-  const [missing, setMissing] = useState(0);
+  const [missing, setMissing] = useState(() => missingAtFirst(JOKER_SETS.classic, jokers));
   const jokersMissing = !isPublicNow && jokers.length > 0 && missing > 0;
   return (
     <form action={action} noValidate className="flex flex-col gap-[22px]">
