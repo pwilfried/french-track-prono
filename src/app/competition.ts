@@ -63,6 +63,12 @@ export const loadCompetitions = cache(
   },
 );
 
+/** The competition of an address (`/competitions/<slug>`); null when there is none to show. */
+export async function findCompetition(slug: string): Promise<ShownCompetition | null> {
+  const { coming, past } = await loadCompetitions();
+  return [...coming, ...past].find((c) => c.slug === slug) ?? null;
+}
+
 /** Shown when no competition can be read: the pages then tell their own error. */
 const FALLBACK: ShownCompetition = {
   slug: "ultimate-championship-2026",

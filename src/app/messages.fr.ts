@@ -3654,6 +3654,62 @@ export const messages = {
     undone: "Exclusion annulée : le classement et les trophées sont revenus à l'état d'avant.",
     undoFailed: "L'annulation n'a pas pu se faire ici. Passe par l'Historique.",
   },
+  /** A player answers the championship pentathlon (#1833, boards/1833 overviews 1 to 4). */
+  pentathlon: {
+    title: "Le pentathlon",
+    intro: (dates: string, total: string) => `${dates}. Cinq questions, jusqu'à ${total} points.`,
+    /** The card on the competition page. */
+    card: {
+      toDo: (when: string) => `Cinq questions sur tout le championnat. Fermeture ${when}.`,
+      started: (answered: number, when: string) =>
+        `${answered} ${answered <= 1 ? "réponse" : "réponses"} sur 5. Fermeture ${when}.`,
+      done: (when: string) =>
+        `Tes cinq réponses sont là. Modifiables jusqu'à la fermeture, ${when}.`,
+      locked: "Fermé : revois tes réponses.",
+    },
+    steps: "Tes cinq réponses",
+    step: (n: number, answered: boolean) =>
+      `Question ${n}, ${answered ? "répondue" : "sans réponse"}`,
+    /** Under a question: what it is worth, then the line of the admin. */
+    worth: (points: string) => `${points} points.`,
+    worthNumber: (points: string, gap: string) =>
+      `${points} points si c'est juste, ${gap} de moins par écart.`,
+    number: "Ta réponse, un nombre",
+    less: "Un de moins",
+    more: "Un de plus",
+    yesNo: { yes: "Oui", no: "Non" },
+    noFamily: "Aucune famille",
+    otherCountry: "Un autre pays",
+    search: "Chercher un athlète",
+    searchHint: "Nom ou pays",
+    searching: "Recherche en cours…",
+    noAthlete: "Aucun athlète à ce nom dans la compétition.",
+    noAthleteYet: "Les engagés ne sont pas encore connus. Reviens avant la fermeture.",
+    before: "Avant",
+    next: "Suivant",
+    skip: "Passer",
+    finish: "Terminer",
+    saving: "Enregistrement en cours…",
+    saved: "Réponse enregistrée",
+    /** The five answers together. */
+    savedTitle: "C'est enregistré",
+    missingTitle: (n: number) => `Il en manque ${n}`,
+    lockedTitle: "C'est fermé",
+    changeUntil: (when: string) =>
+      `Tu peux tout changer jusqu'au départ de la première épreuve, ${when}.`,
+    missingHint: (when: string) =>
+      `Tes réponses sont gardées. Complète avant le départ de la première épreuve, ${when}.`,
+    lockedHint: "La première épreuve est partie : plus rien ne change.",
+    noAnswer: "Pas de réponse",
+    change: "Changer",
+    changeLabel: (n: number) => `Changer la réponse ${n}`,
+    answer: "Répondre",
+    answerLabel: (n: number) => `Répondre à la question ${n}`,
+    share: "Partager avec mes ligues",
+    shareText: (competition: string) =>
+      `Le pentathlon, ${competition} : cinq questions sur tout le championnat. Tu réponds quoi ?`,
+    linkCopied: "Lien copié : colle-le où tu veux.",
+  },
   /** The championship pentathlon in the back-office (#2339, boards/1833 overview 7). */
   adminPentathlon: {
     title: "Pentathlon",
@@ -8135,6 +8191,11 @@ export const messages = {
     PENTATHLON_PUBLISHED: "Ce pentathlon est publié : plus rien ne bouge.",
     PENTATHLON_NOT_FOUND: "Enregistre d'abord les cinq questions.",
     PENTATHLON_UNAVAILABLE: "Le pentathlon n'a pas pu être enregistré. Réessaie.",
+    PENTATHLON_NOT_OPEN: "Ce pentathlon n'est pas ouvert.",
+    PENTATHLON_LOCKED: "Trop tard : la première épreuve est partie, plus rien ne change.",
+    PENTATHLON_ANSWER_INVALID: "Cette réponse ne va pas avec la question. Choisis-en une autre.",
+    PENTATHLON_ANSWER_UNSAVED: "Ta réponse n'a pas pu être enregistrée. Réessaie.",
+    PENTATHLON_UNREADABLE: "Le pentathlon n'a pas pu être chargé. Réessaie.",
     TROPHIES_UNAVAILABLE: "Les trophées n'ont pas pu être chargés. Réessaie.",
     RANKING_EXCLUSION_INVALID: "Ce joueur ou ce classement est introuvable.",
     RANKING_ALREADY_EXCLUDED: "Déjà exclu de ce classement.",

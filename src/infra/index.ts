@@ -206,6 +206,8 @@ export { createInMemoryFunFactStore } from "./in-memory/fun-fact-repository";
 export { createSupabaseFunFactRepository } from "./supabase/fun-fact-repository";
 export { createInMemoryPentathlonAdminStore } from "./in-memory/pentathlon-admin-repository";
 export { createSupabasePentathlonAdminRepository } from "./supabase/pentathlon-admin-repository";
+export { createInMemoryPentathlonStore } from "./in-memory/pentathlon-repository";
+export { createSupabasePentathlonRepository } from "./supabase/pentathlon-repository";
 export {
   createInMemoryLeagueMomentStore,
   type MomentEventFixture,
