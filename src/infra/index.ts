@@ -208,6 +208,8 @@ export { createInMemoryPentathlonAdminStore } from "./in-memory/pentathlon-admin
 export { createSupabasePentathlonAdminRepository } from "./supabase/pentathlon-admin-repository";
 export { createInMemoryNationalTeamAdminStore } from "./in-memory/national-team-admin-repository";
 export { createSupabaseNationalTeamAdminRepository } from "./supabase/national-team-admin-repository";
+export { createInMemoryNationalTeamStore } from "./in-memory/national-team-repository";
+export { createSupabaseNationalTeamRepository } from "./supabase/national-team-repository";
 export { createInMemoryPentathlonAnswersStore } from "./in-memory/pentathlon-answers-repository";
 export { createSupabasePentathlonAnswersRepository } from "./supabase/pentathlon-answers-repository";
 export { createInMemoryPentathlonStore } from "./in-memory/pentathlon-repository";

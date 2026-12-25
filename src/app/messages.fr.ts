@@ -50,6 +50,7 @@ const managerRunAt = (iso: string) => {
   });
   return `${day} à ${time}`;
 };
+const frenchAthletes = (n: number) => `${athletesCount(n)} français`;
 const playersCount = (n: number) => `${n} ${n <= 1 ? "joueur" : "joueurs"}`;
 /** The months a season can start in (#1225), from July (7). */
 const SEASON_MONTHS = ["juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -3655,6 +3656,77 @@ export const messages = {
     undone: "Exclusion annulée : le classement et les trophées sont revenus à l'état d'avant.",
     undoFailed: "L'annulation n'a pas pu se faire ici. Passe par l'Historique.",
   },
+  /** What the games of a championship share. */
+  championship: { linkCopied: "Lien copié : colle-le où tu veux." },
+  /** « Ma sélection » (#2098, boards/2098 overviews 1 to 3): a player picks their French team. */
+  nationalTeam: {
+    title: "Ma sélection",
+    intro: (competition: string, size: number, when: string) =>
+      `${competition}. Choisis ${frenchAthletes(size)} avant ${when}.`,
+    lockedIntro: (competition: string) => `${competition}. Fermé : plus rien ne change.`,
+    /** The card on the competition page. */
+    card: {
+      toDoTitle: "Fais ta sélection",
+      toDo: (size: number, when: string) =>
+        `Choisis ${frenchAthletes(size)} avant ${when}. Qui rapportera le plus ?`,
+      started: (picked: number, size: number, when: string) =>
+        `${athletesCount(picked)} sur ${size}. Fermeture ${when}.`,
+      done: (when: string) =>
+        `Ta sélection est complète. Modifiable jusqu'à la fermeture, ${when}.`,
+      locked: "Fermé : revois ta sélection.",
+    },
+    team: "Tes athlètes",
+    count: (picked: number, size: number) => `${picked} / ${size}`,
+    women: (n: number) => (n <= 1 ? "femme" : "femmes"),
+    men: (n: number) => (n <= 1 ? "homme" : "hommes"),
+    /** Under the count, once saved: what is still missing, else how many places are left. */
+    standing: (left: number, women: number, men: number) => {
+      if (left === 0) return "Complet et enregistré. Retire un athlète pour changer.";
+      const missing = [
+        ...(women > 0 ? [`${women} ${women === 1 ? "femme" : "femmes"}`] : []),
+        ...(men > 0 ? [`${men} ${men === 1 ? "homme" : "hommes"}`] : []),
+      ];
+      if (missing.length === 0)
+        return `Enregistré. Encore ${left} ${left === 1 ? "place" : "places"}, choisis qui tu veux.`;
+      if (missing.length === 1 && women + men === left)
+        return left === 1
+          ? `La dernière place est pour ${women ? "une femme" : "un homme"}.`
+          : `Les ${left} dernières places sont pour des ${women ? "femmes" : "hommes"}.`;
+      return `Il faut encore au moins ${namesFr(missing)}.`;
+    },
+    /** After the lock: an incomplete team counts as it is. */
+    lockedStanding: (left: number) =>
+      left === 0 ? "Ta sélection est complète." : "Ta sélection compte telle quelle.",
+    saving: "Enregistrement en cours…",
+    share: "Partager ma sélection",
+    shareText: (competition: string) =>
+      `Ma sélection, ${competition} : j'ai choisi mon équipe de France. Et toi, tu prends qui ?`,
+    rules: {
+      title: "Comment on marque des points",
+      selected: "Ton athlète est vraiment sélectionné",
+      rare: (percent: number, players: number) =>
+        `Moins de ${percent} % des joueurs l'ont pris (à partir de ${players} joueurs)`,
+      bonus: (points: number) => `+${points}`,
+      final: "Il finit de la 1re à la 8e place d'une finale, hors relais",
+      finalPoints: (first: number, last: number) => `${first} à ${last}`,
+    },
+    athletes: "Athlètes français",
+    athletesCount: (n: number) => athletesCount(n),
+    search: "Nom ou épreuve",
+    family: "Famille",
+    everyFamily: "Toutes les familles",
+    gender: "Femmes ou hommes",
+    genders: { all: "Tous", F: "Femmes", M: "Hommes" },
+    pick: "Choisir",
+    pickLabel: (name: string) => `Choisir ${name}`,
+    remove: "Retirer",
+    removeLabel: (name: string) => `Retirer ${name}`,
+    more: "Voir plus",
+    noAthlete: "Aucun athlète ne correspond.",
+    clear: "Tout afficher",
+    notPlayed: "Tu n'as pas fait ta sélection pour ce championnat.",
+    seeCompetition: "Voir la compétition",
+  },
   /** A player answers the championship pentathlon (#1833, boards/1833 overviews 1 to 4). */
   pentathlon: {
     title: "Le pentathlon",
@@ -3708,7 +3780,6 @@ export const messages = {
     share: "Partager avec mes ligues",
     shareText: (competition: string) =>
       `Le pentathlon, ${competition} : cinq questions sur tout le championnat. Tu réponds quoi ?`,
-    linkCopied: "Lien copié : colle-le où tu veux.",
     /** After the lock (#2341, boards/1833 overviews 5 and 6). */
     follow: {
       /** `day`: the day of the championship, null outside its dates. */
@@ -8370,6 +8441,14 @@ export const messages = {
     NATIONAL_TEAM_NOT_FOUND: "Enregistre d'abord les réglages.",
     NATIONAL_TEAM_UNAVAILABLE:
       "Les réglages de Ma sélection n'ont pas pu être chargés ou enregistrés. Réessaie.",
+    NATIONAL_TEAM_UNREADABLE: "Ta sélection n'a pas pu être chargée. Réessaie.",
+    NATIONAL_TEAM_NOT_OPEN: "Ce jeu n'est pas ouvert.",
+    NATIONAL_TEAM_LOCKED: "Trop tard : les sélections sont fermées, plus rien ne change.",
+    NATIONAL_TEAM_ATHLETE_INVALID: "Cet athlète ne peut plus être choisi. Prends-en un autre.",
+    NATIONAL_TEAM_COMPLETE: "Ta sélection est déjà complète. Retire un athlète pour changer.",
+    NATIONAL_TEAM_GENDER_FULL:
+      "Les places qui restent sont pour l'autre sexe. Retire un athlète pour changer.",
+    NATIONAL_TEAM_PICK_UNSAVED: "Ton choix n'a pas pu être enregistré. Réessaie.",
     TROPHIES_UNAVAILABLE: "Les trophées n'ont pas pu être chargés. Réessaie.",
     RANKING_EXCLUSION_INVALID: "Ce joueur ou ce classement est introuvable.",
     RANKING_ALREADY_EXCLUDED: "Déjà exclu de ce classement.",

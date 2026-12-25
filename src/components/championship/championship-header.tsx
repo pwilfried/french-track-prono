@@ -2,8 +2,8 @@ import Link from "next/link";
 
 import { ChevronLeft } from "@/components/game/icons";
 
-/** The head of a pentathlon page: the way back, the title and a line under it. */
-export function PentathlonHeader({
+/** The head of a page of a championship game (the pentathlon, « Ma sélection »): the way back, the title and a line under it. */
+export function ChampionshipHeader({
   back,
   title,
   line,

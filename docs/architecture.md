@@ -632,6 +632,16 @@ les répètent, et l'adaptateur lit le nom de la contrainte pour donner la bonne
 n'est pas proposé : il précède l'annonce officielle, dont l'app ne connaît pas la date. « Publier Ma
 sélection » fige tout (trigger `national_team_frozen`).
 
+### Ma sélection : composer son équipe (#2098)
+
+De l'ouverture au verrou, le joueur choisit ses athlètes sur `/competitions/[slug]/selection`, depuis
+la carte de la page de compétition. Chaque choix part seul, dans l'ordre des gestes
+(`use-saved-picks.ts`) : retirer un athlète libère la place du suivant ; un choix refusé est annulé à
+l'écran. Les limites (taille de l'équipe, places gardées pour l'autre sexe) sont dans
+`teamStanding` (`src/domain/national-team-picks.ts`) pour l'écran et dans `set_national_team_pick`
+pour la base, qui décide. La liste des Français arrive entière et se filtre à l'écran. Après le
+verrou, la page se lit seulement et une sélection incomplète compte telle quelle.
+
 ## Modèle de données
 
 Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
@@ -646,7 +656,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
 | Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `league_spy_trend()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
 | Pentathlon du championnat (v0.68) | `pentathlons` (ouverture, publication, verrou passé, classement calculé), `bonus_questions` (`correct_answers` : les bonnes réponses, plusieurs à égalité), `bonus_answers` (`points_awarded`) |
-| Ma sélection (v0.68) | `national_team_games` (une ligne par compétition : ouverture, verrou, règles, publication) |
+| Ma sélection (v0.68) | `national_team_games` (une ligne par compétition : ouverture, verrou, règles, publication), `national_team_picks` (un athlète choisi par ligne) |
 
 Garanties portées par la base : pronostic impossible après `lock_at`, pronos des autres
 illisibles avant verrouillage, chaque joker de ligue joué une fois par ligue et un par épreuve, un pronostic
@@ -1646,6 +1656,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R22 | Bonnes réponses du pentathlon (#2340) : un joueur, ou un admin sans second facteur, lit la page des réponses, valide ou calcule ; un joueur écrit `points_awarded`, `correct_answers` ou `ranked_at` ; l'admin valide avant le départ de la première épreuve, sans réponse, avec deux nombres, un athlète non engagé, des points manquants ou hors de 0 aux points de la question ; il calcule le classement final avant les cinq réponses | refusés (42501, FT111, FT110, 22023, FT112) ; `admin_validate_pentathlon_answer` écrit d'un coup les bonnes réponses (plusieurs à égalité) et les points de tous ; une correction change les points et laisse une ligne d'Historique, avant et après ; la même réponse, ou un calcul relancé, ne change rien |
 | R23 | Suivi et classement du pentathlon (#2341) : un joueur lit la bonne réponse ou les podiums avant le verrou, une bonne réponse pas encore validée, les réponses ou le compte d'un autre, ou le classement avant la première réponse validée ; un visiteur lit le classement ; un joueur bloqué ou supprimé y figure ; les points du pentathlon changent le général ou une ligue | rien n'est donné avant le verrou ni avant la validation ; `pentathlon_ranking` ne donne que pseudo, dossard, points et place, 100 lignes au plus et la sienne ; un bloqué n'y est pas, même pour lui-même, ni parmi les gagnants du trophée ; le général et les ligues ne bougent pas ; une correction déplace le classement et le gagnant |
 | R24 | Réglages de Ma sélection (#2342) : un visiteur, un joueur, ou un admin sans second facteur, lit un brouillon, enregistre ou publie ; l'admin met le verrou avant l'ouverture, un minimum par sexe au-delà de la moitié de l'équipe, des points négatifs ; il publie avec un verrou passé ou après le début du championnat, ou avec moins de Français dans l'app que d'athlètes à choisir (en tout, ou d'un sexe) ; il change un jeu publié, même en propriétaire de la base | refusés (42501, 23514, FT115, FT116, FT117, FT113) ; un joueur ne lit qu'un jeu publié d'une compétition publiée ; les relais ne comptent pas parmi les athlètes français |
+| R25 | Choix de Ma sélection (#2098) : un joueur choisit ou retire un athlète avant l'ouverture, sur un brouillon ou dès le verrou ; il prend un étranger, un relais, un athlète de trop, ou un de trop du même sexe, même avec deux onglets à la fois ; il écrit dans `national_team_picks`, ou lit les choix d'un autre ; un joueur bloqué choisit ; l'admin supprime ou fusionne un athlète choisi | refusés (FT118, FT119, FT120, FT121, FT122, 42501, FT014) ; seule `set_national_team_pick` écrit ; chacun ne lit que ses choix, avant comme après le verrou, et aucun pourcentage n'est donné ; la liste des athlètes ne donne pas la date de naissance ; un athlète choisi ne se supprime pas, une fusion déplace les choix sans doublon |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile
