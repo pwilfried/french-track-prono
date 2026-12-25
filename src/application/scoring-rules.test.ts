@@ -1,34 +1,31 @@
 import { describe, expect, it } from "vitest";
 
-import type { EventSummary } from "@/domain/event";
 import { rulesFromScale } from "@/domain/fun-facts";
 
 import type { PointsRepository, ScoreLine } from "./compute-event-points";
 import { UseCaseError } from "./errors";
-import type { EventReader } from "./list-events";
 import {
   correctScoringRules,
   listScoringRules,
-  nextScaleCompetition,
-  setScoringRule,
+  saveScale,
   type ScaleCorrection,
+  type ScaleSave,
   type ScoringRule,
   type ScoringRuleRepository,
 } from "./scoring-rules";
 
 function repository(rules: ScoringRule[]) {
-  const changes: ScoringRule[] = [];
+  const saves: ScaleSave[] = [];
   const repo: ScoringRuleRepository = {
     list: async () => rules,
     ofCompetition: async () => rules,
     correct: async () => "not_underway",
-    set: async (key, value) => {
-      if (!rules.some((r) => r.key === key)) return "unknown";
-      changes.push({ key, value });
-      return "saved";
+    save: async (change) => {
+      saves.push(change);
+      return { undoId: "line-1" };
     },
   };
-  return { repo, changes };
+  return { repo, saves };
 }
 
 describe("listScoringRules", () => {
@@ -45,77 +42,81 @@ describe("listScoringRules", () => {
   });
 });
 
-describe("nextScaleCompetition (#1311)", () => {
-  const events = (locks: Record<string, string[]>): EventReader => ({
-    findBySlug: async () => null,
-    listByCompetition: async (slug: string) =>
-      (locks[slug] ?? []).map((lockAt) => ({ lockAt }) as EventSummary),
-  });
-  const next = (locks: Record<string, string[]>) =>
-    nextScaleCompetition({ events: events(locks) }).execute({
-      competitions: [{ slug: "running" }, { slug: "winter" }],
-      now: new Date("2027-01-08T12:00:00Z"),
+describe("saveScale", () => {
+  const four = { key: "perfect_podium", value: 4 };
+
+  it("saves every value at once, with the announcement, and gives the line that undoes it", async () => {
+    const { repo, saves } = repository([]);
+    const rules = [four, { key: "flair_bonus", value: 0 }];
+
+    const saved = await saveScale({ rules: repo }).execute({
+      rules,
+      announcement: { title: " Nouveau barème ", subtitle: "Podium parfait 4 pts." },
     });
-  const [past, coming] = ["2027-01-08T11:00:00Z", "2027-01-09T18:00:00Z"];
 
-  it("is the first competition whose first lock is still to come", async () => {
-    expect(await next({ running: [coming, past], winter: [coming] })).toEqual({ slug: "winter" });
-    expect(await next({ running: [coming], winter: [coming] })).toEqual({ slug: "running" });
+    expect(saved).toEqual({ undoId: "line-1" });
+    expect(saves).toEqual([
+      { rules, announcement: { title: "Nouveau barème", subtitle: "Podium parfait 4 pts." } },
+    ]);
   });
 
-  it("is none when every competition has started", async () => {
-    expect(await next({ running: [past], winter: [past] })).toBeNull();
-  });
-});
+  it("saves the value of a joker (#1311)", async () => {
+    const { repo, saves } = repository([]);
+    const rules = [{ key: "joker_double", value: 2.5 }];
 
-describe("setScoringRule", () => {
-  it("keeps a joker value within its bounds", async () => {
-    const { repo, changes } = repository([{ key: "joker_double", value: 2 }]);
-    const set = (value: number) =>
-      setScoringRule({ rules: repo }).execute({ key: "joker_double", value });
+    await saveScale({ rules: repo }).execute({ rules, announcement: null });
 
-    await expect(set(3.5)).rejects.toMatchObject({ code: "JOKER_VALUE_INVALID" });
-    await expect(set(2.2)).rejects.toMatchObject({ code: "JOKER_VALUE_INVALID" });
-    await set(2.5);
-
-    expect(changes).toEqual([{ key: "joker_double", value: 2.5 }]);
+    expect(saves).toEqual([{ rules, announcement: null }]);
   });
 
-  it("lets the admin change the points of a mark within the tolerance", async () => {
-    const { repo, changes } = repository([{ key: "mark_exact", value: 5 }]);
+  it("saves without a word to the players", async () => {
+    const { repo, saves } = repository([]);
 
-    await setScoringRule({ rules: repo }).execute({ key: "mark_exact", value: 6 });
+    await saveScale({ rules: repo }).execute({ rules: [four], announcement: null });
 
-    expect(changes).toEqual([{ key: "mark_exact", value: 6 }]);
+    expect(saves).toEqual([{ rules: [four], announcement: null }]);
   });
 
   it.each([
-    ["no value", "mark_exact", NaN],
-    ["a negative value", "odds_exact", -1],
-    ["a flair threshold above 1", "flair_threshold", 1.5],
-  ])("refuses %s with SCORING_RULE_INVALID", async (_, key, value) => {
-    const { repo, changes } = repository([{ key, value: 1 }]);
+    ["nothing to change", { rules: [] }, "SCORING_RULE_INVALID"],
+    [
+      "one value out of its bounds",
+      { rules: [four, { key: "exact_slot", value: 100 }] },
+      "SCORING_RULE_INVALID",
+    ],
+    [
+      "a joker value past its bounds (#1311)",
+      { rules: [{ key: "joker_double", value: 3.5 }] },
+      "JOKER_VALUE_INVALID",
+    ],
+    [
+      "a joker value between two steps",
+      { rules: [{ key: "joker_double", value: 2.2 }] },
+      "JOKER_VALUE_INVALID",
+    ],
+    ["an unknown rule", { rules: [{ key: "bonus", value: 2 }] }, "SCORING_RULE_UNKNOWN"],
+    [
+      "an empty announcement",
+      { announcement: { title: " ", subtitle: null } },
+      "ANNOUNCEMENT_INVALID",
+    ],
+  ] as const)("refuses %s", async (_, change, code) => {
+    const { repo, saves } = repository([]);
+    const input = { rules: [four], announcement: null, ...change } as ScaleSave;
 
-    await expect(setScoringRule({ rules: repo }).execute({ key, value })).rejects.toEqual(
-      new UseCaseError("SCORING_RULE_INVALID"),
-    );
-    expect(changes).toEqual([]);
+    await expect(saveScale({ rules: repo }).execute(input)).rejects.toEqual(new UseCaseError(code));
+    expect(saves).toEqual([]);
   });
 
-  it("lets the admin switch a bonus off with 0", async () => {
-    const { repo, changes } = repository([{ key: "flair_bonus", value: 2 }]);
-
-    await setScoringRule({ rules: repo }).execute({ key: "flair_bonus", value: 0 });
-
-    expect(changes).toEqual([{ key: "flair_bonus", value: 0 }]);
-  });
-
-  it("refuses an unknown rule with SCORING_RULE_UNKNOWN", async () => {
-    const { repo } = repository([]);
+  it.each([
+    ["not_admin", "NOT_ADMIN"],
+    ["unknown", "SCORING_RULE_UNKNOWN"],
+  ] as const)("says why nothing was saved (%s)", async (answer, code) => {
+    const repo = { save: async () => answer };
 
     await expect(
-      setScoringRule({ rules: repo }).execute({ key: "bonus", value: 2 }),
-    ).rejects.toEqual(new UseCaseError("SCORING_RULE_UNKNOWN"));
+      saveScale({ rules: repo }).execute({ rules: [four], announcement: null }),
+    ).rejects.toEqual(new UseCaseError(code));
   });
 });
 
@@ -123,7 +124,10 @@ describe("setScoringRule", () => {
  * « europe » is under way, one final scored: zoe found the winner only, 3 points. `answer`: what
  * the repository says to a correction; "saved" changes the scale of the competition.
  */
-function underway(answer: Awaited<ReturnType<ScoringRuleRepository["correct"]>> = "saved") {
+function underway(
+  answer: Awaited<ReturnType<ScoringRuleRepository["correct"]>> = "saved",
+  options: { recomputeFails?: boolean } = {},
+) {
   const scale: Record<string, number> = { exact_slot: 3 };
   const corrections: ScaleCorrection[] = [];
   const stored = new Map<string, ScoreLine[]>();
@@ -149,6 +153,7 @@ function underway(answer: Awaited<ReturnType<ScoringRuleRepository["correct"]>> 
     ],
     listMine: async () => [],
     replaceEventScores: async (eventId, lines) => {
+      if (options.recomputeFails) throw new UseCaseError("POINTS_UNAVAILABLE");
       stored.set(eventId, lines);
       return "saved";
     },
@@ -200,6 +205,13 @@ describe("correctScoringRules", () => {
         announcement: { title: "Barème corrigé", subtitle: "La bonne place vaut 5 points." },
       },
     ]);
+  });
+
+  it("keeps the correction when the points cannot be computed, and says so", async () => {
+    const w = underway("saved", { recomputeFails: true });
+
+    expect(await w.correct.execute(CORRECTION)).toEqual({ finals: null });
+    expect(w.corrections).toHaveLength(1);
   });
 
   it.each([

@@ -1,16 +1,15 @@
 import { UseCaseError } from "@/application/errors";
 import { listJokerCatalogue, type CatalogueJoker } from "@/application/league-jokers";
-import { listScoringRules, nextScaleCompetition } from "@/application/scoring-rules";
+import { listScoringRules } from "@/application/scoring-rules";
 import { ErrorNotice } from "@/components/error-notice";
 import { jokerValuesOf, VALUED_JOKERS, type ValuedJoker } from "@/domain/joker-values";
 import { isPredictionJoker, type JokerGame } from "@/domain/league-jokers";
 import { isManagerJoker } from "@/domain/manager-jokers";
 import { createSupabaseLeagueJokerRepository, createSupabaseScoringRuleRepository } from "@/infra";
 
-import { loadCompetitions } from "../../competition";
 import { messages } from "../../messages.fr";
-import { publicEventReader } from "../../public-data";
 import { rulesFromScale } from "@/domain/fun-facts";
+import { loadScaleTargets } from "../bareme/targets";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
 import { JokerForm } from "./joker-form";
@@ -18,21 +17,6 @@ import { JokerValueForm } from "./joker-value-form";
 
 const text = messages.leagueJokers;
 const GAMES: JokerGame[] = ["predictions", "manager"];
-
-/** The first competition a value saved now counts for; null when none is planned or readable. */
-async function loadNextCompetition(): Promise<{ name: string; day: string } | null> {
-  try {
-    const { coming } = await loadCompetitions();
-    const next = await nextScaleCompetition({ events: publicEventReader() }).execute({
-      competitions: coming,
-      now: new Date(),
-    });
-    return next && { name: next.name, day: next.startsOn };
-  } catch (error) {
-    if (error instanceof UseCaseError) return null;
-    throw error;
-  }
-}
 
 const isValued = (joker: string): joker is ValuedJoker =>
   (VALUED_JOKERS as readonly string[]).includes(joker);
@@ -61,7 +45,8 @@ export default async function JokersPage() {
     catalogue = "error";
   }
 
-  const next = catalogue === "error" ? null : await loadNextCompetition();
+  // The first competition a value saved now counts for.
+  const next = catalogue === "error" ? null : ((await loadScaleTargets(client))?.next ?? null);
   const values = jokerValuesOf(scale);
   const rules = rulesFromScale(scale);
 
@@ -109,7 +94,7 @@ export default async function JokersPage() {
                         joker={joker}
                         saved={values[joker]}
                         rules={rules}
-                        next={next}
+                        next={next && { name: next.name, day: next.startsOn }}
                       />
                     )}
                   </li>

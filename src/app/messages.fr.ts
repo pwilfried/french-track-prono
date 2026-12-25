@@ -2,7 +2,7 @@
 
 import type { AdminActionKind } from "@/domain/admin-log";
 import { eventLabel, keepUnits } from "@/domain/event-label";
-import type { JokerValues, ValuedJoker } from "@/domain/joker-values";
+import { valuedJokerOf, type JokerValues, type ValuedJoker } from "@/domain/joker-values";
 import type { ThresholdSense } from "@/domain/manager-bench";
 import { seasonRounds } from "@/domain/manager-schedule";
 import type { ManagerFamily } from "@/domain/manager-rules";
@@ -5154,34 +5154,173 @@ export const messages = {
   scale: {
     title: "Barème",
     subtitle:
-      "Les points de chaque pronostic. Un changement compte pour les compétitions dont le premier verrou est à venir. Les autres gardent leur barème.",
+      "Les points de chaque prono. Un changement s'applique à la compétition suivante, jamais à une compétition déjà verrouillée.",
     groups: { podium: "Podium", bonus: "Coup de flair", odds: "Cotes", marks: "Perfs" },
     rules: {
       exact_slot: "Bon athlète à la bonne place",
-      wrong_place: "Athlète sur le podium, mauvaise place",
+      wrong_place: "Sur le podium, mauvaise place",
       perfect_podium: "Bonus podium parfait",
       flair_bonus: "Bonus coup de flair",
-      flair_threshold: "Coup de flair : part maximale des joueurs (0 à 1)",
-      flair_min_players: "Coup de flair : pronos minimum sur l'épreuve",
-      odds_exact: "Cote × … à la bonne place",
-      odds_one_off: "Cote × … à une place d'écart",
-      odds_two_off: "Cote × … à deux places d'écart",
+      flair_threshold: "Vainqueur choisi par moins de",
+      flair_min_players: "Pronos minimum sur l'épreuve",
+      odds_exact: "Cote multipliée, bonne place",
+      odds_one_off: "Cote multipliée, une place d'écart",
+      odds_two_off: "Cote multipliée, deux places d'écart",
       mark_exact: "Perf dans la tolérance",
       mark_near: "Perf dans le double de la tolérance",
-      joker_double: `Joker ${LEAGUE_JOKER_NAMES.double}`,
-      joker_all_or_nothing: `Joker ${LEAGUE_JOKER_NAMES.all_or_nothing}`,
-      joker_outsider: `Joker ${LEAGUE_JOKER_NAMES.outsider}`,
-      joker_cocorico: `Joker ${LEAGUE_JOKER_NAMES.cocorico}`,
-      joker_sabotage: `Joker ${LEAGUE_JOKER_NAMES.sabotage}`,
-      joker_mirror: `Joker ${LEAGUE_JOKER_NAMES.mirror}`,
-      joker_chrono: `Joker ${LEAGUE_JOKER_NAMES.chrono}`,
     } as Record<string, string>,
-    save: "Enregistrer",
-    saving: "…",
-    saved: "Enregistré.",
-    impactTitle: "Avant de changer une valeur",
-    impactRunning: (competition: string) =>
-      `Compétition en cours, ${competition} : son barème ne change plus dès son premier verrou.`,
+    /** A rule inside a sentence: the announcement, « Comment jouer », the history. */
+    short: {
+      exact_slot: "bonne place",
+      wrong_place: "mauvaise place",
+      perfect_podium: "podium parfait",
+      flair_bonus: "coup de flair",
+      flair_threshold: "seuil du coup de flair",
+      flair_min_players: "pronos minimum pour le coup de flair",
+      odds_exact: "cote à la bonne place",
+      odds_one_off: "cote à une place d'écart",
+      odds_two_off: "cote à deux places d'écart",
+      mark_exact: "perf dans la tolérance",
+      mark_near: "perf dans le double de la tolérance",
+      joker_double: `joker ${LEAGUE_JOKER_NAMES.double}`,
+      joker_all_or_nothing: `joker ${LEAGUE_JOKER_NAMES.all_or_nothing}`,
+      joker_outsider: `joker ${LEAGUE_JOKER_NAMES.outsider}`,
+      joker_cocorico: `joker ${LEAGUE_JOKER_NAMES.cocorico}`,
+      joker_sabotage: `joker ${LEAGUE_JOKER_NAMES.sabotage}`,
+      joker_mirror: `joker ${LEAGUE_JOKER_NAMES.mirror}`,
+      joker_chrono: `joker ${LEAGUE_JOKER_NAMES.chrono}`,
+    } as Record<string, string>,
+    /** A value with its unit: « 3 pts », « 15 % », « ×2 », « 10 ». */
+    value: (key: string, value: number) => {
+      const joker = valuedJokerOf(key);
+      if (joker) return jokerValue(joker, value);
+      if (key === "flair_threshold")
+        return keepUnits(`${decimal(Math.round(value * 1e4) / 100)} %`);
+      if (key === "flair_min_players") return decimal(value);
+      if (key.startsWith("odds_")) return `×${decimal(value)}`;
+      return keepUnits(`${decimal(value)} ${ptsUnit(value)}`);
+    },
+    /** The same without « pts », large between − and +. */
+    shown: (key: string, value: number) =>
+      /^(flair_threshold|odds_)/.test(key) ? messages.scale.value(key, value) : decimal(value),
+    /** « 0 à 10 pts », « 5 à 50 % », « 0 à 5 ». */
+    range: (key: string, min: number, max: number) =>
+      `${messages.scale.shown(key, min).replace(/[×%\s]/g, "")} à ${messages.scale.value(key, max).replace("×", "")}`,
+    before: (key: string, before: number, after: number) =>
+      `avant ${messages.scale.value(key, before)}${after === 0 ? ", coupé" : ""}`,
+    less: (rule: string) => `Baisser : ${rule}`,
+    more: (rule: string) => `Augmenter : ${rule}`,
+    simulator: {
+      title: "Simulateur",
+      examples: {
+        perfect:
+          "Podium parfait sur un 100 m, cotes 2, 3 et 5, coup de flair (un joueur sur 20 y a cru)",
+        swapped: "Vainqueur trouvé, les deux autres inversés, cotes 2, 3 et 5",
+        twoOff: "Un seul sur le podium, à deux places d'écart, cote 3, perf dans la tolérance",
+        nearMark: "Vainqueur trouvé, cote 2, perf dans le double de la tolérance",
+      },
+      before: "avant",
+      after: "après",
+      unit: (n: number) => ptsUnit(n),
+      idle: "Change une valeur pour voir l'effet.",
+      untouched: "Cet exemple n'est pas touché par tes changements.",
+      touched: "L'effet sur la dernière compétition s'affiche quand tu vérifies.",
+      next: "Changer l'exemple",
+    },
+    pending: (n: number) =>
+      n === 0 ? "Aucun changement" : `${n <= 1 ? "changement" : "changements"} à vérifier`,
+    reset: "Tout remettre",
+    review: "Vérifier",
+    changes: (n: number) => `${n} ${n <= 1 ? "changement" : "changements"}`,
+    changesLabel: "Avant et après",
+    becomes: "devient",
+    replay: {
+      title: "Rejoué sur la dernière compétition",
+      titleOf: (competition: string) => `Rejoué sur la dernière compétition, ${competition}`,
+      loading: "Simulation en cours…",
+      changed: (n: number, total: number) =>
+        `${n <= 1 ? "prono touché" : "pronos touchés"} sur ${total.toLocaleString("fr-FR")}`,
+      count: (n: number) => n.toLocaleString("fr-FR"),
+      average: (n: number) => {
+        const tenths = Math.round(n * 10) / 10;
+        if (tenths === 0) return "0";
+        return `${tenths > 0 ? "+" : "−"}${decimal(Math.abs(tenths))}`;
+      },
+      averageUnit: "pt en moyenne par finale",
+      top: (n: number) =>
+        n <= 1 ? "place change dans le top 10" : "places changent dans le top 10",
+      note: "Simulation seulement : aucun point déjà donné ne bouge.",
+      none: "Aucune compétition finie avec des résultats : rien à rejouer pour l'instant.",
+      failed: "La simulation n'a pas marché. Tu peux enregistrer quand même, ou recharger la page.",
+    },
+    when: {
+      title: "À partir de quand",
+      next: "À la prochaine compétition",
+      nextHint: (name: string, day: string) =>
+        `${name}, ${day}. Les compétitions en cours gardent l'ancien barème.`,
+      noNextHint:
+        "Aucune compétition à venir pour l'instant : la prochaine que tu crées prendra ce barème.",
+      correct: "Corriger une erreur",
+      correctHint: (name: string) =>
+        `${name}, en cours : tous ses points sont recalculés. Annonce obligatoire.`,
+    },
+    /** « samedi 9 janvier », « 9 janvier ». */
+    day: (day: string, weekday = true) =>
+      new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {
+        ...(weekday && { weekday: "long" }),
+        day: "numeric",
+        month: "long",
+        timeZone: "UTC",
+      }),
+    notify: {
+      label: "Prévenir les joueurs",
+      on: "Une annonce et une notification. Le texte est prêt, tu peux le relire.",
+      off: "Pas d'annonce. Les règles du jeu affichent quand même le nouveau barème.",
+      forced: "Obligatoire pour une correction. Le texte est prêt, tu peux le relire.",
+      title: "Titre de l'annonce",
+      subtitle: "Texte de l'annonce",
+    },
+    announcement: {
+      nextTitle: "Le barème change",
+      correctTitle: "Barème corrigé",
+      from: (competition: string | null) =>
+        competition ? `À partir de ${competition}` : "À partir de la prochaine compétition",
+      underway: "Compétition en cours",
+      change: (key: string, value: number) =>
+        `${messages.scale.short[key] ?? key} ${messages.scale.value(key, value)}`,
+      others: (n: number) => `et ${n} ${n <= 1 ? "autre valeur" : "autres valeurs"}`,
+      recomputed: "Points recalculés.",
+    },
+    reason: "Motif, gardé dans l'Historique",
+    reasonDefault: "Erreur dans le barème",
+    save: "Enregistrer le barème",
+    saveFor: (day: string) => `Enregistrer pour le ${day}`,
+    correct: "Corriger et recalculer",
+    saving: "Enregistrement en cours…",
+    correcting: "Recalcul en cours…",
+    savedFor: (competition: string, day: string) =>
+      `Le barème change à partir de ${competition}, ${day}.`,
+    saved: "Le nouveau barème comptera à la prochaine compétition.",
+    corrected: (competition: string) =>
+      `Barème corrigé pour ${competition}, tous ses points sont recalculés.`,
+    correctedOnly: (competition: string) =>
+      `Barème corrigé pour ${competition}, mais ses points n'ont pas pu être recalculés. Ouvre ses réglages et touche « Recalculer tous les points ».`,
+    openSettings: "Ouvrir ses réglages",
+    logged: "Avant et après sont notés dans l'Historique.",
+    undo: "Annuler",
+    undoing: "Annulation en cours…",
+    undone: "Changement annulé : l'ancien barème est de retour.",
+    /** « Comment jouer »: a change already saved, for a competition to come. */
+    planned: (
+      competition: string | null,
+      changes: { key: string; before: number; after: number }[],
+    ) =>
+      `${messages.scale.announcement.from(competition)} : ${namesFr(
+        changes.map(
+          (c) =>
+            `${messages.scale.announcement.change(c.key, c.after)} au lieu de ${messages.scale.value(c.key, c.before)}`,
+        ),
+      )}.`,
   },
   managerExpress: {
     title: "Manager express",
@@ -8874,7 +9013,7 @@ export const messages = {
     PREDICTION_LOCKED:
       "Trop tard : cette épreuve vient d'être verrouillée. Ton podium n'a pas été enregistré.",
     SCORING_RULE_INVALID:
-      "Une valeur du barème est un nombre positif ou 0 (le seuil du coup de flair : au plus 1).",
+      "Une valeur du barème sort de ses bornes : reviens au barème et règle-la avec − et +.",
     JOKER_VALUE_INVALID: "Cette valeur sort des bornes du joker : règle-la avec − et +.",
     SCORING_RULE_UNKNOWN: "Cette ligne du barème n'existe pas.",
     SCORING_RULES_UNAVAILABLE:

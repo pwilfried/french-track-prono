@@ -12,7 +12,7 @@ import {
 import type { CompetitionAdminRepository } from "./create-competition";
 import { UseCaseError } from "./errors";
 import type { PlayerModerationRepository } from "./player-moderation";
-import { isRuleValue, type ScoringRule } from "./scoring-rules";
+import { checkRules, type ScoringRule } from "./scoring-rules";
 import { getSeasonCutover, type SeasonRepository } from "./season";
 import type { TrophyRepository } from "./trophies";
 
@@ -80,10 +80,11 @@ export function replayScale(ports: {
     async execute(input: { rules: ScoringRule[]; today: string }): Promise<ScaleReplay | null> {
       const players = await ports.players.list();
       if (players === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      // The league jokers are not replayed: « nothing changed » would be wrong for their values.
       if (!input.rules.every((r) => isScoringRule(r.key))) {
         throw new UseCaseError("SCORING_RULE_UNKNOWN");
       }
-      if (!input.rules.every(isRuleValue)) throw new UseCaseError("SCORING_RULE_INVALID");
+      checkRules(input.rules);
 
       const last = await lastFinished(input.today);
       if (!last) return null;

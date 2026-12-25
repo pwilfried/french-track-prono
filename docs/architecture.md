@@ -198,11 +198,13 @@ Conséquences :
   un déclencheur sur `scoring_rules`, qui garde le barème courant) ; `competition_scale(slug)` rend
   le barème d'une compétition, même règle que `src/domain/scale.ts`. Relancer un calcul donne donc
   les mêmes points, quel que soit le barème courant. Les pages d'une épreuve lisent le barème de sa
-  compétition (`loadScale(slug)`), `/regles` et l'accueil le barème courant. Exception, « Corriger
+  compétition (`loadScale(slug)`), l'accueil le barème courant. `/regles` montre le barème en vigueur
+  (celui de la dernière compétition verrouillée) et, si le barème courant en diffère, « À partir de
+  <prochaine compétition> : … » (`playerScale`, `src/application/scale-calendar.ts`, #1310). Exception, « Corriger
   une erreur » (`correctScoringRules`, `admin_correct_scale()`) : la compétition en cours (premier
   verrou passé, pas finie) et les suivantes prennent la valeur, avec un motif dans l'historique et
   une annonce (`scale`), puis tous ses points sont recalculés ; les autres compétitions verrouillées
-  gardent le leur. L'écran arrive avec #1310. Une valeur réglable par compétition (tolérances
+  gardent le leur. Une valeur réglable par compétition (tolérances
   #1320) reprend ce mécanisme : ses versions, sous sa propre clé.
 - **Les valeurs des jokers de pronos (#1311)** sont des lignes du barème (`joker_double`,
   `joker_all_or_nothing`, `joker_outsider`, `joker_cocorico`, `joker_sabotage`, `joker_mirror`,
@@ -219,6 +221,14 @@ Conséquences :
   le total, écart moyen de points par prono (donc par finale jouée), rangs 1 à 10 qui n'ont plus les
   mêmes joueurs. Les deux classements passent par `scoreEvent` ; « avant » prend le barème de cette
   compétition, et les joueurs bloqués ou exclus du général n'y comptent pas. Ne rend que des totaux.
+- **Écran Barème (#1310).** `/admin/bareme` : valeurs avec − et +, bornées par règle (`scaleBounds`,
+  `src/domain/scale.ts` ; 0 coupe un bonus), simulateur (`src/domain/scale-simulator.ts`, qui passe
+  par `scorePrediction`). Le brouillon vit dans l'adresse (`?perfect_podium=4`) ;
+  `/admin/bareme/verifier` le relit, le rejoue et l'enregistre en une fois : `saveScale`
+  (`admin_set_scale()` : toutes les valeurs, une ligne d'historique, l'annonce, ou rien) pour la
+  prochaine compétition, `correctScoringRules` pour une compétition en cours. « Annuler »
+  (`admin_undo_action()`) remet toutes les valeurs et retire l'annonce ; une correction ne s'annule
+  pas, les joueurs ont été prévenus et les points recalculés.
 - Les joueurs ne peuvent pas écrire dans `score_events` (policy `admin_write` réservée à l'admin).
 - Les classements général, de famille et des clubs (`/classement`) sont additionnés par la base
   (#1854) : `ranking_page(compétitions, précédentes, famille, décalage, limite)` rend une ligne par
@@ -1171,7 +1181,7 @@ athlètes du moment et crée les lignes retenues en un enregistrement (`importMa
 vérifiées). `mergeAthlete` (`admin_merge_athlete()`) fait passer un doublon sur l'athlète gardé, refusé s'ils sont dans
 la même épreuve ou la même équipe Manager (`mergeConflicts`, `ATHLETE_MERGE_CONFLICT`) ; `admin_delete_athlete()` ne
 supprime qu'une fiche utilisée nulle part. Recalcul d'une compétition (v0.36, #1215) : changer le barème ne
-recalcule rien ; `scaleChangeImpact` nomme les compétitions en cours, qui gardent le leur (#1309), et
+recalcule rien ; les compétitions en cours gardent le leur (#1309), et
 « Recalculer tous les points » (`recomputeCompetition`) rejoue `computeEventPoints` finale par finale dans l'ordre du
 programme, puis les scores Manager et les moments une fois ; relancer ne change rien. Annonces et sondages (v0.36,
 #1216) : « Prévenir les joueurs » (décoché par défaut) envoie une seule notification push, famille « FrenchTrack »

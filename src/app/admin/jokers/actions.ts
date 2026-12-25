@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { setJokerActive } from "@/application/league-jokers";
-import { setScoringRule } from "@/application/scoring-rules";
+import { saveScale } from "@/application/scoring-rules";
 import { jokerRuleKey, type ValuedJoker } from "@/domain/joker-values";
 import { createSupabaseLeagueJokerRepository, createSupabaseScoringRuleRepository } from "@/infra";
 
@@ -39,9 +39,9 @@ export async function setJokerValueAction(
 ): Promise<{ error?: ErrorCode }> {
   const { client } = await adminOnly();
   try {
-    await setScoringRule({ rules: createSupabaseScoringRuleRepository(client) }).execute({
-      key: jokerRuleKey(joker),
-      value,
+    await saveScale({ rules: createSupabaseScoringRuleRepository(client) }).execute({
+      rules: [{ key: jokerRuleKey(joker), value }],
+      announcement: null,
     });
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };

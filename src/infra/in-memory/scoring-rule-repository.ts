@@ -27,11 +27,11 @@ export function createInMemoryScoringRuleStore(
           const competition = competitions.find((c) => c.slug === slug);
           return competition ? scaleOfCompetition(versions, competition) : [];
         },
-        async set(key, value) {
+        async save({ rules: changed }) {
           if (!options.isAdmin) return "not_admin";
-          if (!known(key)) return "unknown";
-          save({ key, value });
-          return "saved";
+          if (!changed.every((r) => known(r.key))) return "unknown";
+          for (const rule of changed) save(rule);
+          return { undoId: crypto.randomUUID() };
         },
         async correct({ competitionSlug, rules: corrected }) {
           if (!options.isAdmin) return "not_admin";

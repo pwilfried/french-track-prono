@@ -1,7 +1,15 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { isFullScale, scaleOfCompetition, scoringRulesOf, type ScaleVersion } from "./scale";
+import {
+  isFullScale,
+  isScaleValue,
+  nextScaleValue,
+  scaleChanges,
+  scaleOfCompetition,
+  scoringRulesOf,
+  type ScaleVersion,
+} from "./scale";
 import { DEFAULT_RULES } from "./scoring";
 
 const FIRST_LOCK = "2027-08-10T18:00:00.000Z";
@@ -121,5 +129,93 @@ describe("scoringRulesOf", () => {
   it("tells a scale with every value from one that misses some", () => {
     expect(isFullScale(DEFAULT_RULES)).toBe(true);
     expect(isFullScale({ ...DEFAULT_RULES, markNear: undefined })).toBe(false);
+  });
+});
+
+describe("isScaleValue", () => {
+  it.each([
+    ["exact_slot", 10, true],
+    ["exact_slot", 11, false],
+    ["exact_slot", 2.5, false],
+    ["wrong_place", 6, false],
+    ["perfect_podium", 0, true],
+    ["perfect_podium", 100, false],
+    ["flair_bonus", -1, false],
+    ["flair_threshold", 0.05, true],
+    ["flair_threshold", 0.29, true],
+    ["flair_threshold", 0, false],
+    ["flair_threshold", 0.51, false],
+    ["flair_min_players", 2, false],
+    ["flair_min_players", 100, true],
+    ["odds_exact", 5, true],
+    ["mark_near", NaN, false],
+    ["joker_double", 2.5, true],
+    ["joker_double", 2.2, false],
+    ["joker_double", 3.5, false],
+    ["no_such_rule", 1, false],
+  ])("%s at %d: %s", (key, value, valid) => {
+    expect(isScaleValue({ key, value })).toBe(valid);
+  });
+});
+
+describe("nextScaleValue", () => {
+  it("moves by one, and by 5 % for the flair threshold", () => {
+    expect(nextScaleValue({ key: "exact_slot", value: 3 }, 1)).toBe(4);
+    expect(nextScaleValue({ key: "flair_threshold", value: 0.15 }, 1)).toBe(0.2);
+    expect(nextScaleValue({ key: "flair_threshold", value: 0.15 }, -1)).toBe(0.1);
+  });
+
+  it("stops at the bounds", () => {
+    expect(nextScaleValue({ key: "exact_slot", value: 10 }, 1)).toBeNull();
+    expect(nextScaleValue({ key: "exact_slot", value: 0 }, -1)).toBeNull();
+  });
+
+  it("brings a value saved out of the steps or bounds back to a valid one", () => {
+    expect(nextScaleValue({ key: "odds_exact", value: 2.5 }, 1)).toBe(3);
+    expect(nextScaleValue({ key: "odds_exact", value: 2.5 }, -1)).toBe(2);
+    expect(nextScaleValue({ key: "exact_slot", value: 100 }, -1)).toBe(10);
+    expect(nextScaleValue({ key: "exact_slot", value: 100 }, 1)).toBeNull();
+  });
+});
+
+describe("scaleChanges", () => {
+  it("lists what differs, in the order of the scale, without the invalid values", () => {
+    const current = [
+      { key: "flair_bonus", value: 2 },
+      { key: "exact_slot", value: 3 },
+      { key: "wrong_place", value: 1 },
+      { key: "mark_near", value: 2 },
+    ];
+
+    expect(
+      scaleChanges(current, [
+        { key: "flair_bonus", value: 0 },
+        { key: "exact_slot", value: 4 },
+        { key: "wrong_place", value: 1 },
+        { key: "mark_near", value: 99 },
+        { key: "odds_exact", value: 4 },
+      ]),
+    ).toEqual([
+      { key: "exact_slot", before: 3, after: 4 },
+      { key: "flair_bonus", before: 2, after: 0 },
+    ]);
+  });
+
+  it("lists the values of the jokers after the others (#1311)", () => {
+    expect(
+      scaleChanges(
+        [
+          { key: "joker_double", value: 2 },
+          { key: "mark_near", value: 2 },
+        ],
+        [
+          { key: "joker_double", value: 2.5 },
+          { key: "mark_near", value: 3 },
+        ],
+      ),
+    ).toEqual([
+      { key: "mark_near", before: 2, after: 3 },
+      { key: "joker_double", before: 2, after: 2.5 },
+    ]);
   });
 });
