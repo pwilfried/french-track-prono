@@ -290,6 +290,12 @@ Quand tu tournes là-bas :
   cela : #2206 (e2e « 3 manquants », minimum par famille passé à 4), #2217 (pgTAP qui supposait
   5 compétitions pour 4 joueurs par défaut), #2218 (story qui attendait « trois dernières
   saisons ») (REX v0.62.0, #2231).
+- Ta PR ajoute une migration : juste avant de pousser, `git fetch origin main`, puis vérifie que
+  son numéro est supérieur au dernier de `origin/main`
+  (`git ls-tree --name-only origin/main supabase/migrations/ | tail -1`) ; sinon, renomme-la
+  (`git mv`) avec un numéro plus grand. En v0.67.0, #2437 et #2448 (deux fois) ont été renvoyées
+  à Claude pour une migration au même numéro qu'une autre fusionnée entre-temps : un créneau
+  chacune pour un simple renommage (REX v0.67.0, #2467).
 - Ta migration supprime ou renomme une colonne : cherche-la partout hors migrations
   (`grep -rn <colonne> supabase/ ci/ scripts/ src/ e2e/ | grep -v supabase/migrations/`) et
   corrige tous les usages dans la même PR, scripts de données compris. En v0.54.0, #1870 a supprimé
