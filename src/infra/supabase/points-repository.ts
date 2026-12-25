@@ -5,7 +5,8 @@ import { UseCaseError } from "@/application/errors";
 import { parseMark, type MarkUnit } from "@/domain/discipline";
 import type { JokerPoints } from "@/domain/league-jokers";
 import type { EventOdds } from "@/domain/odds";
-import type { ScoreReason, ScoringRules } from "@/domain/scoring";
+import { isFullScale, scoringRulesOf } from "@/domain/scale";
+import type { ScoreReason } from "@/domain/scoring";
 
 import { slotFromRow } from "./podium-slot";
 import { readAfter } from "./read-all";
@@ -26,20 +27,6 @@ type ScoreRow = {
   event_id: string;
   points: number;
   detail: { reasons?: ScoreReason[]; jokers?: JokerPoints; winnerMark?: number };
-};
-
-const RULE_KEYS: Record<string, keyof ScoringRules> = {
-  exact_slot: "exactSlot",
-  wrong_place: "wrongPlace",
-  perfect_podium: "perfectPodium",
-  flair_bonus: "flairBonus",
-  flair_threshold: "flairThreshold",
-  flair_min_players: "flairMinPlayers",
-  odds_exact: "oddsExact",
-  odds_one_off: "oddsOneOff",
-  odds_two_off: "oddsTwoOff",
-  mark_exact: "markExact",
-  mark_near: "markNear",
 };
 
 /** The client must carry the admin's session: row level security decides who can write. */
@@ -88,11 +75,15 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
           .select("athlete_id, rank, mark")
           .eq("event_id", eventId)
           .returns<{ athlete_id: string; rank: number; mark: string | null }[]>(),
-        client
-          .from("predictions")
-          .select("user_id, p1, p2, p3, m1, m2, m3")
-          .eq("event_id", eventId)
-          .returns<PredictionRow[]>(),
+        // Page by page: past 1 000 predictions, the players cut off had no points (#2376).
+        readAfter<PredictionRow>((after, size) => {
+          let query = client
+            .from("predictions")
+            .select("user_id, p1, p2, p3, m1, m2, m3")
+            .eq("event_id", eventId);
+          if (after) query = query.gt("user_id", after.user_id);
+          return query.order("user_id").limit(size);
+        }),
         // The scale in force at the first lock of the competition, not the current one (#1309).
         client.rpc("competition_scale", { p_competition: event.data.competitions.slug }),
         client
@@ -121,12 +112,13 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
             }
           : null;
 
-      const scoring = {} as ScoringRules;
-      for (const row of rules.data as { key: string; value: number | string }[]) {
-        const name = RULE_KEYS[row.key];
-        if (name) scoring[name] = Number(row.value);
-      }
-      if (Object.keys(scoring).length !== Object.keys(RULE_KEYS).length) fail();
+      const scoring = scoringRulesOf(
+        (rules.data as { key: string; value: number | string }[]).map((row) => ({
+          key: row.key,
+          value: Number(row.value),
+        })),
+      );
+      if (!isFullScale(scoring)) return fail();
 
       return {
         lockAt: new Date(event.data.lock_at).toISOString(),

@@ -77,7 +77,7 @@ export function competitionScoringRules(ports: {
 }
 
 /** Not negative (0 switches a bonus off, #1310); the flair threshold is a share, at most 1. */
-const isRuleValue = ({ key, value }: ScoringRule) =>
+export const isRuleValue = ({ key, value }: ScoringRule) =>
   Number.isFinite(value) && value >= 0 && (key !== "flair_threshold" || value <= 1);
 
 /** The admin changes one value, for the competitions whose first lock is still to come. */

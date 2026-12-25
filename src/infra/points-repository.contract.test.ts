@@ -120,6 +120,26 @@ if (url && key) {
       expect(lines).toHaveLength(1100);
     });
 
+    it("loads every prediction of a final past 1 000 (#2376)", async () => {
+      // given 1 100 predictions, made while the final was open
+      const admin = await signedInPlayer(url, key);
+      await promoteToAdmin(admin);
+      const { eventId, athleteIds } = createTestEvent();
+      const [a1, a2, a3] = athleteIds;
+      sql(`insert into predictions (user_id, event_id, p1, p2, p3)
+        select p.id, '${eventId}', '${a1}', '${a2}', '${a3}' from (${players1100()}) p`);
+      sql(
+        `update events set lock_at = now() - interval '1 minute', starts_at = now() where id = '${eventId}'`,
+      );
+
+      // when it is read to be scored
+      const event = await createSupabasePointsRepository(admin.client).loadEvent(eventId);
+
+      // then no player is cut off, none is read twice
+      expect(event!.predictions).toHaveLength(1100);
+      expect(new Set(event!.predictions.map((p) => p.userId)).size).toBe(1100);
+    });
+
     it("reads every player's line once when the final is scored again between two pages (#2162)", async () => {
       // given a final with 1 100 score lines, and a reader whose final is scored again (delete,
       // then insert: new random ids) right after the first page comes back

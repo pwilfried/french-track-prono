@@ -204,6 +204,12 @@ Conséquences :
   une annonce (`scale`), puis tous ses points sont recalculés ; les autres compétitions verrouillées
   gardent le leur. L'écran arrive avec #1310. Une valeur réglable par compétition (jokers #1311,
   tolérances #1320) reprend ce mécanisme : ses versions, sous sa propre clé.
+- **Rejouer un barème avant de l'enregistrer (#2376).** `replayScale`
+  (`src/application/replay-scale.ts`, admin seulement) rejoue des valeurs proposées sur la dernière
+  compétition finie avec au moins une finale au podium complet, sans rien écrire : pronos touchés sur
+  le total, écart moyen de points par prono (donc par finale jouée), rangs 1 à 10 qui n'ont plus les
+  mêmes joueurs. Les deux classements passent par `scoreEvent` ; « avant » prend le barème de cette
+  compétition, et les joueurs bloqués ou exclus du général n'y comptent pas. Ne rend que des totaux.
 - Les joueurs ne peuvent pas écrire dans `score_events` (policy `admin_write` réservée à l'admin).
 - Les classements général, de famille et des clubs (`/classement`) sont additionnés par la base
   (#1854) : `ranking_page(compétitions, précédentes, famille, décalage, limite)` rend une ligne par

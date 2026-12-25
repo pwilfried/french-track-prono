@@ -1,3 +1,5 @@
+import type { ScoringRules } from "./scoring";
+
 /** One value of the scale, by its key in snake case (`exact_slot`…). */
 export type ScaleValue = { key: string; value: number };
 
@@ -31,3 +33,32 @@ export function scaleOfCompetition(
     return kept ? [{ key, value: kept.value }] : [];
   });
 }
+
+/** The name in the calculation of each rule stored in `scoring_rules`. */
+const RULE_NAMES: Record<string, keyof ScoringRules> = {
+  exact_slot: "exactSlot",
+  wrong_place: "wrongPlace",
+  perfect_podium: "perfectPodium",
+  flair_bonus: "flairBonus",
+  flair_threshold: "flairThreshold",
+  flair_min_players: "flairMinPlayers",
+  odds_exact: "oddsExact",
+  odds_one_off: "oddsOneOff",
+  odds_two_off: "oddsTwoOff",
+  mark_exact: "markExact",
+  mark_near: "markNear",
+};
+
+/** Whether the calculation of the points uses this rule. */
+export const isScoringRule = (key: string): boolean => Object.hasOwn(RULE_NAMES, key);
+
+/** The rules as stored, for `scorePrediction`; those the calculation does not use are left out. */
+export function scoringRulesOf(values: readonly ScaleValue[]): Partial<ScoringRules> {
+  return Object.fromEntries(
+    values.filter((v) => isScoringRule(v.key)).map((v) => [RULE_NAMES[v.key], v.value]),
+  );
+}
+
+/** Whether `rules` has every value the calculation needs. */
+export const isFullScale = (rules: Partial<ScoringRules>): rules is ScoringRules =>
+  Object.values(RULE_NAMES).every((name) => rules[name] !== undefined);

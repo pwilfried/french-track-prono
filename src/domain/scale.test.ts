@@ -1,7 +1,8 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { scaleOfCompetition, type ScaleVersion } from "./scale";
+import { isFullScale, scaleOfCompetition, scoringRulesOf, type ScaleVersion } from "./scale";
+import { DEFAULT_RULES } from "./scoring";
 
 const FIRST_LOCK = "2027-08-10T18:00:00.000Z";
 const europe = { slug: "europe", firstLockAt: FIRST_LOCK };
@@ -104,5 +105,21 @@ describe("scaleOfCompetition", () => {
         ]);
       }),
     );
+  });
+});
+
+describe("scoringRulesOf", () => {
+  it("names the values for the calculation and leaves out the rules it does not use", () => {
+    const values = [
+      { key: "exact_slot", value: 4 },
+      { key: "mark_near", value: 0 },
+      { key: "joker_double", value: 2 },
+    ];
+    expect(scoringRulesOf(values)).toEqual({ exactSlot: 4, markNear: 0 });
+  });
+
+  it("tells a scale with every value from one that misses some", () => {
+    expect(isFullScale(DEFAULT_RULES)).toBe(true);
+    expect(isFullScale({ ...DEFAULT_RULES, markNear: undefined })).toBe(false);
   });
 });
