@@ -69,8 +69,8 @@ test("an admin adjusts the points of a mark within the tolerance", async ({ page
   await expect(page.locator("main").getByRole("status")).toContainText("Enregistré");
   expect(sql("select value from scoring_rules where key = 'mark_exact'")).toBe("6");
 
-  // A value that is not positive is refused.
-  await field.fill("0");
+  // A negative value is refused (0 switches a bonus off).
+  await field.fill("-1");
   await field.locator("xpath=ancestor::form").getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("nombre positif");
 

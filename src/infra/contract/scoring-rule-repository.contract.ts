@@ -6,7 +6,10 @@ import type { ScoringRuleRepository } from "@/application/scoring-rules";
 export type ScoringRuleWorld = {
   admin: ScoringRuleRepository;
   player: ScoringRuleRepository;
-  /** Puts mark_exact back as it was. */
+  /** A competition past its first lock, one still to lock. */
+  underway: string;
+  coming: string;
+  /** Puts mark_exact back as it was, and takes the announcements of the corrections away. */
   restore: () => Promise<void>;
 };
 
@@ -33,6 +36,40 @@ export function scoringRuleRepositoryContract(
         expect(await w.admin.set("mark_exact", 6)).toBe("saved");
 
         expect((await w.player.list()).find((r) => r.key === "mark_exact")?.value).toBe(6);
+      } finally {
+        await w.restore();
+      }
+    });
+
+    it("leaves a change to the competitions still to lock, and corrects the one under way", async () => {
+      const w = await world();
+      const markExact = async (slug: string) =>
+        (await w.player.ofCompetition(slug)).find((r) => r.key === "mark_exact")?.value;
+      const correction = (competitionSlug: string, key = "mark_exact") => ({
+        competitionSlug,
+        rules: [{ key, value: 8 }],
+        reason: "Erreur de saisie",
+        announcement: { title: `Barème ${w.underway}`, subtitle: null },
+        notify: false,
+      });
+      const before = await markExact(w.underway);
+      try {
+        await w.admin.set("mark_exact", 7);
+        expect(await markExact(w.underway)).toBe(before);
+        expect(await markExact(w.coming)).toBe(7);
+
+        expect(await w.player.correct(correction(w.underway))).toBe("not_admin");
+        expect(await w.admin.correct(correction("no-such-competition"))).toBe(
+          "competition_not_found",
+        );
+        expect(await w.admin.correct(correction(w.coming))).toBe("not_underway");
+        expect(await w.admin.correct(correction(w.underway, "no_such_rule"))).toBe("unknown");
+        expect(await markExact(w.underway)).toBe(before);
+
+        expect(await w.admin.correct(correction(w.underway))).toBe("saved");
+        expect(await markExact(w.underway)).toBe(8);
+        expect(await markExact(w.coming)).toBe(8);
+        expect(await w.player.ofCompetition("no-such-competition")).toEqual([]);
       } finally {
         await w.restore();
       }

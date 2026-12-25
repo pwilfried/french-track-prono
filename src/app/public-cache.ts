@@ -84,9 +84,19 @@ export function cachedDisciplines(
   };
 }
 
-/** The scale from the cache (read only: the admin writes through its own client). */
+/**
+ * The scale from the cache (read only: the admin writes through its own client). The one of a
+ * competition depends on its first lock too, so on its events (#1309).
+ */
 export function cachedScale(repository: ScoringRuleRepository, memo: Memo): ScoringRuleRepository {
-  return { ...repository, list: memo(() => repository.list(), "scale", ["scale"]) };
+  return {
+    ...repository,
+    list: memo(() => repository.list(), "scale", ["scale"]),
+    ofCompetition: memo((slug: string) => repository.ofCompetition(slug), "competition-scale", [
+      "scale",
+      "events",
+    ]),
+  };
 }
 
 /**

@@ -78,6 +78,8 @@ select set_eq(
     -- The general and club rankings a visitor sees (#573, #1854), without any player id (#1357).
     'ranking_page(text[],text[],text,integer,integer)',
     'club_ranking(text[],integer)',
+    -- The scale a competition is scored with (#1309), public like the current one.
+    'competition_scale(text)',
     -- The Athletes view and the athlete page (#1345): the columns shown only.
     'athlete_list(text,text[],text,boolean,text,boolean,integer,text,integer,integer)',
     'athlete_participation(uuid)',

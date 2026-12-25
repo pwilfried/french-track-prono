@@ -69,6 +69,25 @@ if (url && key) {
     };
   });
 
+  describe("Supabase points repository and the scale of a competition (#1309)", () => {
+    it("scores a final with the scale of its competition, not the current one", async () => {
+      // given a competition past its first lock, whose scale was put right
+      const admin = await signedInPlayer(url, key);
+      await promoteToAdmin(admin);
+      const { competitionSlug, events } = createTestCompetition({ open: 0, locked: 1 });
+      sql(`insert into scale_versions (key, value, corrects)
+        select 'exact_slot', 9, id from competitions where slug = '${competitionSlug}'`);
+
+      // when its final is read to be scored
+      const event = await createSupabasePointsRepository(admin.client).loadEvent(
+        events[0]!.eventId,
+      );
+
+      // then it counts with that scale
+      expect(event!.rules).toEqual({ ...DEFAULT_RULES, exactSlot: 9 });
+    });
+  });
+
   describe("Supabase points repository past PostgREST's 1 000 rows (#2147)", () => {
     // the 1 100 players are created once for the file: every test keeps its own competition
     let manyPlayers: string | undefined;

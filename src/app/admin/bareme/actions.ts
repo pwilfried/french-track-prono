@@ -14,10 +14,12 @@ export type RuleState = { error?: ErrorCode; saved?: boolean };
 
 export async function saveRuleAction(_: RuleState, data: FormData): Promise<RuleState> {
   const { client } = await adminOnly();
+  const value = formText(data, "value").trim().replace(",", ".");
   try {
     await setScoringRule({ rules: createSupabaseScoringRuleRepository(client) }).execute({
       key: formText(data, "key"),
-      value: Number(formText(data, "value").replace(",", ".")),
+      // An empty field is no value: Number("") would be 0, which switches a bonus off.
+      value: value === "" ? NaN : Number(value),
     });
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };

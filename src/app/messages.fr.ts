@@ -584,6 +584,7 @@ export const messages = {
         episode: "Nouvel épisode",
         competition_open: "Compétition ouverte",
         schedule: "Programme publié",
+        scale: "Barème",
       },
       listen: "Écouter l'épisode",
       see: "Voir",
@@ -5089,7 +5090,7 @@ export const messages = {
   scale: {
     title: "Barème",
     subtitle:
-      "Les points de chaque pronostic. Un changement compte pour les calculs lancés ensuite, pas pour les points déjà donnés.",
+      "Les points de chaque pronostic. Un changement compte pour les compétitions dont le premier verrou est à venir. Les autres gardent leur barème.",
     groups: { podium: "Podium", bonus: "Coup de flair", odds: "Cotes", marks: "Perfs" },
     rules: {
       exact_slot: "Bon athlète à la bonne place",
@@ -5108,13 +5109,8 @@ export const messages = {
     saving: "…",
     saved: "Enregistré.",
     impactTitle: "Avant de changer une valeur",
-    impactScored: (n: number, competition: string) =>
-      n <= 1
-        ? `${n} finale de ${competition} déjà calculée gardera l'ancien barème.`
-        : `${n} finales de ${competition} déjà calculées garderont l'ancien barème.`,
     impactRunning: (competition: string) =>
-      `${competition} est en cours : ses finales calculées ensuite prendront le nouveau barème.`,
-    impactRecompute: (competition: string) => `Recalculer ${competition}`,
+      `Compétition en cours, ${competition} : son barème ne change plus dès son premier verrou.`,
   },
   managerExpress: {
     title: "Manager express",
@@ -6694,7 +6690,7 @@ export const messages = {
       `Points Manager recalculés : ${n} ${n <= 1 ? "participant" : "participants"}.`,
     recomputeTitle: "Tous les points",
     recomputeHint:
-      "Après un changement de barème : recalcule les pronos de chaque finale qui a un résultat, dans l'ordre des horaires, puis les points Manager. Sans changement de barème, les points restent les mêmes.",
+      "Recalcule les pronos de chaque finale qui a un résultat, dans l'ordre des horaires, puis les points Manager, avec le barème de la compétition. Si rien n'a été corrigé, les points restent les mêmes.",
     recomputeOpen: "Recalculer tous les points",
     recomputeConfirm:
       "Les classements de la compétition changent avec les nouveaux points. Recalculer ?",
@@ -8805,10 +8801,13 @@ export const messages = {
     PREDICTION_LOCKED:
       "Trop tard : cette épreuve vient d'être verrouillée. Ton podium n'a pas été enregistré.",
     SCORING_RULE_INVALID:
-      "Une valeur du barème est un nombre positif (le seuil du coup de flair : au plus 1).",
+      "Une valeur du barème est un nombre positif ou 0 (le seuil du coup de flair : au plus 1).",
     SCORING_RULE_UNKNOWN: "Cette ligne du barème n'existe pas.",
     SCORING_RULES_UNAVAILABLE:
       "Le barème ne peut pas être lu pour l'instant. Réessaie dans un moment.",
+    SCALE_REASON_INVALID: "Écris le motif de la correction, en 200 caractères au plus.",
+    COMPETITION_NOT_UNDERWAY:
+      "Seule une compétition en cours se corrige : avant son premier verrou, change simplement le barème.",
     ODDS_NOT_READY:
       "Les cotes de cette épreuve arrivent bientôt : les pronos s'ouvriront avec elles.",
     ROUND_NOT_READY: "Les pronos ouvrent quand les tours précédents sont terminés.",

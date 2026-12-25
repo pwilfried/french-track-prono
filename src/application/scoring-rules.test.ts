@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { rulesFromScale } from "@/domain/fun-facts";
+
+import type { PointsRepository, ScoreLine } from "./compute-event-points";
 import { UseCaseError } from "./errors";
 import {
+  correctScoringRules,
   listScoringRules,
   setScoringRule,
+  type ScaleCorrection,
   type ScoringRule,
   type ScoringRuleRepository,
 } from "./scoring-rules";
@@ -12,6 +17,8 @@ function repository(rules: ScoringRule[]) {
   const changes: ScoringRule[] = [];
   const repo: ScoringRuleRepository = {
     list: async () => rules,
+    ofCompetition: async () => rules,
+    correct: async () => "not_underway",
     set: async (key, value) => {
       if (!rules.some((r) => r.key === key)) return "unknown";
       changes.push({ key, value });
@@ -45,7 +52,7 @@ describe("setScoringRule", () => {
   });
 
   it.each([
-    ["zero", "mark_exact", 0],
+    ["no value", "mark_exact", NaN],
     ["a negative value", "odds_exact", -1],
     ["a flair threshold above 1", "flair_threshold", 1.5],
   ])("refuses %s with SCORING_RULE_INVALID", async (_, key, value) => {
@@ -57,11 +64,143 @@ describe("setScoringRule", () => {
     expect(changes).toEqual([]);
   });
 
+  it("lets the admin switch a bonus off with 0", async () => {
+    const { repo, changes } = repository([{ key: "flair_bonus", value: 2 }]);
+
+    await setScoringRule({ rules: repo }).execute({ key: "flair_bonus", value: 0 });
+
+    expect(changes).toEqual([{ key: "flair_bonus", value: 0 }]);
+  });
+
   it("refuses an unknown rule with SCORING_RULE_UNKNOWN", async () => {
     const { repo } = repository([]);
 
     await expect(
       setScoringRule({ rules: repo }).execute({ key: "bonus", value: 2 }),
     ).rejects.toEqual(new UseCaseError("SCORING_RULE_UNKNOWN"));
+  });
+});
+
+/**
+ * « europe » is under way, one final scored: zoe found the winner only, 3 points. `answer`: what
+ * the repository says to a correction; "saved" changes the scale of the competition.
+ */
+function underway(answer: Awaited<ReturnType<ScoringRuleRepository["correct"]>> = "saved") {
+  const scale: Record<string, number> = { exact_slot: 3 };
+  const corrections: ScaleCorrection[] = [];
+  const stored = new Map<string, ScoreLine[]>();
+  const rules: ScoringRuleRepository = {
+    ...repository([]).repo,
+    correct: async (correction) => {
+      corrections.push(correction);
+      if (answer === "saved") for (const r of correction.rules) scale[r.key] = r.value;
+      return answer;
+    },
+  };
+  const points: PointsRepository = {
+    loadEvent: async () => ({
+      lockAt: "2026-08-10T18:00:00Z",
+      results: ["a1", "a2", "a3"].map((athleteId, i) => ({ athleteId, rank: i + 1 })),
+      predictions: [{ userId: "zoe", first: "a1", second: "x", third: "y" }],
+      rules: rulesFromScale(scale),
+    }),
+    findEventScores: async () => [],
+    progress: async () => ({ withResult: [], scored: [] }),
+    competitionEvents: async () => [
+      { eventId: "final", final: true, startsAt: "2026-08-10T19:00:00Z", withResult: true },
+    ],
+    listMine: async () => [],
+    replaceEventScores: async (eventId, lines) => {
+      stored.set(eventId, lines);
+      return "saved";
+    },
+  };
+  return {
+    corrections,
+    pointsOfZoe: () => stored.get("final")?.[0]?.points,
+    correct: correctScoringRules({
+      rules,
+      points,
+      scores: {
+        season: async () => [],
+        sheet: async () => ({
+          competitionId: "europe-id",
+          lockAt: "2026-08-10T18:00:00Z",
+          indoor: false,
+          participants: [],
+          performances: [],
+        }),
+        replace: async () => "saved",
+        mine: async () => null,
+      },
+      moments: { leaguesOf: async () => [], publish: async () => 0, feed: async () => [] },
+      ranking: { competitionLines: async () => [] },
+      now: () => new Date("2026-08-11T09:00:00Z"),
+    }),
+  };
+}
+
+const CORRECTION: ScaleCorrection = {
+  competitionSlug: "europe",
+  rules: [{ key: "exact_slot", value: 5 }],
+  reason: " Faute de frappe ",
+  announcement: { title: " Barème corrigé ", subtitle: "La bonne place vaut 5 points." },
+  notify: true,
+};
+
+describe("correctScoringRules", () => {
+  it("corrects the scale of the competition under way and computes its points again", async () => {
+    const w = underway();
+
+    expect(await w.correct.execute(CORRECTION)).toEqual({ finals: 1 });
+
+    expect(w.pointsOfZoe()).toBe(5);
+    expect(w.corrections).toEqual([
+      {
+        ...CORRECTION,
+        reason: "Faute de frappe",
+        announcement: { title: "Barème corrigé", subtitle: "La bonne place vaut 5 points." },
+      },
+    ]);
+  });
+
+  it.each([
+    ["without a value", { rules: [] }, "SCORING_RULE_INVALID"],
+    [
+      "with one wrong value",
+      {
+        rules: [
+          { key: "exact_slot", value: 5 },
+          { key: "wrong_place", value: -1 },
+        ],
+      },
+      "SCORING_RULE_INVALID",
+    ],
+    ["without a reason", { reason: "  " }, "SCALE_REASON_INVALID"],
+    ["with an endless reason", { reason: "a".repeat(201) }, "SCALE_REASON_INVALID"],
+    [
+      "without an announcement",
+      { announcement: { title: " ", subtitle: null } },
+      "ANNOUNCEMENT_INVALID",
+    ],
+  ] as const)("refuses a correction %s", async (_, change, code) => {
+    const w = underway();
+
+    await expect(
+      w.correct.execute({ ...CORRECTION, ...change } as ScaleCorrection),
+    ).rejects.toEqual(new UseCaseError(code));
+    expect(w.corrections).toEqual([]);
+  });
+
+  it.each([
+    ["not_admin", "NOT_ADMIN"],
+    ["unknown", "SCORING_RULE_UNKNOWN"],
+    ["competition_not_found", "COMPETITION_NOT_FOUND"],
+    ["not_underway", "COMPETITION_NOT_UNDERWAY"],
+  ] as const)("computes nothing when the correction is refused (%s)", async (answer, code) => {
+    const w = underway(answer);
+
+    await expect(w.correct.execute(CORRECTION)).rejects.toEqual(new UseCaseError(code));
+    expect(w.pointsOfZoe()).toBeUndefined();
   });
 });

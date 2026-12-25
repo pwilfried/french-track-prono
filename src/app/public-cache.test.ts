@@ -6,12 +6,14 @@ import type { EventReader } from "@/application/list-events";
 import { listEvents } from "@/application/list-events";
 import { getGeneralRankingPage, type RankingPageRepository } from "@/application/ranking-page";
 import type { RankingLine } from "@/application/rankings";
+import type { ScoringRuleRepository } from "@/application/scoring-rules";
 import type { EventDetail } from "@/domain/event";
 import { createInMemoryRankingPageRepository } from "@/infra";
 
 import {
   cachedEventReader,
   cachedRankingPages,
+  cachedScale,
   PUBLIC_TAGS,
   STALE_AFTER,
   type Memo,
@@ -126,6 +128,27 @@ describe("public data cache", () => {
     for (const change of eventChanges) expect(STALE_AFTER[change]).toContain("events");
     expect(STALE_AFTER.discipline).toContain("disciplines");
     expect(STALE_AFTER.scale).toContain("scale");
+  });
+
+  it("reads the scale of a competition again after a change of the scale or of its events", async () => {
+    const reads: string[] = [];
+    const repository = {
+      ofCompetition: async (slug: string) => {
+        reads.push(slug);
+        return [];
+      },
+    } as unknown as ScoringRuleRepository;
+    const cache = fakeCache();
+    const scale = cachedScale(repository, cache.memo);
+
+    await scale.ofCompetition("europe");
+    await scale.ofCompetition("europe");
+    expect(reads).toEqual(["europe"]);
+    cache.invalidate("scale");
+    await scale.ofCompetition("europe");
+    cache.invalidate("event");
+    await scale.ofCompetition("europe");
+    expect(reads).toHaveLength(3);
   });
 
   it("makes the rankings stale once points are computed or a player's line changes", () => {
