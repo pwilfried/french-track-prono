@@ -4921,7 +4921,12 @@ export const messages = {
     }),
     /** #2043: the creator picks 5 cards; two ready-made sets. */
     choose: {
-      text: "Choisis 5 cartes. Chaque joueur reçoit les mêmes, à jouer une fois chacune.",
+      text: (size: number) =>
+        size > 1
+          ? `Choisis ${size} cartes. Chaque joueur reçoit les mêmes, à jouer une fois chacune.`
+          : "Choisis 1 carte. Chaque joueur reçoit la même, à jouer une fois.",
+      /** #2549: the admin turned every joker off. */
+      none: "Aucun joker n'est proposé en ce moment : la ligue se joue sans carte.",
       publicText:
         "Une ligue publique se joue toujours avec ces jokers, pour que ce soit simple entre inconnus.",
       sets: "Sélections toutes prêtes",
@@ -4930,7 +4935,7 @@ export const messages = {
       hand: "Les cartes choisies",
       open: "Voir et changer les cartes",
       close: "Replier les cartes",
-      count: (n: number) => `${n} carte${n > 1 ? "s" : ""} sur 5`,
+      count: (n: number, size: number) => `${n} carte${n > 1 ? "s" : ""} sur ${size}`,
       full: "Tes 5 places sont prises : retire d'abord une carte.",
       excess: (n: number) => `Garde 5 cartes : retires-en ${n}`,
       missing: (n: number) => `Choisis encore ${n} carte${n > 1 ? "s" : ""}`,
@@ -9232,7 +9237,7 @@ export const messages = {
     LEAGUE_FAMILY_INVALID: "Cette famille d'épreuves n'existe pas.",
     LEAGUE_ALL_EVENTS: "Cette ligue compte déjà toutes les épreuves.",
     LEAGUE_JOKERS_INVALID:
-      "Une ligue se joue avec 5 jokers différents, parmi ceux proposés. Vérifie ta sélection.",
+      "Une ligue se joue avec 5 jokers différents parmi ceux proposés, ou tous s'il y en a moins. Vérifie ta sélection.",
     LEAGUE_JOKERS_FROZEN:
       "Une épreuve de la ligue est déjà verrouillée : ses jokers ne changent plus.",
     LEAGUE_CODE_UNKNOWN: "Ce code ne correspond à aucune ligue. Vérifie-le auprès de ton ami.",

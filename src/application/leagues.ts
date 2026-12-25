@@ -1,7 +1,7 @@
 import { isBannedName } from "@/domain/banned-names";
 import type { Bib } from "@/domain/bib";
 import { normalizeInviteCode, validateLeagueName } from "@/domain/league";
-import { JOKER_SETS, validateJokerChoice } from "@/domain/league-joker-choice";
+import { checkJokerCards } from "@/domain/league-joker-choice";
 import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
 import {
   validateLeagueFamilies,
@@ -108,7 +108,8 @@ export interface LeagueRepository {
   /**
    * `families` empty or absent: a league on all events (#613). Throws COMPETITION_FINISHED for a
    * finished competition and LEAGUE_COMPETITION_REQUIRED without any (#614). `jokers`: the 5
-   * chosen by the creator of a private league (#2043), « Classique » when absent; a public league
+   * chosen by the creator of a private league (#2043), or every active one when fewer are left
+   * (#2549); absent, « Classique » or every active one when 5 or fewer are left; a public league
    * gets the cards of its fixed set the admin left on (#2389). Throws LEAGUE_JOKERS_INVALID
    * otherwise (or for a joker the admin turned off).
    */
@@ -203,12 +204,12 @@ export function createLeague(ports: Ports) {
       // repository checks that none is finished.
       const competitionSlugs = [...new Set(input.competitionSlugs)];
       if (competitionSlugs.length === 0) throw new UseCaseError("LEAGUE_COMPETITION_REQUIRED");
-      // A public league plays the cards of its fixed set the admin left on (#2389): the database
-      // picks them.
-      if (isPublic) {
+      // The database picks the cards of a public league (its fixed set the admin left on, #2389),
+      // and of a private one whose creator chose none (« Classique », or all when few are left).
+      if (isPublic || !input.jokers) {
         return ports.leagues.create(name.name, competitionSlugs, isPublic, families.families);
       }
-      const jokers = validateJokerChoice(input.jokers ?? JOKER_SETS.classic, PREDICTION_JOKERS);
+      const jokers = checkJokerCards(input.jokers, PREDICTION_JOKERS);
       if (!jokers.ok) throw new UseCaseError(jokers.code);
       return ports.leagues.create(
         name.name,

@@ -15,7 +15,7 @@ import {
   type SeasonFormat,
   type SeasonLegs,
 } from "@/domain/manager-league";
-import { validateManagerJokerChoice } from "@/domain/manager-joker-choice";
+import { checkJokerCards } from "@/domain/league-joker-choice";
 import { MANAGER_JOKERS, type ManagerJoker } from "@/domain/manager-jokers";
 import type { ManagerRules } from "@/domain/manager-rules";
 
@@ -221,8 +221,7 @@ export function createManagerLeague(ports: Ports) {
       if (isBannedName(name.name)) throw new UseCaseError("LEAGUE_NAME_BANNED");
       let jokers: ManagerJoker[] | null = null;
       if (!input.isPublic && input.jokers) {
-        // Whether each one is turned on, the database says.
-        const choice = validateManagerJokerChoice(input.jokers, MANAGER_JOKERS);
+        const choice = checkJokerCards(input.jokers, MANAGER_JOKERS);
         if (!choice.ok) throw new UseCaseError(choice.code);
         jokers = choice.jokers;
       }
@@ -316,7 +315,7 @@ export function listPublicManagerLeagues(ports: Ports) {
 export function changeManagerLeagueJokers(ports: Ports) {
   return {
     async execute(input: { leagueId: string; jokers: readonly string[] }): Promise<void> {
-      const choice = validateManagerJokerChoice(input.jokers, MANAGER_JOKERS);
+      const choice = checkJokerCards(input.jokers, MANAGER_JOKERS);
       if (!choice.ok) throw new UseCaseError(choice.code);
       const outcome = await ports.managerLeagues.setJokers(input.leagueId, choice.jokers);
       if (outcome === "not_owner") throw new UseCaseError("NOT_LEAGUE_OWNER");

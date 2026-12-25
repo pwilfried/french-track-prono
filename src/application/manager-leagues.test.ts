@@ -85,16 +85,27 @@ describe("changeManagerLeagueJokers", () => {
     expect(saved).toEqual([["captain", "false_start", "coaching", "personal_best", "scout"]]);
   });
 
-  it("refuses four cards before asking the database", async () => {
+  it("refuses a sixth card before asking the database", async () => {
     const { repo, saved } = repository();
 
     await expect(
       changeManagerLeagueJokers({ managerLeagues: repo }).execute({
         leagueId: "league-1",
-        jokers: ["scout", "captain", "coaching", "false_start"],
+        jokers: ["scout", "captain", "coaching", "false_start", "personal_best", "home_advantage"],
       }),
     ).rejects.toEqual(new UseCaseError("LEAGUE_JOKERS_INVALID"));
     expect(saved).toEqual([]);
+  });
+
+  it("sends fewer than 5 cards: the database knows how many are left (#2549)", async () => {
+    const { repo, saved } = repository();
+
+    await changeManagerLeagueJokers({ managerLeagues: repo }).execute({
+      leagueId: "league-1",
+      jokers: ["scout", "captain"],
+    });
+
+    expect(saved).toEqual([["captain", "scout"]]);
   });
 
   it.each([
@@ -153,7 +164,10 @@ describe("createManagerLeague", () => {
   });
 
   it.each([
-    ["four cards", ["captain", "coaching", "scout", "false_start"]],
+    [
+      "six cards",
+      ["captain", "coaching", "scout", "false_start", "personal_best", "home_advantage"],
+    ],
     ["a card twice", ["captain", "captain", "scout", "false_start", "coaching"]],
     ["a joker of the predictions", ["captain", "double", "scout", "false_start", "coaching"]],
   ])("refuses a private league with %s, before asking the database", async (_, jokers) => {

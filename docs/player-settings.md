@@ -67,5 +67,5 @@ jouée reste expliquée sur la page de la ligue. La coupure publie une annonce.
 
 ## Valeurs fixes (pas des réglages)
 
-5 cartes par ligue, victoire 3 points et nul 1 au Manager, 50 membres (ligue privée) et 200 (ligue
-publique), 5 questions au pentathlon. `LEAGUE_FULL` ne cite aucune limite.
+5 cartes par ligue (toutes celles qui restent s'il y a moins de 5 jokers actifs, #2549),
+victoire 3 points et nul 1 au Manager, 50 membres (ligue privée) et 200 (ligue publique), 5 questions au pentathlon. `LEAGUE_FULL` ne cite aucune limite.

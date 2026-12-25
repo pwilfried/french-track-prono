@@ -1,5 +1,5 @@
 import type { SpyLeader } from "@/domain/consensus";
-import { inCatalogueOrder, isNewJoker, validateJokerChoice } from "@/domain/league-joker-choice";
+import { checkJokerCards, inCatalogueOrder, isNewJoker } from "@/domain/league-joker-choice";
 import {
   PREDICTION_JOKERS,
   isPredictionJoker,
@@ -295,7 +295,7 @@ export function changeLeagueJokers(ports: {
 }) {
   return {
     async execute(input: { leagueId: string; jokers: string[] }): Promise<void> {
-      const choice = validateJokerChoice(input.jokers, PREDICTION_JOKERS);
+      const choice = checkJokerCards(input.jokers, PREDICTION_JOKERS);
       if (!choice.ok) throw new UseCaseError(choice.code);
       const outcome = await ports.jokers.setLeagueJokers(input.leagueId, choice.jokers);
       if (outcome !== "saved") throw new UseCaseError(CHANGE_CODES[outcome]);
