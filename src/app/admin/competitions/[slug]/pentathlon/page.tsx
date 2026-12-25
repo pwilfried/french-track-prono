@@ -5,6 +5,7 @@ import { UseCaseError } from "@/application/errors";
 import { getCompetitionFile } from "@/application/list-competitions";
 import { getPentathlonForAdmin } from "@/application/pentathlon-admin";
 import { ErrorNotice } from "@/components/error-notice";
+import { pentathlonPoints as points } from "@/components/pentathlon/points";
 import { TIME_ZONE } from "@/domain/competition";
 import { defaultPentathlon, pentathlonTotal, type PentathlonQuestion } from "@/domain/pentathlon";
 import {
@@ -16,7 +17,7 @@ import { messages } from "../../../../messages.fr";
 import { adminOnly } from "../../../guard";
 import { AdminShell } from "../../admin-shell";
 import { PentathlonForm } from "./pentathlon-form";
-import { pentathlonPoints as points, questionSummary } from "./question-summary";
+import { questionSummary } from "./question-summary";
 
 const text = messages.adminPentathlon;
 const day = (isoDay: string) =>

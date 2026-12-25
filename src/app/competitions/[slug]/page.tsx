@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { UseCaseError } from "@/application/errors";
 import { listEvents } from "@/application/list-events";
+import { getMyPentathlon } from "@/application/pentathlon";
 import { getMyRankingPlace, type MyRankingPlace } from "@/application/ranking-page";
 import { TrackCountdown } from "@/components/countdown/track-countdown";
 import { EventCard, type MyEventState } from "@/components/events/event-card";
@@ -12,14 +13,17 @@ import { GAME_ACTION_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-
 import { ChevronLeft, ChevronRight } from "@/components/game/icons";
 import { rankingHref } from "@/components/leaderboard/ranking-href";
 import { myPredictionsHref } from "@/components/my-predictions/href";
+import { PentathlonCard } from "@/components/pentathlon/pentathlon-card";
 import { competitionPhase, countdownTarget, lastFinished } from "@/domain/competition-page";
 import type { EventSummary } from "@/domain/event";
 import { groupEventsByDay, openEvents } from "@/domain/event-list";
-import { createSupabaseRankingPageRepository } from "@/infra";
+import { missingAnswers } from "@/domain/pentathlon-answer";
+import { createSupabasePentathlonRepository, createSupabaseRankingPageRepository } from "@/infra";
 
-import { loadCompetitions, type ShownCompetition } from "../../competition";
+import { findCompetition } from "../../competition";
 import { loadFamilies, loadMyEventStates } from "../../event-cards";
 import { messages } from "../../messages.fr";
+import { readOr } from "../../read-or";
 import { getCurrentUser, getSessionClient } from "../../session";
 import { publicEventReader } from "../../public-data";
 import { WhatIsIt } from "../../epreuves/[slug]/what-is-it";
@@ -58,11 +62,30 @@ async function loadPlayer(
   }
 }
 
-async function findCompetition(slug: string): Promise<ShownCompetition> {
-  const { coming, past } = await loadCompetitions();
-  const competition = [...coming, ...past].find((c) => c.slug === slug);
-  if (!competition) notFound();
-  return competition;
+/**
+ * The card of the pentathlon (#1833) once it is open; after its lock, for a player who answered.
+ * Null without one, or when it cannot be read: the page keeps its other blocks.
+ */
+async function loadPentathlonCard(slug: string, now: Date): Promise<ReactNode> {
+  const mine = await readOr(
+    "pentathlon card",
+    getMyPentathlon({
+      pentathlons: createSupabasePentathlonRepository(await getSessionClient()),
+    }).execute({ competitionSlug: slug, now }),
+    null,
+  );
+  if (!mine) return null;
+  const answered = mine.questions.length - missingAnswers(mine.questions.map((q) => q.answer));
+  if (mine.locked && answered === 0) return null;
+  return (
+    <PentathlonCard
+      key="pentathlon"
+      href={`/competitions/${slug}/pentathlon`}
+      answered={answered}
+      locked={mine.locked}
+      when={text.when(mine.lockAt, now)}
+    />
+  );
 }
 
 /** A list of events by day, the day over each group, so events over several days show theirs. */
@@ -114,8 +137,11 @@ export default async function CompetitionPage({ params }: { params: Promise<{ sl
     getCurrentUser(),
     loadFamilies(),
   ]);
+  if (!competition) notFound();
   // A visitor: nothing of a player is read.
-  const player = user ? await loadPlayer(user.userId, slug) : null;
+  const [player, pentathlon] = user
+    ? await Promise.all([loadPlayer(user.userId, slug), loadPentathlonCard(slug, now)])
+    : [null, null];
   const mine = player?.mine;
   const phase = competitionPhase(events, now);
   const target = countdownTarget(events, new Set(mine?.keys()), now);
@@ -235,7 +261,7 @@ export default async function CompetitionPage({ params }: { params: Promise<{ sl
           </div>
         )}
 
-        <ChampionshipGames cards={[]} />
+        <ChampionshipGames cards={pentathlon ? [pentathlon] : []} />
 
         {listed.length > 0 && (
           <section aria-labelledby="listed-events" className="flex flex-col gap-2">

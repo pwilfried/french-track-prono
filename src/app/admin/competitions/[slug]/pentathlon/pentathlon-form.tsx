@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 
+import { pentathlonPoints as points } from "@/components/pentathlon/points";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import {
@@ -19,7 +20,7 @@ import {
 } from "@/domain/pentathlon";
 
 import { pentathlonAction, type PentathlonFormState } from "./actions";
-import { pentathlonPoints as points, questionSummary } from "./question-summary";
+import { questionSummary } from "./question-summary";
 
 const text = messages.adminPentathlon;
 const field = "min-h-12 w-full rounded-xl border-2 border-border bg-background px-3 text-base";
