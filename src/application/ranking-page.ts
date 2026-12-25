@@ -105,6 +105,22 @@ const MAX_PAGE = Math.floor((2 ** 31 - 1) / RANKING_PAGE_SIZE);
 
 const pagesOf = (players: number) => Math.max(1, Math.ceil(players / RANKING_PAGE_SIZE));
 
+/** Reads the page asked of a ranking (from 1), the last one when it is past the end. */
+export async function readRankingPage<T extends { players: number }>(
+  asked: number,
+  read: (range: { offset: number; limit: number }) => Promise<T>,
+): Promise<{ page: number; pages: number; found: T }> {
+  const at = (page: number) =>
+    read({ offset: (page - 1) * RANKING_PAGE_SIZE, limit: RANKING_PAGE_SIZE });
+  let page = Number.isInteger(asked) && asked > 1 ? Math.min(asked, MAX_PAGE) : 1;
+  let found = await at(page);
+  if (page > pagesOf(found.players)) {
+    page = pagesOf(found.players);
+    found = await at(page);
+  }
+  return { page, pages: pagesOf(found.players), found };
+}
+
 /**
  * A page of the general ranking (#1854): the points added up by the database, one page of
  * players, and the reader's own line wherever they stand. A page past the last shows the last.
@@ -115,18 +131,9 @@ export function getGeneralRankingPage(ports: { pages: RankingPageRepository }) {
       input: Omit<RankingPageQuery, "offset" | "limit"> & { page?: number; userId?: string },
     ): Promise<GeneralRankingPage> {
       const { page: asked = 1, userId, ...query } = input;
-      const read = (page: number) =>
-        ports.pages.page({
-          ...query,
-          offset: (page - 1) * RANKING_PAGE_SIZE,
-          limit: RANKING_PAGE_SIZE,
-        });
-      let page = Number.isInteger(asked) && asked > 1 ? Math.min(asked, MAX_PAGE) : 1;
-      let found = await read(page);
-      if (page > pagesOf(found.players)) {
-        page = pagesOf(found.players);
-        found = await read(page);
-      }
+      const { page, pages, found } = await readRankingPage(asked, (range) =>
+        ports.pages.page({ ...query, ...range }),
+      );
       const rows = found.lines.map((l) => rowOf(l, userId));
       const from = (page - 1) * RANKING_PAGE_SIZE;
       const me = found.lines.find((l) => l.isMe)?.line;
@@ -135,7 +142,7 @@ export function getGeneralRankingPage(ports: { pages: RankingPageRepository }) {
           (r.line > from && r.line <= from + RANKING_PAGE_SIZE) ||
           (me !== undefined && Math.abs(r.line - me) <= NEIGHBOURS),
       );
-      return { players: found.players, page, pages: pagesOf(found.players), rows, listed };
+      return { players: found.players, page, pages, rows, listed };
     },
   };
 }

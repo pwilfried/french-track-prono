@@ -29,6 +29,9 @@ export type TrophyWorld = {
   outsider: TrophyRepository;
   eventId: string;
   rankingPlays: LeagueJokerPlay[];
+  /** The pentathlon of the season's competition, final: `player` won it (#2341). */
+  pentathlonId: string;
+  pentathlonName: string;
 };
 
 /** Contract of the TrophyRepository port, run against the in-memory fake AND Supabase. */
@@ -60,6 +63,29 @@ export function trophyRepositoryContract(name: string, world: () => Promise<Trop
       expect(league!.members.map((m) => m.userId).sort()).toEqual([w.playerId, w.mateId].sort());
       expect(league!.competitions).toHaveLength(1);
       expect(facts.competitions.map((c) => c.slug)).toContain(league!.competitions[0]!.slug);
+    });
+
+    it("gives the winner of a pentathlon whose ranking is final, and keeps the trophy (#2341)", async () => {
+      const w = await world();
+      const won: Trophy = {
+        userId: w.playerId,
+        season: w.season,
+        kind: "pentathlon",
+        metal: "gold",
+        leagueId: w.pentathlonId,
+        leagueName: w.pentathlonName,
+        animal: "renard",
+      };
+
+      expect((await w.admin.seasonFacts(w.season)).pentathlons).toEqual([
+        {
+          competitionId: w.pentathlonId,
+          competitionName: w.pentathlonName,
+          winnerIds: [w.playerId],
+        },
+      ]);
+      await w.admin.replaceSeason(w.season, [won], { moments: [], news: [won] });
+      expect(await w.player.ofPlayer(w.playerId)).toEqual([won]);
     });
 
     it("gives the jokers of a league as its ranking reads them: target, mark and all (#1271)", async () => {

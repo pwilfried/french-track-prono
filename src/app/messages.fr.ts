@@ -3571,6 +3571,7 @@ export const messages = {
       },
       league: { name: "Statuette de ligue", rule: "Finir sur le podium d'une ligue finie." },
       manager: { name: "Statuette Manager", rule: "Finir sur le podium d'une saison Manager." },
+      pentathlon: { name: "Pentathlon", rule: "Finir en tête du pentathlon d'un championnat." },
       chrono: { name: "Chrono figé", rule: "Un exploit de chrono, dans une ligue." },
       record: { name: "Record de ligue", rule: "Battre le record de points de sa ligue." },
       witness: { name: "Témoin d'or", rule: "Finir une compétition devant le compte de l'équipe." },
@@ -3665,7 +3666,8 @@ export const messages = {
         `${answered} ${answered <= 1 ? "réponse" : "réponses"} sur 5. Fermeture ${when}.`,
       done: (when: string) =>
         `Tes cinq réponses sont là. Modifiables jusqu'à la fermeture, ${when}.`,
-      locked: "Fermé : revois tes réponses.",
+      locked: "Fermé : vois où en sont tes réponses.",
+      over: "Terminé : ton bilan et le classement.",
     },
     steps: "Tes cinq réponses",
     step: (n: number, answered: boolean) =>
@@ -3694,12 +3696,10 @@ export const messages = {
     /** The five answers together. */
     savedTitle: "C'est enregistré",
     missingTitle: (n: number) => `Il en manque ${n}`,
-    lockedTitle: "C'est fermé",
     changeUntil: (when: string) =>
       `Tu peux tout changer jusqu'au départ de la première épreuve, ${when}.`,
     missingHint: (when: string) =>
       `Tes réponses sont gardées. Complète avant le départ de la première épreuve, ${when}.`,
-    lockedHint: "La première épreuve est partie : plus rien ne change.",
     noAnswer: "Pas de réponse",
     change: "Changer",
     changeLabel: (n: number) => `Changer la réponse ${n}`,
@@ -3709,6 +3709,51 @@ export const messages = {
     shareText: (competition: string) =>
       `Le pentathlon, ${competition} : cinq questions sur tout le championnat. Tu réponds quoi ?`,
     linkCopied: "Lien copié : colle-le où tu veux.",
+    /** After the lock (#2341, boards/1833 overviews 5 and 6). */
+    follow: {
+      /** `day`: the day of the championship, null outside its dates. */
+      locked: (day: number | null, played: boolean) =>
+        `${day === null ? "" : `Jour ${day}. `}${played ? "Tes" : "Les"} réponses sont verrouillées.`,
+      over: (iso: string) =>
+        `Terminé. Résultats officiels du ${new Date(iso).toLocaleDateString("fr-FR", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: "Europe/Paris",
+        })}.`,
+      won: "Déjà gagnés",
+      left: (n: number) =>
+        n === 0 ? "Plus aucune question en jeu" : `${n} question${n > 1 ? "s" : ""} encore en jeu`,
+      score: (points: string, total: string) => `${points} / ${total}`,
+      place: (rank: number, players: number) =>
+        `${ordinal(rank)} sur ${players.toLocaleString("fr-FR")} joueur${players > 1 ? "s" : ""}`,
+      questions: "Tes cinq réponses",
+      said: (answer: string) => `Tu as dit ${answer}`,
+      right: "Juste",
+      result: (answers: string) => `Résultat : ${answers}`,
+      running: "Encore en jeu",
+      soFar: (answer: string) => `${answer} pour l'instant`,
+      leading: (tied: boolean) =>
+        tied ? "En tête à égalité pour l'instant" : "En tête pour l'instant",
+      ahead: (name: string) => `${name} en tête pour l'instant`,
+      tiedAhead: (n: number) => `${n} à égalité en tête pour l'instant`,
+      notPlayed: "Tu n'as pas répondu à ce pentathlon.",
+      notPlayedRanking: "Regarde qui mène parmi les joueurs.",
+      notPlayedYet: "Le classement des joueurs arrive avec la première réponse validée.",
+      ranking: "Classement",
+      podium: "Podium",
+      provisional: "provisoire",
+      seeRanking: "Voir le classement",
+      share: "Partager mon pentathlon",
+      shareText: (competition: string, points: string, total: string) =>
+        `Mon pentathlon, ${competition} : ${points} points sur ${total}. Et toi ?`,
+    },
+    ranking: {
+      label: "Classement du pentathlon",
+      me: "Toi",
+      provisional: (competition: string) => `${competition}, classement provisoire`,
+      empty: "Le classement arrive avec la première réponse validée.",
+    },
   },
   /** The championship pentathlon in the back-office (#2339, boards/1833 overview 7). */
   adminPentathlon: {
@@ -6580,6 +6625,8 @@ export const messages = {
         league: (place: string, league: string) => `${place} de ${league}`,
         manager: (place: string, league: string) => `${place} de ${league} (Manager)`,
         general: (place: string) => `Classement général : ${place}`,
+        pentathlon: (place: string, competition: string) =>
+          `${place} du pentathlon, ${competition}`,
         chrono: (league: string) => `Meilleure soirée de ${league}`,
         record: (league: string) => `Record battu dans ${league}`,
         witness: "Devant le compte FrenchTrack",
@@ -6588,6 +6635,7 @@ export const messages = {
         general: "Le haut du classement, c'est chez toi.",
         league: "Le podium, c'est chez toi.",
         manager: "Quel flair de manager.",
+        pentathlon: "Personne n'a mieux lu le championnat.",
         chrono: "Quelle soirée !",
         record: "Le record a changé de mains.",
         witness: "Tu as battu la maison.",
@@ -6602,6 +6650,7 @@ export const messages = {
       general: { name: "Laurier", detail: "Classement général" },
       league: { name: "Ligue", detail: "Ligue de pronos" },
       manager: { name: "Lièvre", detail: "Ligue Manager" },
+      pentathlon: { name: "Pentathlon", detail: "Grand championnat" },
       chrono: { name: "Chrono figé", detail: "Meilleure soirée" },
       record: { name: "Record de ligue", detail: "Record battu" },
       witness: { name: "Témoin d'or", detail: "Devant le compte FrenchTrack" },

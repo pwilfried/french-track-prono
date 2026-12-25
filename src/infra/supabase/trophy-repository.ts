@@ -28,6 +28,7 @@ type FactsJson = {
     standings: { user_id: string; rank: number }[];
   }[];
   exclusions?: { user_id: string; league_id: string | null }[];
+  pentathlons?: { id: string; name: string; winners: string[] }[];
 };
 
 type TrophyRow = {
@@ -71,6 +72,11 @@ const toFacts = (json: FactsJson): SeasonFacts => ({
     standings: (h.standings ?? []).map((s) => ({ userId: s.user_id, rank: s.rank })),
   })),
   exclusions: (json.exclusions ?? []).map((x) => ({ userId: x.user_id, leagueId: x.league_id })),
+  pentathlons: (json.pentathlons ?? []).map((p) => ({
+    competitionId: p.id,
+    competitionName: p.name,
+    winnerIds: p.winners,
+  })),
 });
 
 const toTrophy = (row: TrophyRow): Trophy => ({

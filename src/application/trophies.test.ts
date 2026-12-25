@@ -154,6 +154,7 @@ function world(
     /** The FrenchTrack account plays « Les lanceurs » too: five players. */
     ftInL?: boolean;
     exclusions?: SeasonFacts["exclusions"];
+    pentathlons?: SeasonFacts["pentathlons"];
   } = {},
 ) {
   const june = { slug: "meeting-juin", endsOn: "2026-06-14" };
@@ -194,6 +195,7 @@ function world(
       },
     ],
     ...(options.exclusions ? { exclusions: options.exclusions } : {}),
+    ...(options.pentathlons ? { pentathlons: options.pentathlons } : {}),
   };
   const store = createInMemoryTrophyStore({
     players,
@@ -264,6 +266,23 @@ describe("awardSeasonTrophies", () => {
       "bob league silver A",
       "cyd league bronze A",
     ]);
+  });
+
+  it("keeps a trophy for the players tied first of a pentathlon, announced once (#2341)", async () => {
+    // Given a championship whose final ranking is computed, ana and cyd tied first
+    const { store, award } = world([], {
+      pentathlons: [{ competitionId: "C", competitionName: "Mondiaux", winnerIds: ["ana", "cyd"] }],
+    });
+
+    // When the trophies are drawn twice
+    await award("2026-08-14");
+    const { fresh } = await award("2026-08-14");
+
+    // Then each has one, and the second draw announces nothing
+    const won = store.all().filter((t) => t.kind === "pentathlon");
+    expect(summary(won)).toEqual(["ana pentathlon gold C", "cyd pentathlon gold C"]);
+    expect(store.news().filter((t) => t.kind === "pentathlon")).toHaveLength(2);
+    expect(fresh).toEqual([]);
   });
 
   it("gives the Témoin d'or to the players ahead of the FrenchTrack account once it is set", async () => {

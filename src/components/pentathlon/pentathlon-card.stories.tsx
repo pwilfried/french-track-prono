@@ -36,5 +36,10 @@ export const Started: Story = { args: { answered: 3 }, play: says(/3 réponses s
 export const Done: Story = { args: { answered: 5 }, play: says(/Tes cinq réponses sont là\./) };
 export const Locked: Story = {
   args: { answered: 5, locked: true },
-  play: says(/Fermé : revois tes réponses\./),
+  play: says(/Fermé : vois où en sont tes réponses\./),
+};
+/** The final ranking is computed (#2341). */
+export const Over: Story = {
+  args: { answered: 5, locked: true, over: true },
+  play: says(/Terminé : ton bilan et le classement\./),
 };

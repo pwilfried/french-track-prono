@@ -204,6 +204,12 @@ const WORST: Due[] = [
       { trophy: "manager", metal, animal: "lievre" },
       { trophy: "general", metal, animal: null, league_id: null, league_name: null },
     ]),
+    {
+      trophy: "pentathlon",
+      metal: "gold",
+      animal: "renard",
+      league_name: "Championnats du monde d'athlétisme en plein air de Pékin 2027",
+    },
     { trophy: "chrono", metal: null, animal: null, points: 1284 },
     { trophy: "chrono", metal: null, animal: null, points: null },
     { trophy: "record", metal: null, animal: null, points: 2312 },
@@ -693,6 +699,12 @@ describe("what each notification says (#1093, #1982)", () => {
     for (const t of manager) expect(t).not.toContain(" · ");
     for (const t of texts(trophy({ trophy: "chrono", points: 84 }))) expect(t).toContain("84 pts");
     for (const t of texts(trophy({ trophy: "record", points: 212 }))) expect(t).toContain("212 pts");
+    for (const t of texts(trophy({ trophy: "pentathlon", metal: "gold", league_name: "Mondiaux" }))) {
+      expect(t).toMatch(/pentathlon/i);
+      expect(t).toContain("Mondiaux");
+      // The championship is not a league.
+      expect(t).not.toContain(" · ");
+    }
     const general = texts(
       trophy({ trophy: "general", metal: "bronze", league_id: null, league_name: null }),
     );

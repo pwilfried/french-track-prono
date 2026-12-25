@@ -580,8 +580,8 @@ const STEPS = {
 
 /**
  * A trophy just won (#1134), to its winner: a final podium (predictions or Manager league), a
- * Chrono figé, a Record de ligue, the laurel of the general ranking or the Témoin d'or. The league
- * comes last; the general ranking and the Témoin d'or have none.
+ * Chrono figé, a Record de ligue, the laurel of the general ranking, the pentathlon
+ * of a championship (`league_name` is the championship) or the Témoin d'or. The league comes last; the general ranking and the Témoin d'or have none.
  * @param {{ trophy: string, metal: "gold" | "silver" | "bronze" | null, animal: string | null,
  *           season: number, league_name: string | null, points: number | null }} p
  * @param {string} tag
@@ -603,6 +603,14 @@ function trophyOf(p, tag, leagues) {
       text(title`${STEPS[metal]}`, body`${statuette} : ${place} ${game}${l}`),
       text(title`${statuette} pour toi`, body`${place} ${game}. Ta statuette est sur ton profil${l}`),
       text(title`Remise des médailles`, body`${statuette} : ${place} ${game}, monte sur le podium${l}`),
+    ]);
+  }
+  if (p.trophy === "pentathlon") {
+    const championship = name(p.league_name ?? "Championnat");
+    return out([
+      text(title`Pentathlon d'or`, body`1er du pentathlon, ${championship}`),
+      text(title`Le pentathlon est à toi`, body`${championship} : 1er, ton trophée est sur ton profil`),
+      text(title`Tour d'honneur du pentathlon`, body`${championship} : personne n'a fait mieux que toi`),
     ]);
   }
   if (p.trophy === "chrono") {

@@ -39,6 +39,12 @@ const meta = {
             leagueName: "Mercato",
             animal: "lievre",
           }),
+          trophy({
+            kind: "pentathlon",
+            leagueId: "C",
+            leagueName: "Mondiaux de Pékin",
+            animal: "renard",
+          }),
           trophy({ kind: "chrono", metal: null, animal: null }),
           trophy({ kind: "witness", metal: null, leagueId: null, leagueName: null, animal: null }),
         ],
@@ -65,10 +71,12 @@ export const Default: Story = {
     const shelves = canvas.getAllByRole("group");
     await expect(shelves).toHaveLength(2);
     await expect(shelves[0]).toHaveTextContent("Saison 2025-26");
-    await expect(shelves[0]).toHaveTextContent("5 trophées");
+    await expect(shelves[0]).toHaveTextContent("6 trophées");
     await expect(canvas.getByText("Guépard d'or")).toBeInTheDocument();
     await expect(canvas.getByText("Laurier de bronze")).toBeInTheDocument();
     await expect(canvas.getByText("Lièvre d'argent")).toBeInTheDocument();
+    await expect(canvas.getByText("Pentathlon d'or")).toBeInTheDocument();
+    await expect(canvas.getByText("Mondiaux de Pékin")).toBeInTheDocument();
     await expect(canvas.getByText("Témoin d'or")).toBeInTheDocument();
     await expect(canvas.getByText("Ours de bronze")).toBeInTheDocument();
     // Each trophy is a line drawing, no emoji; the feat not won yet keeps its muted slot.

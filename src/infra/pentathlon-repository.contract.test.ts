@@ -42,14 +42,27 @@ pentathlonRepositoryContract("in-memory fake", async () => {
     ].map((a) => ({ ...a, athleteId: crypto.randomUUID(), disciplines: ["100 m"] })),
   });
   const store = createInMemoryPentathlonStore({
+    players: { ana: "Ana", bob: "Bob", cleo: "Cleo" },
     competitions: { "mondiaux-ouverts": pentathlon(-2, 5), "mondiaux-a-venir": pentathlon(30, 60) },
   });
   return {
     ana: store.session("ana"),
     bob: store.session("bob"),
+    cleo: store.session("cleo"),
+    pseudos: { ana: "Ana", bob: "Bob", cleo: "Cleo" },
     openSlug: "mondiaux-ouverts",
     soonSlug: "mondiaux-a-venir",
     moveFirstEvent: async (startsAt) => store.moveFirstEvent("mondiaux-ouverts", startsAt),
+    validate: async (id, right, points) => store.validate(id, right, points),
+    winFinal: async ({ athleteId, name, countryCode }) =>
+      store.setFinals("mondiaux-ouverts", [
+        {
+          family: "sprint",
+          startsAt: inDays(5),
+          medallists: [{ athleteId, name, countryCode, rank: 1, team: false }],
+        },
+      ]),
+    blockCleo: async () => store.block("cleo"),
   };
 });
 
@@ -59,7 +72,13 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 if (url && key) {
   pentathlonRepositoryContract("Supabase (local)", async () => {
-    const [ana, bob] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
+    const [ana, bob, cleo] = await Promise.all([
+      signedInPlayer(url, key),
+      signedInPlayer(url, key),
+      signedInPlayer(url, key),
+    ]);
+    const pseudo = ({ userId }: { userId: string }) =>
+      sql(`select pseudo from profiles where id = '${userId}'`);
     const tag = crypto.randomUUID().slice(0, 8);
     const pentathlon = (slug: string, opensInDays: number, startsInDays: number) => {
       sql(`with c as (
@@ -98,11 +117,26 @@ if (url && key) {
     return {
       ana: createSupabasePentathlonRepository(ana.client),
       bob: createSupabasePentathlonRepository(bob.client),
+      cleo: createSupabasePentathlonRepository(cleo.client),
+      pseudos: { ana: pseudo(ana), bob: pseudo(bob), cleo: pseudo(cleo) },
       openSlug,
       soonSlug,
       moveFirstEvent: async (startsAt) => {
         sql(`update events set starts_at = '${startsAt}', lock_at = '${startsAt}'
           where slug = '${openSlug}-100m'`);
+      },
+      validate: async (id, right, points) => {
+        sql(`update bonus_questions set correct_answers = array['${right.join("','")}']
+          where id = '${id}'`);
+        sql(`update bonus_answers set points_awarded = ('${JSON.stringify(points)}'::jsonb ->> answer)::int
+          where question_id = '${id}'`);
+      },
+      winFinal: async ({ athleteId }) => {
+        sql(`insert into results (event_id, athlete_id, rank)
+          select id, '${athleteId}', 1 from events where slug = '${openSlug}-100m'`);
+      },
+      blockCleo: async () => {
+        sql(`update profiles set blocked_at = now() where id = '${cleo.userId}'`);
       },
     };
   });

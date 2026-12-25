@@ -2,10 +2,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import type { PentathlonRepository } from "@/application/pentathlon";
+import { bibOf } from "@/domain/bib";
 import type { PentathlonAnswerType } from "@/domain/pentathlon";
+
+import { athleteOf, finalOf, type AthleteRow, type FinalRow } from "./pentathlon-rows";
 
 type MyPentathlonRow = {
   lock_at: string;
+  ranked_at: string | null;
   questions: {
     id: string;
     label: string;
@@ -16,12 +20,25 @@ type MyPentathlonRow = {
     points_per_gap: number | null;
     answer: string | null;
     athlete: { name: string; country_code: string } | null;
+    right_answers: string[] | null;
+    points_awarded: number | null;
   }[];
+  people: AthleteRow[];
+  finals: FinalRow[];
 };
 
-type AthleteRow = { id: string; name: string; country_code: string; disciplines: string[] };
+type RankingRow = {
+  line_no: number;
+  rank: number;
+  pseudo: string;
+  bib_number: number;
+  bib_color: string;
+  points: number;
+  is_me: boolean;
+  players: number;
+};
 
-/** The codes of the player's functions (supabase/migrations/…_pentathlon_answers.sql). */
+/** The codes of the player's functions (supabase/migrations/…_pentathlon_answers.sql, …_ranking.sql). */
 const CODES: Record<string, ErrorCode> = {
   FT014: "ACCOUNT_BLOCKED",
   FT108: "PENTATHLON_NOT_OPEN",
@@ -45,6 +62,7 @@ export function createSupabasePentathlonRepository(client: SupabaseClient): Pent
       if (!row) return null;
       return {
         lockAt: row.lock_at,
+        rankedAt: row.ranked_at,
         questions: row.questions.map((q) => ({
           id: q.id,
           label: q.label,
@@ -55,7 +73,11 @@ export function createSupabasePentathlonRepository(client: SupabaseClient): Pent
           pointsPerGap: q.points_per_gap,
           answer: q.answer,
           athlete: q.athlete && { name: q.athlete.name, countryCode: q.athlete.country_code },
+          rightAnswers: q.right_answers,
+          awarded: q.points_awarded,
         })),
+        athletes: row.people.map(athleteOf),
+        finals: row.finals.map(finalOf),
       };
     },
     async answer(questionId, answer) {
@@ -72,12 +94,30 @@ export function createSupabasePentathlonRepository(client: SupabaseClient): Pent
         p_countries: countryCodes,
       });
       if (error) return refuse(error, "ATHLETES_UNAVAILABLE");
-      return ((data ?? []) as AthleteRow[]).map((a) => ({
-        athleteId: a.id,
-        name: a.name,
-        countryCode: a.country_code,
+      return ((data ?? []) as (AthleteRow & { disciplines: string[] })[]).map((a) => ({
+        ...athleteOf(a),
         disciplines: a.disciplines,
       }));
+    },
+    async ranking(competitionSlug, { offset, limit }) {
+      const { data, error } = await client.rpc("pentathlon_ranking", {
+        p_slug: competitionSlug,
+        p_offset: offset,
+        p_limit: limit,
+      });
+      if (error) return refuse(error, "RANKING_UNAVAILABLE");
+      const rows = (data ?? []) as RankingRow[];
+      return {
+        players: rows[0]?.players ?? 0,
+        lines: rows.map((r) => ({
+          line: r.line_no,
+          rank: r.rank,
+          pseudo: r.pseudo,
+          bib: bibOf(r.bib_number, r.bib_color),
+          points: r.points,
+          isMe: r.is_me,
+        })),
+      };
     },
   };
 }

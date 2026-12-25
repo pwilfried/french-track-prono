@@ -4,6 +4,7 @@ import { UseCaseError } from "@/application/errors";
 import { getPodiumFlags, type PodiumFlag } from "@/application/ranking-exclusions";
 import { ErrorNotice } from "@/components/error-notice";
 import { competitionSeason, seasonBounds, seasonName, seasonOf } from "@/domain/season";
+import { TROPHY_KINDS } from "@/domain/trophies";
 import { MedalDot } from "@/components/game/medal-dot";
 import { TROPHY_ART } from "@/components/profile/trophy-showcase";
 import { buttonVariants } from "@/components/ui/button";
@@ -22,7 +23,6 @@ import { AwardForm, CutoverForm } from "./trophy-forms";
 
 const text = messages.adminTrophies;
 
-const KINDS = ["general", "league", "manager", "chrono", "record", "witness"] as const;
 const MEDAL = { gold: 1, silver: 2, bronze: 3 } as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FIELD = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-3 text-base";
@@ -198,7 +198,7 @@ export default async function AdminTrophiesPage({
           {text.catalogTitle}
         </h2>
         <ul className="flex flex-col gap-2">
-          {KINDS.map((kind) => {
+          {TROPHY_KINDS.map((kind) => {
             const Art = TROPHY_ART[kind];
             return (
               <li key={kind} data-kind={kind} className="flex items-start gap-3 text-sm">

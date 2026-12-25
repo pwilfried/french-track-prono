@@ -2,10 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import type { PentathlonAnswersRepository } from "@/application/pentathlon-answers";
-import type { DisciplineFamily } from "@/domain/discipline";
 import type { PentathlonAnswerType } from "@/domain/pentathlon";
 
-type AthleteRow = { id: string; name: string; country_code: string };
+import { athleteOf, finalOf, type AthleteRow, type FinalRow } from "./pentathlon-rows";
+
 type SheetRow = {
   lock_at: string;
   ranked_at: string | null;
@@ -22,11 +22,7 @@ type SheetRow = {
     given: string[];
   }[];
   athletes: AthleteRow[];
-  finals: {
-    family: DisciplineFamily | null;
-    starts_at: string;
-    medallists: (AthleteRow & { rank: number; team: boolean })[];
-  }[];
+  finals: FinalRow[];
 };
 
 /** The codes of the functions (supabase/migrations/…_pentathlon_right_answers.sql). */
@@ -44,12 +40,6 @@ const refuse = (error: { code?: string }): never => {
     cause: error.code,
   });
 };
-
-const athleteOf = (row: AthleteRow) => ({
-  athleteId: row.id,
-  name: row.name,
-  countryCode: row.country_code,
-});
 
 /** The right answers of a pentathlon (#2340), through the admin functions. */
 export function createSupabasePentathlonAnswersRepository(
@@ -79,11 +69,7 @@ export function createSupabasePentathlonAnswersRepository(
           given: q.given,
         })),
         athletes: row.athletes.map(athleteOf),
-        finals: row.finals.map((f) => ({
-          family: f.family,
-          startsAt: f.starts_at,
-          medallists: f.medallists.map((m) => ({ ...athleteOf(m), rank: m.rank, team: m.team })),
-        })),
+        finals: row.finals.map(finalOf),
       };
     },
     async validate(questionId, rightAnswers, points) {

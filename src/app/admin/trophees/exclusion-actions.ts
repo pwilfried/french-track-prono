@@ -1,7 +1,5 @@
 "use server";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
@@ -14,22 +12,9 @@ import {
 
 import { formText } from "../../form-data";
 import { adminOnly } from "../guard";
-import { redrawSeason } from "./redraw";
+import { redrawAtOnce } from "./redraw";
 
 export type FlagState = { line?: string; error?: ErrorCode };
-
-/** The trophies follow at once; a draw that fails is made again by the daily one (#1134). */
-async function redraw(client: SupabaseClient, season: number) {
-  try {
-    await redrawSeason(client, season);
-  } catch (error) {
-    if (!(error instanceof UseCaseError)) throw error;
-  }
-  revalidatePath("/admin", "layout");
-  revalidatePath("/profil");
-  revalidatePath("/ligues", "layout");
-  revalidatePath("/classement");
-}
 
 /** « Rien à reprocher » (#1316): the podium is kept as it is; the line comes back to undo it. */
 export async function dismissFlagAction(
@@ -89,7 +74,7 @@ export async function excludeAction(data: FormData): Promise<void> {
       season,
       reason: formText(data, "motif"),
     });
-    await redraw(client, season);
+    await redrawAtOnce(client, season);
     target = pageOf(data, { fait: line, n: String(userIds.length), saison: String(season) });
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
@@ -106,7 +91,7 @@ export async function undoExclusionAction(data: FormData): Promise<void> {
   });
   if (outcome === "undone") {
     const season = Number(formText(data, "saison"));
-    if (Number.isInteger(season)) await redraw(client, season);
+    if (Number.isInteger(season)) await redrawAtOnce(client, season);
   }
   redirect(pageOf(data, { annule: outcome === "undone" ? "1" : "0" }));
 }

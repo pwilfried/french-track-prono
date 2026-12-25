@@ -34,6 +34,9 @@ trophyRepositoryContract("in-memory fake", async () => {
           },
         ],
         manager: [],
+        pentathlons: [
+          { competitionId: "C", competitionName: "Meeting Trophées", winnerIds: ["ana"] },
+        ],
       },
     },
   });
@@ -52,6 +55,8 @@ trophyRepositoryContract("in-memory fake", async () => {
     outsider: store.session("max"),
     eventId: "100m",
     rankingPlays: fakeTestPlays("100m", "ana", "bob"),
+    pentathlonId: "C",
+    pentathlonName: "Meeting Trophées",
   };
 });
 
@@ -86,6 +91,18 @@ if (url && key) {
       values ('${competitionId}', '100m-${tag}', '100 m', 'F', '${season}-07-10 18:00+00',
               '${season}-07-10 17:00+00') returning id`);
     playTestJokers(leagueId, eventId, player.userId, mate.userId);
+    sql(
+      `insert into pentathlons (competition_id, opens_on) values ('${competitionId}', current_date - 2)`,
+    );
+    sql(`with q as (
+        insert into bonus_questions (competition_id, position, label, answer_type, points)
+        values ('${competitionId}', 1, 'Un record ?', 'yes_no', 1000) returning id
+      )
+      insert into bonus_answers (question_id, user_id, answer, points_awarded)
+      select q.id, u.id::uuid, 'yes', u.points from q,
+        (values ('${player.userId}', 1000), ('${mate.userId}', 0)) u(id, points)`);
+    sql(`update pentathlons set published_at = now(), ranked_at = now()
+      where competition_id = '${competitionId}'`);
     const playerPseudo = sql(`select pseudo from profiles where id = '${player.userId}'`);
     const adminPseudo = sql(`select pseudo from profiles where id = '${admin.userId}'`);
     return {
@@ -103,6 +120,8 @@ if (url && key) {
       outsider: createSupabaseTrophyRepository(outsider.client),
       eventId,
       rankingPlays: await createSupabaseLeagueJokerRepository(admin.client).plays(leagueId),
+      pentathlonId: competitionId,
+      pentathlonName: "Meeting Trophées",
     };
   });
 } else {

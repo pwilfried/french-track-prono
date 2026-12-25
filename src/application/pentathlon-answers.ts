@@ -54,6 +54,16 @@ type Ports = { answers: PentathlonAnswersRepository };
 /** Who an athlete is, by id: an answer only holds the id. */
 export type People = Record<string, { name: string; countryCode: string }>;
 
+type Named = { athleteId: string; name: string; countryCode: string };
+
+/** The medallists and the athletes among the right answers, by id. */
+export const peopleOf = (finals: readonly ChampionshipFinal[], athletes: readonly Named[]) =>
+  Object.fromEntries(
+    [...finals.flatMap((f): Named[] => f.medallists), ...athletes].map(
+      ({ athleteId, name, countryCode }) => [athleteId, { name, countryCode }],
+    ),
+  ) as People;
+
 /**
  * « Les réponses »: each question with its right answers, or the ones the results give; null while
  * no pentathlon is published.
@@ -70,7 +80,6 @@ export function getPentathlonAnswers(ports: Ports) {
     } | null> {
       const sheet = await ports.answers.find(input.competitionSlug);
       if (!sheet) return null;
-      const medallists = sheet.finals.flatMap((f) => f.medallists);
       return {
         locked: Date.parse(sheet.lockAt) <= input.now.getTime(),
         rankedAt: sheet.rankedAt,
@@ -80,12 +89,7 @@ export function getPentathlonAnswers(ports: Ports) {
           ...q,
           proposed: proposeAnswers(q, sheet.finals),
         })),
-        people: Object.fromEntries(
-          [...medallists, ...sheet.athletes].map(({ athleteId, name, countryCode }) => [
-            athleteId,
-            { name, countryCode },
-          ]),
-        ),
+        people: peopleOf(sheet.finals, sheet.athletes),
       };
     },
   };
@@ -101,16 +105,26 @@ const store = (ports: Ports, question: QuestionToValidate, rightAnswers: string[
     ),
   );
 
-/** « Valider », « Saisir » or « Corriger »: the players get their points at once. */
+/**
+ * « Valider », « Saisir » or « Corriger »: the players get their points at once. `ranked`: the final
+ * ranking was already computed, so this correction moves it, and its trophy with it.
+ */
 export function validatePentathlonAnswer(ports: Ports) {
   return {
-    async execute(input: { competitionSlug: string; questionId: string; answers: string[] }) {
+    async execute(input: {
+      competitionSlug: string;
+      questionId: string;
+      answers: string[];
+    }): Promise<{
+      ranked: boolean;
+    }> {
       const sheet = await ports.answers.find(input.competitionSlug);
       const question = sheet?.questions.find((q) => q.id === input.questionId);
       if (!question) throw new UseCaseError("PENTATHLON_NOT_FOUND");
       const rightAnswers = checkRightAnswers(question, input.answers);
       if (!rightAnswers) throw new UseCaseError("PENTATHLON_RIGHT_ANSWER_INVALID");
       await store(ports, question, rightAnswers);
+      return { ranked: sheet?.rankedAt != null };
     },
   };
 }
