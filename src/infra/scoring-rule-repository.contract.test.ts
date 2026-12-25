@@ -1,18 +1,27 @@
 import { describe, it } from "vitest";
 
-import { sql } from "./contract/database";
+import { createTestCompetition, sql } from "./contract/database";
 import { scoringRuleRepositoryContract } from "./contract/scoring-rule-repository.contract";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryScoringRuleStore, createSupabaseScoringRuleRepository } from "./index";
 
 scoringRuleRepositoryContract("in-memory fake", async () => {
-  const store = createInMemoryScoringRuleStore([
-    { key: "exact_slot", value: 3 },
-    { key: "odds_exact", value: 3 },
-    { key: "mark_exact", value: 5 },
-    { key: "mark_near", value: 2 },
-  ]);
+  const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+  const store = createInMemoryScoringRuleStore(
+    [
+      { key: "exact_slot", value: 3 },
+      { key: "odds_exact", value: 3 },
+      { key: "mark_exact", value: 5 },
+      { key: "mark_near", value: 2 },
+    ],
+    [
+      { slug: "underway", firstLockAt: at(-3_600_000) },
+      { slug: "coming", firstLockAt: at(3_600_000) },
+    ],
+  );
   return {
+    underway: "underway",
+    coming: "coming",
     admin: store.session({ isAdmin: true }),
     player: store.session({ isAdmin: false }),
     restore: async () => {},
@@ -28,11 +37,16 @@ if (url && key) {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
     await promoteToAdmin(admin);
     const before = sql("select value from scoring_rules where key = 'mark_exact'");
+    const underway = createTestCompetition({ open: 1, locked: 1 }).competitionSlug;
     return {
+      underway,
+      coming: createTestCompetition({ open: 1 }).competitionSlug,
       admin: createSupabaseScoringRuleRepository(admin.client),
       player: createSupabaseScoringRuleRepository(player.client),
-      restore: async () =>
-        void sql(`update scoring_rules set value = ${before} where key = 'mark_exact'`),
+      restore: async () => {
+        sql(`update scoring_rules set value = ${before} where key = 'mark_exact'`);
+        sql(`delete from announcements where title = 'Barème ${underway}'`);
+      },
     };
   });
 } else {

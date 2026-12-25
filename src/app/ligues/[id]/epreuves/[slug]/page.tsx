@@ -52,7 +52,7 @@ async function load(
         jokers: ports.jokers,
         ranking: ports.ranking,
       }).execute({ leagueId, eventId: event.id, league }),
-      loadScale(),
+      loadScale(event.competitionSlug ?? undefined),
     ]);
     return { league, members: found.members, event, counts, result, scale };
   } catch (error) {

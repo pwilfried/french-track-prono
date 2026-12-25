@@ -184,13 +184,26 @@ synchroniser avec l'aperçu affiché dans l'interface.
 Conséquences :
 
 - Le cas d'usage `computeEventPoints` (`src/application/compute-event-points.ts`) lit le résultat,
-  tous les pronos de l'épreuve et le barème (`scoring_rules`), appelle le domaine, puis remplace
+  tous les pronos de l'épreuve et le barème de la compétition (`competition_scale()`, plus bas), appelle le domaine, puis remplace
   les lignes de `score_events` de l'épreuve. Les raisons sont stockées en codes dans
   `score_events.detail` (`{"reasons": [...]}`), jamais en phrases.
 - L'écriture passe par la fonction SQL `set_event_scores` (une transaction : suppression puis
   insertion), donc relancer le calcul ne crée aucun doublon (S12). Elle est appelée avec la
   session de l'admin (`profiles.is_admin`, posé en SQL seulement) : pas de clé `service_role` dans
   l'application.
+- **Un barème par compétition (#1309).** Une compétition est notée avec le barème en vigueur à son
+  premier verrou (la plus petite `events.lock_at`) : pour chaque règle, la dernière valeur
+  enregistrée avant. Un changement en pleine compétition attend donc la suivante ; avant le premier
+  verrou, il compte tout de suite. Chaque valeur enregistrée reste dans `scale_versions` (écrite par
+  un déclencheur sur `scoring_rules`, qui garde le barème courant) ; `competition_scale(slug)` rend
+  le barème d'une compétition, même règle que `src/domain/scale.ts`. Relancer un calcul donne donc
+  les mêmes points, quel que soit le barème courant. Les pages d'une épreuve lisent le barème de sa
+  compétition (`loadScale(slug)`), `/regles` et l'accueil le barème courant. Exception, « Corriger
+  une erreur » (`correctScoringRules`, `admin_correct_scale()`) : la compétition en cours (premier
+  verrou passé, pas finie) et les suivantes prennent la valeur, avec un motif dans l'historique et
+  une annonce (`scale`), puis tous ses points sont recalculés ; les autres compétitions verrouillées
+  gardent le leur. L'écran arrive avec #1310. Une valeur réglable par compétition (jokers #1311,
+  tolérances #1320) reprend ce mécanisme : ses versions, sous sa propre clé.
 - Les joueurs ne peuvent pas écrire dans `score_events` (policy `admin_write` réservée à l'admin).
 - Les classements général, de famille et des clubs (`/classement`) sont additionnés par la base
   (#1854) : `ranking_page(compétitions, précédentes, famille, décalage, limite)` rend une ligne par
@@ -714,7 +727,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 |---|---|
 | Joueurs et ligues | `profiles`, `leagues` (`closed_at` : ligue clôturée, #1200), `league_members`, `league_competitions`, `league_families`, `league_predictions` (#1068), `league_season_rankings` (classement figé par ligue et saison, #1200) |
 | Référentiel | `competitions`, `events` (dont `kind` et `sub_disciplines` des épreuves combinées), `athletes`, `entries` (liste de départ), `results`, `athlete_records` (PR, SB, WR, WB), `race_history_meetings` et `race_history_entries` (présences des meetings passés, sans marques), `athlete_race_adjustments`, `athlete_record_proposals` (RP/SB lus dans un PDF, à valider), `athlete_race_counts()` (fonction : courses par saison et niveau) ; niveau d'une compétition : `competitions.race_level` (v0.55, #1264 ; prix et règles : `docs/decisions/french-track-manager.md`) ; fiche d'une discipline pour un néophyte : `disciplines.description` et `disciplines.tip` (texte brut, 400 et 300 caractères au plus), `discipline_records` (records du monde et de France par sexe, avec leur date de mise à jour), écrits par un admin seulement (`admin_set_discipline_sheet`, `admin_set_discipline_record`) ; le schéma de l'épreuve est dessiné dans le code (`diagramOf`, `src/domain/discipline-sheet.ts`, v0.64, #1352) |
-| Jeu | `predictions`, `score_events`, `scoring_rules`, `reactions`, `badges`, `user_badges` (niveau de badge gagné, #821), `trophies` et `trophy_settings` (trophées de saison et compte FrenchTrack du Témoin d'or, #822), `season_settings` (bascule de la saison d'athlé, lue par `season_of()`, #1225), `fun_facts` et `fun_fact_settings` (« Le saviez-vous ? », #766) |
+| Jeu | `predictions`, `score_events`, `scoring_rules`, `scale_versions` (chaque valeur du barème enregistrée, #1309), `reactions`, `badges`, `user_badges` (niveau de badge gagné, #821), `trophies` et `trophy_settings` (trophées de saison et compte FrenchTrack du Témoin d'or, #822), `season_settings` (bascule de la saison d'athlé, lue par `season_of()`, #1225), `fun_facts` et `fun_fact_settings` (« Le saviez-vous ? », #766) |
 | Communauté (v0.19) | `league_moments`, `game_moments` (#1992), `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
 | Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts` |
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
@@ -1142,7 +1155,7 @@ athlètes du moment et crée les lignes retenues en un enregistrement (`importMa
 vérifiées). `mergeAthlete` (`admin_merge_athlete()`) fait passer un doublon sur l'athlète gardé, refusé s'ils sont dans
 la même épreuve ou la même équipe Manager (`mergeConflicts`, `ATHLETE_MERGE_CONFLICT`) ; `admin_delete_athlete()` ne
 supprime qu'une fiche utilisée nulle part. Recalcul d'une compétition (v0.36, #1215) : changer le barème ne
-recalcule rien ; `scaleChangeImpact` prévient l'admin des compétitions de la saison déjà notées ou en cours, et
+recalcule rien ; `scaleChangeImpact` nomme les compétitions en cours, qui gardent le leur (#1309), et
 « Recalculer tous les points » (`recomputeCompetition`) rejoue `computeEventPoints` finale par finale dans l'ordre du
 programme, puis les scores Manager et les moments une fois ; relancer ne change rien. Annonces et sondages (v0.36,
 #1216) : « Prévenir les joueurs » (décoché par défaut) envoie une seule notification push, famille « FrenchTrack »
@@ -1557,6 +1570,15 @@ Le schéma et le seed ont été exécutés sur Supabase local et sont couverts p
 | S11 | Ex æquo à la 3e place : le prono place l'un ou l'autre des deux en 3e | 3 points de place pour les deux cas : les ex æquo partagent la place (décision du 07/11/2026, #112) |
 | S12 | Enregistrer deux fois le même calcul | mêmes points, aucune ligne en double |
 | S13 | Calculer une épreuve sans résultat saisi | erreur explicite |
+
+**Barème d'une compétition (#1309, `src/domain/scale.ts`, tests Vitest ; `competition_scale()`, pgTAP).**
+
+| # | Situation | Barème de la compétition |
+|---|---|---|
+| S19 | Changement pendant la compétition, ou à l'instant de son premier verrou | l'ancien ; la suivante prend le nouveau |
+| S20 | Changement avant le premier verrou | le nouveau, tout de suite |
+| S21 | « Corriger une erreur » pendant la compétition | le corrigé, points recalculés ; un changement ultérieur n'y touche pas |
+| S22 | Recalcul après n'importe quels changements | mêmes points |
 
 **Cotes et perfs (v0.9, #262), en plus du barème ci-dessus.** Sur une épreuve à cotes, chaque athlète
 proposé (ou « Autre athlète ») sur le podium rapporte sa cote × 3 à la bonne place, × 2 à une place

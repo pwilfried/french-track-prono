@@ -28,7 +28,7 @@ export function TileIcon({ children, red = false }: { children: ReactNode; red?:
 
 /** The line drawing of each kind of announcement: a microphone for an episode, and so on. */
 export function AnnouncementGlyph({ kind }: { kind: Announcement["kind"] }) {
-  const Glyph = kind === "episode" ? Mic : kind === "competition_open" ? Flag : Calendar;
+  const Glyph = { episode: Mic, competition_open: Flag, schedule: Calendar, scale: Target }[kind];
   return <Glyph />;
 }
 

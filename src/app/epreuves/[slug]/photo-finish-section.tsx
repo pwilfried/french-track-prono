@@ -84,7 +84,7 @@ async function load(event: EventDetail, userId: string, requested: string | unde
       },
       eveningEventIds: evening.map((f) => f.id),
       leagues: mine,
-      rules: rulesFromScale(await loadScale()),
+      rules: rulesFromScale(await loadScale(competitionSlug)),
       bets: { odds, tolerance: event.tolerance ?? null },
       french: new Set(
         event.entries.filter((e) => e.countryCode === FRANCE).map((e) => e.athleteId),

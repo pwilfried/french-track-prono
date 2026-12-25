@@ -1,6 +1,6 @@
 -- pgTAP: the admin adjusts the scale (#262); a player cannot. Rolled back at the end.
 begin;
-select plan(6);
+select plan(7);
 
 insert into auth.users (id, email) values
   ('cececece-0000-0000-0000-000000000001', 'admin@example.test'),
@@ -18,7 +18,8 @@ select set_config('request.jwt.claims',
   '{"sub":"cececece-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select admin_set_scoring_rule('odds_exact', 4)$$, 'an admin changes a value');
 select is((select value from scoring_rules where key = 'odds_exact'), 4::numeric, 'the new value is kept');
-select throws_ok($$select admin_set_scoring_rule('odds_exact', 0)$$, '22023', null, 'a value is positive');
+select throws_ok($$select admin_set_scoring_rule('odds_exact', -1)$$, '22023', null, 'a value is not negative');
+select lives_ok($$select admin_set_scoring_rule('perfect_podium', 0)$$, '0 switches a bonus off');
 select throws_ok($$select admin_set_scoring_rule('no_such_rule', 2)$$, 'FT007', null, 'an unknown rule is refused');
 
 select set_config('request.jwt.claims',

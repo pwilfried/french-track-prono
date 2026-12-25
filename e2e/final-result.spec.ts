@@ -69,6 +69,10 @@ test("a finished final shows my result, my leagues with a sheet each, and the co
   // Before the lock nobody sees a podium of the others: e2e/reveal.spec.ts. The final is not opened
   // before its result here: the public reads of the event are kept for two minutes.
 
+  // This competition has a scale of its own (#1309): 7 points for a right place.
+  sql(`insert into scale_versions (key, value, corrects)
+    select 'exact_slot', 7, id from competitions where slug = '${competition}'`);
+
   // The final ends: the official podium, and the points computed with their reasons.
   sql(`update events set lock_at = now() - interval '1 hour', starts_at = now() - interval '1 hour'
        where id = '${event}'`);
@@ -77,8 +81,8 @@ test("a finished final shows my result, my leagues with a sheet each, and the co
   sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
     select v.user_id::uuid, e.competition_id, e.id, 'prediction', v.points, 'prediction', v.detail::jsonb
     from events e, (values
-      ('${friendId}', 12, '{"reasons":[{"kind":"exact","slot":1},{"kind":"exact","slot":2},{"kind":"exact","slot":3},{"kind":"perfect_podium"}]}'),
-      ('${ownerId}', 5, '{"reasons":[{"kind":"exact","slot":1},{"kind":"on_podium","slot":2},{"kind":"on_podium","slot":3}]}')
+      ('${friendId}', 24, '{"reasons":[{"kind":"exact","slot":1},{"kind":"exact","slot":2},{"kind":"exact","slot":3},{"kind":"perfect_podium"}]}'),
+      ('${ownerId}', 9, '{"reasons":[{"kind":"exact","slot":1},{"kind":"on_podium","slot":2},{"kind":"on_podium","slot":3}]}')
     ) as v(user_id, points, detail)
     where e.id = '${event}'`);
 
@@ -88,11 +92,12 @@ test("a finished final shows my result, my leagues with a sheet each, and the co
     `Alpha Finale ${tag}`,
   );
   const mine = ownerPage.getByRole("region", { name: "Ton résultat" });
-  await expect(mine).toContainText(/\+5\spts/);
+  await expect(mine).toContainText(/\+9\spts/);
   await expect(mine).toContainText("bien placé");
   await expect(mine).toContainText("finit 3e");
-  await mine.getByText(/D'où viennent tes 5\spts/).click();
+  await mine.getByText(/D'où viennent tes 9\spts/).click();
   await expect(mine.getByText("1re place trouvée")).toBeVisible();
+  await expect(mine.getByRole("definition").first()).toContainText("7");
 
   // My leagues: the league with the best prediction of it, then all the players, no sheet there.
   const leagues = ownerPage.getByRole("region", { name: "Toi dans tes ligues sur cette finale" });

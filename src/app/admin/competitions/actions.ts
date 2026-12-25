@@ -239,7 +239,7 @@ export async function computeManagerScoresAction(data: FormData) {
 
 /**
  * « Recalculer tous les points » (#1215): every final with a result, then the Manager, with the
- * scale of today. Asked for by the admin after a change of the scale, never run on its own.
+ * scale of the competition (#1309). Asked for by the admin, never run on its own.
  */
 export async function recomputeCompetitionAction(data: FormData) {
   const competition = formText(data, "competition");

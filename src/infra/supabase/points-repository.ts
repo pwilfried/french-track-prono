@@ -72,11 +72,11 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
     async loadEvent(eventId) {
       const event = await client
         .from("events")
-        .select("lock_at, competitions!inner(odds_enabled), disciplines(unit, tolerance)")
+        .select("lock_at, competitions!inner(slug, odds_enabled), disciplines(unit, tolerance)")
         .eq("id", eventId)
         .maybeSingle<{
           lock_at: string;
-          competitions: { odds_enabled: boolean };
+          competitions: { slug: string; odds_enabled: boolean };
           disciplines: { unit: MarkUnit; tolerance: number | string } | null;
         }>();
       if (event.error) fail();
@@ -93,7 +93,8 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
           .select("user_id, p1, p2, p3, m1, m2, m3")
           .eq("event_id", eventId)
           .returns<PredictionRow[]>(),
-        client.from("scoring_rules").select("key, value").returns<{ key: string; value: number | string }[]>(),
+        // The scale in force at the first lock of the competition, not the current one (#1309).
+        client.rpc("competition_scale", { p_competition: event.data.competitions.slug }),
         client
           .from("event_odds")
           .select("athlete_id, odds")
@@ -121,7 +122,7 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
           : null;
 
       const scoring = {} as ScoringRules;
-      for (const row of rules.data!) {
+      for (const row of rules.data as { key: string; value: number | string }[]) {
         const name = RULE_KEYS[row.key];
         if (name) scoring[name] = Number(row.value);
       }

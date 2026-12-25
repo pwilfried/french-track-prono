@@ -389,7 +389,7 @@ async function PredictionSection({
 
   if (open) {
     const [scale, jokers] = await Promise.all([
-      loadScale(),
+      loadScale(competitionSlug),
       mine && predictionLeagues && predictionLeagues.length > 0
         ? loadEventJokers(user.userId, event.id, predictionLeagues, choices)
         : {},
