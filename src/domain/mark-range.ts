@@ -127,14 +127,21 @@ function asMinutes(text: string): number | null {
 
 /**
  * A typed mark read in the unit of its discipline: its value, or why it cannot be one of `range`. A time like
- * "4,02" reads as 4.02 s, or as 4:02 when only that is plausible (a 1500 m, #935).
+ * "4,02" reads as 4.02 s, or as 4:02 when only that is plausible (a 1500 m, #935). `kept`: the mark
+ * already saved, accepted even out of bounds set since (#2552).
  */
-export function readMark(text: string, unit: MarkUnit, range: MarkRange): number | MarkProblem {
+export function readMark(
+  text: string,
+  unit: MarkUnit,
+  range: MarkRange,
+  kept: number | null = null,
+): number | MarkProblem {
+  const accepted = (mark: number) => isInRange(mark, range) || mark === kept;
   const value = parseMark(text, unit);
   if (value === null) return "bad_mark";
-  if (isInRange(value, range)) return value;
+  if (accepted(value)) return value;
   const minutes = unit === "time" ? asMinutes(text) : null;
-  return minutes !== null && isInRange(minutes, range) ? minutes : "out_of_range";
+  return minutes !== null && accepted(minutes) ? minutes : "out_of_range";
 }
 
 /** How a mark of the range is written: ss.cc, m:ss.cc or h:mm:ss for a time, m.cc, points. */

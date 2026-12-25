@@ -18,7 +18,7 @@ import { Check } from "@/components/game/icons";
 import type { ChainNext } from "@/components/my-predictions/href";
 import { PodiumPicker, type PickerAthlete } from "@/components/podium/podium-picker";
 import { paidRules, ScaleRules } from "@/components/rules/scale-rules";
-import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
+import { parseMark, type DisciplineFamily, type MarkUnit } from "@/domain/discipline";
 import {
   MARK_MAX_LENGTH,
   markFormat,
@@ -406,6 +406,11 @@ function MarkFields({
       }),
     ),
   );
+  // The marks on file: kept as they are even when the bounds changed since (#2552).
+  const keptOf = (id: string) => {
+    const saved = SLOTS.find(([slot]) => initialDraft[slot] === id);
+    return saved ? parseMark(initial[saved[0]], unit) : null;
+  };
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const placed = SLOTS.flatMap(([slot, name]) => {
     const athlete = athletes.find((a) => a.athleteId === draft[slot]);
@@ -417,7 +422,7 @@ function MarkFields({
   const problemOf = (id: string) => {
     const text = (values[id] ?? "").trim();
     if (text === "") return null;
-    const read = readMark(text, unit, range);
+    const read = readMark(text, unit, range, keptOf(id));
     if (read === "bad_mark") return messages.errors.MARK_INVALID;
     if (read === "out_of_range") {
       return messages.picker.markOutOfRange(

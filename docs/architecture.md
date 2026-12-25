@@ -223,7 +223,9 @@ Conséquences :
   famille (`mark_range()`), puis réglées par l'admin pour cette discipline seule (même enregistrement
   et même ligne d'historique que la tolérance). `discipline_mark_range()` les lit en base ; dans
   l'app, elles arrivent avec la discipline (`markRange`), sans copie dans le code. Une nouvelle borne
-  compte tout de suite, pour les marques saisies ensuite ; une marque enregistrée reste.
+  compte tout de suite, pour les marques saisies ensuite ; une marque enregistrée reste, et suit son
+  athlète quand le joueur change son podium (`keptMark()` et `enforce_prediction_mark_range()`,
+  #2552) ; la même marque pour un autre athlète est une nouvelle marque.
   `admin_discipline_marks()` donne par discipline les marques en base (feuilles, podiums, records ;
   sous la moitié ou au-dessus du double de la médiane, c'est une faute de frappe, écartée), d'où les
   bornes proposées (`suggestedRange` : 10 marques au moins, 5 % de marge, arrondi vers l'extérieur),

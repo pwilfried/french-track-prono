@@ -180,6 +180,51 @@ describe("SavePrediction", () => {
     expect(saved).toEqual([]);
   });
 
+  describe("with a mark saved before the discipline got new bounds (#2552)", () => {
+    const newBounds = { markUnit: "time", markRange: { min: 9, max: 13 } } as const;
+    async function savedBefore() {
+      const { repo, saved } = repository();
+      await savePrediction({ predictions: repo }).execute({
+        ...input,
+        marks: { first: "14.00", second: "", third: "" },
+        markUnit: "time",
+        markRange: { min: 9, max: 14 },
+      });
+      return { repo, saved };
+    }
+
+    it("saves another podium, the mark following its athlete", async () => {
+      const { repo, saved } = await savedBefore();
+
+      await savePrediction({ predictions: repo }).execute({
+        ...input,
+        first: "a4",
+        second: "a1",
+        marks: { first: "", second: "14.00", third: "" },
+        ...newBounds,
+      });
+
+      expect(saved[1]).toMatchObject({
+        podium: { first: "a4", second: "a1", third: "a3" },
+        marks: { first: null, second: 14, third: null },
+      });
+    });
+
+    it.each([
+      ["a changed mark", { first: "14.10", second: "", third: "" }],
+      ["the same mark for another athlete", { first: "14.00", second: "14.00", third: "" }],
+    ])("refuses %s with MARK_OUT_OF_RANGE, saving nothing", async (_, marks) => {
+      const { repo, saved } = await savedBefore();
+
+      expect(
+        await codeOf(
+          savePrediction({ predictions: repo }).execute({ ...input, marks, ...newBounds }),
+        ),
+      ).toBe("MARK_OUT_OF_RANGE");
+      expect(saved).toHaveLength(1);
+    });
+  });
+
   it("saves a podium with « autre athlète » on one place", async () => {
     const { repo, saved } = repository();
 

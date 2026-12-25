@@ -9,6 +9,19 @@ export type Podium = { first: string; second: string; third: string };
 /** The marks a player predicts for the athletes of his podium (null: no mark). */
 export type PodiumMarks = { first: number | null; second: number | null; third: number | null };
 
+/**
+ * The mark already saved for an athlete, on whichever step he was; null for none. New bounds do not
+ * count for it (#2552); the database applies the same rule (`enforce_prediction_mark_range()`).
+ */
+export function keptMark(
+  saved: { podium: PodiumDraft; marks?: PodiumMarks } | null,
+  athleteId: string,
+): number | null {
+  const slot = SLOTS.find((s) => saved?.podium[s] === athleteId);
+  return (slot && saved?.marks?.[slot]) ?? null;
+}
+
+const SLOTS = ["first", "second", "third"] as const;
 const KEY = { 1: "first", 2: "second", 3: "third" } as const;
 
 export function emptyDraft(): PodiumDraft {

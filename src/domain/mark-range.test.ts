@@ -61,6 +61,15 @@ describe("readMark", () => {
     expect(readMark("62.00", "time", { min: 45, max: 61.99 })).toBe("out_of_range");
   });
 
+  it("accepts the mark already saved, out of the range set since (#2552)", () => {
+    const range = { min: 9, max: 13 };
+    expect(readMark("14.00", "time", range, 14)).toBe(14);
+    expect(readMark("14.01", "time", range, 14)).toBe("out_of_range");
+    expect(readMark("14.00", "time", range, null)).toBe("out_of_range");
+    // Typed « 4,02 » when it was saved, read as 4:02 then and now.
+    expect(readMark("4,02", "time", { min: 200, max: 240 }, 242)).toBe(242);
+  });
+
   it("refuses a mark that does not read as one", () => {
     expect(readMark("vite", "time", RANGE["100 m"])).toBe("bad_mark");
   });
