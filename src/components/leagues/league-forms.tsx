@@ -10,6 +10,7 @@ import { Flag } from "@/components/game/icons";
 import type { Bib as BibValue } from "@/domain/bib";
 import { LEAGUE_NAME_MAX } from "@/domain/league";
 import type { LeagueFamily } from "@/domain/league-families";
+import type { JokerValues } from "@/domain/joker-values";
 import { PUBLIC_LEAGUE_JOKERS, excessCards, missingCards } from "@/domain/league-joker-choice";
 import type { PredictionJoker } from "@/domain/league-jokers";
 import type { PickableCompetition } from "@/domain/season-picker";
@@ -126,6 +127,7 @@ export function CreateLeagueForm({
   isPublic = false,
   jokers = [],
   freshJokers = [],
+  jokerValues,
 }: {
   /** The competitions a league can count: not finished. */
   competitions: PickableCompetition[];
@@ -137,6 +139,8 @@ export function CreateLeagueForm({
   jokers?: readonly PredictionJoker[];
   /** Among them, the ones turned on recently: « Nouveau » (#2043). */
   freshJokers?: readonly PredictionJoker[];
+  /** The joker values in force, on the cards (#1311). */
+  jokerValues: JokerValues;
 }) {
   const [state, action] = useActionState<LeagueFormState, FormData>(createLeagueAction, {
     value: "",
@@ -179,6 +183,7 @@ export function CreateLeagueForm({
                 key={state.jokers?.join() ?? ""}
                 available={jokers}
                 fresh={freshJokers}
+                values={jokerValues}
                 initial={state.jokers}
                 isPublic={isPublicNow}
                 publicJokers={PUBLIC_LEAGUE_JOKERS.filter((j) => jokers.includes(j))}
@@ -715,12 +720,15 @@ export function ChangeLeagueJokersForm({
   current,
   available,
   fresh = [],
+  jokerValues,
 }: {
   leagueId: string;
   current: readonly PredictionJoker[];
   available: readonly PredictionJoker[];
   /** The jokers turned on recently: « Nouveau » (#2043). */
   fresh?: readonly PredictionJoker[];
+  /** The joker values in force, on the cards (#1311). */
+  jokerValues: JokerValues;
 }) {
   const [state, action] = useActionState<LeagueFormState, FormData>(changeLeagueJokersAction, {
     value: leagueId,
@@ -734,6 +742,7 @@ export function ChangeLeagueJokersForm({
         key={state.jokers?.join() ?? ""}
         available={available}
         fresh={fresh}
+        values={jokerValues}
         initial={state.jokers ?? current}
         onMissingChange={(m, e) => {
           setMissing(m);

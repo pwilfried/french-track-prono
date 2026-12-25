@@ -204,8 +204,17 @@ Conséquences :
   une erreur » (`correctScoringRules`, `admin_correct_scale()`) : la compétition en cours (premier
   verrou passé, pas finie) et les suivantes prennent la valeur, avec un motif dans l'historique et
   une annonce (`scale`), puis tous ses points sont recalculés ; les autres compétitions verrouillées
-  gardent le leur. Une valeur réglable par compétition (jokers #1311,
-  tolérances #1320) reprend ce mécanisme : ses versions, sous sa propre clé.
+  gardent le leur. Une valeur réglable par compétition (tolérances
+  #1320) reprend ce mécanisme : ses versions, sous sa propre clé.
+- **Les valeurs des jokers de pronos (#1311)** sont des lignes du barème (`joker_double`,
+  `joker_all_or_nothing`, `joker_outsider`, `joker_cocorico`, `joker_sabotage`, `joker_mirror`,
+  `joker_chrono`), réglées dans Back-office › Jokers, avec la même date d'effet. Leurs bornes et
+  leur pas sont en base (`min_value`, `max_value`, `step`) et dans `JOKER_SETTINGS`
+  (`src/domain/joker-values.ts`), comparés par un test. Double, Tout ou rien, Outsider et Cocorico
+  comptent au calcul des points, arrondis au point le plus proche. Chrono, Miroir et Sabotage
+  comptent à l'affichage : chaque ligne de points porte les valeurs de sa compétition
+  (`RankingLine.jokerValues`), donc un changement ne touche jamais un classement déjà joué. Filet et
+  Espion n'ont pas de valeur. Les cartes montrent la valeur en vigueur.
 - **Rejouer un barème avant de l'enregistrer (#2376).** `replayScale`
   (`src/application/replay-scale.ts`, admin seulement) rejoue des valeurs proposées sur la dernière
   compétition finie avec au moins une finale au podium complet, sans rien écrire : pronos touchés sur
@@ -296,7 +305,7 @@ un autre membre présent (`league_joker_plays.target_id`) ; ses points de l'épr
 revient dans la main de son auteur après le verrou (`private.sabotage_missed()`, lue par
 `league_joker_plays_of()`). Qui a saboté reste caché aux autres jusqu'aux points de l'épreuve
 (RLS). Miroir : seulement hors du top 3 de la ligue au moment de le poser (au moins trois autres
-membres présents ont plus de points ; la base compte comme `admin_league_members`, jokers des
+membres présents ont plus de points ; la base compte les pronos ajoutés à la ligue, jokers des
 lignes compris, sans Sabotage ni Miroir : `private.league_member_points()`) ; il marque les points
 du leader au verrou (1er sur les épreuves verrouillées avant, ordre du classement de la ligue),
 après son joker et un éventuel Sabotage, plus 5 ; son propre podium ne compte pas. Ordre : les
@@ -773,8 +782,9 @@ son nom ne doit contenir aucun mot interdit (`isBannedLeagueName` / `is_banned_l
 code FT010) ; un joueur peut la signaler (`report_league`) et l'admin la renomme ou la supprime
 depuis le back-office (Ligues, action journalisée `moderate_league`, #321). Depuis la v0.11 (#383),
 le back-office liste toutes les ligues (`admin_list_leagues()`), efface des signalements infondés
-(`admin_dismiss_league_reports()`), lit les membres avec leur rang (`admin_league_members()`, même
-règle que `countsInLeague`) et retire un membre (`admin_remove_league_member()`, jamais le créateur).
+(`admin_dismiss_league_reports()`), lit les membres avec leurs points et leur rang (`getLeagueMembers`,
+calculés par l'app avec le code de la page de la ligue, sur la saison qu'elle ouvre, depuis
+`admin_league_counting()`, #1311) et retire un membre (`admin_remove_league_member()`, jamais le créateur).
 Depuis #1213, la page Ligues a deux onglets dans l'URL (🎯 Pronos, 🏃 Manager : `?jeu=manager`).
 L'onglet Manager liste les ligues Manager avec leur état (mercato : tour en cours et clôture ;
 saison ; terminée : `admin_list_manager_leagues()`), leurs participants (taille d'équipe, budget
@@ -878,7 +888,7 @@ sous la sécurité par ligne : son propre prono seulement, avant le verrou (code
 une ligue dont il est membre et qui compte la compétition. Quitter une ligue ou oublier un prono
 retire ses lignes. Chaque membre lu porte ses épreuves ajoutées (`LeagueMember.countedEvents`) :
 `leagueLines` (classement, fil, trophées), « les pronos des autres » filtrés sur une ligue et
-`admin_league_members()` ne comptent que celles-là, en plus des règles de date d'arrivée, d'entrée
+le back-office (`admin_league_counting()`) ne comptent que celles-là, en plus des règles de date d'arrivée, d'entrée
 de la compétition et de familles. La migration a repris tous les pronos déjà posés dans les ligues
 de leur joueur qui comptaient leur compétition.
 
@@ -1380,8 +1390,8 @@ les clés VAPID, des rappels groupés (#681, règles de référence dans `src/do
   gagnant : doublé par un membre, a doublé un membre, lanterne rouge (dernier avec 0 pt sur ses
   finales de la ligue alors que tous les autres ont marqué), seul à rater le vainqueur d'une
   finale, seul à le trouver (deux autres au moins dans les deux cas). Les points de ligue se
-  comptent comme son classement (`admin_league_members` : pronos ajoutés à la ligue, jokers
-  compris) ; le message ne nomme qu'un membre de la ligue, jamais un joueur bloqué. Il parle de la
+  comptent sur les pronos ajoutés à la ligue, avec les jokers de ligne (sans Chrono, Miroir ni
+  Sabotage) ; le message ne nomme qu'un membre de la ligue, jamais un joueur bloqué. Il parle de la
   ligue, jamais du classement général : il ne répète pas « Résultats du soir ».
 
 Boîte à idées (v0.39, #1349) : « 💡 Une idée pour l'app ? » (`/profil/idee`, depuis Réglages › Appli,
@@ -1636,6 +1646,9 @@ J4 et J5, le cas des cotes ci-dessus (A 2, B 3, C 1,5, autre 8 ; X non proposé 
 | J16 | Marges du Chrono par famille | 0,10 s ; 1 s ; 3 s ; 5 cm ; 30 cm ; 50 points |
 | J17 | Cocorico : A, C, B avec 0 Français bien placé ; A français ; A, B, D avec A et B français | 5 ; 8 ; 12 |
 | J18 | Cocorico à une compétition nationale ; sans Français engagé | grisé et refusé |
+| J19 | Valeurs réglées (#1311) : Double ×2,5 sur 5 points ; Tout ou rien ×3,5 sur un podium parfait | 13 (12,5 arrondi) ; 42 |
+| J20 | Outsider ×1,5 sur le cas J5 ; Cocorico ×1,5 sur A, C, B avec A français | 44 ; 7 (6,5 arrondi) |
+| J21 | Sabotage 25 %, Miroir + 8, Chrono + 20 pour une compétition, valeurs de départ pour celle d'avant | chaque épreuve compte les valeurs de sa compétition |
 
 **Points Manager (v0.15, tests Vitest).** Tables World Athletics, édition 2025
 (`src/domain/world-athletics-points.ts`, #428) ; bonus (`src/domain/manager-bonus.ts`, #430) et

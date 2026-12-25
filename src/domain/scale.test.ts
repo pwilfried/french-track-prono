@@ -149,6 +149,9 @@ describe("isScaleValue", () => {
     ["flair_min_players", 100, true],
     ["odds_exact", 5, true],
     ["mark_near", NaN, false],
+    ["joker_double", 2.5, true],
+    ["joker_double", 2.2, false],
+    ["joker_double", 3.5, false],
     ["no_such_rule", 1, false],
   ])("%s at %d: %s", (key, value, valid) => {
     expect(isScaleValue({ key, value })).toBe(valid);
@@ -195,6 +198,24 @@ describe("scaleChanges", () => {
     ).toEqual([
       { key: "exact_slot", before: 3, after: 4 },
       { key: "flair_bonus", before: 2, after: 0 },
+    ]);
+  });
+
+  it("lists the values of the jokers after the others (#1311)", () => {
+    expect(
+      scaleChanges(
+        [
+          { key: "joker_double", value: 2 },
+          { key: "mark_near", value: 2 },
+        ],
+        [
+          { key: "joker_double", value: 2.5 },
+          { key: "mark_near", value: 3 },
+        ],
+      ),
+    ).toEqual([
+      { key: "mark_near", before: 2, after: 3 },
+      { key: "joker_double", before: 2, after: 2.5 },
     ]);
   });
 });

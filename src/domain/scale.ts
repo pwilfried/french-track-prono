@@ -1,3 +1,4 @@
+import { isJokerValue, jokerRuleKey, valuedJokerOf, VALUED_JOKERS } from "./joker-values";
 import type { ScoringRules } from "./scoring";
 
 /** One value of the scale, by its key in snake case (`exact_slot`…). */
@@ -96,6 +97,8 @@ const isWhole = (value: number, unit: number) =>
 
 /** Whether the admin may save this value. */
 export function isScaleValue({ key, value }: ScaleValue): boolean {
+  const joker = valuedJokerOf(key);
+  if (joker) return isJokerValue(joker, value);
   const bounds = scaleBounds(key);
   return (
     bounds !== null && value >= bounds.min && value <= bounds.max && isWhole(value, bounds.unit)
@@ -118,12 +121,15 @@ export function nextScaleValue({ key, value }: ScaleValue, direction: 1 | -1): n
 /** A value the admin changes. */
 export type ScaleChange = { key: string; before: number; after: number };
 
+/** The calculation first, then the values of the jokers (#1311). */
+const CHANGE_ORDER = [...SCALE_KEYS, ...VALUED_JOKERS.map(jokerRuleKey)];
+
 /** What `proposed` changes in the current scale, in its order; invalid values are left out. */
 export function scaleChanges(
   current: readonly ScaleValue[],
   proposed: readonly ScaleValue[],
 ): ScaleChange[] {
-  return SCALE_KEYS.flatMap((key) => {
+  return CHANGE_ORDER.flatMap((key) => {
     const before = current.find((v) => v.key === key)?.value;
     const after = proposed.find((v) => v.key === key);
     if (before === undefined || !after || after.value === before || !isScaleValue(after)) return [];

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
 import { DEFAULT_RULES } from "@/domain/scoring";
 
 import {
@@ -76,7 +77,9 @@ if (url && key) {
       await promoteToAdmin(admin);
       const { competitionSlug, events } = createTestCompetition({ open: 0, locked: 1 });
       sql(`insert into scale_versions (key, value, corrects)
-        select 'exact_slot', 9, id from competitions where slug = '${competitionSlug}'`);
+        select r.key, r.value, c.id from competitions c,
+          (values ('exact_slot', 9), ('joker_double', 2.5)) r(key, value)
+        where c.slug = '${competitionSlug}'`);
 
       // when its final is read to be scored
       const event = await createSupabasePointsRepository(admin.client).loadEvent(
@@ -85,6 +88,7 @@ if (url && key) {
 
       // then it counts with that scale
       expect(event!.rules).toEqual({ ...DEFAULT_RULES, exactSlot: 9 });
+      expect(event!.jokerValues).toEqual({ ...DEFAULT_JOKER_VALUES, double: 2.5 });
     });
   });
 

@@ -3,7 +3,6 @@ import type { League, LeagueMember, LeagueRepository } from "@/application/leagu
 import { INVITE_ALPHABET, INVITE_LENGTH, leagueCapacity } from "@/domain/league";
 import { UseCaseError } from "@/application/errors";
 import { isBannedName } from "@/domain/banned-names";
-import { DEFAULT_BIB } from "@/domain/bib";
 import { inScreenOrder, type LeagueFamilyRule } from "@/domain/league-families";
 import {
   JOKER_SETS,
@@ -117,6 +116,27 @@ export function createInMemoryLeagueStore(
     ...familiesOf(l.families),
   });
 
+  /** Every member of a league, gone or not (#1202). */
+  const membersOf = (league: Stored): LeagueMember[] => {
+    const everyone = [
+      ...league.members,
+      ...[...gone.keys()]
+        .filter((key) => key.startsWith(`${league.id}:`))
+        .map((key) => key.slice(league.id.length + 1)),
+    ];
+    return everyone.map((id) => {
+      const key = `${league.id}:${id}`;
+      const left = gone.get(key);
+      const past = absences.get(key);
+      return {
+        ...profiles.get(id)!,
+        joinedAt: joinedAt.get(key),
+        ...(left ? { leftAt: left.leftAt, ...(left.removed ? { removed: true } : {}) } : {}),
+        ...(past ? { absences: past.map((a) => ({ ...a })) } : {}),
+        ...(exclusions.has(key) ? { excludedFrom: [...exclusions.get(key)!] } : {}),
+      };
+    });
+  };
   return {
     /**
      * The admin excludes a member from the league ranking of the season of `competitionSlug`
@@ -142,20 +162,19 @@ export function createInMemoryLeagueStore(
             competitions: [...l.competitionSlugs],
           }));
         },
-        async members(leagueId) {
+        async counting(leagueId) {
           if (!options.isAdmin) return "not_admin";
           const league = leagues.get(leagueId);
-          if (!league) return [];
-          // No points in this double: every member shares the first place.
-          return league.members.map((id) => ({
-            userId: id,
-            pseudo: profiles.get(id)?.pseudo ?? id,
-            bib: profiles.get(id)?.bib ?? DEFAULT_BIB,
-            isOwner: id === league.ownerId,
-            joinedAt: joinedAt.get(`${leagueId}:${id}`) ?? new Date().toISOString(),
-            points: 0,
-            rank: 1,
-          }));
+          if (!league) return "unknown";
+          return {
+            ownerId: league.ownerId,
+            competitionSlugs: [...league.competitionSlugs],
+            competitionAddedAt: { ...league.competitionAddedAt },
+            ...familiesOf(league.families),
+            members: membersOf(league),
+            // No joker played in this double.
+            plays: [],
+          };
         },
         async dismissReports(leagueId) {
           if (!options.isAdmin) return "not_admin";
@@ -236,25 +255,7 @@ export function createInMemoryLeagueStore(
         },
         async members(leagueId) {
           const league = leagues.get(leagueId);
-          if (!league || !league.members.includes(me)) return null;
-          const everyone = [
-            ...league.members,
-            ...[...gone.keys()]
-              .filter((key) => key.startsWith(`${leagueId}:`))
-              .map((key) => key.slice(leagueId.length + 1)),
-          ];
-          return everyone.map((id) => {
-            const key = `${leagueId}:${id}`;
-            const left = gone.get(key);
-            const past = absences.get(key);
-            return {
-              ...profiles.get(id)!,
-              joinedAt: joinedAt.get(key),
-              ...(left ? { leftAt: left.leftAt, ...(left.removed ? { removed: true } : {}) } : {}),
-              ...(past ? { absences: past.map((a) => ({ ...a })) } : {}),
-              ...(exclusions.has(key) ? { excludedFrom: [...exclusions.get(key)!] } : {}),
-            };
-          });
+          return league && league.members.includes(me) ? membersOf(league) : null;
         },
         async leave(leagueId) {
           const league = leagues.get(leagueId);

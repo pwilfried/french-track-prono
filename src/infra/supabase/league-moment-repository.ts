@@ -12,7 +12,8 @@ import { isMomentKind, type FeedMoment, type FeedTrophy } from "@/domain/league-
 import { leaguePlaysOf, type LeaguePlayRow } from "./league-plays";
 import { periodsOf, type MemberPeriodsJson } from "./member-periods";
 
-type LeagueRow = {
+/** A league as admin_moment_leagues and admin_league_counting give it. */
+export type LeagueRow = {
   id: string;
   competitions: { slug: string; added_at: string | null }[] | null;
   families: { family: LeagueFamily; added_at: string | null }[];
@@ -62,7 +63,7 @@ const iso = (value: string) => new Date(value).toISOString();
 const isGender = (gender: string | null | undefined): gender is "F" | "M" | "X" =>
   gender === "F" || gender === "M" || gender === "X";
 
-function leagueOf(row: LeagueRow): MomentLeague {
+export function leagueOf(row: LeagueRow): MomentLeague {
   const competitions = row.competitions ?? [];
   const dated = competitions.flatMap((c) => (c.added_at ? [[c.slug, iso(c.added_at)] as const] : []));
   return {

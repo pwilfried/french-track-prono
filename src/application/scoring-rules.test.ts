@@ -60,6 +60,15 @@ describe("saveScale", () => {
     ]);
   });
 
+  it("saves the value of a joker (#1311)", async () => {
+    const { repo, saves } = repository([]);
+    const rules = [{ key: "joker_double", value: 2.5 }];
+
+    await saveScale({ rules: repo }).execute({ rules, announcement: null });
+
+    expect(saves).toEqual([{ rules, announcement: null }]);
+  });
+
   it("saves without a word to the players", async () => {
     const { repo, saves } = repository([]);
 
@@ -74,6 +83,16 @@ describe("saveScale", () => {
       "one value out of its bounds",
       { rules: [four, { key: "exact_slot", value: 100 }] },
       "SCORING_RULE_INVALID",
+    ],
+    [
+      "a joker value past its bounds (#1311)",
+      { rules: [{ key: "joker_double", value: 3.5 }] },
+      "JOKER_VALUE_INVALID",
+    ],
+    [
+      "a joker value between two steps",
+      { rules: [{ key: "joker_double", value: 2.2 }] },
+      "JOKER_VALUE_INVALID",
     ],
     ["an unknown rule", { rules: [{ key: "bonus", value: 2 }] }, "SCORING_RULE_UNKNOWN"],
     [

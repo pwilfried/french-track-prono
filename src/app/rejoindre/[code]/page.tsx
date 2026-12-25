@@ -6,10 +6,12 @@ import { JoinByLinkForm } from "@/components/leagues/league-forms";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { buttonVariants } from "@/components/ui/button";
 import { formatInviteCode, normalizeInviteCode } from "@/domain/league";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { jokerSetOf } from "@/domain/league-joker-choice";
 
 import { leaguePorts } from "../../ligues/data";
 import { messages } from "../../messages.fr";
+import { loadScale } from "../../scale";
 
 /**
  * Invite link `/rejoindre/K7M2QX`: a visitor signs in first and comes back here; a player joins with
@@ -47,7 +49,7 @@ export default async function InviteLinkPage({ params }: { params: Promise<{ cod
                     jokers.length,
                   )}
                 </h2>
-                <LeagueJokerList jokers={jokers} />
+                <LeagueJokerList jokers={jokers} values={jokerValuesOf(await loadScale())} />
                 <p className="text-sm text-muted-foreground">{messages.leagueJokers.invite.note}</p>
               </section>
             )}

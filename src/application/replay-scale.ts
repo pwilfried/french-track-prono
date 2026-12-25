@@ -1,6 +1,6 @@
 import { missingPodiumRanks } from "@/domain/official-result";
 import { placesChanged, rankPlayers, totalsOf } from "@/domain/ranking";
-import { scoringRulesOf } from "@/domain/scale";
+import { isScoringRule, scoringRulesOf } from "@/domain/scale";
 import { competitionSeason } from "@/domain/season";
 
 import {
@@ -80,6 +80,10 @@ export function replayScale(ports: {
     async execute(input: { rules: ScoringRule[]; today: string }): Promise<ScaleReplay | null> {
       const players = await ports.players.list();
       if (players === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      // The league jokers are not replayed: « nothing changed » would be wrong for their values.
+      if (!input.rules.every((r) => isScoringRule(r.key))) {
+        throw new UseCaseError("SCORING_RULE_UNKNOWN");
+      }
       checkRules(input.rules);
 
       const last = await lastFinished(input.today);

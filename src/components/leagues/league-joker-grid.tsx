@@ -5,6 +5,7 @@ import { useState } from "react";
 import { messages } from "@/app/messages.fr";
 import { JokerCard } from "@/components/game/joker-card";
 import { JOKER_ARTS, type JokerArtKind } from "@/components/game/joker-art";
+import type { JokerValues } from "@/domain/joker-values";
 import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
 
 const text = messages.leagues.jokersTab;
@@ -21,8 +22,11 @@ export function jokerArt(joker: PredictionJoker): JokerArtKind {
  */
 export function LeagueJokerGrid({
   jokers,
+  values,
 }: {
   jokers: readonly { joker: PredictionJoker; played: boolean }[];
+  /** The joker values in force (#1311). */
+  values: JokerValues;
 }) {
   const [selected, setSelected] = useState<PredictionJoker | null>(
     jokers.find((j) => !j.played)?.joker ?? null,
@@ -58,7 +62,7 @@ export function LeagueJokerGrid({
           <p className="font-game text-xl font-black text-game-gold-text uppercase">
             {names.name[selected]}
           </p>
-          <p>{names.explain[selected]}</p>
+          <p>{names.explain(values)[selected]}</p>
           <p className="text-sm text-game-ink-soft">{text.where}</p>
         </div>
       )}

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PointsRepository, ScoreLine } from "@/application/compute-event-points";
 import { UseCaseError } from "@/application/errors";
 import { parseMark, type MarkUnit } from "@/domain/discipline";
+import { jokerValuesOf } from "@/domain/joker-values";
 import type { JokerPoints } from "@/domain/league-jokers";
 import type { EventOdds } from "@/domain/odds";
 import { isFullScale, scoringRulesOf } from "@/domain/scale";
@@ -10,6 +11,7 @@ import type { ScoreReason } from "@/domain/scoring";
 
 import { slotFromRow } from "./podium-slot";
 import { readAfter } from "./read-all";
+import { scaleOf, type RuleRow } from "./scoring-rule-repository";
 
 type PredictionRow = {
   user_id: string;
@@ -112,12 +114,8 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
             }
           : null;
 
-      const scoring = scoringRulesOf(
-        (rules.data as { key: string; value: number | string }[]).map((row) => ({
-          key: row.key,
-          value: Number(row.value),
-        })),
-      );
+      const scale = scaleOf(rules.data as RuleRow[]);
+      const scoring = scoringRulesOf(Object.entries(scale).map(([key, value]) => ({ key, value })));
       if (!isFullScale(scoring)) return fail();
 
       return {
@@ -136,6 +134,7 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
             : {}),
         })),
         rules: scoring,
+        jokerValues: jokerValuesOf(scale),
         bets: {
           odds: eventOdds,
           tolerance: event.data.disciplines ? Number(event.data.disciplines.tolerance) : null,

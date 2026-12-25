@@ -260,6 +260,10 @@ from results r join hist_new_events e on e.id = r.event_id
 on conflict do nothing;
 
 -- ---------- Points ----------
+-- The rows above are not in the planner's statistics yet. When autoanalyze last saw these tables
+-- empty, it expects one row and reads every prediction again for each one: 100 s instead of 3.
+analyze predictions, results, hist_new_events, hist_players;
+
 -- Same rules and same query as « Points of the demo players » in demo.sql (scoring_rules of the
 -- database, as src/domain/scoring.ts): exact place, on the podium at another place, perfect
 -- podium, flair; no league joker is played here. Keep both in step.
@@ -270,7 +274,9 @@ with rules as (
          max(value) filter (where key = 'perfect_podium') as perfect_podium,
          max(value) filter (where key = 'flair_bonus') as flair_bonus,
          max(value) filter (where key = 'flair_threshold') as flair_threshold,
-         max(value) filter (where key = 'flair_min_players') as flair_min_players
+         max(value) filter (where key = 'flair_min_players') as flair_min_players,
+         max(value) filter (where key = 'joker_double') as joker_double,
+         max(value) filter (where key = 'joker_all_or_nothing') as joker_all_or_nothing
   from scoring_rules
 ),
 podium as (
@@ -317,8 +323,8 @@ totals as (
 )
 select c.user_id, c.event_id, c.competition_id, c.points,
        jsonb_build_object('jokers', jsonb_build_object(
-         'double', c.points * 2,
-         'all_or_nothing', case when c.perfect then c.points * 3 else 0 end,
+         'double', round(c.points * ru.joker_double)::int,
+         'all_or_nothing', case when c.perfect then round(c.points * ru.joker_all_or_nothing)::int else 0 end,
          'safety_net', c.net, 'spy', c.points, 'outsider', c.points),
        'reasons',
          (case when c.e1 then '[{"kind":"exact","slot":1}]' when c.o1 then '[{"kind":"on_podium","slot":1}]' else '[]' end)::jsonb
@@ -326,7 +332,7 @@ select c.user_id, c.event_id, c.competition_id, c.points,
       || (case when c.e3 then '[{"kind":"exact","slot":3}]' when c.o3 then '[{"kind":"on_podium","slot":3}]' else '[]' end)::jsonb
       || (case when c.perfect then '[{"kind":"perfect_podium"}]' else '[]' end)::jsonb
       || (case when c.flair then '[{"kind":"flair"}]' else '[]' end)::jsonb) as detail
-from totals c;
+from totals c, rules ru;
 
 insert into score_events (user_id, event_id, competition_id, source, points, reason, detail)
 select user_id, event_id, competition_id, 'prediction', points, 'prediction', detail

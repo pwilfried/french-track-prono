@@ -69,20 +69,28 @@ export function leagueModerationContract(name: string, world: () => Promise<Mode
       );
       expect((await w.reporter.joinPublic(league.id)).outcome).toBe("joined");
 
-      const members = await w.admin.members(league.id);
-      expect(members !== "not_admin" && members.map((m) => m.isOwner).sort()).toEqual([
-        false,
-        true,
-      ]);
-      const owner = members !== "not_admin" ? members.find((m) => m.isOwner)! : null;
-      const other = members !== "not_admin" ? members.find((m) => !m.isOwner)! : null;
-      expect(other && other.rank >= 1 && other.points).toBe(0);
+      // Everything its ranking counts comes with the members (#1311).
+      const counting = async () => {
+        const read = await w.admin.counting(league.id);
+        if (typeof read === "string") throw new Error(read);
+        return read;
+      };
+      const before = await counting();
+      expect(before).toMatchObject({ competitionSlugs: [w.competitionSlug], plays: [] });
+      expect(Object.keys(before.competitionAddedAt ?? {})).toEqual([w.competitionSlug]);
+      expect(before.members).toHaveLength(2);
+      const owner = before.members.find((m) => m.userId === before.ownerId);
+      const other = before.members.find((m) => m.userId !== before.ownerId);
+      expect(other).toMatchObject({ pseudo: expect.any(String), joinedAt: expect.any(String) });
 
       expect(await w.admin.removeMember(league.id, owner!.userId)).toBe("owner");
       expect(await w.admin.removeMember(league.id, other!.userId)).toBe("done");
       expect(await w.admin.removeMember(league.id, other!.userId)).toBe("unknown");
-      const left = await w.admin.members(league.id);
-      expect(left !== "not_admin" && left.length).toBe(1);
+      // Gone, the member keeps their place in the ranking (#1202).
+      const after = await counting();
+      expect(after.members.filter((m) => !m.leftAt)).toHaveLength(1);
+      expect(after.members).toHaveLength(2);
+      expect(await w.admin.counting(crypto.randomUUID())).toBe("unknown");
     });
 
     it("deletes a league", async () => {
@@ -108,7 +116,7 @@ export function leagueModerationContract(name: string, world: () => Promise<Mode
       const league = await w.creator.create("Intouchable", [w.competitionSlug], true);
 
       expect(await w.notAdmin.list()).toBe("not_admin");
-      expect(await w.notAdmin.members(league.id)).toBe("not_admin");
+      expect(await w.notAdmin.counting(league.id)).toBe("not_admin");
       expect(await w.notAdmin.dismissReports(league.id)).toBe("not_admin");
       expect(await w.notAdmin.rename(league.id, "Autre")).toBe("not_admin");
       expect(await w.notAdmin.remove(league.id)).toBe("not_admin");

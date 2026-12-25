@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import type { RankingLine, RankingRepository } from "@/application/rankings";
 
+import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
+
 import { createTestEvent, sql } from "./contract/database";
 import {
   rankingRepositoryContract,
@@ -33,6 +35,7 @@ const lines = (
     eventStartsAt,
     eventLockAt,
     eventFamily,
+    jokerValues: { ...DEFAULT_JOKER_VALUES, mirror: 8 },
   },
   {
     userId: bob,
@@ -44,6 +47,7 @@ const lines = (
     eventStartsAt,
     eventLockAt,
     eventFamily,
+    jokerValues: { ...DEFAULT_JOKER_VALUES, mirror: 8 },
   },
 ];
 
@@ -77,6 +81,9 @@ if (url && key) {
     const [ana, bob] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
     const pseudoOf = (id: string) => sql(`select pseudo from profiles where id = '${id}'`);
     const { competitionSlug, eventId } = createTestEvent();
+    // The values of this competition (#1311), not the current ones.
+    sql(`insert into scale_versions (key, value, corrects)
+      select 'joker_mirror', 8, id from competitions where slug = '${competitionSlug}'`);
     const isoOf = (column: string) =>
       new Date(
         sql(

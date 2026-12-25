@@ -1,5 +1,7 @@
 import { withinTolerance, type DisciplineFamily } from "./discipline";
+import { DEFAULT_JOKER_VALUES, type JokerValues, type ValuedJoker } from "./joker-values";
 import { countsForMember, type MembershipPeriods } from "./league";
+import { OTHER_ATHLETE } from "./podium-draft";
 import { rankPlayers, totalsOf } from "./ranking";
 import {
   scorePrediction,
@@ -54,9 +56,6 @@ export type PredictionJoker = (typeof PREDICTION_JOKERS)[number];
 /** The jokers new in the game: a « NEW » tag on their card until played. */
 export const NEW_JOKERS: readonly PredictionJoker[] = ["sabotage", "mirror", "chrono", "cocorico"];
 
-/** « Chrono » (#1248): the winner's mark within the margin of the family earns this. */
-const CHRONO_BONUS = 15;
-
 /**
  * The margin of « Chrono », in the unit of the family (#1248): ±0.10 s up to the 400 m (hurdles
  * and relays included), ±1 s from the 800 m to the 1500 m, ±3 s beyond, ±5 cm in the jumps, ±30 cm
@@ -98,9 +97,6 @@ export function cocoricoAllowed(event: { national: boolean; countries: readonly 
   return !event.national && event.countries.includes(FRANCE);
 }
 
-/** « Miroir »: the points of the leader, plus this. */
-export const MIRROR_BONUS = 5;
-
 /** « Miroir » is for the members outside the top 3 of the league when they play it. */
 export const MIRROR_TOP = 3;
 
@@ -121,12 +117,13 @@ export function isPredictionJoker(value: unknown): value is PredictionJoker {
 export type JokerPoints = Record<LineJoker, number>;
 
 /**
- * What each joker would make of a prediction. « Double »: ×2. « Tout ou rien »: ×3 on a perfect
- * podium, 0 otherwise. « Filet »: an athlete on the podium at the wrong place counts as at the right
+ * What each joker would make of a prediction, with the `values` of its competition (#1311), rounded
+ * to the nearest point. « Double »: the points times its value (×2). « Tout ou rien »: times its
+ * value (×3) on a perfect podium, 0 otherwise. « Filet »: an athlete on the podium at the wrong place counts as at the right
  * place (points and odds), the perfect podium bonus only for a true one. « Espion »: no effect on
- * the points. « Outsider »: the odds points of « autre athlète » are doubled. « Cocorico » (#1248):
- * each athlete of `french` at the right place counts their right-place points twice (the slot and
- * its odds), never the points of an athlete a place or two off.
+ * the points. « Outsider »: the odds points of « autre athlète » times its value (×2). « Cocorico »
+ * (#1248): the right-place points (the slot and its odds) of each athlete of `french` at the right
+ * place times its value (×2), never the points of an athlete a place or two off.
  */
 export function jokerPoints(
   prediction: ScoringPrediction,
@@ -135,6 +132,7 @@ export function jokerPoints(
   context: FlairContext,
   bets?: EventBets,
   french: ReadonlySet<string> = new Set(),
+  values: JokerValues = DEFAULT_JOKER_VALUES,
 ): JokerPoints {
   const plain = scorePrediction(prediction, official, rules, context, bets);
   const perfect = plain.reasons.some((r) => r.kind === "perfect_podium");
@@ -144,7 +142,7 @@ export function jokerPoints(
       r.kind === "exact" && french.has(athleteOf[r.slot]) ? [r.slot] : [],
     ),
   );
-  const frenchBonus = plain.reasons.reduce(
+  const frenchPoints = plain.reasons.reduce(
     (sum, r) =>
       r.kind === "exact" && rightPlace.has(r.slot)
         ? sum + rules.exactSlot
@@ -154,14 +152,15 @@ export function jokerPoints(
     0,
   );
   return {
-    double: plain.points * 2,
-    all_or_nothing: perfect ? plain.points * 3 : 0,
+    double: Math.round(plain.points * values.double),
+    all_or_nothing: perfect ? Math.round(plain.points * values.all_or_nothing) : 0,
     safety_net: scorePrediction(prediction, official, rules, context, bets, { netWrongPlace: true })
       .points,
     spy: plain.points,
-    outsider: scorePrediction(prediction, official, rules, context, bets, { otherOddsFactor: 2 })
-      .points,
-    cocorico: plain.points + frenchBonus,
+    outsider: scorePrediction(prediction, official, rules, context, bets, {
+      otherOddsFactor: values.outsider,
+    }).points,
+    cocorico: Math.round(plain.points + frenchPoints * (values.cocorico - 1)),
   };
 }
 
@@ -275,8 +274,36 @@ export function sabotageOutcomes(
     });
 }
 
-/** « Sabotage »: the points halved, rounded up. */
-export const sabotaged = (points: number) => Math.ceil(points / 2);
+/** « Sabotage »: the points less `percent` % (its value, 50 by default), rounded up. */
+const sabotaged = (points: number, percent: number) => Math.ceil((points * (100 - percent)) / 100);
+
+const EXAMPLE_PODIUM: OfficialLine[] = [
+  { athleteId: "A", rank: 1 },
+  { athleteId: "B", rank: 2 },
+  { athleteId: "C", rank: 3 },
+];
+const EXAMPLE_ODDS: EventBets = { odds: { proposed: [], other: 8 }, tolerance: null };
+
+/**
+ * What a value makes of a simple case, for the admin who sets it (#1311): a perfect podium with
+ * the joker (one French athlete on it for « Cocorico »), or the leader's for « Miroir »; for
+ * « Outsider », « autre athlète » alone, the winner with odds of 8.
+ */
+export function jokerExample(joker: ValuedJoker, value: number, rules: ScoringRules): number {
+  const nobody = { predictionCount: 0, winnerPicks: {} };
+  const values = { ...DEFAULT_JOKER_VALUES, [joker]: value };
+  if (joker === "outsider") {
+    const other = { first: OTHER_ATHLETE, second: "Y", third: "Z" };
+    const won = EXAMPLE_PODIUM.slice(0, 1);
+    return jokerPoints(other, won, rules, nobody, EXAMPLE_ODDS, undefined, values).outsider;
+  }
+  const perfect = { first: "A", second: "B", third: "C" };
+  const french = new Set(["A"]);
+  const points = jokerPoints(perfect, EXAMPLE_PODIUM, rules, nobody, undefined, french, values);
+  if (joker === "sabotage") return sabotaged(points.spy, value);
+  if (joker === "mirror" || joker === "chrono") return points.spy + value;
+  return points[joker];
+}
 
 /** A score line as the league jokers need it. */
 type LeagueLine = {
@@ -292,6 +319,8 @@ type LeagueLine = {
   eventFamily?: DisciplineFamily;
   /** The winner's mark in the results, in the unit of the discipline (#1248). */
   winnerMark?: number | null;
+  /** The joker values of the event's competition (#1311); absent: the first ones. */
+  jokerValues?: JokerValues;
 };
 
 /** The member of a league as the jokers need them: when they were in it. */
@@ -299,10 +328,11 @@ export type JokerMember = { userId: string } & MembershipPeriods;
 
 /**
  * The points of a league's lines with its jokers (#1090, #1247). First the joker of each line on
- * its own (Double, Filet…, « Chrono » +15 when the winner's mark is within its margin, #1248). Then, event after event in the order of their lock: the sabotages, each
- * target hit once (points halved, rounded up); then « Miroir », the points of the leader of the
+ * its own (Double, Filet…, « Chrono » when the winner's mark is within its margin, #1248). Then, event after event in the order of their lock: the sabotages, each
+ * target hit once (points cut, rounded up); then « Miroir », the points of the leader of the
  * league at the lock (its 1st on the events locked before, in the order of the league's ranking),
- * after their own joker and a sabotage, plus 5, the player's own podium left out. A leader who
+ * after their own joker and a sabotage, plus its bonus, the player's own podium left out. The
+ * values are those of each event's competition (#1311): a later change never moves a ranking. A leader who
  * played « Miroir » too lends the points before it. `members` tells who was in the league at the
  * lock; absent: everyone.
  */
@@ -345,6 +375,7 @@ export function leagueJokerEffects<T extends LeagueLine>(
   members?: readonly JokerMember[],
 ): { lines: T[]; effects: JokerEffect[] } {
   const effects: JokerEffect[] = [];
+  const valuesOf = (l: LeagueLine) => l.jokerValues ?? DEFAULT_JOKER_VALUES;
   if (plays.length === 0) return { lines, effects };
   const key = (userId: string, eventId: string) => `${userId}:${eventId}`;
   const playOf = new Map(plays.map((p) => [key(p.userId, p.eventId), p]));
@@ -353,7 +384,7 @@ export function leagueJokerEffects<T extends LeagueLine>(
     if (!play) return l;
     const bonus =
       play.joker === "chrono" && chronoHit(play.mark, l.winnerMark, l.eventFamily)
-        ? CHRONO_BONUS
+        ? valuesOf(l).chrono
         : 0;
     return { ...l, points: pointsWithJoker(l, play.joker) + bonus };
   });
@@ -379,7 +410,7 @@ export function leagueJokerEffects<T extends LeagueLine>(
       const i = s.hit ? at(s.target!) : -1;
       if (i >= 0) {
         const before = out[i].points;
-        out[i] = { ...out[i], points: sabotaged(before) };
+        out[i] = { ...out[i], points: sabotaged(before, valuesOf(out[i]).sabotage) };
         effects.push({
           kind: "sabotage",
           userId: s.userId,
@@ -403,7 +434,7 @@ export function leagueJokerEffects<T extends LeagueLine>(
       if (i < 0) continue;
       const leader = ranked.find((r) => r.userId !== m.userId);
       const leaderPoints = leader ? (lent.get(leader.userId) ?? 0) : 0;
-      const points = leaderPoints + MIRROR_BONUS;
+      const points = leaderPoints + valuesOf(out[i]).mirror;
       out[i] = { ...out[i], points, reasons: [] };
       if (leader)
         effects.push({

@@ -1,7 +1,7 @@
 -- pgTAP: a competition is scored with the scale in force at its first lock (#1309); a correction
 -- is the exception. Rolled back at the end.
 begin;
-select plan(36);
+select plan(45);
 
 insert into auth.users (id, email) values
   ('c1309000-0000-0000-0000-000000000001', 'admin@example.test'),
@@ -53,6 +53,21 @@ select is(pg_temp.scale('t1309-empty', 'exact_slot'), 4::numeric,
 select lives_ok($$select admin_set_scoring_rule('exact_slot', 6)$$, 'the admin changes it again');
 select is(pg_temp.scale('t1309-coming', 'exact_slot'), 6::numeric, 'the last value saved wins');
 select lives_ok($$select admin_set_scoring_rule('flair_bonus', 0)$$, '0 switches a bonus off');
+-- The joker values (#1311) follow the same rule, within their bounds.
+select lives_ok($$select admin_set_scoring_rule('joker_double', 2.5)$$, 'the admin changes a joker value');
+select is(pg_temp.scale('t1309-running', 'joker_double'), 2::numeric,
+  'a joker value changed during a competition does not touch it');
+select is(pg_temp.scale('t1309-over', 'joker_double'), 2::numeric, 'nor a past one');
+select is(pg_temp.scale('t1309-coming', 'joker_double'), 2.5, 'the next competition takes it');
+select throws_ok($$select admin_set_scoring_rule('joker_double', 3.5)$$, '22023', null,
+  'a joker value above its bounds is refused');
+select throws_ok($$select admin_set_scoring_rule('joker_double', 1)$$, '22023', null,
+  'a joker value below its bounds is refused');
+select throws_ok($$select admin_set_scoring_rule('joker_sabotage', 52)$$, '22023', null,
+  'a joker value between two steps is refused');
+select lives_ok($$select admin_set_scoring_rule('joker_mirror', 0)$$, 'the mirror may add nothing');
+select throws_ok($$select admin_correct_scale('t1309-running', '{"joker_chrono": 31}', 'Erreur', 'Titre', null)$$,
+  '22023', null, 'a correction keeps the bounds too');
 select throws_ok($$select admin_set_scoring_rule('exact_slot', 'NaN')$$, '22023', null,
   'a value is a number');
 

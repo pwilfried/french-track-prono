@@ -1,4 +1,5 @@
 import { checkAnnouncement, type AnnouncementInput } from "@/domain/community";
+import { valuedJokerOf } from "@/domain/joker-values";
 import { isScaleValue, isScoringRule, SCALE_KEYS, type ScaleValue } from "@/domain/scale";
 
 import { MAX_CORRECTION_REASON } from "./edit-competition";
@@ -76,8 +77,14 @@ export function competitionScoringRules(ports: {
 
 /** Refuses values the scale cannot take, as codes: an unknown rule, or one out of its bounds. */
 export function checkRules(rules: readonly ScoringRule[]): void {
-  if (!rules.every((r) => isScoringRule(r.key))) throw new UseCaseError("SCORING_RULE_UNKNOWN");
-  if (!rules.every(isScaleValue)) throw new UseCaseError("SCORING_RULE_INVALID");
+  const isJoker = (r: ScoringRule) => valuedJokerOf(r.key) !== null;
+  if (!rules.every((r) => isScoringRule(r.key) || isJoker(r))) {
+    throw new UseCaseError("SCORING_RULE_UNKNOWN");
+  }
+  const invalid = rules.find((r) => !isScaleValue(r));
+  if (invalid) {
+    throw new UseCaseError(isJoker(invalid) ? "JOKER_VALUE_INVALID" : "SCORING_RULE_INVALID");
+  }
 }
 
 function checkChange(rules: readonly ScoringRule[]) {

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { Discipline } from "@/domain/discipline";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { PREDICTION_JOKERS } from "@/domain/league-jokers";
 
 const t = messages.rules;
@@ -103,7 +104,8 @@ export function MarksRulesBody({
 }
 
 /** The league jokers: the rule, then every active joker with its explanation. */
-export function JokerRulesBody() {
+export function JokerRulesBody({ scale }: { scale: Scale }) {
+  const explain = messages.leagueJokers.explain(jokerValuesOf(scale));
   return (
     <>
       <p>{t.joker}</p>
@@ -111,7 +113,7 @@ export function JokerRulesBody() {
         {PREDICTION_JOKERS.map((joker) => (
           <div key={joker}>
             <dt className="inline font-bold">{messages.leagueJokers.name[joker]} : </dt>
-            <dd className="inline">{messages.leagueJokers.explain[joker]}</dd>
+            <dd className="inline">{explain[joker]}</dd>
           </div>
         ))}
       </dl>
@@ -161,7 +163,7 @@ export function ScaleRules({
       </RulesSection>
 
       <RulesSection id={id("joker")} title={t.jokerTitle} level={level}>
-        <JokerRulesBody />
+        <JokerRulesBody scale={scale} />
       </RulesSection>
 
       <RulesSection id={id("flair")} title={t.flairTitle} level={level}>

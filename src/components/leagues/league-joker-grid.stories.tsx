@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
+import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
 
 import { LeagueJokerGrid } from "./league-joker-grid";
 
@@ -12,6 +13,7 @@ const meta = {
   title: "Leagues/LeagueJokerGrid",
   component: LeagueJokerGrid,
   args: {
+    values: DEFAULT_JOKER_VALUES,
     jokers: [
       { joker: "double", played: false },
       { joker: "all_or_nothing", played: false },
@@ -42,7 +44,7 @@ export const Default: Story = {
       "aria-pressed",
       "true",
     );
-    await expect(canvas.getByText(names.explain.safety_net)).toBeVisible();
+    await expect(canvas.getByText(names.explain(DEFAULT_JOKER_VALUES).safety_net)).toBeVisible();
     await expect(canvas.getByText(text.where)).toBeVisible();
   },
 };
@@ -59,7 +61,9 @@ export const SomePlayed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.intro(1))).toBeVisible();
-    await expect(canvas.getByText(names.explain.all_or_nothing)).toBeVisible();
+    await expect(
+      canvas.getByText(names.explain(DEFAULT_JOKER_VALUES).all_or_nothing),
+    ).toBeVisible();
   },
 };
 
