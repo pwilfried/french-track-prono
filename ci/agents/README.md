@@ -166,6 +166,10 @@ Une tâche `agent:waiting-quota` est relancée par un passage planifié d'agents
 lancement manuel (Actions → agents-merge → Run workflow) : le cron horaire de GitHub saute souvent
 des heures (#736).
 
+Une machine figée ou en échec avant le démarrage de Claude (checkout, Node, `npm ci`) est arrêtée en
+10 min au plus par étape ; `not-started.sh` libère alors l'issue ou la PR et la relance, une fois. Un
+deuxième arrêt de suite prévient le propriétaire (#2497). Un passage annulé à la main n'est pas relancé.
+
 ## Ce qui n'est pas automatique
 
 - Les captures d'écran 390 px (clair et sombre) : Claude ne les produit pas sur le runner ; l'issue
