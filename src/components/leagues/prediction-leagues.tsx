@@ -6,7 +6,7 @@ import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
 import type { LeagueKind, PredictionLeague } from "@/application/prediction-leagues";
 import { Lock, Medal } from "@/components/game/icons";
-import { jokerArt } from "@/components/leagues/league-joker-grid";
+import { jokerArt } from "@/components/game/joker-drawings";
 import { JokerHand, type HandCard } from "@/components/jokers/joker-hand";
 import { buttonVariants } from "@/components/ui/button";
 import { ChipStatus } from "@/components/ui/chip-status";

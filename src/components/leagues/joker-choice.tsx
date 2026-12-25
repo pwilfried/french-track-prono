@@ -8,7 +8,7 @@ import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { JokerArt, type JokerArtKind } from "@/components/game/joker-art";
 import { JokerCard } from "@/components/game/joker-card";
 import { Check } from "@/components/game/icons";
-import { MANAGER_JOKER_DRAWING } from "@/components/manager/manager-jokers";
+import { jokerArt, MANAGER_JOKER_DRAWING } from "@/components/game/joker-drawings";
 import { cn } from "@/lib/utils";
 import { DEFAULT_JOKER_VALUES, type JokerValues } from "@/domain/joker-values";
 import {
@@ -23,8 +23,6 @@ import {
 import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
 import { PROPOSED_MANAGER_JOKERS } from "@/domain/manager-joker-choice";
 import { MANAGER_JOKERS, type ManagerJoker } from "@/domain/manager-jokers";
-
-import { jokerArt } from "./league-joker-grid";
 
 const text = messages.leagueJokers;
 const GAME_TITLE = "font-game text-2xl leading-none font-black uppercase";

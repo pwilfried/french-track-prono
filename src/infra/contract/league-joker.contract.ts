@@ -28,6 +28,8 @@ export type LeagueJokerWorld = {
   anna: LeagueJokerRepository;
   bob: LeagueJokerRepository;
   cleo: LeagueJokerRepository;
+  /** An admin, in no league. */
+  admin: LeagueJokerRepository;
   lock: (eventId: string) => void;
   national: () => void;
   crowd: (eventId: string, count: number) => void;
@@ -51,6 +53,26 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
         "cocorico",
       ]);
       expect(await w.anna.setActive("predictions", "double", false)).toBe("not_admin");
+    });
+
+    it("gives the figures of every joker to an admin only (#1312)", async () => {
+      const w = await world();
+      await w.anna.play(w.leagueId, w.first, "double");
+      w.lock(w.first);
+
+      expect(await w.anna.stats("predictions")).toBe("not_admin");
+
+      const stats = await w.admin.stats("predictions");
+      if (stats === "not_admin") throw new Error("the admin reads the figures");
+      expect(stats.map((s) => s.joker)).toEqual(
+        (await w.admin.catalogue("predictions")).map((j) => j.joker),
+      );
+      // The database is shared with the other tests: at least this league and this card.
+      const double = stats.find((s) => s.joker === "double")!;
+      expect(double.leagues).toBeGreaterThanOrEqual(1);
+      expect(double.others).toBeGreaterThanOrEqual(1);
+      expect(double.played).toBeGreaterThanOrEqual(1);
+      expect(double.playedLeagues).toBeGreaterThanOrEqual(1);
     });
 
     it("reads the jokers the league received", async () => {

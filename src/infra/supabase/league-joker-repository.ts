@@ -3,12 +3,20 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { UseCaseError } from "@/application/errors";
 import type { JokerOutcome, LeagueJokerRepository } from "@/application/league-jokers";
 
+import type { JokerStats } from "@/domain/joker-stats";
+
 import { leaguePlaysOf, type LeaguePlayRow } from "./league-plays";
 import { slotFromRow } from "./podium-slot";
 
 /** A row of `league_spy_trend` (#1493, #1643): a place (1 to 3), its most picked athlete. */
 type SpyTrendRow = { place: number; athlete: string | null };
 const PLACES = ["first", "second", "third"] as const;
+
+/** A row of `admin_joker_stats` (#1312). */
+type JokerStatsRow = Omit<JokerStats, "joker" | "playedLeagues"> & {
+  kind: string;
+  played_leagues: number;
+};
 
 /** What `play_league_joker` and `remove_league_joker` raise, as outcomes. */
 const OUTCOMES: Record<string, JokerOutcome> = {
@@ -63,6 +71,26 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
       if (error.code === "42501") return "not_admin";
       if (error.code === "P0002") return "unknown";
       return fail();
+    },
+
+    async stats(game) {
+      const { data, error } = await client
+        .rpc("admin_joker_stats")
+        .eq("game", game)
+        .returns<JokerStatsRow[]>();
+      if (error?.code === "42501") return "not_admin";
+      if (error) fail();
+      return (data as JokerStatsRow[]).map((row) => ({
+        joker: row.kind,
+        leagues: row.leagues,
+        told: row.told,
+        others: row.others,
+        played: row.played,
+        playedLeagues: row.played_leagues,
+        measured: row.measured,
+        points: row.points === null ? null : Number(row.points),
+        winners: row.winners,
+      }));
     },
 
     async leagueJokers(leagueId) {

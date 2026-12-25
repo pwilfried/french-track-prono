@@ -135,6 +135,29 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
           found.active = active;
           return "saved";
         },
+        // The fake keeps no points: nothing is measured. Its leagues are prediction leagues.
+        async stats(game) {
+          if (!options.isAdmin) return "not_admin";
+          const leagues = game === "predictions" ? world.leagues : [];
+          return catalogue[game].map(({ joker }) => {
+            const having = leagues.filter((l) => l.jokers.includes(joker));
+            const told = leagues.filter(
+              (l) => !l.isPublic && !started(l) && !l.jokers.includes(joker),
+            );
+            const cards = plays.filter((p) => p.joker === joker && !open(p.eventId) && !missed(p));
+            return {
+              joker,
+              leagues: having.length,
+              told: told.length,
+              others: leagues.length - told.length,
+              played: cards.length,
+              playedLeagues: new Set(cards.map((p) => p.leagueId)).size,
+              measured: 0,
+              points: null,
+              winners: 0,
+            };
+          });
+        },
         async leagueJokers(leagueId) {
           return [...(leagueOf(leagueId)?.jokers ?? [])];
         },
