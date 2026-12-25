@@ -290,6 +290,12 @@ Quand tu tournes là-bas :
   cela : #2206 (e2e « 3 manquants », minimum par famille passé à 4), #2217 (pgTAP qui supposait
   5 compétitions pour 4 joueurs par défaut), #2218 (story qui attendait « trois dernières
   saisons ») (REX v0.62.0, #2231).
+- Ta PR ajoute une migration : juste avant de pousser, `git fetch origin main`, puis vérifie que
+  son numéro est supérieur au dernier de `origin/main`
+  (`git ls-tree --name-only origin/main supabase/migrations/ | tail -1`) ; sinon, renomme-la
+  (`git mv`) avec un numéro plus grand. En v0.67.0, #2437 et #2448 (deux fois) ont été renvoyées
+  à Claude pour une migration au même numéro qu'une autre fusionnée entre-temps : un créneau
+  chacune pour un simple renommage (REX v0.67.0, #2467).
 - Ta migration supprime ou renomme une colonne : cherche-la partout hors migrations
   (`grep -rn <colonne> supabase/ ci/ scripts/ src/ e2e/ | grep -v supabase/migrations/`) et
   corrige tous les usages dans la même PR, scripts de données compris. En v0.54.0, #1870 a supprimé
@@ -475,6 +481,16 @@ sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en 
   boutons « Filtrer » et chaque correction déplaçait l'échec au clic suivant (PR #1574, #1673).
   Le renvoi d'une PR rouge (`ci/agents/merge-sweep.sh`) le rappelle quand le log contient cette
   erreur ;
+- **filtre par texte chaque `getByRole("status")`, `"alert"` ou `"dialog"`** : une PR qui ajoute
+  un élément de ce rôle à une page cherche ces sélecteurs dans `e2e/`
+  (`grep -rn 'getByRole("status"\|getByRole("alert"\|getByRole("dialog"' e2e/`) et les filtre par
+  texte (`{ name: … }` ou `filter({ hasText: … })`) dans la même PR. En v0.67.0, #2446 puis #2452
+  ont été renvoyées pour la même « strict mode violation » dans `e2e/manager-rules.spec.ts` : un
+  nouveau `role="status"`, puis un nouveau `role="alert"` sur la page (REX v0.67.0, #2467) ;
+- **met en pause la tâche `pg_cron` qui modifie l'état qu'il lit** (`cron.alter_job(jobid,
+  active := false)`) et la réactive dans `afterEach`, même si la préparation échoue (modèle :
+  `e2e/admin-manager-mercatos.spec.ts`). En v0.67.0, ce test a fait rougir `main` : la tâche
+  `manager-rounds` clôt chaque minute le tour qu'il voulait voir « bloqué » (#2457) ;
 - ne fait pas tourner de tâche lourde (recalcul de tout le classement, attribution de trophées pour
   tous) : il appelle la fonction ciblée sur ses propres données ;
 - **prépare toutes les lignes que le calcul exige** quand il lit un classement ou des points de
