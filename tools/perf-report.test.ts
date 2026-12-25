@@ -5,7 +5,6 @@ import {
   renderColdTable,
   renderTable,
   slowest,
-  wokeUp,
   type ColdResult,
   type PageResult,
 } from "../perf/report";
@@ -18,27 +17,20 @@ const page = (name: string, normal: number, slow: number, requests: number | nul
   requests,
 });
 
-const cold = (firstByte: number | null): ColdResult => ({
-  name: "home",
-  path: "/home",
-  first: { ttfb: firstByte, content: 2400, hydrated: 2000 },
-  warm: { ttfb: 60, content: 1200, hydrated: 900 },
-});
-
 describe("perf report", () => {
-  it("says the server slept only when the first byte came much later than usual", () => {
-    expect(wokeUp(cold(950))).toBe(true);
-    expect(wokeUp(cold(120))).toBe(false);
-    expect(wokeUp(cold(null))).toBe(false);
-  });
-
-  it("puts a first visit that woke nothing up in brackets, never as a cold one", () => {
-    const rows = renderColdTable([cold(950), cold(120)])
-      .split("\n")
-      .slice(2);
-    expect(rows).toEqual([
-      "| home (`/home`) | 950 | 2400 | 2000 | 60 | 1200 | 900 | oui |",
-      "| home (`/home`) | (120) | (2400) | (2000) | 60 | 1200 | 900 | pas sûr |",
+  it("puts the first visit after a quiet time next to the usual ones, with who saw it", () => {
+    const cold: ColdResult = {
+      name: "home",
+      path: "/home",
+      first: { ttfb: 25, content: 2400, hydrated: 2000 },
+      warm: { ttfb: 15, content: 1200, hydrated: 900 },
+      viewer: "player",
+      requestId: "abc-1-2",
+    };
+    const rows = renderColdTable([cold, { ...cold, viewer: "visitor", requestId: null }]);
+    expect(rows.split("\n").slice(2)).toEqual([
+      "| home (`/home`) | joueur | 2400 | 2000 | 1200 | 900 | abc-1-2 |",
+      "| home (`/home`) | visiteur | 2400 | 2000 | 1200 | 900 | n/d |",
     ]);
   });
 

@@ -33,7 +33,7 @@ import { performanceAdvisors, requestsIn, slowestQueries, type Window } from "./
  * page is a warm-up, not counted (a sleeping server function would weigh on one page only).
  *
  * PERF_COLD=15 measures that first visit instead (#2528): before each page, nobody visits for
- * 15 minutes, so the server function falls asleep. Normal connection only, no request count.
+ * 15 minutes, so the server falls asleep and its cached data expires. Normal connection only, no request count.
  */
 const VISITS = Number(process.env.PERF_VISITS ?? 3);
 const COLD_MINUTES = Number(process.env.PERF_COLD || 0);
@@ -137,8 +137,8 @@ async function measureCold(
     await new Promise((resolve) => setTimeout(resolve, COLD_MINUTES * 60_000));
     const measured = await visits(browser, current, path, false);
     current = measured.state;
-    const { first, timings: warm, finalPath } = measured;
-    results.push({ name, path, first, warm, finalPath });
+    const { first, timings: warm, finalPath, viewer, requestId } = measured;
+    results.push({ name, path, first, warm, viewer, requestId, finalPath });
     console.log(
       `${name} ${path} → ${finalPath}: ${JSON.stringify(first)} / ${JSON.stringify(warm)}`,
     );
@@ -149,7 +149,7 @@ async function measureCold(
     [
       `# Mesure à froid du ${date} (${process.env.E2E_BASE_URL}, en ms)`,
       "",
-      `À froid : une seule visite par page, après ${COLD_MINUTES} min sans visite du script. À chaud : médiane des ${VISITS} visites suivantes. Entre parenthèses : le serveur ne dormait peut-être pas.`,
+      `1re visite : une seule par page, après ${COLD_MINUTES} min sans visite du script. À chaud : médiane des ${VISITS} visites suivantes. Serveur endormi ou non : à vérifier avec le numéro de requête (docs/performance.md).`,
       "",
       renderColdTable(results),
       ...redirections(results),
@@ -236,7 +236,7 @@ async function goToTheApp(page: Page, path: string) {
     const response = await page.goto(path, { waitUntil: "load", timeout: 120_000 });
     const blocked =
       response?.status() === 403 || (await page.title()) === "Vercel Security Checkpoint";
-    if (!blocked) return;
+    if (!blocked) return response;
     if (attempt === 5) {
       throw new Error(
         "Vercel Security Checkpoint: add the firewall rule or VERCEL_AUTOMATION_BYPASS_SECRET (docs/performance.md)",
@@ -252,6 +252,8 @@ async function visits(browser: Browser, state: StorageState, path: string, slowP
   const windows: Window[] = [];
   let finalPath = path;
   let first: Timings = { ttfb: null, content: null, hydrated: null };
+  let viewer: string | null = null;
+  let requestId: string | null = null;
   // A session renewed during a visit (after an hour) is kept for the next one.
   let cookies = state.cookies;
   for (let i = 0; i <= VISITS; i++) {
@@ -282,7 +284,7 @@ async function visits(browser: Browser, state: StorageState, path: string, slowP
       }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-hydrated"] });
     });
     const start = new Date().toISOString();
-    await goToTheApp(page, path);
+    const response = await goToTheApp(page, path);
     await page
       .waitForFunction(() => document.documentElement.dataset.hydrated === "1", undefined, {
         timeout: 60_000,
@@ -305,6 +307,9 @@ async function visits(browser: Browser, state: StorageState, path: string, slowP
     await new Promise((resolve) => setTimeout(resolve, 1_500));
     if (i === 0) {
       first = timings;
+      const headers = response?.headers() ?? {};
+      viewer = headers["x-ftp-viewer"] ?? null;
+      requestId = headers["x-vercel-id"]?.split("::").pop() ?? null;
       continue;
     }
     samples.push(timings);
@@ -315,6 +320,8 @@ async function visits(browser: Browser, state: StorageState, path: string, slowP
   return {
     timings: { ttfb: pick("ttfb"), content: pick("content"), hydrated: pick("hydrated") },
     first,
+    viewer,
+    requestId,
     windows,
     finalPath,
     state: { ...state, cookies },

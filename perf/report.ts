@@ -23,18 +23,16 @@ export function slowest(pages: readonly PageResult[], count = 3): PageResult[] {
 }
 
 /** One page after a quiet time (#2528): the first visit, then the usual ones. */
-export type ColdResult = { name: string; path: string; first: Timings; warm: Timings };
-
-/**
- * Whether the first visit really woke the server function up. A quiet time does not prove it:
- * anyone may have visited in between. Starting a function adds most of a second to the first byte
- * (815 to 997 ms against 18 to 43 ms in Vercel's metrics, 25 Dec 2026), a warm one far less than
- * WAKE_UP_MS.
- */
-const WAKE_UP_MS = 300;
-export function wokeUp({ first, warm }: ColdResult): boolean {
-  return first.ttfb !== null && warm.ttfb !== null && first.ttfb - warm.ttfb >= WAKE_UP_MS;
-}
+export type ColdResult = {
+  name: string;
+  path: string;
+  first: Timings;
+  warm: Timings;
+  /** Who the app saw in the first visit: a signed-in player or a visitor, null when unknown. */
+  viewer: string | null;
+  /** Vercel's id of the first request, to look its start type up. */
+  requestId: string | null;
+};
 
 const ms = (value: number | null) => (value === null ? "n/d" : String(Math.round(value)));
 
@@ -59,18 +57,19 @@ export function renderTable(pages: readonly PageResult[]): string {
   ].join("\n");
 }
 
-/** The first visit of each page next to the usual ones; not called cold when nothing woke up. */
+/**
+ * The first visit of each page after a quiet time, next to the usual ones. It does not say the
+ * server slept: the first byte is as quick then (the shell of the page is sent at once), and someone
+ * may have visited in between. Vercel's metrics tell, by the id of the request.
+ */
 export function renderColdTable(pages: readonly ColdResult[]): string {
   return [
-    "| Page | TTFB à froid | Contenu à froid | Interactive à froid | TTFB à chaud | Contenu à chaud | Interactive à chaud | Serveur endormi |",
-    "|---|---:|---:|---:|---:|---:|---:|---|",
+    "| Page | Vu par | Contenu, 1re visite | Interactive, 1re visite | Contenu à chaud | Interactive à chaud | Requête Vercel |",
+    "|---|---|---:|---:|---:|---:|---|",
     ...pages.map((p) => {
-      const cold = wokeUp(p);
-      const first = [p.first.ttfb, p.first.content, p.first.hydrated].map((value) =>
-        cold ? ms(value) : `(${ms(value)})`,
-      );
-      const warm = [p.warm.ttfb, p.warm.content, p.warm.hydrated].map(ms);
-      const cells = [`${p.name} (\`${p.path}\`)`, ...first, ...warm, cold ? "oui" : "pas sûr"];
+      const viewer = { player: "joueur", visitor: "visiteur" }[p.viewer ?? ""] ?? "n/d";
+      const times = [p.first.content, p.first.hydrated, p.warm.content, p.warm.hydrated].map(ms);
+      const cells = [`${p.name} (\`${p.path}\`)`, viewer, ...times, p.requestId ?? "n/d"];
       return `| ${cells.join(" | ")} |`;
     }),
   ].join("\n");
