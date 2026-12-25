@@ -32,6 +32,11 @@ export type CompetitionSummary = {
   featured: boolean;
   /** The finals, to tell how ready the competition is. */
   finalEvents: { id: string; slug: string; startsAt: string }[];
+  /**
+   * ISO 8601, UTC: the first lock, kept once passed when an event is then added, moved or deleted
+   * (#2548); null until then: the earliest lock of the events counts.
+   */
+  firstLockAt: string | null;
   /** A draft (#1305): players and visitors see nothing of it until an admin publishes it. */
   draft: boolean;
 };
@@ -80,6 +85,7 @@ export interface CompetitionAdminRepository {
       | "level"
       | "featured"
       | "finalEvents"
+      | "firstLockAt"
       | "draft"
     >,
   ): Promise<string | "not_admin">;

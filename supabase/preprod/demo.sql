@@ -548,6 +548,11 @@ join demo_competitions k using (k)
 join competitions c on c.slug = k.slug
 where ev.competition_id = c.id and ev.slug = k.slug || '-' || lower(e.gender) || '-' || e.key;
 
+-- The first lock kept from an earlier load goes: each competition follows its new dates (#2548).
+update competitions c set first_lock_at = null
+from demo_competitions k
+where c.slug = k.slug;
+
 -- Closed mercatos: at their place around today.
 update manager_leagues ml
 set mercato_starts_at = now() - l.opened_days * interval '1 day',

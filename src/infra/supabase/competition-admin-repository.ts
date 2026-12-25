@@ -23,12 +23,13 @@ type CompetitionRow = {
   ends_on: string;
   featured: boolean;
   is_draft: boolean;
+  first_lock_at: string | null;
   events: { id: string; slug: string; starts_at: string; round: string; status: string }[];
   competition_athletes: { count: number }[];
 };
 
 const COLUMNS =
-  "slug, name, scope, venue, level, city, country_code, starts_on, ends_on, featured, is_draft, events(id, slug, starts_at, round, status), competition_athletes(count)";
+  "slug, name, scope, venue, level, city, country_code, starts_on, ends_on, featured, is_draft, first_lock_at, events(id, slug, starts_at, round, status), competition_athletes(count)";
 
 const summary = (row: CompetitionRow): CompetitionSummary => ({
   slug: row.slug,
@@ -49,6 +50,7 @@ const summary = (row: CompetitionRow): CompetitionSummary => ({
   finalEvents: row.events
     .filter((e) => e.round === "final")
     .map((e) => ({ id: e.id, slug: e.slug, startsAt: e.starts_at })),
+  firstLockAt: row.first_lock_at && new Date(row.first_lock_at).toISOString(),
   draft: row.is_draft,
 });
 
