@@ -268,12 +268,17 @@ Quand tu tournes là-bas :
   jetable, tourne sur le runner (#2221). Lance `npm run test:db` (pgTAP, contrôle SQL, adaptateurs ;
   environ 4 min, donc avec un délai de 10 min) avant de pousser, et donne son résultat dans ton
   résumé. Pendant que tu corriges, un seul fichier : `npm run test:db -- supabase/tests/x.test.sql`.
-  Si la commande dit qu'il n'y a pas de base ici, ou pour les e2e, la CI de la PR s'en charge ;
-  écris ces tests quand même.
+  Si la commande dit qu'il n'y a pas de base ici, la CI de la PR s'en charge ; écris ces tests
+  quand même.
+- Tu ajoutes ou modifies un fichier e2e : lance-le avant de pousser,
+  `npm run test:e2e:local -- e2e/x.spec.ts` (base remise à zéro, build, puis ce seul fichier ;
+  délai de 10 min), et dis dans ton résumé s'il est passé. « NOT RUN » (pas de base ou de
+  navigateur ici) : le test n'a pas tourné, la CI de la PR s'en charge ; dis-le aussi. En v0.68.0,
+  #2486 et #2496 ont été renvoyées pour un fichier e2e nouveau, jamais lancé (#2514).
 - Tu changes un texte, un nom d'onglet ou de bouton, un rôle ARIA ou la place d'un bouton : cherche
   l'ancien texte dans **tous** les tests e2e et dans le test de fumée de préprod
   (`grep -rn "<ancien texte>" e2e/ scripts/smoke.sh`) et mets-les à jour dans la même PR, pas
-  seulement le test de l'écran touché. Le e2e ne tourne pas sur ton runner : du 13 au 14 déc. 2026,
+  seulement le test de l'écran touché. La suite e2e complète ne tourne que dans la CI : du 13 au 14 déc. 2026,
   les 22 échecs e2e des PR de refonte venaient tous d'un test d'un autre parcours qui passait par
   l'écran changé (#1585), et chaque renvoi coûte un passage de Claude. Le test de fumée ne tourne
   qu'après la fusion, en préprod : en v0.47, le nouveau titre de `/connexion` y a annulé un
@@ -408,6 +413,7 @@ Disponibles : `npm run dev`, `npm run build`, `npm run start`, `npm run lint`,
 `npm run build-storybook`, `npm run test:e2e` (Playwright, Supabase local + `npm run build`),
 `supabase start`, `supabase db reset`, `supabase test db` (pgTAP),
 `npm run test:db` (base locale remise à zéro, puis pgTAP, contrôle SQL et adaptateurs),
+`npm run test:e2e:local -- e2e/x.spec.ts` (base locale remise à zéro, build, puis ce fichier e2e),
 `npm run db:open-events`, `npm run db:demo-players`, `npm run db:test-points`,
 `npm run db:load-euro`, `npm run db:euro-results` et `npm run db:demo-full` (données de test
 locales, voir `docs/SETUP.md`).

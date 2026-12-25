@@ -327,6 +327,10 @@ npm run build
 npm run test:e2e
 ```
 
+Un seul fichier, avec les étapes de la CI (base remise à zéro, jeu de démo, build) :
+`npm run test:e2e:local -- e2e/x.spec.ts` (`ci/e2e-local.sh`). Sans base locale ou sans navigateur,
+la commande écrit « NOT RUN » et sort sans erreur.
+
 - En CI, la suite tourne en 3 jobs parallèles « End-to-end shard N » (#1678), réunis dans le check
   « End-to-end tests » ; une poussée qui ne change que des fichiers `e2e/**/*.spec.ts` ne relance
   que ceux-là (voir `ci/e2e-scope.sh`).

@@ -170,8 +170,10 @@ des heures (#736).
 
 - Les captures d'écran 390 px (clair et sombre) : Claude ne les produit pas sur le runner ; l'issue
   « Go prod vX.Y.Z » sert à regarder les écrans en préprod avant de donner le go.
-- Les tests de bout en bout : Claude ne les lance pas, la CI de la PR le fait. pgTAP et les
-  adaptateurs, si : sur une issue `zone:db` ou `break-check`, ou une PR qui touche la base, `agents.yml` démarre une
-  base Supabase locale (environ 1 min) et Claude lance `npm run test:db` avant de pousser (#2221).
+- La suite de bout en bout : la CI de la PR la lance. Claude lance seulement les fichiers e2e
+  qu'il ajoute ou modifie (`npm run test:e2e:local -- e2e/x.spec.ts`, #2514), quand la base locale
+  est là. Même condition pour pgTAP et les adaptateurs : sur une issue `zone:db` ou `break-check`,
+  ou une PR qui touche la base, `agents.yml` démarre une base Supabase locale (environ 1 min) et
+  Claude lance `npm run test:db` avant de pousser (#2221).
 - Un tag de correctif sans milestone : à la main, comme avant. Avec un milestone `vX.Y.Z …`, il est
   posé automatiquement.
