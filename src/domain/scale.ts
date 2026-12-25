@@ -77,7 +77,10 @@ export type ScaleBounds = { min: number; max: number; step: number; unit: number
 
 const upTo = (max: number, min = 0): ScaleBounds => ({ min, max, step: 1, unit: 1 });
 
-/** #1310: 0 switches a bonus off; the flair threshold is a share of the players, by whole percent. */
+/**
+ * #1310: 0 switches a bonus off; the flair threshold is a share of the players, by whole percent.
+ * The database checks the same (`scoring_rules`, #2550).
+ */
 const BOUNDS: Record<string, ScaleBounds> = {
   exact_slot: upTo(10),
   wrong_place: upTo(5),
