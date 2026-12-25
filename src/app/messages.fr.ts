@@ -4907,7 +4907,6 @@ export const messages = {
     usedOn: (event: string) => `sur ${event}`,
     /** The jokers of a league being created, read only. */
     createTitle: "Les jokers de la ligue",
-    createEmpty: "Aucun joker dans cette ligue.",
     /** #2043: each card's effect in one sentence, readable at 320 px. */
     effect: (v: JokerValues) => ({
       double: `Points de l'épreuve ${times(v.double)}.`,

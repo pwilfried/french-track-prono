@@ -53,6 +53,10 @@ const RULE_NAMES: Record<string, keyof ScoringRules> = {
 /** The rules in the order they are shown: the podium, the coup de flair, the odds, the marks. */
 export const SCALE_KEYS: readonly string[] = Object.keys(RULE_NAMES);
 
+/** The values of `rules` by stored key, the reverse of `scoringRulesOf`. */
+export const storedScaleOf = (rules: ScoringRules): Record<string, number> =>
+  Object.fromEntries(Object.entries(RULE_NAMES).map(([key, name]) => [key, rules[name]]));
+
 /** Whether the calculation of the points uses this rule. */
 export const isScoringRule = (key: string): boolean => Object.hasOwn(RULE_NAMES, key);
 

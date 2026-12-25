@@ -8,24 +8,13 @@ import {
   type ScoringRule,
 } from "@/application/scoring-rules";
 import type { JokerGame } from "@/domain/league-jokers";
+import { storedScaleOf } from "@/domain/scale";
 import { DEFAULT_RULES } from "@/domain/scoring";
 
 import { publicCompetitions, publicEventReader, publicScale } from "./public-data";
 
 /** The scale by rule key, when the stored one cannot be read. */
-const DEFAULTS: Record<string, number> = {
-  exact_slot: DEFAULT_RULES.exactSlot,
-  wrong_place: DEFAULT_RULES.wrongPlace,
-  perfect_podium: DEFAULT_RULES.perfectPodium,
-  flair_bonus: DEFAULT_RULES.flairBonus,
-  flair_threshold: DEFAULT_RULES.flairThreshold,
-  flair_min_players: DEFAULT_RULES.flairMinPlayers,
-  odds_exact: DEFAULT_RULES.oddsExact,
-  odds_one_off: DEFAULT_RULES.oddsOneOff,
-  odds_two_off: DEFAULT_RULES.oddsTwoOff,
-  mark_exact: DEFAULT_RULES.markExact,
-  mark_near: DEFAULT_RULES.markNear,
-};
+const DEFAULTS = storedScaleOf(DEFAULT_RULES);
 
 const byKey = (rules: ScoringRule[]) => ({
   ...DEFAULTS,

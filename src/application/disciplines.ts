@@ -1,5 +1,5 @@
 import { DISCIPLINE_FAMILIES, MARK_UNITS, type Discipline } from "@/domain/discipline";
-import { firstChronoMargin, isValidGap, type DisciplineRules } from "@/domain/discipline-rules";
+import { isValidGap, type DisciplineRules } from "@/domain/discipline-rules";
 
 import {
   isValidRange,
@@ -20,8 +20,8 @@ export type DisciplineRulesChange = DisciplineRules & {
   markRange?: MarkRange;
 };
 
-/** A discipline the admin adds: it starts with the plausible marks of its family. */
-export type NewDiscipline = Omit<Discipline, "markRange">;
+/** A discipline the admin adds: the database gives it the margin and the marks of its family. */
+export type NewDiscipline = Omit<Discipline, "chronoMargin" | "markRange">;
 
 /** What the results and the records on file say of a discipline (#2379). */
 export type DisciplineFigures = {
@@ -97,8 +97,7 @@ export function setDisciplineRules(ports: {
 }
 
 /**
- * The admin adds a discipline: name, family, unit, which way is better, tolerance (#292). Its
- * « Chrono » margin starts as the one of its family.
+ * The admin adds a discipline: name, family, unit, which way is better, tolerance (#292).
  */
 export function createDiscipline(ports: { disciplines: DisciplineRepository }) {
   return {
@@ -121,7 +120,6 @@ export function createDiscipline(ports: { disciplines: DisciplineRepository }) {
         unit,
         lowerIsBetter: input.lowerIsBetter,
         tolerance: input.tolerance,
-        chronoMargin: firstChronoMargin(family),
       });
       if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
       if (outcome === "exists") throw new UseCaseError("DISCIPLINE_EXISTS");

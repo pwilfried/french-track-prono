@@ -45,7 +45,7 @@ function repository(isAdmin = true) {
     create: async (d) => {
       if (!isAdmin) return "not_admin";
       if (stored.some((x) => x.name.toLowerCase() === d.name.toLowerCase())) return "exists";
-      stored.push({ ...d, markRange: { min: 1, max: 100 } });
+      stored.push({ ...d, chronoMargin: 0.1, markRange: { min: 1, max: 100 } });
       return "created";
     },
     figures: async () =>
@@ -166,7 +166,6 @@ describe("createDiscipline", () => {
       unit: "time",
       lowerIsBetter: true,
       tolerance: 0.05,
-      chronoMargin: 0.1,
     });
   });
 

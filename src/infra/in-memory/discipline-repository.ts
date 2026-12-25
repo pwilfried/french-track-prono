@@ -2,7 +2,8 @@ import type { DisciplineFigures, DisciplineRepository } from "@/application/disc
 import type { Discipline } from "@/domain/discipline";
 import type { MarkRange } from "@/domain/mark-range";
 
-/** The plausible marks a new discipline starts with here; the database gives those of its family. */
+/** What a new discipline starts with here; the database gives the values of its family. */
+const FIRST_MARGIN = 0.1;
 const FIRST_RANGE: MarkRange = { min: 1, max: 10000 };
 
 /**
@@ -44,7 +45,7 @@ export function createInMemoryDisciplineStore(
           if (!options.isAdmin) return "not_admin";
           const key = discipline.name.toLowerCase();
           if (stored.some((d) => d.name.toLowerCase() === key)) return "exists";
-          stored.push({ ...discipline, markRange: FIRST_RANGE });
+          stored.push({ ...discipline, chronoMargin: FIRST_MARGIN, markRange: FIRST_RANGE });
           return "created";
         },
         async figures() {
