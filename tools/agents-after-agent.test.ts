@@ -103,6 +103,24 @@ it("adds no blocker for a rest that names no issue it waits for (#1577)", () => 
   expect(writes).not.toContain("Blocked by");
 });
 
+it("quotes on the PR the lines counted as work left, once each, and only those (#2515)", () => {
+  const writes = afterAgent({
+    message: "Résumé.\nRESTE À FAIRE : la vue duel.\nRESTE À FAIRE : captures 390 px.",
+    prBody: "Closes #1305",
+    comments: [
+      {
+        user: { login: "claude[bot]" },
+        body: `Fiche refaite.\nRESTE À FAIRE : la vue duel.\n- Export : pas fait\n\n${runLink}`,
+      },
+    ],
+  });
+  const comment = writes.split("issues/1638/comments")[1];
+  expect(comment.match(/^>.*$/gm)).toEqual([
+    "> RESTE À FAIRE : la vue duel.",
+    "> - Export : pas fait",
+  ]);
+});
+
 it("rings the doorbell PR with the question asked to the owner, mentions left out", () => {
   const writes = afterAgent({
     message: "NEEDS-ANSWER: Faut-il demander à @claude de fermer ?",
