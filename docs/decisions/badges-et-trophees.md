@@ -162,6 +162,10 @@ exclut le joueur du classement de la saison, et l'attribution refait le podium.
   général (`ranking_exclusions`, `admin_exclude_from_ranking`). Ses pronos et ses points restent :
   il ne sort que de ce classement (classement de la ligue, son classement gelé et ses trophées ;
   ou classements général, par famille et des clubs de la saison, et le top 10).
+- **Jeux du championnat** (#2504) : l'exclusion du classement général vaut aussi pour le pentathlon
+  et Ma sélection des championnats de la saison (classements, ligues de Ma sélection, carte de
+  l'accueil, trophée d'or, qui va au suivant). L'exclusion d'une ligue ne retire le joueur que du
+  classement de Ma sélection de cette ligue. Il garde ses réponses, ses choix et ses points.
 - **Motif** : un code parmi des motifs tout prêts (multi-compte, pronos copiés, autre), noté dans
   l'Historique, jamais montré aux joueurs : la table n'est lue que par l'admin, les membres d'une
   ligue lisent seulement qui est exclu de quelles compétitions (`league_ranking_exclusions`).

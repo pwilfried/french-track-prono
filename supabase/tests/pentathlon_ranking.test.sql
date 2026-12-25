@@ -4,7 +4,7 @@
 -- general ranking and the leagues do not move.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(42);
+select plan(54);
 
 create function pg_temp.u(n int) returns uuid language sql immutable as $$
   select ('7f350000-0000-0000-0000-00000000000' || n)::uuid
@@ -191,6 +191,48 @@ select is((select x from jsonb_array_elements(pg_temp.facts()) x
   jsonb_build_object('id', '7f35c000-0000-0000-0000-000000000001', 'name', 'Mondiaux 1',
                      'winners', jsonb_build_array(pg_temp.u(2), pg_temp.u(3))),
   'the players tied first both win, the blocked player with more points does not');
+
+-- An excluded cheater (#2504): Bob from the league, which has no pentathlon; Ana from the general
+-- ranking, so from the pentathlon of the season and its trophy.
+create function pg_temp.winners() returns jsonb language sql stable as $$
+  select x -> 'winners' from jsonb_array_elements(pg_temp.facts()) x
+  where x ->> 'id' = '7f35c000-0000-0000-0000-000000000001'
+$$;
+create function pg_temp.home() returns jsonb language sql stable as $$
+  select c #> '{pentathlon,final}' from jsonb_array_elements(home_championship_games()) c
+  where c ->> 'slug' = 'follow-1'
+$$;
+select lives_ok($$select set_config('test.league_exclusion', admin_exclude_from_ranking(
+  array[pg_temp.u(3)], '7f351000-0000-0000-0000-000000000001', season_of(current_date + 9),
+  'other')::text, true)$$,
+  'the admin excludes Bob from a league');
+select is(pg_temp.winners(), jsonb_build_array(pg_temp.u(2), pg_temp.u(3)),
+  'a league does not move the winners');
+select lives_ok($$select admin_undo_action(current_setting('test.league_exclusion')::uuid)$$,
+  'and this exclusion is undone');
+select lives_ok($$select set_config('test.exclusion', admin_exclude_from_ranking(
+  array[pg_temp.u(2)], null, season_of(current_date + 9), 'other')::text, true)$$,
+  'the admin excludes Ana from the general ranking');
+select is(pg_temp.winners(), jsonb_build_array(pg_temp.u(3)), 'she wins no trophy');
+select pg_temp.sign_in(2);
+select results_eq($$select pseudo, rank, players from pentathlon_ranking('follow-1')$$,
+  $$values ('Bob Follow'::text, 1, 2), ('Fay Follow', 2, 2)$$,
+  'she is not ranked, even for herself, and the next ones move up');
+select is(my_pentathlon('follow-1') -> 'questions' -> 0 -> 'points_awarded', '1000'::jsonb,
+  'she keeps her points');
+select is(pg_temp.home(), null, 'the home gives her no place');
+select pg_temp.sign_in(7);
+select is(pg_temp.home() - 'ranked_at', '{"points": 800, "rank": 2, "players": 2}'::jsonb,
+  'and the others their new one');
+select pg_temp.sign_in(1);
+select lives_ok($$select admin_undo_action(current_setting('test.exclusion')::uuid)$$,
+  'the exclusion is undone');
+select is(pg_temp.winners(), jsonb_build_array(pg_temp.u(2), pg_temp.u(3)), 'both win again');
+select pg_temp.sign_in(7);
+select is(pg_temp.home() - 'ranked_at', '{"points": 800, "rank": 3, "players": 3}'::jsonb,
+  'and every place is back');
+select pg_temp.sign_in(1);
+
 select lives_ok($$select admin_replace_trophies(season_of(current_date + 9), jsonb_build_array(
     jsonb_build_object('user_id', pg_temp.u(2), 'kind', 'pentathlon', 'metal', 'gold',
       'league_id', '7f35c000-0000-0000-0000-000000000001', 'league_name', 'Mondiaux 1',

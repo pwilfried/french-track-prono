@@ -2,7 +2,7 @@
 -- only, nothing for a visitor or a blocked player, nothing of a draft.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(9);
+select plan(13);
 
 create function pg_temp.u(n int) returns uuid language sql immutable as $$
   select ('7f450000-0000-0000-0000-00000000000' || n)::uuid
@@ -77,6 +77,36 @@ select pg_temp.sign_in(1);
 select is(pg_temp.mine('home-open') #>> '{announcement,rank}', '1', 'a fresh one gives her place');
 select pg_temp.sign_in(2);
 select is(pg_temp.mine('home-open'), null, 'and nothing to who picked nobody');
+reset role;
+
+-- A cheater excluded from the general ranking of the season (#2504) has no place, and the next one
+-- moves up; the undo gives everything back.
+insert into athletes (id, slug, name, country_code, gender)
+values (md5('home-bea')::uuid, 'home-bea', 'Bea Accueil', 'FRA', 'F');
+insert into national_team_picks (competition_id, user_id, athlete_id)
+select id, pg_temp.u(2), md5('home-bea')::uuid from competitions where slug = 'home-open';
+insert into national_team_selected (competition_id, athlete_id, rare, points)
+select id, md5('home-ada')::uuid, false, 1 from competitions where slug = 'home-open';
+create function pg_temp.place() returns text language sql as $$
+  select (a ->> 'rank') || '/' || (a ->> 'players')
+  from (select pg_temp.mine('home-open') -> 'announcement' as a) x
+$$;
+grant execute on function pg_temp.place() to authenticated;
+set local role authenticated;
+select pg_temp.sign_in(2);
+select is(pg_temp.place(), '2/2', 'Bob is behind Ana');
+reset role;
+insert into ranking_exclusions (user_id, season, reason)
+select pg_temp.u(1), season_of(ends_on), 'other' from competitions where slug = 'home-open';
+set local role authenticated;
+select is(pg_temp.place(), '1/1', 'Ana excluded, he moves up');
+select pg_temp.sign_in(1);
+select is(pg_temp.place(), null, 'and she has no place');
+reset role;
+delete from ranking_exclusions where user_id = pg_temp.u(1);
+set local role authenticated;
+select pg_temp.sign_in(2);
+select is(pg_temp.place(), '2/2', 'the exclusion gone, everything is back');
 
 select * from finish();
 rollback;
