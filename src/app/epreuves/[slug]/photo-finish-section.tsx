@@ -9,6 +9,7 @@ import { competitionDay } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
 import type { EventDetail } from "@/domain/event";
 import { compareEvents } from "@/domain/event";
+import { disciplineRulesOf } from "@/domain/discipline-rules";
 import { rulesFromScale } from "@/domain/fun-facts";
 import { jokerValuesOf } from "@/domain/joker-values";
 import { FRANCE } from "@/domain/league-jokers";
@@ -88,7 +89,7 @@ async function load(event: EventDetail, userId: string, requested: string | unde
       leagues: mine,
       rules: rulesFromScale(scale),
       jokerValues: jokerValuesOf(scale),
-      bets: { odds, tolerance: event.tolerance ?? null },
+      bets: { odds, tolerance: disciplineRulesOf(scale, event.discipline)?.tolerance ?? null },
       french: new Set(
         event.entries.filter((e) => e.countryCode === FRANCE).map((e) => e.athleteId),
       ),

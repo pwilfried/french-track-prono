@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { DisciplineRepository } from "@/application/disciplines";
+import { firstChronoMargin } from "@/domain/discipline-rules";
 
 /** A discipline this test may change (reset after), an admin session and a player session. */
 export type DisciplineWorld = {
   admin: DisciplineRepository;
   player: DisciplineRepository;
-  /** Puts the tolerance of the 100 m back as it was. */
+  /** Puts the rules of the disciplines back as they were. */
   restore: () => Promise<void>;
 };
 
@@ -25,17 +26,29 @@ export function disciplineRepositoryContract(name: string, world: () => Promise<
         unit: "distance",
         lowerIsBetter: false,
       });
-      expect(list.every((d) => d.tolerance > 0)).toBe(true);
+      expect(list.every((d) => d.tolerance > 0 && d.chronoMargin > 0)).toBe(true);
     });
 
-    it("lets an admin change a tolerance, refuses a player and an unknown discipline", async () => {
+    it("lets an admin change the rules of a discipline or of its family, refuses a player and an unknown one", async () => {
       const w = await world();
+      const change = { name: "100 m", tolerance: 0.07, chronoMargin: 0.13, wholeFamily: false };
+      const rulesOf = async (name: string) => {
+        const { tolerance, chronoMargin } = (await w.player.list()).find((d) => d.name === name)!;
+        return { tolerance, chronoMargin };
+      };
+      const [sprint, jump] = [await rulesOf("200 m"), await rulesOf("Saut en hauteur")];
+      const undoable = { undoId: expect.stringMatching(/^[\w-]{36}$/) };
       try {
-        expect(await w.player.setTolerance("100 m", 1)).toBe("not_admin");
-        expect(await w.admin.setTolerance("Course en sac", 1)).toBe("unknown");
-        expect(await w.admin.setTolerance("100 m", 0.07)).toBe("saved");
+        expect(await w.player.saveRules(change)).toBe("not_admin");
+        expect(await w.admin.saveRules({ ...change, name: "Course en sac" })).toBe("unknown");
 
-        expect((await w.player.list()).find((d) => d.name === "100 m")?.tolerance).toBe(0.07);
+        expect(await w.admin.saveRules(change)).toEqual(undoable);
+        expect(await rulesOf("100 m")).toEqual({ tolerance: 0.07, chronoMargin: 0.13 });
+        expect(await rulesOf("200 m")).toEqual(sprint);
+
+        expect(await w.admin.saveRules({ ...change, wholeFamily: true })).toEqual(undoable);
+        expect(await rulesOf("200 m")).toEqual({ tolerance: 0.07, chronoMargin: 0.13 });
+        expect(await rulesOf("Saut en hauteur")).toEqual(jump);
       } finally {
         await w.restore();
       }
@@ -50,6 +63,8 @@ export function disciplineRepositoryContract(name: string, world: () => Promise<
         unit: "time" as const,
         lowerIsBetter: true,
         tolerance: 0.05,
+        // The database gives the margin of the family itself.
+        chronoMargin: firstChronoMargin("hurdles"),
       };
       expect(await w.player.create(discipline)).toBe("not_admin");
       expect(await w.admin.create(discipline)).toBe("created");

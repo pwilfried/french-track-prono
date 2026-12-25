@@ -127,6 +127,7 @@ describe("public data cache", () => {
     const eventChanges: PublicChange[] = ["competition", "event", "startList", "odds", "result"];
     for (const change of eventChanges) expect(STALE_AFTER[change]).toContain("events");
     expect(STALE_AFTER.discipline).toContain("disciplines");
+    expect(STALE_AFTER.discipline).toContain("scale");
     expect(STALE_AFTER.scale).toContain("scale");
   });
 

@@ -41,7 +41,8 @@ test("an admin writes the sheet of a discipline and one of its records", async (
     await passSecondFactor(page);
 
     await page.goto("/admin/disciplines");
-    const card = page.getByRole("listitem").filter({ hasText: name });
+    const card = page.getByRole("dialog", { name });
+    await page.getByRole("button", { name }).click();
     await card.getByText("Fiche « C'est quoi ? » et records").click();
 
     const texts = card
@@ -67,6 +68,7 @@ test("an admin writes the sheet of a discipline and one of its records", async (
 
     // After a reload, the texts and the record are still there, with the date of the record.
     await page.reload();
+    await page.getByRole("button", { name }).click();
     await card.getByText("Fiche « C'est quoi ? » et records").click();
     await expect(texts.getByLabel(`C'est quoi ? (${name}, 400 caractères au plus)`)).toHaveValue(
       "Une course de test.",

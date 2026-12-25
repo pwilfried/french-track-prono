@@ -9,6 +9,7 @@ const discipline = (name: string, unit: Discipline["unit"]): Discipline => ({
   unit,
   lowerIsBetter: unit === "time",
   tolerance: 0.1,
+  chronoMargin: 0.1,
 });
 const disciplines = [
   discipline("100 m", "time"),

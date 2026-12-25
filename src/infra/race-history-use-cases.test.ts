@@ -414,6 +414,7 @@ describe("the PB and SB read in a PDF", () => {
     unit: "time",
     lowerIsBetter: true,
     tolerance: 0.05,
+    chronoMargin: 0.1,
   } as Discipline;
   const pdf = fakePdf([
     [["100m Women"], ["Name", "Nat", "PB", "SB"], ["SEVILLANE Oblique", "JAM", "10.82", "10.95"]],

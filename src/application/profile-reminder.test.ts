@@ -43,6 +43,7 @@ function world(start: Partial<PlayerDetails> = {}) {
     unit: "time",
     lowerIsBetter: true,
     tolerance: 0.05,
+    chronoMargin: 0.1,
   }));
   const details: PlayerDetailsRepository = {
     async find() {
@@ -67,7 +68,7 @@ function world(start: Partial<PlayerDetails> = {}) {
   };
   const disciplines: DisciplineRepository = {
     list: async () => known,
-    setTolerance: async () => "not_admin",
+    saveRules: async () => "not_admin",
     create: async () => "not_admin",
   };
   const reminders: ProfileReminderRepository = {

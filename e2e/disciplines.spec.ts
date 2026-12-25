@@ -4,30 +4,59 @@ import { sql } from "../src/infra/contract/database";
 import { openAdminSection, passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
-test("an admin adjusts the tolerance of the 100 m", async ({ page }) => {
-  const before = sql("select tolerance from disciplines where name = '100 m'");
-  const player = newPlayer("tolerance");
-  await page.goto("/epreuves/f-100m");
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
-  await signUp(page, player);
-  await page.waitForURL(/\/epreuves\/f-100m$/);
-  sql(
-    `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
-  );
-  await passSecondFactor(page);
+test("an admin sets the tolerance and the Chrono margin of a discipline, and undoes it", async ({
+  page,
+}) => {
+  const name = `Règles E2E ${Date.now() % 1000000}`;
+  sql(`insert into disciplines (name, family, unit, lower_is_better, tolerance)
+       values ('${name}', 'middle', 'time', true, 0.5)`);
+  try {
+    const player = newPlayer("tolerance");
+    await page.goto("/profil");
+    await signUp(page, player);
+    await page.waitForURL(/\/profil$/);
+    sql(
+      `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+    );
+    await passSecondFactor(page);
 
-  await page.goto("/admin");
-  await openAdminSection(page, "Disciplines");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Disciplines");
-  const field = page.getByLabel("Tolérance du 100 m", { exact: true });
-  await field.fill("0,03");
-  await field.locator("xpath=ancestor::form").getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.getByText("Enregistré")).toBeVisible();
+    await page.goto("/admin");
+    await openAdminSection(page, "Disciplines");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Disciplines");
+    // A new discipline starts with the margin of its family.
+    const row = page.getByRole("button", { name });
+    await expect(row).toContainText("Tolérance ±0,50 s, Chrono ±1,00 s");
 
-  await page.reload();
-  await expect(page.getByLabel("Tolérance du 100 m", { exact: true })).toHaveValue("0.03");
+    await row.click();
+    const sheet = page.getByRole("dialog", { name });
+    const tolerance = sheet.getByLabel("Tolérance du prono", { exact: true });
+    const margin = sheet.getByLabel("Marge du joker Chrono", { exact: true });
+    const save = sheet.getByRole("button", { name: "Enregistrer", exact: true });
+    await tolerance.fill("0");
+    await save.click();
+    await expect(sheet.getByRole("alert").filter({ hasText: "Tolérance invalide" })).toBeVisible();
 
-  sql(`update disciplines set tolerance = ${before} where name = '100 m'`);
+    await tolerance.fill("0,3");
+    await margin.fill("1,5");
+    await save.click();
+    await expect(
+      sheet.getByRole("status").filter({ hasText: `Enregistré pour ${name}` }),
+    ).toBeVisible();
+    await sheet.getByRole("button", { name: "Annuler" }).click();
+    await expect(sheet.getByRole("status").filter({ hasText: "Annulé" })).toBeVisible();
+    await expect(tolerance).toHaveValue("0,5");
+    await expect(margin).toHaveValue("1");
+
+    await tolerance.fill("0,4");
+    await save.click();
+    await expect(
+      sheet.getByRole("status").filter({ hasText: `Enregistré pour ${name}` }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(row).toContainText("Tolérance ±0,40 s, Chrono ±1,00 s");
+  } finally {
+    sql(`delete from disciplines where name = '${name}'`);
+  }
 });
 
 test("an admin creates a discipline, then uses it for an event", async ({ page }) => {
@@ -58,7 +87,7 @@ test("an admin creates a discipline, then uses it for an event", async ({ page }
   await create.getByLabel("Tolérance du prono de performance").fill("0,5");
   await create.getByRole("button", { name: "Créer la discipline" }).click();
   await expect(page.getByRole("status")).toContainText(`${name} est créée`);
-  await expect(page.getByLabel(`Tolérance du ${name}`)).toHaveValue("0.5");
+  await expect(page.getByRole("button", { name })).toContainText("Tolérance ±0,50 s");
 
   await page.goto(`/admin/competitions/${competition}`);
   await page.getByLabel("Discipline").selectOption(name);

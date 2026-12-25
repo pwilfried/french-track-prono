@@ -15,6 +15,7 @@ const sprint: Discipline = {
   unit: "time",
   lowerIsBetter: true,
   tolerance: 0.1,
+  chronoMargin: 0.1,
 };
 const longJump: Discipline = {
   name: "Saut en longueur",
@@ -22,6 +23,7 @@ const longJump: Discipline = {
   unit: "distance",
   lowerIsBetter: false,
   tolerance: 0.1,
+  chronoMargin: 0.1,
 };
 
 const entrant = (athleteId: string, sb: string | null, pr: string | null = null): OddsEntrant => ({

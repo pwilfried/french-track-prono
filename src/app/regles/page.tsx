@@ -17,6 +17,7 @@ import {
   OddsRulesBody,
 } from "@/components/rules/scale-rules";
 import type { Discipline } from "@/domain/discipline";
+import { disciplineRulesOf } from "@/domain/discipline-rules";
 
 import { messages } from "../messages.fr";
 import { loadPlayerScale } from "../scale";
@@ -43,7 +44,9 @@ async function loadTolerances(): Promise<Discipline[]> {
  * a change already planned is told before it starts (#1310).
  */
 export default async function RulesPage() {
-  const [{ scale, planned }, tolerances] = await Promise.all([loadPlayerScale(), loadTolerances()]);
+  const [{ scale, planned }, examples] = await Promise.all([loadPlayerScale(), loadTolerances()]);
+  // In force, like the rest: a tolerance just changed waits for the next competition (#1320).
+  const tolerances = examples.map((d) => ({ ...d, ...disciplineRulesOf(scale, d.name) }));
   const t = messages.rules;
   const exact = scale["exact_slot"] ?? 0;
   const wrong = scale["wrong_place"] ?? 0;

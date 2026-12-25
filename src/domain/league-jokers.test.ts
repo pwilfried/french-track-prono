@@ -5,7 +5,6 @@ import { DEFAULT_JOKER_VALUES } from "./joker-values";
 import {
   LINE_JOKERS,
   PREDICTION_JOKERS,
-  chronoMargin,
   cocoricoAllowed,
   isPredictionJoker,
   jokerExample,
@@ -349,7 +348,7 @@ describe("Chrono (#1248)", () => {
   // A 100 m won in 9.85: the margin is 0.10 s.
   const sprint = (userId: string, points: number, winnerMark?: number | null) => ({
     ...line(userId, "e1", points),
-    eventFamily: "sprint" as const,
+    chronoMargin: 0.1,
     ...(winnerMark !== undefined ? { winnerMark } : {}),
   });
   const chrono = (userId: string, mark: number): LeaguePlay => ({
@@ -375,15 +374,14 @@ describe("Chrono (#1248)", () => {
     expect(pointsOf(out, "e1")).toEqual({ Ana: 6, Bob: 3 });
   });
 
-  it("J16 has a margin for each family of disciplines", () => {
-    expect(chronoMargin("sprint")).toBe(0.1);
-    expect(chronoMargin("hurdles")).toBe(0.1);
-    expect(chronoMargin("middle")).toBe(1);
-    expect(chronoMargin("long")).toBe(3);
-    expect(chronoMargin("horizontal_jumps")).toBe(0.05);
-    expect(chronoMargin("vertical_jumps")).toBe(0.05);
-    expect(chronoMargin("throws")).toBe(0.3);
-    expect(chronoMargin("combined")).toBe(50);
+  it("J22 counts the margin of the event's own competition", () => {
+    const wide = { ...sprint("Ana", 6, 9.85), chronoMargin: 0.2 };
+    const before = { ...sprint("Ana", 6, 9.85), eventId: "e0" };
+    const out = leaguePoints(
+      [wide, before],
+      [chrono("Ana", 10.05), { ...chrono("Ana", 10.05), eventId: "e0" }],
+    );
+    expect(out.map((l) => l.points)).toEqual([21, 6]);
   });
 
   it("is halved with the rest of the points by a sabotage", () => {
@@ -508,7 +506,7 @@ describe("the joker values of the competition (#1311)", () => {
     const night = (eventId: string, jokerValues?: typeof values) =>
       ["Ana", "Bob", "Cleo", "Dan"].map((userId) => ({
         ...line(userId, eventId, userId === "Ana" ? 21 : 7),
-        eventFamily: "sprint" as const,
+        chronoMargin: 0.1,
         winnerMark: 9.85,
         ...(jokerValues ? { jokerValues } : {}),
       }));

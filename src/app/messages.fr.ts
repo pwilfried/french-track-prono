@@ -4286,7 +4286,7 @@ export const messages = {
       set_start_list: "Liste de départ",
       set_results: "Résultat saisi",
       run_scoring: "Points calculés",
-      set_tolerance: "Tolérance modifiée",
+      set_tolerance: "Tolérance ou marge Chrono modifiée",
       edit_athlete: "Athlète modifié",
       edit_competition: "Compétition modifiée",
       publish_competition: "Compétition publiée",
@@ -4391,6 +4391,9 @@ export const messages = {
       `${athletesCount(names.length + more)} en moins : ${names.join(", ")}${more > 0 ? ` +${more}` : ""}`,
     /** A right answer of the pentathlon (#2340), by the number of its question. */
     pentathlonAnswer: (n: string) => `question ${n}`,
+    /** A rule of a discipline (#1320). */
+    disciplineRule: (discipline: string, rule: string) =>
+      `${discipline}, ${rule === "chrono_margin" ? "marge Chrono" : "tolérance"}`,
     change: (field: string, before: string, after: string) => `${field} de ${before} à ${after}`,
     changed: (field: string) => `${field} modifié`,
     more: (n: number) => `+${n}`,
@@ -4954,7 +4957,7 @@ export const messages = {
         ? `${Math.round(margin * 100)} cm`
         : unit === "points"
           ? `${margin} pts`
-          : `${margin < 1 ? margin.toFixed(2).replace(".", ",") : margin} s`,
+          : `${Number.isInteger(margin) ? margin : margin.toFixed(2).replace(".", ",")} s`,
     chronoOff: "Indispo",
     /** « Cocorico » (#1248). */
     cocoricoPlaced: (names: string[], feminine: boolean, factor: number) => {
@@ -5722,8 +5725,7 @@ export const messages = {
   },
   disciplines: {
     title: "Disciplines",
-    subtitle:
-      "Tolérance du prono de performance : l'écart maximal pour qu'une marque pronostiquée soit juste.",
+    subtitle: "Tolérance du prono de performance et marge du joker Chrono, par discipline.",
     family: {
       sprint: "Sprint",
       hurdles: "Haies",
@@ -5747,10 +5749,30 @@ export const messages = {
     create: "Créer la discipline",
     creating: "Création…",
     created: (name: string) => `✓ ${name} est créée : elle est proposée pour les épreuves.`,
-    tolerance: (name: string) => `Tolérance du ${name}`,
     save: "Enregistrer",
     saving: "…",
     saved: "✓ Enregistré",
+    /** The tolerance and the « Chrono » margin of a discipline (#1320). */
+    rules: {
+      line: (tolerance: string, margin: string) => `Tolérance ${tolerance}, Chrono ${margin}`,
+      tolerance: "Tolérance du prono",
+      toleranceHint: "Écart maximal pour qu'une perf pronostiquée soit juste.",
+      margin: "Marge du joker Chrono",
+      marginHint: "Écart maximal avec la marque du vainqueur pour gagner les points du joker.",
+      wholeFamily: (family: string, n: number) =>
+        `Même tolérance et même marge pour toute la famille ${family} (${n} disciplines)`,
+      from: (next: string | null) =>
+        next
+          ? `Compte à partir de ${next}. Les compétitions déjà commencées gardent leurs valeurs.`
+          : "Compte à partir de la prochaine compétition. Celles déjà commencées gardent leurs valeurs.",
+      saving: "Enregistrement en cours…",
+      saved: (what: string, next: string | null) =>
+        `Enregistré pour ${what}. Compte à partir de ${next ?? "la prochaine compétition"}.`,
+      family: (family: string) => `toute la famille ${family}`,
+      undo: "Annuler",
+      undoing: "Annulation en cours…",
+      undone: "Annulé : les valeurs d'avant sont revenues.",
+    },
     /** The sheet of a discipline for a beginner (#1352). */
     sheet: {
       summary: "Fiche « C'est quoi ? » et records",
@@ -9136,7 +9158,10 @@ export const messages = {
       "Un nouvel athlète est déjà dans le catalogue, ou deux fois dans le collage : choisis l'athlète existant.",
     ADMIN_LOG_UNAVAILABLE: "L'historique n'a pas pu être chargé. Réessaie.",
     ATHLETE_NOT_FOUND: "Cet athlète n'existe pas.",
-    TOLERANCE_INVALID: "La tolérance doit être un nombre supérieur à 0.",
+    TOLERANCE_INVALID:
+      "Tolérance invalide : de 0,01 à 300 s, 5 m ou 500 points selon l'unité, au centième près.",
+    CHRONO_MARGIN_INVALID:
+      "Marge Chrono invalide : de 0,01 à 300 s, 5 m ou 500 points selon l'unité, au centième près.",
     ODDS_INVALID:
       "Propose au moins un athlète de la liste de départ, chacun avec une cote positive, plus la cote « autre athlète ».",
     ODDS_LOCKED: "L'épreuve est verrouillée : les cotes ne changent plus.",

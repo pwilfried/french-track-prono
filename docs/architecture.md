@@ -204,8 +204,16 @@ Conséquences :
   une erreur » (`correctScoringRules`, `admin_correct_scale()`) : la compétition en cours (premier
   verrou passé, pas finie) et les suivantes prennent la valeur, avec un motif dans l'historique et
   une annonce (`scale`), puis tous ses points sont recalculés ; les autres compétitions verrouillées
-  gardent le leur. Une valeur réglable par compétition (tolérances
-  #1320) reprend ce mécanisme : ses versions, sous sa propre clé.
+  gardent le leur.
+- **La tolérance et la marge du Chrono par discipline (#1320)** suivent la même date d'effet. Les
+  valeurs courantes sont dans `disciplines` (`tolerance`, `chrono_margin`) ; un déclencheur écrit
+  leurs versions dans `scale_versions`, sous les clés `tolerance:<discipline>` et
+  `chrono_margin:<discipline>`, que `competition_scale()` rend avec le reste
+  (`disciplineRulesOf()`, `src/domain/discipline-rules.ts`). Renommer une discipline (#2390) devra
+  donc renommer aussi ces clés. La tolérance compte au calcul des points, la marge à l'affichage
+  (`RankingLine.chronoMargin`). Back-office › Disciplines les règle pour une discipline ou toute sa
+  famille (`admin_set_discipline_rules()`, une ligne d'historique annulable d'un tap) : au centième,
+  de 0,01 à 300 s, 5 m ou 500 points (`MAX_GAP`, contrôlé aussi en base).
 - **Les valeurs des jokers de pronos (#1311)** sont des lignes du barème (`joker_double`,
   `joker_all_or_nothing`, `joker_outsider`, `joker_cocorico`, `joker_sabotage`, `joker_mirror`,
   `joker_chrono`), réglées dans Back-office › Jokers, avec la même date d'effet. Leurs bornes et
@@ -326,9 +334,9 @@ comme le classement (`eventPointsInLeague()`), et le détail des points montre l
 vainqueur (`league_joker_plays.mark`, lue comme une marque de prono : mêmes bornes plausibles,
 `mark_in_range()` en base, `readMark()` à l'écran). Si la marque du vainqueur tombe dans la marge,
 +15 points sur l'épreuve dans la ligue (`leaguePoints()`, avant un éventuel Sabotage) ; sinon rien
-de perdu. Marges (`chronoMargin()`) : ±0,10 s jusqu'au 400 m (haies et relais compris), ±1 s au
-800 m et 1500 m, ±3 s au-delà, ±5 cm en sauts, ±30 cm en lancers, ±50 points en épreuves combinées
-(proposition, à trancher par le propriétaire). La marque du vainqueur est gardée avec les points
+de perdu. Marge réglable par discipline (#1320), au départ celle de la famille
+(`firstChronoMargin()`) : ±0,10 s jusqu'au 400 m (haies et relais compris), ±1 s au
+800 m et 1500 m, ±3 s au-delà, ±5 cm en sauts, ±30 cm en lancers, ±50 points en épreuves combinées. La marque du vainqueur est gardée avec les points
 (`score_events.detail.winnerMark`, écrite par `computeEventPoints`) ; sans marque saisie au rang 1,
 pas de bonus et la carte revient dans la main une fois les points calculés
 (`private.chrono_given_back()`). Cocorico : un joker de ligne (`detail.jokers.cocorico`) ; les
@@ -347,8 +355,7 @@ ont le joker, créateurs prévenus à l'activation, cartes jouées (épreuve ou 
 hors cartes rendues), points changés en moyenne et part de gagnants. Les points sont ceux que les
 calculs ont enregistrés (`score_events.detail`, `manager_scores.joker_effects`) ; pour Sabotage et
 Miroir, ceux du fil de la ligue (`league_moments`), donc du premier calcul : un résultat corrigé
-ensuite ne les change pas. La marge du Chrono est aussi en base (`private.chrono_margin()`, égale à
-`chronoMargin()`). Un joker que ses ligues ne jouent presque pas (moins de 10 %) est encadré d'or
+ensuite ne les change pas. La marge du Chrono est celle de la discipline dans la compétition (#1320). Un joker que ses ligues ne jouent presque pas (moins de 10 %) est encadré d'or
 (`rarelyPlayed`, `src/domain/joker-stats.ts`) ; être choisi par peu de ligues n'est pas une alerte.
 
 **Jokers Manager (v0.24, #1091, décision du propriétaire du 22 nov. 2026).** Même catalogue (jeu
@@ -523,7 +530,7 @@ reste est relu à chaque page, comme avant.
   supprimer, engagés) → `competitions`, `events` ; épreuve (créer, modifier, supprimer), liste de
   départ (saisie, import, qualifiés), cotes, feuille de résultats (qui passe aussi l'épreuve à
   « terminée ») → `events`, `competitions` (une compétition compte ses épreuves et ses engagés) ;
-  discipline → `disciplines`, `events` ; barème → `scale`. La feuille de résultats (points
+  discipline → `disciplines`, `events`, `scale` ; barème → `scale`. La feuille de résultats (points
   calculés) expire aussi `rankings`, comme un changement de ce qu'une ligne montre d'un joueur
   (`player` : profil modifié, club choisi, compte supprimé, joueur bloqué ou supprimé par
   l'admin). Athlète corrigé (nom, pays : les podiums des listes d'épreuves) → `events` ; club
@@ -1071,7 +1078,7 @@ Une colonne ajoutée à `athletes` est cachée tant qu'on ne l'accorde pas. `ath
 
 Disciplines (v0.9, issue #257) : la table `disciplines` porte, pour chaque discipline, sa famille,
 son unité (`time`, `distance`, `points`), le sens du classement et la tolérance du prono de
-performance, ajustable par l'admin (`/admin/disciplines`, fonction `set_discipline_tolerance()`).
+performance et la marge du joker Chrono, réglées par l'admin (`/admin/disciplines`, #1320).
 `events`, `athlete_disciplines` et `athlete_records` y renvoient par le nom. `lower_is_better()` lit
 la table. Le domaine lit et écrit les marques (`parseMark`, `formatMark` dans
 `src/domain/discipline.ts`).
@@ -1655,12 +1662,13 @@ J4 et J5, le cas des cotes ci-dessus (A 2, B 3, C 1,5, autre 8 ; X non proposé 
 | J13 | Chrono sur un 100 m gagné en 9,85 : 9,80 ; 9,95 | + 15 ; + 15 (le bord compte) |
 | J14 | Chrono à 9,96 | rien de plus, rien de perdu |
 | J15 | Chrono sans marque du vainqueur saisie | rien de plus, la carte revient dans la main |
-| J16 | Marges du Chrono par famille | 0,10 s ; 1 s ; 3 s ; 5 cm ; 30 cm ; 50 points |
+| J16 | Marges du Chrono au départ, par famille | 0,10 s ; 1 s ; 3 s ; 5 cm ; 30 cm ; 50 points |
 | J17 | Cocorico : A, C, B avec 0 Français bien placé ; A français ; A, B, D avec A et B français | 5 ; 8 ; 12 |
 | J18 | Cocorico à une compétition nationale ; sans Français engagé | grisé et refusé |
 | J19 | Valeurs réglées (#1311) : Double ×2,5 sur 5 points ; Tout ou rien ×3,5 sur un podium parfait | 13 (12,5 arrondi) ; 42 |
 | J20 | Outsider ×1,5 sur le cas J5 ; Cocorico ×1,5 sur A, C, B avec A français | 44 ; 7 (6,5 arrondi) |
 | J21 | Sabotage 25 %, Miroir + 8, Chrono + 20 pour une compétition, valeurs de départ pour celle d'avant | chaque épreuve compte les valeurs de sa compétition |
+| J22 | Marge du 100 m à 0,20 s pour une compétition, 0,10 s pour celle d'avant ; Chrono à 0,20 s du vainqueur | + 15 ; rien |
 
 **Points Manager (v0.15, tests Vitest).** Tables World Athletics, édition 2025
 (`src/domain/world-athletics-points.ts`, #428) ; bonus (`src/domain/manager-bonus.ts`, #430) et

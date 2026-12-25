@@ -12,7 +12,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { ChipStatus } from "@/components/ui/chip-status";
 import { formatMark, type DisciplineFamily, type MarkUnit } from "@/domain/discipline";
 import {
-  chronoMargin,
   isPredictionJoker,
   NEW_JOKERS,
   PREDICTION_JOKERS,
@@ -215,8 +214,13 @@ export type PlayLeagueJoker = (
 
 /** What « Chrono » and « Cocorico » need to know of the event (#1248), the same in every league. */
 export type JokerEvent = {
-  /** The discipline and how it measures a mark; absent: the chrono is greyed. */
-  chrono?: { discipline: string; unit: MarkUnit; family: DisciplineFamily } | null;
+  /** The discipline, how it measures a mark, its margin (#1320); absent: the chrono is greyed. */
+  chrono?: {
+    discipline: string;
+    unit: MarkUnit;
+    family: DisciplineFamily;
+    margin: number;
+  } | null;
   /**
    * Why the cocorico is greyed (null: playable), the French athletes of my podium, and whether
    * the event is a women's one (the banner agrees with it).
@@ -450,7 +454,7 @@ function LeagueCard({
   const chrono = jokerEvent.chrono ?? null;
   const chronoOff = !chrono && placed !== "chrono";
   const cocoricoOff = (placed !== "cocorico" && jokerEvent.cocorico?.off) || null;
-  const margin = chrono && jokerText.chronoMargin(chronoMargin(chrono.family), chrono.unit);
+  const margin = chrono && jokerText.chronoMargin(chrono.margin, chrono.unit);
   const values = jokerEvent.values ?? DEFAULT_JOKER_VALUES;
   const rules = jokerText.explain(values);
   const explain = (joker: PredictionJoker) => {

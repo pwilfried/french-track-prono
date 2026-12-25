@@ -29,6 +29,7 @@ import { competitionDay, TIME_ZONE } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
 import type { EventDetail } from "@/domain/event";
 import { formatMark, tidyMark } from "@/domain/discipline";
+import { disciplineRulesOf } from "@/domain/discipline-rules";
 import { jokerValuesOf } from "@/domain/joker-values";
 import { cocoricoAllowed, FRANCE } from "@/domain/league-jokers";
 import { pickChoices } from "@/domain/odds";
@@ -152,17 +153,24 @@ async function loadPredictionLeagues(
 }
 
 /**
- * What « Chrono » and « Cocorico » need to know of the event (#1248): its discipline, and the
+ * What « Chrono » and « Cocorico » need to know of the event (#1248): its discipline with the
+ * margin of its competition (#1320), and the
  * French athletes of my saved podium, the card greyed at a national competition or without a
  * French athlete entered.
  */
-function jokerEventOf(event: EventDetail, podium: Podium, national: boolean): JokerEvent {
+function jokerEventOf(
+  event: EventDetail,
+  podium: Podium,
+  national: boolean,
+  scale: Record<string, number>,
+): JokerEvent {
+  const margin = disciplineRulesOf(scale, event.discipline)?.chronoMargin;
   const countries = event.entries.map((e) => e.countryCode);
   const mine = [podium.first, podium.second, podium.third];
   return {
     chrono:
-      event.markUnit && event.markFamily
-        ? { discipline: event.discipline, unit: event.markUnit, family: event.markFamily }
+      event.markUnit && event.markFamily && margin !== undefined
+        ? { discipline: event.discipline, unit: event.markUnit, family: event.markFamily, margin }
         : null,
     cocorico: {
       off: national ? "national" : cocoricoAllowed({ national, countries }) ? null : "none",
@@ -405,7 +413,7 @@ async function PredictionSection({
           markUnit={event.markUnit}
           markFamily={event.markFamily}
           discipline={event.discipline}
-          tolerance={event.tolerance}
+          tolerance={disciplineRulesOf(scale, event.discipline)?.tolerance}
           scale={scale}
           chainNext={chainNext}
           leagues={
@@ -416,7 +424,10 @@ async function PredictionSection({
               jokers,
               play: playLeagueJokerAction.bind(null, slug, event.id),
               jokerEvent: mine
-                ? { ...jokerEventOf(event, mine.podium, national), values: jokerValuesOf(scale) }
+                ? {
+                    ...jokerEventOf(event, mine.podium, national, scale),
+                    values: jokerValuesOf(scale),
+                  }
                 : undefined,
               requested: requestedLeague,
             }
