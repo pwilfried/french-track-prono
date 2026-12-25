@@ -86,7 +86,10 @@ test("a visitor sees a competition, its next events and reaches the full list", 
   await page.goto("/competitions/ultimate-championship-2026");
 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Prochaines épreuves" })).toBeVisible();
+  // Its next events while open, its last ones once over (#2103).
+  await expect(
+    page.getByRole("heading", { name: /^(Prochaines|Dernières) épreuves$/ }),
+  ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Navigation principale" }).first(),
   ).toBeAttached();

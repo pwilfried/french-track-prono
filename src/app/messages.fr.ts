@@ -179,22 +179,75 @@ export const messages = {
     managerTeam: "Chargement de l'équipe…",
     managerList: "Chargement de la page Manager…",
   },
-  home: {
-    current: "Compétition en cours",
-    upcoming: "Prochaine compétition",
-    in: "Dans",
-    days: "j",
-    hours: "h",
-    minutes: "min",
-    countdownLabel: (days: number, hours: number, minutes: number) =>
-      `Prochain verrouillage dans ${days} jours, ${hours} heures et ${minutes} minutes`,
+  /** The page of a competition, in the game direction (#2103). */
+  competitionPage: {
+    back: "Compétitions",
+    backLabel: "Retour aux compétitions",
+    status: { upcoming: "Prochaine compétition", current: "En ce moment", over: "Terminée" },
+    /** Over the big countdown: an event still to predict, or the next lock once all are posed. */
+    playIn: "À jouer dans",
+    nextLock: "Prochaine fermeture dans",
+    units: { days: "jours", hours: "heures", minutes: "minutes", seconds: "secondes" },
+    /** Read out once before the lock line, in place of the ticking figures. */
+    locksSr: "Fermeture des pronos :",
+    /** Under the countdown: « Javelot femmes, samedi à 20:30 ». */
+    lockLine: (event: string, when: string) => `${event}, ${when}`,
+    /**
+     * When an event locks, from `now`, Paris time: « ce soir à 20:30 », « aujourd'hui à 14:00 »,
+     * « demain à 18:05 », « samedi à 20:30 » within the week, else « samedi 17 juillet à 20:30 ».
+     */
+    when: (iso: string, now: Date) => {
+      const tz = "Europe/Paris";
+      const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
+      const at = new Date(iso);
+      const hour = at.toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: tz,
+      });
+      const days = Math.round((Date.parse(day(at)) - Date.parse(day(now))) / 86_400_000);
+      if (days === 0)
+        return Number(hour.slice(0, 2)) >= 18 ? `ce soir à ${hour}` : `aujourd'hui à ${hour}`;
+      if (days === 1) return `demain à ${hour}`;
+      const weekday = at.toLocaleDateString("fr-FR", { weekday: "long", timeZone: tz });
+      if (days > 1 && days < 7) return `${weekday} à ${hour}`;
+      const date = at.toLocaleDateString("fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        timeZone: tz,
+      });
+      return `${date} à ${hour}`;
+    },
+    /** A day over a list of events: « samedi 17 juillet ». */
+    day: (iso: string) =>
+      new Date(iso).toLocaleDateString("fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        timeZone: "Europe/Paris",
+      }),
+    noProgram: "Programme à venir",
+    noProgramHint: "Les épreuves apparaîtront ici dès leur publication.",
     compose: "Composer mon podium",
-    seeAll: (count: number) => `Voir les ${count} épreuves`,
-    myRank: "Ton rang général",
-    players: (count: number) => (count <= 1 ? `sur ${count} joueur` : `sur ${count} joueurs`),
-    notRanked: "Pas encore classé : fais ton premier prono.",
+    myPredictions: "Voir mes pronos",
+    play: "Jouer gratuitement",
+    pitch: "Devine le 1er, le 2e et le 3e de chaque finale. Sans argent en jeu, un e-mail suffit.",
+    seeAll: (count: number) => (count <= 1 ? `Voir l'épreuve` : `Voir les ${count} épreuves`),
+    seeRanking: "Voir le classement",
     nextEvents: "Prochaines épreuves",
-    noneOpen: "Plus aucune épreuve ouverte aux pronos.",
+    lastEvents: "Dernières épreuves",
+    championship: "Pour tout le championnat",
+    myRank: "Ton classement sur cette compétition",
+    rank: (rank: number) => ordinal(rank),
+    rankDetail: (total: number, players: number) => `${pts(total)}, sur ${playersCount(players)}`,
+    notRanked: "Pas encore classé",
+    notRankedHint: "Le classement démarre après la première finale.",
+    noPoints: pts(0),
+    /** The head of a finished competition: « 284 points », « sur 940 joueurs, 41 épreuves jouées ». */
+    overPoints: (total: number) => points(total),
+    overDetail: (players: number, played: number) =>
+      `sur ${playersCount(players)}, ${played} ${played <= 1 ? "épreuve jouée" : "épreuves jouées"}`,
   },
   /** « Le saviez-vous ? » (#766), right under the next action on the player's home (#932). */
   funFacts: {
