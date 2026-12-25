@@ -29,6 +29,7 @@ import { competitionDay, TIME_ZONE } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
 import type { EventDetail } from "@/domain/event";
 import { formatMark, tidyMark } from "@/domain/discipline";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { cocoricoAllowed, FRANCE } from "@/domain/league-jokers";
 import { pickChoices } from "@/domain/odds";
 import { sortStartList } from "@/domain/start-list";
@@ -414,7 +415,9 @@ async function PredictionSection({
               save: savePredictionLeaguesAction.bind(null, slug, event.id),
               jokers,
               play: playLeagueJokerAction.bind(null, slug, event.id),
-              jokerEvent: mine ? jokerEventOf(event, mine.podium, national) : undefined,
+              jokerEvent: mine
+                ? { ...jokerEventOf(event, mine.podium, national), values: jokerValuesOf(scale) }
+                : undefined,
               requested: requestedLeague,
             }
           }

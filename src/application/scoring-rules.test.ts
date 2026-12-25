@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import type { EventSummary } from "@/domain/event";
 import { rulesFromScale } from "@/domain/fun-facts";
 
 import type { PointsRepository, ScoreLine } from "./compute-event-points";
 import { UseCaseError } from "./errors";
+import type { EventReader } from "./list-events";
 import {
   correctScoringRules,
   listScoringRules,
+  nextScaleCompetition,
   setScoringRule,
   type ScaleCorrection,
   type ScoringRule,
@@ -42,7 +45,42 @@ describe("listScoringRules", () => {
   });
 });
 
+describe("nextScaleCompetition (#1311)", () => {
+  const events = (locks: Record<string, string[]>): EventReader => ({
+    findBySlug: async () => null,
+    listByCompetition: async (slug: string) =>
+      (locks[slug] ?? []).map((lockAt) => ({ lockAt }) as EventSummary),
+  });
+  const next = (locks: Record<string, string[]>) =>
+    nextScaleCompetition({ events: events(locks) }).execute({
+      competitions: [{ slug: "running" }, { slug: "winter" }],
+      now: new Date("2027-01-08T12:00:00Z"),
+    });
+  const [past, coming] = ["2027-01-08T11:00:00Z", "2027-01-09T18:00:00Z"];
+
+  it("is the first competition whose first lock is still to come", async () => {
+    expect(await next({ running: [coming, past], winter: [coming] })).toEqual({ slug: "winter" });
+    expect(await next({ running: [coming], winter: [coming] })).toEqual({ slug: "running" });
+  });
+
+  it("is none when every competition has started", async () => {
+    expect(await next({ running: [past], winter: [past] })).toBeNull();
+  });
+});
+
 describe("setScoringRule", () => {
+  it("keeps a joker value within its bounds", async () => {
+    const { repo, changes } = repository([{ key: "joker_double", value: 2 }]);
+    const set = (value: number) =>
+      setScoringRule({ rules: repo }).execute({ key: "joker_double", value });
+
+    await expect(set(3.5)).rejects.toMatchObject({ code: "JOKER_VALUE_INVALID" });
+    await expect(set(2.2)).rejects.toMatchObject({ code: "JOKER_VALUE_INVALID" });
+    await set(2.5);
+
+    expect(changes).toEqual([{ key: "joker_double", value: 2.5 }]);
+  });
+
   it("lets the admin change the points of a mark within the tolerance", async () => {
     const { repo, changes } = repository([{ key: "mark_exact", value: 5 }]);
 

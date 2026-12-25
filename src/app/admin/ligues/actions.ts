@@ -23,8 +23,10 @@ import {
   createSupabaseLeagueModerationRepository,
   createSupabaseManagerLeagueModerationRepository,
   createSupabaseMomentReactionRepository,
+  createSupabaseRankingRepository,
 } from "@/infra";
 
+import { currentCompetitionDay, loadCompetitions, loadSeasonCutover } from "../../competition";
 import { adminOnly } from "../guard";
 
 export type LeagueListResult = { error?: ErrorCode; count?: number };
@@ -86,13 +88,26 @@ export async function removeMemberAction(
   });
 }
 
-/** The members of a league, read when the admin opens its sheet. */
+/** The members of a league with the points of its page (#1311), read when the admin opens its sheet. */
 export async function leagueMembersAction(
   leagueId: string,
 ): Promise<{ members?: AdminLeagueMember[]; error?: ErrorCode }> {
+  const { client } = await adminOnly();
   try {
+    const [{ coming, past }, cutover] = await Promise.all([
+      loadCompetitions(),
+      loadSeasonCutover(),
+    ]);
     return {
-      members: await getLeagueMembers({ moderation: await moderation() }).execute({ leagueId }),
+      members: await getLeagueMembers({
+        moderation: createSupabaseLeagueModerationRepository(client),
+        ranking: createSupabaseRankingRepository(client),
+      }).execute({
+        leagueId,
+        competitions: [...coming, ...past],
+        today: currentCompetitionDay(),
+        cutover,
+      }),
     };
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };

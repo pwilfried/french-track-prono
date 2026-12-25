@@ -116,7 +116,7 @@ function ports(world: World = {}): AdminAgendaPorts {
           reportCount: 1,
           competitions: [],
         })),
-      members: async () => [],
+      counting: async () => "unknown",
       dismissReports: async () => "unknown",
       removeMember: async () => "unknown",
       rename: async () => "unknown",

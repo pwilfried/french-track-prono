@@ -5,9 +5,11 @@ import { getLeagueJokerChoice, listJokerChoices } from "@/application/league-jok
 import { getLeague } from "@/application/leagues";
 import { ChangeLeagueJokersForm } from "@/components/leagues/league-forms";
 import { LeagueHero } from "@/components/leagues/league-hero";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { isPredictionJoker } from "@/domain/league-jokers";
 
 import { messages } from "../../../messages.fr";
+import { loadScale } from "../../../scale";
 import { leaguePorts } from "../../data";
 
 /**
@@ -52,6 +54,7 @@ export default async function ChangeLeagueJokersPage({
           available={available.available.filter(isPredictionJoker)}
           // The jokers offered to swap a card are « Nouveau » too, however long ago turned on.
           fresh={[...available.fresh.filter(isPredictionJoker), ...choice.offered]}
+          jokerValues={jokerValuesOf(await loadScale())}
         />
       </div>
     </main>

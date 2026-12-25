@@ -19,6 +19,7 @@ import {
   type JokerHand as JokerHandState,
   type PredictionJoker,
 } from "@/domain/league-jokers";
+import { DEFAULT_JOKER_VALUES, type JokerValues } from "@/domain/joker-values";
 import { MARK_MAX_LENGTH, markExample, markInputMode, readMark } from "@/domain/mark-range";
 import { cn } from "@/lib/utils";
 
@@ -221,6 +222,8 @@ export type JokerEvent = {
    * the event is a women's one (the banner agrees with it).
    */
   cocorico?: { off: "national" | "none" | null; french: string[]; feminine: boolean };
+  /** The joker values of the competition (#1311); absent: the first ones. */
+  values?: JokerValues;
 };
 
 const isNewJoker = (j: PredictionJoker) => NEW_JOKERS.includes(j);
@@ -448,26 +451,30 @@ function LeagueCard({
   const chronoOff = !chrono && placed !== "chrono";
   const cocoricoOff = (placed !== "cocorico" && jokerEvent.cocorico?.off) || null;
   const margin = chrono && jokerText.chronoMargin(chronoMargin(chrono.family), chrono.unit);
+  const values = jokerEvent.values ?? DEFAULT_JOKER_VALUES;
+  const rules = jokerText.explain(values);
   const explain = (joker: PredictionJoker) => {
     if (joker === "chrono") {
       return chrono && margin && mark !== null
-        ? jokerText.chronoPlaced(chronoMarkText(mark, chrono.unit), margin)
-        : jokerText.explain.chrono;
+        ? jokerText.chronoPlaced(chronoMarkText(mark, chrono.unit), margin, values.chrono)
+        : rules.chrono;
     }
     if (joker === "cocorico") {
       const french = jokerEvent.cocorico;
       return french
-        ? jokerText.cocoricoPlaced(french.french, french.feminine)
-        : jokerText.explain.cocorico;
+        ? jokerText.cocoricoPlaced(french.french, french.feminine, values.cocorico)
+        : rules.cocorico;
     }
     if (joker === "spy") return jokerText.spySpent;
     if (joker === "sabotage") {
       const aimed = pseudoOf(target);
-      return aimed ? jokerText.sabotagePlaced(aimed) : jokerText.explain.sabotage;
+      return aimed ? jokerText.sabotagePlaced(aimed, values.sabotage) : rules.sabotage;
     }
     if (joker === "mirror")
-      return leader ? jokerText.mirrorPlaced(leader) : jokerText.mirrorPlacedNoLeader;
-    return jokerText.explain[joker];
+      return leader
+        ? jokerText.mirrorPlaced(leader, values.mirror)
+        : jokerText.mirrorPlacedNoLeader(values.mirror);
+    return rules[joker];
   };
 
   const spent = new Set(hand?.used.map((u) => u.joker).filter((j) => j !== hand.onEvent));
@@ -587,7 +594,7 @@ function LeagueCard({
       )}
       {ask === "sabotage" && on && (
         <div className="flex flex-col gap-2 rounded-2xl bg-nuit p-3 text-white dark:ring-1 dark:ring-white/25">
-          <p className="text-sm font-semibold">{jokerText.sabotageAsk}</p>
+          <p className="text-sm font-semibold">{jokerText.sabotageAsk(values.sabotage)}</p>
           <ul className="flex flex-wrap gap-2">
             {rivals.map((r) => (
               <li key={r.userId}>

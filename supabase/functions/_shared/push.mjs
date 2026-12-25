@@ -711,9 +711,9 @@ function sabotagedOf(p, tag, leagues) {
     url: `/ligues/${p.league_id}/epreuves/${encodeURIComponent(p.event.slug)}`,
     tag,
     variants: [
-      text(title`Haie cassée dans ton couloir`, body`${e} saboté : tes points sont coupés en deux${l}`),
-      text(title`Sabotage sur ton ${e}`, body`Tes points y sont coupés en deux. Le nom tombe aux résultats${l}`),
-      text(title`Obstacle posé dans ton couloir`, body`${e} : sabotage, tes points sont coupés en deux${l}`),
+      text(title`Haie cassée dans ton couloir`, body`${e} saboté : tu y perds une partie de tes points${l}`),
+      text(title`Sabotage sur ton ${e}`, body`Tu y perds une partie de tes points. Le nom tombe aux résultats${l}`),
+      text(title`Obstacle posé dans ton couloir`, body`${e} : sabotage, tu perds une partie de tes points${l}`),
     ],
   };
 }

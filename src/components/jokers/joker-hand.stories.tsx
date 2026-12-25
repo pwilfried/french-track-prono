@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
+import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
 import { PREDICTION_JOKERS } from "@/domain/league-jokers";
 
 import { JokerHand, type HandCard } from "./joker-hand";
@@ -23,7 +24,9 @@ function Playable(props: { cards: HandCard[]; placed?: string | null }) {
       cards={props.cards}
       placed={placed}
       onPlace={setPlaced}
-      explain={placed ? jokers.explain[placed as keyof typeof jokers.explain] : null}
+      explain={
+        placed ? jokers.explain(DEFAULT_JOKER_VALUES)[placed as keyof typeof jokers.name] : null
+      }
     />
   );
 }
@@ -78,7 +81,9 @@ export const PlacedDark: Story = {
       "aria-pressed",
       "true",
     );
-    await expect(canvas.getByText(jokers.explain.all_or_nothing)).toBeVisible();
+    await expect(
+      canvas.getByText(jokers.explain(DEFAULT_JOKER_VALUES).all_or_nothing),
+    ).toBeVisible();
     // Another card replaces it.
     await userEvent.click(canvas.getByRole("button", { name: /Filet/ }));
     await expect(canvas.getByText(text.placed("Filet"))).toBeVisible();

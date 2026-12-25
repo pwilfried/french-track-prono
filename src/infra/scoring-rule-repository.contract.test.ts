@@ -1,4 +1,6 @@
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
+
+import { JOKER_SETTINGS, VALUED_JOKERS, jokerRuleKey } from "@/domain/joker-values";
 
 import { createTestCompetition, sql } from "./contract/database";
 import { scoringRuleRepositoryContract } from "./contract/scoring-rule-repository.contract";
@@ -48,6 +50,19 @@ if (url && key) {
         sql(`delete from announcements where title = 'Barème ${underway}'`);
       },
     };
+  });
+  describe("the joker values of the database (#1311)", () => {
+    it("have the bounds of the app", () => {
+      const rows = sql(`select json_object_agg(key, json_build_object('min', min_value,
+          'max', max_value, 'step', step)) from scoring_rules where step is not null`);
+      const bounds = Object.fromEntries(
+        VALUED_JOKERS.map((joker) => {
+          const { min, max, step } = JOKER_SETTINGS[joker];
+          return [jokerRuleKey(joker), { min, max, step }];
+        }),
+      );
+      expect(JSON.parse(rows)).toEqual(bounds);
+    });
   });
 } else {
   describe("Supabase scoring rule repository", () => {

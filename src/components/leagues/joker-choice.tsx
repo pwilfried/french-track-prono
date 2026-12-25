@@ -10,6 +10,7 @@ import { JokerCard } from "@/components/game/joker-card";
 import { Check } from "@/components/game/icons";
 import { MANAGER_JOKER_DRAWING } from "@/components/manager/manager-jokers";
 import { cn } from "@/lib/utils";
+import { DEFAULT_JOKER_VALUES, type JokerValues } from "@/domain/joker-values";
 import {
   JOKER_SETS,
   JOKER_HAND_SIZE,
@@ -42,7 +43,7 @@ const DECKS: Record<
   JokerGameDeck,
   {
     name: (joker: string) => string;
-    effect: (joker: string) => string;
+    effect: (joker: string, values: JokerValues) => string;
     art: (joker: string) => JokerArtKind;
     order: readonly string[];
     initial: readonly string[];
@@ -52,7 +53,7 @@ const DECKS: Record<
 > = {
   predictions: {
     name: (joker) => text.name[joker as PredictionJoker],
-    effect: (joker) => text.effect[joker as PredictionJoker],
+    effect: (joker, values) => text.effect(values)[joker as PredictionJoker],
     art: (joker) => jokerArt(joker as PredictionJoker),
     order: PREDICTION_JOKERS,
     initial: JOKER_SETS.classic,
@@ -112,10 +113,12 @@ function JokerHandStrip({
 function JokerRow({
   joker,
   game,
+  values,
   fresh = false,
 }: {
   joker: string;
   game: JokerGameDeck;
+  values: JokerValues;
   fresh?: boolean;
 }) {
   const deck = DECKS[game];
@@ -134,7 +137,7 @@ function JokerRow({
           )}
         </span>
         <span className="text-[13px] leading-snug break-words text-game-ink-soft">
-          {deck.effect(joker)}
+          {deck.effect(joker, values)}
         </span>
       </span>
     </>
@@ -145,15 +148,18 @@ function JokerRow({
 export function LeagueJokerList({
   jokers,
   game = "predictions",
+  values = DEFAULT_JOKER_VALUES,
 }: {
   jokers: readonly string[];
   game?: JokerGameDeck;
+  /** The values in force of the prediction jokers (#1311); the Manager has none here. */
+  values?: JokerValues;
 }) {
   return (
     <ul className="flex flex-col gap-2">
       {jokers.map((joker) => (
         <li key={joker} className="flex items-center gap-3">
-          <JokerRow joker={joker} game={game} />
+          <JokerRow joker={joker} game={game} values={values} />
         </li>
       ))}
     </ul>
@@ -178,6 +184,7 @@ export function JokerChoicePicker({
   onMissingChange,
   note,
   fresh = [],
+  values = DEFAULT_JOKER_VALUES,
 }: {
   /** The jokers the admin turned on, in the order of the catalogue. */
   available: readonly string[];
@@ -194,6 +201,8 @@ export function JokerChoicePicker({
   onMissingChange?: (missing: number, excess: number) => void;
   /** The line under the cards. */
   note?: string;
+  /** The values in force of the prediction jokers (#1311); the Manager has none here. */
+  values?: JokerValues;
 }) {
   const deck = DECKS[game];
   const [chosen, setChosen] = useState<readonly string[]>(() =>
@@ -228,7 +237,7 @@ export function JokerChoicePicker({
         <>
           <p className="text-sm leading-snug text-game-ink-soft">{text.choose.publicText}</p>
           <JokerHandStrip jokers={publicJokers} game={game} />
-          <LeagueJokerList jokers={publicJokers} game={game} />
+          <LeagueJokerList jokers={publicJokers} game={game} values={values} />
           <p className="text-[13px] leading-snug text-game-ink-soft">{text.choose.leagueOnly}</p>
         </>
       ) : (
@@ -315,7 +324,12 @@ export function JokerChoicePicker({
                         on && "bg-game-gold/15 ring-2 ring-game-gold-stroke",
                       )}
                     >
-                      <JokerRow joker={joker} game={game} fresh={fresh.includes(joker)} />
+                      <JokerRow
+                        joker={joker}
+                        game={game}
+                        values={values}
+                        fresh={fresh.includes(joker)}
+                      />
                       <span
                         aria-hidden="true"
                         className={cn(

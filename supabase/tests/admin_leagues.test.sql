@@ -1,6 +1,6 @@
 -- pgTAP: the back-office leagues (#383): list, dismiss reports, members, remove a member.
 begin;
-select plan(11);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('f1f1f1f1-0000-0000-0000-000000000001', 'admin-leagues@example.test'),
@@ -32,7 +32,7 @@ insert into league_reports (league_id, user_id) values
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"f1f1f1f1-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}', true);
-select throws_ok($$select * from admin_league_members('f1f1f1f1-1111-0000-0000-000000000001')$$,
+select throws_ok($$select admin_league_counting('f1f1f1f1-1111-0000-0000-000000000001')$$,
   '42501', null, 'a player cannot read the members as admin');
 select throws_ok($$select admin_dismiss_league_reports('f1f1f1f1-1111-0000-0000-000000000001')$$,
   '42501', null, 'a player cannot dismiss reports');
@@ -45,10 +45,13 @@ select results_eq(
   $$values ('Patronne Zl', 2, 1, true, 1)$$,
   'the list gives the owner, members, reports and competitions');
 select results_eq(
-  $$select pseudo, is_owner, points::int, rank::int
-    from admin_league_members('f1f1f1f1-1111-0000-0000-000000000001')$$,
-  $$values ('Membre Zl', false, 7, 1), ('Patronne Zl', true, 0, 2)$$,
-  'the members come with their points and rank');
+  $$select m ->> 'pseudo', jsonb_array_length(m -> 'counted')
+    from jsonb_array_elements(admin_league_counting('f1f1f1f1-1111-0000-0000-000000000001')
+                              -> 'members') m order by 1$$,
+  $$values ('Membre Zl', 1), ('Patronne Zl', 0)$$,
+  'the members come with the predictions the league counts');
+select is(admin_league_counting('f1f1f1f1-1111-0000-0000-0000000000ff'), null,
+  'an unknown league gives nothing');
 select lives_ok($$select admin_dismiss_league_reports('f1f1f1f1-1111-0000-0000-000000000001')$$,
   'the admin dismisses the reports');
 select is((select report_count::int from admin_list_leagues() where name = 'Publique Zl'), 0,

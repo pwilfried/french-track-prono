@@ -2,6 +2,7 @@
 
 import type { AdminActionKind } from "@/domain/admin-log";
 import { eventLabel, keepUnits } from "@/domain/event-label";
+import type { JokerValues, ValuedJoker } from "@/domain/joker-values";
 import type { ThresholdSense } from "@/domain/manager-bench";
 import { seasonRounds } from "@/domain/manager-schedule";
 import type { ManagerFamily } from "@/domain/manager-rules";
@@ -26,11 +27,11 @@ const pointsWord = (n: number) => (Math.abs(n) <= 1 ? "point" : "points");
 const points = (n: number) => `${n} ${pointsWord(n)}`;
 const eventsCount = (n: number) => `${n} ${n <= 1 ? "épreuve" : "épreuves"}`;
 const credits = (n: number) => `${n} ${n <= 1 ? "crédit" : "crédits"}`;
-/** A number with a decimal comma, as French writes it. */
 /** The format of a Manager season (#2100): « Aller simple » or « Aller-retour », and what it means. */
 const FORMAT_NAME = { 1: "Aller simple", 2: "Aller-retour" } as Record<1 | 2, string>;
 const seasonPhrase = (legs: 1 | 2, duelDays: number, bonusDays: number) =>
   `Chacun affronte les autres ${legs === 1 ? "une fois" : "deux fois"} : ${duelDays} journées${bonusDays > 0 ? `, puis ${bonusDays} bonus sans duel` : ""}.`;
+/** A number with a decimal comma, as French writes it. */
 const decimal = (n: number) => String(n).replace(".", ",");
 /** « du 100 m haies », « du saut à la perche », « de l'heptathlon ». */
 const ofEvent = (event: string) => {
@@ -77,6 +78,45 @@ const LEAGUE_JOKER_NAMES = {
   chrono: "Chrono",
   cocorico: "Cocorico",
 };
+/** « ×2,5 »: the value of a joker that multiplies (#1311). */
+const times = (factor: number) => `×${decimal(factor)}`;
+/** « , + 5 »: what « Miroir » adds to the points of the leader; nothing at 0. */
+const extra = (bonus: number) => (bonus > 0 ? `, + ${bonus}` : "");
+/** The value of a joker on its own: « ×2,5 », « 50 % », « + 5 ». */
+const jokerValue = (joker: ValuedJoker, value: number) =>
+  joker === "sabotage"
+    ? `${value} %`
+    : joker === "mirror" || joker === "chrono"
+      ? `+ ${value}`
+      : times(value);
+/** What the card of a joker says of its value, in a few words. */
+const jokerCardText = (joker: ValuedJoker, value: number) =>
+  ({
+    double: "Points",
+    all_or_nothing: "Podium parfait : points",
+    outsider: "Cote d'un autre athlète",
+    cocorico: "Français bien placé",
+    sabotage: "Points perdus :",
+    mirror: "Points du leader",
+    chrono: "Marque trouvée :",
+  })[joker] + ` ${jokerValue(joker, value)}`;
+/** The case each example counts (`jokerExample`, src/domain/league-jokers.ts). */
+const JOKER_EXAMPLES: Record<ValuedJoker, string> = {
+  double: "Un podium parfait",
+  all_or_nothing: "Un podium parfait",
+  outsider: "« Autre athlète » vainqueur avec une cote de 8",
+  cocorico: "Un podium parfait avec un Français",
+  sabotage: "Un podium parfait saboté",
+  mirror: "Un leader au podium parfait",
+  chrono: "Un podium parfait et la marque trouvée",
+};
+/** « 9 janvier », from a day YYYY-MM-DD. */
+const dayMonth = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
 /** A performance without a mark, in a word. */
 const statusWord = (status: string) =>
   ({ dns: "Non-partant", dnf: "Abandon", dq: "Disqualifié·e" })[status] ?? status;
@@ -4787,23 +4827,19 @@ export const messages = {
   },
   leagueJokers: {
     name: LEAGUE_JOKER_NAMES,
-    explain: {
-      double: "Les points de l'épreuve × 2. Rien que ça.",
-      all_or_nothing: "Podium parfait : points × 3. Sinon, la gamelle : 0.",
+    /** The whole rule of each card, with the values in force (#1311). */
+    explain: (v: JokerValues) => ({
+      double: `Les points de l'épreuve ${times(v.double)}. Rien que ça.`,
+      all_or_nothing: `Podium parfait : points ${times(v.all_or_nothing)}. Sinon, la gamelle : 0.`,
       safety_net:
         "Un athlète sur le podium mais à la mauvaise place compte comme bien placé (le bonus podium parfait reste pour un vrai podium parfait). Le parachute des frileux.",
       spy: "Avant le verrouillage, montre la tendance des pronos de la ligue sur l'épreuve. Sans effet sur les points, et grillé dès qu'il sort.",
-      outsider:
-        "Les points de cote de « Autre athlète » sont doublés. Pour ceux qui flairent le coup.",
-      sabotage:
-        "Choisis un joueur de la ligue : ses points de l'épreuve sont divisés par 2. Un seul Sabotage par joueur et par épreuve : le premier posé compte, les suivants reviennent dans la main.",
-      mirror:
-        "Tu prends les points du leader de la ligue au verrou, + 5. Ton podium ne compte pas. Seulement hors du top 3.",
-      chrono:
-        "Donne le temps ou la marque du vainqueur : dans la marge, + 15 points. Sinon, rien de perdu. Sans marque saisie dans les résultats, la carte revient dans la main.",
-      cocorico:
-        "Les points « bonne place » de chaque athlète français bien placé sur ton podium comptent double. Grisé sans Français engagé et aux championnats nationaux.",
-    },
+      outsider: `Les points de cote de « Autre athlète » ${times(v.outsider)}. Pour ceux qui flairent le coup.`,
+      sabotage: `Choisis un joueur de la ligue : il perd ${v.sabotage} % de ses points de l'épreuve. Un seul Sabotage par joueur et par épreuve : le premier posé compte, les suivants reviennent dans la main.`,
+      mirror: `Tu prends les points du leader de la ligue au verrou${extra(v.mirror)}. Ton podium ne compte pas. Seulement hors du top 3.`,
+      chrono: `Donne le temps ou la marque du vainqueur : dans la marge, + ${v.chrono} points. Sinon, rien de perdu. Sans marque saisie dans les résultats, la carte revient dans la main.`,
+      cocorico: `Les points « bonne place » de chaque athlète français bien placé sur ton podium ${times(v.cocorico)}. Grisé sans Français engagé et aux championnats nationaux.`,
+    }),
     /** The block of the league page and the event page. */
     title: "Mes jokers",
     used: "Joués",
@@ -4813,17 +4849,17 @@ export const messages = {
     createTitle: "Les jokers de la ligue",
     createEmpty: "Aucun joker dans cette ligue.",
     /** #2043: each card's effect in one sentence, readable at 320 px. */
-    effect: {
-      double: "Tes points de l'épreuve comptent double.",
-      all_or_nothing: "Podium parfait : points × 3. Sinon, zéro.",
+    effect: (v: JokerValues) => ({
+      double: `Points de l'épreuve ${times(v.double)}.`,
+      all_or_nothing: `Podium parfait : points ${times(v.all_or_nothing)}. Sinon, zéro.`,
       safety_net: "Bon athlète, mauvaise place : il compte comme bien placé.",
       spy: "Avant le verrou, tu vois l'athlète le plus choisi par la ligue à chaque place.",
-      outsider: "Les points de cote de « Autre athlète » sont doublés.",
-      sabotage: "Vise un joueur : ses points de l'épreuve sont divisés par 2.",
-      mirror: "Prends les points du leader, plus 5. Seulement hors du top 3.",
-      chrono: "Trouve la marque du vainqueur, à peu de chose près : + 15 points.",
-      cocorico: "Chaque Français bien placé sur ton podium compte double.",
-    },
+      outsider: `Les points de cote de « Autre athlète » ${times(v.outsider)}.`,
+      sabotage: `Vise un joueur : il perd ${v.sabotage} % de ses points de l'épreuve.`,
+      mirror: `Prends les points du leader${extra(v.mirror)}. Seulement hors du top 3.`,
+      chrono: `Trouve la marque du vainqueur, à peu de chose près : + ${v.chrono} points.`,
+      cocorico: `Points « bonne place » de chaque Français bien placé ${times(v.cocorico)}.`,
+    }),
     /** #2043: the creator picks 5 cards; two ready-made sets. */
     choose: {
       text: "Choisis 5 cartes. Chaque joueur reçoit les mêmes, à jouer une fois chacune.",
@@ -4884,16 +4920,17 @@ export const messages = {
     spyEmpty:
       "Aucun athlète ne se détachait à une place quand tu as joué l'Espion : rien à montrer.",
     /** « Sabotage » (#1247): the panel under the hand, then the card put down. */
-    sabotageAsk: "Qui tu sabotes ? Ses points de l'épreuve seront divisés par 2.",
+    sabotageAsk: (percent: number) =>
+      `Qui tu sabotes ? Il perdra ${percent} % de ses points de l'épreuve.`,
     sabotageDrop: "Laisser tomber",
     sabotageTarget: (pseudo: string) => `Saboter ${pseudo}`,
-    sabotagePlaced: (pseudo: string) =>
-      `Les points de ${pseudo} sur cette épreuve seront divisés par 2. Il le saura après le verrou`,
+    sabotagePlaced: (pseudo: string, percent: number) =>
+      `${pseudo} perdra ${percent} % de ses points sur cette épreuve. Il le saura après le verrou`,
     /** « Miroir » (#1247). */
-    mirrorPlaced: (leader: string) =>
-      `Tu prendras les points de ${leader} sur cette épreuve, + 5. Ton podium ne compte pas.`,
-    mirrorPlacedNoLeader:
-      "Tu prendras les points du leader au verrou sur cette épreuve, + 5. Ton podium ne compte pas.",
+    mirrorPlaced: (leader: string, bonus: number) =>
+      `Tu prendras les points de ${leader} sur cette épreuve${extra(bonus)}. Ton podium ne compte pas.`,
+    mirrorPlacedNoLeader: (bonus: number) =>
+      `Tu prendras les points du leader au verrou sur cette épreuve${extra(bonus)}. Ton podium ne compte pas.`,
     mirrorTop: "Top 3",
     mirrorTopHelp:
       "Le Miroir est fait pour remonter, pas pour creuser l'écart : il se joue hors du top 3.",
@@ -4901,8 +4938,8 @@ export const messages = {
     chronoAsk: (margin: string) => `Le chrono du vainqueur ? (à ±${margin} près)`,
     chronoLabel: "Marque du vainqueur",
     chronoGo: "Poser",
-    chronoPlaced: (mark: string, margin: string) =>
-      `Vainqueur en ${mark} ? À ±${margin} près, + 15 points. Sinon, rien de perdu.`,
+    chronoPlaced: (mark: string, margin: string, bonus: number) =>
+      `Vainqueur en ${mark} ? À ±${margin} près, + ${bonus} points. Sinon, rien de perdu.`,
     /** The unit shown next to the field, and after a mark or a margin. */
     chronoUnit: { time: "s", distance: "m", points: "pts" },
     /** A margin of « Chrono »: 0,10 s, 1 s, 5 cm, 30 cm, 50 pts. */
@@ -4914,7 +4951,7 @@ export const messages = {
           : `${margin < 1 ? margin.toFixed(2).replace(".", ",") : margin} s`,
     chronoOff: "Indispo",
     /** « Cocorico » (#1248). */
-    cocoricoPlaced: (names: string[], feminine: boolean) => {
+    cocoricoPlaced: (names: string[], feminine: boolean, factor: number) => {
       if (names.length === 0) {
         return "Aucun athlète français sur ton podium : le Cocorico ne rapportera rien de plus.";
       }
@@ -4922,12 +4959,12 @@ export const messages = {
         names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
       if (names.length === 1) {
         return feminine
-          ? `${list} est française : ses points comptent double si elle est bien placée.`
-          : `${list} est français : ses points comptent double s'il est bien placé.`;
+          ? `${list} est française : ses points ${times(factor)} si elle est bien placée.`
+          : `${list} est français : ses points ${times(factor)} s'il est bien placé.`;
       }
       return feminine
-        ? `${list} sont françaises : leurs points comptent double si elles sont bien placées.`
-        : `${list} sont français : leurs points comptent double s'ils sont bien placés.`;
+        ? `${list} sont françaises : leurs points ${times(factor)} si elles sont bien placées.`
+        : `${list} sont français : leurs points ${times(factor)} s'ils sont bien placés.`;
     },
     cocoricoOff: { national: "National", none: "0 Français" },
     cocoricoOffHelp: {
@@ -4947,6 +4984,33 @@ export const messages = {
     adminTurnOff: (name: string) => `Retirer ${name}`,
     adminSaving: "Enregistrement…",
     adminEmpty: "Aucun joker pour ce jeu pour l'instant.",
+    /** The value of a prediction joker, set with − and + (#1311). */
+    adminValue: {
+      /** « ×2,5 », « 50 % », « + 5 ». */
+      value: jokerValue,
+      range: (joker: ValuedJoker, min: number, max: number) =>
+        `Valeur, de ${jokerValue(joker, min)} à ${jokerValue(joker, max)}`,
+      group: (name: string) => `Valeur du joker ${name}`,
+      less: (name: string) => `Baisser la valeur de ${name}`,
+      more: (name: string) => `Monter la valeur de ${name}`,
+      unchanged: (joker: ValuedJoker, value: number) =>
+        `La carte dit « ${jokerCardText(joker, value)} ». Un changement compte pour les compétitions dont le premier verrou est à venir.`,
+      changed: (
+        joker: ValuedJoker,
+        before: number,
+        value: number,
+        next: { name: string; day: string } | null,
+      ) =>
+        `Avant ${jokerValue(joker, before)}. La carte dira « ${jokerCardText(joker, value)} » ${
+          next ? `dès ${next.name}, le ${dayMonth(next.day)}` : "dès la prochaine compétition"
+        }.`,
+      example: (joker: ValuedJoker, points: number, before: number) =>
+        `${JOKER_EXAMPLES[joker]} : ${pts(points)} au lieu de ${before}.`,
+      save: (day: string | null) => (day ? `Enregistrer pour le ${dayMonth(day)}` : "Enregistrer"),
+      saving: "Enregistrement…",
+      saved: (joker: ValuedJoker, value: number) => `Enregistré : ${jokerValue(joker, value)}.`,
+      undo: "Annuler",
+    },
   },
   rules: {
     title: "Comment jouer",
@@ -5104,6 +5168,13 @@ export const messages = {
       odds_two_off: "Cote × … à deux places d'écart",
       mark_exact: "Perf dans la tolérance",
       mark_near: "Perf dans le double de la tolérance",
+      joker_double: `Joker ${LEAGUE_JOKER_NAMES.double}`,
+      joker_all_or_nothing: `Joker ${LEAGUE_JOKER_NAMES.all_or_nothing}`,
+      joker_outsider: `Joker ${LEAGUE_JOKER_NAMES.outsider}`,
+      joker_cocorico: `Joker ${LEAGUE_JOKER_NAMES.cocorico}`,
+      joker_sabotage: `Joker ${LEAGUE_JOKER_NAMES.sabotage}`,
+      joker_mirror: `Joker ${LEAGUE_JOKER_NAMES.mirror}`,
+      joker_chrono: `Joker ${LEAGUE_JOKER_NAMES.chrono}`,
     } as Record<string, string>,
     save: "Enregistrer",
     saving: "…",
@@ -7017,11 +7088,11 @@ export const messages = {
     points: (n: number) => (n > 0 ? `+${n}` : "0"),
     /** The last row of the board past five finals. */
     others: (n: number) => `${n} ${n <= 1 ? "autre finale" : "autres finales"}`,
-    /** The joker tag of a row: « X2 » for the Double, else its name. */
+    /** The joker tag of a row: its name, never its value, which changes (#1311). */
     joker: (joker: keyof typeof LEAGUE_JOKER_NAMES) =>
-      joker === "double" ? "X2" : LEAGUE_JOKER_NAMES[joker].toLocaleUpperCase("fr"),
-    best: (event: string, points: number, perfect: boolean, doubled: boolean) =>
-      `Meilleur coup : ${perfect ? `podium parfait au ${event}` : `${pts(points)} au ${event}`}${doubled ? ", points doublés" : ""}.`,
+      LEAGUE_JOKER_NAMES[joker].toLocaleUpperCase("fr"),
+    best: (event: string, points: number, perfect: boolean, double: boolean) =>
+      `Meilleur coup : ${perfect ? `podium parfait au ${event}` : `${pts(points)} au ${event}`}${double ? ", avec le Double" : ""}.`,
     noBest: "Pas de point ce soir-là. La prochaine soirée sera la bonne.",
     share: "Partager ma soirée",
     preparing: "Préparation de la carte…",
@@ -8311,6 +8382,8 @@ export const messages = {
     owner: "Créateur",
     points: pts,
     rank: (n: number) => ordinal(n),
+    /** Instead of the points of a member out of the ranking (#1316). */
+    excluded: "Exclu du classement",
     removeMember: (pseudo: string) => `Retirer ${pseudo}`,
     removeMemberTitle: (pseudo: string) => `Retirer ${pseudo} de la ligue ?`,
     removeMemberBody: "Il pourra la rejoindre à nouveau s'il a le code ou si elle est publique.",
@@ -8802,6 +8875,7 @@ export const messages = {
       "Trop tard : cette épreuve vient d'être verrouillée. Ton podium n'a pas été enregistré.",
     SCORING_RULE_INVALID:
       "Une valeur du barème est un nombre positif ou 0 (le seuil du coup de flair : au plus 1).",
+    JOKER_VALUE_INVALID: "Cette valeur sort des bornes du joker : règle-la avec − et +.",
     SCORING_RULE_UNKNOWN: "Cette ligne du barème n'existe pas.",
     SCORING_RULES_UNAVAILABLE:
       "Le barème ne peut pas être lu pour l'instant. Réessaie dans un moment.",

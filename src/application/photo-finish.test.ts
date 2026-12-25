@@ -1,3 +1,4 @@
+import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_RULES } from "@/domain/scoring";
@@ -53,6 +54,7 @@ const ranking = (lines: RankingLine[]): RankingRepository => ({
 
 const input = (over: Partial<PhotoFinishInput> = {}): PhotoFinishInput => ({
   userId: "me",
+  jokerValues: DEFAULT_JOKER_VALUES,
   event: {
     id: "e2",
     competitionSlug: "a",

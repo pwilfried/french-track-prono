@@ -106,7 +106,7 @@ export default async function RulesPage() {
               <FlairRulesBody scale={scale} />
             </RulesFold>
             <RulesFold id="joker" title={t.jokerTitle} hint={t.moreHints.jokers}>
-              <JokerRulesBody />
+              <JokerRulesBody scale={scale} />
             </RulesFold>
             <RulesFold id="faq" title={t.faqTitle} hint={t.moreHints.faq}>
               <ul className="flex flex-col gap-2 text-sm">

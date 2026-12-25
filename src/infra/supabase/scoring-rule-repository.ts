@@ -3,8 +3,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { UseCaseError } from "@/application/errors";
 import type { ScoringRuleRepository } from "@/application/scoring-rules";
 
-type RuleRow = { key: string; value: number | string };
+/** A rule as the database gives it: numeric may come as text. */
+export type RuleRow = { key: string; value: number | string };
 const toRule = (row: RuleRow) => ({ key: row.key, value: Number(row.value) });
+
+/** A scale by its keys in snake case. */
+export const scaleOf = (rows: readonly RuleRow[]): Record<string, number> =>
+  Object.fromEntries(rows.map((row) => [row.key, Number(row.value)]));
 
 /** Reads are public; writes go through admin_set_scoring_rule and admin_correct_scale (admins only). */
 export function createSupabaseScoringRuleRepository(client: SupabaseClient): ScoringRuleRepository {

@@ -4,7 +4,19 @@ import { UseCaseError } from "@/application/errors";
 import type { LeagueModerationRepository } from "@/application/league-moderation";
 import { bibOf } from "@/domain/bib";
 
+import { leagueOf, type LeagueRow } from "./league-moment-repository";
 import { readAll } from "./read-all";
+
+/** What a league counts, as admin_league_counting gives it. */
+type CountingRow = Omit<LeagueRow, "members"> & {
+  owner_id: string | null;
+  members: (NonNullable<LeagueRow["members"]>[number] & {
+    pseudo: string;
+    bib_number: number;
+    bib_color: string;
+  })[];
+  excluded: { user_id: string; competition_slug: string }[];
+};
 
 const fail = (): never => {
   throw new UseCaseError("LEAGUES_UNAVAILABLE");
@@ -44,29 +56,32 @@ export function createSupabaseLeagueModerationRepository(
       }));
     },
 
-    async members(leagueId) {
-      const { data, error } = await client.rpc("admin_league_members", { p_league: leagueId });
+    async counting(leagueId) {
+      const { data, error } = await client.rpc("admin_league_counting", { p_league: leagueId });
       if (error) return error.code === "42501" ? "not_admin" : fail();
-      return (
-        data as {
-          user_id: string;
-          pseudo: string;
-          bib_number: number;
-          bib_color: string;
-          is_owner: boolean;
-          joined_at: string;
-          points: number;
-          rank: number;
-        }[]
-      ).map((row) => ({
-        userId: row.user_id,
-        pseudo: row.pseudo,
-        bib: bibOf(row.bib_number, row.bib_color),
-        isOwner: row.is_owner,
-        joinedAt: new Date(row.joined_at).toISOString(),
-        points: Number(row.points),
-        rank: Number(row.rank),
-      }));
+      if (!data) return "unknown";
+      const row = data as CountingRow;
+      const league = leagueOf(row);
+      return {
+        ownerId: row.owner_id,
+        competitionSlugs: league.competitionSlugs,
+        ...(league.competitionAddedAt ? { competitionAddedAt: league.competitionAddedAt } : {}),
+        ...(league.families ? { families: league.families } : {}),
+        // Same members, in the same order, with who they are.
+        members: league.members.map((member, i) => {
+          const { pseudo, bib_number, bib_color } = row.members[i]!;
+          const excludedFrom = row.excluded
+            .filter((x) => x.user_id === member.userId)
+            .map((x) => x.competition_slug);
+          return {
+            ...member,
+            pseudo,
+            bib: bibOf(bib_number, bib_color),
+            ...(excludedFrom.length > 0 ? { excludedFrom } : {}),
+          };
+        }),
+        plays: league.jokerPlays ?? [],
+      };
     },
 
     async dismissReports(leagueId) {

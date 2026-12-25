@@ -1,8 +1,13 @@
 import { isBannedName } from "@/domain/banned-names";
 import type { Bib } from "@/domain/bib";
 import { validateLeagueName } from "@/domain/league";
+import { leagueSlugsOfSeason, openingLeagueSeason } from "@/domain/league-season";
+import type { SeasonCutover } from "@/domain/season";
 
 import { UseCaseError } from "./errors";
+import type { LeagueJokerPlay } from "./league-jokers";
+import type { LeagueMember } from "./leagues";
+import { getLeagueRanking, type LeagueScope, type RankingRepository } from "./rankings";
 
 /** A league as the admin sees it in the back-office (#321, #383). */
 export type AdminLeague = {
@@ -25,10 +30,18 @@ export type AdminLeagueMember = {
   pseudo: string;
   bib: Bib;
   isOwner: boolean;
-  /** ISO 8601. */
-  joinedAt: string;
   points: number;
-  rank: number;
+  /** Null for a member excluded from the ranking (#1316). */
+  rank: number | null;
+};
+
+/** What the ranking of a league is made of: the scores aside, all it takes to compute it. */
+export type AdminLeagueCounting = Omit<LeagueScope, "leagueId"> & {
+  ownerId: string | null;
+  competitionSlugs: string[];
+  /** The members, those gone too: they keep their place in the ranking (#1202). */
+  members: LeagueMember[];
+  plays: LeagueJokerPlay[];
 };
 
 /**
@@ -38,8 +51,8 @@ export type AdminLeagueMember = {
 export interface LeagueModerationRepository {
   /** Every league, the newest first, with its reports. */
   list(): Promise<AdminLeague[] | "not_admin">;
-  /** The members with their points in the league (events locked after joining) and rank. */
-  members(leagueId: string): Promise<AdminLeagueMember[] | "not_admin">;
+  /** What the league counts and for whom. */
+  counting(leagueId: string): Promise<AdminLeagueCounting | "not_admin" | "unknown">;
   /** The reports were unfounded: clears them. */
   dismissReports(leagueId: string): Promise<"done" | "not_admin" | "unknown">;
   /** The owner is never removed: they hand over, or the admin deletes the league. */
@@ -65,12 +78,48 @@ export function listAdminLeagues(ports: Ports) {
   };
 }
 
-export function getLeagueMembers(ports: Ports) {
+/**
+ * The members present in a league with their points and rank: the ranking its page opens on, made
+ * by the same code (#1311), so « Chrono », « Miroir » and « Sabotage » count here too. A member
+ * excluded from it comes last, without a rank.
+ */
+export function getLeagueMembers(ports: Ports & { ranking: RankingRepository }) {
   return {
-    async execute(input: { leagueId: string }): Promise<AdminLeagueMember[]> {
-      const members = await ports.moderation.members(input.leagueId);
-      if (members === "not_admin") throw new UseCaseError("NOT_ADMIN");
-      return members;
+    async execute(input: {
+      leagueId: string;
+      /** The competitions of the game, to find the season shown. */
+      competitions: { slug: string; endsOn: string; withResults: number }[];
+      /** The competition day, YYYY-MM-DD. */
+      today: string;
+      cutover: SeasonCutover;
+    }): Promise<AdminLeagueMember[]> {
+      const league = await ports.moderation.counting(input.leagueId);
+      if (league === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (league === "unknown") throw new UseCaseError("LEAGUE_NOT_FOUND");
+      const counted = input.competitions.filter((c) => league.competitionSlugs.includes(c.slug));
+      const season = openingLeagueSeason(counted, input.today, input.cutover);
+      const rows = await getLeagueRanking({
+        ranking: ports.ranking,
+        leagues: { members: async () => league.members },
+        jokers: { plays: async () => league.plays },
+      }).execute({
+        ...league,
+        leagueId: input.leagueId,
+        competitionSlugs: leagueSlugsOfSeason(league, counted, season, input.cutover),
+      });
+      const place = new Map(rows.map((row, index) => [row.userId, { ...row, index }]));
+      const indexOf = (m: AdminLeagueMember) => place.get(m.userId)?.index ?? rows.length;
+      return league.members
+        .filter((m) => !m.leftAt)
+        .map((m) => ({
+          userId: m.userId,
+          pseudo: m.pseudo,
+          bib: m.bib,
+          isOwner: m.userId === league.ownerId,
+          points: place.get(m.userId)?.points ?? 0,
+          rank: place.get(m.userId)?.rank ?? null,
+        }))
+        .sort((a, b) => indexOf(a) - indexOf(b));
     },
   };
 }

@@ -236,7 +236,7 @@ function LeagueSheet({ league, context }: { league: LeagueRow; context: DetailCo
             {members.map((member) => (
               <li key={member.userId} className="flex min-h-11 items-center gap-2 text-sm">
                 <span className="w-9 font-game tabular-nums font-bold">
-                  {text.rank(member.rank)}
+                  {member.rank !== null && text.rank(member.rank)}
                 </span>
                 <Bib number={String(member.bib.number)} band={member.bib.color} size="sm" />
                 <span className="min-w-0 flex-1 break-words font-semibold">
@@ -248,7 +248,7 @@ function LeagueSheet({ league, context }: { league: LeagueRow; context: DetailCo
                   )}
                 </span>
                 <span className="whitespace-nowrap font-game tabular-nums">
-                  {text.points(member.points)}
+                  {member.rank === null ? text.excluded : text.points(member.points)}
                 </span>
                 {!member.isOwner && (
                   <button

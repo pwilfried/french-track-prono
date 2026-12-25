@@ -135,7 +135,7 @@ test("a joker played on a podium of a league counts in that league only, and sho
     await expect(page.getByRole("button", { name: /^Double,/ })).toBeDisabled();
     await expect(page.getByRole("link", { name: /sur 100 m/ })).toHaveAttribute("href", event);
     await page.getByRole("button", { name: /^Tout ou rien,/ }).click();
-    await expect(page.getByText("Podium parfait : points × 3")).toBeVisible();
+    await expect(page.getByText("Podium parfait : points ×3")).toBeVisible();
   } finally {
     sql(`delete from score_events
          where user_id = (select id from auth.users where email = '${player.email}')`);

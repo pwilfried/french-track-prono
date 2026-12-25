@@ -396,11 +396,11 @@ describe("what each notification says (#1093, #1982)", () => {
     });
     const all = texts(due);
     expect(all[0]).toBe(
-      "Haie cassée dans ton couloir | 100 m F saboté : tes points sont coupés en deux · Les Lièvres",
+      "Haie cassée dans ton couloir | 100 m F saboté : tu y perds une partie de tes points · Les Lièvres",
     );
     for (const t of all) {
       expect(t).toContain("100 m F");
-      expect(t).toContain("coupés en deux");
+      expect(t).toContain("perds une partie de tes points");
     }
   });
 

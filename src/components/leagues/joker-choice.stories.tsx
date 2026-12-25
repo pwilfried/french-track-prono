@@ -3,6 +3,7 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 import { PUBLIC_LEAGUE_JOKERS } from "@/domain/league-joker-choice";
+import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
 import { PREDICTION_JOKERS } from "@/domain/league-jokers";
 import { PUBLIC_MANAGER_JOKERS } from "@/domain/manager-joker-choice";
 import { MANAGER_JOKERS } from "@/domain/manager-jokers";
@@ -50,7 +51,7 @@ export const SixthCardRefused: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: text.choose.open }));
     await expect(canvas.getByText(text.choose.count(5))).toBeVisible();
-    await expect(canvas.getByText(text.effect.chrono)).toBeVisible();
+    await expect(canvas.getByText(text.effect(DEFAULT_JOKER_VALUES).chrono)).toBeVisible();
     await userEvent.click(canvas.getByRole("checkbox", { name: /Chrono/ }));
     await expect(canvas.getByRole("alert")).toHaveTextContent(text.choose.full);
     await expect(canvas.getByRole("checkbox", { name: /Chrono/ })).toHaveAttribute(
@@ -111,7 +112,7 @@ export const PublicLeague: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.choose.publicText)).toBeVisible();
     await expect(canvas.queryByRole("button", { name: text.choose.open })).toBeNull();
-    await expect(canvas.getByText(text.effect.cocorico)).toBeVisible();
+    await expect(canvas.getByText(text.effect(DEFAULT_JOKER_VALUES).cocorico)).toBeVisible();
   },
 };
 
@@ -127,7 +128,7 @@ export const Narrow: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: text.choose.open }));
-    await expect(canvas.getByText(text.effect.spy)).toBeVisible();
+    await expect(canvas.getByText(text.effect(DEFAULT_JOKER_VALUES).spy)).toBeVisible();
   },
 };
 
@@ -205,10 +206,16 @@ export const ManagerNarrow: Story = {
 
 /** The list read only: before joining, for the members. */
 export const ReadOnlyList: StoryObj<typeof LeagueJokerList> = {
-  render: () => <LeagueJokerList jokers={["sabotage", "mirror", "double"]} />,
+  render: () => (
+    <LeagueJokerList
+      jokers={["sabotage", "mirror", "double"]}
+      values={{ ...DEFAULT_JOKER_VALUES, sabotage: 25, double: 2.5 }}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(text.effect.sabotage)).toBeVisible();
+    await expect(canvas.getByText(/il perd 25 % de ses points/)).toBeVisible();
+    await expect(canvas.getByText(/×2,5/)).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };

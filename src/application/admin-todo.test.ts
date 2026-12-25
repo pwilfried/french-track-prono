@@ -103,7 +103,7 @@ function ports(overrides: Partial<AdminTodoPorts> = {}): AdminTodoPorts {
     },
     moderation: {
       list: async () => [league("l1", 2), league("l2", 0)],
-      members: async () => [],
+      counting: async () => "unknown",
       dismissReports: async () => "unknown",
       removeMember: async () => "unknown",
       rename: async () => "unknown",
@@ -172,7 +172,7 @@ describe("admin to-do counters", () => {
           list: async () => {
             throw new Error("down");
           },
-          members: async () => [],
+          counting: async () => "unknown",
           dismissReports: async () => "unknown",
           removeMember: async () => "unknown",
           rename: async () => "unknown",

@@ -42,11 +42,13 @@ import { cn } from "@/lib/utils";
 import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import type { MyEventState } from "@/components/events/event-card";
 import { isOpenToLeagues } from "@/domain/league";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
 import {
   closedLeagueAction,
   currentLeagueSeason,
   leagueSeasons,
+  leagueSlugsOfSeason,
   openingLeagueSeason,
 } from "@/domain/league-season";
 import {
@@ -76,6 +78,7 @@ import { currentCompetitionDay, loadCompetitions, loadSeasonCutover } from "../.
 import { loadMyEventStates } from "../../event-cards";
 import { messages } from "../../messages.fr";
 import { publicEventReader } from "../../public-data";
+import { loadScale } from "../../scale";
 import { getSessionClient } from "../../session";
 import { leaguePorts, loadLeagueEvents } from "../data";
 import {
@@ -113,10 +116,7 @@ async function load(
     const current = currentLeagueSeason(counted, today, cutover);
     // The season asked in the address, among the league's only (#1963); else the one with points.
     const season = seasonAsked(asked, seasons) ?? openingLeagueSeason(counted, today, cutover);
-    const seasonSlugs =
-      counted.length > 0
-        ? counted.filter((c) => competitionSeason(c, cutover) === season).map((c) => c.slug)
-        : found.league.competitionSlugs;
+    const seasonSlugs = leagueSlugsOfSeason(found.league, counted, season, cutover);
     const { rows: ranking, mine: myPoints } = await getLeagueStanding(ports).execute({
       leagueId: id,
       competitionSlugs: seasonSlugs,
@@ -810,7 +810,7 @@ export default async function LeaguePage({
           {tab === "jokers" &&
             (jokers ? (
               <>
-                <LeagueJokerGrid jokers={jokers.all} />
+                <LeagueJokerGrid jokers={jokers.all} values={jokerValuesOf(await loadScale())} />
                 {jokersEditable && (
                   <Link href={`/ligues/${id}/jokers`} className={GAME_OUTLINE_BUTTON}>
                     {messages.leagueJokers.edit.link}
