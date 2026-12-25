@@ -18,6 +18,8 @@ ${inTransaction("supabase/seed.sql")}
 drop table _seed_results, _seed_clubs, _seed_club_copies;`;
 
 const ultimate = "(select id from competitions where slug = 'ultimate-championship-2026')";
+// The player whose predictions are followed: other test files add theirs to the table in parallel.
+const player = "00000000-0000-4000-9559-000000000001";
 const utc = (column: string) => `to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI"Z"')`;
 const state = `select json_build_object(
   'competition', (select json_build_object('startsOn', starts_on, 'endsOn', ends_on, 'status', status)
@@ -33,7 +35,8 @@ const state = `select json_build_object(
              where e.competition_id = ${ultimate}),
   'points', (select count(*) from score_events where competition_id = ${ultimate}
              and source = 'prediction'),
-  'predictions', (select count(*) from predictions)
+  'predictions', (select json_agg(json_build_object('id', id, 'podium', array[p1, p2, p3]) order by id)
+                  from predictions where user_id = '${player}')
 )::text;`;
 
 type State = {
@@ -42,13 +45,24 @@ type State = {
   results: { event: string; athlete: string; rank: number; mark: string }[];
   sheets: number;
   points: number;
-  predictions: number;
+  predictions: { id: string; podium: string[] }[];
 };
 
 function afterRun(): [State, State, State] {
   const output = sqlScript(`begin;
-    -- given the competition opened before a run, then a result and a results sheet entered by a test
+    -- given the competition opened before a run, a player's prediction on each event still open,
+    -- then a result and a results sheet entered by a test
     ${open}
+    insert into auth.users (id, email) values ('${player}', 'restore-ultimate@example.test');
+    insert into profiles (id, pseudo, age_confirmed_at)
+    values ('${player}', 'Restore ultimate', now());
+    insert into predictions (user_id, event_id, p1, p2, p3)
+    select '${player}', event_id, podium[1], podium[2], podium[3]
+    from (select en.event_id, array_agg(en.athlete_id order by en.athlete_id) as podium
+          from entries en join events e on e.id = en.event_id
+          where e.competition_id = ${ultimate} and e.lock_at > now()
+          group by en.event_id) starts
+    where cardinality(podium) >= 3;
     insert into entries (event_id, athlete_id)
     select e.id, a.id from events e, athletes a
     where e.competition_id = ${ultimate} and e.slug = 'f-200m' and a.slug = 'julien-alfred'
@@ -108,8 +122,9 @@ if (url && key) {
       ]);
       expect(restored.sheets).toBe(0);
       expect(restored.points).toBe(0);
-      // The players' predictions (the demo players' among them) stay.
-      expect(restored.predictions).toBe(opened.predictions);
+      // The players' predictions stay as they were.
+      expect(opened.predictions.length).toBeGreaterThan(0);
+      expect(restored.predictions).toEqual(opened.predictions);
     });
 
     it("gives the same state when it is run a second time", () => {

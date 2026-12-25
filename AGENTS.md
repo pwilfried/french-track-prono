@@ -317,6 +317,11 @@ Quand tu tournes là-bas :
   (`grep -rn "getByText(/" e2e/`), et resserre-les dans la même PR. En v0.54.0, #1868 a ajouté
   `<span>FRENCH</span>` dans le pied de page : la regex du code de ligue l'a pris pour un code
   (strict mode violation, REX v0.54.0).
+- Tu vois un test instable (il échoue puis passe sans changement de code) hors du périmètre de ton
+  issue : ne le corrige pas dans ta PR, ouvre une issue sans milestone (`bug`, `p2`, zone ; nom du
+  test, message d'erreur, cause si tu la connais), sauf si une issue ouverte en parle déjà, et donne
+  son numéro dans ton résumé. En v0.69.0, `src/infra/preprod-restore-ultimate.test.ts` a échoué une
+  fois sur trois pendant #2537, et l'agent ne l'a dit que dans son résumé (REX v0.69.0, #2559).
 - Si une décision du propriétaire manque, ne change rien et termine ton message final par une
   ligne `NEEDS-ANSWER: <la question, en français>`.
 - Termine par un résumé court en français : ce qui change, quel test est venu d'abord, ce que
