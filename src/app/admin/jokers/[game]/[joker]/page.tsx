@@ -7,7 +7,7 @@ import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { JokerCard } from "@/components/game/joker-card";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { rulesFromScale } from "@/domain/fun-facts";
-import { jokerValuesOf, VALUED_JOKERS, type ValuedJoker } from "@/domain/joker-values";
+import { isValuedJoker, jokerValuesOf } from "@/domain/joker-values";
 
 import { messages } from "../../../../messages.fr";
 import { loadScaleTargets } from "../../../bareme/targets";
@@ -20,12 +20,9 @@ import { RemoveJoker } from "../../remove-joker";
 
 const text = messages.leagueJokers;
 
-const isValued = (joker: string): joker is ValuedJoker =>
-  (VALUED_JOKERS as readonly string[]).includes(joker);
-
 /**
  * The page of a joker (#1312, boards/1310 `Joker`): its card and its whole rule, its figures of
- * the season, its value for a prediction joker that has one (#1311), the leagues that have it.
+ * the season, its value when it has one (#1311, #2377), the leagues that have it.
  */
 export default async function JokerPage({
   params,
@@ -52,7 +49,7 @@ export default async function JokerPage({
   const card = [...jokers.on, ...jokers.off].find((c) => c.joker === joker);
   if (!card) notFound();
   const active = jokers.on.includes(card);
-  const valued = game === "predictions" && isValued(joker) ? joker : null;
+  const valued = isValuedJoker(joker) ? joker : null;
   // The first competition a value saved now counts for.
   const next = valued ? ((await loadScaleTargets(client))?.next ?? null) : null;
 
@@ -88,6 +85,7 @@ export default async function JokerPage({
           </h2>
           <JokerValueForm
             joker={valued}
+            name={card.name}
             saved={jokerValuesOf(jokers.scale)[valued]}
             rules={rulesFromScale(jokers.scale)}
             next={next && { name: next.name, day: next.startsOn }}

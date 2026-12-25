@@ -4,8 +4,14 @@ import { useState, useTransition } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
-import { JOKER_SETTINGS, stepJokerValue, type ValuedJoker } from "@/domain/joker-values";
+import {
+  isValuedManagerJoker,
+  JOKER_SETTINGS,
+  stepJokerValue,
+  type ValuedJoker,
+} from "@/domain/joker-values";
 import { jokerExample } from "@/domain/league-jokers";
+import { managerJokerExample } from "@/domain/manager-jokers";
 import type { ScoringRules } from "@/domain/scoring";
 import { cn } from "@/lib/utils";
 
@@ -16,16 +22,19 @@ const STEP =
   "inline-flex size-12 shrink-0 items-center justify-center rounded-xl border border-border text-2xl font-bold disabled:opacity-40";
 
 /**
- * The value of a joker (#1311, boards/1310 `Joker`): − and + within its bounds, what the card will
+ * The value of a joker (#1311, #2377, boards/1310 `Joker`): − and + within its bounds, what the card will
  * say, from which competition on, with an example. Once saved, « Annuler » puts the value back.
  */
 export function JokerValueForm({
   joker,
+  name,
   saved,
   rules,
   next,
 }: {
   joker: ValuedJoker;
+  /** The name on its card. */
+  name: string;
   /** The value in force. */
   saved: number;
   /** The current scale, for the example. */
@@ -33,7 +42,10 @@ export function JokerValueForm({
   /** The first competition the change counts for; null when none is planned. */
   next: { name: string; day: string } | null;
 }) {
-  const name = messages.leagueJokers.name[joker];
+  const example = (worth: number) =>
+    isValuedManagerJoker(joker)
+      ? managerJokerExample(joker, worth)
+      : jokerExample(joker, worth, rules);
   const { min, max } = JOKER_SETTINGS[joker];
   const [value, setValue] = useState(saved);
   const [undo, setUndo] = useState<number | null>(null);
@@ -95,8 +107,8 @@ export function JokerValueForm({
         {changed
           ? `${text.changed(joker, saved, value, next)} ${text.example(
               joker,
-              jokerExample(joker, value, rules),
-              jokerExample(joker, saved, rules),
+              example(value),
+              example(saved),
             )}`
           : text.unchanged(joker, value)}
       </p>

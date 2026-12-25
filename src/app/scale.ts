@@ -7,6 +7,7 @@ import {
   listScoringRules,
   type ScoringRule,
 } from "@/application/scoring-rules";
+import type { JokerGame } from "@/domain/league-jokers";
 import { DEFAULT_RULES } from "@/domain/scoring";
 
 import { publicCompetitions, publicEventReader, publicScale } from "./public-data";
@@ -51,8 +52,8 @@ export const loadScale = cache(
   },
 );
 
-/** The scale « Comment jouer » tells: the one in force, and a change planned (#1310). */
-export async function loadPlayerScale(): Promise<{
+/** The scale « Comment jouer » tells for a game: the one in force, and a change planned (#1310). */
+export async function loadPlayerScale(game: JokerGame): Promise<{
   scale: Record<string, number>;
   planned: PlayerScale["planned"];
 }> {
@@ -61,7 +62,7 @@ export async function loadPlayerScale(): Promise<{
       rules: publicScale(),
       competitions: publicCompetitions(),
       events: publicEventReader(),
-    }).execute({ now: new Date() });
+    }).execute({ now: new Date(), game });
     return { scale: byKey(rules), planned };
   } catch (error) {
     if (error instanceof UseCaseError) return { scale: await loadScale(), planned: null };

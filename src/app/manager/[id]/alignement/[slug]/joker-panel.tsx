@@ -3,6 +3,7 @@
 import type { MyLineup } from "@/application/manager-lineup";
 import type { MyManagerJokers } from "@/application/manager-jokers";
 import { MatchdayJokers, type JokerAthlete } from "@/components/manager/manager-jokers";
+import type { JokerValues } from "@/domain/joker-values";
 import { managerFamilyOf } from "@/domain/manager-rules";
 
 import { coachManagerLineupAction, playManagerJokerAction } from "../../../joker-actions";
@@ -17,12 +18,15 @@ export function JokerPanel({
   slug,
   lineup,
   jokers,
+  values,
 }: {
   leagueId: string;
   competitionId: string;
   slug: string;
   lineup: Pick<MyLineup, "athletes" | "places" | "placed" | "plan" | "status">;
   jokers: MyManagerJokers;
+  /** The joker values of the competition (#2377). */
+  values: JokerValues;
 }) {
   const families = [...new Set(lineup.places)];
   const team: JokerAthlete[] = lineup.athletes.map((a) => ({
@@ -40,6 +44,7 @@ export function JokerPanel({
   const { opponent } = jokers;
   return (
     <MatchdayJokers
+      values={values}
       families={families}
       duel={jokers.duel}
       locked={lineup.status === "locked"}

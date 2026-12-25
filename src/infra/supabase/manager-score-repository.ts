@@ -4,12 +4,14 @@ import { UseCaseError } from "@/application/errors";
 import type { ManagerScoreRunRepository } from "@/application/manager-score-runs";
 import type { ManagerScoreRepository, StoredManagerScore } from "@/application/manager-scores";
 import type { MarkUnit } from "@/domain/discipline";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { isManagerJoker, type ManagerJokerEffect } from "@/domain/manager-jokers";
 import { MANAGER_BONUSES, type ManagerBonus, type ManagerFamily } from "@/domain/manager-rules";
 import type { CompetitionPerformance, ScoringLineup } from "@/domain/manager-score";
 import type { PerformanceStatus, RecordFlag } from "@/domain/performance";
 
 import { athleteScoreOf, athleteScoreRow, type AthleteScoreRow } from "./manager-score-row";
+import { scaleOf, type RuleRow } from "./scoring-rule-repository";
 
 type SubstituteRow = { athlete_id: string; family: ManagerFamily; discipline: string };
 type LineupRow = {
@@ -96,11 +98,12 @@ export function createSupabaseManagerScoreRepository(
 ): ManagerScoreRepository {
   return {
     async sheet(competitionSlug) {
-      const { data, error } = await client.rpc("admin_manager_scoring_sheet", {
-        p_competition: competitionSlug,
-      });
+      const [{ data, error }, scale] = await Promise.all([
+        client.rpc("admin_manager_scoring_sheet", { p_competition: competitionSlug }),
+        client.rpc("competition_scale", { p_competition: competitionSlug }),
+      ]);
       if (error?.code === "42501") return "not_admin";
-      if (error) throw new UseCaseError("MANAGER_SCORES_UNAVAILABLE");
+      if (error || scale.error) throw new UseCaseError("MANAGER_SCORES_UNAVAILABLE");
       const sheet = data as SheetRow | null;
       if (!sheet) return null;
       return {
@@ -132,6 +135,7 @@ export function createSupabaseManagerScoreRepository(
           homeId: d.home_id,
           awayId: d.away_id,
         })),
+        jokerValues: jokerValuesOf(scaleOf(scale.data as RuleRow[])),
         performances: sheet.performances.map(
           (p): CompetitionPerformance => ({
             athleteId: p.athlete_id,

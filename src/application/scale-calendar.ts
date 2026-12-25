@@ -1,3 +1,5 @@
+import { isValuedManagerJoker, valuedJokerOf } from "@/domain/joker-values";
+import type { JokerGame } from "@/domain/league-jokers";
 import { scaleChanges, type ScaleChange } from "@/domain/scale";
 
 import type { CompetitionAdminRepository, CompetitionSummary } from "./create-competition";
@@ -61,20 +63,25 @@ export type PlayerScale = {
   planned: { from: string | null; changes: ScaleChange[] } | null;
 };
 
-/** The scale as « Comment jouer » tells it (#1310): in force, and the change to come. */
+/**
+ * The scale as « Comment jouer » tells it (#1310): in force, and the change to come. Each game has
+ * its page: only the changes of `game` are told (#2377).
+ */
 export function playerScale(
   ports: Calendar & { rules: Pick<ScoringRuleRepository, "list" | "ofCompetition"> },
 ) {
   return {
-    async execute(input: { now: Date }): Promise<PlayerScale> {
+    async execute(input: { now: Date; game: JokerGame }): Promise<PlayerScale> {
       const current = await ports.rules.list();
       const today = dayOf(input.now);
       const started = (await published(ports)).filter((c) => c.startsOn <= today).reverse();
       for (const { slug } of started) {
         if (!(await hasLocked(ports, slug, input.now))) continue;
         const rules = await ports.rules.ofCompetition(slug);
-        const changes = scaleChanges(rules, current);
-        if (changes.length === 0) break;
+        const changes = scaleChanges(rules, current).filter(
+          (c) => isValuedManagerJoker(valuedJokerOf(c.key)) === (input.game === "manager"),
+        );
+        if (changes.length === 0) return { rules, planned: null };
         const { next } = await scaleTargets(ports).execute(input);
         return { rules, planned: { from: next?.name ?? null, changes } };
       }

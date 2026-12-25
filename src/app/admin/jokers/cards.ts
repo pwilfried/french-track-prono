@@ -30,8 +30,8 @@ function face(game: JokerGame, joker: string, values: JokerValues) {
   if (game === "manager" && isManagerJoker(joker)) {
     return {
       name: messages.managerJokers.name[joker],
-      effect: messages.managerJokers.sentence[joker],
-      explain: messages.managerJokers.explain[joker],
+      effect: messages.managerJokers.sentence(values)[joker],
+      explain: messages.managerJokers.explain(values)[joker],
       art: MANAGER_JOKER_DRAWING[joker],
     };
   }

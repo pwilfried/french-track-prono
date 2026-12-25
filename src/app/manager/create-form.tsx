@@ -7,6 +7,7 @@ import type { SeasonCompetition } from "@/application/manager-leagues";
 import { JokerChoicePicker } from "@/components/leagues/joker-choice";
 import { LeagueNameField, PublicSwitch } from "@/components/leagues/league-forms";
 import { SeasonCompetitionPicker } from "@/components/leagues/season-competition-picker";
+import type { JokerValues } from "@/domain/joker-values";
 import { managerPublicHand } from "@/domain/manager-joker-choice";
 import type { ManagerJoker } from "@/domain/manager-jokers";
 
@@ -34,12 +35,15 @@ export function CreateManagerLeagueForm({
   competitions,
   jokers = [],
   freshJokers = [],
+  jokerValues,
 }: {
   competitions: SeasonCompetition[];
   /** The jokers the admin turned on, the cards to pick from (#2212). */
   jokers?: readonly ManagerJoker[];
   /** Among them, the ones turned on recently: « Nouveau ». */
   freshJokers?: readonly ManagerJoker[];
+  /** The values in force (#2377). */
+  jokerValues: JokerValues;
 }) {
   const [state, action] = useActionState<ManagerLeagueFormState, FormData>(
     createManagerLeagueAction,
@@ -86,6 +90,7 @@ export function CreateManagerLeagueForm({
               game="manager"
               available={jokers}
               fresh={freshJokers}
+              values={jokerValues}
               initial={state.jokers}
               isPublic={isPublicNow}
               publicJokers={managerPublicHand(jokers)}

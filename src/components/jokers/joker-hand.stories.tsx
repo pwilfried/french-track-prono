@@ -134,7 +134,7 @@ export const LongNames: Story = {
       },
     ],
     placed: "extended_bench",
-    explain: messages.managerJokers.explain.extended_bench,
+    explain: messages.managerJokers.explain(DEFAULT_JOKER_VALUES).extended_bench,
   },
   decorators: [
     (Story) => (

@@ -223,6 +223,13 @@ Conséquences :
   comptent à l'affichage : chaque ligne de points porte les valeurs de sa compétition
   (`RankingLine.jokerValues`), donc un changement ne touche jamais un classement déjà joué. Filet et
   Espion n'ont pas de valeur. Les cartes montrent la valeur en vigueur.
+- **Les valeurs des jokers Manager (#2377)** suivent la même règle : `joker_captain`,
+  `joker_personal_best` (×1,5 à ×3), `joker_false_start` (25 à 75 % retirés) et
+  `joker_home_advantage` (1 à 15 %). Banc élargi, Coaching, Scout et Transfert express n'en ont pas.
+  Une journée est comptée avec les valeurs de sa compétition (`ManagerScoringSheet.jokerValues`),
+  toujours arrondie à l'entier inférieur : relancer le calcul ne change pas une journée passée. La
+  carte de la journée montre la valeur de cette compétition, les autres écrans la valeur en vigueur.
+  « Comment jouer » annonce un changement à venir dans l'onglet de son jeu (`playerScale`).
 - **Rejouer un barème avant de l'enregistrer (#2376).** `replayScale`
   (`src/application/replay-scale.ts`, admin seulement) rejoue des valeurs proposées sur la dernière
   compétition finie avec au moins une finale au podium complet, sans rien écrire : pronos touchés sur
@@ -373,7 +380,8 @@ leurs huit jokers. Chaque joueur joue chacun une fois dans la saison, au plus un
 (`manager_joker_plays`, par ligue, joueur et compétition de la journée), jamais sur une journée
 bonus. Le joker se choisit avec l'alignement (`play_manager_joker()`, `remove_manager_joker()`),
 modifiable jusqu'au verrou de l'alignement ; l'adversaire le voit à partir du verrou. Capitaine
-(un titulaire × 2, pas son remplaçant), Faux départ (un athlète de l'équipe adverse, visé à
+(un titulaire × 2, valeur réglable depuis #2377 comme celles de Record perso, Faux départ et
+Avantage terrain ; pas son remplaçant), Faux départ (un athlète de l'équipe adverse, visé à
 l'aveugle dans `manager_joker_duel()` : ses points pour l'adversaire ÷ 2, entier inférieur, sinon
 perdu), Banc élargi (un 9e titulaire de n'importe quelle famille, hors feuille de match), Coaching
 (après le verrou, `coach_manager_lineup()` : un athlète hors feuille de match prend la place d'un
@@ -1721,6 +1729,10 @@ confrontation ; équipe du joueur : A 120, B 200, C 180 (500) ; adversaire : X 9
 | M34 | Faux départ sur l'adverse qui bat son record (60, doublé à 120) | 120 → 60 |
 | M35 | Scout posé | sans effet sur les points ; titulaires adverses comptés par famille, capitaine posé ou non |
 | M36 | Transfert express : libère A (30) contre B libre (40), budget 100, dépensé 100 ; contre C (10) ; contre un athlète d'une autre famille | refusé (hors budget) ; budget après 80 ; refusé si l'équipe n'est plus conforme |
+| M37 | Capitaine sur un titulaire à 121, valeur ×1,5 ; ×3 | + 60 (181,5 → 181) ; + 242 |
+| M38 | Record perso ×2,5, record battu, A à 120 | + 180, quelle que soit la valeur du Capitaine |
+| M39 | Faux départ sur X (95), 25 % ; 75 % | 95 → 71 ; 95 → 23 |
+| M40 | Avantage terrain, 907 à domicile, 15 % ; 1 % | + 136 ; + 9 |
 
 **Championnat Manager (v0.16, tests Vitest).** Calendrier (`src/domain/manager-schedule.ts`,
 #432), résultats et classement (`src/domain/manager-championship.ts`, #433), fin de saison

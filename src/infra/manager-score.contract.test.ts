@@ -1,4 +1,4 @@
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { ManagerBonus } from "@/domain/manager-rules";
 
@@ -149,6 +149,26 @@ if (url && key) {
         player: createSupabaseManagerScoreRunRepository(player.client),
       },
     };
+  });
+
+  describe("Supabase Manager score repository and the scale of a competition (#2377)", () => {
+    it("reads the joker values of the competition, not the current ones", async () => {
+      // given a competition past its first lock, whose joker values were put right
+      const admin = await signedInPlayer(url, key);
+      await promoteToAdmin(admin);
+      const { competitionSlug } = createTestEvent();
+      sql(`insert into scale_versions (key, value, corrects)
+        select r.key, r.value, c.id from competitions c,
+          (values ('joker_captain', 3), ('joker_home_advantage', 12)) r(key, value)
+        where c.slug = '${competitionSlug}'`);
+
+      // when its sheet is read to be scored
+      const sheet = await createSupabaseManagerScoreRepository(admin.client).sheet(competitionSlug);
+
+      // then its matchday counts with them
+      if (!sheet || sheet === "not_admin") throw new Error("no sheet");
+      expect(sheet.jokerValues).toMatchObject({ captain: 3, home_advantage: 12 });
+    });
   });
 } else {
   describe("Supabase Manager score repository", () => {
