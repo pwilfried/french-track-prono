@@ -10,9 +10,10 @@ import { useInviteShare } from "@/components/leagues/share-invite";
 import { firstUnanswered, missingAnswers } from "@/domain/pentathlon-answer";
 import { cn } from "@/lib/utils";
 
+import { answerText } from "./answer-text";
 import { AthleteAnswer, type SearchAthletes } from "./athlete-answer";
 import { pentathlonPoints as points } from "./points";
-import { answerText, QuestionAnswer } from "./question-answer";
+import { QuestionAnswer } from "./question-answer";
 import { useSavedAnswers, type SaveAnswer } from "./use-saved-answers";
 
 const text = messages.pentathlon;

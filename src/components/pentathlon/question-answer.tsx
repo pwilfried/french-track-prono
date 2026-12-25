@@ -13,7 +13,6 @@ import {
   PENTATHLON_NUMBER_MAX,
   PENTATHLON_YES_NO,
   steppedNumber,
-  type PentathlonFamily,
 } from "@/domain/pentathlon-answer";
 import type { PentathlonQuestion } from "@/domain/pentathlon";
 import { cn } from "@/lib/utils";
@@ -21,22 +20,6 @@ import { cn } from "@/lib/utils";
 import { ANSWER_TILE } from "./answer-tile";
 
 const text = messages.pentathlon;
-
-/** An answer as the player reads it; an athlete's name comes from the caller. */
-export function answerText(question: Pick<PentathlonQuestion, "answerType">, answer: string) {
-  switch (question.answerType) {
-    case "country":
-      return nationName(answer);
-    case "family":
-      return answer === "none"
-        ? text.noFamily
-        : messages.band.families[answer as Exclude<PentathlonFamily, "none">];
-    case "yes_no":
-      return text.yesNo[answer as keyof typeof text.yesNo];
-    default:
-      return answer;
-  }
-}
 
 /** A picture and its name on a tile; one above the other on a narrow phone, so no word is cut. */
 const PICTURED =
