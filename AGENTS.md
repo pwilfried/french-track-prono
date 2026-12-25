@@ -481,6 +481,16 @@ sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en 
   boutons « Filtrer » et chaque correction déplaçait l'échec au clic suivant (PR #1574, #1673).
   Le renvoi d'une PR rouge (`ci/agents/merge-sweep.sh`) le rappelle quand le log contient cette
   erreur ;
+- **filtre par texte chaque `getByRole("status")`, `"alert"` ou `"dialog"`** : une PR qui ajoute
+  un élément de ce rôle à une page cherche ces sélecteurs dans `e2e/`
+  (`grep -rn 'getByRole("status"\|getByRole("alert"\|getByRole("dialog"' e2e/`) et les filtre par
+  texte (`{ name: … }` ou `filter({ hasText: … })`) dans la même PR. En v0.67.0, #2446 puis #2452
+  ont été renvoyées pour la même « strict mode violation » dans `e2e/manager-rules.spec.ts` : un
+  nouveau `role="status"`, puis un nouveau `role="alert"` sur la page (REX v0.67.0, #2467) ;
+- **met en pause la tâche `pg_cron` qui modifie l'état qu'il lit** (`cron.alter_job(jobid,
+  active := false)`) et la réactive dans `afterEach`, même si la préparation échoue (modèle :
+  `e2e/admin-manager-mercatos.spec.ts`). En v0.67.0, ce test a fait rougir `main` : la tâche
+  `manager-rounds` clôt chaque minute le tour qu'il voulait voir « bloqué » (#2457) ;
 - ne fait pas tourner de tâche lourde (recalcul de tout le classement, attribution de trophées pour
   tous) : il appelle la fonction ciblée sur ses propres données ;
 - **prépare toutes les lignes que le calcul exige** quand il lit un classement ou des points de
