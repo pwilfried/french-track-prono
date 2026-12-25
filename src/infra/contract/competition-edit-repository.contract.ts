@@ -191,6 +191,41 @@ export function competitionEditRepositoryContract(
       await w.admin.remove(slug);
     });
 
+    it("keeps the first lock typed in time while an older one, typed late, stays in place (#2604)", async () => {
+      const w = await world();
+      const { slug } = await setUp(w);
+      await w.admin.publish(slug);
+      const add = (n: number, lockAt: string) =>
+        w.admin.addEvent(slug, {
+          slug: `${slug}-f-200m-${n}`,
+          discipline: "200 m",
+          gender: "F",
+          round: "final",
+          startsAt: lockAt,
+          lockAt,
+        }) as Promise<string>;
+      const putOff = (event: string) =>
+        w.admin.updateEvent(event, {
+          round: "final",
+          startsAt: "2099-06-10T18:30:00.000Z",
+          lockAt: "2099-06-10T18:30:00.000Z",
+          reopen: true,
+          reason: "Storm",
+        });
+      const firstLock = async () =>
+        (await w.admin.list()).find((c) => c.slug === slug)?.firstLockAt ?? null;
+      const IN_TIME = "2000-06-10T19:30:00.000Z";
+      const late = await add(1, "2000-06-10T18:30:00.000Z");
+      const inTime = await add(2, IN_TIME);
+      await w.typedInTime(inTime);
+
+      await putOff(inTime);
+      expect(await firstLock()).toBe(IN_TIME);
+      await putOff(late);
+      expect(await firstLock()).toBe(IN_TIME);
+      await w.admin.remove(slug);
+    });
+
     it("changes a locked event only with a reason (« Corriger une erreur »)", async () => {
       const w = await world();
       const { slug } = await setUp(w);
