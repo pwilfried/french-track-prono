@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
-import type { FollowedQuestion, PentathlonRankedLine } from "@/application/pentathlon";
+import type { ChampionshipRankedLine } from "@/application/championship-ranking";
+import type { FollowedQuestion } from "@/application/pentathlon";
 
 import { PentathlonFollow } from "./pentathlon-follow";
 
@@ -63,7 +64,7 @@ const OVER = RUNNING.map((q, i) => ({
   rightAnswers: [["5"], ["USA"], ["Un seul"], ["a1", "a2"], ["impala"]][i]!,
   awarded: [800, 1000, 0, 1000, 1000][i]!,
 }));
-const line = (over: Partial<PentathlonRankedLine>): PentathlonRankedLine => ({
+const line = (over: Partial<ChampionshipRankedLine>): ChampionshipRankedLine => ({
   line: 1,
   rank: 1,
   pseudo: "Agile Puma",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { NATIONAL_TEAM_DEFAULTS } from "@/domain/national-team";
+import type { FrenchFinalist } from "@/domain/national-team-finals";
 import type { PickableAthlete } from "@/domain/national-team-picks";
 
 import {
@@ -21,13 +22,29 @@ const athlete = (athleteId: string, event: string): PickableAthlete => ({
 });
 
 // Application tests do not import the infra layer: a few lines of fake are enough here.
-function fake(open = true, announcement: Announcement | null = null) {
+function fake(
+  open = true,
+  announcement: Announcement | null = null,
+  finals: FrenchFinalist[] = [],
+) {
   const changes: unknown[][] = [];
   const nationalTeams: NationalTeamRepository = {
     find: async () =>
-      open ? { ...NATIONAL_TEAM_DEFAULTS, lockAt, picks: [], announcement } : null,
+      open
+        ? {
+            ...NATIONAL_TEAM_DEFAULTS,
+            lockAt,
+            picks: [],
+            announcement,
+            endsOn: "2027-09-19",
+            finals,
+          }
+        : null,
     athletes: async () => [athlete("lou", "400 m"), athlete("ines", "100 m")],
     setPick: async (...change) => void changes.push(change),
+    ranking: async () => ({ players: 0, lines: [] }),
+    leagues: async () => [],
+    teamOf: async () => null,
   };
   return { nationalTeams, changes };
 }
@@ -57,6 +74,37 @@ describe("getMyNationalTeam", () => {
       )?.announcement?.nextOn;
     expect(await nextOn("2027-08-23T20:00:00.000Z")).toBe("2027-08-23");
     expect(await nextOn("2027-08-23T22:00:00.000Z")).toBeNull();
+  });
+
+  it("is over the day after the last day of the championship, Paris time", async () => {
+    // The evening of the last day goes on after midnight.
+    expect((await read("2027-09-19T22:30:00.000Z"))?.over).toBe(false);
+    expect((await read("2027-09-20T08:00:00.000Z"))?.over).toBe(true);
+  });
+
+  it("ranks the players from the announcement or a first French finalist, not a relay", async () => {
+    const ranked = async (announcement: Announcement | null, ...teams: boolean[]) => {
+      const finals = teams.map((team) => ({
+        athleteId: "ines",
+        name: "Inès Démo",
+        event: "100 m",
+        family: null,
+        place: 8,
+        team,
+      }));
+      return (
+        await getMyNationalTeam(fake(true, announcement, finals)).execute({
+          competitionSlug: "mondiaux",
+          now: new Date("2027-09-12T20:00:00.000Z"),
+        })
+      )?.ranked;
+    };
+    expect(await ranked(null)).toBe(false);
+    expect(await ranked(null, true)).toBe(false);
+    expect(await ranked(null, true, false)).toBe(true);
+    expect(
+      await ranked({ announcedOn: "2027-08-02", nextOn: null, selected: [], greatAbsent: null }),
+    ).toBe(true);
   });
 
   it("is nothing while it is not open", async () => {

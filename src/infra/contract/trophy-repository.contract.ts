@@ -88,6 +88,30 @@ export function trophyRepositoryContract(name: string, world: () => Promise<Trop
       expect(await w.player.ofPlayer(w.playerId)).toEqual([won]);
     });
 
+    it("gives the winner of « Ma sélection » with the last day of the championship (#2344)", async () => {
+      const w = await world();
+      const { nationalTeams } = await w.admin.seasonFacts(w.season);
+      expect(nationalTeams).toEqual([
+        {
+          competitionId: w.pentathlonId,
+          competitionName: w.pentathlonName,
+          endsOn: `${w.season}-07-12`,
+          winnerIds: [w.playerId],
+        },
+      ]);
+      const won: Trophy = {
+        userId: w.playerId,
+        season: w.season,
+        kind: "national_team",
+        metal: "gold",
+        leagueId: w.pentathlonId,
+        leagueName: w.pentathlonName,
+        animal: "lievre",
+      };
+      await w.admin.replaceSeason(w.season, [won], { moments: [], news: [won] });
+      expect(await w.player.ofPlayer(w.playerId)).toEqual([won]);
+    });
+
     it("gives the jokers of a league as its ranking reads them: target, mark and all (#1271)", async () => {
       const w = await world();
 

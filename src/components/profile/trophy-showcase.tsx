@@ -1,6 +1,6 @@
 import { messages } from "@/app/messages.fr";
 import { type StatuetteShape } from "@/components/band/statuette";
-import { Cup, Laurel, Medal, Stopwatch, Bars, Baton } from "@/components/game/icons";
+import { Cup, Laurel, Medal, Stopwatch, Bars, Baton, Flag } from "@/components/game/icons";
 import { seasonName } from "@/domain/season";
 import {
   trophyKey,
@@ -14,8 +14,14 @@ import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.trophies;
 
+/** The kinds that wear an animal. */
+const STATUETTES = ["league", "manager", "pentathlon", "national_team"] as const;
+type StatuetteKind = (typeof STATUETTES)[number];
+const isStatuette = (kind: TrophyKind): kind is StatuetteKind =>
+  (STATUETTES as readonly TrophyKind[]).includes(kind);
+
 /** The form of each kind without an animal: the drawing of the feat (#856). */
-const FORM: Record<Exclude<TrophyKind, "league" | "manager" | "pentathlon">, StatuetteShape> = {
+const FORM: Record<Exclude<TrophyKind, StatuetteKind>, StatuetteShape> = {
   general: "laurel",
   chrono: "chrono",
   record: "record",
@@ -45,10 +51,7 @@ export function statuetteOf(trophy: Trophy) {
   const label = trophyLabel(trophy);
   // A feat has no metal of its own: it is cast in gold.
   const metal = trophy.metal ?? "gold";
-  const shape =
-    trophy.kind === "league" || trophy.kind === "manager" || trophy.kind === "pentathlon"
-      ? (trophy.animal ?? "lievre")
-      : FORM[trophy.kind];
+  const shape = isStatuette(trophy.kind) ? (trophy.animal ?? "lievre") : FORM[trophy.kind];
   return {
     shape,
     metal,
@@ -67,6 +70,7 @@ export const TROPHY_ART = {
   league: Cup,
   manager: Cup,
   pentathlon: Medal,
+  national_team: Flag,
   chrono: Stopwatch,
   record: Bars,
   witness: Baton,

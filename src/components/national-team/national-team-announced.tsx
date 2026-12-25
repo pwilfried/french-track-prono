@@ -1,7 +1,10 @@
+import Link from "next/link";
+
 import { messages } from "@/app/messages.fr";
 import type { Announcement, MyNationalTeam } from "@/application/national-team";
 import { Animal } from "@/components/band/animal";
 import { ShareLink } from "@/components/championship/share-link";
+import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { animalOrHare } from "@/domain/band";
 import { announcementResult } from "@/domain/national-selection";
 
@@ -61,7 +64,7 @@ export function NationalTeamAnnounced({
   /** At least one pick. */
   team: MyNationalTeam;
   announcement: Announcement;
-  /** This page, to share. */
+  /** This page: to share, and above the ranking. */
   path: string;
   competition: string;
 }) {
@@ -104,6 +107,9 @@ export function NationalTeamAnnounced({
         label={messages.nationalTeam.share}
         primary
       />
+      <Link href={`${path}/classement`} className={GAME_OUTLINE_BUTTON}>
+        {messages.championship.seeRanking}
+      </Link>
     </>
   );
 }

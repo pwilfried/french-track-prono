@@ -2,9 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import type { PentathlonRepository } from "@/application/pentathlon";
-import { bibOf } from "@/domain/bib";
 import type { PentathlonAnswerType } from "@/domain/pentathlon";
 
+import { rankingOf, type RankedRow } from "./championship-ranking-rows";
 import { athleteOf, finalOf, type AthleteRow, type FinalRow } from "./pentathlon-rows";
 
 type MyPentathlonRow = {
@@ -25,17 +25,6 @@ type MyPentathlonRow = {
   }[];
   people: AthleteRow[];
   finals: FinalRow[];
-};
-
-type RankingRow = {
-  line_no: number;
-  rank: number;
-  pseudo: string;
-  bib_number: number;
-  bib_color: string;
-  points: number;
-  is_me: boolean;
-  players: number;
 };
 
 /** The codes of the player's functions (supabase/migrations/…_pentathlon_answers.sql, …_ranking.sql). */
@@ -106,18 +95,7 @@ export function createSupabasePentathlonRepository(client: SupabaseClient): Pent
         p_limit: limit,
       });
       if (error) return refuse(error, "RANKING_UNAVAILABLE");
-      const rows = (data ?? []) as RankingRow[];
-      return {
-        players: rows[0]?.players ?? 0,
-        lines: rows.map((r) => ({
-          line: r.line_no,
-          rank: r.rank,
-          pseudo: r.pseudo,
-          bib: bibOf(r.bib_number, r.bib_color),
-          points: r.points,
-          isMe: r.is_me,
-        })),
-      };
+      return rankingOf((data ?? []) as RankedRow[]);
     },
   };
 }

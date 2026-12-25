@@ -32,6 +32,15 @@ const FORMAT_NAME = { 1: "Aller simple", 2: "Aller-retour" } as Record<1 | 2, st
 const seasonPhrase = (legs: 1 | 2, duelDays: number, bonusDays: number) =>
   `Chacun affronte les autres ${legs === 1 ? "une fois" : "deux fois"} : ${duelDays} journées${bonusDays > 0 ? `, puis ${bonusDays} bonus sans duel` : ""}.`;
 const decimal = (n: number) => String(n).replace(".", ",");
+/** « du 100 m haies », « du saut à la perche », « de l'heptathlon ». */
+const ofEvent = (event: string) => {
+  const name = event.charAt(0).toLowerCase() + event.slice(1);
+  return /^(?:[aeiouyéèê]|hep|hex)/.test(name)
+    ? `de l'${name}`
+    : name.startsWith("marche")
+      ? `de la ${name}`
+      : `du ${name}`;
+};
 const athletesCount = (n: number) => `${n} ${n <= 1 ? "athlète" : "athlètes"}`;
 const teamsCount = (n: number) => `${n} ${n <= 1 ? "équipe" : "équipes"}`;
 /** « sam. 11 juil. à 21:05 », Paris time: when the Manager scores were last computed (#1307). */
@@ -3573,6 +3582,10 @@ export const messages = {
       league: { name: "Statuette de ligue", rule: "Finir sur le podium d'une ligue finie." },
       manager: { name: "Statuette Manager", rule: "Finir sur le podium d'une saison Manager." },
       pentathlon: { name: "Pentathlon", rule: "Finir en tête du pentathlon d'un championnat." },
+      national_team: {
+        name: "Ma sélection",
+        rule: "Finir en tête de Ma sélection d'un championnat.",
+      },
       chrono: { name: "Chrono figé", rule: "Un exploit de chrono, dans une ligue." },
       record: { name: "Record de ligue", rule: "Battre le record de points de sa ligue." },
       witness: { name: "Témoin d'or", rule: "Finir une compétition devant le compte de l'équipe." },
@@ -3657,7 +3670,18 @@ export const messages = {
     undoFailed: "L'annulation n'a pas pu se faire ici. Passe par l'Historique.",
   },
   /** What the games of a championship share. */
-  championship: { linkCopied: "Lien copié : colle-le où tu veux." },
+  championship: {
+    linkCopied: "Lien copié : colle-le où tu veux.",
+    /** The ranking of a game (#2341, #2344). */
+    me: "Toi",
+    ranking: "Classement",
+    podium: "Podium",
+    provisional: "provisoire",
+    provisionalOf: (competition: string) => `${competition}, classement provisoire`,
+    seeRanking: "Voir le classement",
+    place: (rank: number, players: number) =>
+      `${ordinal(rank)} sur ${players.toLocaleString("fr-FR")} joueur${players > 1 ? "s" : ""}`,
+  },
   /** « Ma sélection » (#2098, boards/2098 overviews 1 to 3): a player picks their French team. */
   nationalTeam: {
     title: "Ma sélection",
@@ -3752,6 +3776,68 @@ export const messages = {
       card: (going: number, of: number, total: number) =>
         `L'annonce est tombée : ${going} sur ${of} ${going <= 1 ? "part" : "partent"}, ${points(total)}.`,
     },
+    /** During the championship, then once it is over (#2344, boards/2098 overview 6). */
+    summary: {
+      intro: (competition: string, over: boolean) =>
+        over ? `${competition}, résultats officiels.` : `${competition}, points provisoires.`,
+      card: (total: number, over: boolean) =>
+        over
+          ? `Terminé : ${points(total)}. Vois ton bilan et le classement.`
+          : `${points(total)} pour l'instant. Vois ton bilan et le classement.`,
+      total: (total: number) => pts(total),
+      place: (place: string, inLeague: string | null) =>
+        inLeague ? `${place}, ${inLeague}` : place,
+      inLeague: (rank: number, league: string) => `${ordinal(rank)} dans ${league}`,
+      /** « Tes 15 ont rapporté 22 des 31 points de la France. »; France has one at least. */
+      share: (picked: number, mine: number, france: number) => {
+        const who = picked === 1 ? "Ton athlète" : `Tes ${picked}`;
+        const [has, hasNot] = picked === 1 ? ["a", "n'a"] : ["ont", "n'ont"];
+        const which = france === 1 ? "le seul point" : `${mine} des ${france} points`;
+        return mine === 0
+          ? `${who} ${hasNot} rapporté aucun des points de la France (${france}).`
+          : `${who} ${has} rapporté ${which} de la France.`;
+      },
+      noPoints: (over: boolean) =>
+        over
+          ? "La France n'a marqué aucun point en finale."
+          : "La France n'a pas encore marqué de point en finale.",
+      yours: "Tes points",
+      none: "Aucun point pour l'instant.",
+      announcement: "À l'annonce",
+      selected: (going: number, rare: number) =>
+        `${going} ${going <= 1 ? "sélectionné" : "sélectionnés"}${rare > 0 ? `, ${rare} choix ${rare === 1 ? "rare" : "rares"}` : ""}`,
+      forgotten: (n: number) => (n === 1 ? "Le point oublié" : `Les ${n} points oubliés`),
+      /** « 5e du 5000 m, 7e du 10 000 m ». */
+      places: (places: { event: string; place: number }[]) =>
+        places.map(({ event, place }) => `${ordinal(place)} ${ofEvent(event)}`).join(", "),
+      shareResult: "Partager mon bilan",
+      shareText: (competition: string, total: number) =>
+        `Ma sélection, ${competition} : ${points(total)}. Et toi ?`,
+    },
+    /** The ranking and the team of a league mate (#2344, boards/2098 overviews 4, 9 and 10). */
+    ranking: {
+      label: "Classement de Ma sélection",
+      show: "Afficher",
+      everyone: "Tous les joueurs",
+      open: "Touche un joueur pour voir sa sélection.",
+      empty: "Le classement arrive avec l'annonce officielle.",
+      emptyLeague: "Personne n'a fait sa sélection dans cette ligue.",
+    },
+    mate: {
+      common: (n: number) => (n === 0 ? "Rien en commun" : `${n} en commun`),
+      apart: (n: number) =>
+        n === 0
+          ? "Vous avez fait exactement les mêmes choix."
+          : n === 1
+            ? "1 choix vous sépare."
+            : `${n} choix vous séparent.`,
+      team: "Sa sélection",
+      unreadable: "Cette sélection n'a pas pu être chargée. Réessaie.",
+      theirs: (n: number, common: number) =>
+        common === 0 ? "Ses athlètes" : n === 1 ? "Son autre choix" : `Ses ${n} autres`,
+      mine: (n: number, common: number) =>
+        common === 0 ? "Tes athlètes" : n === 1 ? "Ton autre choix" : `Tes ${n} autres`,
+    },
   },
   /** A player answers the championship pentathlon (#1833, boards/1833 overviews 1 to 4). */
   pentathlon: {
@@ -3822,8 +3908,6 @@ export const messages = {
       left: (n: number) =>
         n === 0 ? "Plus aucune question en jeu" : `${n} question${n > 1 ? "s" : ""} encore en jeu`,
       score: (points: string, total: string) => `${points} / ${total}`,
-      place: (rank: number, players: number) =>
-        `${ordinal(rank)} sur ${players.toLocaleString("fr-FR")} joueur${players > 1 ? "s" : ""}`,
       questions: "Tes cinq réponses",
       said: (answer: string) => `Tu as dit ${answer}`,
       right: "Juste",
@@ -3837,18 +3921,12 @@ export const messages = {
       notPlayed: "Tu n'as pas répondu à ce pentathlon.",
       notPlayedRanking: "Regarde qui mène parmi les joueurs.",
       notPlayedYet: "Le classement des joueurs arrive avec la première réponse validée.",
-      ranking: "Classement",
-      podium: "Podium",
-      provisional: "provisoire",
-      seeRanking: "Voir le classement",
       share: "Partager mon pentathlon",
       shareText: (competition: string, points: string, total: string) =>
         `Mon pentathlon, ${competition} : ${points} points sur ${total}. Et toi ?`,
     },
     ranking: {
       label: "Classement du pentathlon",
-      me: "Toi",
-      provisional: (competition: string) => `${competition}, classement provisoire`,
       empty: "Le classement arrive avec la première réponse validée.",
     },
   },
@@ -6822,6 +6900,8 @@ export const messages = {
         general: (place: string) => `Classement général : ${place}`,
         pentathlon: (place: string, competition: string) =>
           `${place} du pentathlon, ${competition}`,
+        national_team: (place: string, competition: string) =>
+          `${place} de Ma sélection, ${competition}`,
         chrono: (league: string) => `Meilleure soirée de ${league}`,
         record: (league: string) => `Record battu dans ${league}`,
         witness: "Devant le compte FrenchTrack",
@@ -6831,6 +6911,7 @@ export const messages = {
         league: "Le podium, c'est chez toi.",
         manager: "Quel flair de manager.",
         pentathlon: "Personne n'a mieux lu le championnat.",
+        national_team: "Quel œil de sélectionneur.",
         chrono: "Quelle soirée !",
         record: "Le record a changé de mains.",
         witness: "Tu as battu la maison.",
@@ -6846,6 +6927,7 @@ export const messages = {
       league: { name: "Ligue", detail: "Ligue de pronos" },
       manager: { name: "Lièvre", detail: "Ligue Manager" },
       pentathlon: { name: "Pentathlon", detail: "Grand championnat" },
+      national_team: { name: "Sélection", detail: "Grand championnat" },
       chrono: { name: "Chrono figé", detail: "Meilleure soirée" },
       record: { name: "Record de ligue", detail: "Record battu" },
       witness: { name: "Témoin d'or", detail: "Devant le compte FrenchTrack" },
@@ -8527,6 +8609,7 @@ export const messages = {
     NATIONAL_TEAM_NOT_FOUND: "Enregistre d'abord les réglages.",
     NATIONAL_TEAM_UNAVAILABLE:
       "Les réglages de Ma sélection n'ont pas pu être chargés ou enregistrés. Réessaie.",
+    NOT_LEAGUE_MEMBER: "Seuls les membres de la ligue peuvent voir ça.",
     NATIONAL_TEAM_UNREADABLE: "Ta sélection n'a pas pu être chargée. Réessaie.",
     NATIONAL_TEAM_NOT_OPEN: "Ce jeu n'est pas ouvert.",
     NATIONAL_TEAM_LOCKED: "Trop tard : les sélections sont fermées, plus rien ne change.",

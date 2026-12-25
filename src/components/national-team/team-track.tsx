@@ -26,6 +26,7 @@ export function TeamTrack({
   size,
   onRemove,
   fateOf,
+  label = text.team,
   children,
 }: {
   picks: PickableAthlete[];
@@ -34,12 +35,14 @@ export function TeamTrack({
   onRemove?: (athlete: PickableAthlete) => void;
   /** Once the real selection is known. */
   fateOf?: (athlete: PickableAthlete) => PickFate;
+  /** Whose team it is; the player's own by default. */
+  label?: string;
   /** Above the singlets, on the track. */
   children?: ReactNode;
 }) {
   return (
     <section
-      aria-label={text.team}
+      aria-label={label}
       className="-mx-4 bg-game-tartan px-3 py-2 text-white shadow-[inset_0_9px_0_-7.5px_rgb(255_255_255/0.55)]"
     >
       {children}

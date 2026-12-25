@@ -3,6 +3,7 @@ import type { LeagueFamilyRule } from "@/domain/league-families";
 import { PSEUDO_MAX_LENGTH } from "@/domain/profile";
 import { competitionSeason, seasonOver, seasonsToDraw } from "@/domain/season";
 import {
+  championshipTrophies,
   competitionOver,
   freshTrophies,
   generalTrophies,
@@ -10,12 +11,11 @@ import {
   leagueSeason,
   leagueTrophies,
   managerTrophies,
-  pentathlonTrophies,
   trophyMoments,
   trophyShelves,
   witnessTrophies,
+  type FinishedChampionshipGame,
   type FinishedManagerLeague,
-  type FinishedPentathlon,
   type SeasonCompetition,
   type Trophy,
   type TrophyMoment,
@@ -60,7 +60,12 @@ export type SeasonFacts = {
   /** The Manager seasons that ended in the season, Paris time. */
   manager: FinishedManagerLeague[];
   /** The pentathlons of the season whose final ranking is computed (#2341). Absent: none. */
-  pentathlons?: FinishedPentathlon[];
+  pentathlons?: FinishedChampionshipGame[];
+  /**
+   * « Ma sélection » of the season (#2344), with who is first so far: drawn once `endsOn`, the last
+   * day of the championship, is over. Absent: none.
+   */
+  nationalTeams?: (FinishedChampionshipGame & { endsOn: string })[];
   /**
    * The players the admin excluded from a ranking of the season (#1316): from a league's
    * (`leagueId`) or the general one (null). Absent: none.
@@ -134,7 +139,7 @@ export function seasonLeagueLines(
 
 /**
  * Draws the trophies of a season and replaces them (#822): the podium and the feats of each
- * finished predictions league, the Manager podiums, the pentathlon winners, the Témoin d'or of each finished competition
+ * finished predictions league, the Manager podiums, the winners of the championship games, the Témoin d'or of each finished competition
  * and, once the season is over, the laurels of the general ranking. The season is the athletics
  * one (#1225), with the cutover of the game. Can be run again at any time:
  * the season's trophies are replaced, never duplicated. The fresh ones (absent before, or now in
@@ -181,7 +186,12 @@ export function awardSeasonTrophies(ports: {
           });
         }),
         ...facts.manager.flatMap((league) => managerTrophies(league, cutover)),
-        ...(facts.pentathlons ?? []).flatMap((p) => pentathlonTrophies(input.season, p)),
+        ...(facts.pentathlons ?? []).flatMap((p) =>
+          championshipTrophies("pentathlon", input.season, p),
+        ),
+        ...(facts.nationalTeams ?? [])
+          .filter((g) => competitionOver({ slug: g.competitionId, endsOn: g.endsOn }, today))
+          .flatMap((g) => championshipTrophies("national_team", input.season, g)),
         ...witnessTrophies(
           input.season,
           facts.witnessId,

@@ -46,4 +46,6 @@ export const teamOf = (women: number, men: number): MyNationalTeam => ({
   lockAt: "2027-08-01T21:59:00.000Z",
   picks: [...WOMEN.slice(0, women), ...MEN.slice(0, men)],
   announcement: null,
+  endsOn: "2027-09-19",
+  finals: [],
 });

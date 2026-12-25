@@ -37,6 +37,14 @@ trophyRepositoryContract("in-memory fake", async () => {
         pentathlons: [
           { competitionId: "C", competitionName: "Meeting Trophées", winnerIds: ["ana"] },
         ],
+        nationalTeams: [
+          {
+            competitionId: "C",
+            competitionName: "Meeting Trophées",
+            endsOn: "2031-07-12",
+            winnerIds: ["ana"],
+          },
+        ],
       },
     },
   });
@@ -103,6 +111,20 @@ if (url && key) {
         (values ('${player.userId}', 1000), ('${mate.userId}', 0)) u(id, points)`);
     sql(`update pentathlons set published_at = now(), ranked_at = now()
       where competition_id = '${competitionId}'`);
+    // « Ma sélection » of the same championship: a selected athlete, picked by the player only.
+    sql(`insert into national_team_games
+        (competition_id, opens_on, lock_at, team_size, min_per_gender, selection_points, rare_bonus,
+         rare_below_percent, rare_min_players, final_points, published_at)
+      values ('${competitionId}', current_date - 9, now() - interval '1 day', 1, 0, 1, 2, 10, 50,
+              '{8,7,6,5,4,3,2,1}', now())`);
+    const athleteId = sql(`insert into athletes (slug, name, country_code, gender)
+      values ('trophees-${tag}', 'Trophée ${tag}', 'FRA', 'F') returning id`);
+    sql(`insert into national_team_picks (competition_id, user_id, athlete_id)
+      values ('${competitionId}', '${player.userId}', '${athleteId}')`);
+    sql(`insert into national_team_selections (competition_id, announced_on)
+      values ('${competitionId}', current_date)`);
+    sql(`insert into national_team_selected (competition_id, athlete_id, rare, points)
+      values ('${competitionId}', '${athleteId}', false, 1)`);
     const playerPseudo = sql(`select pseudo from profiles where id = '${player.userId}'`);
     const adminPseudo = sql(`select pseudo from profiles where id = '${admin.userId}'`);
     return {

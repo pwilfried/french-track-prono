@@ -1,10 +1,11 @@
 import { UseCaseError } from "@/application/errors";
 import type { PentathlonAthlete, PentathlonRepository } from "@/application/pentathlon";
-import { DEFAULT_BIB } from "@/domain/bib";
 import type { PentathlonQuestion } from "@/domain/pentathlon";
 import { isPentathlonAnswer } from "@/domain/pentathlon-answer";
 import type { ChampionshipFinal } from "@/domain/pentathlon-result";
 import { plain } from "@/domain/start-list-import";
+
+import { rankTotals } from "./championship-ranking";
 
 /** The most athletes a search gives, as in the database. */
 const ATHLETES_SHOWN = 8;
@@ -116,22 +117,12 @@ export function createInMemoryPentathlonStore(fixture: {
             const points = validated.get(questionId)?.points[answer] ?? 0;
             totals.set(player, (totals.get(player) ?? 0) + points);
           }
-          const pseudoOf = (id: string) => fixture.players?.[id] ?? id;
-          const sorted = [...totals].sort(
-            ([a, p], [b, q]) => q - p || pseudoOf(a).localeCompare(pseudoOf(b), "fr"),
-          );
-          const lines = sorted.map(([id, points], i) => ({
-            line: i + 1,
-            rank: sorted.findIndex(([, p]) => p === points) + 1,
-            pseudo: pseudoOf(id),
-            bib: DEFAULT_BIB,
-            points,
-            isMe: id === userId,
-          }));
-          return {
-            players: lines.length,
-            lines: lines.filter((l) => l.isMe || (l.line > offset && l.line <= offset + limit)),
-          };
+          return rankTotals(totals, {
+            pseudoOf: (id) => fixture.players?.[id] ?? id,
+            me: userId,
+            offset,
+            limit,
+          });
         },
       };
     },

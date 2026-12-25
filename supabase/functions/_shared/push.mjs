@@ -613,6 +613,14 @@ function trophyOf(p, tag, leagues) {
       text(title`Tour d'honneur du pentathlon`, body`${championship} : personne n'a fait mieux que toi`),
     ]);
   }
+  if (p.trophy === "national_team") {
+    const championship = name(p.league_name ?? "Championnat");
+    return out([
+      text(title`Sélection d'or`, body`1er de Ma sélection, ${championship}`),
+      text(title`Sélectionneur en or`, body`${championship} : 1er de Ma sélection, ton trophée est sur ton profil`),
+      text(title`Ta sélection gagne`, body`${championship} : personne n'a mieux choisi, 1er de Ma sélection`),
+    ]);
+  }
   if (p.trophy === "chrono") {
     const feat = p.points != null ? `${pts(p.points)} en une soirée` : "Ta soirée";
     return out([

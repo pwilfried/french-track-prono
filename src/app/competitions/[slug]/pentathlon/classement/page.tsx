@@ -5,7 +5,7 @@ import { RANKING_PAGE_SIZE } from "@/application/ranking-page";
 import { ErrorNotice } from "@/components/error-notice";
 import { RankingPages } from "@/components/leaderboard/ranking-pages";
 import { ChampionshipHeader } from "@/components/championship/championship-header";
-import { PentathlonRankingList } from "@/components/pentathlon/pentathlon-ranking";
+import { ChampionshipRankingList } from "@/components/championship/championship-ranking";
 import { createSupabasePentathlonRepository } from "@/infra";
 
 import { findCompetition } from "../../../../competition";
@@ -54,11 +54,11 @@ export default async function PentathlonRankingPage({
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-3">
         <ChampionshipHeader
           back={{ href: pentathlon, label: text.title }}
-          title={text.follow.ranking}
+          title={messages.championship.ranking}
           line={
             mine === "error" || mine.rankedAt
               ? competition.name
-              : text.ranking.provisional(competition.name)
+              : messages.championship.provisionalOf(competition.name)
           }
         />
         {ranking === "error" ? (
@@ -67,7 +67,7 @@ export default async function PentathlonRankingPage({
           <p className="rounded-2xl bg-game-card p-4 ring-1 ring-game-edge">{text.ranking.empty}</p>
         ) : (
           <>
-            <PentathlonRankingList lines={ranking.lines} />
+            <ChampionshipRankingList lines={ranking.lines} label={text.ranking.label} />
             {ranking.pages > 1 && (
               <RankingPages
                 page={ranking.page}

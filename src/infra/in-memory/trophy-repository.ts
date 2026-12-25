@@ -48,6 +48,7 @@ export function createInMemoryTrophyStore(fixture: TrophyFixture) {
             leagues: [],
             manager: [],
             pentathlons: [],
+            nationalTeams: [],
           };
           return { ...structuredClone(facts), witnessId };
         },

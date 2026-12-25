@@ -1,8 +1,8 @@
 import { nationCodesMatching } from "@/domain/nation";
-import type { Bib } from "@/domain/bib";
 import type { PentathlonQuestion } from "@/domain/pentathlon";
 import { currentLead, type ChampionshipFinal } from "@/domain/pentathlon-result";
 
+import { CHAMPIONSHIP_PODIUM, type ChampionshipRanking } from "./championship-ranking";
 import { UseCaseError } from "./errors";
 import { peopleOf, type People } from "./pentathlon-answers";
 import { readRankingPage } from "./ranking-page";
@@ -50,19 +50,6 @@ export type FollowedQuestion = AnsweredQuestion & {
   lead: string[] | null;
 };
 
-/** A player of the ranking of a pentathlon: never their id, nor their answers. */
-export type PentathlonRankedLine = {
-  /** Place in the list, from 1: tied players are listed by pseudo. */
-  line: number;
-  rank: number;
-  pseudo: string;
-  bib: Bib;
-  points: number;
-  /** The reader's own line. */
-  isMe: boolean;
-};
-export type PentathlonRanking = { players: number; lines: PentathlonRankedLine[] };
-
 /** The longest search the database accepts. */
 export const PENTATHLON_SEARCH_MAX = 40;
 
@@ -91,7 +78,7 @@ export interface PentathlonRepository {
   ranking(
     competitionSlug: string,
     range: { offset: number; limit: number },
-  ): Promise<PentathlonRanking>;
+  ): Promise<ChampionshipRanking>;
 }
 
 type Ports = { pentathlons: PentathlonRepository };
@@ -123,14 +110,11 @@ export function getMyPentathlon(ports: Ports) {
   };
 }
 
-/** How many players the pentathlon page shows before « Voir le classement ». */
-const PODIUM = 3;
-
 /** The first three of a pentathlon and the reader's own line (#2341). */
 export function getPentathlonPodium(ports: Ports) {
   return {
-    execute: (input: { competitionSlug: string }): Promise<PentathlonRanking> =>
-      ports.pentathlons.ranking(input.competitionSlug, { offset: 0, limit: PODIUM }),
+    execute: (input: { competitionSlug: string }): Promise<ChampionshipRanking> =>
+      ports.pentathlons.ranking(input.competitionSlug, { offset: 0, limit: CHAMPIONSHIP_PODIUM }),
   };
 }
 

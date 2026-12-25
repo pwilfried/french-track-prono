@@ -50,3 +50,12 @@ export const Announced: Story = {
   args: { picked: 15, locked: true, result: { going: 11, points: 15 } },
   play: says(/11 sur 15 partent, 15 points\./),
 };
+/** From the first French finalist on (#2344). */
+export const InFinals: Story = {
+  args: { ...Announced.args, score: { points: 22, over: false } },
+  play: says(/22 points pour l'instant\. Vois ton bilan et le classement\./),
+};
+export const Over: Story = {
+  args: { ...Announced.args, score: { points: 38, over: true } },
+  play: says(/Terminé : 38 points\./),
+};
