@@ -23,7 +23,6 @@ athleteReaderContract(
             mark: "10.65",
             date: null,
             meeting: null,
-            verified: false,
           },
         ],
       },

@@ -4516,8 +4516,6 @@ export const messages = {
     notYet: "pas encore",
     noRecord: "Aucune marque enregistrée",
     noSeason: "Pas encore couru cette saison",
-    toCheck: "à vérifier",
-    toCheckHelp: "L'équipe n'a pas encore contrôlé cette marque. Elle peut changer.",
     sources: {
       wikidata: "Source : Wikidata",
       world_athletics: "Source : World Athletics",

@@ -1,14 +1,31 @@
 import { describe, expect, it } from "vitest";
 
-import { disciplineRecords, type SheetRecord } from "./athlete";
+import { disciplineRecords, mainOutdoorPb, type SheetRecord } from "./athlete";
 
 const record = (
   discipline: string,
   kind: SheetRecord["kind"],
   mark: string,
   date: string | null,
-  verified = true,
-): SheetRecord => ({ discipline, kind, mark, date, meeting: null, verified });
+): SheetRecord => ({ discipline, kind, mark, date, meeting: null });
+
+describe("mainOutdoorPb", () => {
+  const indoor = { ...record("400 m", "pr", "50.90", "2026-02-10"), surface: "indoor" as const };
+
+  it("takes the outdoor PB of the main discipline, even listed after the indoor one (#2499)", () => {
+    const records = [
+      record("200 m", "pr", "22.90", "2025-07-01"),
+      indoor,
+      record("400 m", "pr", "49.80", "2025-08-01"),
+    ];
+    expect(mainOutdoorPb({ disciplines: ["400 m", "200 m"], records })?.mark).toBe("49.80");
+  });
+
+  it("gives none when the only PB is indoor, or without a discipline", () => {
+    expect(mainOutdoorPb({ disciplines: ["400 m"], records: [indoor] })).toBeNull();
+    expect(mainOutdoorPb({ disciplines: [], records: [indoor] })).toBeNull();
+  });
+});
 
 describe("disciplineRecords", () => {
   it("keeps the indoor marks apart from the outdoor ones (#1968)", () => {
@@ -123,8 +140,8 @@ describe("disciplineRecords", () => {
       {
         disciplines: ["100 m"],
         records: [
-          record("100 m", "pr", "10.95", "2026-07-14", false),
-          record("100 m", "sb", "10.95", "2026-07-14", false),
+          record("100 m", "pr", "10.95", "2026-07-14"),
+          record("100 m", "sb", "10.95", "2026-07-14"),
         ],
       },
       2026,

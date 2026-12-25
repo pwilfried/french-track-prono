@@ -32,7 +32,7 @@ export function athleteReaderContract(name: string, create: () => AthleteReader,
       expect(athlete?.disciplines[0]).toBeTruthy();
       const pb = athlete?.records.find((r) => r.kind === "pr");
       expect(pb).toBeDefined();
-      expect(typeof pb?.verified).toBe("boolean");
+      expect(pb?.mark).toBeTruthy();
       expect(athlete?.managerPrice === null || athlete!.managerPrice > 0).toBe(true);
     });
   });
