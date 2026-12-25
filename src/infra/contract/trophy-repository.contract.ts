@@ -77,7 +77,9 @@ export function trophyRepositoryContract(name: string, world: () => Promise<Trop
         animal: "renard",
       };
 
-      expect((await w.admin.seasonFacts(w.season)).pentathlons).toEqual([
+      // Its own championship only: another test of the file may have drawn the same season.
+      const { pentathlons } = await w.admin.seasonFacts(w.season);
+      expect(pentathlons?.filter((p) => p.competitionId === w.pentathlonId)).toEqual([
         {
           competitionId: w.pentathlonId,
           competitionName: w.pentathlonName,
@@ -91,7 +93,7 @@ export function trophyRepositoryContract(name: string, world: () => Promise<Trop
     it("gives the winner of « Ma sélection » with the last day of the championship (#2344)", async () => {
       const w = await world();
       const { nationalTeams } = await w.admin.seasonFacts(w.season);
-      expect(nationalTeams).toEqual([
+      expect(nationalTeams?.filter((t) => t.competitionId === w.pentathlonId)).toEqual([
         {
           competitionId: w.pentathlonId,
           competitionName: w.pentathlonName,
