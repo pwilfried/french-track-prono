@@ -1,11 +1,12 @@
 -- pgTAP: the championship pentathlon questions (#2339). Only an admin with a second factor sets
--- and publishes them; a player reads neither a draft nor the right answer; always five questions,
+-- and publishes them; a player reads neither a draft (of the pentathlon or of its
+-- competition, #2505) nor the right answer; always five questions,
 -- 2 to 8 choices, bounded points; nothing changes after the publication, even for the owner of
 -- the database; the lock follows the first event, also when its time changes before the start, and
 -- never reopens once that event has started.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(42);
+select plan(46);
 
 insert into auth.users (id, email) values
   ('7f230000-0000-0000-0000-000000000001', 'admin-penta@example.test'),
@@ -134,6 +135,26 @@ select is((select count(*) from bonus_questions
   'a player reads the five published questions');
 select throws_ok($$select correct_answers from bonus_questions limit 1$$, '42501', null,
   'a player never reads the right answer');
+
+-- A published pentathlon stays hidden as long as its competition is a draft (#2505).
+reset role;
+update competitions set is_draft = true where slug = 'mondiaux-penta-2031';
+set local role authenticated;
+select is((select count(*) from pentathlons
+           where competition_id = '7f23c000-0000-0000-0000-000000000001')::int, 0,
+  'a player does not read the pentathlon of a competition still in draft');
+select is((select count(*) from bonus_questions
+           where competition_id = '7f23c000-0000-0000-0000-000000000001')::int, 0,
+  'a player does not read the questions of a competition still in draft');
+reset role;
+update competitions set is_draft = false where slug = 'mondiaux-penta-2031';
+set local role authenticated;
+select is((select count(*) from pentathlons
+           where competition_id = '7f23c000-0000-0000-0000-000000000001')::int, 1,
+  'a player reads the pentathlon once its competition is published');
+select is((select count(*) from bonus_questions
+           where competition_id = '7f23c000-0000-0000-0000-000000000001')::int, 5,
+  'a player reads the five questions once their competition is published');
 
 -- Even the owner of the database does not change a published question; the lock follows the
 -- first event until it starts.
