@@ -8,7 +8,8 @@ import {
   type Performance,
   type PodiumLine,
 } from "./performance";
-import type { MarkUnit, DisciplineFamily } from "./discipline";
+import type { MarkUnit } from "./discipline";
+import type { MarkRange } from "./mark-range";
 import type { EventGender } from "./event";
 import { isValidOfficialPodium } from "./official-result";
 import { matchResults, parseResultsTable, type ResultRow } from "./result-import";
@@ -97,7 +98,7 @@ export type EveningEvent = {
   discipline: string;
   gender: EventGender;
   unit: MarkUnit;
-  family?: DisciplineFamily;
+  range?: MarkRange;
   entries: { athleteId: string; name: string; countryCode: string }[];
 };
 
@@ -157,7 +158,7 @@ function problemsOf(
   }
   if (performanceProblem(tidy, event.unit) || !isValidOfficialPodium(podium)) {
     problems.push("RESULT_INVALID");
-  } else if (outOfRangeMarks(tidy, event.unit, event.family).length > 0) {
+  } else if (outOfRangeMarks(tidy, event.unit, event.range).length > 0) {
     problems.push("MARK_OUT_OF_RANGE");
   }
   return { problems, podium };

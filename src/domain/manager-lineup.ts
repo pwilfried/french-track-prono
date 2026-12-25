@@ -1,5 +1,5 @@
 import type { DisciplineFamily, MarkUnit } from "./discipline";
-import { isInRange, markRange } from "./mark-range";
+import { isInRange, type MarkRange } from "./mark-range";
 import {
   inManagerFamily,
   managerFamilies,
@@ -23,7 +23,13 @@ export type LineupRules = Pick<ManagerRules["lineup"], "perFamily" | "bench" | "
 export type LineupAthlete = { athleteId: string; family: DisciplineFamily; entered: boolean };
 
 /** A discipline an athlete may count in, with what its marks are read in. */
-export type LineupDiscipline = { name: string; family: DisciplineFamily; unit: MarkUnit };
+export type LineupDiscipline = {
+  name: string;
+  family: DisciplineFamily;
+  unit: MarkUnit;
+  /** The plausible marks a threshold is checked against (#2379). */
+  markRange: MarkRange;
+};
 
 /**
  * An athlete of the team for the match sheet: their disciplines on a start list of the
@@ -211,7 +217,7 @@ export function lineupProblem(
     if (s.threshold == null) continue;
     if (s.substituteId == null) return "threshold_without_substitute";
     const d = sheetDiscipline(byId.get(s.athleteId)!, s.discipline)!;
-    if (!isInRange(s.threshold, markRange(d.unit, d.family, d.name))) {
+    if (!isInRange(s.threshold, d.markRange)) {
       return "implausible_threshold";
     }
   }

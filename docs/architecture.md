@@ -214,6 +214,19 @@ Conséquences :
   (`RankingLine.chronoMargin`). Back-office › Disciplines les règle pour une discipline ou toute sa
   famille (`admin_set_discipline_rules()`, une ligne d'historique annulable d'un tap) : au centième,
   de 0,01 à 300 s, 5 m ou 500 points (`MAX_GAP`, contrôlé aussi en base).
+- **Les marques plausibles d'une discipline (#2379)** n'ont pas de date d'effet : elles ne changent
+  aucun point. Source unique : `disciplines.mark_min` et `mark_max`, posées à la création d'après la
+  famille (`mark_range()`), puis réglées par l'admin pour cette discipline seule (même enregistrement
+  et même ligne d'historique que la tolérance). `discipline_mark_range()` les lit en base ; dans
+  l'app, elles arrivent avec la discipline (`markRange`), sans copie dans le code. Une nouvelle borne
+  compte tout de suite, pour les marques saisies ensuite ; une marque enregistrée reste.
+  `admin_discipline_marks()` donne par discipline les marques en base (feuilles, podiums, records ;
+  sous la moitié ou au-dessus du double de la médiane, c'est une faute de frappe, écartée), d'où les
+  bornes proposées (`suggestedRange` : 10 marques au moins, 5 % de marge, arrondi vers l'extérieur),
+  et les résultats du mois hors des bornes, faute de frappe comprise (carte « À regarder »).
+- **Supprimer une discipline (#2379)** : `admin_delete_discipline()`, seulement si rien ne la nomme
+  (`private.discipline_used()` : épreuves, athlètes, records, Manager, profils, anecdotes), sinon
+  FT128. Une nouvelle table qui nomme une discipline s'ajoute à cette fonction.
 - **Les valeurs des jokers de pronos (#1311)** sont des lignes du barème (`joker_double`,
   `joker_all_or_nothing`, `joker_outsider`, `joker_cocorico`, `joker_sabotage`, `joker_mirror`,
   `joker_chrono`), réglées dans Back-office › Jokers, avec la même date d'effet. Leurs bornes et
@@ -1100,7 +1113,8 @@ Une colonne ajoutée à `athletes` est cachée tant qu'on ne l'accorde pas. `ath
 
 Disciplines (v0.9, issue #257) : la table `disciplines` porte, pour chaque discipline, sa famille,
 son unité (`time`, `distance`, `points`), le sens du classement et la tolérance du prono de
-performance et la marge du joker Chrono, réglées par l'admin (`/admin/disciplines`, #1320).
+performance, la marge du joker Chrono et les marques plausibles, réglées par l'admin
+(`/admin/disciplines`, #1320, #2379).
 `events`, `athlete_disciplines` et `athlete_records` y renvoient par le nom. `lower_is_better()` lit
 la table. Le domaine lit et écrit les marques (`parseMark`, `formatMark` dans
 `src/domain/discipline.ts`).
@@ -1138,15 +1152,11 @@ compétition cote les finales ouvertes avec liste de départ et sans cotes, chaq
 journalisé (`set_odds`). L'admin garde le dernier mot. Le joueur choisit parmi les athlètes
 proposés ou « Autre athlète » (stocké nul dans `predictions.p1..p3`, une place au plus, FT006
 sinon). Perfs (#261) : `predictions.m1..m3`, dans l'unité de la discipline, verrouillées comme le
-podium. Depuis #702, une perf doit être plausible pour la famille de la discipline (5 à 20 m pour
-un triple saut) : bornes dans `src/domain/mark-range.ts`, reprises par `mark_range()` en base (à
-changer ensemble) ; le formulaire le dit à côté du champ, la base refuse (FT031, et
-`predictions_marks_bounded` : positive, finie, sous 100 000). Depuis #935, une discipline connue a
-ses propres bornes, autour de ses records (3:20 à 5:30 pour un 1500 m, 11 à 19 m pour un triple
-saut : `BY_DISCIPLINE`, repris par `discipline_mark_range()`) ; les autres gardent celles de leur
-famille. Le joueur peut écrire « 4'02 » ou « 3'35"20 », et « 4,02 » se lit 4:02 quand seule cette
-lecture est plausible ; le format attendu (« m:ss.cc », « m.cc »…) s'affiche sous le champ. La
-feuille de résultats de l'admin garde les bornes de la famille. Sur la feuille de résultats (saisie
+podium. Depuis #702, une perf doit être plausible pour la discipline (3:20 à 5:30 pour un 1500 m,
+11 à 19 m pour un triple saut) : bornes en base, dans `disciplines` (#2379, voir « Les marques
+plausibles d'une discipline ») ; le formulaire le dit à côté du champ, la base refuse (FT031, et
+`predictions_marks_bounded` : positive, finie, sous 100 000). Le joueur peut écrire « 4'02 » ou « 3'35"20 », et « 4,02 » se lit 4:02 quand seule cette
+lecture est plausible ; le format attendu (« m:ss.cc », « m.cc »…) s'affiche sous le champ. Sur la feuille de résultats (saisie
 ou collage World Athletics), une marque hors bornes n'est qu'un avertissement que l'admin confirme.
 Saisies bornées (#712) : chaque champ joueur a une longueur maximale, reprise par le cas d'usage
 (recherches à `SEARCH_MAX_LENGTH`, 60 caractères, dans `src/domain/list-view.ts` ; e-mail à 254 ;

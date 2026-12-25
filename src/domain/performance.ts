@@ -1,5 +1,5 @@
-import { parseMark, tidyMark, type DisciplineFamily, type MarkUnit } from "./discipline";
-import { readMark } from "./mark-range";
+import { parseMark, tidyMark, type MarkUnit } from "./discipline";
+import { readMark, type MarkRange } from "./mark-range";
 
 /** How an athlete's race ended: a mark, or did not start, did not finish, disqualified. */
 export type PerformanceStatus = "ok" | "dns" | "dnf" | "dq";
@@ -65,15 +65,16 @@ export function performanceProblem(
 
 /**
  * The athletes whose mark reads but is not a plausible mark of the discipline (#702): the admin is
- * warned and may confirm it, a world record stays possible.
+ * warned and may confirm it, a world record stays possible. None without a known range.
  */
 export function outOfRangeMarks(
   lines: Performance[],
   unit: MarkUnit,
-  family?: DisciplineFamily,
+  range: MarkRange | undefined,
 ): string[] {
+  if (!range) return [];
   return lines
-    .filter((l) => l.status === "ok" && l.mark && readMark(l.mark, unit, family) === "out_of_range")
+    .filter((l) => l.status === "ok" && l.mark && readMark(l.mark, unit, range) === "out_of_range")
     .map((l) => l.athleteId);
 }
 

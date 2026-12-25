@@ -1,9 +1,8 @@
 import { listDisciplineSheets, type DisciplineSheetData } from "@/application/discipline-sheets";
-import { listDisciplines } from "@/application/disciplines";
+import { listDisciplines, reviewDisciplines } from "@/application/disciplines";
 import { UseCaseError } from "@/application/errors";
-import { DisciplineBoard } from "@/components/admin/discipline-board";
+import { DisciplineBoard, type DisciplineItem } from "@/components/admin/discipline-board";
 import { ErrorNotice } from "@/components/error-notice";
-import type { Discipline } from "@/domain/discipline";
 import {
   createSupabaseDisciplineRepository,
   createSupabaseDisciplineSheetRepository,
@@ -13,7 +12,7 @@ import { messages } from "../../messages.fr";
 import { loadScaleTargets } from "../bareme/targets";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
-import { saveRulesAction, undoRulesAction } from "./actions";
+import { deleteDisciplineAction, saveRulesAction, undoRulesAction } from "./actions";
 import { CreateDisciplineForm } from "./create-discipline-form";
 import { SheetForm } from "./sheet-form";
 
@@ -25,15 +24,19 @@ export default async function DisciplinesPage({
 }) {
   const { client } = await adminOnly();
   const name = ((await searchParams).nom ?? "").slice(0, 40);
-  let disciplines: Discipline[] | "error";
-  let sheets = new Map<string, DisciplineSheetData>();
+  let disciplines: DisciplineItem[] | "error";
+  const repository = createSupabaseDisciplineRepository(client);
   try {
-    const [list, all] = await Promise.all([
-      listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
+    const [list, reviews, all] = await Promise.all([
+      listDisciplines({ disciplines: repository }).execute(),
+      reviewDisciplines({ disciplines: repository }).execute(),
       listDisciplineSheets({ sheets: createSupabaseDisciplineSheetRepository(client) }).execute(),
     ]);
-    disciplines = list;
-    sheets = new Map(all.map((sheet) => [sheet.name, sheet]));
+    const sheets = new Map<string, DisciplineSheetData>(all.map((sheet) => [sheet.name, sheet]));
+    disciplines = list.map((d) => {
+      const sheet = sheets.get(d.name);
+      return { ...d, review: reviews.get(d.name), sheet: sheet && <SheetForm sheet={sheet} /> };
+    });
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     disciplines = "error";
@@ -51,13 +54,11 @@ export default async function DisciplinesPage({
         />
       ) : (
         <DisciplineBoard
-          disciplines={disciplines.map((d) => {
-            const sheet = sheets.get(d.name);
-            return { ...d, sheet: sheet && <SheetForm sheet={sheet} /> };
-          })}
+          disciplines={disciplines}
           next={targets?.next?.name ?? null}
           save={saveRulesAction}
           undo={undoRulesAction}
+          remove={deleteDisciplineAction}
         />
       )}
     </AdminShell>

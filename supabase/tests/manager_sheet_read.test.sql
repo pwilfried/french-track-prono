@@ -76,9 +76,9 @@ select is((select count(*) from my_manager_sheet(pg_temp.league(), pg_temp.compe
   'before any sheet, every athlete of the team is in reserve');
 select is((select disciplines from my_manager_sheet(pg_temp.league(), pg_temp.competition(1))
            where athlete_id = pg_temp.athlete(1)),
-          '[{"name": "100 m", "family": "sprint", "unit": "time"},
-            {"name": "200 m", "family": "sprint", "unit": "time"}]'::jsonb,
-  'each athlete comes with the disciplines of their start lists, the main one first');
+          '[{"name": "100 m", "family": "sprint", "unit": "time", "mark_min": 9, "mark_max": 14},
+            {"name": "200 m", "family": "sprint", "unit": "time", "mark_min": 18.5, "mark_max": 28}]'::jsonb,
+  'each athlete comes with the disciplines of their start lists and their bounds, the main one first');
 
 select save_manager_lineup(pg_temp.league(), pg_temp.competition(1), jsonb_build_object(
   'starters', jsonb_build_array(

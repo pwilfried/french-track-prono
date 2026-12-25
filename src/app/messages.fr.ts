@@ -4312,7 +4312,7 @@ export const messages = {
       set_start_list: "Liste de départ",
       set_results: "Résultat saisi",
       run_scoring: "Points calculés",
-      set_tolerance: "Tolérance ou marge Chrono modifiée",
+      set_tolerance: "Réglages d'une discipline modifiés",
       edit_athlete: "Athlète modifié",
       edit_competition: "Compétition modifiée",
       publish_competition: "Compétition publiée",
@@ -4321,6 +4321,7 @@ export const messages = {
       moderate_league: "Ligue modérée",
       moderate_player: "Joueur modéré",
       create_discipline: "Discipline créée",
+      delete_discipline: "Discipline supprimée",
       moderate_club: "Club modifié",
       set_manager_rules: "Règles Manager modifiées",
       set_performances: "Feuille de résultats saisie",
@@ -4375,6 +4376,7 @@ export const messages = {
         case "dismiss_podium_flag":
           return "podium à vérifier";
         case "create_discipline":
+        case "delete_discipline":
           return "discipline";
         case "rank_pentathlon":
           return "cinq réponses validées";
@@ -4406,6 +4408,7 @@ export const messages = {
     /** The name of a value that changed (its path when there is none). */
     field: {
       budget: "budget",
+      discipline: "discipline",
       teamSize: "taille d'équipe",
       competitions: "compétitions",
       excluded: "comptes exclus",
@@ -4421,8 +4424,15 @@ export const messages = {
     /** A right answer of the pentathlon (#2340), by the number of its question. */
     pentathlonAnswer: (n: string) => `question ${n}`,
     /** A rule of a discipline (#1320). */
-    disciplineRule: (discipline: string, rule: string) =>
-      `${discipline}, ${rule === "chrono_margin" ? "marge Chrono" : "tolérance"}`,
+    disciplineRule: (discipline: string, rule: string) => {
+      const names: Record<string, string> = {
+        tolerance: "tolérance",
+        chrono_margin: "marge Chrono",
+        mark_min: "borne basse",
+        mark_max: "borne haute",
+      };
+      return `${discipline}, ${names[rule] ?? rule}`;
+    },
     change: (field: string, before: string, after: string) => `${field} de ${before} à ${after}`,
     changed: (field: string) => `${field} modifié`,
     more: (n: number) => `+${n}`,
@@ -5800,7 +5810,7 @@ export const messages = {
   },
   disciplines: {
     title: "Disciplines",
-    subtitle: "Tolérance du prono de performance et marge du joker Chrono, par discipline.",
+    subtitle: "Tolérance du prono, marge du joker Chrono et marques plausibles, par discipline.",
     family: {
       sprint: "Sprint",
       hurdles: "Haies",
@@ -5829,7 +5839,8 @@ export const messages = {
     saved: "✓ Enregistré",
     /** The tolerance and the « Chrono » margin of a discipline (#1320). */
     rules: {
-      line: (tolerance: string, margin: string) => `Tolérance ${tolerance}, Chrono ${margin}`,
+      line: (tolerance: string, margin: string, min: string, max: string) =>
+        `Tolérance ${tolerance}, Chrono ${margin}, ${min} à ${max}`,
       tolerance: "Tolérance du prono",
       toleranceHint: "Écart maximal pour qu'une perf pronostiquée soit juste.",
       margin: "Marge du joker Chrono",
@@ -5838,15 +5849,57 @@ export const messages = {
         `Même tolérance et même marge pour toute la famille ${family} (${n} disciplines)`,
       from: (next: string | null) =>
         next
-          ? `Compte à partir de ${next}. Les compétitions déjà commencées gardent leurs valeurs.`
-          : "Compte à partir de la prochaine compétition. Celles déjà commencées gardent leurs valeurs.",
+          ? `Tolérance et marge comptent à partir de ${next}. Les compétitions déjà commencées gardent leurs valeurs.`
+          : "Tolérance et marge comptent à partir de la prochaine compétition. Celles déjà commencées gardent leurs valeurs.",
       saving: "Enregistrement en cours…",
       saved: (what: string, next: string | null) =>
         `Enregistré pour ${what}. Compte à partir de ${next ?? "la prochaine compétition"}.`,
+      /** The bounds alone, or with the tolerance and the margin (#2379). */
+      savedBounds: (what: string) => `Enregistré pour ${what}. Les bornes comptent tout de suite.`,
+      savedBoth: (what: string, next: string | null) =>
+        `Enregistré pour ${what}. Les bornes comptent tout de suite, la tolérance et la marge à partir de ${next ?? "la prochaine compétition"}.`,
       family: (family: string) => `toute la famille ${family}`,
       undo: "Annuler",
       undoing: "Annulation en cours…",
       undone: "Annulé : les valeurs d'avant sont revenues.",
+    },
+    /** The plausible marks of a discipline (#2379). */
+    bounds: {
+      title: "Marques plausibles",
+      hint: "Une marque hors des bornes est refusée dans un prono et signalée dans un résultat. Compte tout de suite, sans toucher aux marques déjà enregistrées.",
+      min: "Borne basse",
+      max: "Borne haute",
+      to: "à",
+      suggested: (count: number, min: string, max: string) =>
+        `Proposé d'après les ${count.toLocaleString("fr-FR")} marques en base : ${min} à ${max}.`,
+      take: "Prendre",
+    },
+    /** The results of the month out of the bounds. */
+    watch: {
+      title: "À regarder",
+      line: (name: string, n: number) =>
+        `${name} : ${n} ${n <= 1 ? "marque" : "marques"} hors des bornes ce mois-ci`,
+      advice: { below: "la borne basse est trop haute", above: "la borne haute est trop basse" },
+      ifTrue: (n: number, advice: string[]) =>
+        `${n <= 1 ? "Si elle est vraie" : "Si elles sont vraies"}, ${advice.join(" et ")}.`,
+      others: (n: number) =>
+        n === 1
+          ? "Une autre discipline est à regarder, signalée dans la liste."
+          : `${n} autres disciplines sont à regarder, signalées dans la liste.`,
+    },
+    /** Whether a discipline can go (#2379). */
+    use: {
+      events: (family: string, n: number) =>
+        `${family}, utilisée par ${n} ${n <= 1 ? "épreuve" : "épreuves"} : pas de suppression.`,
+      elsewhere: (family: string) =>
+        `${family}, sans épreuve mais utilisée ailleurs (athlètes, joueurs ou anecdotes) : pas de suppression.`,
+      never: (family: string) => `${family}, jamais utilisée.`,
+      remove: "Supprimer la discipline",
+      ask: (name: string) => `Supprimer ${name} ? C'est définitif.`,
+      confirm: "Oui, supprimer",
+      removing: "Suppression en cours…",
+      keep: "Garder",
+      removed: (name: string) => `${name} est supprimée.`,
     },
     /** The sheet of a discipline for a beginner (#1352). */
     sheet: {
@@ -8297,9 +8350,12 @@ export const messages = {
       if (value < 60) return keepUnits(`${value.toFixed(2).replace(".", ",")} s`);
       const hours = Math.floor(value / 3600);
       const minutes = Math.floor(value / 60) % 60;
-      const seconds = Math.round(value % 60);
+      // The hundredths only when a bound has some (#2379): « 1:02,50 ».
+      const hundredths = Math.round((value % 60) * 100);
+      const whole = String(Math.floor(hundredths / 100)).padStart(2, "0");
+      const rest = hundredths % 100 > 0 ? `,${String(hundredths % 100).padStart(2, "0")}` : "";
       const mm = hours > 0 ? String(minutes).padStart(2, "0") : String(minutes);
-      return `${hours > 0 ? `${hours}:` : ""}${mm}:${String(seconds).padStart(2, "0")}`;
+      return `${hours > 0 ? `${hours}:` : ""}${mm}:${whole}${rest}`;
     },
     tolerance: (value: number, unit: "time" | "distance" | "points") =>
       `±${unit === "points" ? Math.round(value) : value.toFixed(2).replace(".", ",")} ${{ time: "s", distance: "m", points: "pts" }[unit]}`,
@@ -9241,6 +9297,9 @@ export const messages = {
     ATHLETE_NOT_FOUND: "Cet athlète n'existe pas.",
     TOLERANCE_INVALID:
       "Tolérance invalide : de 0,01 à 300 s, 5 m ou 500 points selon l'unité, au centième près.",
+    MARK_RANGE_INVALID:
+      "Bornes invalides : deux marques au-dessus de zéro, au centième, la basse sous la haute.",
+    DISCIPLINE_IN_USE: "Cette discipline est utilisée : elle ne peut pas être supprimée.",
     CHRONO_MARGIN_INVALID:
       "Marge Chrono invalide : de 0,01 à 300 s, 5 m ou 500 points selon l'unité, au centième près.",
     ODDS_INVALID:

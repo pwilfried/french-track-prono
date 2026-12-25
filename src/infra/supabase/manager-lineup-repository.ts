@@ -4,6 +4,8 @@ import { UseCaseError } from "@/application/errors";
 import type { LineupSaveOutcome, ManagerLineupRepository } from "@/application/manager-lineup";
 import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
 
+import { toMarkRange, type MarkRangeRow } from "./mark-range-row";
+
 /** The answers of save_manager_lineup (supabase/migrations, #427, #1032). */
 const refusals: Record<string, Exclude<LineupSaveOutcome, "saved">> = {
   "42501": "not_member",
@@ -34,7 +36,7 @@ type LineupRow = {
 
 type SheetRow = {
   athlete_id: string;
-  disciplines: { name: string; family: DisciplineFamily; unit: MarkUnit }[];
+  disciplines: ({ name: string; family: DisciplineFamily; unit: MarkUnit } & MarkRangeRow)[];
   role: "starter" | "substitute" | null;
   slot: number | null;
   discipline: string | null;
@@ -77,7 +79,15 @@ export function createSupabaseManagerLineups(client: SupabaseClient): ManagerLin
       const starters = rows.filter((r) => r.role === "starter").sort(bySlot);
       const bench = rows.filter((r) => r.role === "substitute").sort(bySlot);
       return {
-        disciplines: Object.fromEntries(rows.map((r) => [r.athlete_id, r.disciplines])),
+        disciplines: Object.fromEntries(rows.map((r) => [
+            r.athlete_id,
+            r.disciplines.map(({ name, family, unit, ...range }) => ({
+              name,
+              family,
+              unit,
+              markRange: toMarkRange(range),
+            })),
+          ])),
         sheet:
           starters.length === 0
             ? null

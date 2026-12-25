@@ -170,8 +170,14 @@ function jokerEventOf(
   const mine = [podium.first, podium.second, podium.third];
   return {
     chrono:
-      event.markUnit && event.markFamily && margin !== undefined
-        ? { discipline: event.discipline, unit: event.markUnit, family: event.markFamily, margin }
+      event.markUnit && event.markFamily && event.markRange && margin !== undefined
+        ? {
+            discipline: event.discipline,
+            unit: event.markUnit,
+            family: event.markFamily,
+            margin,
+            range: event.markRange,
+          }
         : null,
     cocorico: {
       off: national ? "national" : cocoricoAllowed({ national, countries }) ? null : "none",
@@ -414,6 +420,7 @@ async function PredictionSection({
           initial={{ draft, marks }}
           markUnit={event.markUnit}
           markFamily={event.markFamily}
+          markRange={event.markRange}
           discipline={event.discipline}
           tolerance={disciplineRulesOf(scale, event.discipline)?.tolerance}
           scale={scale}

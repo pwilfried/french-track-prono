@@ -398,6 +398,7 @@ const hundredMetres = {
   unit: "time" as const,
   family: "sprint" as const,
   margin: 0.15,
+  range: { min: 9, max: 14 },
 };
 
 /**

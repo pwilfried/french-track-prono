@@ -85,7 +85,8 @@ export function cachedDisciplines(
 ): DisciplineRepository {
   return {
     ...repository,
-    list: memo(() => repository.list(), "disciplines", ["disciplines"]),
+    // Another key than before #2379: an entry kept without the plausible marks is not read.
+    list: memo(() => repository.list(), "disciplines-marks", ["disciplines"]),
   };
 }
 
