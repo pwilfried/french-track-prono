@@ -2,10 +2,36 @@ import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { adminMenu, passSecondFactor } from "./admin";
+import { deleteCompetition } from "./competitions";
 import { newPlayer, signIn, signUp } from "./players";
 
-test("an admin adjusts the points of a mark within the tolerance", async ({ page }) => {
-  const before = sql("select value from scoring_rules where key = 'mark_exact'");
+const markExact = () => sql("select value from scoring_rules where key = 'mark_exact'");
+
+/** The value before the test and a competition of its own, already locked: it keeps its scale. */
+let before: string;
+let locked: string;
+
+test.beforeEach(() => {
+  before = markExact();
+  locked = `bareme-${Date.now()}`;
+  sql(`with c as (
+      insert into competitions (slug, name, starts_on, ends_on)
+      values ('${locked}', 'Test ${locked}', current_date, current_date)
+      returning id
+    )
+    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+    select id, '${locked}-100m', '100 m', 'F', now() - interval '1 hour', now() - interval '1 hour'
+    from c`);
+});
+
+test.afterEach(() => {
+  sql(`update scoring_rules set value = ${before} where key = 'mark_exact'`);
+  deleteCompetition(locked);
+});
+
+test("an admin tries out a change of the scale, checks it, saves it and undoes it", async ({
+  page,
+}) => {
   const player = newPlayer("bareme");
   await page.goto("/epreuves/f-100m");
   await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
@@ -63,16 +89,56 @@ test("an admin adjusts the points of a mark within the tolerance", async ({ page
   await adminMenu(page).locator("summary").click();
   await adminMenu(page).getByRole("link", { name: "Règles du jeu", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Barème");
-  const field = page.getByLabel("Perf dans la tolérance", { exact: true });
-  await field.fill("6");
-  await field.locator("xpath=ancestor::form").getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.locator("main").getByRole("status")).toContainText("Enregistré");
-  expect(sql("select value from scoring_rules where key = 'mark_exact'")).toBe("6");
+  const after = Number(before) + 1;
+  const main = page.locator("main");
+  const row = main.getByRole("listitem").filter({ hasText: "Perf dans la tolérance" });
+  await row.getByRole("button", { name: "Augmenter : Perf dans la tolérance" }).click();
+  await expect(row).toContainText(`avant ${before}`);
+  await expect(main.getByText("changement à vérifier")).toBeVisible();
+  // The simulator follows, on the example that has such a mark.
+  const simulator = main.getByRole("region", { name: "Simulateur" });
+  await expect(simulator).toContainText("Cet exemple n'est pas touché");
+  await simulator.getByRole("button", { name: "Changer l'exemple" }).click();
+  await simulator.getByRole("button", { name: "Changer l'exemple" }).click();
+  await expect(simulator).toContainText("perf dans la tolérance");
+  await expect(simulator).not.toContainText("Cet exemple n'est pas touché");
+  expect(markExact()).toBe(before);
 
-  // A negative value is refused (0 switches a bonus off).
-  await field.fill("-1");
-  await field.locator("xpath=ancestor::form").getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText("nombre positif");
+  // The review: before and after, the replay, when it starts. Going back keeps the change.
+  await main.getByRole("link", { name: "Vérifier" }).click();
+  await expect(page).toHaveURL(/\/admin\/bareme\/verifier\?mark_exact=/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("1 changement");
+  await expect(
+    page.getByRole("heading", { name: /^Rejoué sur la dernière compétition/ }),
+  ).toBeVisible();
+  await main.getByRole("link", { name: "Barème" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Barème");
+  await expect(row).toContainText(`avant ${before}`);
+  await main.getByRole("link", { name: "Vérifier" }).click();
+  await expect(page.getByRole("radio", { name: /À la prochaine compétition/ })).toBeChecked();
+  // No announcement: the other tests share the players' home.
+  await page.getByRole("switch", { name: "Prévenir les joueurs" }).click();
+  await page.getByRole("button", { name: /^Enregistrer/ }).click();
+  await expect(main.getByText("Avant et après sont notés dans l'Historique.")).toBeVisible();
+  expect(markExact()).toBe(String(after));
+  const savedPage = page.url();
+
+  // The players learn it before it starts: the locked competitions keep the scale they had.
+  await page.goto("/regles");
+  const planned = main.getByText(/^À partir de .*perf dans la tolérance/);
+  await expect(planned).toContainText(new RegExp(`${after}\\spts? au lieu de ${before}\\spts?`));
+
+  await page.goto(savedPage);
+  await main.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(main.getByText("Changement annulé : l'ancien barème est de retour.")).toBeVisible();
+  expect(markExact()).toBe(before);
+  await page.goto("/regles");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comment jouer");
+  await expect(planned).toHaveCount(0);
+
+  // A value out of its bounds in the address is no change to review.
+  await page.goto("/admin/bareme/verifier?mark_exact=99");
+  await expect(page).toHaveURL(/\/admin\/bareme$/);
 
   await page.getByRole("link", { name: "Voir le site" }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -97,6 +163,4 @@ test("an admin adjusts the points of a mark within the tolerance", async ({ page
   await passSecondFactor(page);
   await page.goto("/admin/bareme");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Barème");
-
-  sql(`update scoring_rules set value = ${before} where key = 'mark_exact'`);
 });

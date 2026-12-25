@@ -79,12 +79,15 @@ function valueOf(action: AdminAction, field: string, value: unknown): string {
   if (value === undefined || value === null) return text.none;
   if (action.kind === "set_pentathlon_answer") return rightAnswersText(field, String(value));
   if (typeof value === "boolean") return value ? text.yes : text.no;
+  if (action.kind === "set_rule" && typeof value === "number") {
+    return messages.scale.value(field, value);
+  }
   if (typeof value === "number" || typeof value === "string") return String(value);
   return "";
 }
 
 function fieldName(action: AdminAction, field: string): string {
-  if (action.kind === "set_rule") return messages.scale.rules[field]?.toLowerCase() ?? field;
+  if (action.kind === "set_rule") return messages.scale.short[field] ?? field;
   if (action.kind === "set_pentathlon_answer") return text.pentathlonAnswer(field.split("_")[0]!);
   if (action.kind === "set_joker") {
     const names: Record<string, string> = {

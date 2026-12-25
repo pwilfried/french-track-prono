@@ -36,7 +36,8 @@ if (url && key) {
   scoringRuleRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
     await promoteToAdmin(admin);
-    const before = sql("select value from scoring_rules where key = 'mark_exact'");
+    const value = (key: string) => sql(`select value from scoring_rules where key = '${key}'`);
+    const before = ["mark_exact", "mark_near"].map((key) => [key, value(key)]);
     const underway = createTestCompetition({ open: 1, locked: 1 }).competitionSlug;
     return {
       underway,
@@ -44,7 +45,9 @@ if (url && key) {
       admin: createSupabaseScoringRuleRepository(admin.client),
       player: createSupabaseScoringRuleRepository(player.client),
       restore: async () => {
-        sql(`update scoring_rules set value = ${before} where key = 'mark_exact'`);
+        for (const [key, was] of before) {
+          sql(`update scoring_rules set value = ${was} where key = '${key}'`);
+        }
         sql(`delete from announcements where title = 'Barème ${underway}'`);
       },
     };

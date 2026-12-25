@@ -49,6 +49,9 @@ const RULE_NAMES: Record<string, keyof ScoringRules> = {
   mark_near: "markNear",
 };
 
+/** The rules in the order they are shown: the podium, the coup de flair, the odds, the marks. */
+export const SCALE_KEYS: readonly string[] = Object.keys(RULE_NAMES);
+
 /** Whether the calculation of the points uses this rule. */
 export const isScoringRule = (key: string): boolean => Object.hasOwn(RULE_NAMES, key);
 
@@ -62,3 +65,68 @@ export function scoringRulesOf(values: readonly ScaleValue[]): Partial<ScoringRu
 /** Whether `rules` has every value the calculation needs. */
 export const isFullScale = (rules: Partial<ScoringRules>): rules is ScoringRules =>
   Object.values(RULE_NAMES).every((name) => rules[name] !== undefined);
+
+/** What a rule may be worth; `step`: one tap on − or +, `unit`: the smallest difference. */
+export type ScaleBounds = { min: number; max: number; step: number; unit: number };
+
+const upTo = (max: number, min = 0): ScaleBounds => ({ min, max, step: 1, unit: 1 });
+
+/** #1310: 0 switches a bonus off; the flair threshold is a share of the players, by whole percent. */
+const BOUNDS: Record<string, ScaleBounds> = {
+  exact_slot: upTo(10),
+  wrong_place: upTo(5),
+  perfect_podium: upTo(20),
+  flair_bonus: upTo(10),
+  flair_threshold: { min: 0.05, max: 0.5, step: 0.05, unit: 0.01 },
+  flair_min_players: upTo(100, 3),
+  odds_exact: upTo(5),
+  odds_one_off: upTo(5),
+  odds_two_off: upTo(5),
+  mark_exact: upTo(10),
+  mark_near: upTo(10),
+};
+
+/** The bounds of a rule; null for one the calculation does not use. */
+export const scaleBounds = (key: string): ScaleBounds | null =>
+  isScoringRule(key) ? BOUNDS[key]! : null;
+
+/** Whether `value` counts whole `unit`s, despite the rounding of 0.29 / 0.01. */
+const isWhole = (value: number, unit: number) =>
+  Math.abs(value / unit - Math.round(value / unit)) < 1e-6;
+
+/** Whether the admin may save this value. */
+export function isScaleValue({ key, value }: ScaleValue): boolean {
+  const bounds = scaleBounds(key);
+  return (
+    bounds !== null && value >= bounds.min && value <= bounds.max && isWhole(value, bounds.unit)
+  );
+}
+
+/** The value one tap away, up (1) or down (−1), always a valid one; null at the end. */
+export function nextScaleValue({ key, value }: ScaleValue, direction: 1 | -1): number | null {
+  const bounds = scaleBounds(key);
+  if (!bounds) return null;
+  const steps = value / bounds.step;
+  const next = direction === 1 ? Math.floor(steps + 1e-6) + 1 : Math.ceil(steps - 1e-6) - 1;
+  const kept = Math.min(
+    bounds.max,
+    Math.max(bounds.min, Math.round(next * bounds.step * 100) / 100),
+  );
+  return direction * (kept - value) > 0 ? kept : null;
+}
+
+/** A value the admin changes. */
+export type ScaleChange = { key: string; before: number; after: number };
+
+/** What `proposed` changes in the current scale, in its order; invalid values are left out. */
+export function scaleChanges(
+  current: readonly ScaleValue[],
+  proposed: readonly ScaleValue[],
+): ScaleChange[] {
+  return SCALE_KEYS.flatMap((key) => {
+    const before = current.find((v) => v.key === key)?.value;
+    const after = proposed.find((v) => v.key === key);
+    if (before === undefined || !after || after.value === before || !isScaleValue(after)) return [];
+    return [{ key, before, after: after.value }];
+  });
+}
