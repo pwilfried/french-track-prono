@@ -260,6 +260,10 @@ from results r join hist_new_events e on e.id = r.event_id
 on conflict do nothing;
 
 -- ---------- Points ----------
+-- The rows above are not in the planner's statistics yet. When autoanalyze last saw these tables
+-- empty, it expects one row and reads every prediction again for each one: 100 s instead of 3.
+analyze predictions, results, hist_new_events, hist_players;
+
 -- Same rules and same query as « Points of the demo players » in demo.sql (scoring_rules of the
 -- database, as src/domain/scoring.ts): exact place, on the podium at another place, perfect
 -- podium, flair; no league joker is played here. Keep both in step.
