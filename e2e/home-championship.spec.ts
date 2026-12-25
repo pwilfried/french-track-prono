@@ -20,6 +20,7 @@ test("the home reminds a player of the championship games until they are filled 
     select id, current_date - 2, now() + interval '2 hours', 1, 0, 1, 2, 10, 50,
            '{8,7,6,5,4,3,2,1}', now() from competitions where slug = '${slug}'`);
   try {
+    await page.goto("/connexion");
     await signUp(page, newPlayer("accueil"));
     await page.goto("/");
     const card = page.getByRole("region", { name });
