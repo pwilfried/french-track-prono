@@ -4,7 +4,7 @@ import { getMyPentathlon, getPentathlonRankingPage } from "@/application/pentath
 import { RANKING_PAGE_SIZE } from "@/application/ranking-page";
 import { ErrorNotice } from "@/components/error-notice";
 import { RankingPages } from "@/components/leaderboard/ranking-pages";
-import { PentathlonHeader } from "@/components/pentathlon/pentathlon-header";
+import { ChampionshipHeader } from "@/components/championship/championship-header";
 import { PentathlonRankingList } from "@/components/pentathlon/pentathlon-ranking";
 import { createSupabasePentathlonRepository } from "@/infra";
 
@@ -52,7 +52,7 @@ export default async function PentathlonRankingPage({
   return (
     <main id="main" className="game-surface flex flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-3">
-        <PentathlonHeader
+        <ChampionshipHeader
           back={{ href: pentathlon, label: text.title }}
           title={text.follow.ranking}
           line={

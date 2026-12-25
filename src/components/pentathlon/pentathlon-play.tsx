@@ -14,7 +14,7 @@ import { AthleteAnswer, type SearchAthletes } from "./athlete-answer";
 import { pentathlonPoints as points } from "./points";
 import { QuestionAnswer } from "./question-answer";
 import { QUESTION_LIST, QuestionLine } from "./question-line";
-import { ShareLink } from "./share-link";
+import { ShareLink } from "@/components/championship/share-link";
 import { useSavedAnswers, type SaveAnswer } from "./use-saved-answers";
 
 const text = messages.pentathlon;
@@ -159,7 +159,12 @@ export function PentathlonPlay({
             );
           })}
         </ol>
-        <ShareLink path={path} line={text.shareText(competition)} label={text.share} />
+        <ShareLink
+          title={text.title}
+          path={path}
+          line={text.shareText(competition)}
+          label={text.share}
+        />
       </>
     );
   }

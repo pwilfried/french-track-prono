@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { UseCaseError } from "@/application/errors";
 import { listEvents } from "@/application/list-events";
+import { getMyNationalTeam } from "@/application/national-team";
 import { getMyPentathlon } from "@/application/pentathlon";
 import { getMyRankingPlace, type MyRankingPlace } from "@/application/ranking-page";
 import { TrackCountdown } from "@/components/countdown/track-countdown";
@@ -13,12 +14,17 @@ import { GAME_ACTION_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-
 import { ChevronLeft, ChevronRight } from "@/components/game/icons";
 import { rankingHref } from "@/components/leaderboard/ranking-href";
 import { myPredictionsHref } from "@/components/my-predictions/href";
+import { NationalTeamCard } from "@/components/national-team/national-team-card";
 import { PentathlonCard } from "@/components/pentathlon/pentathlon-card";
 import { competitionPhase, countdownTarget, lastFinished } from "@/domain/competition-page";
 import type { EventSummary } from "@/domain/event";
 import { groupEventsByDay, openEvents } from "@/domain/event-list";
 import { missingAnswers } from "@/domain/pentathlon-answer";
-import { createSupabasePentathlonRepository, createSupabaseRankingPageRepository } from "@/infra";
+import {
+  createSupabaseNationalTeamRepository,
+  createSupabasePentathlonRepository,
+  createSupabaseRankingPageRepository,
+} from "@/infra";
 
 import { findCompetition } from "../../competition";
 import { loadFamilies, loadMyEventStates } from "../../event-cards";
@@ -89,6 +95,31 @@ async function loadPentathlonCard(slug: string, now: Date): Promise<ReactNode> {
   );
 }
 
+/**
+ * The card of « Ma sélection » (#2098) once it is open; after its lock, for a player who picked.
+ * Null without one, or when it cannot be read.
+ */
+async function loadNationalTeamCard(slug: string, now: Date): Promise<ReactNode> {
+  const mine = await readOr(
+    "national team card",
+    getMyNationalTeam({
+      nationalTeams: createSupabaseNationalTeamRepository(await getSessionClient()),
+    }).execute({ competitionSlug: slug, now }),
+    null,
+  );
+  if (!mine || (mine.locked && mine.picks.length === 0)) return null;
+  return (
+    <NationalTeamCard
+      key="national-team"
+      href={`/competitions/${slug}/selection`}
+      picked={mine.picks.length}
+      size={mine.teamSize}
+      locked={mine.locked}
+      when={text.when(mine.lockAt, now)}
+    />
+  );
+}
+
 /** A list of events by day, the day over each group, so events over several days show theirs. */
 function EventDays({
   events,
@@ -109,8 +140,8 @@ function EventDays({
 
 /**
  * « Pour tout le championnat » (#2103): the cards of the games played over the whole competition,
- * the pentathlon (#1833) and Ma sélection (#2098), once they are open or over. Without a card,
- * neither cards nor title.
+ * Ma sélection (#2098, it closes first) then the pentathlon (#1833), once they are open or over.
+ * Without a card, neither cards nor title.
  */
 function ChampionshipGames({ cards }: { cards: ReactNode[] }) {
   if (cards.length === 0) return null;
@@ -140,9 +171,13 @@ export default async function CompetitionPage({ params }: { params: Promise<{ sl
   ]);
   if (!competition) notFound();
   // A visitor: nothing of a player is read.
-  const [player, pentathlon] = user
-    ? await Promise.all([loadPlayer(user.userId, slug), loadPentathlonCard(slug, now)])
-    : [null, null];
+  const [player, ...games] = user
+    ? await Promise.all([
+        loadPlayer(user.userId, slug),
+        loadNationalTeamCard(slug, now),
+        loadPentathlonCard(slug, now),
+      ])
+    : [null];
   const mine = player?.mine;
   const phase = competitionPhase(events, now);
   const target = countdownTarget(events, new Set(mine?.keys()), now);
@@ -262,7 +297,7 @@ export default async function CompetitionPage({ params }: { params: Promise<{ sl
           </div>
         )}
 
-        <ChampionshipGames cards={pentathlon ? [pentathlon] : []} />
+        <ChampionshipGames cards={games.filter(Boolean)} />
 
         {listed.length > 0 && (
           <section aria-labelledby="listed-events" className="flex flex-col gap-2">

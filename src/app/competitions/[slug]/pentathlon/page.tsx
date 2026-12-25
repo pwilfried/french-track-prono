@@ -7,7 +7,7 @@ import {
 } from "@/application/pentathlon";
 import { ErrorNotice } from "@/components/error-notice";
 import { PentathlonFollow } from "@/components/pentathlon/pentathlon-follow";
-import { PentathlonHeader } from "@/components/pentathlon/pentathlon-header";
+import { ChampionshipHeader } from "@/components/championship/championship-header";
 import { PentathlonPlay } from "@/components/pentathlon/pentathlon-play";
 import { pentathlonPoints } from "@/components/pentathlon/points";
 import { daysBetween } from "@/domain/competition";
@@ -68,7 +68,7 @@ export default async function PentathlonPage({ params }: { params: Promise<{ slu
   return (
     <main id="main" className="game-surface flex flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-3">
-        <PentathlonHeader
+        <ChampionshipHeader
           back={{ href: `/competitions/${slug}`, label: competition.name }}
           title={text.title}
           line={

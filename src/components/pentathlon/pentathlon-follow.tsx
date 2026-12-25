@@ -12,7 +12,7 @@ import { answerText } from "./answer-text";
 import { PentathlonRankingList } from "./pentathlon-ranking";
 import { pentathlonPoints as points } from "./points";
 import { QUESTION_LIST, QuestionLine } from "./question-line";
-import { ShareLink } from "./share-link";
+import { ShareLink } from "@/components/championship/share-link";
 
 const text = messages.pentathlon.follow;
 
@@ -157,6 +157,7 @@ export function PentathlonFollow({
       )}
       {final && played && (
         <ShareLink
+          title={messages.pentathlon.title}
           path={path}
           line={text.shareText(competition, points(won), total)}
           label={text.share}
