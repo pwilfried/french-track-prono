@@ -7,6 +7,7 @@ import {
   getMyNationalTeam,
   listPickableAthletes,
   setNationalTeamPick,
+  type Announcement,
   type NationalTeamRepository,
 } from "./national-team";
 
@@ -20,10 +21,11 @@ const athlete = (athleteId: string, event: string): PickableAthlete => ({
 });
 
 // Application tests do not import the infra layer: a few lines of fake are enough here.
-function fake(open = true) {
+function fake(open = true, announcement: Announcement | null = null) {
   const changes: unknown[][] = [];
   const nationalTeams: NationalTeamRepository = {
-    find: async () => (open ? { ...NATIONAL_TEAM_DEFAULTS, lockAt, picks: [] } : null),
+    find: async () =>
+      open ? { ...NATIONAL_TEAM_DEFAULTS, lockAt, picks: [], announcement } : null,
     athletes: async () => [athlete("lou", "400 m"), athlete("ines", "100 m")],
     setPick: async (...change) => void changes.push(change),
   };
@@ -37,6 +39,24 @@ describe("getMyNationalTeam", () => {
   it("is locked from the very instant of the lock", async () => {
     expect((await read("2027-08-01T21:58:59.000Z"))?.locked).toBe(false);
     expect((await read(lockAt))?.locked).toBe(true);
+  });
+
+  it("keeps the next announcement until its day, not after", async () => {
+    const announcement: Announcement = {
+      announcedOn: "2027-08-02",
+      nextOn: "2027-08-23",
+      selected: [],
+      greatAbsent: null,
+    };
+    const nextOn = async (now: string) =>
+      (
+        await getMyNationalTeam(fake(true, announcement)).execute({
+          competitionSlug: "mondiaux",
+          now: new Date(now),
+        })
+      )?.announcement?.nextOn;
+    expect(await nextOn("2027-08-23T20:00:00.000Z")).toBe("2027-08-23");
+    expect(await nextOn("2027-08-23T22:00:00.000Z")).toBeNull();
   });
 
   it("is nothing while it is not open", async () => {

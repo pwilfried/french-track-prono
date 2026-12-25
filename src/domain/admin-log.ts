@@ -23,6 +23,7 @@ const CATEGORY = {
   reopen_event: "results",
   set_pentathlon_answer: "results",
   rank_pentathlon: "results",
+  set_national_selection: "results",
   set_tolerance: "settings",
   set_rule: "settings",
   set_manager_rules: "settings",

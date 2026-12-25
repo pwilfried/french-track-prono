@@ -4,7 +4,7 @@ import { UseCaseError, type ErrorCode } from "@/application/errors";
 import type { NationalTeamRepository } from "@/application/national-team";
 import type { PickableAthlete } from "@/domain/national-team-picks";
 
-type AthleteRow = Pick<PickableAthlete, "name" | "gender" | "disciplines"> & { id: string };
+export type AthleteRow = Pick<PickableAthlete, "name" | "gender" | "disciplines"> & { id: string };
 type MyNationalTeamRow = {
   lock_at: string;
   team_size: number;
@@ -15,6 +15,12 @@ type MyNationalTeamRow = {
   rare_min_players: number;
   final_points: number[];
   picks: AthleteRow[];
+  announcement: {
+    announced_on: string;
+    next_on: string | null;
+    selected: { id: string; points: number; rare: boolean }[];
+    great_absent: (AthleteRow & { percent: number }) | null;
+  } | null;
 };
 
 /** The codes of the player's functions (supabase/migrations/…_national_team_picks.sql). */
@@ -33,7 +39,7 @@ const refuse = (error: { code?: string }, fallback: ErrorCode): never => {
   throw new UseCaseError(CODES[error.code ?? ""] ?? fallback, { cause: error.code });
 };
 
-const athleteOf = ({ id, name, gender, disciplines }: AthleteRow): PickableAthlete => ({
+export const athleteOf = ({ id, name, gender, disciplines }: AthleteRow): PickableAthlete => ({
   athleteId: id,
   name,
   gender,
@@ -60,6 +66,19 @@ export function createSupabaseNationalTeamRepository(
           rareMinPlayers: row.rare_min_players,
           finalPoints: row.final_points,
           picks: row.picks.map(athleteOf),
+          announcement: row.announcement && {
+            announcedOn: row.announcement.announced_on,
+            nextOn: row.announcement.next_on,
+            selected: row.announcement.selected.map(({ id, points, rare }) => ({
+              athleteId: id,
+              points,
+              rare,
+            })),
+            greatAbsent: row.announcement.great_absent && {
+              ...athleteOf(row.announcement.great_absent),
+              percent: row.announcement.great_absent.percent,
+            },
+          },
         }
       );
     },

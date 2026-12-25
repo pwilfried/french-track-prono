@@ -1,3 +1,5 @@
+import { utcToParis } from "@/domain/competition";
+import type { SelectedAthlete } from "@/domain/national-selection";
 import type { NationalTeamRules } from "@/domain/national-team";
 import { pickableByEvent, type PickableAthlete } from "@/domain/national-team-picks";
 
@@ -5,6 +7,19 @@ import { pickableByEvent, type PickableAthlete } from "@/domain/national-team-pi
 export type MyNationalTeam = Omit<NationalTeamRules, "opensOn"> & {
   /** In the order they were picked. */
   picks: PickableAthlete[];
+  /** Null until the real selection is published (#2343). */
+  announcement: Announcement | null;
+};
+
+/** The announcement as a player reads it: the points of their own athletes, one share only. */
+export type Announcement = {
+  /** YYYY-MM-DD: the last announcement, and the next one when there is one. */
+  announcedOn: string;
+  nextOn: string | null;
+  /** The player's athletes who are really selected. */
+  selected: SelectedAthlete[];
+  /** « Le grand absent », with the share of the players who picked them, in percent. */
+  greatAbsent: (PickableAthlete & { percent: number }) | null;
 };
 
 /**
@@ -22,7 +37,10 @@ export interface NationalTeamRepository {
 
 type Ports = { nationalTeams: NationalTeamRepository };
 
-/** The player's team and whether it is locked; null while the game is not open. */
+/**
+ * The player's team and whether it is locked; a next announcement already past is left out. Null while the
+ * game is not open.
+ */
 export function getMyNationalTeam(ports: Ports) {
   return {
     async execute(input: {
@@ -30,7 +48,16 @@ export function getMyNationalTeam(ports: Ports) {
       now: Date;
     }): Promise<(MyNationalTeam & { locked: boolean }) | null> {
       const mine = await ports.nationalTeams.find(input.competitionSlug);
-      return mine && { ...mine, locked: Date.parse(mine.lockAt) <= input.now.getTime() };
+      if (!mine) return null;
+      const { announcement } = mine;
+      const today = utcToParis(input.now.toISOString()).slice(0, 10);
+      const nextOn =
+        announcement?.nextOn && announcement.nextOn >= today ? announcement.nextOn : null;
+      return {
+        ...mine,
+        announcement: announcement && { ...announcement, nextOn },
+        locked: Date.parse(mine.lockAt) <= input.now.getTime(),
+      };
     },
   };
 }

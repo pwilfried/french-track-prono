@@ -4,10 +4,19 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
+import {
+  createSelectedAthletes,
+  publishNationalSelection,
+  type NewSelectedAthlete,
+} from "@/application/national-selection";
 import { publishNationalTeam, saveNationalTeam } from "@/application/national-team-admin";
 import { parisToUtc } from "@/domain/competition";
+import type { SelectionInput } from "@/components/national-team/real-selection-form";
 import { NATIONAL_TEAM_PLACES, type NationalTeamRules } from "@/domain/national-team";
-import { createSupabaseNationalTeamAdminRepository } from "@/infra";
+import {
+  createSupabaseNationalSelectionRepository,
+  createSupabaseNationalTeamAdminRepository,
+} from "@/infra";
 
 import { formText, typedNumber } from "../../../../form-data";
 import { messages } from "../../../../messages.fr";
@@ -59,4 +68,63 @@ export async function nationalTeamAction(
   revalidatePath(`/admin/competitions/${slug}`);
   if (publishing) redirect(`${page}?publie=1`);
   return { saved: true };
+}
+
+/** The objects of a list sent by the browser, whose types nothing guarantees. */
+const list = <T extends object>(value: T[] | undefined): T[] =>
+  Array.isArray(value) ? value.filter((item) => typeof item === "object" && item !== null) : [];
+
+/** Runs a change of the real selection, then shows it in the back-office and to the players. */
+async function changeSelection(
+  slug: string,
+  run: () => Promise<void>,
+): Promise<{ error?: string }> {
+  try {
+    await run();
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: messages.errors[error.code] };
+    throw error;
+  }
+  revalidatePath(`/admin/competitions/${slug}/selection`);
+  revalidatePath(`/competitions/${slug}`, "layout");
+  return {};
+}
+
+/** « Créer ces athlètes » (#2343): the names the app does not know, as French athletes. */
+export async function createSelectedAthletesAction(
+  slug: string,
+  athletes: NewSelectedAthlete[],
+): Promise<{ error?: string }> {
+  const { client } = await adminOnly();
+  return changeSelection(String(slug), () =>
+    createSelectedAthletes({
+      selections: createSupabaseNationalSelectionRepository(client),
+    }).execute({
+      athletes: list(athletes).map(({ name, gender }) => ({ name: String(name), gender })),
+    }),
+  );
+}
+
+/** « Publier la sélection » (#2343): the names are read again here, the points computed. */
+export async function publishNationalSelectionAction(
+  slug: string,
+  input: SelectionInput,
+): Promise<{ error?: string }> {
+  const { client } = await adminOnly();
+  return changeSelection(String(slug), () =>
+    publishNationalSelection({
+      selections: createSupabaseNationalSelectionRepository(client),
+    }).execute({
+      competitionSlug: String(slug),
+      text: String(input?.text ?? ""),
+      answers: list(input?.answers).map(({ name, athleteId, same }) => ({
+        name: String(name),
+        athleteId: String(athleteId),
+        same: same === true,
+      })),
+      announcedOn: String(input?.announcedOn ?? ""),
+      nextOn: input?.nextOn ? String(input.nextOn) : null,
+      now: new Date(),
+    }),
+  );
 }

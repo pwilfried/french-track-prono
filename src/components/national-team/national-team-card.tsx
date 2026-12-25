@@ -18,6 +18,7 @@ export function NationalTeamCard({
   size,
   locked,
   when,
+  result,
 }: {
   href: string;
   /** How many athletes the player picked, of `size`. */
@@ -26,15 +27,19 @@ export function NationalTeamCard({
   locked: boolean;
   /** When it locks: « dimanche 1 août à 23:59 ». */
   when: string;
+  /** Once the real selection is published (#2343). */
+  result?: { going: number; points: number } | null;
 }) {
   const complete = picked >= size;
-  const line = locked
-    ? text.locked
-    : picked === 0
-      ? text.toDo(size, when)
-      : complete
-        ? text.done(when)
-        : text.started(picked, size, when);
+  const line = result
+    ? messages.nationalTeam.announcement.card(result.going, picked, result.points)
+    : locked
+      ? text.locked
+      : picked === 0
+        ? text.toDo(size, when)
+        : complete
+          ? text.done(when)
+          : text.started(picked, size, when);
   return (
     <Link
       href={href}

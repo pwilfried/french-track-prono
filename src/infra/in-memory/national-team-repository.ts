@@ -1,20 +1,33 @@
 import { UseCaseError } from "@/application/errors";
+import type {
+  NationalSelectionRepository,
+  PublishedSelection,
+} from "@/application/national-selection";
 import type { MyNationalTeam, NationalTeamRepository } from "@/application/national-team";
+import { utcToParis } from "@/domain/competition";
+import type { AnnouncementPoints, FrenchAthlete } from "@/domain/national-selection";
 import { applyPick, teamStanding, type PickableAthlete } from "@/domain/national-team-picks";
+
+import { isValidNewAthlete, nameKey } from "./new-athlete";
 
 /**
  * Test double of the NationalTeamRepository port, with the rules of the database: nothing before
  * the opening, no change from the lock on, the size of the team and the minimum per gender, each
- * player their own picks.
+ * player their own picks. `admin` is the NationalSelectionRepository of the same game (#2343):
+ * nothing before the lock, the dates of the announcement, French athletes of the app only.
  */
 export function createInMemoryNationalTeamStore(fixture: {
   /** The published games by competition, and the French athletes of the app. */
-  competitions: Record<string, { opensAt: string; rules: Omit<MyNationalTeam, "picks"> }>;
+  competitions: Record<
+    string,
+    { opensAt: string; rules: Omit<MyNationalTeam, "picks" | "announcement"> }
+  >;
   athletes: PickableAthlete[];
 }) {
   const { competitions, athletes } = fixture;
   /** Picks by « player competition ». */
   const picks = new Map<string, PickableAthlete[]>();
+  const selections = new Map<string, PublishedSelection & AnnouncementPoints>();
   const passed = (iso: string) => Date.parse(iso) <= Date.now();
   const open = (slug: string) => {
     const game = Object.hasOwn(competitions, slug) ? competitions[slug] : null;
@@ -30,7 +43,23 @@ export function createInMemoryNationalTeamStore(fixture: {
         async find(slug) {
           const game = open(slug);
           if (!game) return null;
-          return structuredClone({ ...game.rules, picks: mine(slug) });
+          const team = mine(slug);
+          const real = selections.get(slug);
+          const absent = athletes.find((a) => a.athleteId === real?.greatAbsent?.athleteId);
+          return structuredClone({
+            ...game.rules,
+            picks: team,
+            announcement: real
+              ? {
+                  announcedOn: real.announcedOn,
+                  nextOn: real.nextOn,
+                  selected: real.selected.filter((s) =>
+                    team.some((p) => p.athleteId === s.athleteId),
+                  ),
+                  greatAbsent: absent ? { ...absent, percent: real.greatAbsent!.percent } : null,
+                }
+              : null,
+          });
         },
         athletes: async (slug) => (open(slug) ? structuredClone(athletes) : []),
         async setPick(slug, athleteId, picked) {
@@ -45,6 +74,93 @@ export function createInMemoryNationalTeamStore(fixture: {
           if (picked && left === 0) throw new UseCaseError("NATIONAL_TEAM_COMPLETE");
           if (picked && closed[athlete.gender]) throw new UseCaseError("NATIONAL_TEAM_GENDER_FULL");
           picks.set(`${userId} ${slug}`, applyPick(team, { athlete, picked }));
+        },
+      };
+    },
+    admin(allowed = true): NationalSelectionRepository {
+      const check = () => {
+        if (!allowed) throw new UseCaseError("NOT_ADMIN");
+      };
+      const teamsOf = (slug: string) =>
+        [...picks].flatMap(([key, team]) =>
+          key.endsWith(` ${slug}`) && team.length > 0 ? [team] : [],
+        );
+      return {
+        async find(slug) {
+          check();
+          const game = Object.hasOwn(competitions, slug) ? competitions[slug] : null;
+          if (!game) return null;
+          const teams = teamsOf(slug);
+          const counts = athletes.flatMap(({ athleteId, name }) => {
+            const n = teams.filter((t) => t.some((p) => p.athleteId === athleteId)).length;
+            return n > 0 ? [{ athleteId, name, picks: n }] : [];
+          });
+          const real = selections.get(slug);
+          return structuredClone({
+            lockAt: game.rules.lockAt,
+            rules: {
+              selectionPoints: game.rules.selectionPoints,
+              rareBonus: game.rules.rareBonus,
+              rareBelowPercent: game.rules.rareBelowPercent,
+              rareMinPlayers: game.rules.rareMinPlayers,
+            },
+            players: teams.length,
+            counts: passed(game.rules.lockAt) ? counts : null,
+            french: athletes.map((a): FrenchAthlete => ({ ...a, variants: [] })),
+            published: real
+              ? {
+                  announcedOn: real.announcedOn,
+                  nextOn: real.nextOn,
+                  publishedAt: real.publishedAt,
+                  athletes: real.athletes,
+                }
+              : null,
+          });
+        },
+        async publish(slug, selection) {
+          check();
+          const game = Object.hasOwn(competitions, slug) ? competitions[slug] : null;
+          if (!game) throw new UseCaseError("NATIONAL_TEAM_NOT_FOUND");
+          if (!passed(game.rules.lockAt)) throw new UseCaseError("NATIONAL_SELECTION_TOO_EARLY");
+          const { announcedOn, nextOn, selected } = selection;
+          const day = (iso: string) => utcToParis(iso).slice(0, 10);
+          if (
+            announcedOn > day(new Date().toISOString()) ||
+            announcedOn < day(game.rules.lockAt) ||
+            (nextOn !== null && nextOn <= announcedOn)
+          ) {
+            throw new UseCaseError("NATIONAL_SELECTION_DATES_INVALID");
+          }
+          const known = athletes
+            .filter((a) => selected.some((s) => s.athleteId === a.athleteId))
+            .map(({ athleteId, name }) => ({ athleteId, name }))
+            .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+          if (known.length === 0 || known.length !== selected.length) {
+            throw new UseCaseError("NATIONAL_SELECTION_TO_CHECK");
+          }
+          selections.set(slug, {
+            ...structuredClone(selection),
+            athletes: known,
+            publishedAt: new Date().toISOString(),
+          });
+        },
+        async createAthletes(created) {
+          check();
+          if (created.some((a) => !isValidNewAthlete({ ...a, countryCode: "FRA" }))) {
+            throw new UseCaseError("NATIONAL_SELECTION_ATHLETE_INVALID");
+          }
+          const names = [...athletes, ...created].map((a) => nameKey(a.name));
+          if (created.some((a) => names.filter((n) => n === nameKey(a.name)).length > 1)) {
+            throw new UseCaseError("NATIONAL_SELECTION_ATHLETE_EXISTS");
+          }
+          athletes.push(
+            ...created.map(({ name, gender }) => ({
+              athleteId: crypto.randomUUID(),
+              name,
+              gender,
+              disciplines: [],
+            })),
+          );
         },
       };
     },

@@ -23,6 +23,7 @@ import {
   isAdminLogCategory,
 } from "@/domain/admin-log";
 import { TIME_ZONE } from "@/domain/competition";
+import { selectionChanges } from "@/domain/national-selection";
 import type { PentathlonAnswerType } from "@/domain/pentathlon";
 import { createSupabaseAdminLogRepository } from "@/infra";
 import { cn } from "@/lib/utils";
@@ -96,6 +97,25 @@ function fieldName(action: AdminAction, field: string): string {
 }
 
 const SHOWN_CHANGES = 3;
+const SHOWN_NAMES = 5;
+
+/** The names of a real selection before or after a publication (#2343). */
+const selectedNames = (values: AdminAction["before"]) =>
+  Array.isArray(values?.athletes) ? values.athletes.map(String) : [];
+
+/** « 2 athlètes en plus : Inès Moreau, Elsa Garnier », and who is out. */
+function selectionDetail(action: AdminAction): string[] {
+  const { added, removed } = selectionChanges(
+    selectedNames(action.before),
+    selectedNames(action.after),
+  );
+  return [[added, text.selected] as const, [removed, text.unselected] as const].flatMap(
+    ([names, say]) =>
+      names.length > 0
+        ? [say(names.slice(0, SHOWN_NAMES), Math.max(0, names.length - SHOWN_NAMES))]
+        : [],
+  );
+}
 
 /** « mauvaise place 3 → 4 · coup de flair 5 → 0 », or the size of what was written. */
 function detailOf(action: AdminAction): string[] {
@@ -104,7 +124,10 @@ function detailOf(action: AdminAction): string[] {
     const size = text.size(action.kind, action.size);
     return size ? [size] : [];
   }
-  const parts = changes.slice(0, SHOWN_CHANGES).map((c) => {
+  const parts = changes.slice(0, SHOWN_CHANGES).flatMap((c) => {
+    if (action.kind === "set_national_selection" && c.field === "athletes") {
+      return selectionDetail(action);
+    }
     const name = fieldName(action, c.field);
     const before = valueOf(action, c.field, c.before);
     const after = valueOf(action, c.field, c.after);

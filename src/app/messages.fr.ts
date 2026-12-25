@@ -3726,6 +3726,32 @@ export const messages = {
     clear: "Tout afficher",
     notPlayed: "Tu n'as pas fait ta sélection pour ce championnat.",
     seeCompetition: "Voir la compétition",
+    /** After the real selection (#2343, boards/2098 overview 5). */
+    announcement: {
+      intro: (day: string) => `Annonce officielle du ${day}.`,
+      title: (going: number, of: number) => `${going} sur ${of} ${going <= 1 ? "part" : "partent"}`,
+      /** « 15 points : 11 sélectionnés, et 4 pour 2 choix rares. » */
+      points: (total: number, going: number, rare: number, bonus: number) => {
+        if (going === 0) return "0 point pour l'instant.";
+        const selected = `${going} ${going === 1 ? "sélectionné" : "sélectionnés"}`;
+        const more =
+          rare > 0 ? `, et ${bonus} pour ${rare} choix ${rare === 1 ? "rare" : "rares"}` : "";
+        return `${points(total)} : ${selected}${more}.`;
+      },
+      rare: "choix rare",
+      notSelected: { F: "pas retenue", M: "pas retenu" },
+      next: (others: number, day: string) =>
+        others === 1
+          ? `Il en reste un qui peut encore être appelé le ${day}.`
+          : `Tes ${others} autres peuvent encore être appelés le ${day}.`,
+      greatAbsent: "Le grand absent",
+      wanted: (percent: number, gender: "F" | "M", mine: boolean) =>
+        `${percent} % des joueurs ${gender === "F" ? "l'auraient emmenée" : "l'auraient emmené"}.${mine ? " Toi aussi." : ""}`,
+      shareText: (competition: string, going: number, of: number) =>
+        `Ma sélection, ${competition} : ${going} de mes ${athletesCount(of)} ${going <= 1 ? "part" : "partent"}. Et toi ?`,
+      card: (going: number, of: number, total: number) =>
+        `L'annonce est tombée : ${going} sur ${of} ${going <= 1 ? "part" : "partent"}, ${points(total)}.`,
+    },
   },
   /** A player answers the championship pentathlon (#1833, boards/1833 overviews 1 to 4). */
   pentathlon: {
@@ -3935,6 +3961,56 @@ export const messages = {
     publish: "Publier Ma sélection",
     publishing: "Publication en cours…",
     published: "Ma sélection est publiée : les joueurs la verront à l'ouverture.",
+    selectionLater: (when: string) =>
+      `La vraie sélection se saisit ici, une fois les choix fermés : ${when}.`,
+    rules: "Les réglages publiés",
+  },
+  /** The real selection in the back-office (#2343, boards/2098 overview 8). */
+  adminNationalSelection: {
+    title: "La vraie sélection",
+    intro: (competition: string, players: number) =>
+      `${competition}. ${
+        players === 0
+          ? "Aucun joueur n'a fait la sienne."
+          : `${playersCount(players)} ${players === 1 ? "a fait la sienne" : "ont fait la leur"}.`
+      }`,
+    publishedOn: (when: string) =>
+      `Publiée le ${when}. Ajoute des noms à la liste ou corrige-la, puis publie à nouveau.`,
+    names: "Colle les noms annoncés, un par ligne",
+    announcedOn: "Date de l'annonce",
+    nextOn: "Prochaine annonce (facultatif)",
+    counts: "Les noms lus",
+    recognised: (n: number) => (n <= 1 ? "reconnu" : "reconnus"),
+    toCheck: "à vérifier",
+    missing: (n: number) => (n <= 1 ? "absent de l'app" : "absents de l'app"),
+    isIt: (name: string, event: string | null) => `C'est ${name}${event ? `, ${event}` : ""} ?`,
+    yes: "Oui",
+    no: "Non",
+    yesLabel: (read: string, name: string) => `Oui, ${read} est ${name}`,
+    noLabel: (read: string, name: string) => `Non, ${read} n'est pas ${name}`,
+    answers: "Tes réponses",
+    answer: (read: string, name: string, same: boolean) =>
+      same ? `${read} est ${name}` : `${read} n'est pas ${name}`,
+    undo: "Annuler",
+    undoLabel: (read: string, name: string) => `Annuler la réponse : ${read}, ${name}`,
+    unreadable: (lines: string[]) =>
+      `${lines.length === 1 ? "Cette ligne n'est pas un nom" : "Ces lignes ne sont pas des noms"} : ${lines.join(" · ")}. Corrige ${lines.length === 1 ? "la" : "les"} dans la liste.`,
+    absent: (names: string[]) => namesFr(names),
+    absentHelp: (n: number) =>
+      n === 1
+        ? "Personne n'a pu choisir cet athlète. Crée sa fiche pour que ses points comptent dans le total de la France, sinon la publication l'ignore."
+        : "Personne n'a pu les choisir. Crée-les pour que leurs points comptent dans le total de la France, sinon la publication les ignore.",
+    genders: { F: "Femme", M: "Homme" },
+    create: (n: number) => (n === 1 ? "Créer cet athlète" : `Créer ces ${n} athlètes`),
+    creating: "Création en cours…",
+    removed: (names: string[]) =>
+      `${names.length === 1 ? "Ce nom n'est" : "Ces noms ne sont"} plus dans la liste, la publication ${names.length === 1 ? "le" : "les"} retire : ${namesFr(names)}.`,
+    toCheckFirst: (n: number) => `Encore ${n} ${n === 1 ? "nom" : "noms"} à vérifier`,
+    publish: "Publier la sélection",
+    publishAgain: "Publier à nouveau",
+    publishing: "Publication en cours…",
+    done: "Sélection publiée : les joueurs voient leurs points.",
+    help: "Les joueurs verront leurs points dès la publication. Tu pourras ajouter d'autres noms ou corriger, tout est noté dans l'Historique.",
   },
   /** The right answers of the pentathlon (#2340, boards/1833 overview 8). */
   adminPentathlonAnswers: {
@@ -4082,6 +4158,7 @@ export const messages = {
       dismiss_podium_flag: "Podium gardé tel quel",
       set_pentathlon_answer: "Réponse du pentathlon validée",
       rank_pentathlon: "Classement du pentathlon calculé",
+      set_national_selection: "Vraie sélection publiée",
       admin_sign_in: "Connexion admin",
       add_admin: "Admin ajouté",
       remove_admin: "Admin retiré",
@@ -4119,6 +4196,8 @@ export const messages = {
           return "discipline";
         case "rank_pentathlon":
           return "cinq réponses validées";
+        case "set_national_selection":
+          return "points recalculés";
         case "moderate_club":
           return "club";
         case "edit_athlete":
@@ -4149,7 +4228,14 @@ export const messages = {
       competitions: "compétitions",
       excluded: "comptes exclus",
       program_events: "épreuves créées depuis le PDF",
+      announced_on: "date de l'annonce",
+      next_on: "prochaine annonce",
     } as Record<string, string>,
+    /** Who a publication of the real selection brought in or took out (#2343). */
+    selected: (names: string[], more: number) =>
+      `${athletesCount(names.length + more)} en plus : ${names.join(", ")}${more > 0 ? ` +${more}` : ""}`,
+    unselected: (names: string[], more: number) =>
+      `${athletesCount(names.length + more)} en moins : ${names.join(", ")}${more > 0 ? ` +${more}` : ""}`,
     /** A right answer of the pentathlon (#2340), by the number of its question. */
     pentathlonAnswer: (n: string) => `question ${n}`,
     change: (field: string, before: string, after: string) => `${field} de ${before} à ${after}`,
@@ -8449,6 +8535,18 @@ export const messages = {
     NATIONAL_TEAM_GENDER_FULL:
       "Les places qui restent sont pour l'autre sexe. Retire un athlète pour changer.",
     NATIONAL_TEAM_PICK_UNSAVED: "Ton choix n'a pas pu être enregistré. Réessaie.",
+    NATIONAL_SELECTION_TOO_EARLY:
+      "Les joueurs peuvent encore choisir : attends le verrou pour publier la vraie sélection.",
+    NATIONAL_SELECTION_DATES_INVALID:
+      "Vérifie les dates : l'annonce vient après le verrou, au plus tard aujourd'hui, et la prochaine vient ensuite.",
+    NATIONAL_SELECTION_SIZE_INVALID: "Il faut de 1 à 200 athlètes reconnus pour publier.",
+    NATIONAL_SELECTION_TO_CHECK: "Il reste un nom à vérifier. Regarde la liste, puis publie.",
+    NATIONAL_SELECTION_ATHLETE_INVALID:
+      "Un de ces noms ne peut pas être créé. Corrige-le dans la liste, et choisis femme ou homme.",
+    NATIONAL_SELECTION_ATHLETE_EXISTS:
+      "Un athlète de l'app porte déjà un de ces noms, peut-être sous un autre pays. Corrige sa fiche, puis reviens.",
+    NATIONAL_SELECTION_UNAVAILABLE:
+      "La vraie sélection n'a pas pu être chargée ou enregistrée. Réessaie.",
     TROPHIES_UNAVAILABLE: "Les trophées n'ont pas pu être chargés. Réessaie.",
     RANKING_EXCLUSION_INVALID: "Ce joueur ou ce classement est introuvable.",
     RANKING_ALREADY_EXCLUDED: "Déjà exclu de ce classement.",

@@ -45,3 +45,8 @@ export const Locked: Story = {
   args: { picked: 12, locked: true },
   play: says(/Fermé : revois ta sélection\./),
 };
+/** The real selection is published (#2343). */
+export const Announced: Story = {
+  args: { picked: 15, locked: true, result: { going: 11, points: 15 } },
+  play: says(/11 sur 15 partent, 15 points\./),
+};

@@ -5,8 +5,12 @@ import type { PickableAthlete } from "@/domain/national-team-picks";
 
 import { sql } from "./contract/database";
 import { nationalTeamRepositoryContract } from "./contract/national-team-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
-import { createInMemoryNationalTeamStore, createSupabaseNationalTeamRepository } from "./index";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
+import {
+  createInMemoryNationalTeamStore,
+  createSupabaseNationalSelectionRepository,
+  createSupabaseNationalTeamRepository,
+} from "./index";
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 const SIZE = { teamSize: 4, minPerGender: 1 };
@@ -36,6 +40,8 @@ nationalTeamRepositoryContract("in-memory fake", async () => {
     soonSlug: "a-venir",
     tag: "Démo",
     lock: async () => store.lock("ouverte"),
+    admin: store.admin(),
+    notAdmin: store.admin(false),
   };
 });
 
@@ -52,7 +58,12 @@ if (url && key) {
     }
   });
   nationalTeamRepositoryContract("Supabase (local)", async () => {
-    const [ana, bob] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
+    const [ana, bob, admin] = await Promise.all([
+      signedInPlayer(url, key),
+      signedInPlayer(url, key),
+      signedInPlayer(url, key),
+    ]);
+    await promoteToAdmin(admin);
     const tag = crypto.randomUUID().slice(0, 8);
     tags.push(tag);
     const openSlug = `picks-open-${tag}`;
@@ -77,6 +88,8 @@ if (url && key) {
     return {
       ana: createSupabaseNationalTeamRepository(ana.client),
       bob: createSupabaseNationalTeamRepository(bob.client),
+      admin: createSupabaseNationalSelectionRepository(admin.client),
+      notAdmin: createSupabaseNationalSelectionRepository(bob.client),
       openSlug,
       soonSlug,
       tag,
