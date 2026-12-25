@@ -1,12 +1,26 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { Browser, BrowserContextOptions, Page, Response } from "@playwright/test";
+import type {
+  Browser,
+  BrowserContext,
+  BrowserContextOptions,
+  Page,
+  Response,
+} from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
 import { test } from "../e2e/fixtures";
 import { newPlayer, signUp } from "../e2e/players";
-import { median, renderTable, slowest, type PageResult, type Timings } from "./report";
+import {
+  median,
+  renderColdTable,
+  renderTable,
+  slowest,
+  type ColdResult,
+  type PageResult,
+  type Timings,
+} from "./report";
 import { performanceAdvisors, requestsIn, slowestQueries, type Window } from "./supabase";
 
 /**
@@ -17,8 +31,12 @@ import { performanceAdvisors, requestsIn, slowestQueries, type Window } from "./
  *
  * Each visit opens a fresh browser context (empty cache: a first visit). The first visit of a
  * page is a warm-up, not counted (a sleeping server function would weigh on one page only).
+ *
+ * PERF_COLD=15 measures that first visit instead (#2528): before each page, nobody visits for
+ * 15 minutes, so the server function falls asleep. Normal connection only, no request count.
  */
 const VISITS = Number(process.env.PERF_VISITS ?? 3);
+const COLD_MINUTES = Number(process.env.PERF_COLD || 0);
 /** « Fast 4G » of Chrome DevTools, with the CPU slowed 4×: a mid-range phone. */
 const SLOW_PHONE = {
   cpu: 4,
@@ -62,6 +80,10 @@ test("measures the speed of the main pages", async ({ browser, page }) => {
 
   try {
     const pages = await mainPages(browser, state);
+    if (COLD_MINUTES > 0) {
+      await measureCold(browser, state, pages);
+      return;
+    }
     const results: (PageResult & { windows: Window[]; finalPath: string })[] = [];
     for (const { name, path } of pages) {
       const normal = await visits(browser, state, path, false);
@@ -103,6 +125,39 @@ test("measures the speed of the main pages", async ({ browser, page }) => {
   }
 });
 
+/** The first visit of each page after COLD_MINUTES without any, then the usual visits (#2528). */
+async function measureCold(
+  browser: Browser,
+  state: StorageState,
+  pages: { name: string; path: string }[],
+) {
+  const results: (ColdResult & { finalPath: string })[] = [];
+  let current = state;
+  for (const { name, path } of pages) {
+    await new Promise((resolve) => setTimeout(resolve, COLD_MINUTES * 60_000));
+    const measured = await visits(browser, current, path, false);
+    current = measured.state;
+    const { first, timings: warm, finalPath } = measured;
+    results.push({ name, path, first, warm, finalPath });
+    console.log(
+      `${name} ${path} → ${finalPath}: ${JSON.stringify(first)} / ${JSON.stringify(warm)}`,
+    );
+  }
+  const date = new Date().toISOString().slice(0, 10);
+  save(
+    `${date}-froid`,
+    [
+      `# Mesure à froid du ${date} (${process.env.E2E_BASE_URL}, en ms)`,
+      "",
+      `À froid : une seule visite par page, après ${COLD_MINUTES} min sans visite du script. À chaud : médiane des ${VISITS} visites suivantes. Entre parenthèses : le serveur ne dormait peut-être pas.`,
+      "",
+      renderColdTable(results),
+      ...redirections(results),
+    ],
+    { results },
+  );
+}
+
 /**
  * PERF_ACTIVE=1: the player has played every finished event (a podium copied from an existing
  * scored prediction, with its points) and joined the big « Ligue volume » when it exists
@@ -136,6 +191,8 @@ where l.name = 'Ligue volume' and u.email = '${email}' on conflict do nothing;
 alter table predictions enable trigger trg_prediction_lock;
 commit;`;
 }
+
+type StorageState = Awaited<ReturnType<BrowserContext["storageState"]>>;
 
 /** The pages of the issue; the event and the league are found in the app itself. */
 async function mainPages(browser: Browser, state: BrowserContextOptions["storageState"]) {
@@ -190,17 +247,15 @@ async function goToTheApp(page: Page, path: string) {
   }
 }
 
-async function visits(
-  browser: Browser,
-  state: BrowserContextOptions["storageState"],
-  path: string,
-  slowPhone: boolean,
-) {
+async function visits(browser: Browser, state: StorageState, path: string, slowPhone: boolean) {
   const samples: Timings[] = [];
   const windows: Window[] = [];
   let finalPath = path;
+  let first: Timings = { ttfb: null, content: null, hydrated: null };
+  // A session renewed during a visit (after an hour) is kept for the next one.
+  let cookies = state.cookies;
   for (let i = 0; i <= VISITS; i++) {
-    const context = await browser.newContext({ storageState: state });
+    const context = await browser.newContext({ storageState: { ...state, cookies } });
     const page = await context.newPage();
     if (slowPhone) {
       const cdp = await context.newCDPSession(page);
@@ -245,9 +300,13 @@ async function visits(
       };
     });
     finalPath = new URL(page.url()).pathname;
+    cookies = (await context.storageState()).cookies;
     await context.close();
     await new Promise((resolve) => setTimeout(resolve, 1_500));
-    if (i === 0) continue;
+    if (i === 0) {
+      first = timings;
+      continue;
+    }
     samples.push(timings);
     windows.push({ start, end: new Date(Date.now() - 1_000).toISOString() });
   }
@@ -255,8 +314,10 @@ async function visits(
     median(samples.map((s) => s[key]).filter((v): v is number => v !== null));
   return {
     timings: { ttfb: pick("ttfb"), content: pick("content"), hydrated: pick("hydrated") },
+    first,
     windows,
     finalPath,
+    state: { ...state, cookies },
   };
 }
 
@@ -267,7 +328,6 @@ function writeReport(
   queries: ReturnType<typeof slowestQueries>,
 ) {
   const date = new Date().toISOString().slice(0, 10);
-  const redirected = results.filter((r) => r.finalPath !== r.path.split("?")[0]);
   const lines = [
     `# Mesure du ${date} (${process.env.E2E_BASE_URL}, ${VISITS} visites par page, médianes en ms)`,
     "",
@@ -276,9 +336,7 @@ function writeReport(
     `Les plus lentes sur téléphone lent : ${slowest(results)
       .map((r) => r.name)
       .join(", ")}.`,
-    ...(redirected.length
-      ? ["", `Redirigées : ${redirected.map((r) => `${r.name} → \`${r.finalPath}\``).join(", ")}.`]
-      : []),
+    ...redirections(results),
     "",
     "## Requêtes Supabase les plus fréquentes par page",
     "",
@@ -297,12 +355,22 @@ function writeReport(
         `- ${q.total_ms} ms au total, ${q.calls} appels, ${q.mean_ms} ms en moyenne : \`${q.query}\``,
     ),
   ];
+  save(date, lines, { results, paths, advisors, queries });
+}
+
+function redirections(results: { name: string; path: string; finalPath: string }[]): string[] {
+  const redirected = results.filter((r) => r.finalPath !== r.path.split("?")[0]);
+  if (!redirected.length) return [];
+  return [
+    "",
+    `Redirigées : ${redirected.map((r) => `${r.name} → \`${r.finalPath}\``).join(", ")}.`,
+  ];
+}
+
+function save(name: string, lines: string[], data: unknown) {
   const dir = "perf-results";
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, `${date}.md`), `${lines.join("\n")}\n`);
-  writeFileSync(
-    join(dir, `${date}.json`),
-    JSON.stringify({ results, paths, advisors, queries }, null, 2),
-  );
+  writeFileSync(join(dir, `${name}.md`), `${lines.join("\n")}\n`);
+  writeFileSync(join(dir, `${name}.json`), JSON.stringify(data, null, 2));
   console.log(lines.join("\n"));
 }

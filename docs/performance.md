@@ -85,6 +85,23 @@ Depuis l'onglet Actions : workflow « Pre-production speed » (`.github/workflow
 lancé à la main seulement). Le tableau sort dans le résumé du passage et dans l'artefact
 `perf-results`.
 
+### Mesurer à froid (#2528)
+
+Vercel endort une fonction qui ne reçoit plus de visites ; la première visite suivante attend son
+réveil. L'entrée `cold` du workflow (ou `PERF_COLD=15`) mesure cette visite : avant chaque page, le
+script attend 15 minutes sans rien visiter, note la première visite, puis fait les visites
+habituelles à chaud. Compter 16 minutes par page ; connexion normale seulement.
+
+- **Pourquoi 15 minutes** : la doc de Vercel ne donne pas de durée
+  ([démarrage à froid](https://vercel.com/kb/guide/improve-function-cold-start-performance-on-vercel),
+  lue le 25 déc. 2026). Constaté ce jour-là en préprod : après 16 minutes sans visite, la première
+  requête est partie à froid, et les autres pages, visitées dans la même minute, à chaud.
+- **« Pas sûr »** : quelqu'un a pu réveiller le serveur pendant l'attente. Le script ne parle de froid
+  que si le premier octet arrive au moins 300 ms plus tard qu'à chaud ; sinon les temps sont entre
+  parenthèses. Pour vérifier, les métriques de Vercel donnent le type de démarrage de chaque
+  requête (`functionStartType`), sur les 30 dernières minutes seulement.
+- Une seule visite à froid par page : un ordre de grandeur, pas une médiane.
+
 ## Mesures
 
 ### 19 déc. 2026 : première mesure complète
