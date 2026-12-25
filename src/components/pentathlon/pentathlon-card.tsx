@@ -12,22 +12,27 @@ export function PentathlonCard({
   href,
   answered,
   locked,
+  over = false,
   when,
 }: {
   href: string;
   /** How many of the five questions the player answered. */
   answered: number;
   locked: boolean;
+  /** The final ranking is computed (#2341). */
+  over?: boolean;
   /** When it locks: « samedi à 20:30 ». */
   when: string;
 }) {
-  const line = locked
-    ? text.card.locked
-    : answered === 0
-      ? text.card.toDo(when)
-      : answered < PENTATHLON_SIZE
-        ? text.card.started(answered, when)
-        : text.card.done(when);
+  const line = over
+    ? text.card.over
+    : locked
+      ? text.card.locked
+      : answered === 0
+        ? text.card.toDo(when)
+        : answered < PENTATHLON_SIZE
+          ? text.card.started(answered, when)
+          : text.card.done(when);
   return (
     <Link
       href={href}

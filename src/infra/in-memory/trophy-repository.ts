@@ -43,7 +43,12 @@ export function createInMemoryTrophyStore(fixture: TrophyFixture) {
       return {
         async seasonFacts(season) {
           admin();
-          const facts = fixture.facts?.[season] ?? { competitions: [], leagues: [], manager: [] };
+          const facts = fixture.facts?.[season] ?? {
+            competitions: [],
+            leagues: [],
+            manager: [],
+            pentathlons: [],
+          };
           return { ...structuredClone(facts), witnessId };
         },
         async seasonTrophies(season) {

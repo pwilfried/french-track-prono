@@ -1,5 +1,6 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -15,6 +16,7 @@ import {
   type PentathlonAnswerType,
   type PentathlonDraft,
 } from "@/domain/pentathlon";
+import { competitionSeason } from "@/domain/season";
 import {
   createSupabasePentathlonAdminRepository,
   createSupabasePentathlonAnswersRepository,
@@ -22,7 +24,9 @@ import {
 
 import { formText, formTexts } from "../../../../form-data";
 import { messages } from "../../../../messages.fr";
+import { findCompetition, loadSeasonCutover } from "../../../../competition";
 import { adminOnly } from "../../../guard";
+import { redrawAtOnce } from "../../../trophees/redraw";
 
 export type PentathlonFormState = { error?: string; saved?: boolean };
 
@@ -88,6 +92,12 @@ export async function pentathlonAction(
   return { saved: true };
 }
 
+/** The trophy follows the final ranking at once (#2341). */
+async function drawTrophy(client: SupabaseClient, slug: string) {
+  const [competition, cutover] = await Promise.all([findCompetition(slug), loadSeasonCutover()]);
+  if (competition) await redrawAtOnce(client, competitionSeason(competition, cutover));
+}
+
 /** Runs a step of the right answers, then shows the page with its outcome (`query` once done). */
 async function answersStep(
   slug: string,
@@ -116,14 +126,16 @@ export async function validateAnswerAction(data: FormData): Promise<void> {
   const position = formText(data, "position");
   await answersStep(
     slug,
-    () =>
-      validatePentathlonAnswer({
+    async () => {
+      const { ranked } = await validatePentathlonAnswer({
         answers: createSupabasePentathlonAnswersRepository(client),
       }).execute({
         competitionSlug: slug,
         questionId: formText(data, "question"),
         answers: formTexts(data, "answer").map((answer) => answer.trim()),
-      }),
+      });
+      if (ranked) await drawTrophy(client, slug);
+    },
     {
       done: "valide=1",
       refused: position ? `question=${encodeURIComponent(position)}` : undefined,
@@ -137,10 +149,12 @@ export async function rankPentathlonAction(data: FormData): Promise<void> {
   const slug = formText(data, "slug");
   await answersStep(
     slug,
-    () =>
-      rankPentathlon({ answers: createSupabasePentathlonAnswersRepository(client) }).execute({
-        competitionSlug: slug,
-      }),
+    async () => {
+      await rankPentathlon({
+        answers: createSupabasePentathlonAnswersRepository(client),
+      }).execute({ competitionSlug: slug });
+      await drawTrophy(client, slug);
+    },
     { done: "classement=1" },
   );
 }

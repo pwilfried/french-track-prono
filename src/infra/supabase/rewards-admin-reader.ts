@@ -1,12 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
+import type { TrophyKind } from "@/domain/trophies";
 
 export type TrophyRollLine = {
   id: string;
   userId: string;
   pseudo: string;
-  kind: "general" | "league" | "manager" | "chrono" | "record" | "witness";
+  kind: TrophyKind;
   metal: "gold" | "silver" | "bronze" | null;
   leagueId: string | null;
   leagueName: string | null;

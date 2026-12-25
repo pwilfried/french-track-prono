@@ -15,6 +15,8 @@ const question = (n: number, over: Partial<AnsweredQuestion>): AnsweredQuestion 
   pointsPerGap: null,
   answer: null,
   athlete: null,
+  rightAnswers: null,
+  awarded: null,
   ...over,
 });
 const QUESTIONS = [
@@ -58,7 +60,6 @@ const meta = {
   args: {
     questions: QUESTIONS,
     athletes: ATHLETES,
-    locked: false,
     when: "vendredi 10 septembre à 20:30",
     path: "/competitions/mondiaux/pentathlon",
     competition: "Mondiaux de Pékin",
@@ -179,20 +180,6 @@ export const Saved: Story = {
       "aria-pressed",
       "true",
     );
-  },
-};
-
-/** After the lock: the answers, nothing to change nor to share. */
-export const Locked: Story = {
-  args: {
-    locked: true,
-    questions: answered.map((q, i) => (i === 4 ? { ...q, answer: null } : q)),
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole("heading", { name: "C'est fermé" })).toBeVisible();
-    await expect(canvas.getByText("Pas de réponse")).toBeVisible();
-    await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
 

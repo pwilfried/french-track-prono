@@ -611,6 +611,17 @@ dont les coureurs ne sont pas connus. Records du monde, choix et oui ou non : sa
 Les points d'une question sont donnés dès sa validation ; « Calculer le classement final » recalcule
 les cinq et date le classement (`pentathlons.ranked_at`), qui est la somme des points.
 
+### Suivi, classement et trophée du pentathlon (#2341)
+
+Dès le verrou, la page du pentathlon montre où en est chaque question
+(`src/components/pentathlon/pentathlon-follow.tsx`) : juste ou faux avec ses points une fois la
+réponse validée, sinon ce que les résultats disent pour l'instant (`currentLead`,
+`src/domain/pentathlon-result.ts`). Le classement (`pentathlon_ranking`, somme de
+`points_awarded`) est à part : rien n'est écrit dans `score_events`. Il apparaît avec la première
+réponse validée, provisoire jusqu'au calcul final ; ex æquo partagés, liste complète par pages de 50
+(`/competitions/[slug]/pentathlon/classement`). Le trophée suit le tirage de la saison
+(`docs/decisions/badges-et-trophees.md`).
+
 ## Modèle de données
 
 Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
@@ -1622,6 +1633,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R20 | Pentathlon du championnat (#2339) : un joueur, ou un admin sans second facteur, lit un brouillon ou la bonne réponse, enregistre ou publie ; l'admin enregistre plus ou moins de cinq questions, 1 ou 9 choix, un choix en double, des points hors de 1 à 10 000 ; il publie sans épreuve, après le départ de la première épreuve, ou avec une ouverture qui ne la précède pas ; il change une question publiée, même en propriétaire de la base | refusés (42501, FT104, FT105, 23514, FT106, FT103) ; un joueur ne lit qu'un pentathlon publié, sans `correct_answer` ; seule la bonne réponse s'écrit encore après la publication ; le verrou (`pentathlon_lock_at`) suit le départ de la première épreuve tant qu'elle n'est pas partie ; ensuite, repousser ou supprimer cette épreuve ne rouvre rien (`locked_at`) |
 | R21 | Réponses au pentathlon (#1833) : un joueur répond avant l'ouverture, à un brouillon, dès le départ de la première épreuve (même si elle est repoussée ensuite), avec une réponse qui ne va pas avec la question (nombre hors de 0 à 999, choix non proposé, athlète non engagé), ou en écrivant dans `bonus_answers` ; il lit les réponses d'un autre ; un joueur bloqué répond | refusés (FT108, FT109, FT110, 42501, FT014) ; seule `answer_pentathlon` écrit, jamais `points_awarded` ; chacun ne lit que ses réponses, la bonne réponse n'est jamais donnée. Une réponse s'écrit d'une seule façon (en-tête de la migration `20261225020000_pentathlon_answers.sql`) : la correction (#2340) compare avec la même |
 | R22 | Bonnes réponses du pentathlon (#2340) : un joueur, ou un admin sans second facteur, lit la page des réponses, valide ou calcule ; un joueur écrit `points_awarded`, `correct_answers` ou `ranked_at` ; l'admin valide avant le départ de la première épreuve, sans réponse, avec deux nombres, un athlète non engagé, des points manquants ou hors de 0 aux points de la question ; il calcule le classement final avant les cinq réponses | refusés (42501, FT111, FT110, 22023, FT112) ; `admin_validate_pentathlon_answer` écrit d'un coup les bonnes réponses (plusieurs à égalité) et les points de tous ; une correction change les points et laisse une ligne d'Historique, avant et après ; la même réponse, ou un calcul relancé, ne change rien |
+| R23 | Suivi et classement du pentathlon (#2341) : un joueur lit la bonne réponse ou les podiums avant le verrou, une bonne réponse pas encore validée, les réponses ou le compte d'un autre, ou le classement avant la première réponse validée ; un visiteur lit le classement ; un joueur bloqué ou supprimé y figure ; les points du pentathlon changent le général ou une ligue | rien n'est donné avant le verrou ni avant la validation ; `pentathlon_ranking` ne donne que pseudo, dossard, points et place, 100 lignes au plus et la sienne ; un bloqué n'y est pas, même pour lui-même, ni parmi les gagnants du trophée ; le général et les ligues ne bougent pas ; une correction déplace le classement et le gagnant |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

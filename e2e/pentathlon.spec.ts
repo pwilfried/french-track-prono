@@ -36,7 +36,7 @@ function createPentathlon(tag: string) {
   return slug;
 }
 
-test("a player answers the five questions from the competition page, changes one, then the first event locks them (#1833)", async ({
+test("a player answers the five questions from the competition page, changes one, follows them once locked, then reads the ranking (#1833, #2341)", async ({
   page,
 }) => {
   const tag = `${Date.now() % 1000000}`;
@@ -85,10 +85,44 @@ test("a player answers the five questions from the competition page, changes one
     sql(`update events set starts_at = now() - interval '1 minute', lock_at = now() - interval '1 minute'
       where slug = '${slug}-100m'`);
     await page.goto(`/competitions/${slug}/pentathlon`);
-    await expect(main.getByRole("heading", { name: "C'est fermé" })).toBeVisible();
-    await expect(main.getByRole("listitem").first()).toContainText("2");
-    await expect(main.getByRole("listitem").nth(3)).toContainText(`Éléa Démo ${tag}`);
+    const answers = main.getByRole("list", { name: "Tes cinq réponses" }).getByRole("listitem");
+    await expect(main.getByText(/Tes réponses sont verrouillées\./)).toBeVisible();
+    await expect(main.getByText("5 questions encore en jeu")).toBeVisible();
+    await expect(answers.first()).toContainText("2");
+    await expect(answers.nth(3)).toContainText(`Éléa Démo ${tag}`);
     await expect(main.getByRole("button")).toHaveCount(0);
+    await expect(main.getByRole("heading", { name: "Classement" })).toHaveCount(0);
+
+    // A first answer is validated: won at once, and the player is ranked.
+    sql(`with q as (
+        update bonus_questions set correct_answers = array['KEN']
+        where position = 2
+          and competition_id = (select id from competitions where slug = '${slug}') returning id
+      )
+      update bonus_answers set points_awarded = 1000 where question_id in (select id from q)`);
+    await page.reload();
+    await expect(answers.nth(1)).toContainText("Juste");
+    await expect(main.getByText("4 questions encore en jeu")).toBeVisible();
+    const ranking = main.getByRole("list", { name: "Classement du pentathlon" });
+    await expect(ranking.getByRole("listitem")).toHaveText([/1er.*Toi.*1.000/]);
+    await expect(main.getByText("provisoire")).toBeVisible();
+
+    // The four others, then the final ranking.
+    sql(`update bonus_questions set correct_answers = case position when 1 then array['5']
+        when 3 then array['Aucun'] when 4 then array[gen_random_uuid()::text] else array['none'] end
+      where position <> 2
+        and competition_id = (select id from competitions where slug = '${slug}')`);
+    sql(`update pentathlons set ranked_at = now()
+      where competition_id = (select id from competitions where slug = '${slug}')`);
+    await page.reload();
+    await expect(main.getByText(/^1.000 \/ 5.000$/)).toBeVisible();
+    await expect(main.getByText("1er sur 1 joueur")).toBeVisible();
+    await expect(answers.first()).toContainText("Tu as dit 2");
+    await expect(answers.first()).toContainText("Résultat : 5");
+    await page.goto(`/competitions/${slug}/pentathlon/classement`);
+    await expect(ranking.getByRole("listitem")).toHaveText([/1er.*Toi.*1.000/]);
+    await page.goto(`/competitions/${slug}`);
+    await expect(card).toContainText("Terminé : ton bilan et le classement.");
   } finally {
     sql(`delete from competitions where slug = '${slug}'`);
     sql(`delete from athletes where slug like '${slug}-%'`);

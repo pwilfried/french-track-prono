@@ -10,10 +10,12 @@ import {
   leagueSeason,
   leagueTrophies,
   managerTrophies,
+  pentathlonTrophies,
   trophyMoments,
   trophyShelves,
   witnessTrophies,
   type FinishedManagerLeague,
+  type FinishedPentathlon,
   type SeasonCompetition,
   type Trophy,
   type TrophyMoment,
@@ -57,6 +59,8 @@ export type SeasonFacts = {
   leagues: TrophyLeague[];
   /** The Manager seasons that ended in the season, Paris time. */
   manager: FinishedManagerLeague[];
+  /** The pentathlons of the season whose final ranking is computed (#2341). Absent: none. */
+  pentathlons?: FinishedPentathlon[];
   /**
    * The players the admin excluded from a ranking of the season (#1316): from a league's
    * (`leagueId`) or the general one (null). Absent: none.
@@ -130,7 +134,7 @@ export function seasonLeagueLines(
 
 /**
  * Draws the trophies of a season and replaces them (#822): the podium and the feats of each
- * finished predictions league, the Manager podiums, the Témoin d'or of each finished competition
+ * finished predictions league, the Manager podiums, the pentathlon winners, the Témoin d'or of each finished competition
  * and, once the season is over, the laurels of the general ranking. The season is the athletics
  * one (#1225), with the cutover of the game. Can be run again at any time:
  * the season's trophies are replaced, never duplicated. The fresh ones (absent before, or now in
@@ -177,6 +181,7 @@ export function awardSeasonTrophies(ports: {
           });
         }),
         ...facts.manager.flatMap((league) => managerTrophies(league, cutover)),
+        ...(facts.pentathlons ?? []).flatMap((p) => pentathlonTrophies(input.season, p)),
         ...witnessTrophies(
           input.season,
           facts.witnessId,

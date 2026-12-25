@@ -83,6 +83,7 @@ async function loadPentathlonCard(slug: string, now: Date): Promise<ReactNode> {
       href={`/competitions/${slug}/pentathlon`}
       answered={answered}
       locked={mine.locked}
+      over={mine.rankedAt !== null}
       when={text.when(mine.lockAt, now)}
     />
   );

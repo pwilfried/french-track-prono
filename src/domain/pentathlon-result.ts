@@ -89,32 +89,38 @@ function tally(
 /** Gold before silver before bronze: more of one metal always beats any number of the next. */
 const METAL_WORTH = [1_000_000, 1_000, 1];
 
+/**
+ * What the results say of a question so far: the answers in front (several on a tie, none before a
+ * first medal) and how many finals without a result may still change them.
+ */
+export type CurrentLead = { answers: string[]; waiting: number };
+
 /** The family of the first French medal, known before the last final is run. */
-function firstFrenchFamily(finals: readonly ChampionshipFinal[]): ProposedAnswers | null {
+function firstFrenchFamily(finals: readonly ChampionshipFinal[]): CurrentLead | null {
   const french = finals.filter((f) => f.medallists.some((m) => m.countryCode === FRANCE));
   const first = Math.min(...french.map((f) => Date.parse(f.startsAt)));
   const waiting = finals.filter(
     (f) => f.medallists.length === 0 && Date.parse(f.startsAt) <= first,
   ).length;
-  if (waiting > 0) return { waiting };
-  if (french.length === 0) return { answers: ["none"] };
+  if (waiting > 0) return { answers: [], waiting };
+  if (french.length === 0) return { answers: ["none"], waiting };
   const animals = french
     .filter((f) => Date.parse(f.startsAt) === first)
     .map((f) => f.family && animalOf(f.family));
   // A relay belongs to no family: the admin decides.
   const known = animals.filter((animal) => animal !== null);
-  return known.length === animals.length ? { answers: [...new Set(known)] } : null;
+  return known.length === animals.length ? { answers: [...new Set(known)], waiting } : null;
 }
 
 /**
- * The answers the results give to the questions proposed by default. The text of a question is
+ * Where the questions proposed by default stand after these results. The text of a question is
  * free, so its type and its words must both say it is one of them: a medal of any metal, for
- * France or not. Null: the app does not know, the admin types the answer.
+ * France or not. Null: the app does not know.
  */
-export function proposeAnswers(
+export function currentLead(
   question: Pick<PentathlonQuestion, "answerType" | "label">,
   finals: readonly ChampionshipFinal[],
-): ProposedAnswers | null {
+): CurrentLead | null {
   const label = plain(question.label);
   const about = (word: RegExp) => word.test(label);
   if (finals.length === 0 || !about(/medaille/) || about(/\b(or|argent|bronze)\b/)) return null;
@@ -152,7 +158,16 @@ export function proposeAnswers(
     default:
       return null;
   }
-  const waiting = finals.filter((f) => f.medallists.length === 0).length;
-  if (waiting > 0) return { waiting };
-  return answers.length > 0 ? { answers } : null;
+  return { answers, waiting: finals.filter((f) => f.medallists.length === 0).length };
+}
+
+/** The answers the results give once no final can change them; null: the admin types the answer. */
+export function proposeAnswers(
+  question: Pick<PentathlonQuestion, "answerType" | "label">,
+  finals: readonly ChampionshipFinal[],
+): ProposedAnswers | null {
+  const lead = currentLead(question, finals);
+  if (!lead) return null;
+  if (lead.waiting > 0) return { waiting: lead.waiting };
+  return lead.answers.length > 0 ? { answers: lead.answers } : null;
 }

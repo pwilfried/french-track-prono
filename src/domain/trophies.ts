@@ -7,8 +7,8 @@ import { seasonOf, type SeasonCutover } from "./season";
 
 /**
  * Season trophies (#822), rules of docs/decisions/badges-et-trophees.md (#807). A trophy is a
- * statuette: it rewards a final ranking (a predictions league, a Manager league, the general
- * ranking) or a feat, belongs to a season (the athletics season, src/domain/season.ts) and can be won again the
+ * statuette: it rewards a final ranking (a predictions league, a Manager league, the pentathlon of
+ * a championship, the general ranking) or a feat, belongs to a season (the athletics season, src/domain/season.ts) and can be won again the
  * next one. Players still equal in a ranking share its rank, so they share its metal (1, 2, 2, 4:
  * gold, silver, silver, nothing). A player without any point never gets a trophy.
  */
@@ -20,6 +20,7 @@ export const TROPHY_KINDS = [
   "general",
   "league",
   "manager",
+  "pentathlon",
   "chrono",
   "record",
   "witness",
@@ -32,9 +33,12 @@ export type Trophy = {
   kind: TrophyKind;
   /** Null for a feat (Chrono figé, Record de ligue, Témoin d'or). */
   metal: Metal | null;
-  /** The predictions or Manager league; null for the general ranking and the Témoin d'or. */
+  /**
+   * The predictions or Manager league, or the championship of a pentathlon; null for the general
+   * ranking and the Témoin d'or.
+   */
   leagueId: string | null;
-  /** The league's name when the trophy was won: it stays if the league is renamed or deleted. */
+  /** Its name when the trophy was won: it stays if the league is renamed or deleted. */
   leagueName: string | null;
   /** The statuette's animal: the league's family for a predictions league, the hare for Manager. */
   animal: Animal | null;
@@ -229,6 +233,27 @@ export function managerTrophies(honours: FinishedManagerLeague, cutover: SeasonC
   });
 }
 
+/** A championship pentathlon whose final ranking is computed (#2341). */
+export type FinishedPentathlon = {
+  competitionId: string;
+  competitionName: string;
+  /** The players tied first, with points. */
+  winnerIds: string[];
+};
+
+/** The trophy of a pentathlon: the fox in gold, for its winner or every player tied first. */
+export function pentathlonTrophies(season: number, pentathlon: FinishedPentathlon): Trophy[] {
+  return pentathlon.winnerIds.map((userId) => ({
+    userId,
+    season,
+    kind: "pentathlon" as const,
+    metal: "gold" as const,
+    leagueId: pentathlon.competitionId,
+    leagueName: pentathlon.competitionName,
+    animal: "renard" as const,
+  }));
+}
+
 /** A place of a podium (#1316): its rank, its points, and its rank before the exclusion. */
 export type PodiumPlace = { userId: string; rank: number; points: number; rankBefore: number };
 
@@ -401,7 +426,8 @@ export type TrophyMoment = {
 /**
  * The moments of the fresh trophies (#1134): one per league for its final podium (the whole
  * podium, read from `all`, the trophies of the draw), one per player for a Chrono figé or a
- * Record de ligue. The general ranking and the Témoin d'or have no league, so no moment. A podium
+ * Record de ligue. The general ranking, a pentathlon and the Témoin d'or have no league, so no
+ * moment. A podium
  * made again after its announcement (#1316) is one « Podium mis à jour » moment, naming nobody.
  */
 export function trophyMoments(

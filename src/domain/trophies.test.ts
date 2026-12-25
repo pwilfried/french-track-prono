@@ -13,6 +13,7 @@ import {
   leagueTrophies,
   managerTrophies,
   mostPlayedAnimal,
+  pentathlonTrophies,
   podiumMetal,
   trophyKey,
   trophyMoments,
@@ -255,6 +256,25 @@ describe("managerTrophies", () => {
     );
     expect(of(trophies, "manager")).toEqual(["ana:gold", "bob:gold", "cyd:bronze"]);
     expect(trophies[0]).toMatchObject({ season: 2026, animal: "lievre", leagueName: "Mercato" });
+  });
+});
+
+describe("pentathlonTrophies (#2341)", () => {
+  it("gives the winner a gold fox named after the championship, shared on a tie", () => {
+    const trophies = pentathlonTrophies(2027, {
+      competitionId: "C",
+      competitionName: "Mondiaux de Pékin",
+      winnerIds: ["ana", "bob"],
+    });
+    expect(of(trophies, "pentathlon")).toEqual(["ana:gold", "bob:gold"]);
+    expect(trophies[0]).toMatchObject({
+      season: 2027,
+      leagueId: "C",
+      leagueName: "Mondiaux de Pékin",
+      animal: "renard",
+    });
+    // Not a league: no moment in a feed.
+    expect(trophyMoments(trophies, trophies)).toEqual([]);
   });
 });
 

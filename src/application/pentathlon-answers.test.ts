@@ -121,6 +121,19 @@ describe("the right answers of the pentathlon", () => {
     expect(points.get("medals")).toEqual({ "1": 600, "3": 1000, "9": 0 });
   });
 
+  it("tells whether a correction moves a final ranking already computed (#2341)", async () => {
+    const { answers, sheet } = championship();
+    const correct = () =>
+      validatePentathlonAnswer({ answers }).execute({
+        competitionSlug: "mondiaux",
+        questionId: "medals",
+        answers: ["3"],
+      });
+    expect(await correct()).toEqual({ ranked: false });
+    sheet.rankedAt = "2027-09-19T20:00:00.000Z";
+    expect(await correct()).toEqual({ ranked: true });
+  });
+
   it("refuses an answer that does not fit, or an unknown question", async () => {
     const { answers, points } = championship();
     const validate = (questionId: string, values: string[]) =>

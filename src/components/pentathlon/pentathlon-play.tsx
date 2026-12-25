@@ -6,7 +6,6 @@ import { messages } from "@/app/messages.fr";
 import type { AnsweredQuestion, PentathlonAthlete } from "@/application/pentathlon";
 import { Animal } from "@/components/band/animal";
 import { GAME_ACTION_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
-import { useInviteShare } from "@/components/leagues/share-invite";
 import { firstUnanswered, missingAnswers } from "@/domain/pentathlon-answer";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +13,8 @@ import { answerText } from "./answer-text";
 import { AthleteAnswer, type SearchAthletes } from "./athlete-answer";
 import { pentathlonPoints as points } from "./points";
 import { QuestionAnswer } from "./question-answer";
+import { QUESTION_LIST, QuestionLine } from "./question-line";
+import { ShareLink } from "./share-link";
 import { useSavedAnswers, type SaveAnswer } from "./use-saved-answers";
 
 const text = messages.pentathlon;
@@ -58,33 +59,13 @@ function Lanes({
   );
 }
 
-/** « Partager avec mes ligues »: the link of this pentathlon, never the player's answers. */
-function ShareLink({ path, competition }: { path: string; competition: string }) {
-  const { copied, share } = useInviteShare({
-    path,
-    title: text.title,
-    text: text.shareText(competition),
-  });
-  return (
-    <>
-      <button type="button" onClick={share} className={GAME_OUTLINE_BUTTON}>
-        {text.share}
-      </button>
-      <p role="status" className="text-center text-sm text-game-ink-soft empty:hidden">
-        {copied ? text.linkCopied : ""}
-      </p>
-    </>
-  );
-}
-
 /**
  * The championship pentathlon of a player (#1833, boards/1833 overviews 2 to 4): one question at a
- * time, each answer saved as it is given, then the five together. Once locked, only the answers.
+ * time, each answer saved as it is given, then the five together. After the lock, see `PentathlonFollow`.
  */
 export function PentathlonPlay({
   questions,
   athletes,
-  locked,
   when,
   path,
   competition,
@@ -94,7 +75,6 @@ export function PentathlonPlay({
   questions: AnsweredQuestion[];
   /** The athletes proposed before any search. */
   athletes: PentathlonAthlete[];
-  locked: boolean;
   /** When it locks: « vendredi 10 septembre à 20:30 ». */
   when: string;
   /** This page, to share. */
@@ -110,7 +90,7 @@ export function PentathlonPlay({
   });
   /** The question on screen, or null for the five answers together. */
   const [current, setCurrent] = useState<number | null>(() =>
-    locked ? null : firstUnanswered(questions.map((q) => q.answer)),
+    firstUnanswered(questions.map((q) => q.answer)),
   );
   /** Who the athletes chosen are, by id: an answer only holds the id. */
   const [people, setPeople] = useState<Record<string, { name: string; countryCode: string }>>(() =>
@@ -137,9 +117,8 @@ export function PentathlonPlay({
 
   if (current === null) {
     const missing = missingAnswers(answers);
-    const [title, hint] = locked
-      ? [text.lockedTitle, text.lockedHint]
-      : missing > 0
+    const [title, hint] =
+      missing > 0
         ? [text.missingTitle(missing), text.missingHint(when)]
         : [text.savedTitle, text.changeUntil(when)];
     return (
@@ -154,42 +133,33 @@ export function PentathlonPlay({
           </div>
         </div>
         {alert}
-        <ol className="divide-y divide-game-edge overflow-hidden rounded-2xl bg-game-card ring-1 ring-game-edge">
+        <ol className={QUESTION_LIST}>
           {questions.map((question, i) => {
             const answer = answers[i] ?? null;
             return (
-              <li key={question.id} className="flex min-h-16 items-center gap-3 px-3.5 py-3">
-                <span
-                  aria-hidden="true"
-                  className="grid size-[34px] shrink-0 place-items-center rounded-lg bg-game-tartan font-game text-xl font-black text-white"
+              <QuestionLine
+                key={question.id}
+                n={i + 1}
+                label={question.label}
+                answer={
+                  answer === null
+                    ? text.noAnswer
+                    : (people[answer]?.name ?? answerText(question, answer))
+                }
+              >
+                <button
+                  type="button"
+                  aria-label={answer === null ? text.answerLabel(i + 1) : text.changeLabel(i + 1)}
+                  onClick={() => go(i)}
+                  className="min-h-11 shrink-0 px-1 text-sm font-bold underline underline-offset-4 focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none"
                 >
-                  {i + 1}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm break-words text-game-ink-soft">
-                    {question.label}
-                  </span>
-                  <b className="block break-words">
-                    {answer === null
-                      ? text.noAnswer
-                      : (people[answer]?.name ?? answerText(question, answer))}
-                  </b>
-                </span>
-                {!locked && (
-                  <button
-                    type="button"
-                    aria-label={answer === null ? text.answerLabel(i + 1) : text.changeLabel(i + 1)}
-                    onClick={() => go(i)}
-                    className="min-h-11 shrink-0 px-1 text-sm font-bold underline underline-offset-4 focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none"
-                  >
-                    {answer === null ? text.answer : text.change}
-                  </button>
-                )}
-              </li>
+                  {answer === null ? text.answer : text.change}
+                </button>
+              </QuestionLine>
             );
           })}
         </ol>
-        {!locked && <ShareLink path={path} competition={competition} />}
+        <ShareLink path={path} line={text.shareText(competition)} label={text.share} />
       </>
     );
   }

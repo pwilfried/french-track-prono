@@ -5,6 +5,7 @@ import type { PentathlonQuestion } from "./pentathlon";
 import {
   answerPoints,
   checkRightAnswers,
+  currentLead,
   proposeAnswers,
   type ChampionshipFinal,
   type Medallist,
@@ -154,5 +155,25 @@ describe("proposeAnswers", () => {
   });
   it("proposes nothing without any final", () => {
     expect(proposeAnswers(medals, [])).toBeNull();
+  });
+});
+
+describe("currentLead (#2341)", () => {
+  const running = [...FINALS, final("throws", 4, [])];
+
+  it("says who is in front before the last final, and how many finals are left", () => {
+    expect(currentLead(medals, running)).toEqual({ answers: ["2"], waiting: 1 });
+    expect(currentLead(country, running)).toEqual({ answers: ["JAM", "USA"], waiting: 1 });
+    expect(currentLead(star, running)).toEqual({ answers: ["dana", "tavi"], waiting: 1 });
+  });
+  it("has nobody in front before a first medal", () => {
+    const start = [final("sprint", 1, [])];
+    expect(currentLead(medals, start)).toEqual({ answers: ["0"], waiting: 1 });
+    expect(currentLead(country, start)).toEqual({ answers: [], waiting: 1 });
+    expect(currentLead(star, start)).toEqual({ answers: [], waiting: 1 });
+    expect(currentLead(family, start)).toEqual({ answers: [], waiting: 1 });
+  });
+  it("knows nothing of a question the results do not answer", () => {
+    expect(currentLead(question({ label: "Un record du monde ?" }), running)).toBeNull();
   });
 });
