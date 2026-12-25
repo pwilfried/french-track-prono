@@ -5,6 +5,7 @@ import { RANKING_PAGE_SIZE } from "@/application/ranking-page";
 import { ErrorNotice } from "@/components/error-notice";
 import { RankingPages } from "@/components/leaderboard/ranking-pages";
 import { ChampionshipHeader } from "@/components/championship/championship-header";
+import { ChampionshipPage } from "@/components/championship/championship-page";
 import { ChampionshipRankingList } from "@/components/championship/championship-ranking";
 import { createSupabasePentathlonRepository } from "@/infra";
 
@@ -50,36 +51,34 @@ export default async function PentathlonRankingPage({
   if (mine === null) notFound();
 
   return (
-    <main id="main" className="game-surface flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-3">
-        <ChampionshipHeader
-          back={{ href: pentathlon, label: text.title }}
-          title={messages.championship.ranking}
-          line={
-            mine === "error" || mine.rankedAt
-              ? competition.name
-              : messages.championship.provisionalOf(competition.name)
-          }
-        />
-        {ranking === "error" ? (
-          <ErrorNotice retryHref={path} message={messages.errors.RANKING_UNAVAILABLE} />
-        ) : ranking.players === 0 ? (
-          <p className="rounded-2xl bg-game-card p-4 ring-1 ring-game-edge">{text.ranking.empty}</p>
-        ) : (
-          <>
-            <ChampionshipRankingList lines={ranking.lines} label={text.ranking.label} />
-            {ranking.pages > 1 && (
-              <RankingPages
-                page={ranking.page}
-                pages={ranking.pages}
-                players={ranking.players}
-                size={RANKING_PAGE_SIZE}
-                hrefOf={(page) => `${path}?page=${page}`}
-              />
-            )}
-          </>
-        )}
-      </div>
-    </main>
+    <ChampionshipPage>
+      <ChampionshipHeader
+        back={{ href: pentathlon, label: text.title }}
+        title={messages.championship.ranking}
+        line={
+          mine === "error" || mine.rankedAt
+            ? competition.name
+            : messages.championship.provisionalOf(competition.name)
+        }
+      />
+      {ranking === "error" ? (
+        <ErrorNotice retryHref={path} message={messages.errors.RANKING_UNAVAILABLE} />
+      ) : ranking.players === 0 ? (
+        <p className="rounded-2xl bg-game-card p-4 ring-1 ring-game-edge">{text.ranking.empty}</p>
+      ) : (
+        <>
+          <ChampionshipRankingList lines={ranking.lines} label={text.ranking.label} />
+          {ranking.pages > 1 && (
+            <RankingPages
+              page={ranking.page}
+              pages={ranking.pages}
+              players={ranking.players}
+              size={RANKING_PAGE_SIZE}
+              hrefOf={(page) => `${path}?page=${page}`}
+            />
+          )}
+        </>
+      )}
+    </ChampionshipPage>
   );
 }

@@ -1,5 +1,6 @@
 import type { Bib } from "@/domain/bib";
-import { competitionDay, utcToParis } from "@/domain/competition";
+import { isLocked } from "@/domain/championship-game";
+import { competitionDay, parisDay } from "@/domain/competition";
 import type { SelectedAthlete } from "@/domain/national-selection";
 import type { NationalTeamRules } from "@/domain/national-team";
 import type { FrenchFinalist } from "@/domain/national-team-finals";
@@ -103,13 +104,13 @@ export function getMyNationalTeam(ports: Ports) {
       const mine = await ports.nationalTeams.find(input.competitionSlug);
       if (!mine) return null;
       const { announcement } = mine;
-      const today = utcToParis(input.now.toISOString()).slice(0, 10);
+      const today = parisDay(input.now.toISOString());
       const nextOn =
         announcement?.nextOn && announcement.nextOn >= today ? announcement.nextOn : null;
       return {
         ...mine,
         announcement: announcement && { ...announcement, nextOn },
-        locked: Date.parse(mine.lockAt) <= input.now.getTime(),
+        locked: isLocked(mine.lockAt, input.now),
         over: mine.endsOn < competitionDay(input.now.toISOString()),
         ranked: announcement !== null || mine.finals.some((f) => !f.team),
       };

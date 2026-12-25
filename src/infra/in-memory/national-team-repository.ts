@@ -5,7 +5,7 @@ import type {
 } from "@/application/national-selection";
 import type { MyNationalTeam, NationalTeamRepository } from "@/application/national-team";
 import { DEFAULT_BIB } from "@/domain/bib";
-import { utcToParis } from "@/domain/competition";
+import { parisDay } from "@/domain/competition";
 import type { AnnouncementPoints, FrenchAthlete } from "@/domain/national-selection";
 import { nationalTeamScore, type FrenchFinalist } from "@/domain/national-team-finals";
 import { applyPick, teamStanding, type PickableAthlete } from "@/domain/national-team-picks";
@@ -188,10 +188,9 @@ export function createInMemoryNationalTeamStore(fixture: {
           if (!game) throw new UseCaseError("NATIONAL_TEAM_NOT_FOUND");
           if (!passed(game.rules.lockAt)) throw new UseCaseError("NATIONAL_SELECTION_TOO_EARLY");
           const { announcedOn, nextOn, selected } = selection;
-          const day = (iso: string) => utcToParis(iso).slice(0, 10);
           if (
-            announcedOn > day(new Date().toISOString()) ||
-            announcedOn < day(game.rules.lockAt) ||
+            announcedOn > parisDay(new Date().toISOString()) ||
+            announcedOn < parisDay(game.rules.lockAt) ||
             (nextOn !== null && nextOn <= announcedOn)
           ) {
             throw new UseCaseError("NATIONAL_SELECTION_DATES_INVALID");
