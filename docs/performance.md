@@ -104,6 +104,24 @@ puis fait les visites habituelles à chaud. Compter 16 minutes par page ; connex
   test est perdue ; la mesure ne vaut alors que pour un visiteur non connecté.
 - Une seule première visite par page : un ordre de grandeur, pas une médiane.
 
+Deux passages le 25 déc. 2026 (préprod, joueur neuf, base chargée de 5 000 joueurs fictifs), contenu
+affiché, en secondes : première visite, puis médiane des trois suivantes.
+
+| Page | Passage 1, 1re visite | Ensuite | Passage 2, 1re visite | Ensuite |
+|---|---:|---:|---:|---:|
+| Accueil | 1,6 | 1,2 | 11,9 | 8,4 |
+| Compétitions | 1,2 | 0,6 | 3,3 | 1,5 |
+| Classement | 4,9 | 1,3 | 3,0 | 2,3 |
+| Profil | non valable | non valable | 9,3 | 1,7 |
+
+- La première visite est plus lente à chaque fois, mais les écarts d'un passage à l'autre sont trop
+  grands pour en tirer un chiffre. Au passage 1, le joueur de test a perdu sa session en route.
+- Le réveil du serveur n'explique pas ces temps : au passage 2, Vercel donne `hot` pour les quatre
+  premières visites. Un réveil, vu sur d'autres requêtes, coûte environ 1 s.
+- Au passage 2, l'Accueil est resté lent quatre visites de suite, avec 3,6 à 10,8 s passées dans la
+  fonction. Piste non prouvée : les lectures dans la base gratuite de préprod, plus lente à certains
+  moments (`docs/e2e-preprod-cost.md`). La mesure qui compte sera celle de la prod (#1987).
+
 ## Mesures
 
 ### 19 déc. 2026 : première mesure complète
