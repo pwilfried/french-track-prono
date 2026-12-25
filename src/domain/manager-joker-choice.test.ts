@@ -65,6 +65,14 @@ describe("the jokers chosen for a Manager league", () => {
     });
   });
 
+  it("accepts all the cards left when the admin left fewer than five on (#2549)", () => {
+    expect(validateManagerJokerChoice(["scout", "captain"], ["captain", "scout"])).toEqual({
+      ok: true,
+      jokers: ["captain", "scout"],
+    });
+    expect(validateManagerJokerChoice(["scout"], ["captain", "scout"]).ok).toBe(false);
+  });
+
   it("refuses a joker the admin turned off", () => {
     expect(
       validateManagerJokerChoice(

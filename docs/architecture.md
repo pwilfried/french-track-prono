@@ -311,8 +311,10 @@ le verrouillage couvre aussi un changement d'épreuve.
 **Jokers de ligue (v0.24, #1090, décision du propriétaire du 22 nov. 2026).** Le joker devient une
 ressource de ligue. Le catalogue `jokers` (par jeu : `predictions`, `manager`, avec `active`) se
 règle dans Back-office › Jokers ; un nouveau type de joker demande du code. Depuis #2043 (v0.65),
-le créateur d'une ligue de pronos privée choisit exactement 5 jokers actifs (`create_league(…,
-p_jokers)`, sélection « Classique » sans choix : Double, Tout ou rien, Filet, Espion, Outsider ;
+le créateur d'une ligue de pronos privée choisit 5 jokers actifs (`create_league(…,
+p_jokers)`), ou tous ceux qui restent s'il y en a moins de 5, voire aucun (#2549,
+`private.check_joker_hand`) ; sélection « Classique » sans choix : Double, Tout ou rien, Filet,
+Espion, Outsider (tous les actifs s'il en reste 5 ou moins) ;
 « Chaos » : Sabotage, Miroir, Double, Tout ou rien, Chrono ; `src/domain/league-joker-choice.ts`),
 qu'il change (`set_league_jokers`) jusqu'au premier verrou d'une épreuve de la ligue : une carte
 retirée quitte les podiums où elle était posée, dans la même transaction, et le fil le dit
@@ -410,7 +412,8 @@ création. Chaque action est dans l'Historique avec son motif (`cut_joker`, `can
 
 **Jokers Manager (v0.24, #1091, décision du propriétaire du 22 nov. 2026).** Même catalogue (jeu
 `manager`) : une ligue Manager reçoit ses jokers à sa création (`manager_league_jokers`). Depuis
-#2212 (v0.66), le créateur d'une ligue privée en choisit exactement 5 actifs
+#2212 (v0.66), le créateur d'une ligue privée en choisit 5 actifs, ou tous ceux qui
+restent s'il y en a moins (#2549)
 (`create_manager_league(…, p_jokers)`, sélection proposée sans choix : Capitaine, Banc élargi,
 Coaching, Avantage terrain, Transfert express ; `src/domain/manager-joker-choice.ts`), qu'il change
 (`set_manager_league_jokers`) jusqu'à l'ouverture du mercato. Une ligue publique a les cartes

@@ -6,7 +6,10 @@ import {
   isNewJoker,
   PUBLIC_LEAGUE_JOKERS,
   jokerSetOf,
+  checkJokerCards,
   excessCards,
+  handAtFirst,
+  jokerHandSize,
   missingAtFirst,
   missingCards,
   toggleJoker,
@@ -78,15 +81,65 @@ describe("the jokers chosen for a league", () => {
   });
 
   it("counts the cards still missing", () => {
-    expect(missingCards(["double", "spy", "chrono"])).toBe(2);
-    expect(missingCards(JOKER_SETS.classic)).toBe(0);
+    expect(missingCards(["double", "spy", "chrono"], ALL)).toBe(2);
+    expect(missingCards(JOKER_SETS.classic, ALL)).toBe(0);
   });
 
-  it("counts a card of the proposed set turned off as missing, never replaced (#2378)", () => {
+  it("never replaces a card of the proposed set turned off, while there is a choice (#2378)", () => {
     const withoutDouble = ALL.filter((joker) => joker !== "double");
 
+    expect(handAtFirst(JOKER_SETS.classic, withoutDouble)).toEqual([
+      "all_or_nothing",
+      "safety_net",
+      "spy",
+      "outsider",
+    ]);
+    expect(handAtFirst(JOKER_SETS.classic, ALL)).toEqual(JOKER_SETS.classic);
     expect(missingAtFirst(JOKER_SETS.classic, withoutDouble)).toBe(1);
     expect(missingAtFirst(JOKER_SETS.classic, ALL)).toBe(0);
+  });
+
+  describe("when the admin left few jokers on (#2549)", () => {
+    const three = ["sabotage", "mirror", "chrono"] as const;
+
+    it("asks for 5 cards, or all the ones left when there are fewer", () => {
+      expect(jokerHandSize(ALL)).toBe(5);
+      expect(jokerHandSize(JOKER_SETS.chaos)).toBe(5);
+      expect(jokerHandSize(three)).toBe(3);
+      expect(jokerHandSize([])).toBe(0);
+    });
+
+    it("accepts all the cards left, and no part of them", () => {
+      expect(validateJokerChoice(["chrono", "sabotage", "mirror"], three)).toEqual({
+        ok: true,
+        jokers: ["sabotage", "mirror", "chrono"],
+      });
+      expect(validateJokerChoice(["chrono", "sabotage"], three).ok).toBe(false);
+      expect(validateJokerChoice(["chrono", "chrono", "sabotage"], three).ok).toBe(false);
+      expect(validateJokerChoice([], [])).toEqual({ ok: true, jokers: [] });
+    });
+
+    it("counts the cards missing against the ones left", () => {
+      expect(missingCards(["chrono"], three)).toBe(2);
+      expect(missingCards(three, three)).toBe(0);
+      expect(missingCards([], [])).toBe(0);
+    });
+
+    it("chooses them all at first: no other hand is possible", () => {
+      expect(handAtFirst(JOKER_SETS.classic, three)).toEqual(three);
+      expect(handAtFirst(JOKER_SETS.classic, JOKER_SETS.chaos)).toEqual(JOKER_SETS.chaos);
+    });
+  });
+
+  it("checks the cards sent without knowing which are on: known, distinct, five at most", () => {
+    expect(checkJokerCards(["spy", "double"], ALL)).toEqual({
+      ok: true,
+      jokers: ["double", "spy"],
+    });
+    expect(checkJokerCards([], ALL)).toEqual({ ok: true, jokers: [] });
+    for (const refused of [["spy", "spy"], ["spy", "captain"], ALL.slice(0, 6)]) {
+      expect(checkJokerCards(refused, ALL)).toEqual({ ok: false, code: "LEAGUE_JOKERS_INVALID" });
+    }
   });
 });
 
@@ -107,7 +160,7 @@ describe("isNewJoker", () => {
 
   it("counts the cards to take back when a league made before v0.65 keeps its nine", () => {
     expect(excessCards(ALL)).toBe(ALL.length - JOKER_HAND_SIZE);
-    expect(missingCards(ALL)).toBe(0);
+    expect(missingCards(ALL, ALL)).toBe(0);
     expect(excessCards(JOKER_SETS.classic)).toBe(0);
     expect(excessCards(["double"])).toBe(0);
     expect(validateJokerChoice(ALL, ALL)).toEqual({ ok: false, code: "LEAGUE_JOKERS_INVALID" });

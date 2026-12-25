@@ -15,8 +15,8 @@ import {
   JOKER_SETS,
   PUBLIC_LEAGUE_JOKERS,
   excessCards,
+  handAtFirst,
   missingAtFirst,
-  missingCards,
 } from "@/domain/league-joker-choice";
 import type { PredictionJoker } from "@/domain/league-jokers";
 import type { PickableCompetition } from "@/domain/season-picker";
@@ -739,8 +739,8 @@ export function ChangeLeagueJokersForm({
   const [state, action] = useActionState<LeagueFormState, FormData>(changeLeagueJokersAction, {
     value: leagueId,
   });
-  const [missing, setMissing] = useState(missingCards(current));
-  const [excess, setExcess] = useState(excessCards(current));
+  const [missing, setMissing] = useState(() => missingAtFirst(current, available));
+  const [excess, setExcess] = useState(() => excessCards(handAtFirst(current, available)));
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="leagueId" value={leagueId} />
@@ -761,18 +761,20 @@ export function ChangeLeagueJokersForm({
           {messages.errors[state.error]}
         </p>
       )}
-      <SubmitButton
-        variant="game"
-        pendingLabel={messages.leagueJokers.edit.saving}
-        disabled={missing > 0 || excess > 0}
-        className="min-h-14 w-full rounded-2xl text-[17px]"
-      >
-        {excess > 0
-          ? messages.leagueJokers.choose.excess(excess)
-          : missing > 0
-            ? messages.leagueJokers.choose.missing(missing)
-            : messages.leagueJokers.edit.save}
-      </SubmitButton>
+      {available.length > 0 && (
+        <SubmitButton
+          variant="game"
+          pendingLabel={messages.leagueJokers.edit.saving}
+          disabled={missing > 0 || excess > 0}
+          className="min-h-14 w-full rounded-2xl text-[17px]"
+        >
+          {excess > 0
+            ? messages.leagueJokers.choose.excess(excess)
+            : missing > 0
+              ? messages.leagueJokers.choose.missing(missing)
+              : messages.leagueJokers.edit.save}
+        </SubmitButton>
+      )}
     </form>
   );
 }

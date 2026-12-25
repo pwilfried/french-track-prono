@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { JokerChoicePicker } from "@/components/leagues/joker-choice";
-import { excessCards, missingCards } from "@/domain/league-joker-choice";
+import { excessCards, handAtFirst, missingAtFirst } from "@/domain/league-joker-choice";
 import type { JokerValues } from "@/domain/joker-values";
 import type { ManagerJoker } from "@/domain/manager-jokers";
 
@@ -34,8 +34,8 @@ export function ChangeManagerJokersForm({
     changeManagerLeagueJokersAction,
     { leagueId },
   );
-  const [missing, setMissing] = useState(missingCards(current));
-  const [excess, setExcess] = useState(excessCards(current));
+  const [missing, setMissing] = useState(() => missingAtFirst(current, available));
+  const [excess, setExcess] = useState(() => excessCards(handAtFirst(current, available)));
   return (
     <form action={action} className="flex flex-col gap-4">
       <JokerChoicePicker
@@ -56,18 +56,20 @@ export function ChangeManagerJokersForm({
           {messages.errors[state.error]}
         </p>
       )}
-      <SubmitButton
-        variant="game"
-        pendingLabel={messages.leagueJokers.edit.saving}
-        disabled={missing > 0 || excess > 0}
-        className="min-h-14 w-full rounded-2xl text-[17px]"
-      >
-        {excess > 0
-          ? messages.leagueJokers.choose.excess(excess)
-          : missing > 0
-            ? messages.leagueJokers.choose.missing(missing)
-            : messages.leagueJokers.edit.save}
-      </SubmitButton>
+      {available.length > 0 && (
+        <SubmitButton
+          variant="game"
+          pendingLabel={messages.leagueJokers.edit.saving}
+          disabled={missing > 0 || excess > 0}
+          className="min-h-14 w-full rounded-2xl text-[17px]"
+        >
+          {excess > 0
+            ? messages.leagueJokers.choose.excess(excess)
+            : missing > 0
+              ? messages.leagueJokers.choose.missing(missing)
+              : messages.leagueJokers.edit.save}
+        </SubmitButton>
+      )}
     </form>
   );
 }
