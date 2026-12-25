@@ -87,7 +87,6 @@ export type AnnouncementSchedule = {
 };
 
 export const PUBLISH_PRESETS = ["now", "tonight", "tomorrow", "custom"] as const;
-export type PublishPreset = (typeof PUBLISH_PRESETS)[number];
 export const REMOVE_PRESETS = ["days3", "days7", "manual"] as const;
 export type RemovePreset = (typeof REMOVE_PRESETS)[number];
 

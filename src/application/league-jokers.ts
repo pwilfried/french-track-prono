@@ -140,15 +140,6 @@ const CODES = {
 
 const known = (jokers: string[]) => jokers.filter(isPredictionJoker);
 
-/** The catalogue of a game, as the back-office and the screen that creates a league show it. */
-export function listJokerCatalogue(ports: { jokers: Pick<LeagueJokerRepository, "catalogue"> }) {
-  return {
-    async execute(input: { game: JokerGame }): Promise<CatalogueJoker[]> {
-      return ports.jokers.catalogue(input.game);
-    },
-  };
-}
-
 /**
  * A joker of the back-office (#1312): its state, its figures, whether it is rarely played, and its
  * stop, waiting or in force (#2378).

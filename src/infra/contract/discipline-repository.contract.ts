@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import type { DisciplineRepository } from "@/application/disciplines";
-import { firstChronoMargin } from "@/domain/discipline-rules";
 
 /** A discipline this test may change (reset after), an admin session and a player session. */
 export type DisciplineWorld = {
@@ -96,7 +95,6 @@ export function disciplineRepositoryContract(name: string, world: () => Promise<
         unit: "distance",
         lowerIsBetter: false,
         tolerance: 0.1,
-        chronoMargin: firstChronoMargin("throws"),
       });
       expect(await w.player.remove(name)).toBe("not_admin");
       expect(await w.admin.remove("100 m")).toBe("in_use");
@@ -114,13 +112,15 @@ export function disciplineRepositoryContract(name: string, world: () => Promise<
         unit: "time" as const,
         lowerIsBetter: true,
         tolerance: 0.05,
-        // The database gives the margin of the family itself.
-        chronoMargin: firstChronoMargin("hurdles"),
       };
       expect(await w.player.create(discipline)).toBe("not_admin");
       expect(await w.admin.create(discipline)).toBe("created");
       expect(await w.admin.create({ ...discipline, name: name.toUpperCase() })).toBe("exists");
-      expect((await w.player.list()).find((d) => d.name === name)).toMatchObject(discipline);
+      expect((await w.player.list()).find((d) => d.name === name)).toMatchObject({
+        ...discipline,
+        // The margin of its family.
+        chronoMargin: 0.1,
+      });
     });
   });
 }

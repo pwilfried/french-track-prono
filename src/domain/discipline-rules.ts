@@ -1,4 +1,4 @@
-import type { DisciplineFamily, MarkUnit } from "./discipline";
+import type { MarkUnit } from "./discipline";
 
 /** What the admin sets for a discipline (#1320); both change the points. */
 export type DisciplineRules = {
@@ -32,25 +32,4 @@ export function isValidGap(gap: number, unit: MarkUnit): boolean {
     gap <= MAX_GAP[unit] &&
     Math.abs(hundredths - Math.round(hundredths)) < 1e-6
   );
-}
-
-/**
- * The margin of « Chrono » a new discipline starts with, in the unit of its family (#1248): ±0.10 s
- * up to the 400 m (hurdles and relays included), ±1 s from the 800 m to the 1500 m, ±3 s beyond,
- * ±5 cm in the jumps, ±30 cm in the throws, ±50 points in the combined events. The database gives
- * the same one (`private.chrono_margin()`).
- */
-export function firstChronoMargin(family: DisciplineFamily): number {
-  const margins: Record<DisciplineFamily, number> = {
-    sprint: 0.1,
-    hurdles: 0.1,
-    relay: 0.1,
-    middle: 1,
-    long: 3,
-    horizontal_jumps: 0.05,
-    vertical_jumps: 0.05,
-    throws: 0.3,
-    combined: 50,
-  };
-  return margins[family];
 }

@@ -141,14 +141,14 @@ select is(pg_temp.stat('manager', 'scout'), '2 0 2 | 1 1 | 0 - 0',
 select is(pg_temp.stat('manager', 'express_transfer'), '2 0 2 | 1 1 | 0 - 0',
           'Transfert express, played away from a matchday, counts too');
 
--- The first margins of Chrono, as firstChronoMargin() in src/domain/discipline-rules.ts.
+-- J16: the margin of Chrono a new discipline starts with, by family.
 reset role;
 select is((select string_agg(f || ' ' || private.chrono_margin(f), ', ' order by i)
            from unnest(array['sprint', 'hurdles', 'relay', 'middle', 'long', 'horizontal_jumps',
                              'vertical_jumps', 'throws', 'combined']) with ordinality t(f, i)),
           'sprint 0.1, hurdles 0.1, relay 0.1, middle 1, long 3, horizontal_jumps 0.05, '
           'vertical_jumps 0.05, throws 0.3, combined 50',
-          'the margins of Chrono are those of the app');
+          'J16: each family has its first margin of Chrono');
 
 -- The margin is the one of the discipline in the competition (#1320), not of the family.
 insert into scale_versions (key, value, corrects)
