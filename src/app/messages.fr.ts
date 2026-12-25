@@ -3601,6 +3601,80 @@ export const messages = {
     undone: "Exclusion annulée : le classement et les trophées sont revenus à l'état d'avant.",
     undoFailed: "L'annulation n'a pas pu se faire ici. Passe par l'Historique.",
   },
+  /** The championship pentathlon in the back-office (#2339, boards/1833 overview 7). */
+  adminPentathlon: {
+    title: "Pentathlon",
+    dates: (name: string, from: string, to: string) => `${name}, ${from} au ${to}`,
+    introNew: (total: string) =>
+      `Cinq questions déjà proposées, ${total} points en tout. Change ce que tu veux avant de publier : après, plus rien ne bouge.`,
+    introDraft: (total: string) =>
+      `Brouillon enregistré, ${total} points en tout. Change ce que tu veux avant de publier : après, plus rien ne bouge.`,
+    introPublished: (total: string, on: string) =>
+      `Publié le ${on}, ${total} points en tout. Plus rien ne bouge.`,
+    question: "Question",
+    answerType: "Type de réponse",
+    types: {
+      number: "Un nombre",
+      choice: "Un choix",
+      country: "Un pays",
+      athlete: "Un athlète",
+      family: "Une famille",
+      yes_no: "Oui ou non",
+    },
+    /** The line under a folded question. */
+    summary: {
+      number: (gap: string) => `Un nombre, ${gap} points de moins par écart`,
+      choice: (n: number) => `Un choix, ${n} réponses`,
+      country: "Un pays",
+      athlete: "Un athlète, engagé dans la compétition",
+      family: "Une famille",
+      yes_no: "Oui ou non",
+    },
+    help: "Précision pour les joueurs (facultatif)",
+    points: "Points si juste",
+    pointsPerGap: "Perdus par écart",
+    choices: "Choix proposés, 2 à 8",
+    choice: (n: number) => `Choix ${n}`,
+    removeChoice: (n: number) => `Retirer le choix ${n}`,
+    addChoice: "Ajouter un choix",
+    opening: "Ouverture aux joueurs",
+    lockTitle: "Verrou au départ de la première épreuve.",
+    lockHelp: "Il suit les horaires de la compétition.",
+    lockAt: (at: string) => `Départ de la première épreuve : ${at}.`,
+    noEvent: "Aucune épreuve au programme : ajoute-les avant de publier.",
+    save: "Enregistrer le brouillon",
+    saving: "Enregistrement en cours…",
+    saved: "Brouillon enregistré.",
+    publish: "Publier le pentathlon",
+    publishing: "Publication en cours…",
+    published: "Pentathlon publié : les joueurs le verront à l'ouverture.",
+    preview: "Voir comme un joueur",
+    previewing: "Ouverture en cours…",
+    /** The error of one question: « Question 3 : … ». */
+    atQuestion: (n: number, error: string) => `Question ${n} : ${error}`,
+    /** « Voir comme un joueur »: the saved draft as the players will read it. */
+    previewTitle: "Comme un joueur",
+    previewIntro:
+      "Les cinq questions telles que les joueurs les liront, sans pouvoir répondre ici.",
+    previewPoints: (points: string) => `${points} points si juste`,
+    previewLine: (summary: string, points: string) => `${summary} · ${points} points si juste`,
+    previewYesNo: ["Oui", "Non"],
+    previewBack: "Retour au réglage",
+    /** The five proposed questions (boards/1833); the admin changes them before publishing. */
+    defaults: {
+      questions: [
+        {
+          label: "Combien de médailles pour la France ?",
+          help: "Or, argent et bronze, relais compris.",
+        },
+        { label: "Quel pays en tête des médailles ?" },
+        { label: "Combien de records du monde ?" },
+        { label: "Qui repart avec le plus de médailles ?" },
+        { label: "Quelle famille offre sa première médaille à la France ?" },
+      ],
+      recordChoices: ["Aucun", "Un seul", "Deux", "Trois ou plus"],
+    },
+  },
   adminFunFacts: {
     heading: "Le saviez-vous ?",
     subtitle:
@@ -5856,6 +5930,10 @@ export const messages = {
       title: "À préparer en plus",
       express: "Manager express",
       expressHelp: "Une soirée où chacun compose une équipe pour cette compétition.",
+      pentathlon: "Pentathlon",
+      pentathlonHelp: "Cinq questions sur le championnat, un classement à part.",
+      /** The state of the pentathlon on its line (#2339). */
+      pentathlonState: { new: "À créer", draft: "Brouillon", published: "Publié" },
     },
     dayEvents: (n: number) => (n === 1 ? "1 épreuve" : `${n} épreuves`),
     /** A folded day with results still to enter (#1663): the red badge. */
@@ -7992,6 +8070,18 @@ export const messages = {
     FUN_FACT_DATES_INVALID: "La date de fin doit suivre la date de début.",
     FUN_FACT_TIE_INVALID: "Cette compétition ou cette discipline n'existe pas.",
     FUN_FACTS_UNAVAILABLE: "Les faits n'ont pas pu être chargés. Réessaie.",
+    PENTATHLON_INCOMPLETE: "Le pentathlon compte toujours cinq questions.",
+    PENTATHLON_TEXT_INVALID:
+      "Chaque question a un texte (200 caractères au plus) et un type de réponse ; la précision tient en 300 caractères.",
+    PENTATHLON_CHOICES_INVALID:
+      "Une question à choix propose 2 à 8 choix, tous différents, de 60 caractères au plus.",
+    PENTATHLON_POINTS_INVALID:
+      "Les points vont de 1 à 10 000 ; les points perdus par écart, de 0 aux points de la question.",
+    PENTATHLON_OPENING_INVALID:
+      "L'ouverture doit précéder le départ de la première épreuve, qui doit être au programme et pas encore commencée.",
+    PENTATHLON_PUBLISHED: "Ce pentathlon est publié : plus rien ne bouge.",
+    PENTATHLON_NOT_FOUND: "Enregistre d'abord les cinq questions.",
+    PENTATHLON_UNAVAILABLE: "Le pentathlon n'a pas pu être enregistré. Réessaie.",
     TROPHIES_UNAVAILABLE: "Les trophées n'ont pas pu être chargés. Réessaie.",
     RANKING_EXCLUSION_INVALID: "Ce joueur ou ce classement est introuvable.",
     RANKING_ALREADY_EXCLUDED: "Déjà exclu de ce classement.",

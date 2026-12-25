@@ -204,6 +204,8 @@ export {
 export { createSupabaseMyFinalsReader } from "./supabase/my-finals-reader";
 export { createInMemoryFunFactStore } from "./in-memory/fun-fact-repository";
 export { createSupabaseFunFactRepository } from "./supabase/fun-fact-repository";
+export { createInMemoryPentathlonAdminStore } from "./in-memory/pentathlon-admin-repository";
+export { createSupabasePentathlonAdminRepository } from "./supabase/pentathlon-admin-repository";
 export {
   createInMemoryLeagueMomentStore,
   type MomentEventFixture,
