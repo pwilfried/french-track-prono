@@ -662,6 +662,23 @@ Faux comptes : un joueur bloqué ne compte ni parmi les joueurs ni dans les pour
 bloqué des comptes, ou fusionné un athlète, « Publier à nouveau » recalcule tout. Risque restant :
 des faux comptes pas encore repérés peuvent rendre un choix rare ou désigner le grand absent.
 
+### Ma sélection : finales, classement et bilan (#2344)
+
+Les points des finales sont calculés à la lecture, depuis les feuilles de résultats
+(`event_performances`, qui vont au-delà du podium) et le barème du jeu : un résultat saisi ou corrigé
+change tout aussitôt, rien n'est à relancer. La règle vit dans `src/domain/national-team-finals.ts` ;
+`private.national_team_totals` la répète pour additionner tous les joueurs (comme Manager express),
+et le test de contrat compare les deux. Finales individuelles seulement ; des ex æquo ont chacun les
+points de leur place ; un athlète sur deux épreuves les additionne.
+
+Du premier Français placé en finale (ou de la fin du championnat) date le bilan
+(`national-team-summary.tsx`) : part des points de la France, détail, points oubliés. Il est
+provisoire jusqu'au lendemain du dernier jour, comme les trophées. Le classement
+(`/competitions/[slug]/selection/classement`) apparaît avec l'annonce ou ce premier finaliste ; il est
+à part (rien dans `score_events`). `?ligue=` le limite à une ligue du joueur, places recomptées entre
+membres présents ; « Voir plus » (`?voir=`) ajoute 50 lignes, 1 000 au plus, la sienne toujours là.
+Les choix d'un membre s'ouvrent depuis le classement d'une ligue seulement (`national_team_of`).
+
 ## Modèle de données
 
 Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
@@ -1678,6 +1695,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R24 | Réglages de Ma sélection (#2342) : un visiteur, un joueur, ou un admin sans second facteur, lit un brouillon, enregistre ou publie ; l'admin met le verrou avant l'ouverture, un minimum par sexe au-delà de la moitié de l'équipe, des points négatifs ; il publie avec un verrou passé ou après le début du championnat, ou avec moins de Français dans l'app que d'athlètes à choisir (en tout, ou d'un sexe) ; il change un jeu publié, même en propriétaire de la base | refusés (42501, 23514, FT115, FT116, FT117, FT113) ; un joueur ne lit qu'un jeu publié d'une compétition publiée ; les relais ne comptent pas parmi les athlètes français |
 | R25 | Choix de Ma sélection (#2098) : un joueur choisit ou retire un athlète avant l'ouverture, sur un brouillon ou dès le verrou ; il prend un étranger, un relais, un athlète de trop, ou un de trop du même sexe, même avec deux onglets à la fois ; il écrit dans `national_team_picks`, ou lit les choix d'un autre ; un joueur bloqué choisit ; l'admin supprime ou fusionne un athlète choisi | refusés (FT118, FT119, FT120, FT121, FT122, 42501, FT014) ; seule `set_national_team_pick` écrit ; chacun ne lit que ses choix, avant comme après le verrou, et aucun pourcentage n'est donné ; la liste des athlètes ne donne pas la date de naissance ; un athlète choisi ne se supprime pas, une fusion déplace les choix sans doublon |
 | R26 | Vraie sélection (#2343) : un visiteur, un joueur, ou un admin sans second facteur, ouvre la page, publie ou crée un athlète ; l'admin publie avant le verrou, une liste vide, un athlète deux fois, un étranger, un relais, des points qui ne suivent pas les règles, un grand absent sélectionné ou que personne n'a choisi, une date avant le verrou ou à venir ; un joueur lit les tables ou un pourcentage avant le verrou ; des faux comptes gonflent les choix | refusés (42501, FT123, FT125, 22023, FT124) ; avant le verrou, même l'admin ne lit aucun pourcentage ; après, un joueur ne lit que les points de ses athlètes et le grand absent ; un joueur bloqué ne compte pas ; une vague ou une correction laisse une ligne d'Historique, la même publication ne change rien |
+| R27 | Classement de Ma sélection (#2344) : un visiteur lit le classement ; un joueur lit, par appel direct, le classement d'une ligue où il n'est pas (ou n'est plus), ou les choix d'un de ses membres ; il lit les choix d'un ami avant le verrou, ou d'un joueur hors de la ligue ; un joueur bloqué ou supprimé y figure ; un relais ou une série donne des points ; les points changent le général ou une ligue | refusés (42501) ou rien n'est donné ; le classement de tous ne donne ni compte ni athlète ; un bloqué n'y est pas, même pour lui-même, ni parmi les gagnants du trophée ; le général et les ligues ne bougent pas ; un résultat corrigé déplace le classement et le gagnant |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

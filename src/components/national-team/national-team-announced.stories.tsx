@@ -57,6 +57,7 @@ export const FirstWave: Story = {
         "64 % des joueurs l'auraient emmenée. Toi aussi.",
       ),
     ).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Voir le classement" })).toBeVisible();
   },
 };
 /** Nobody goes, no other announcement, and the great absent is not one of theirs. */

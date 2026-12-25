@@ -155,6 +155,7 @@ function world(
     ftInL?: boolean;
     exclusions?: SeasonFacts["exclusions"];
     pentathlons?: SeasonFacts["pentathlons"];
+    nationalTeams?: SeasonFacts["nationalTeams"];
   } = {},
 ) {
   const june = { slug: "meeting-juin", endsOn: "2026-06-14" };
@@ -196,6 +197,7 @@ function world(
     ],
     ...(options.exclusions ? { exclusions: options.exclusions } : {}),
     ...(options.pentathlons ? { pentathlons: options.pentathlons } : {}),
+    ...(options.nationalTeams ? { nationalTeams: options.nationalTeams } : {}),
   };
   const store = createInMemoryTrophyStore({
     players,
@@ -283,6 +285,22 @@ describe("awardSeasonTrophies", () => {
     expect(summary(won)).toEqual(["ana pentathlon gold C", "cyd pentathlon gold C"]);
     expect(store.news().filter((t) => t.kind === "pentathlon")).toHaveLength(2);
     expect(fresh).toEqual([]);
+  });
+
+  it("gives the trophy of « Ma sélection » once the championship is over, and follows a correction (#2344)", async () => {
+    // Given a championship ending on 14 Aug., ana first
+    const game = { competitionId: "C", competitionName: "Mondiaux", endsOn: "2026-08-14" };
+    const nationalTeams = [{ ...game, winnerIds: ["ana"] }];
+    const { store, award } = world([], { nationalTeams });
+    const won = () => summary(store.all().filter((t) => t.kind === "national_team"));
+
+    // When the trophies are drawn on its last day, then nothing
+    await award("2026-08-14");
+    expect(won()).toEqual([]);
+
+    // The day after, ana has it
+    await award("2026-08-15");
+    expect(won()).toEqual(["ana national_team gold C"]);
   });
 
   it("gives the Témoin d'or to the players ahead of the FrenchTrack account once it is set", async () => {

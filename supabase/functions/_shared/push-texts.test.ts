@@ -210,6 +210,12 @@ const WORST: Due[] = [
       animal: "renard",
       league_name: "Championnats du monde d'athlétisme en plein air de Pékin 2027",
     },
+    {
+      trophy: "national_team",
+      metal: "gold",
+      animal: "lievre",
+      league_name: "Championnats du monde d'athlétisme en plein air de Pékin 2027",
+    },
     { trophy: "chrono", metal: null, animal: null, points: 1284 },
     { trophy: "chrono", metal: null, animal: null, points: null },
     { trophy: "record", metal: null, animal: null, points: 2312 },
@@ -703,6 +709,12 @@ describe("what each notification says (#1093, #1982)", () => {
       expect(t).toMatch(/pentathlon/i);
       expect(t).toContain("Mondiaux");
       // The championship is not a league.
+      expect(t).not.toContain(" · ");
+    }
+    const team = trophy({ trophy: "national_team", metal: "gold", league_name: "Mondiaux" });
+    for (const t of texts(team)) {
+      expect(t).toMatch(/Ma sélection/);
+      expect(t).toContain("Mondiaux");
       expect(t).not.toContain(" · ");
     }
     const general = texts(

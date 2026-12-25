@@ -31,6 +31,8 @@ function reason(trophy: Trophy): string {
       return words.reason.manager(place, league);
     case "pentathlon":
       return words.reason.pentathlon(place, league);
+    case "national_team":
+      return words.reason.national_team(place, league);
     case "general":
       return words.reason.general(trophy.metal ? text.laurelPlace[trophy.metal] : "");
     case "chrono":

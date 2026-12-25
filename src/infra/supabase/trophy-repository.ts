@@ -9,6 +9,14 @@ import type { Metal, Trophy, TrophyKind } from "@/domain/trophies";
 import { leaguePlaysOf, type LeaguePlayRow } from "./league-plays";
 import { periodsOf, type MemberPeriodsJson } from "./member-periods";
 
+type ChampionshipGameRow = { id: string; name: string; winners: string[] };
+
+const gameOf = (row: ChampionshipGameRow) => ({
+  competitionId: row.id,
+  competitionName: row.name,
+  winnerIds: row.winners,
+});
+
 type FactsJson = {
   witness_id: string | null;
   competitions: { slug: string; ends_on: string }[];
@@ -28,7 +36,8 @@ type FactsJson = {
     standings: { user_id: string; rank: number }[];
   }[];
   exclusions?: { user_id: string; league_id: string | null }[];
-  pentathlons?: { id: string; name: string; winners: string[] }[];
+  pentathlons?: ChampionshipGameRow[];
+  national_teams?: (ChampionshipGameRow & { ends_on: string })[];
 };
 
 type TrophyRow = {
@@ -72,11 +81,8 @@ const toFacts = (json: FactsJson): SeasonFacts => ({
     standings: (h.standings ?? []).map((s) => ({ userId: s.user_id, rank: s.rank })),
   })),
   exclusions: (json.exclusions ?? []).map((x) => ({ userId: x.user_id, leagueId: x.league_id })),
-  pentathlons: (json.pentathlons ?? []).map((p) => ({
-    competitionId: p.id,
-    competitionName: p.name,
-    winnerIds: p.winners,
-  })),
+  pentathlons: (json.pentathlons ?? []).map(gameOf),
+  nationalTeams: (json.national_teams ?? []).map((g) => ({ ...gameOf(g), endsOn: g.ends_on })),
 });
 
 const toTrophy = (row: TrophyRow): Trophy => ({

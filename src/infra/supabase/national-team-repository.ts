@@ -2,7 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import type { NationalTeamRepository } from "@/application/national-team";
+import { bibOf } from "@/domain/bib";
+import type { FrenchFinalist } from "@/domain/national-team-finals";
 import type { PickableAthlete } from "@/domain/national-team-picks";
+
+import { lineOf, type RankedRow } from "./championship-ranking-rows";
 
 export type AthleteRow = Pick<PickableAthlete, "name" | "gender" | "disciplines"> & { id: string };
 type MyNationalTeamRow = {
@@ -21,9 +25,13 @@ type MyNationalTeamRow = {
     selected: { id: string; points: number; rare: boolean }[];
     great_absent: (AthleteRow & { percent: number }) | null;
   } | null;
+  ends_on: string;
+  finals: (Omit<FrenchFinalist, "athleteId"> & { id: string })[];
 };
+type LeagueRow = { league_id: string; name: string; rank: number | null; players: number };
+type TeamRow = { pseudo: string; bib_number: number; bib_color: string; picks: AthleteRow[] };
 
-/** The codes of the player's functions (supabase/migrations/…_national_team_picks.sql). */
+/** The codes of the player's functions (…_national_team_picks.sql, …_national_team_ranking.sql). */
 const CODES: Record<string, ErrorCode> = {
   FT014: "ACCOUNT_BLOCKED",
   FT118: "NATIONAL_TEAM_NOT_OPEN",
@@ -35,8 +43,15 @@ const CODES: Record<string, ErrorCode> = {
   "22P02": "NATIONAL_TEAM_ATHLETE_INVALID",
 };
 
-const refuse = (error: { code?: string }, fallback: ErrorCode): never => {
-  throw new UseCaseError(CODES[error.code ?? ""] ?? fallback, { cause: error.code });
+/** The codes of what only the members of a league read. */
+const LEAGUE_CODES: Record<string, ErrorCode> = {
+  "42501": "NOT_LEAGUE_MEMBER",
+  // Not the id of a league.
+  "22P02": "NOT_LEAGUE_MEMBER",
+};
+
+const refuse = (error: { code?: string }, fallback: ErrorCode, codes = CODES): never => {
+  throw new UseCaseError(codes[error.code ?? ""] ?? fallback, { cause: error.code });
 };
 
 export const athleteOf = ({ id, name, gender, disciplines }: AthleteRow): PickableAthlete => ({
@@ -79,6 +94,8 @@ export function createSupabaseNationalTeamRepository(
               percent: row.announcement.great_absent.percent,
             },
           },
+          endsOn: row.ends_on,
+          finals: row.finals.map(({ id, ...finalist }) => ({ athleteId: id, ...finalist })),
         }
       );
     },
@@ -96,6 +113,48 @@ export function createSupabaseNationalTeamRepository(
         p_picked: picked,
       });
       if (error) refuse(error, "NATIONAL_TEAM_PICK_UNSAVED");
+    },
+    async ranking(competitionSlug, { leagueId, offset, limit }) {
+      const { data, error } = await client.rpc("national_team_ranking", {
+        p_slug: competitionSlug,
+        p_league: leagueId,
+        p_offset: offset,
+        p_limit: limit,
+      });
+      if (error) return refuse(error, "RANKING_UNAVAILABLE", LEAGUE_CODES);
+      const rows = (data ?? []) as (RankedRow & { player_id: string | null })[];
+      return {
+        players: rows[0]?.players ?? 0,
+        lines: rows.map((row) => ({ ...lineOf(row), playerId: row.player_id })),
+      };
+    },
+    async leagues(competitionSlug) {
+      const { data, error } = await client.rpc("national_team_leagues", {
+        p_slug: competitionSlug,
+      });
+      if (error) return refuse(error, "RANKING_UNAVAILABLE");
+      return ((data ?? []) as LeagueRow[]).map(({ league_id, name, rank, players }) => ({
+        leagueId: league_id,
+        name,
+        rank,
+        players,
+      }));
+    },
+    async teamOf(competitionSlug, leagueId, playerId) {
+      const { data, error } = await client.rpc("national_team_of", {
+        p_slug: competitionSlug,
+        p_league: leagueId,
+        p_player: playerId,
+      });
+      if (error) return refuse(error, "NATIONAL_TEAM_UNREADABLE", LEAGUE_CODES);
+      const row = data as TeamRow | null;
+      return (
+        row && {
+          pseudo: row.pseudo,
+          bib: bibOf(row.bib_number, row.bib_color),
+          picks: row.picks.map(athleteOf),
+        }
+      );
     },
   };
 }

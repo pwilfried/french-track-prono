@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { DisciplineFamily } from "./discipline";
 import {
+  championshipTrophies,
   competitionOver,
   exclusionPodium,
   freshTrophies,
@@ -13,7 +14,6 @@ import {
   leagueTrophies,
   managerTrophies,
   mostPlayedAnimal,
-  pentathlonTrophies,
   podiumMetal,
   trophyKey,
   trophyMoments,
@@ -259,9 +259,9 @@ describe("managerTrophies", () => {
   });
 });
 
-describe("pentathlonTrophies (#2341)", () => {
+describe("championshipTrophies (#2341, #2344)", () => {
   it("gives the winner a gold fox named after the championship, shared on a tie", () => {
-    const trophies = pentathlonTrophies(2027, {
+    const trophies = championshipTrophies("pentathlon", 2027, {
       competitionId: "C",
       competitionName: "Mondiaux de Pékin",
       winnerIds: ["ana", "bob"],
@@ -275,6 +275,11 @@ describe("pentathlonTrophies (#2341)", () => {
     });
     // Not a league: no moment in a feed.
     expect(trophyMoments(trophies, trophies)).toEqual([]);
+  });
+  it("gives the winner of « Ma sélection » a gold hare", () => {
+    const game = { competitionId: "C", competitionName: "Mondiaux de Pékin", winnerIds: ["ana"] };
+    const [trophy] = championshipTrophies("national_team", 2027, game);
+    expect(trophy).toMatchObject({ kind: "national_team", metal: "gold", animal: "lievre" });
   });
 });
 

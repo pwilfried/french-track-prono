@@ -50,6 +50,7 @@ Points gagnés dans la famille sur la saison : **bronze 50, argent 150, or 400**
 | Ligue de pronos | 1er, 2e ou 3e au classement final d'une ligue d'au moins 4 joueurs | Statuette de l'animal de la famille la plus jouée dans la ligue, en or, argent ou bronze (« Guépard d'or ») |
 | Manager | 1er, 2e ou 3e au classement final d'une ligue Manager | Lièvre d'or, d'argent ou de bronze |
 | Pentathlon | 1er au classement final du pentathlon d'un championnat | Renard d'or, au nom du championnat |
+| Ma sélection | 1er au classement final de Ma sélection d'un championnat | Lièvre d'or (la mascotte), au nom du championnat |
 | Classement général | Top 10 de la saison | Laurier : or (1er), argent (2e et 3e), bronze (4e à 10e) |
 | Chrono figé | Meilleure soirée de la saison dans une ligue (le plus de points en une soirée) | Chronomètre |
 | Témoin d'or | Finir une compétition devant le compte FrenchTrack au classement général | Témoin de relais doré |
@@ -107,6 +108,9 @@ Le propriétaire a validé la proposition sans trancher ces points ; ils valent 
   championnat (`league_id` et `league_name` tiennent la compétition : deux championnats d'une saison
   donnent deux trophées). « Calculer le classement final », ou une correction ensuite, relance le
   tirage de la saison aussitôt. Pas de moment dans un fil : ce n'est pas une ligue.
+- **Ma sélection** (#2344, sorte `national_team`) : mêmes règles que le pentathlon (or partagé à égalité,
+  jamais sans point ni à un joueur bloqué, au nom du championnat, pas de moment). Donné par le tirage
+  du lendemain du dernier jour ; un résultat corrigé ensuite est repris au tirage suivant.
 - **Qui voit** : le joueur et les membres de ses ligues (pronos et Manager), sécurité par ligne.
 
 ## Attribution automatique et annonces (#1134)

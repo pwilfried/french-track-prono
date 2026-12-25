@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { UseCaseError } from "@/application/errors";
 import { listEvents } from "@/application/list-events";
-import { getMyNationalTeam } from "@/application/national-team";
+import { getMyNationalTeam, inFinals } from "@/application/national-team";
 import { getMyPentathlon } from "@/application/pentathlon";
 import { getMyRankingPlace, type MyRankingPlace } from "@/application/ranking-page";
 import { TrackCountdown } from "@/components/countdown/track-countdown";
@@ -18,6 +18,7 @@ import { NationalTeamCard } from "@/components/national-team/national-team-card"
 import { PentathlonCard } from "@/components/pentathlon/pentathlon-card";
 import { competitionPhase, countdownTarget, lastFinished } from "@/domain/competition-page";
 import { announcementResult } from "@/domain/national-selection";
+import { nationalTeamScore } from "@/domain/national-team-finals";
 import type { EventSummary } from "@/domain/event";
 import { groupEventsByDay, openEvents } from "@/domain/event-list";
 import { missingAnswers } from "@/domain/pentathlon-answer";
@@ -109,6 +110,7 @@ async function loadNationalTeamCard(slug: string, now: Date): Promise<ReactNode>
     null,
   );
   if (!mine || (mine.locked && mine.picks.length === 0)) return null;
+  const selected = mine.announcement?.selected ?? [];
   return (
     <NationalTeamCard
       key="national-team"
@@ -117,7 +119,12 @@ async function loadNationalTeamCard(slug: string, now: Date): Promise<ReactNode>
       size={mine.teamSize}
       locked={mine.locked}
       when={text.when(mine.lockAt, now)}
-      result={mine.announcement && announcementResult(mine.picks, mine.announcement.selected)}
+      result={mine.announcement && announcementResult(mine.picks, selected)}
+      score={
+        inFinals(mine)
+          ? { points: nationalTeamScore({ ...mine, selected }), over: mine.over }
+          : null
+      }
     />
   );
 }

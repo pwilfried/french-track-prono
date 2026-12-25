@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { ChevronLeft } from "@/components/game/icons";
 
@@ -7,10 +8,13 @@ export function ChampionshipHeader({
   back,
   title,
   line,
+  bib,
 }: {
   back: { href: string; label: string };
   title: string;
   line?: string;
+  /** Before the title, on the page of a player. */
+  bib?: ReactNode;
 }) {
   return (
     <header className="flex flex-col gap-1.5">
@@ -21,9 +25,12 @@ export function ChampionshipHeader({
         <ChevronLeft className="size-[18px] shrink-0" strokeWidth={2.4} />
         {back.label}
       </Link>
-      <h1 className="font-game text-[38px] leading-[0.94] font-black break-words uppercase">
-        {title}
-      </h1>
+      <div className="flex items-center gap-3.5">
+        {bib}
+        <h1 className="min-w-0 font-game text-[38px] leading-[0.94] font-black break-words uppercase">
+          {title}
+        </h1>
+      </div>
       {line && <p className="text-sm text-game-ink-soft">{line}</p>}
     </header>
   );

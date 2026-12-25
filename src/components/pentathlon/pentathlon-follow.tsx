@@ -1,18 +1,16 @@
-import Link from "next/link";
-
 import { messages } from "@/app/messages.fr";
-import type { FollowedQuestion, PentathlonRanking } from "@/application/pentathlon";
+import type { ChampionshipRanking } from "@/application/championship-ranking";
+import type { FollowedQuestion } from "@/application/pentathlon";
 import type { People } from "@/application/pentathlon-answers";
-import { Bib } from "@/components/game/bib";
-import { GAME_ACTION_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
+import { RankingSection } from "@/components/championship/ranking-section";
+import { placeOf, ScoreBand } from "@/components/championship/score-band";
+import { ShareLink } from "@/components/championship/share-link";
 import { pentathlonTotal } from "@/domain/pentathlon";
 import { cn } from "@/lib/utils";
 
 import { answerText } from "./answer-text";
-import { PentathlonRankingList } from "./pentathlon-ranking";
 import { pentathlonPoints as points } from "./points";
 import { QUESTION_LIST, QuestionLine } from "./question-line";
-import { ShareLink } from "@/components/championship/share-link";
 
 const text = messages.pentathlon.follow;
 
@@ -51,7 +49,7 @@ export function PentathlonFollow({
   /** The final ranking is computed. */
   final: boolean;
   /** The first players and the reader; null when it cannot be read. */
-  ranking: PentathlonRanking | null;
+  ranking: ChampionshipRanking | null;
   /** The page of this pentathlon. */
   path: string;
   competition: string;
@@ -72,17 +70,11 @@ export function PentathlonFollow({
           </p>
         </div>
       ) : final ? (
-        <div className="-mx-4 flex items-center gap-4 border-y-[6px] border-double border-white/55 bg-game-tartan px-4 py-5 text-white">
-          {me && <Bib number={String(me.bib.number)} band={me.bib.color} size="lg" />}
-          <div className="min-w-0">
-            <p className="font-game text-[40px] leading-none font-black max-[374px]:text-[32px]">
-              {text.score(points(won), total)}
-            </p>
-            {me && ranking && (
-              <p className="mt-1 font-semibold">{text.place(me.rank, ranking.players)}</p>
-            )}
-          </div>
-        </div>
+        <ScoreBand
+          me={me}
+          score={text.score(points(won), total)}
+          place={placeOf(me, ranking?.players ?? 0)}
+        />
       ) : (
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-game-card p-3.5 ring-1 ring-game-edge">
           <p className="min-w-0">
@@ -128,33 +120,12 @@ export function PentathlonFollow({
           })}
         </ol>
       )}
-      {ranking === null && (
-        <p role="alert" className="font-semibold text-game-alert-text">
-          {messages.errors.RANKING_UNAVAILABLE}
-        </p>
-      )}
-      {ranked && (
-        <section aria-labelledby="pentathlon-ranking" className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-2.5">
-            <h2
-              id="pentathlon-ranking"
-              className="font-game text-2xl leading-none font-black uppercase"
-            >
-              {final ? text.podium : text.ranking}
-            </h2>
-            {!final && <span className="text-sm text-game-ink-soft">{text.provisional}</span>}
-          </div>
-          <PentathlonRankingList lines={ranking.lines} />
-          {ranking.players > ranking.lines.length && (
-            <Link
-              href={`${path}/classement`}
-              className={final ? GAME_ACTION_BUTTON : GAME_OUTLINE_BUTTON}
-            >
-              {text.seeRanking}
-            </Link>
-          )}
-        </section>
-      )}
+      <RankingSection
+        ranking={ranking}
+        final={final}
+        label={messages.pentathlon.ranking.label}
+        href={`${path}/classement`}
+      />
       {final && played && (
         <ShareLink
           title={messages.pentathlon.title}
