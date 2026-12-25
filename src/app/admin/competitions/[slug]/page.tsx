@@ -5,6 +5,7 @@ import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getCompetitionFile } from "@/application/list-competitions";
 import { listManagerScoreRuns } from "@/application/manager-score-runs";
+import { getPentathlonState } from "@/application/pentathlon-admin";
 import { searchAthletesPage } from "@/application/list-athletes";
 import { SubmitButton } from "@/components/account/submit-button";
 import { FilterChips } from "@/components/ui/filter-chips";
@@ -23,6 +24,7 @@ import {
   createSupabaseDisciplineRepository,
   createSupabaseFrenchTrackRepository,
   createSupabaseManagerScoreRunRepository,
+  createSupabasePentathlonAdminRepository,
 } from "@/infra";
 
 import { loadSeasonCutover } from "../../../competition";
@@ -86,7 +88,19 @@ async function load(
           throw error;
         },
       );
-    return { file, disciplines, athletes, challenged, managerRun };
+    // The state of the pentathlon on its line (#2339): no state shown when it cannot be read.
+    const pentathlon = await getPentathlonState({
+      pentathlons: createSupabasePentathlonAdminRepository(client),
+    })
+      .execute({ competitionSlug: slug })
+      .then(
+        (state) => state,
+        (error: unknown) => {
+          if (error instanceof UseCaseError) return null;
+          throw error;
+        },
+      );
+    return { file, disciplines, athletes, challenged, managerRun, pentathlon };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "COMPETITION_NOT_FOUND") notFound();
@@ -185,7 +199,7 @@ export default async function AdminCompetitionPage({
       </AdminShell>
     );
   }
-  const { file, challenged } = loaded;
+  const { file, challenged, pentathlon } = loaded;
   const shownEvents = withoutChallenge
     ? finalsWithoutChallenge(
         file.eventList.map((e) => ({ ...e, id: e.slug })),
@@ -312,6 +326,32 @@ export default async function AdminCompetitionPage({
               <span className="text-xs text-muted-foreground">
                 {messages.adminCompetitions.extras.expressHelp}
               </span>
+            </Link>
+          </li>
+          <li>
+            <Link
+              href={`/admin/competitions/${slug}/pentathlon`}
+              className="flex min-h-11 items-center gap-3 rounded-2xl border-2 border-border bg-card px-3.5 py-2"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-semibold">
+                  {messages.adminCompetitions.extras.pentathlon}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {messages.adminCompetitions.extras.pentathlonHelp}
+                </span>
+              </span>
+              {pentathlon && (
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
+                    pentathlon === "published"
+                      ? "bg-success/15 text-success-text"
+                      : "bg-muted text-foreground"
+                  }`}
+                >
+                  {messages.adminCompetitions.extras.pentathlonState[pentathlon]}
+                </span>
+              )}
             </Link>
           </li>
         </ul>
