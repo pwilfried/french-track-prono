@@ -4,7 +4,7 @@
 -- general ranking and the leagues do not move.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(56);
+select plan(74);
 
 create function pg_temp.u(n int) returns uuid language sql immutable as $$
   select ('7f440000-0000-0000-0000-00000000000' || n)::uuid
@@ -107,7 +107,8 @@ from unnest(array['national_team_ranking(text, uuid, int, int)', 'national_team_
 select ok(not has_function_privilege('authenticated', 'private.' || f, 'execute'),
   'a player does not call ' || f)
 from unnest(array['national_team_finals(uuid)', 'national_team_totals(uuid)',
-                  'national_team_winners(uuid)', 'ranked_national_team(text)']) f;
+                  'national_team_winners(uuid)', 'ranked_national_team(text)',
+                  'league_exclusions(uuid)']) f;
 
 set local role authenticated;
 
@@ -228,6 +229,57 @@ select throws_ok($$select * from national_team_ranking('rank-locked')$$, '42501'
 select throws_ok($$select national_team_of('rank-locked', pg_temp.l(1), pg_temp.u(3))$$, '42501', null,
   'no team either');
 
+-- An excluded cheater (#2504). From a league, or from another season: that ranking only.
+reset role;
+create function pg_temp.winners() returns jsonb language sql stable as $$
+  select t -> 'winners' from jsonb_array_elements(
+    admin_trophy_facts(season_of(current_date + 4)) -> 'national_teams') t
+  where t ->> 'name' = 'Mondiaux locked'
+$$;
+grant execute on function pg_temp.winners() to authenticated;
+insert into ranking_exclusions (user_id, season, reason)
+values (pg_temp.u(8), season_of(current_date + 4) - 1, 'other');
+set local role authenticated;
+select pg_temp.sign_in(1);
+select lives_ok($$select set_config('test.exclusion', admin_exclude_from_ranking(
+  array[pg_temp.u(2), pg_temp.u(7)], pg_temp.l(1), season_of(current_date + 4), 'other')::text, true)$$,
+  'the admin excludes Ana and Fay from a league');
+select is(pg_temp.winners(), jsonb_build_array(pg_temp.u(8)),
+  'neither a league nor another season moves the winner');
+select pg_temp.sign_in(7);
+select is(pg_temp.lines(pg_temp.l(1)), array['Bob 1 13'], 'they leave its ranking, the next one moves up');
+select is(pg_temp.lines(pg_temp.l(2)), array['Gus 1 18', 'Fay 2 3'], 'not the one of another league');
+select is(pg_temp.lines(), array['Gus 1 18', 'Ana 2 14', 'Bob 3 13', 'Fay 4 3'],
+  'nor the ranking of every player');
+select results_eq($$select name, rank, players from national_team_leagues('rank-locked')$$,
+  $$values ('Autres Rang'::text, 2, 2), ('Les Amis Rang', null, 1)$$, 'the menu says the same');
+select pg_temp.sign_in(1);
+select lives_ok($$select admin_undo_action(current_setting('test.exclusion')::uuid)$$,
+  'the exclusion from the league is undone');
+select pg_temp.sign_in(2);
+select is(pg_temp.lines(pg_temp.l(1)), array['Ana 1 14', 'Bob 2 13', 'Fay 3 3'],
+  'the ranking of the league is back');
+
+-- From the general ranking: every ranking of the game, and its trophy.
+select pg_temp.sign_in(1);
+select lives_ok($$select set_config('test.exclusion', admin_exclude_from_ranking(
+  array[pg_temp.u(8)], null, season_of(current_date + 4), 'other')::text, true)$$,
+  'the admin excludes Gus from the general ranking');
+select is(pg_temp.winners(), jsonb_build_array(pg_temp.u(2)), 'the trophy goes to the next one');
+select pg_temp.sign_in(8);
+select is(pg_temp.lines(), array['Ana 1 14', 'Bob 2 13', 'Fay 3 3'],
+  'the excluded player is not ranked, even for themselves, and the next ones move up');
+select is(pg_temp.lines(pg_temp.l(2)), array['Fay 1 3'], 'nor in a league');
+select results_eq($$select name, rank, players from national_team_leagues('rank-locked')$$,
+  $$values ('Autres Rang'::text, null::int, 1)$$, 'nor in the menu');
+select is(jsonb_array_length(my_national_team('rank-locked') -> 'picks'), 3, 'they keep their picks');
+select pg_temp.sign_in(1);
+select lives_ok($$select admin_undo_action(current_setting('test.exclusion')::uuid)$$,
+  'the exclusion from the general ranking is undone');
+select is(pg_temp.winners(), jsonb_build_array(pg_temp.u(8)), 'the winner is back');
+select is(pg_temp.lines(), array['Gus 1 18', 'Ana 2 14', 'Bob 3 13', 'Fay 4 3'],
+  'and so is the ranking');
+
 -- Fay leaves: she reads nothing of the league any more, and is no longer read in it.
 reset role;
 update league_memberships set left_at = now()
@@ -241,12 +293,6 @@ select is(pg_temp.lines(pg_temp.l(1)), array['Ana 1 14', 'Bob 2 13'], 'nor is ra
 select is(national_team_of('rank-locked', pg_temp.l(1), pg_temp.u(7)), null, 'nor read in it');
 
 -- A corrected result moves everything: bea wins the 200 m, ada is disqualified.
-create function pg_temp.winners() returns jsonb language sql stable as $$
-  select t -> 'winners' from jsonb_array_elements(
-    admin_trophy_facts(season_of(current_date + 4)) -> 'national_teams') t
-  where t ->> 'name' = 'Mondiaux locked'
-$$;
-grant execute on function pg_temp.winners() to authenticated;
 select pg_temp.sign_in(1);
 select is(pg_temp.winners(), jsonb_build_array(pg_temp.u(8)), 'the first is the winner');
 select lives_ok($$select admin_set_performances(pg_temp.a('200'), jsonb_build_array(
