@@ -44,13 +44,7 @@ function world(
   const replay = replayScale({
     competitions: {
       list: async () =>
-        competitions.map(
-          ({ program, ...c }) =>
-            ({
-              draft: false,
-              ...c,
-            }) as CompetitionSummary,
-        ),
+        competitions.map((c) => ({ draft: false, ...c }) as unknown as CompetitionSummary),
     },
     points: {
       competitionEvents: async (slug) =>
