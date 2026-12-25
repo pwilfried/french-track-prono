@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { messages } from "@/app/messages.fr";
 import type { Discipline } from "@/domain/discipline";
 import { jokerValuesOf } from "@/domain/joker-values";
-import { PREDICTION_JOKERS } from "@/domain/league-jokers";
+import type { PredictionJoker } from "@/domain/league-jokers";
 
 const t = messages.rules;
 const ODDS_EXAMPLE = 2.5;
@@ -103,14 +103,20 @@ export function MarksRulesBody({
   );
 }
 
-/** The league jokers: the rule, then every active joker with its explanation. */
-export function JokerRulesBody({ scale }: { scale: Scale }) {
+/** The league jokers: the rule, then every joker turned on with its explanation. */
+export function JokerRulesBody({
+  scale,
+  jokers,
+}: {
+  scale: Scale;
+  jokers: readonly PredictionJoker[];
+}) {
   const explain = messages.leagueJokers.explain(jokerValuesOf(scale));
   return (
     <>
       <p>{t.joker}</p>
       <dl className="flex flex-col gap-1.5 text-sm">
-        {PREDICTION_JOKERS.map((joker) => (
+        {jokers.map((joker) => (
           <div key={joker}>
             <dt className="inline font-bold">{messages.leagueJokers.name[joker]} : </dt>
             <dd className="inline">{explain[joker]}</dd>
@@ -134,12 +140,15 @@ export function FlairRulesBody({ scale }: { scale: Scale }) {
  */
 export function ScaleRules({
   scale,
+  jokers,
   tolerances = [],
   level = 2,
   idPrefix = "",
 }: {
   /** The stored scale, by rule key (see app/scale.ts). */
   scale: Scale;
+  /** The league jokers turned on (see app/jokers-in-play.ts). */
+  jokers: readonly PredictionJoker[];
   /** Example tolerances, listed under the marks. */
   tolerances?: Tolerances;
   /** Heading level of each section: 2 on the page, 3 in the sheet (under its title). */
@@ -163,7 +172,7 @@ export function ScaleRules({
       </RulesSection>
 
       <RulesSection id={id("joker")} title={t.jokerTitle} level={level}>
-        <JokerRulesBody scale={scale} />
+        <JokerRulesBody scale={scale} jokers={jokers} />
       </RulesSection>
 
       <RulesSection id={id("flair")} title={t.flairTitle} level={level}>

@@ -89,12 +89,11 @@ export const Chaos: Story = {
   },
 };
 
-/** Fewer than 5 cards (the league's, one turned off since): no ready-made set is pressed. */
+/** Fewer than 5 cards (one turned off since): unfolded, no ready-made set is pressed. */
 export const Missing: Story = {
   args: { initial: ["double", "spy", "outsider"] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: text.choose.open }));
     await expect(canvas.getByText(text.choose.count(3))).toBeVisible();
     for (const name of [text.choose.setName.classic, text.choose.setName.chaos]) {
       await expect(canvas.getByRole("button", { name: new RegExp(name) })).toHaveAttribute(

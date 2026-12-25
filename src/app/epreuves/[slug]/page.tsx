@@ -49,6 +49,7 @@ import {
 
 import { currentCompetition } from "../../competition";
 import { messages } from "../../messages.fr";
+import { loadJokersInPlay } from "../../jokers-in-play";
 import { loadScale } from "../../scale";
 import { logReadFailure } from "../../read-or";
 import { paramText } from "../../search-params";
@@ -397,8 +398,9 @@ async function PredictionSection({
   };
 
   if (open) {
-    const [scale, jokers] = await Promise.all([
+    const [scale, jokersInPlay, jokers] = await Promise.all([
       loadScale(competitionSlug),
+      loadJokersInPlay(),
       mine && predictionLeagues && predictionLeagues.length > 0
         ? loadEventJokers(user.userId, event.id, predictionLeagues, choices)
         : {},
@@ -415,6 +417,7 @@ async function PredictionSection({
           discipline={event.discipline}
           tolerance={disciplineRulesOf(scale, event.discipline)?.tolerance}
           scale={scale}
+          jokersInPlay={jokersInPlay}
           chainNext={chainNext}
           leagues={
             predictionLeagues && {

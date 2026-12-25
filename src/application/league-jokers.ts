@@ -9,6 +9,7 @@ import {
   type LeaguePlay,
   type PredictionJoker,
 } from "@/domain/league-jokers";
+import { isJokerCutReason, type JokerCut, type JokerCutReason } from "@/domain/joker-cut";
 import { jokerToWatch, rarelyPlayed, type JokerStats } from "@/domain/joker-stats";
 
 import { UseCaseError } from "./errors";
@@ -51,7 +52,27 @@ export interface LeagueJokerRepository {
   ): Promise<"saved" | "not_admin" | "unknown">;
   /** The figures of each joker of a game over the current season (#1312). Admin only. */
   stats(game: JokerGame): Promise<JokerStats[] | "not_admin">;
-  /** The jokers a league received when it was created. */
+  /** The stops of the jokers of a game, waiting or in force (#2378). Admin only. */
+  cuts(game: JokerGame): Promise<JokerCut[] | "not_admin">;
+  /**
+   * Asks to stop a joker in every league, with what the players will read: applied after the
+   * seconds left to cancel it. "already_off": turned off, or already being stopped.
+   */
+  cut(
+    game: JokerGame,
+    joker: string,
+    order: JokerCutOrder,
+  ): Promise<"planned" | "not_admin" | "unknown" | "already_off" | "invalid">;
+  /** Cancels a stop still waiting. */
+  cancelCut(id: string): Promise<"cancelled" | "not_admin" | "too_late">;
+  /**
+   * Applies a stop once its seconds are over ("waiting" before): the cards on events not locked go
+   * back to the hand, the others keep their effect. Asked twice, it changes nothing more.
+   */
+  finishCut(id: string): Promise<"done" | "not_admin" | "waiting">;
+  /** Puts a stopped joker back in the leagues that had it, and only there; never as a new one. */
+  restore(game: JokerGame, joker: string): Promise<"saved" | "not_admin" | "unknown">;
+  /** The jokers a league can play: the ones it received, without those turned off. */
   leagueJokers(leagueId: string): Promise<string[]>;
   /**
    * The jokers played in a league that the signed-in player may see: theirs, and the others' once
@@ -98,6 +119,12 @@ export interface LeagueJokerRepository {
   newJokers(leagueId: string): Promise<string[]>;
 }
 
+/** Why a joker is stopped, and the announcement to the players. */
+export type JokerCutOrder = {
+  reason: JokerCutReason;
+  announcement: { title: string; subtitle: string };
+};
+
 const CODES = {
   locked: "JOKER_LOCKED",
   not_available: "JOKER_NOT_AVAILABLE",
@@ -122,25 +149,36 @@ export function listJokerCatalogue(ports: { jokers: Pick<LeagueJokerRepository, 
   };
 }
 
-/** A joker of the back-office (#1312): its state, its figures, and whether it is rarely played. */
-export type JokerBoardCard = CatalogueJoker & { stats: JokerStats; rare: boolean };
+/**
+ * A joker of the back-office (#1312): its state, its figures, whether it is rarely played, and its
+ * stop, waiting or in force (#2378).
+ */
+export type JokerBoardCard = CatalogueJoker & {
+  stats: JokerStats;
+  rare: boolean;
+  cut: JokerCut | null;
+};
 
 /**
  * Back-office › Jokers (#1312): the jokers of a game to turn on and the ones to choose from, with
- * their figures of the season. `watch`: the joker whose figures to wait for before the next one.
+ * their figures of the season, apart from the ones stopped everywhere (#2378). `watch`: the joker whose figures to wait for before the next one.
  */
 export function getJokerBoard(ports: {
-  jokers: Pick<LeagueJokerRepository, "catalogue" | "stats">;
+  jokers: Pick<LeagueJokerRepository, "catalogue" | "stats" | "cuts">;
 }) {
   return {
-    async execute(input: {
-      game: JokerGame;
-    }): Promise<{ off: JokerBoardCard[]; on: JokerBoardCard[]; watch: string | null }> {
-      const [catalogue, stats] = await Promise.all([
+    async execute(input: { game: JokerGame }): Promise<{
+      off: JokerBoardCard[];
+      on: JokerBoardCard[];
+      stopped: JokerBoardCard[];
+      watch: string | null;
+    }> {
+      const [catalogue, stats, cuts] = await Promise.all([
         ports.jokers.catalogue(input.game),
         ports.jokers.stats(input.game),
+        ports.jokers.cuts(input.game),
       ]);
-      if (stats === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (stats === "not_admin" || cuts === "not_admin") throw new UseCaseError("NOT_ADMIN");
       const on = stats.filter((s) => catalogue.some((c) => c.active && c.joker === s.joker));
       const known = catalogue.flatMap((c) => {
         const own = stats.find((s) => s.joker === c.joker);
@@ -151,9 +189,11 @@ export function getJokerBoard(ports: {
       const cards = known.map((c): JokerBoardCard => ({
         ...c,
         rare: c.active && c.joker !== watch && rarelyPlayed(c.stats, on),
+        cut: cuts.find((cut) => cut.joker === c.joker) ?? null,
       }));
       return {
-        off: cards.filter((c) => !c.active),
+        off: cards.filter((c) => !c.active && !c.cut?.done),
+        stopped: cards.filter((c) => !c.active && c.cut?.done),
         on: cards.filter((c) => c.active),
         watch,
       };
@@ -189,6 +229,65 @@ export function setJokerActive(ports: { jokers: Pick<LeagueJokerRepository, "set
       const outcome = await ports.jokers.setActive(input.game, input.joker, input.active);
       if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
       if (outcome === "unknown") throw new UseCaseError("JOKERS_UNAVAILABLE");
+    },
+  };
+}
+
+const CUT_CODES = {
+  not_admin: "NOT_ADMIN",
+  unknown: "JOKERS_UNAVAILABLE",
+  already_off: "JOKER_ALREADY_OFF",
+  invalid: "JOKER_CUT_REASON_MISSING",
+} as const;
+
+/** « Couper partout » (#2378): the admin stops a joker in every league, for a reason. */
+export function cutJoker(ports: { jokers: Pick<LeagueJokerRepository, "cut"> }) {
+  return {
+    async execute(input: {
+      game: JokerGame;
+      joker: string;
+      reason: string;
+      /** What the players read, by reason. */
+      announce: (reason: JokerCutReason) => JokerCutOrder["announcement"];
+    }): Promise<void> {
+      if (!isJokerCutReason(input.reason)) throw new UseCaseError("JOKER_CUT_REASON_MISSING");
+      const outcome = await ports.jokers.cut(input.game, input.joker, {
+        reason: input.reason,
+        announcement: input.announce(input.reason),
+      });
+      if (outcome !== "planned") throw new UseCaseError(CUT_CODES[outcome]);
+    },
+  };
+}
+
+/** « Annuler la coupure », while it waits. */
+export function cancelJokerCut(ports: { jokers: Pick<LeagueJokerRepository, "cancelCut"> }) {
+  return {
+    async execute(input: { id: string }): Promise<void> {
+      const outcome = await ports.jokers.cancelCut(input.id);
+      if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (outcome === "too_late") throw new UseCaseError("JOKER_CUT_TOO_LATE");
+    },
+  };
+}
+
+/** The end of the seconds left to cancel: whether the stop is in force now. */
+export function finishJokerCut(ports: { jokers: Pick<LeagueJokerRepository, "finishCut"> }) {
+  return {
+    async execute(input: { id: string }): Promise<{ done: boolean }> {
+      const outcome = await ports.jokers.finishCut(input.id);
+      if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      return { done: outcome === "done" };
+    },
+  };
+}
+
+/** « Le remettre dans toutes les ligues »: only the ones that had it. */
+export function restoreJoker(ports: { jokers: Pick<LeagueJokerRepository, "restore"> }) {
+  return {
+    async execute(input: { game: JokerGame; joker: string }): Promise<void> {
+      const outcome = await ports.jokers.restore(input.game, input.joker);
+      if (outcome !== "saved") throw new UseCaseError(CUT_CODES[outcome]);
     },
   };
 }

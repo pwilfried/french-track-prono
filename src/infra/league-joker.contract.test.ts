@@ -3,11 +3,17 @@ import { describe, it } from "vitest";
 import { createTestCompetition, sql } from "./contract/database";
 import { leagueJokerContract } from "./contract/league-joker.contract";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
-import { PREDICTION_JOKERS } from "@/domain/league-jokers";
+import type { CatalogueJoker } from "@/application/league-jokers";
+import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
 
 import { createInMemoryLeagueJokerStore, createSupabaseLeagueJokerRepository } from "./index";
 
+/** Not a joker of the game: only the stop of a joker plays with it. */
+const SPARE = "contract_stop" as PredictionJoker;
+
 leagueJokerContract("in-memory fake", async () => {
+  const catalogue = PREDICTION_JOKERS.map((joker): CatalogueJoker => ({ joker, active: true }));
+  let later = 0;
   const events: { id: string; lockAt: string; national?: boolean }[] = ["e1", "e2", "e3"].map(
     (id) => ({ id, lockAt: new Date(Date.now() + 3_600_000).toISOString() }),
   );
@@ -23,6 +29,8 @@ leagueJokerContract("in-memory fake", async () => {
     ["e1", "e2", "e3"].map((id) => [id, [{ userId: "anna", podium }]]),
   );
   const store = createInMemoryLeagueJokerStore({
+    catalogue: { predictions: catalogue, manager: [] },
+    now: () => new Date(Date.now() + later),
     leagues: [league],
     events,
     podiums,
@@ -51,6 +59,20 @@ leagueJokerContract("in-memory fake", async () => {
         league.members.push(userId);
         podiums[eventId]!.push({ userId, podium });
       }
+    },
+    spare: {
+      joker: SPARE,
+      add: () => {
+        catalogue.push({ joker: SPARE, active: true, activatedAt: "2026-10-01T08:00:00Z" });
+        league.jokers.push(SPARE);
+      },
+      drop: () => {
+        catalogue.pop();
+        league.jokers.pop();
+      },
+      forward: () => {
+        later += 10_000;
+      },
     },
   };
 });
@@ -128,6 +150,21 @@ if (url && key) {
             where p.event_id = e.id and p.user_id = '${anna.userId}'
           ) x
           where e.id = '${eventId}'`),
+      spare: {
+        joker: SPARE,
+        add: () => {
+          sql(`insert into jokers (game, kind, position) values ('predictions', '${SPARE}', 99)`);
+          sql(`insert into league_jokers (league_id, kind) values ('${leagueId}', '${SPARE}')`);
+        },
+        // The leagues other tests made meanwhile received it too.
+        drop: () => {
+          sql(`delete from joker_cuts where kind = '${SPARE}'`);
+          sql(`delete from announcements where kind = 'joker' and title = 'Retiré'`);
+          sql(`delete from league_jokers where kind = '${SPARE}'`);
+          sql(`delete from jokers where kind = '${SPARE}'`);
+        },
+        forward: () => sql(`update joker_cuts set cut_at = now() where kind = '${SPARE}'`),
+      },
     };
   });
 } else {

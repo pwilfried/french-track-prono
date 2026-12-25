@@ -1,8 +1,10 @@
 import type { CompetitionAdminRepository } from "@/application/create-competition";
 import type { DisciplineRepository } from "@/application/disciplines";
+import type { LeagueJokerRepository } from "@/application/league-jokers";
 import type { EventReader } from "@/application/list-events";
 import type { RankingPageQuery, RankingPageRepository } from "@/application/ranking-page";
 import type { ScoringRuleRepository } from "@/application/scoring-rules";
+import type { JokerGame } from "@/domain/league-jokers";
 
 /**
  * The public data kept across requests (#693): it changes rarely and is the same for everyone.
@@ -10,7 +12,7 @@ import type { ScoringRuleRepository } from "@/application/scoring-rules";
  * face of each player (pseudo, bib, club, points) and nothing of the one reading them.
  * Personal data (predictions, leagues, profile, Manager) is never cached here.
  */
-export type PublicTag = "competitions" | "events" | "disciplines" | "scale" | "rankings";
+export type PublicTag = "competitions" | "events" | "disciplines" | "scale" | "rankings" | "jokers";
 
 export const PUBLIC_TAGS: readonly PublicTag[] = [
   "competitions",
@@ -18,6 +20,7 @@ export const PUBLIC_TAGS: readonly PublicTag[] = [
   "disciplines",
   "scale",
   "rankings",
+  "jokers",
 ];
 
 /** How long a cached read may be served without an invalidation (a missed one heals by then). */
@@ -38,6 +41,7 @@ export const STALE_AFTER = {
   // The scale of a competition holds the tolerance and the margin of each discipline (#1320).
   discipline: ["disciplines", "events", "scale"],
   scale: ["scale"],
+  joker: ["jokers"],
   player: ["rankings"],
   athlete: ["events"],
   club: ["rankings"],
@@ -97,6 +101,16 @@ export function cachedScale(repository: ScoringRuleRepository, memo: Memo): Scor
       "scale",
       "events",
     ]),
+  };
+}
+
+/** The catalogue of the jokers from the cache: which ones the rules explain (#2378). */
+export function cachedJokers(
+  repository: Pick<LeagueJokerRepository, "catalogue">,
+  memo: Memo,
+): Pick<LeagueJokerRepository, "catalogue"> {
+  return {
+    catalogue: memo((game: JokerGame) => repository.catalogue(game), "jokers", ["jokers"]),
   };
 }
 

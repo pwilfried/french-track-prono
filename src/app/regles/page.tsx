@@ -21,6 +21,7 @@ import type { Discipline } from "@/domain/discipline";
 import { disciplineRulesOf } from "@/domain/discipline-rules";
 
 import { messages } from "../messages.fr";
+import { loadJokersInPlay } from "../jokers-in-play";
 import { loadPlayerScale } from "../scale";
 import { publicDisciplines } from "../public-data";
 
@@ -45,9 +46,10 @@ async function loadTolerances(): Promise<Discipline[]> {
  * a change already planned is told before it starts (#1310).
  */
 export default async function RulesPage() {
-  const [{ scale, planned }, examples] = await Promise.all([
+  const [{ scale, planned }, examples, jokers] = await Promise.all([
     loadPlayerScale("predictions"),
     loadTolerances(),
+    loadJokersInPlay(),
   ]);
   // In force, like the rest: a tolerance just changed waits for the next competition (#1320).
   const tolerances = examples.map((d) => ({ ...d, ...disciplineRulesOf(scale, d.name) }));
@@ -116,7 +118,7 @@ export default async function RulesPage() {
               <FlairRulesBody scale={scale} />
             </RulesFold>
             <RulesFold id="joker" title={t.jokerTitle} hint={t.moreHints.jokers}>
-              <JokerRulesBody scale={scale} />
+              <JokerRulesBody scale={scale} jokers={jokers} />
             </RulesFold>
             <RulesFold id="faq" title={t.faqTitle} hint={t.moreHints.faq}>
               <ul className="flex flex-col gap-2 text-sm">

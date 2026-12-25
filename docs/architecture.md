@@ -365,6 +365,20 @@ Miroir, ceux du fil de la ligue (`league_moments`), donc du premier calcul : un 
 ensuite ne les change pas. La marge du Chrono est celle de la discipline dans la compétition (#1320). Un joker que ses ligues ne jouent presque pas (moins de 10 %) est encadré d'or
 (`rarelyPlayed`, `src/domain/joker-stats.ts`) ; être choisi par peu de ligues n'est pas une alerte.
 
+**Couper un joker partout (#2378).** L'arrêt d'urgence d'un joker (bug, trop fort, autre), depuis sa
+page du back-office, en Pronos comme en Manager. `admin_cut_joker()` le demande avec son motif et
+l'annonce aux joueurs ; la base attend 10 secondes (`joker_cuts.cut_at`), pendant lesquelles
+`admin_cancel_joker_cut()` l'annule. Ensuite la page appelle `admin_finish_joker_cut()`, ou la tâche
+`joker-cuts` s'en charge dans la minute si elle a été fermée. Le joker est éteint dans le catalogue :
+les lignes de `league_jokers` et `manager_league_jokers` restent (leur clé étrangère effacerait des
+cartes déjà jouées, donc des points). Les cartes posées sur une épreuve (une journée) pas encore
+verrouillée sont rendues, Espion compris ; les autres gardent leur effet. `admin_restore_joker()` le
+remet dans les ligues qui l'avaient, sans toucher `activated_at` : ni « Nouveau » ni alerte aux
+créateurs ; l'annonce est retirée. `set_joker_active()` refuse d'activer un joker coupé (FT070). Un
+joker éteint, coupé ou non, n'apparaît plus dans la main, avant de rejoindre, dans les règles ni à la
+création. Chaque action est dans l'Historique avec son motif (`cut_joker`, `cancel_joker_cut`,
+`restore_joker`), non annulable depuis l'Historique.
+
 **Jokers Manager (v0.24, #1091, décision du propriétaire du 22 nov. 2026).** Même catalogue (jeu
 `manager`) : une ligue Manager reçoit ses jokers à sa création (`manager_league_jokers`). Depuis
 #2212 (v0.66), le créateur d'une ligue privée en choisit exactement 5 actifs
@@ -783,7 +797,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Communauté (v0.19) | `league_moments`, `game_moments` (#1992), `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
 | Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts` |
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
-| Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `league_spy_trend()`, `set_joker_active()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
+| Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `league_spy_trend()`, `set_joker_active()`, `admin_cut_joker()`, `admin_cancel_joker_cut()`, `admin_finish_joker_cut()`, `admin_restore_joker()`, `admin_joker_cuts()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
 | Pentathlon du championnat (v0.68) | `pentathlons` (ouverture, publication, verrou passé, classement calculé), `bonus_questions` (`correct_answers` : les bonnes réponses, plusieurs à égalité), `bonus_answers` (`points_awarded`) |
 | Ma sélection (v0.68) | `national_team_games` (une ligne par compétition : ouverture, verrou, règles, publication), `national_team_picks` (un athlète choisi par ligne), `national_team_selections` (dates de l'annonce, grand absent) et `national_team_selected` (un athlète vraiment sélectionné par ligne, ses points) |
 

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { UseCaseError } from "@/application/errors";
 import type { JokerOutcome, LeagueJokerRepository } from "@/application/league-jokers";
 
+import type { JokerCut } from "@/domain/joker-cut";
 import type { JokerStats } from "@/domain/joker-stats";
 
 import { leaguePlaysOf, type LeaguePlayRow } from "./league-plays";
@@ -17,6 +18,9 @@ type JokerStatsRow = Omit<JokerStats, "joker" | "playedLeagues"> & {
   kind: string;
   played_leagues: number;
 };
+
+/** A row of `admin_joker_cuts` (#2378). */
+type JokerCutRow = Omit<JokerCut, "joker"> & { kind: string };
 
 /** What `play_league_joker` and `remove_league_joker` raise, as outcomes. */
 const OUTCOMES: Record<string, JokerOutcome> = {
@@ -91,6 +95,61 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
         points: row.points === null ? null : Number(row.points),
         winners: row.winners,
       }));
+    },
+
+    async cuts(game) {
+      const { data, error } = await client
+        .rpc("admin_joker_cuts")
+        .eq("game", game)
+        .returns<JokerCutRow[]>();
+      if (error?.code === "42501") return "not_admin";
+      if (error) fail();
+      return (data as JokerCutRow[]).map(({ id, kind, reason, seconds, done, cards }) => ({
+        id,
+        joker: kind,
+        reason,
+        seconds,
+        done,
+        cards,
+      }));
+    },
+
+    async cut(game, joker, { reason, announcement }) {
+      const { error } = await client.rpc("admin_cut_joker", {
+        p_game: game,
+        p_kind: joker,
+        p_reason: reason,
+        p_title: announcement.title,
+        p_subtitle: announcement.subtitle,
+      });
+      if (!error) return "planned";
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "P0002") return "unknown";
+      if (error.code === "FT127") return "already_off";
+      if (error.code === "22023") return "invalid";
+      return fail();
+    },
+
+    async cancelCut(id) {
+      const { data, error } = await client.rpc("admin_cancel_joker_cut", { p_id: id });
+      if (error?.code === "42501") return "not_admin";
+      if (error) fail();
+      return data === true ? "cancelled" : "too_late";
+    },
+
+    async finishCut(id) {
+      const { data, error } = await client.rpc("admin_finish_joker_cut", { p_id: id });
+      if (error?.code === "42501") return "not_admin";
+      if (error) fail();
+      return data === true ? "done" : "waiting";
+    },
+
+    async restore(game, joker) {
+      const { error } = await client.rpc("admin_restore_joker", { p_game: game, p_kind: joker });
+      if (!error) return "saved";
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "P0002") return "unknown";
+      return fail();
     },
 
     async leagueJokers(leagueId) {

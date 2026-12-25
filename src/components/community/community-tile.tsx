@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Calendar, Flag, Mic, Target } from "@/components/game/icons";
+import { Calendar, Cards, Flag, Mic, Target } from "@/components/game/icons";
 import { PAGE_TITLE } from "@/components/game/section-title";
 import type { Announcement } from "@/domain/community";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,13 @@ export function TileIcon({ children, red = false }: { children: ReactNode; red?:
 
 /** The line drawing of each kind of announcement: a microphone for an episode, and so on. */
 export function AnnouncementGlyph({ kind }: { kind: Announcement["kind"] }) {
-  const Glyph = { episode: Mic, competition_open: Flag, schedule: Calendar, scale: Target }[kind];
+  const Glyph = {
+    episode: Mic,
+    competition_open: Flag,
+    schedule: Calendar,
+    scale: Target,
+    joker: Cards,
+  }[kind];
   return <Glyph />;
 }
 

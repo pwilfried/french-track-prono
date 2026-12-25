@@ -1,7 +1,8 @@
 import type { JokerBoardCard } from "@/application/league-jokers";
 import type { JokerView } from "@/components/admin/joker-board";
 import { jokerArt, MANAGER_JOKER_DRAWING } from "@/components/game/joker-drawings";
-import type { JokerValues } from "@/domain/joker-values";
+import { DEFAULT_JOKER_VALUES, type JokerValues } from "@/domain/joker-values";
+import type { JokerCut } from "@/domain/joker-cut";
 import { isPredictionJoker, type JokerGame } from "@/domain/league-jokers";
 import { isManagerJoker } from "@/domain/manager-jokers";
 
@@ -38,23 +39,36 @@ function face(game: JokerGame, joker: string, values: JokerValues) {
   return { name: joker, effect: null, explain: null, art: null };
 }
 
+/** The name on the card of a joker. */
+export const jokerName = (game: JokerGame, joker: string) =>
+  face(game, joker, DEFAULT_JOKER_VALUES).name;
+
 /** The jokers of a game as the back-office shows them, `explain` being the whole rule. */
 export function jokerViews(
   game: JokerGame,
-  board: { off: JokerBoardCard[]; on: JokerBoardCard[] },
+  board: { off: JokerBoardCard[]; on: JokerBoardCard[]; stopped: JokerBoardCard[] },
   values: JokerValues,
 ) {
-  const total = board.off.length + board.on.length;
+  const { on, off, stopped } = board;
+  const total = on.length + off.length + stopped.length;
   const view =
     (start: number) =>
-    (card: JokerBoardCard, i: number): JokerView & { explain: string | null } => ({
+    (
+      card: JokerBoardCard,
+      i: number,
+    ): JokerView & { explain: string | null; cut: JokerCut | null } => ({
       joker: card.joker,
       ...face(game, card.joker, values),
       number: start + i,
       total,
       stats: card.stats,
       rare: card.rare,
+      cut: card.cut,
       href: `/admin/jokers/${GAME_SLUGS[game]}/${card.joker}`,
     });
-  return { on: board.on.map(view(1)), off: board.off.map(view(board.on.length + 1)) };
+  return {
+    on: on.map(view(1)),
+    off: off.map(view(on.length + 1)),
+    stopped: stopped.map(view(on.length + off.length + 1)),
+  };
 }

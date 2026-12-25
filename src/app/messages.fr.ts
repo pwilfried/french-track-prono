@@ -656,6 +656,7 @@ export const messages = {
         competition_open: "Compétition ouverte",
         schedule: "Programme publié",
         scale: "Barème",
+        joker: "Joker",
       },
       listen: "Écouter l'épisode",
       see: "Voir",
@@ -4332,6 +4333,9 @@ export const messages = {
       apply_manager_prices: "Prix Manager appliqués",
       review_suggestion: "Suggestion traitée",
       set_joker: "Joker modifié",
+      cut_joker: "Joker coupé partout",
+      cancel_joker_cut: "Coupure de joker annulée",
+      restore_joker: "Joker remis dans ses ligues",
       exclude_from_ranking: "Exclusion d'un classement",
       dismiss_podium_flag: "Podium gardé tel quel",
       set_pentathlon_answer: "Réponse du pentathlon validée",
@@ -4425,10 +4429,13 @@ export const messages = {
     yes: "actif",
     no: "retiré",
     none: "rien",
-    /** The ready reasons of an exclusion from a ranking (#1316), by code; others are shown as written. */
+    /** The ready reasons, by code: an exclusion from a ranking (#1316), a joker stopped (#2378); others are shown as written. */
     reasons: {
       multi_account: "multi-compte",
       copied_predictions: "pronos copiés",
+      // The stop of a joker (#2378).
+      bug: "bug dans le calcul",
+      too_strong: "trop fort",
       other: "autre",
     } as Record<string, string>,
     reason: (reason: string) => `motif : ${messages.adminLog.reasons[reason] ?? reason}`,
@@ -4888,7 +4895,7 @@ export const messages = {
     choose: {
       text: "Choisis 5 cartes. Chaque joueur reçoit les mêmes, à jouer une fois chacune.",
       publicText:
-        "Une ligue publique se joue toujours avec ces 4 jokers, pour que ce soit simple entre inconnus.",
+        "Une ligue publique se joue toujours avec ces jokers, pour que ce soit simple entre inconnus.",
       sets: "Sélections toutes prêtes",
       setName: { classic: "Classique", chaos: "Chaos" },
       setHint: { classic: "Chacun joue pour soi.", chaos: "On peut gêner les autres." },
@@ -5070,6 +5077,55 @@ export const messages = {
       choice: "Les créateurs le choisissent, ou non : aucune ligue ne le reçoit d'office.",
       removeHelp:
         "Si tu le retires, plus personne ne peut le choisir ni le jouer, même dans les ligues qui l'ont. Les cartes déjà posées restent.",
+    },
+    /** « Couper partout » (#2378): the emergency stop of a joker, with its reason and its undo. */
+    adminCut: {
+      stoppedTitle: (n: number) => `${n} ${n === 1 ? "coupé" : "coupés"} partout`,
+      stoppedBadge: "Coupé partout",
+      /** The link of a stopped joker in the list. */
+      open: "Voir",
+      openNamed: (name: string) => `Voir ${name}`,
+      title: "Couper partout",
+      help: "Retire le joker de toutes les ligues, prévient les joueurs et rend les cartes pas encore verrouillées. Les points déjà gagnés ne bougent pas.",
+      reasonLabel: "Motif",
+      reason: { bug: "Bug dans le calcul", too_strong: "Trop fort", other: "Autre" },
+      pickReason: "Choisis un motif pour couper",
+      cut: (name: string) => `Couper ${name} partout`,
+      cutting: "Coupure en cours…",
+      waiting: (leagues: number) =>
+        leagues === 0
+          ? "Coupure dans quelques secondes."
+          : `Coupure dans quelques secondes, dans ${leaguesCount(leagues)}.`,
+      willReturn: (cards: number) =>
+        cards === 0
+          ? "Aucune carte à rendre. L'annonce part avec."
+          : cards === 1
+            ? "1 carte posée sur une épreuve pas encore verrouillée sera rendue. L'annonce part avec."
+            : `${bigNumber(cards)} cartes posées sur des épreuves pas encore verrouillées seront rendues. L'annonce part avec.`,
+      cancel: "Annuler la coupure",
+      cancelling: "Annulation en cours…",
+      cancelled: (name: string) => `Coupure annulée : ${name} reste dans ses ligues.`,
+      done: (name: string, cards: number) =>
+        `${name} coupé partout. ${
+          cards === 0
+            ? "Aucune carte à rendre"
+            : `${bigNumber(cards)} ${cards === 1 ? "carte rendue" : "cartes rendues"}`
+        }, annonce publiée.`,
+      why: (reason: string) => `Motif : ${reason}. Noté dans l'Historique.`,
+      restore: "Le remettre dans toutes les ligues",
+      restoring: "Remise en cours…",
+      restored: (name: string) => `${name} est de retour dans ses ligues.`,
+      /** What the players read: 60 characters at most, then 120. */
+      announcement: {
+        title: (name: string) => `Joker retiré : ${name}`,
+        subtitle: {
+          bug: "Un bug dans son calcul. Ta carte pas encore verrouillée est rendue, les points déjà gagnés restent.",
+          too_strong:
+            "Il était trop fort. Ta carte pas encore verrouillée est rendue, les points déjà gagnés restent.",
+          other:
+            "Il quitte les ligues. Ta carte pas encore verrouillée est rendue, les points déjà gagnés restent.",
+        },
+      },
     },
     /** The value of a joker, set with − and + (#1311, #2377). */
     adminValue: {
@@ -6498,6 +6554,7 @@ export const messages = {
       "manager-rounds": "Tours du Manager",
       "manager-lineup-carry-over": "Compos Manager reconduites",
       "league-seasons": "Saisons des ligues",
+      "joker-cuts": "Coupures de jokers",
       "cron-history-purge": "Ménage des journaux",
     },
     /** What the last run did, when it did something. */
@@ -6510,6 +6567,7 @@ export const messages = {
       "manager-rounds": (n: number) => `${n} ${n === 1 ? "tour clos" : "tours clos"}`,
       "manager-lineup-carry-over": (n: number) =>
         `${n} ${n === 1 ? "compo reconduite" : "compos reconduites"}`,
+      "joker-cuts": (n: number) => `${n} ${n === 1 ? "joker coupé" : "jokers coupés"}`,
     },
     neverRan: "Jamais lancée",
     failedRun: "en échec",
@@ -9124,6 +9182,10 @@ export const messages = {
       "Trop tard : cette épreuve vient d'être verrouillée. Ton podium n'a pas été enregistré.",
     SCORING_RULE_INVALID:
       "Une valeur du barème sort de ses bornes : reviens au barème et règle-la avec − et +.",
+    JOKER_CUT_REASON_MISSING: "Choisis un motif pour couper ce joker.",
+    JOKER_CUT_TOO_LATE:
+      "Trop tard pour annuler : le joker est coupé. Tu peux le remettre dans toutes les ligues.",
+    JOKER_ALREADY_OFF: "Ce joker est déjà retiré, ou sa coupure est en cours. Recharge la page.",
     JOKER_VALUE_INVALID: "Cette valeur sort des bornes du joker : règle-la avec − et +.",
     SCORING_RULE_UNKNOWN: "Cette ligne du barème n'existe pas.",
     SCORING_RULES_UNAVAILABLE:

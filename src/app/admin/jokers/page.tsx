@@ -47,6 +47,7 @@ export default async function JokersPage({
             key={game}
             off={jokers.off}
             on={jokers.on}
+            stopped={jokers.stopped}
             watch={jokers.watch}
             setActive={setJokerActiveAction.bind(null, game)}
           />

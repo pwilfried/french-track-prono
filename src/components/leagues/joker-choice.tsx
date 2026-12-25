@@ -206,7 +206,10 @@ export function JokerChoicePicker({
   const [chosen, setChosen] = useState<readonly string[]>(() =>
     (initial ?? deck.initial).filter((j) => available.includes(j)),
   );
-  const [open, setOpen] = useState(() => !deck.sets || excessCards(chosen) > 0);
+  // Unfolded when there is something to do: a card too many, or one to pick (#2378).
+  const [open, setOpen] = useState(
+    () => !deck.sets || excessCards(chosen) > 0 || missingCards(chosen) > 0,
+  );
   const [refused, setRefused] = useState<string | null>(null);
   const hand = deck.order.filter((j) => chosen.includes(j));
   const set = jokerSetOf(chosen);

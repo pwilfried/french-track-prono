@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { JokerCutPanel } from "@/components/admin/joker-cut";
 import { JokerFigures } from "@/components/admin/joker-board";
 import { ErrorNotice } from "@/components/error-notice";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
@@ -13,6 +14,12 @@ import { messages } from "../../../../messages.fr";
 import { loadScaleTargets } from "../../../bareme/targets";
 import { AdminShell } from "../../../competitions/admin-shell";
 import { adminOnly } from "../../../guard";
+import {
+  cancelJokerCutAction,
+  cutJokerAction,
+  finishJokerCutAction,
+  restoreJokerAction,
+} from "../../actions";
 import { boardHref, gameOfSlug } from "../../cards";
 import { JokerValueForm } from "../../joker-value-form";
 import { loadJokers } from "../../load";
@@ -22,7 +29,8 @@ const text = messages.leagueJokers;
 
 /**
  * The page of a joker (#1312, boards/1310 `Joker`): its card and its whole rule, its figures of
- * the season, its value when it has one (#1311, #2377), the leagues that have it.
+ * the season, its value when it has one (#1311, #2377), its emergency stop (#2378), always at the
+ * same place so that what happens shows where the admin tapped, the leagues that have it.
  */
 export default async function JokerPage({
   params,
@@ -46,9 +54,10 @@ export default async function JokerPage({
       </AdminShell>
     );
   }
-  const card = [...jokers.on, ...jokers.off].find((c) => c.joker === joker);
+  const card = [...jokers.on, ...jokers.off, ...jokers.stopped].find((c) => c.joker === joker);
   if (!card) notFound();
   const active = jokers.on.includes(card);
+  const stopped = card.cut?.done === true;
   const valued = isValuedJoker(joker) ? joker : null;
   // The first competition a value saved now counts for.
   const next = valued ? ((await loadScaleTargets(client))?.next ?? null) : null;
@@ -65,7 +74,11 @@ export default async function JokerPage({
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <p className="text-sm font-bold">
-            {active ? text.adminBoard.leagues(card.stats.leagues) : text.adminBoard.off}
+            {stopped
+              ? text.adminCut.stoppedBadge
+              : active
+                ? text.adminBoard.leagues(card.stats.leagues)
+                : text.adminBoard.off}
           </p>
           <p className="text-sm text-muted-foreground">{card.explain ?? text.adminBoard.unknown}</p>
         </div>
@@ -93,27 +106,41 @@ export default async function JokerPage({
         </section>
       )}
 
-      <section aria-labelledby="joker-leagues" className="flex flex-col gap-2">
-        <h2 id="joker-leagues" className={SECTION_TITLE}>
-          {text.adminBoard.inLeagues}
-        </h2>
-        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3.5">
-          {active ? (
-            <>
-              <p className="text-sm">{text.adminBoard.choice}</p>
-              <p className="text-sm text-muted-foreground">{text.adminBoard.removeHelp}</p>
-              <RemoveJoker game={game} joker={card.joker} name={card.name} />
-            </>
-          ) : (
-            <>
-              <p className="text-sm">{text.adminBoard.offHelp}</p>
-              <Link href={back.href} className={GAME_OUTLINE_BUTTON}>
-                {text.adminBoard.toList}
-              </Link>
-            </>
-          )}
-        </div>
-      </section>
+      {(active || card.cut) && (
+        <JokerCutPanel
+          name={card.name}
+          leagues={card.stats.leagues}
+          cut={card.cut}
+          onCut={cutJokerAction.bind(null, game, joker)}
+          onCancel={cancelJokerCutAction}
+          onFinish={finishJokerCutAction}
+          onRestore={restoreJokerAction.bind(null, game, joker)}
+        />
+      )}
+
+      {!card.cut && (
+        <section aria-labelledby="joker-leagues" className="flex flex-col gap-2">
+          <h2 id="joker-leagues" className={SECTION_TITLE}>
+            {text.adminBoard.inLeagues}
+          </h2>
+          <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3.5">
+            {active ? (
+              <>
+                <p className="text-sm">{text.adminBoard.choice}</p>
+                <p className="text-sm text-muted-foreground">{text.adminBoard.removeHelp}</p>
+                <RemoveJoker game={game} joker={card.joker} name={card.name} />
+              </>
+            ) : (
+              <>
+                <p className="text-sm">{text.adminBoard.offHelp}</p>
+                <Link href={back.href} className={GAME_OUTLINE_BUTTON}>
+                  {text.adminBoard.toList}
+                </Link>
+              </>
+            )}
+          </div>
+        </section>
+      )}
     </AdminShell>
   );
 }

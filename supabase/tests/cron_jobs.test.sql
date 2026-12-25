@@ -12,8 +12,8 @@ select is((select schedule from cron.job where jobname = 'cron-history-purge'),
   '*/10 * * * *', 'the cron history is purged every 10 minutes');
 select is((select count(*)::int from cron.job
            where jobname in ('push-notifications', 'manager-rounds', 'manager-lineup-carry-over',
-                             'cron-history-purge')
-             and command like 'select private.cron_run(%'), 4,
+                             'cron-history-purge', 'joker-cuts')
+             and command like 'select private.cron_run(%'), 5,
   'every job goes through cron_run, once');
 
 -- No overlap: while another session holds the job, a run ends at once, doing nothing. Tested

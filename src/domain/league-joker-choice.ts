@@ -70,6 +70,10 @@ export function missingCards(jokers: readonly string[]): number {
   return Math.max(0, JOKER_HAND_SIZE - jokers.length);
 }
 
+/** How many cards a hand proposed at first lacks: one the admin turned off is not replaced (#2378). */
+export const missingAtFirst = (proposed: readonly string[], available: readonly string[]) =>
+  missingCards(proposed.filter((joker) => available.includes(joker)));
+
 /** How many cards too many: a league made before v0.65 keeps its 9 until the creator saves 5. */
 export function excessCards(jokers: readonly string[]): number {
   return Math.max(0, jokers.length - JOKER_HAND_SIZE);
