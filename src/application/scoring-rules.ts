@@ -78,16 +78,15 @@ export function competitionScoringRules(ports: {
   };
 }
 
-/**
- * Not negative (0 switches a bonus off, #1310); the flair threshold is a share, at most 1; a joker
- * value stays within its bounds (#1311).
- */
-function checkRuleValue({ key, value }: ScoringRule): void {
-  const joker = valuedJokerOf(key);
-  if (joker && !isJokerValue(joker, value)) throw new UseCaseError("JOKER_VALUE_INVALID");
-  if (!Number.isFinite(value) || value < 0 || (key === "flair_threshold" && value > 1)) {
-    throw new UseCaseError("SCORING_RULE_INVALID");
-  }
+/** Not negative (0 switches a bonus off, #1310); the flair threshold is a share, at most 1. */
+export const isRuleValue = ({ key, value }: ScoringRule) =>
+  Number.isFinite(value) && value >= 0 && (key !== "flair_threshold" || value <= 1);
+
+/** A joker value also stays within its bounds, on one of its steps (#1311). */
+function checkRuleValue(rule: ScoringRule): void {
+  const joker = valuedJokerOf(rule.key);
+  if (joker && !isJokerValue(joker, rule.value)) throw new UseCaseError("JOKER_VALUE_INVALID");
+  if (!isRuleValue(rule)) throw new UseCaseError("SCORING_RULE_INVALID");
 }
 
 /** The admin changes one value, for the competitions whose first lock is still to come. */

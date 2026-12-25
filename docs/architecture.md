@@ -213,6 +213,12 @@ Conséquences :
   comptent à l'affichage : chaque ligne de points porte les valeurs de sa compétition
   (`RankingLine.jokerValues`), donc un changement ne touche jamais un classement déjà joué. Filet et
   Espion n'ont pas de valeur. Les cartes montrent la valeur en vigueur.
+- **Rejouer un barème avant de l'enregistrer (#2376).** `replayScale`
+  (`src/application/replay-scale.ts`, admin seulement) rejoue des valeurs proposées sur la dernière
+  compétition finie avec au moins une finale au podium complet, sans rien écrire : pronos touchés sur
+  le total, écart moyen de points par prono (donc par finale jouée), rangs 1 à 10 qui n'ont plus les
+  mêmes joueurs. Les deux classements passent par `scoreEvent` ; « avant » prend le barème de cette
+  compétition, et les joueurs bloqués ou exclus du général n'y comptent pas. Ne rend que des totaux.
 - Les joueurs ne peuvent pas écrire dans `score_events` (policy `admin_write` réservée à l'admin).
 - Les classements général, de famille et des clubs (`/classement`) sont additionnés par la base
   (#1854) : `ranking_page(compétitions, précédentes, famille, décalage, limite)` rend une ligne par

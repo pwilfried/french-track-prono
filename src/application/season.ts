@@ -14,7 +14,7 @@ export interface SeasonRepository {
 }
 
 /** The cutover of the season; the default one (1 October) when it cannot be read. */
-export function getSeasonCutover(ports: { seasons: SeasonRepository }) {
+export function getSeasonCutover(ports: { seasons: Pick<SeasonRepository, "cutover"> }) {
   return {
     async execute(): Promise<SeasonCutover> {
       try {
