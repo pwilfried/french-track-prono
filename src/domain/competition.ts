@@ -191,3 +191,24 @@ export function readinessPercent(finals: { ready: number }[]): number | null {
   const done = finals.reduce((sum, f) => sum + f.ready, 0);
   return Math.round((done / (finals.length * 3)) * 100);
 }
+
+/** Whether a text is a day of the calendar (YYYY-MM-DD). */
+export function isDay(value: string): boolean {
+  const date = new Date(`${value}T00:00:00Z`);
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(date.getTime()) &&
+    date.toISOString().startsWith(value)
+  );
+}
+
+/** The day one month before `day` (YYYY-MM-DD), the last of that month when it is shorter. */
+export function monthBefore(day: string): string {
+  const [year, month, date] = day.split("-").map(Number) as [number, number, number];
+  const previous = new Date(Date.UTC(year, month - 2, 1));
+  const lastDay = new Date(
+    Date.UTC(previous.getUTCFullYear(), previous.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  previous.setUTCDate(Math.min(date, lastDay));
+  return previous.toISOString().slice(0, 10);
+}

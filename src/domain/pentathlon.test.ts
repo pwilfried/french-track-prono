@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   checkPentathlon,
   defaultPentathlon,
-  pentathlonState,
   pentathlonTotal,
   type PentathlonDraft,
 } from "./pentathlon";
@@ -120,13 +119,5 @@ describe("checkPentathlon", () => {
         error: "PENTATHLON_OPENING_INVALID",
       });
     }
-  });
-});
-
-describe("pentathlonState", () => {
-  it("reads to create, draft or published", () => {
-    expect(pentathlonState(null)).toBe("new");
-    expect(pentathlonState({ publishedAt: null })).toBe("draft");
-    expect(pentathlonState({ publishedAt: "2027-08-01T10:00:00Z" })).toBe("published");
   });
 });

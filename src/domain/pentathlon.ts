@@ -1,3 +1,5 @@
+import { isDay, monthBefore } from "./competition";
+
 /**
  * The championship pentathlon (#2339, #1833): five questions on the season's major championship,
  * set by the admin and published once. The bounds below are those of the database
@@ -50,14 +52,6 @@ export type PentathlonError =
   | "PENTATHLON_POINTS_INVALID"
   | "PENTATHLON_OPENING_INVALID";
 
-/** Where a pentathlon stands, as the competition sheet shows it: to create, draft, published. */
-export type PentathlonState = "new" | "draft" | "published";
-
-export function pentathlonState(pentathlon: { publishedAt: string | null } | null) {
-  if (!pentathlon) return "new" as const;
-  return pentathlon.publishedAt ? ("published" as const) : ("draft" as const);
-}
-
 /** The total shown to the admin: the points of five right answers. */
 export function pentathlonTotal(questions: Pick<PentathlonQuestion, "points">[]): number {
   return questions.reduce((sum, q) => sum + (Number.isFinite(q.points) ? q.points : 0), 0);
@@ -70,17 +64,6 @@ export type PentathlonDefaultTexts = {
 };
 
 const DEFAULT_TYPES: PentathlonAnswerType[] = ["number", "country", "choice", "athlete", "family"];
-
-/** The day one month before `day` (YYYY-MM-DD), the last of that month when it is shorter. */
-function monthBefore(day: string): string {
-  const [year, month, date] = day.split("-").map(Number) as [number, number, number];
-  const previous = new Date(Date.UTC(year, month - 2, 1));
-  const lastDay = new Date(
-    Date.UTC(previous.getUTCFullYear(), previous.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  previous.setUTCDate(Math.min(date, lastDay));
-  return previous.toISOString().slice(0, 10);
-}
 
 /**
  * The five questions proposed before the first save (boards/1833): medals of France, first
@@ -102,15 +85,6 @@ export function defaultPentathlon(
       pointsPerGap: answerType === "number" ? PENTATHLON_DEFAULT_POINTS_PER_GAP : null,
     })),
   };
-}
-
-function isDay(value: string): boolean {
-  const date = new Date(`${value}T00:00:00Z`);
-  return (
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    !Number.isNaN(date.getTime()) &&
-    date.toISOString().startsWith(value)
-  );
 }
 
 const wholeBetween = (value: number, min: number, max: number) =>
