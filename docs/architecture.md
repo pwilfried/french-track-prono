@@ -405,7 +405,9 @@ l'annonce aux joueurs ; la base attend 10 secondes (`joker_cuts.cut_at`), pendan
 `joker-cuts` s'en charge dans la minute si elle a été fermée. Le joker est éteint dans le catalogue :
 les lignes de `league_jokers` et `manager_league_jokers` restent (leur clé étrangère effacerait des
 cartes déjà jouées, donc des points). Les cartes posées sur une épreuve (une journée) pas encore
-verrouillée sont rendues, Espion compris ; les autres gardent leur effet. `admin_restore_joker()` le
+verrouillée sont rendues, Espion compris ; les autres gardent leur effet. Une finale (une journée)
+rouverte après la coupure rend aussi les siennes (`private.give_back_reopened_cards()`, #2551) ; un
+joker simplement retiré garde ses cartes. `admin_restore_joker()` le
 remet dans les ligues qui l'avaient, sans toucher `activated_at` : ni « Nouveau » ni alerte aux
 créateurs ; l'annonce est retirée. `set_joker_active()` refuse d'activer un joker coupé (FT070). Un
 joker éteint, coupé ou non, n'apparaît plus dans la main, avant de rejoindre, dans les règles ni à la
