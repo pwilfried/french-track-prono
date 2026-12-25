@@ -122,6 +122,41 @@ export function competitionEditRepositoryContract(
       expect((await w.admin.find(slug))?.eventList.map((e) => e.slug)).toEqual([predicted]);
     });
 
+    it("keeps the first lock of a published competition once passed, whatever moves then", async () => {
+      const w = await world();
+      const { slug } = await setUp(w);
+      const add = (n: number, lockAt: string) =>
+        w.admin.addEvent(slug, {
+          slug: `${slug}-f-200m-${n}`,
+          discipline: "200 m",
+          gender: "F",
+          round: "final",
+          startsAt: lockAt,
+          lockAt,
+        }) as Promise<string>;
+      const firstLock = async () =>
+        (await w.admin.list()).find((c) => c.slug === slug)?.firstLockAt ?? null;
+      const FIRST = "2000-06-10T18:30:00.000Z";
+      const first = await add(1, FIRST);
+      const second = await add(2, "2000-06-10T19:30:00.000Z");
+      expect(await firstLock()).toBeNull();
+
+      await w.admin.publish(slug);
+      await w.admin.updateEvent(first, {
+        round: "final",
+        startsAt: "2099-06-10T18:30:00.000Z",
+        lockAt: "2099-06-10T18:30:00.000Z",
+        reopen: true,
+        reason: "Storm",
+      });
+      expect(await firstLock()).toBe(FIRST);
+
+      await w.admin.removeEvent(second);
+      await add(3, "2000-06-09T18:30:00.000Z");
+      expect(await firstLock()).toBe(FIRST);
+      await w.admin.remove(slug);
+    });
+
     it("changes a locked event only with a reason (« Corriger une erreur »)", async () => {
       const w = await world();
       const { slug } = await setUp(w);

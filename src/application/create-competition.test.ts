@@ -33,6 +33,7 @@ function repository(isAdmin = true) {
         withResults: 0,
         featured: false,
         finalEvents: [],
+        firstLockAt: null,
         draft: false,
       },
       {
@@ -51,6 +52,7 @@ function repository(isAdmin = true) {
         withResults: 0,
         featured: false,
         finalEvents: [],
+        firstLockAt: null,
         draft: false,
       },
       {
@@ -69,6 +71,7 @@ function repository(isAdmin = true) {
         withResults: 0,
         featured: false,
         finalEvents: [],
+        firstLockAt: null,
         draft: false,
       },
     ],
@@ -90,6 +93,7 @@ function repository(isAdmin = true) {
             withResults: 0,
             featured: false,
             finalEvents: [],
+            firstLockAt: null,
             draft: true,
             eventList: [
               {

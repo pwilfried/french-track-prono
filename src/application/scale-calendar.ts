@@ -29,8 +29,16 @@ const published = async (ports: Calendar) =>
     .filter((c) => !c.draft)
     .sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.slug.localeCompare(b.slug));
 
-/** Past its first lock, a competition keeps its scale to the end (#1309). */
-const hasLocked = async (ports: Calendar, slug: string, now: Date) =>
+/**
+ * Past its first lock, a competition keeps its scale to the end (#1309), even when its events are
+ * all put off after it (#2548).
+ */
+const hasLocked = async (
+  ports: Calendar,
+  { slug, firstLockAt }: Pick<CompetitionSummary, "slug" | "firstLockAt">,
+  now: Date,
+) =>
+  firstLockAt !== null ||
   (await ports.events.listByCompetition(slug)).some((e) => Date.parse(e.lockAt) <= now.getTime());
 
 /**
@@ -48,7 +56,7 @@ export function scaleTargets(ports: Calendar) {
       for (const competition of (await published(ports)).filter((c) => c.endsOn >= today)) {
         // The later ones have not locked either: no need to read their events.
         if (next && competition.startsOn > today) break;
-        if (await hasLocked(ports, competition.slug, input.now)) underway.push(target(competition));
+        if (await hasLocked(ports, competition, input.now)) underway.push(target(competition));
         else next ??= target(competition);
       }
       return { next, underway };
@@ -75,9 +83,9 @@ export function playerScale(
       const current = await ports.rules.list();
       const today = dayOf(input.now);
       const started = (await published(ports)).filter((c) => c.startsOn <= today).reverse();
-      for (const { slug } of started) {
-        if (!(await hasLocked(ports, slug, input.now))) continue;
-        const rules = await ports.rules.ofCompetition(slug);
+      for (const competition of started) {
+        if (!(await hasLocked(ports, competition, input.now))) continue;
+        const rules = await ports.rules.ofCompetition(competition.slug);
         const changes = scaleChanges(rules, current).filter(
           (c) => isValuedManagerJoker(valuedJokerOf(c.key)) === (input.game === "manager"),
         );
