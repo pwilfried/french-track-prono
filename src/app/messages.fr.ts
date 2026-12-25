@@ -349,29 +349,41 @@ export const messages = {
       wrongPlace: number;
       perfectPodium: number;
       markExact: number;
-    }) =>
-      [
-        {
+      /** A perfect podium with the joker; null when the joker is not in play. */
+      double: number | null;
+      allOrNothing: number | null;
+    }) => {
+      const jokers = [
+        f.double ? `${points(f.double)} avec le ${LEAGUE_JOKER_NAMES.double}` : null,
+        f.allOrNothing
+          ? `${points(f.allOrNothing)} avec le ${LEAGUE_JOKER_NAMES.all_or_nothing}`
+          : null,
+      ].filter(Boolean);
+      const bonus = f.perfectPodium > 3 * f.exactSlot;
+      return [
+        f.perfectPodium > 0 && {
           id: "game-perfect-podium",
           title: "Le podium parfait",
-          body: `Les trois athlètes à la bonne place : ${points(f.perfectPodium)} pour une seule épreuve, bonus du podium parfait compris.`,
+          body: `Les trois athlètes à la bonne place : ${points(f.perfectPodium)} pour une seule épreuve${bonus ? ", bonus du podium parfait compris" : ""}.`,
         },
-        {
+        jokers.length > 0 && {
           id: "game-league-jokers",
           title: "Les jokers de ligue",
-          body: `Dans une ligue, chaque joker ne se joue qu'une fois : un podium parfait rapporte ${points(2 * f.perfectPodium)} avec le Double, ${points(3 * f.perfectPodium)} avec le Tout ou rien.`,
+          body: `Dans une ligue, chaque joker ne se joue qu'une fois : un podium parfait rapporte ${jokers.join(", ")}.`,
         },
-        {
-          id: "game-wrong-place",
-          title: "Sur le podium, mais pas à sa place",
-          body: `Un athlète bien placé rapporte ${points(f.exactSlot)} ; sur le podium à une autre place, il rapporte quand même ${points(f.wrongPlace)}.`,
-        },
-        {
+        f.exactSlot > 0 &&
+          f.wrongPlace > 0 && {
+            id: "game-wrong-place",
+            title: "Sur le podium, mais pas à sa place",
+            body: `Un athlète bien placé rapporte ${points(f.exactSlot)} ; sur le podium à une autre place, il rapporte quand même ${points(f.wrongPlace)}.`,
+          },
+        f.markExact > 0 && {
           id: "game-mark",
           title: "La perf juste",
           body: `Pronostiquer la perf de tes athlètes est facultatif, mais chaque perf dans la tolérance de la discipline rapporte ${points(f.markExact)} de plus.`,
         },
-      ] as const,
+      ].filter((fact) => fact !== false);
+    },
   },
   clubNotices: {
     validated: (club: string) =>
@@ -756,7 +768,9 @@ export const messages = {
       const counted = parts.length > 0 ? `${parts.join(", ")}. ` : "";
       return exact === 3
         ? `${counted}Il n'y a pas mieux.`
-        : `${counted}Le podium parfait vaut ${points(perfectPoints)}.`;
+        : perfectPoints > 0
+          ? `${counted}Le podium parfait vaut ${points(perfectPoints)}.`
+          : counted.trim();
     },
     /** Read out once the race is over. */
     result: (total: number, verdict: string, detail: string) =>
@@ -851,7 +865,12 @@ export const messages = {
       },
       {
         title: "Marque des points",
-        text: `${exact} point${exact > 1 ? "s" : ""} par athlète à la bonne place, ${perfect} pour le podium parfait.`,
+        text:
+          exact > 0
+            ? `${points(exact)} par athlète à la bonne place, ${perfect} pour le podium parfait.`
+            : perfect > 0
+              ? `${points(perfect)} pour le podium parfait.`
+              : "Compare ton podium au podium officiel.",
       },
     ],
     dismiss: "Masquer « Comment ça marche »",
@@ -1918,7 +1937,7 @@ export const messages = {
       rulesTitle: "Comment sont calculés les points ?",
       rulesLines: (divisor: number, win: number) => [
         `Chaque titulaire marque les points World Athletics de sa marque, divisés par ${divisor}.`,
-        `Des bonus s'ajoutent : victoire (+${win}), record personnel, record de saison, records.`,
+        `Des bonus s'ajoutent : ${win > 0 ? `victoire (+${win}), ` : ""}record personnel, record de saison, records.`,
         "Un remplaçant entre si un titulaire de sa famille ne participe pas, ou selon ton remplacement tactique.",
         "Après le verrou, plus de changement : un oubli reprend ton dernier alignement.",
       ],
@@ -3860,7 +3879,7 @@ export const messages = {
         if (going === 0) return "0 point pour l'instant.";
         const selected = `${going} ${going === 1 ? "sélectionné" : "sélectionnés"}`;
         const more =
-          rare > 0 ? `, et ${bonus} pour ${rare} choix ${rare === 1 ? "rare" : "rares"}` : "";
+          bonus > 0 ? `, et ${bonus} pour ${rare} choix ${rare === 1 ? "rare" : "rares"}` : "";
         return `${points(total)} : ${selected}${more}.`;
       },
       rare: "choix rare",
@@ -5175,8 +5194,10 @@ export const messages = {
     exampleNames: ["Awa", "Nora", "Lena"],
     examplePlace: (exact: number) => `+${exact}`,
     perfectLead: "Podium parfait.",
-    perfect: (exact: number, bonus: number) =>
-      `${exact} point${exact > 1 ? "s" : ""} pour chaque bonne place, et ${bonus} de bonus.`,
+    perfect: (exact: number, bonus: number) => {
+      if (exact === 0) return `${points(bonus)} de bonus.`;
+      return `${points(exact)} pour chaque bonne place${bonus > 0 ? `, et ${bonus} de bonus` : ""}.`;
+    },
     almostLead: "Presque.",
     almost: "Ton athlète est sur le podium, mais à une autre place.",
     moreTitle: "Pour aller plus loin",
@@ -5239,13 +5260,38 @@ export const messages = {
     help: "Règles",
     allRules: "Toutes les règles",
     podiumTitle: "Le podium",
-    podium: (exact: number, wrong: number, perfect: number) =>
-      `Choisis le 1er, le 2e et le 3e. Chaque athlète à la bonne place rapporte ${exact} points, un athlète sur le podium mais à une autre place ${wrong} point${wrong > 1 ? "s" : ""}. Les trois dans l'ordre : ${perfect} points de bonus.`,
-    podiumExample: (exact: number, perfect: number) =>
-      `Exemple : podium parfait = 3 × ${exact} + ${perfect} = ${3 * exact + perfect} points.`,
+    podium: (exact: number, wrong: number, perfect: number) => {
+      const right = `Chaque athlète à la bonne place rapporte ${points(exact)}`;
+      const off = `un athlète sur le podium mais à une autre place ${points(wrong)}`;
+      return [
+        "Choisis le 1er, le 2e et le 3e.",
+        exact > 0 && wrong > 0 && `${right}, ${off}.`,
+        exact > 0 && wrong === 0 && `${right}.`,
+        exact === 0 &&
+          wrong > 0 &&
+          `Un athlète sur le podium mais à une autre place rapporte ${points(wrong)}.`,
+        perfect > 0 && `Les trois dans l'ordre : ${points(perfect)} de bonus.`,
+      ]
+        .filter(Boolean)
+        .join(" ");
+    },
+    /** Null when a perfect podium is worth nothing. */
+    podiumExample: (exact: number, perfect: number) => {
+      const total = 3 * exact + perfect;
+      if (total === 0) return null;
+      const sum = [exact > 0 && `3 × ${exact}`, perfect > 0 && `${perfect}`].filter(Boolean);
+      const detail = exact > 0 ? `${sum.join(" + ")} = ` : "";
+      return `Exemple : podium parfait = ${detail}${points(total)}.`;
+    },
     oddsTitle: "Les cotes",
-    odds: (a: number, b: number, c: number) =>
-      `Sur les compétitions avec cotes, tu choisis parmi les athlètes proposés ou « Autre athlète ». En plus du podium, chaque athlète rapporte sa cote × ${a} à la bonne place, × ${b} à une place d'écart, × ${c} à deux places.`,
+    odds: (a: number, b: number, c: number) => {
+      const rates = [
+        a > 0 && `× ${decimal(a)} à la bonne place`,
+        b > 0 && `× ${decimal(b)} à une place d'écart`,
+        c > 0 && `× ${decimal(c)} à deux places`,
+      ].filter(Boolean);
+      return `Sur les compétitions avec cotes, tu choisis parmi les athlètes proposés ou « Autre athlète ». En plus du podium, chaque athlète rapporte sa cote ${rates.join(", ")}.`;
+    },
     /** `product` is the exact odds × multiplier, rounded to `points` as in the scoring. */
     oddsExample: (odds: string, a: number, product: number, points: number) =>
       `Exemple : une athlète à ${odds} à la bonne place rapporte ${odds} × ${a} = ${
@@ -5254,15 +5300,21 @@ export const messages = {
     other:
       "« Autre athlète » est juste quand un athlète qui n'était pas proposé finit à cette place.",
     marksTitle: "Les perfs",
-    marks: (exact: number, near: number) =>
-      `Tu peux aussi pronostiquer la perf de chacun de tes athlètes : ${exact} points si tu es dans la tolérance de la discipline, ${near} dans le double. C'est facultatif.`,
+    marks: (exact: number, near: number) => {
+      const rates = [
+        exact > 0 && `${points(exact)} si tu es dans la tolérance de la discipline`,
+        near > 0 &&
+          `${points(near)} dans le double${exact > 0 ? "" : " de la tolérance de la discipline"}`,
+      ].filter(Boolean);
+      return `Tu peux aussi pronostiquer la perf de chacun de tes athlètes : ${rates.join(", ")}. C'est facultatif.`;
+    },
     tolerancesTitle: "Quelques tolérances",
     jokerTitle: "Les jokers de ligue",
     joker:
       "Dans chaque ligue, tu as plusieurs jokers : chacun se joue une seule fois pendant toute la ligue, un seul par épreuve, jusqu'au verrouillage. Ils ne comptent que dans le classement de la ligue, jamais au général.",
     flairTitle: "Le coup de flair",
     flair: (bonus: number, share: number, players: number) =>
-      `Tu trouves le vainqueur alors que moins de ${Math.round(share * 100)} % des joueurs l'avaient choisi ? +${bonus} points, dès ${players} pronos sur l'épreuve.`,
+      `Tu trouves le vainqueur alors que moins de ${Math.round(share * 100)} % des joueurs l'avaient choisi ? +${points(bonus)}, dès ${players} pronos sur l'épreuve.`,
     lock: "Tu peux changer ton prono jusqu'au départ de l'épreuve. Ensuite il est figé, et tu découvres ceux de tes amis.",
     faqTitle: "Questions fréquentes",
     faq: [
@@ -7609,7 +7661,7 @@ export const messages = {
     averageShort: "moy.",
     brings: (points: number) => `Tu en apportes ${points}`,
     notRanked: (name: string, min: number) =>
-      `${name} n'est pas encore classé : il faut ${min} joueurs du club avec des points.`,
+      `${name} n'est pas encore classé : il faut ${playersCount(min)} du club avec des points.`,
     addClub: "Ajoute ton club pour le faire grimper",
     empty: "Aucun club classé pour l'instant.",
     rank: (rank: number) => `${ordinal(rank)} :`,
@@ -9186,7 +9238,7 @@ export const messages = {
       "Une épreuve de la ligue est déjà verrouillée : ses jokers ne changent plus.",
     LEAGUE_CODE_UNKNOWN: "Ce code ne correspond à aucune ligue. Vérifie-le auprès de ton ami.",
     ALREADY_MEMBER: "Tu fais déjà partie de cette ligue.",
-    LEAGUE_FULL: "Cette ligue est complète (50 membres au maximum).",
+    LEAGUE_FULL: "Cette ligue est complète.",
     LEAGUE_NOTHING_LEFT:
       "Plus aucune épreuve à pronostiquer dans cette ligue : rejoins-en une autre ou crée la tienne.",
     LEAGUE_TOO_MANY_ATTEMPTS:

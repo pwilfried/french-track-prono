@@ -39,15 +39,24 @@ type Tolerances = Pick<Discipline, "name" | "tolerance" | "unit">[];
 
 const rule = (scale: Scale, key: string) => scale[key] ?? 0;
 
+/** The parts of the rules that still give points: one switched off (0) is not explained. */
+export function paidRules(scale: Scale) {
+  const paid = (...keys: string[]) => keys.some((key) => rule(scale, key) > 0);
+  return {
+    odds: paid("odds_exact", "odds_one_off", "odds_two_off"),
+    marks: paid("mark_exact", "mark_near"),
+    flair: paid("flair_bonus"),
+  };
+}
+
 /** The podium rule and its worked example (the total comes from the scale). */
 export function PodiumRulesBody({ scale }: { scale: Scale }) {
   const r = (key: string) => rule(scale, key);
+  const example = t.podiumExample(r("exact_slot"), r("perfect_podium"));
   return (
     <>
       <p>{t.podium(r("exact_slot"), r("wrong_place"), r("perfect_podium"))}</p>
-      <p className="rounded-2xl bg-muted px-3.5 py-3 text-sm">
-        {t.podiumExample(r("exact_slot"), r("perfect_podium"))}
-      </p>
+      {example && <p className="rounded-2xl bg-muted px-3.5 py-3 text-sm">{example}</p>}
     </>
   );
 }
@@ -59,14 +68,16 @@ export function OddsRulesBody({ scale }: { scale: Scale }) {
     <>
       <p>{t.odds(r("odds_exact"), r("odds_one_off"), r("odds_two_off"))}</p>
       <p>{t.other}</p>
-      <p className="rounded-2xl bg-muted px-3.5 py-3 text-sm">
-        {t.oddsExample(
-          ODDS_EXAMPLE.toFixed(2).replace(".", ","),
-          r("odds_exact"),
-          ODDS_EXAMPLE * r("odds_exact"),
-          Math.round(ODDS_EXAMPLE * r("odds_exact")),
-        )}
-      </p>
+      {r("odds_exact") > 0 && (
+        <p className="rounded-2xl bg-muted px-3.5 py-3 text-sm">
+          {t.oddsExample(
+            ODDS_EXAMPLE.toFixed(2).replace(".", ","),
+            r("odds_exact"),
+            ODDS_EXAMPLE * r("odds_exact"),
+            Math.round(ODDS_EXAMPLE * r("odds_exact")),
+          )}
+        </p>
+      )}
     </>
   );
 }
@@ -157,27 +168,36 @@ export function ScaleRules({
   idPrefix?: string;
 }) {
   const id = (name: string) => `${idPrefix}${name}`;
+  const paid = paidRules(scale);
   return (
     <>
       <RulesSection id={id("podium")} title={t.podiumTitle} level={level}>
         <PodiumRulesBody scale={scale} />
       </RulesSection>
 
-      <RulesSection id={id("odds")} title={t.oddsTitle} level={level}>
-        <OddsRulesBody scale={scale} />
-      </RulesSection>
+      {paid.odds && (
+        <RulesSection id={id("odds")} title={t.oddsTitle} level={level}>
+          <OddsRulesBody scale={scale} />
+        </RulesSection>
+      )}
 
-      <RulesSection id={id("marks")} title={t.marksTitle} level={level}>
-        <MarksRulesBody scale={scale} tolerances={tolerances} />
-      </RulesSection>
+      {paid.marks && (
+        <RulesSection id={id("marks")} title={t.marksTitle} level={level}>
+          <MarksRulesBody scale={scale} tolerances={tolerances} />
+        </RulesSection>
+      )}
 
-      <RulesSection id={id("joker")} title={t.jokerTitle} level={level}>
-        <JokerRulesBody scale={scale} jokers={jokers} />
-      </RulesSection>
+      {jokers.length > 0 && (
+        <RulesSection id={id("joker")} title={t.jokerTitle} level={level}>
+          <JokerRulesBody scale={scale} jokers={jokers} />
+        </RulesSection>
+      )}
 
-      <RulesSection id={id("flair")} title={t.flairTitle} level={level}>
-        <FlairRulesBody scale={scale} />
-      </RulesSection>
+      {paid.flair && (
+        <RulesSection id={id("flair")} title={t.flairTitle} level={level}>
+          <FlairRulesBody scale={scale} />
+        </RulesSection>
+      )}
     </>
   );
 }

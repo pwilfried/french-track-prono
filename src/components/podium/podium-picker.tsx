@@ -62,6 +62,7 @@ export function PodiumPicker({
   title = messages.picker.podium,
   helpHref,
   help,
+  oddsPay = true,
   athleteHref,
   onOpenAthlete,
 }: {
@@ -79,6 +80,8 @@ export function PodiumPicker({
    * leaving, so the podium being built stays; `helpHref` remains the link without JavaScript.
    */
   help?: ReactNode;
+  /** False when the odds are switched off in the scale: no line says they multiply the points. */
+  oddsPay?: boolean;
   /** The page of an athlete (#336): each athlete then gets a « Fiche » link. */
   athleteHref?: (athlete: PickerAthlete) => string;
   /** Called when the player opens an athlete's page, before leaving (#699). */
@@ -208,7 +211,7 @@ export function PodiumPicker({
       <h2 className="px-4 pt-2 font-game text-2xl leading-none font-black uppercase">
         {withOdds ? messages.picker.proposed : messages.picker.athletes}
       </h2>
-      {withOdds && !disabled && (
+      {withOdds && oddsPay && !disabled && (
         <p className="px-4 text-sm text-game-ink-soft">{messages.picker.oddsHint}</p>
       )}
       <ul className="flex flex-col gap-2 px-4">
