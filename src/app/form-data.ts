@@ -8,3 +8,7 @@ export function formText(data: FormData, name: string): string {
 export function formTexts(data: FormData, name: string): string[] {
   return data.getAll(name).filter((value): value is string => typeof value === "string");
 }
+
+/** A number typed by the admin (« 1 000 » included); NaN when it is not one. */
+export const typedNumber = (value: string) =>
+  value.trim() === "" ? Number.NaN : Number(value.replace(/[\s  ]/g, ""));

@@ -3829,6 +3829,42 @@ export const messages = {
       recordChoices: ["Aucun", "Un seul", "Deux", "Trois ou plus"],
     },
   },
+  /** « Ma sélection » in the back-office (#2342, boards/2098 overview 7). */
+  adminNationalTeam: {
+    title: "Ma sélection",
+    dates: (name: string, from: string, to: string) => `${name}, ${from} au ${to}`,
+    intro: "Règle tout avant de publier : après, plus rien ne bouge.",
+    introPublished: (on: string) => `Publié le ${on}. Plus rien ne bouge.`,
+    datesTitle: "Les dates",
+    opensOn: "Ouverture",
+    lockAt: "Verrou",
+    lockHelp: "Mets le verrou avant l'annonce officielle. Heure de Paris.",
+    teamTitle: "La sélection",
+    teamSize: "Athlètes à choisir",
+    minPerGender: "Minimum par sexe",
+    announcementTitle: "À l'annonce",
+    selectionPoints: "Points par athlète sélectionné",
+    rareBonus: "Bonus choix rare",
+    rareBelowPercent: "Rare sous (en %)",
+    rareMinPlayers: "Joueurs minimum pour le bonus",
+    finalsTitle: "En finale",
+    place: (rank: number) => ordinal(rank),
+    relays: "Les relais ne comptent pas.",
+    french: (n: number) =>
+      n > 1 ? `${n} athlètes français dans l'app` : `${n} athlète français dans l'app`,
+    frenchByGender: (women: number, men: number) =>
+      `${women} ${women > 1 ? "femmes" : "femme"} et ${men} ${men > 1 ? "hommes" : "homme"}.`,
+    frenchHelp:
+      "Un athlète absent de l'app ne peut pas être choisi. Complète la liste avant l'ouverture.",
+    seeFrench: "Voir les athlètes français",
+    newTab: "(nouvel onglet)",
+    save: "Enregistrer le brouillon",
+    saving: "Enregistrement en cours…",
+    saved: "Brouillon enregistré.",
+    publish: "Publier Ma sélection",
+    publishing: "Publication en cours…",
+    published: "Ma sélection est publiée : les joueurs la verront à l'ouverture.",
+  },
   /** The right answers of the pentathlon (#2340, boards/1833 overview 8). */
   adminPentathlonAnswers: {
     title: "Les réponses",
@@ -6150,8 +6186,10 @@ export const messages = {
       expressHelp: "Une soirée où chacun compose une équipe pour cette compétition.",
       pentathlon: "Pentathlon",
       pentathlonHelp: "Cinq questions sur le championnat, un classement à part.",
-      /** The state of the pentathlon on its line (#2339). */
-      pentathlonState: { new: "À créer", draft: "Brouillon", published: "Publié" },
+      nationalTeam: "Ma sélection",
+      nationalTeamHelp: "Chacun choisit son équipe de France avant l'annonce officielle.",
+      /** The state of a championship game on its line (#2339, #2342). */
+      gameState: { new: "À créer", draft: "Brouillon", published: "Publié" },
     },
     dayEvents: (n: number) => (n === 1 ? "1 épreuve" : `${n} épreuves`),
     /** A folded day with results still to enter (#1663): the red badge. */
@@ -8315,6 +8353,23 @@ export const messages = {
     PENTATHLON_ANSWERS_MISSING: "Valide d'abord les cinq réponses.",
     PENTATHLON_ANSWERS_UNAVAILABLE:
       "Les réponses n'ont pas pu être chargées ou enregistrées. Réessaie.",
+    NATIONAL_TEAM_DATES_INVALID:
+      "Indique l'ouverture et le verrou. Le verrou vient après l'ouverture, avant le début du championnat, et il est encore à venir.",
+    NATIONAL_TEAM_SIZE_INVALID: "Le nombre d'athlètes à choisir va de 1 à 50.",
+    NATIONAL_TEAM_GENDER_IMPOSSIBLE:
+      "Ce minimum par sexe est impossible à tenir : il va de 0 à la moitié des athlètes à choisir.",
+    NATIONAL_TEAM_POINTS_INVALID:
+      "Les points et le bonus vont de 0 à 1 000, jamais négatifs, avec une valeur pour chaque place.",
+    NATIONAL_TEAM_RARE_INVALID:
+      "Le choix rare va de 1 à 100 %, et le bonus demande de 1 à 100 000 joueurs.",
+    NATIONAL_TEAM_TOO_FEW_FRENCH:
+      "L'app compte moins d'athlètes français que d'athlètes à choisir. Complète la liste, puis publie.",
+    NATIONAL_TEAM_GENDER_SHORT:
+      "L'app ne compte pas assez de Françaises ou de Français pour le minimum par sexe. Complète la liste, puis publie.",
+    NATIONAL_TEAM_PUBLISHED: "Ma sélection est publiée : plus rien ne bouge.",
+    NATIONAL_TEAM_NOT_FOUND: "Enregistre d'abord les réglages.",
+    NATIONAL_TEAM_UNAVAILABLE:
+      "Les réglages de Ma sélection n'ont pas pu être chargés ou enregistrés. Réessaie.",
     TROPHIES_UNAVAILABLE: "Les trophées n'ont pas pu être chargés. Réessaie.",
     RANKING_EXCLUSION_INVALID: "Ce joueur ou ce classement est introuvable.",
     RANKING_ALREADY_EXCLUDED: "Déjà exclu de ce classement.",

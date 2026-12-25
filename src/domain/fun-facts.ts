@@ -1,6 +1,7 @@
 // « Le saviez-vous ? » (#766): a short athletics fact at the top of the player's home. The admin
 // keeps a bank of facts; some are tied to a competition, a discipline or a date range and come
 // first on those days. Facts about the game itself are computed from the real scale, never typed.
+import { isDay } from "./competition";
 import { DEFAULT_RULES, scorePrediction, type ScoringRules } from "./scoring";
 
 export const FUN_FACT_TAGS = ["predictions", "oddity", "bar"] as const;
@@ -32,7 +33,6 @@ export type FunFactDraft = Omit<FunFact, "id"> & { source: string; active: boole
 export type FunFactError =
   "FUN_FACT_TEXT_INVALID" | "FUN_FACT_TAG_INVALID" | "FUN_FACT_DATES_INVALID";
 
-const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 const bounded = (s: string, max: number) => s.length > 0 && s.length <= max;
 const orNull = (s: string | null) => (s && s.trim() !== "" ? s.trim() : null);
 

@@ -22,17 +22,13 @@ import {
   createSupabasePentathlonAnswersRepository,
 } from "@/infra";
 
-import { formText, formTexts } from "../../../../form-data";
+import { formText, formTexts, typedNumber } from "../../../../form-data";
 import { messages } from "../../../../messages.fr";
 import { findCompetition, loadSeasonCutover } from "../../../../competition";
 import { adminOnly } from "../../../guard";
 import { redrawAtOnce } from "../../../trophees/redraw";
 
 export type PentathlonFormState = { error?: string; saved?: boolean };
-
-/** A number typed by the admin (« 1 000 » included); NaN when it is not one. */
-const typedNumber = (value: string) =>
-  value.trim() === "" ? Number.NaN : Number(value.replace(/[\s  ]/g, ""));
 
 /** The five questions of the form, in order (fields `label-0` … `choice-4`). */
 function draftOf(data: FormData): PentathlonDraft {

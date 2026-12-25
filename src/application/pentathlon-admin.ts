@@ -1,9 +1,5 @@
-import {
-  checkPentathlon,
-  pentathlonState,
-  type PentathlonDraft,
-  type PentathlonState,
-} from "@/domain/pentathlon";
+import { championshipGameState, type ChampionshipGameState } from "@/domain/championship-game";
+import { checkPentathlon, type PentathlonDraft } from "@/domain/pentathlon";
 
 import { UseCaseError, type ErrorCode } from "./errors";
 
@@ -47,10 +43,10 @@ export function getPentathlonForAdmin(ports: Ports) {
     async execute(input: {
       competitionSlug: string;
       proposed: PentathlonDraft;
-    }): Promise<{ state: PentathlonState; pentathlon: AdminPentathlon }> {
+    }): Promise<{ state: ChampionshipGameState; pentathlon: AdminPentathlon }> {
       const saved = await ports.pentathlons.find(input.competitionSlug);
       return {
-        state: pentathlonState(saved),
+        state: championshipGameState(saved),
         pentathlon: saved ?? { ...input.proposed, publishedAt: null, lockAt: null },
       };
     },
@@ -60,8 +56,8 @@ export function getPentathlonForAdmin(ports: Ports) {
 /** The state on the line of the competition sheet: to create, draft or published. */
 export function getPentathlonState(ports: Ports) {
   return {
-    execute: async (input: { competitionSlug: string }): Promise<PentathlonState> =>
-      pentathlonState(await ports.pentathlons.find(input.competitionSlug)),
+    execute: async (input: { competitionSlug: string }): Promise<ChampionshipGameState> =>
+      championshipGameState(await ports.pentathlons.find(input.competitionSlug)),
   };
 }
 

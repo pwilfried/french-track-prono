@@ -5,6 +5,7 @@ import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getCompetitionFile } from "@/application/list-competitions";
 import { listManagerScoreRuns } from "@/application/manager-score-runs";
+import { getNationalTeamState } from "@/application/national-team-admin";
 import { getPentathlonState } from "@/application/pentathlon-admin";
 import { searchAthletesPage } from "@/application/list-athletes";
 import { SubmitButton } from "@/components/account/submit-button";
@@ -13,6 +14,7 @@ import { ViewTabs, tabPanelProps } from "@/components/ui/view-tabs";
 import { ErrorNotice } from "@/components/error-notice";
 import { VenueChip } from "@/components/events/venue-chip";
 import { finalsWithoutChallenge } from "@/domain/admin-backlog";
+import type { ChampionshipGameState } from "@/domain/championship-game";
 import { TIME_ZONE, competitionDay } from "@/domain/competition";
 import { daySummary, groupByDay, openDay, searchEntrants } from "@/domain/program-days";
 import { CountryFlag } from "@/components/athletes/country-flag";
@@ -24,6 +26,7 @@ import {
   createSupabaseDisciplineRepository,
   createSupabaseFrenchTrackRepository,
   createSupabaseManagerScoreRunRepository,
+  createSupabaseNationalTeamAdminRepository,
   createSupabasePentathlonAdminRepository,
 } from "@/infra";
 
@@ -88,19 +91,20 @@ async function load(
           throw error;
         },
       );
-    // The state of the pentathlon on its line (#2339): no state shown when it cannot be read.
-    const pentathlon = await getPentathlonState({
-      pentathlons: createSupabasePentathlonAdminRepository(client),
-    })
-      .execute({ competitionSlug: slug })
-      .then(
-        (state) => state,
-        (error: unknown) => {
-          if (error instanceof UseCaseError) return null;
-          throw error;
-        },
-      );
-    return { file, disciplines, athletes, challenged, managerRun, pentathlon };
+    // The state of each championship game on its line: none shown when it cannot be read.
+    const unread = (error: unknown) => {
+      if (error instanceof UseCaseError) return null;
+      throw error;
+    };
+    const [nationalTeam, pentathlon] = await Promise.all([
+      getNationalTeamState({ nationalTeams: createSupabaseNationalTeamAdminRepository(client) })
+        .execute({ competitionSlug: slug })
+        .catch(unread),
+      getPentathlonState({ pentathlons: createSupabasePentathlonAdminRepository(client) })
+        .execute({ competitionSlug: slug })
+        .catch(unread),
+    ]);
+    return { file, disciplines, athletes, challenged, managerRun, nationalTeam, pentathlon };
   } catch (error) {
     if (error instanceof UseCaseError) {
       if (error.code === "COMPETITION_NOT_FOUND") notFound();
@@ -108,6 +112,42 @@ async function load(
     }
     throw error;
   }
+}
+
+/** A championship game in « À préparer en plus », with its state (#2339, #2342). */
+function GameLine({
+  href,
+  name,
+  help,
+  state,
+}: {
+  href: string;
+  name: string;
+  help: string;
+  state: ChampionshipGameState | null;
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        className="flex min-h-11 items-center gap-3 rounded-2xl border-2 border-border bg-card px-3.5 py-2"
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold">{name}</span>
+          <span className="text-xs text-muted-foreground">{help}</span>
+        </span>
+        {state && (
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
+              state === "published" ? "bg-success/15 text-success-text" : "bg-muted text-foreground"
+            }`}
+          >
+            {messages.adminCompetitions.extras.gameState[state]}
+          </span>
+        )}
+      </Link>
+    </li>
+  );
 }
 
 /**
@@ -199,7 +239,7 @@ export default async function AdminCompetitionPage({
       </AdminShell>
     );
   }
-  const { file, challenged, pentathlon } = loaded;
+  const { file, challenged, nationalTeam, pentathlon } = loaded;
   const shownEvents = withoutChallenge
     ? finalsWithoutChallenge(
         file.eventList.map((e) => ({ ...e, id: e.slug })),
@@ -328,32 +368,18 @@ export default async function AdminCompetitionPage({
               </span>
             </Link>
           </li>
-          <li>
-            <Link
-              href={`/admin/competitions/${slug}/pentathlon`}
-              className="flex min-h-11 items-center gap-3 rounded-2xl border-2 border-border bg-card px-3.5 py-2"
-            >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-semibold">
-                  {messages.adminCompetitions.extras.pentathlon}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {messages.adminCompetitions.extras.pentathlonHelp}
-                </span>
-              </span>
-              {pentathlon && (
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
-                    pentathlon === "published"
-                      ? "bg-success/15 text-success-text"
-                      : "bg-muted text-foreground"
-                  }`}
-                >
-                  {messages.adminCompetitions.extras.pentathlonState[pentathlon]}
-                </span>
-              )}
-            </Link>
-          </li>
+          <GameLine
+            href={`/admin/competitions/${slug}/selection`}
+            name={messages.adminCompetitions.extras.nationalTeam}
+            help={messages.adminCompetitions.extras.nationalTeamHelp}
+            state={nationalTeam}
+          />
+          <GameLine
+            href={`/admin/competitions/${slug}/pentathlon`}
+            name={messages.adminCompetitions.extras.pentathlon}
+            help={messages.adminCompetitions.extras.pentathlonHelp}
+            state={pentathlon}
+          />
         </ul>
       </section>
       <ViewTabs
