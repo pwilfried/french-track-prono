@@ -295,12 +295,18 @@ Quand tu tournes là-bas :
   cela : #2206 (e2e « 3 manquants », minimum par famille passé à 4), #2217 (pgTAP qui supposait
   5 compétitions pour 4 joueurs par défaut), #2218 (story qui attendait « trois dernières
   saisons ») (REX v0.62.0, #2231).
-- Ta PR ajoute une migration : juste avant de pousser, `git fetch origin main`, puis vérifie que
-  son numéro est supérieur au dernier de `origin/main`
-  (`git ls-tree --name-only origin/main supabase/migrations/ | tail -1`) ; sinon, renomme-la
-  (`git mv`) avec un numéro plus grand. En v0.67.0, #2437 et #2448 (deux fois) ont été renvoyées
-  à Claude pour une migration au même numéro qu'une autre fusionnée entre-temps : un créneau
-  chacune pour un simple renommage (REX v0.67.0, #2467).
+- Ta PR ajoute une migration : son numéro est `AAAAMMJJHH` (date et heure) suivi du numéro de
+  l'issue sur 4 chiffres (issue #2516, le 25 déc. à 14 h : `20261225142516_nom.sql` ; issue #42 :
+  `…0042`), et jamais une heure ronde (`…140000`). Deux agents en parallèle ne peuvent alors plus
+  choisir le même. Il reste supérieur au dernier de `origin/main` : juste avant de pousser,
+  `git fetch origin main`, puis
+  `git ls-tree --name-only origin/main supabase/migrations/ | tail -1` ; s'il ne l'est pas, ou pour
+  une deuxième migration de la même issue, avance l'heure (`HH`, puis le jour après 23 ; `git mv`),
+  pas les 4 derniers chiffres. `tools/migrations.test.ts` vérifie la forme du numéro. En v0.67.0,
+  #2437 et #2448 (deux fois) ont été renvoyées à Claude pour une migration au même numéro qu'une
+  autre fusionnée entre-temps : un créneau chacune pour un simple renommage (REX v0.67.0, #2467) ;
+  en v0.68.0, #2498 l'a été aussi : deux agents avaient choisi `20261225090000`, et la vérification
+  contre `main` ne voit pas une PR encore ouverte (REX v0.68.0, #2511).
 - Ta migration supprime ou renomme une colonne : cherche-la partout hors migrations
   (`grep -rn <colonne> supabase/ ci/ scripts/ src/ e2e/ | grep -v supabase/migrations/`) et
   corrige tous les usages dans la même PR, scripts de données compris. En v0.54.0, #1870 a supprimé
@@ -505,6 +511,12 @@ sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en 
   (modèles : `e2e/final-result.spec.ts`, `e2e/league-competitions.spec.ts`). En v0.64.0, la PR
   #2284 est restée rouge après deux corrections : ces trois oublis du `setUp`, vus un par un
   (REX v0.64.0, #2321).
+
+Tests de contrat (`src/infra/`) : un test ne compare que les lignes qu'il a créées, retrouvées par
+leur identifiant (`filter((p) => p.competitionId === w.pentathlonId)`, `find((l) => l.id === …)`),
+jamais tout ce que rend une saison ou une table. Une saison tirée au hasard peut servir à deux
+tests, et leurs lignes restent dans la base. En v0.68.0, #2496 a été renvoyée à Claude pour cela :
+`trophy-repository.contract` comparait tous les pentathlons de sa saison (REX v0.68.0, #2511).
 
 Base de données : toute nouvelle fonction SQL commence par `revoke execute … from public, anon`
 (et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
