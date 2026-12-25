@@ -1,10 +1,11 @@
 -- pgTAP: the championship pentathlon questions (#2339). Only an admin with a second factor sets
 -- and publishes them; a player reads neither a draft nor the right answer; always five questions,
 -- 2 to 8 choices, bounded points; nothing changes after the publication, even for the owner of
--- the database; the lock follows the first event, also when its time changes before the start.
+-- the database; the lock follows the first event, also when its time changes before the start, and
+-- never reopens once that event has started.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(35);
+select plan(42);
 
 insert into auth.users (id, email) values
   ('7f230000-0000-0000-0000-000000000001', 'admin-penta@example.test'),
@@ -48,6 +49,8 @@ select throws_ok($$select admin_save_pentathlon('mondiaux-penta-2031', current_d
   pg_temp.questions())$$, '42501', null, 'an admin without the second factor does not save');
 select throws_ok($$select admin_pentathlon('mondiaux-penta-2031')$$, '42501', null,
   'an admin without the second factor does not read a draft');
+select throws_ok($$select admin_publish_pentathlon('mondiaux-penta-2031')$$, '42501', null,
+  'an admin without the second factor does not publish');
 
 -- The admin.
 select set_config('request.jwt.claims',
@@ -105,6 +108,8 @@ select is((select count(*) from bonus_questions
   'a player does not read the questions of a draft');
 select throws_ok($$select admin_publish_pentathlon('mondiaux-penta-2031')$$, '42501', null,
   'a player does not publish');
+select throws_ok($$select admin_save_pentathlon('mondiaux-penta-2031', current_date + 10,
+  pg_temp.questions())$$, '42501', null, 'a player does not save a draft');
 select throws_ok($$insert into pentathlons (competition_id, opens_on, published_at)
   values ('7f23c000-0000-0000-0000-000000000002', current_date, now())$$, '42501', null,
   'a player writes no pentathlon');
@@ -150,7 +155,26 @@ where id = '7f23e000-0000-0000-0000-000000000001';
 select is(pentathlon_lock_at('7f23c000-0000-0000-0000-000000000001'),
   (select starts_at from events where id = '7f23e000-0000-0000-0000-000000000001'),
   'the lock follows the first event when its time changes');
-delete from competitions where id = '7f23c000-0000-0000-0000-000000000001';
+
+-- The first event has started: the lock stays there, whatever happens to the timetable.
+update events set starts_at = now() - interval '1 hour', lock_at = now() - interval '1 hour'
+where id = '7f23e000-0000-0000-0000-000000000001';
+select is(pentathlon_lock_at('7f23c000-0000-0000-0000-000000000001'), now() - interval '1 hour',
+  'the lock has passed once the first event has started');
+update events set starts_at = now() + interval '1 day'
+where id = '7f23e000-0000-0000-0000-000000000001';
+select is(pentathlon_lock_at('7f23c000-0000-0000-0000-000000000001'), now() - interval '1 hour',
+  'postponing a started event does not reopen the pentathlon');
+delete from events where id = '7f23e000-0000-0000-0000-000000000001';
+select is(pentathlon_lock_at('7f23c000-0000-0000-0000-000000000001'), now() - interval '1 hour',
+  'deleting the started event does not reopen the pentathlon');
+select throws_ok($$update pentathlons set locked_at = null
+  where competition_id = '7f23c000-0000-0000-0000-000000000001'$$, 'FT103', null,
+  'a lock that has passed is not lifted, even by the owner of the database');
+update events set starts_at = now() - interval '2 minutes', lock_at = now() - interval '2 minutes'
+where id = '7f23e000-0000-0000-0000-000000000002';
+select lives_ok($$delete from competitions where id = '7f23c000-0000-0000-0000-000000000001'$$,
+  'a competition already started is deleted with its published pentathlon');
 select is((select count(*) from bonus_questions
            where competition_id = '7f23c000-0000-0000-0000-000000000001')::int, 0,
   'deleting the competition takes its published pentathlon along');
