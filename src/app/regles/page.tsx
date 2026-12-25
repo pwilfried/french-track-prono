@@ -19,7 +19,7 @@ import {
 import type { Discipline } from "@/domain/discipline";
 
 import { messages } from "../messages.fr";
-import { loadScale } from "../scale";
+import { loadPlayerScale } from "../scale";
 import { publicDisciplines } from "../public-data";
 
 export const metadata: Metadata = { title: messages.rules.title };
@@ -39,10 +39,11 @@ async function loadTolerances(): Promise<Discipline[]> {
 
 /**
  * « Comment jouer » (#263, #2104): the game in a podium and two lines for a beginner, then the
- * rest (odds, marks, flair, jokers, questions) in folded blocks. Every number is read from the scale.
+ * rest (odds, marks, flair, jokers, questions) in folded blocks. Every number is read from the scale in force;
+ * a change already planned is told before it starts (#1310).
  */
 export default async function RulesPage() {
-  const [scale, tolerances] = await Promise.all([loadScale(), loadTolerances()]);
+  const [{ scale, planned }, tolerances] = await Promise.all([loadPlayerScale(), loadTolerances()]);
   const t = messages.rules;
   const exact = scale["exact_slot"] ?? 0;
   const wrong = scale["wrong_place"] ?? 0;
@@ -88,6 +89,12 @@ export default async function RulesPage() {
             </p>
           </li>
         </ul>
+
+        {planned && (
+          <p className="rounded-card border-2 border-game-gold-stroke bg-card p-4 [overflow-wrap:anywhere]">
+            {messages.scale.planned(planned.from, planned.changes)}
+          </p>
+        )}
 
         <p>{t.lock}</p>
 

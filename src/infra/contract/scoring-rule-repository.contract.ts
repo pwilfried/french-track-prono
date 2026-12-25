@@ -9,7 +9,7 @@ export type ScoringRuleWorld = {
   /** A competition past its first lock, one still to lock. */
   underway: string;
   coming: string;
-  /** Puts mark_exact back as it was, and takes the announcements of the corrections away. */
+  /** Puts the marks back as they were, and takes the announcements of the corrections away. */
   restore: () => Promise<void>;
 };
 
@@ -28,14 +28,27 @@ export function scoringRuleRepositoryContract(
       expect(rules.get("mark_near")).toBe(2);
     });
 
-    it("lets an admin change a value, refuses a player and an unknown rule", async () => {
+    it("saves several values at once for an admin, refuses a player and an unknown rule", async () => {
       const w = await world();
+      const save = (value: number, key = "mark_near") => ({
+        rules: [
+          { key: "mark_exact", value },
+          { key, value },
+        ],
+        announcement: null,
+      });
+      const marks = async () =>
+        (await w.player.list()).filter((r) => r.key.startsWith("mark_")).map((r) => r.value);
+      const before = await marks();
       try {
-        expect(await w.player.set("mark_exact", 9)).toBe("not_admin");
-        expect(await w.admin.set("no_such_rule", 2)).toBe("unknown");
-        expect(await w.admin.set("mark_exact", 6)).toBe("saved");
+        expect(await w.player.save(save(9))).toBe("not_admin");
+        expect(await w.admin.save(save(9, "no_such_rule"))).toBe("unknown");
+        expect(await marks()).toEqual(before);
 
-        expect((await w.player.list()).find((r) => r.key === "mark_exact")?.value).toBe(6);
+        expect(await w.admin.save(save(6))).toEqual({
+          undoId: expect.stringMatching(/^[\w-]{36}$/),
+        });
+        expect(await marks()).toEqual([6, 6]);
       } finally {
         await w.restore();
       }
@@ -54,7 +67,7 @@ export function scoringRuleRepositoryContract(
       });
       const before = await markExact(w.underway);
       try {
-        await w.admin.set("mark_exact", 7);
+        await w.admin.save({ rules: [{ key: "mark_exact", value: 7 }], announcement: null });
         expect(await markExact(w.underway)).toBe(before);
         expect(await markExact(w.coming)).toBe(7);
 
