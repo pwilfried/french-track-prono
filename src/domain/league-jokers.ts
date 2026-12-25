@@ -1,5 +1,5 @@
 import { withinTolerance } from "./discipline";
-import { DEFAULT_JOKER_VALUES, type JokerValues, type ValuedJoker } from "./joker-values";
+import { DEFAULT_JOKER_VALUES, type JokerValues, type ValuedPredictionJoker } from "./joker-values";
 import { countsForMember, type MembershipPeriods } from "./league";
 import { OTHER_ATHLETE } from "./podium-draft";
 import { rankPlayers, totalsOf } from "./ranking";
@@ -269,7 +269,11 @@ const EXAMPLE_ODDS: EventBets = { odds: { proposed: [], other: 8 }, tolerance: n
  * the joker (one French athlete on it for « Cocorico »), or the leader's for « Miroir »; for
  * « Outsider », « autre athlète » alone, the winner with odds of 8.
  */
-export function jokerExample(joker: ValuedJoker, value: number, rules: ScoringRules): number {
+export function jokerExample(
+  joker: ValuedPredictionJoker,
+  value: number,
+  rules: ScoringRules,
+): number {
   const nobody = { predictionCount: 0, winnerPicks: {} };
   const values = { ...DEFAULT_JOKER_VALUES, [joker]: value };
   if (joker === "outsider") {

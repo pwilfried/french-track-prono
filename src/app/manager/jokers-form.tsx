@@ -6,6 +6,7 @@ import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { JokerChoicePicker } from "@/components/leagues/joker-choice";
 import { excessCards, missingCards } from "@/domain/league-joker-choice";
+import type { JokerValues } from "@/domain/joker-values";
 import type { ManagerJoker } from "@/domain/manager-jokers";
 
 import { changeManagerLeagueJokersAction, type ManagerJokersFormState } from "./actions";
@@ -19,12 +20,15 @@ export function ChangeManagerJokersForm({
   current,
   available,
   fresh = [],
+  jokerValues,
 }: {
   leagueId: string;
   current: readonly ManagerJoker[];
   available: readonly ManagerJoker[];
   /** The jokers turned on recently, or offered to swap a card: « Nouveau ». */
   fresh?: readonly ManagerJoker[];
+  /** The values in force (#2377). */
+  jokerValues: JokerValues;
 }) {
   const [state, action] = useActionState<ManagerJokersFormState, FormData>(
     changeManagerLeagueJokersAction,
@@ -39,6 +43,7 @@ export function ChangeManagerJokersForm({
         game="manager"
         available={available}
         fresh={fresh}
+        values={jokerValues}
         initial={state.jokers ?? current}
         onMissingChange={(m, e) => {
           setMissing(m);

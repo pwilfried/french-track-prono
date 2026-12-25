@@ -11,6 +11,7 @@ import { MANAGER_JOKER_DRAWING } from "@/components/game/joker-drawings";
 import { Animal } from "@/components/band/animal";
 import { buttonVariants } from "@/components/ui/button";
 import { formatMark, type MarkUnit } from "@/domain/discipline";
+import { DEFAULT_JOKER_VALUES, type JokerValues } from "@/domain/joker-values";
 import {
   isManagerJoker,
   MANAGER_JOKERS,
@@ -59,6 +60,8 @@ const recordText = ({ value, unit }: { value: number; unit: MarkUnit }) =>
   `${formatMark(value, unit).replace(".", ",")} ${text.recordUnit[unit]}`;
 
 type MatchdayJokersProps = {
+  /** The joker values of the competition (#2377); absent: the first ones. */
+  values?: JokerValues;
   /** The families of the league, as « Scout » counts the opponent's starters (#2099). */
   families?: ManagerFamily[];
   /** The head-to-head of the matchday; null on a bonus one. */
@@ -258,7 +261,7 @@ export function MatchdayJokers(props: MatchdayJokersProps) {
 }
 
 function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
-  const { hand, mine, play, home } = props;
+  const { hand, mine, play, home, values = DEFAULT_JOKER_VALUES } = props;
   const [placed, setPlaced] = useState<ManagerJoker | null>(mine?.kind ?? null);
   const [target, setTarget] = useState<string | null>(mine?.athleteId ?? null);
   // What the server has: « kind:athlete ».
@@ -348,7 +351,7 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
         pending={pending}
         frozen={scouting}
         error={error}
-        explain={placed && text.explain[placed]}
+        explain={placed && text.explain(values)[placed]}
       >
         {hasTarget(placed) && (
           <div className="flex flex-col gap-2 pt-1">
@@ -397,7 +400,7 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
         {!pending && saved === `${placed}:${target}` && hasTarget(placed) && target && (
           <p role="status" className="text-sm font-semibold">
             {placed === "personal_best"
-              ? text.recordDone(props.names[target] ?? "?")
+              ? text.recordDone(props.names[target] ?? "?", values.personal_best)
               : text.targetDone(text.name[placed], props.names[target] ?? "?")}
           </p>
         )}
@@ -524,7 +527,12 @@ function Revealed(props: MatchdayJokersProps) {
 }
 
 /** « Coaching » after the lock, in two steps: who goes out, then who comes in (same family). */
-function Coaching({ starters, offSheet, coach }: MatchdayJokersProps) {
+function Coaching({
+  starters,
+  offSheet,
+  coach,
+  values = DEFAULT_JOKER_VALUES,
+}: MatchdayJokersProps) {
   const [outId, setOutId] = useState<string | null>(null);
   const [inId, setInId] = useState<string | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
@@ -539,7 +547,7 @@ function Coaching({ starters, offSheet, coach }: MatchdayJokersProps) {
 
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-gold-soft p-3 text-gold-ink">
-      <p className="text-sm">{text.explain.coaching}</p>
+      <p className="text-sm">{text.explain(values).coaching}</p>
       <p className="text-sm font-bold">{text.coachOut}</p>
       <Chips
         label={text.coachOut}

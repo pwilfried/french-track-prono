@@ -4,10 +4,12 @@ import { UseCaseError } from "@/application/errors";
 import { listJokerChoices } from "@/application/league-jokers";
 import { getManagerLeague, listManagerNewJokers } from "@/application/manager-leagues";
 import { BackHeader } from "@/components/game/back-header";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { isManagerJoker, MANAGER_JOKERS } from "@/domain/manager-jokers";
 import { createSupabaseLeagueJokerRepository, createSupabaseManagerJokerRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
+import { loadScale } from "../../../scale";
 import { getSessionClient } from "../../../session";
 import { managerPorts } from "../../data";
 import { ChangeManagerJokersForm } from "../../jokers-form";
@@ -55,6 +57,7 @@ export default async function ChangeManagerJokersPage({
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
         <ChangeManagerJokersForm
           leagueId={id}
+          jokerValues={jokerValuesOf(await loadScale())}
           current={MANAGER_JOKERS.filter((j) => current.includes(j))}
           available={choices.available.filter(isManagerJoker)}
           // The jokers offered to swap a card are « Nouveau » too, however long ago turned on.

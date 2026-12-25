@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EventSummary } from "@/domain/event";
+import type { JokerGame } from "@/domain/league-jokers";
 
 import type { CompetitionSummary } from "./create-competition";
 import { playerScale, scaleTargets } from "./scale-calendar";
@@ -35,7 +36,7 @@ function world(
   };
   return {
     targets: () => scaleTargets(ports).execute({ now: NOW }),
-    shown: () => playerScale(ports).execute({ now: NOW }),
+    shown: (game: JokerGame = "predictions") => playerScale(ports).execute({ now: NOW, game }),
   };
 }
 
@@ -117,6 +118,28 @@ describe("playerScale", () => {
     });
 
     expect(await w.shown()).toEqual({ rules: four, planned: null });
+  });
+
+  it("tells each game the changes that are its own (#2377)", async () => {
+    const captain = (value: number) => ({ key: "joker_captain", value });
+    const both = world([running, meeting], {
+      current: [...four, captain(3)],
+      of: { running: [...three, captain(2)] },
+    });
+    expect((await both.shown("predictions")).planned?.changes).toEqual([
+      { key: "perfect_podium", before: 3, after: 4 },
+    ]);
+    expect((await both.shown("manager")).planned).toEqual({
+      from: "Nom de meeting",
+      changes: [{ key: "joker_captain", before: 2, after: 3 }],
+    });
+
+    // Only a Manager joker changes: the predictions have nothing to tell.
+    const manager = world([running, meeting], {
+      current: [captain(3)],
+      of: { running: [captain(2)] },
+    });
+    expect(await manager.shown("predictions")).toEqual({ rules: [captain(2)], planned: null });
   });
 
   it("shows the current scale while no competition has locked", async () => {

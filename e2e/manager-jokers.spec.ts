@@ -129,18 +129,22 @@ test("« Record perso » aims at a starter with a known personal best (#1250)", 
        values ('${league}', '${competition}', '${playerId}', array['${mine.join("','")}']::uuid[])`);
   sql(`insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, source)
        values ('${mine[0]}', '100 m', 'pr', '11.02', 11.02, 'admin')`);
+  // The card has its own value in this competition (#2377).
+  sql(`insert into scale_versions (key, value, corrects)
+       values ('joker_personal_best', 2.5, '${competition}')`);
   const [first, second] = [1, 2].map((n) => `Jokerme Athlete${n} ${tag}`);
 
   await page.goto(`/manager/${league}/alignement/${slug}`);
   const jokers = page.getByRole("region", { name: "Ta carte de la journée" });
   await jokers.getByRole("button", { name: /Record perso/ }).click();
+  await expect(jokers).toContainText("ses points ×2,5.");
   await expect(jokers).toContainText("Record perso : qui va casser son chrono ?");
   await expect(
     jokers.getByRole("button", { name: `${second} — pas de record connu` }),
   ).toBeDisabled();
   await jokers.getByRole("button", { name: `${first} — record : 11,02 s` }).click();
   await expect(jokers.getByRole("status")).toHaveText(
-    `Record perso sur ${first} : record battu = points × 2.`,
+    `Record perso sur ${first} : record battu = points ×2,5.`,
   );
   // The record is copied with the card.
   expect(

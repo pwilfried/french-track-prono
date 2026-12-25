@@ -4,9 +4,11 @@ import { checkManagerInvite, type ManagerInvite } from "@/application/manager-le
 import { BackHeader } from "@/components/game/back-header";
 import { LeagueJokerList } from "@/components/leagues/joker-choice";
 import { buttonVariants } from "@/components/ui/button";
+import { jokerValuesOf } from "@/domain/joker-values";
 
 import { messages } from "../../messages.fr";
 import { readOr } from "../../read-or";
+import { loadScale } from "../../scale";
 import { managerPorts } from "../data";
 import { JoinManagerLeagueForm } from "../join-forms";
 
@@ -87,7 +89,11 @@ export default async function JoinManagerLeaguePage({
                 >
                   {messages.managerJokers.invite.title(jokers.length)}
                 </h2>
-                <LeagueJokerList jokers={jokers} game="manager" />
+                <LeagueJokerList
+                  jokers={jokers}
+                  game="manager"
+                  values={jokerValuesOf(await loadScale())}
+                />
                 <p className="text-[13px] leading-snug text-game-ink-soft">
                   {messages.managerJokers.invite.note}
                 </p>

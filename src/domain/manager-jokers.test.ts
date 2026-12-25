@@ -6,6 +6,7 @@ import {
   isManagerJoker,
   lineupWithJoker,
   MANAGER_JOKERS,
+  managerJokerExample,
   managerDuelJokers,
   managerJokerHand,
   NEW_MANAGER_JOKERS,
@@ -13,6 +14,7 @@ import {
   type ManagerJokerPlay,
   type TransferAthlete,
 } from "./manager-jokers";
+import { DEFAULT_JOKER_VALUES } from "./joker-values";
 import type { AthleteScore, ManagerCompetitionScore, ScoringLineup } from "./manager-score";
 
 /** One line of a score: `total` split as table points + 10 of bonus when it allows it. */
@@ -275,6 +277,66 @@ describe("managerDuelJokers", () => {
     );
     expect(duel.home.total).toBe(0);
     expect(duel.home.jokers).toBe(0);
+  });
+
+  /** The first values, with some set by the admin (#2377). */
+  const values = (over: Partial<typeof DEFAULT_JOKER_VALUES>) => ({
+    ...DEFAULT_JOKER_VALUES,
+    ...over,
+  });
+
+  it("M37 multiplies the captain's points by the value set, rounded down", () => {
+    const team = score(line("A", 121), line("B", 200));
+    const duel = (captain: number) =>
+      managerDuelJokers(
+        { score: team, play: play("captain", { athleteId: "A" }) },
+        { score: theirs(), play: null },
+        values({ captain }),
+      ).home;
+    // 121 × 1.5 = 181.5 → 181; 121 × 3 = 363.
+    expect(duel(1.5).total).toBe(381);
+    expect(duel(1.5).effects[0]!.points).toBe(60);
+    expect(duel(3).total).toBe(563);
+  });
+
+  it("M38 multiplies a broken record by its own value, not the captain's", () => {
+    const duel = managerDuelJokers(
+      { score: mine(), play: personalBest() },
+      { score: theirs(), play: null },
+      values({ captain: 3, personal_best: 2.5 }),
+    );
+    expect(duel.home.jokers).toBe(180);
+  });
+
+  it("M39 takes the percentage set off the athlete of a false start, what is left rounded down", () => {
+    const left = (false_start: number) =>
+      managerDuelJokers(
+        { score: mine(), play: play("false_start", { athleteId: "X" }) },
+        { score: theirs(), play: null },
+        values({ false_start }),
+      ).away.jokers;
+    // 95 − 25 % = 71.25 → 71; 95 − 75 % = 23.75 → 23.
+    expect(left(25)).toBe(-24);
+    expect(left(75)).toBe(-72);
+  });
+
+  it("M40 adds the percentage set at home, rounded down", () => {
+    const home = (home_advantage: number) =>
+      managerDuelJokers(
+        { score: score(line("A", 907)), play: play("home_advantage") },
+        { score: theirs(), play: null },
+        values({ home_advantage }),
+      ).home.jokers;
+    // 907 × 15 % = 136.05; 907 × 1 % = 9.07.
+    expect(home(15)).toBe(136);
+    expect(home(1)).toBe(9);
+  });
+
+  it("shows the admin what a value makes of a simple case", () => {
+    expect(managerJokerExample("captain", 2.5)).toBe(300);
+    expect(managerJokerExample("personal_best", 1.5)).toBe(180);
+    expect(managerJokerExample("false_start", 25)).toBe(90);
+    expect(managerJokerExample("home_advantage", 10)).toBe(550);
   });
 
   it("never makes a total negative nor depends on which side is home for the false start", () => {

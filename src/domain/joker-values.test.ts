@@ -35,6 +35,11 @@ describe("joker values", () => {
     expect(isJokerValue("sabotage", 55)).toBe(true);
     expect(isJokerValue("sabotage", 52)).toBe(false);
     expect(isJokerValue("mirror", 0)).toBe(true);
+    expect(isJokerValue("captain", 3.5)).toBe(false);
+    expect(isJokerValue("personal_best", 1)).toBe(false);
+    expect(isJokerValue("false_start", 80)).toBe(false);
+    expect(isJokerValue("home_advantage", 0)).toBe(false);
+    expect(isJokerValue("home_advantage", 15)).toBe(true);
   });
 
   it("steps up and down, and stops at the bounds", () => {
@@ -46,6 +51,8 @@ describe("joker values", () => {
 
   it("names the joker of a rule of the scale, none for the other rules", () => {
     expect(valuedJokerOf("joker_chrono")).toBe("chrono");
+    expect(valuedJokerOf("joker_captain")).toBe("captain");
+    expect(valuedJokerOf("joker_scout")).toBeNull();
     expect(valuedJokerOf("joker_spy")).toBeNull();
     expect(valuedJokerOf("exact_slot")).toBeNull();
   });

@@ -155,7 +155,7 @@ export const LongNames: Story = {
     on: MANAGER_JOKERS.map((joker, i) => ({
       joker,
       name: messages.managerJokers.name[joker],
-      effect: messages.managerJokers.sentence[joker],
+      effect: messages.managerJokers.sentence(DEFAULT_JOKER_VALUES)[joker],
       art: MANAGER_JOKER_DRAWING[joker],
       number: i + 1,
       total: MANAGER_JOKERS.length,

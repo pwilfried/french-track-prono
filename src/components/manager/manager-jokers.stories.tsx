@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
+import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
 import { MANAGER_JOKERS } from "@/domain/manager-jokers";
 
 import { DuelJokers, JokerEffects, MatchdayJokers } from "./manager-jokers";
@@ -66,7 +67,7 @@ export const PickATarget: Story = {
     const card = canvas.getByRole("button", { name: /Faux départ/ });
     await userEvent.click(card);
     await expect(card).toHaveAttribute("aria-pressed", "true");
-    await expect(canvas.getByText(text.explain.false_start)).toBeVisible();
+    await expect(canvas.getByText(text.explain(DEFAULT_JOKER_VALUES).false_start)).toBeVisible();
     await expect(args.play).not.toHaveBeenCalled();
     await userEvent.click(canvas.getByRole("button", { name: "Noa Essai" }));
     await expect(args.play).toHaveBeenCalledWith("false_start", "m2");
@@ -93,6 +94,8 @@ export const Captain: Story = {
  */
 export const PersonalBestDark: Story = {
   args: {
+    // The value of the card in this competition (#2377).
+    values: { ...DEFAULT_JOKER_VALUES, personal_best: 2.5 },
     records: [
       { athleteId: "s1", record: { value: 11.02, unit: "time" } },
       { athleteId: "s2", record: null },
@@ -117,7 +120,7 @@ export const PersonalBestDark: Story = {
       canvas.getByRole("button", { name: text.recordChip("Alice Fictive", "11,02 s") }),
     );
     await expect(args.play).toHaveBeenCalledWith("personal_best", "s1");
-    await expect(await canvas.findByText(text.recordDone("Alice Fictive"))).toBeVisible();
+    await expect(await canvas.findByText(text.recordDone("Alice Fictive", 2.5))).toBeVisible();
   },
 };
 

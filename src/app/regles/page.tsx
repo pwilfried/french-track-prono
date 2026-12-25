@@ -9,6 +9,7 @@ import { GOLD_POINTS } from "@/components/game/gold-points";
 import { Podium } from "@/components/game/podium";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { RulesFold } from "@/components/rules/fold";
+import { PlannedScale } from "@/components/rules/planned-scale";
 import { RulesTabs } from "@/components/rules/rules-tabs";
 import {
   FlairRulesBody,
@@ -44,7 +45,10 @@ async function loadTolerances(): Promise<Discipline[]> {
  * a change already planned is told before it starts (#1310).
  */
 export default async function RulesPage() {
-  const [{ scale, planned }, examples] = await Promise.all([loadPlayerScale(), loadTolerances()]);
+  const [{ scale, planned }, examples] = await Promise.all([
+    loadPlayerScale("predictions"),
+    loadTolerances(),
+  ]);
   // In force, like the rest: a tolerance just changed waits for the next competition (#1320).
   const tolerances = examples.map((d) => ({ ...d, ...disciplineRulesOf(scale, d.name) }));
   const t = messages.rules;
@@ -93,11 +97,7 @@ export default async function RulesPage() {
           </li>
         </ul>
 
-        {planned && (
-          <p className="rounded-card border-2 border-game-gold-stroke bg-card p-4 [overflow-wrap:anywhere]">
-            {messages.scale.planned(planned.from, planned.changes)}
-          </p>
-        )}
+        <PlannedScale planned={planned} />
 
         <p>{t.lock}</p>
 

@@ -4,6 +4,7 @@ import type { AdminActionKind } from "@/domain/admin-log";
 import { eventLabel, keepUnits } from "@/domain/event-label";
 import { valuedJokerOf, type JokerValues, type ValuedJoker } from "@/domain/joker-values";
 import type { ThresholdSense } from "@/domain/manager-bench";
+import { MANAGER_JOKER_EXAMPLE } from "@/domain/manager-jokers";
 import { seasonRounds } from "@/domain/manager-schedule";
 import type { ManagerFamily } from "@/domain/manager-rules";
 
@@ -84,17 +85,30 @@ const LEAGUE_JOKER_NAMES = {
   chrono: "Chrono",
   cocorico: "Cocorico",
 };
+/** The names of the Manager jokers (#1091), shared by their cards and the history (#2377). */
+const MANAGER_JOKER_NAMES = {
+  captain: "Capitaine",
+  false_start: "Faux départ",
+  extended_bench: "Banc élargi",
+  coaching: "Coaching",
+  home_advantage: "Avantage terrain",
+  personal_best: "Record perso",
+  scout: "Scout",
+  express_transfer: "Transfert express",
+};
 /** « ×2,5 »: the value of a joker that multiplies (#1311). */
 const times = (factor: number) => `×${decimal(factor)}`;
 /** « , + 5 »: what « Miroir » adds to the points of the leader; nothing at 0. */
 const extra = (bonus: number) => (bonus > 0 ? `, + ${bonus}` : "");
-/** The value of a joker on its own: « ×2,5 », « 50 % », « + 5 ». */
+/** The value of a joker on its own: « ×2,5 », « 50 % », « + 5 », « + 5 % ». */
 const jokerValue = (joker: ValuedJoker, value: number) =>
-  joker === "sabotage"
+  joker === "sabotage" || joker === "false_start"
     ? `${value} %`
-    : joker === "mirror" || joker === "chrono"
-      ? `+ ${value}`
-      : times(value);
+    : joker === "home_advantage"
+      ? `+ ${value} %`
+      : joker === "mirror" || joker === "chrono"
+        ? `+ ${value}`
+        : times(value);
 /** What the card of a joker says of its value, in a few words. */
 const jokerCardText = (joker: ValuedJoker, value: number) =>
   ({
@@ -105,8 +119,15 @@ const jokerCardText = (joker: ValuedJoker, value: number) =>
     sabotage: "Points perdus :",
     mirror: "Points du leader",
     chrono: "Marque trouvée :",
+    captain: "Points d'un titulaire",
+    personal_best: "Record battu : points",
+    false_start: "Points perdus :",
+    home_advantage: "À domicile :",
   })[joker] + ` ${jokerValue(joker, value)}`;
-/** The case each example counts (`jokerExample`, src/domain/league-jokers.ts). */
+/**
+ * The case each example counts (`jokerExample`, src/domain/league-jokers.ts, and
+ * `managerJokerExample`, src/domain/manager-jokers.ts).
+ */
 const JOKER_EXAMPLES: Record<ValuedJoker, string> = {
   double: "Un podium parfait",
   all_or_nothing: "Un podium parfait",
@@ -115,6 +136,10 @@ const JOKER_EXAMPLES: Record<ValuedJoker, string> = {
   sabotage: "Un podium parfait saboté",
   mirror: "Un leader au podium parfait",
   chrono: "Un podium parfait et la marque trouvée",
+  captain: `Un titulaire à ${MANAGER_JOKER_EXAMPLE.athlete} points`,
+  personal_best: `Un titulaire à ${MANAGER_JOKER_EXAMPLE.athlete} points qui bat son record`,
+  false_start: `Un athlète visé à ${MANAGER_JOKER_EXAMPLE.athlete} points`,
+  home_advantage: `Une journée à ${MANAGER_JOKER_EXAMPLE.team} points`,
 };
 /** « 9 janvier », from a day YYYY-MM-DD. */
 const dayMonth = (day: string) =>
@@ -2898,9 +2923,9 @@ export const messages = {
         /** A departure (#1202): left of their own accord, or removed by the creator. */
         member_left: (pseudo: string, removed: boolean) =>
           `${pseudo} ${removed ? "ne fait plus partie de la ligue" : "a quitté la ligue"} : ses points restent au classement.`,
-        /** « Record perso » (#1250): the starter beat their record, their points doubled. */
+        /** « Record perso » (#1250): the starter beat their record, the card counted. */
         personal_best: (pseudo: string, athlete: string | null) =>
-          `${athlete ?? "Un titulaire"} bat son record perso : points × 2 pour ${pseudo}.`,
+          `${athlete ?? "Un titulaire"} bat son record perso et rapporte plus de points à ${pseudo}.`,
         /** « Transfert express » (#1249): the athlete signed, and the one let go. */
         express_transfer: (pseudo: string, athlete: string | null, released: string | null) =>
           `${athlete ?? "Un athlète"} signe chez ${pseudo} en Transfert express${released ? ` à la place de ${released}` : ""}.`,
@@ -4652,32 +4677,21 @@ export const messages = {
     isNew: "NEW",
   },
   managerJokers: {
-    name: {
-      captain: "Capitaine",
-      false_start: "Faux départ",
-      extended_bench: "Banc élargi",
-      coaching: "Coaching",
-      home_advantage: "Avantage terrain",
-      personal_best: "Record perso",
-      scout: "Scout",
-      express_transfer: "Transfert express",
-    },
-    explain: {
-      captain:
-        "Un titulaire voit ses points × 2 (tables et bonus). S'il est remplacé, son remplaçant n'en profite pas.",
-      false_start:
-        "Vise à l'aveugle un athlète de l'équipe adverse : s'il marque pour l'adversaire cette journée, ses points sont divisés par 2. Sinon, le joker est perdu.",
+    name: MANAGER_JOKER_NAMES,
+    /** The whole rule of each card, with the values in force (#2377). */
+    explain: (v: JokerValues) => ({
+      captain: `Un titulaire voit ses points ${times(v.captain)} (tables et bonus). S'il est remplacé, son remplaçant n'en profite pas.`,
+      false_start: `Vise à l'aveugle un athlète de l'équipe adverse : s'il marque pour l'adversaire cette journée, il perd ${v.false_start} % de ses points. Sinon, le joker est perdu.`,
       extended_bench: "Un titulaire de plus, de n'importe quelle famille, compte cette journée.",
       coaching:
         "Après le verrou, une seule fois : remplace un titulaire dont l'épreuve n'a pas commencé par un athlète non aligné de la même famille.",
-      home_advantage: "+5 % du total de la journée. À domicile seulement.",
-      personal_best:
-        "Un titulaire bat son record perso dans son épreuve : ses points × 2. Record égalé : rien. Le record est celui de sa fiche, figé avec la carte.",
+      home_advantage: `+ ${v.home_advantage} % du total de la journée. À domicile seulement.`,
+      personal_best: `Un titulaire bat son record perso dans son épreuve : ses points ${times(v.personal_best)}. Record égalé : rien. Le record est celui de sa fiche, figé avec la carte.`,
       scout:
         "Avant le verrou, vois l'alignement de ton adversaire : ses titulaires par famille et s'il a posé un capitaine. Pas ses autres jokers. Il est prévenu, et peut encore tout changer.",
       express_transfer:
         "Hors mercato, échange un athlète de ton équipe contre un athlète libre : tu récupères son prix d'achat, tu paies le prix du nouveau. Pas pendant une confrontation en cours.",
-    },
+    }),
     /** On the lineup of a matchday. */
     title: "Ta carte de la journée",
     /** The hand above the matchday card. */
@@ -4700,7 +4714,8 @@ export const messages = {
     recordChip: (athlete: string, mark: string | null) =>
       mark ? `${athlete} — record : ${mark}` : `${athlete} — pas de record connu`,
     recordUnit: { time: "s", distance: "m", points: "pts" },
-    recordDone: (athlete: string) => `Record perso sur ${athlete} : record battu = points × 2.`,
+    recordDone: (athlete: string, factor: number) =>
+      `Record perso sur ${athlete} : record battu = points ${times(factor)}.`,
     recordKeep:
       "Le record est celui de son épreuve sur ta feuille : si tu la changes, repose la carte.",
     targetDone: (joker: string, athlete: string) =>
@@ -4760,16 +4775,16 @@ export const messages = {
     inTotal: (points: number) =>
       `Jokers : ${points > 0 ? "+" : ""}${pts(points)}, compris dans le total.`,
     /** #2212: each card's effect in one sentence, readable at 320 px (boards/2043/choix). */
-    sentence: {
-      captain: "Les points d'un titulaire comptent double.",
-      false_start: "Vise un athlète adverse à l'aveugle : ses points sont divisés par 2.",
+    sentence: (v: JokerValues) => ({
+      captain: `Les points d'un titulaire comptent ${times(v.captain)}.`,
+      false_start: `Vise un athlète adverse à l'aveugle : il perd ${v.false_start} % de ses points.`,
       extended_bench: "Un titulaire de plus compte cette journée.",
       coaching: "Après le verrou, change un titulaire qui n'a pas encore concouru.",
-      home_advantage: "À domicile, + 5 % sur ta journée.",
-      personal_best: "Un titulaire bat son record : ses points comptent double.",
+      home_advantage: `À domicile, + ${v.home_advantage} % sur ta journée.`,
+      personal_best: `Un titulaire bat son record : ses points comptent ${times(v.personal_best)}.`,
       scout: "Avant le verrou, vois l'alignement de ton adversaire. Il est prévenu.",
       express_transfer: "Échange un de tes athlètes contre un athlète libre.",
-    },
+    }),
     /** #2212: the creator of a Manager league picks 5 cards, a selection proposed. */
     choose: {
       until: "Tu pourras changer les cartes jusqu'à l'ouverture du mercato.",
@@ -5056,9 +5071,9 @@ export const messages = {
       removeHelp:
         "Si tu le retires, plus personne ne peut le choisir ni le jouer, même dans les ligues qui l'ont. Les cartes déjà posées restent.",
     },
-    /** The value of a prediction joker, set with − and + (#1311). */
+    /** The value of a joker, set with − and + (#1311, #2377). */
     adminValue: {
-      /** « ×2,5 », « 50 % », « + 5 ». */
+      /** « ×2,5 », « 50 % », « + 5 », « + 5 % ». */
       value: jokerValue,
       range: (joker: ValuedJoker, min: number, max: number) =>
         `Valeur, de ${jokerValue(joker, min)} à ${jokerValue(joker, max)}`,
@@ -5261,6 +5276,10 @@ export const messages = {
       joker_sabotage: `joker ${LEAGUE_JOKER_NAMES.sabotage}`,
       joker_mirror: `joker ${LEAGUE_JOKER_NAMES.mirror}`,
       joker_chrono: `joker ${LEAGUE_JOKER_NAMES.chrono}`,
+      joker_captain: `joker ${MANAGER_JOKER_NAMES.captain}`,
+      joker_personal_best: `joker ${MANAGER_JOKER_NAMES.personal_best}`,
+      joker_false_start: `joker ${MANAGER_JOKER_NAMES.false_start}`,
+      joker_home_advantage: `joker ${MANAGER_JOKER_NAMES.home_advantage}`,
     } as Record<string, string>,
     /** A value with its unit: « 3 pts », « 15 % », « ×2 », « 10 ». */
     value: (key: string, value: number) => {

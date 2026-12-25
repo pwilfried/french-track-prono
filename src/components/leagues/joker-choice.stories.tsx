@@ -141,7 +141,7 @@ export const Manager: Story = {
     await expect(canvas.queryByRole("button", { name: text.choose.open })).toBeNull();
     await expect(canvas.getAllByRole("checkbox")).toHaveLength(8);
     await expect(canvas.getByText(text.choose.count(5))).toBeVisible();
-    await expect(canvas.getByText(manager.sentence.scout)).toBeVisible();
+    await expect(canvas.getByText(manager.sentence(DEFAULT_JOKER_VALUES).scout)).toBeVisible();
     await expect(canvas.getByText(manager.choose.until)).toBeVisible();
     await expect(canvas.queryByRole("button", { name: manager.choose.reset })).toBeNull();
     const sent = [...canvasElement.querySelectorAll<HTMLInputElement>('input[name="joker"]')];
@@ -183,7 +183,9 @@ export const ManagerPublic: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.choose.publicText)).toBeVisible();
     await expect(canvas.queryByRole("checkbox")).toBeNull();
-    await expect(canvas.getByText(manager.sentence.personal_best)).toBeVisible();
+    await expect(
+      canvas.getByText(manager.sentence(DEFAULT_JOKER_VALUES).personal_best),
+    ).toBeVisible();
   },
 };
 
@@ -199,7 +201,7 @@ export const ManagerNarrow: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(manager.sentence.coaching)).toBeVisible();
+    await expect(canvas.getByText(manager.sentence(DEFAULT_JOKER_VALUES).coaching)).toBeVisible();
     await expect(canvas.getByText(text.choose.fresh)).toBeVisible();
   },
 };
@@ -281,12 +283,19 @@ export const OfferLongText: StoryObj<typeof JokerOffer> = {
   ),
 };
 
-/** The Manager list read only: before joining a Manager league (#2212). */
+/** The Manager list read only: before joining a Manager league (#2212), with the values set (#2377). */
 export const ManagerReadOnlyList: StoryObj<typeof LeagueJokerList> = {
-  render: () => <LeagueJokerList game="manager" jokers={["captain", "coaching", "scout"]} />,
+  render: () => (
+    <LeagueJokerList
+      game="manager"
+      jokers={["captain", "coaching", "home_advantage"]}
+      values={{ ...DEFAULT_JOKER_VALUES, captain: 2.5, home_advantage: 8 }}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(manager.sentence.captain)).toBeVisible();
+    await expect(canvas.getByText("Les points d'un titulaire comptent ×2,5.")).toBeVisible();
+    await expect(canvas.getByText("À domicile, + 8 % sur ta journée.")).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };

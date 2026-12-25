@@ -60,7 +60,7 @@ const DECKS: Record<
   },
   manager: {
     name: (joker) => messages.managerJokers.name[joker as ManagerJoker],
-    effect: (joker) => messages.managerJokers.sentence[joker as ManagerJoker],
+    effect: (joker, values) => messages.managerJokers.sentence(values)[joker as ManagerJoker],
     art: (joker) => MANAGER_JOKER_DRAWING[joker as ManagerJoker],
     order: MANAGER_JOKERS,
     initial: PROPOSED_MANAGER_JOKERS,
@@ -150,7 +150,7 @@ export function LeagueJokerList({
 }: {
   jokers: readonly string[];
   game?: JokerGameDeck;
-  /** The values in force of the prediction jokers (#1311); the Manager has none here. */
+  /** The values in force (#1311, #2377). */
   values?: JokerValues;
 }) {
   return (
@@ -199,7 +199,7 @@ export function JokerChoicePicker({
   onMissingChange?: (missing: number, excess: number) => void;
   /** The line under the cards. */
   note?: string;
-  /** The values in force of the prediction jokers (#1311); the Manager has none here. */
+  /** The values in force (#1311, #2377). */
   values?: JokerValues;
 }) {
   const deck = DECKS[game];

@@ -4,11 +4,13 @@ import { listSeasonCompetitions, type SeasonCompetition } from "@/application/ma
 import { ErrorNotice } from "@/components/error-notice";
 import { BackHeader } from "@/components/game/back-header";
 import { Info } from "@/components/game/icons";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { isManagerJoker, type ManagerJoker } from "@/domain/manager-jokers";
 import { createSupabaseLeagueJokerRepository } from "@/infra";
 
 import { messages } from "../../messages.fr";
 import { CreateManagerLeagueForm } from "../create-form";
+import { loadScale } from "../../scale";
 import { getSessionClient } from "../../session";
 import { managerPorts } from "../data";
 
@@ -45,7 +47,7 @@ export default async function CreateManagerLeaguePage() {
     if (!(error instanceof UseCaseError)) throw error;
     competitions = "error";
   }
-  const choices = await jokers;
+  const [choices, scale] = await Promise.all([jokers, loadScale()]);
   return (
     <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       <div className="mx-auto w-full max-w-md px-4 pt-3">
@@ -68,6 +70,7 @@ export default async function CreateManagerLeaguePage() {
             competitions={competitions}
             jokers={choices.available}
             freshJokers={choices.fresh}
+            jokerValues={jokerValuesOf(scale)}
           />
         )}
       </div>

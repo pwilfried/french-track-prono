@@ -9,6 +9,7 @@ import { getMyManagerJokers, type MyManagerJokers } from "@/application/manager-
 import { LockLine } from "@/components/countdown/lock-line";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { cn } from "@/lib/utils";
 import {
   createSupabaseManagerBids,
@@ -20,6 +21,7 @@ import {
 } from "@/infra";
 
 import { messages } from "../../../../messages.fr";
+import { loadScale } from "../../../../scale";
 import { getSessionClient } from "../../../../session";
 import { backToLeague, managerPorts } from "../../../data";
 import { JokerPanel } from "./joker-panel";
@@ -180,6 +182,7 @@ export default async function LineupPage({
                   slug={lineup.slug}
                   lineup={lineup}
                   jokers={jokers}
+                  values={jokerValuesOf(await loadScale(lineup.slug))}
                 />
               )
             )}
