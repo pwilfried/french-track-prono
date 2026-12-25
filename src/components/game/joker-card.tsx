@@ -128,3 +128,21 @@ export function JokerCard({
     </div>
   );
 }
+
+/**
+ * The card in small (#1312), next to the joker's name written beside it: the red banner and the
+ * drawing only, so it is hidden from screen readers.
+ */
+export function MiniJokerCard({ art }: { art: JokerArtKind | null }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex w-11 shrink-0 flex-col overflow-hidden rounded-lg bg-game-cream text-game-night ring-1 ring-game-edge dark:ring-0"
+    >
+      <span className="h-2.5 bg-game-action" />
+      <span className="flex min-h-11 items-center justify-center py-1.5">
+        {art && <JokerArt kind={art} className="size-8" />}
+      </span>
+    </span>
+  );
+}

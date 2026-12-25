@@ -4,6 +4,7 @@ import { UseCaseError } from "./errors";
 import {
   changeLeagueJokers,
   getEventLeagueJokers,
+  getJokerBoard,
   getLeagueJokerChoice,
   getMyLeagueJokers,
   getSpyTrend,
@@ -34,6 +35,18 @@ function jokersOf(plays: LeagueJokerPlay[] = [], outcome: JokerOutcome = "done")
               : null,
       })),
     setActive: async (_game, joker) => (joker === "unknown" ? "unknown" : "saved"),
+    stats: async () =>
+      [...ALL, "chrono"].map((joker) => ({
+        joker,
+        leagues: 20,
+        told: joker === "outsider" ? 3 : 0,
+        others: joker === "outsider" ? 17 : 20,
+        played: joker === "chrono" ? 0 : 12,
+        playedLeagues: joker === "chrono" ? 0 : joker === "spy" ? 1 : 10,
+        measured: joker === "chrono" || joker === "spy" ? 0 : 12,
+        points: joker === "chrono" || joker === "spy" ? null : 4.5,
+        winners: joker === "chrono" || joker === "spy" ? 0 : 6,
+      })),
     leagueJokers: async (leagueId) => (leagueId === "amis" ? [...ALL, "retired_kind"] : []),
     plays: async (leagueId) => (leagueId === "amis" ? plays : []),
     play: async (leagueId, eventId, joker, target, mark) => {
@@ -177,6 +190,31 @@ describe("league jokers", () => {
       available: ["double", "all_or_nothing", "safety_net", "spy", "chrono"],
       fresh: ["chrono"],
     });
+  });
+
+  it("splits the back-office between the jokers to turn on and the ones to choose from (#1312)", async () => {
+    const { repository } = jokersOf();
+
+    const board = await getJokerBoard({ jokers: repository }).execute({ game: "predictions" });
+
+    expect(board.off.map((c) => [c.joker, c.stats.told])).toEqual([["outsider", 3]]);
+    expect(board.on.map((c) => c.joker)).toEqual([
+      "double",
+      "all_or_nothing",
+      "safety_net",
+      "spy",
+      "chrono",
+    ]);
+    // Turned on last, no figures yet: wait for them before the next one.
+    expect(board.watch).toBe("chrono");
+    // Played in 1 of its 20 leagues, the others in half of them; the chrono has just arrived.
+    expect(board.on.filter((c) => c.rare).map((c) => c.joker)).toEqual(["spy"]);
+  });
+
+  it("gives the figures of the jokers to an admin only (#1312)", async () => {
+    const jokers = { catalogue: async () => [], stats: async () => "not_admin" as const };
+
+    expect(await codeOf(getJokerBoard({ jokers }).execute({ game: "manager" }))).toBe("NOT_ADMIN");
   });
 
   it("refuses to turn on a joker the catalogue does not know", async () => {

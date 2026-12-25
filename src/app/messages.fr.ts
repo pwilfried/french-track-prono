@@ -26,6 +26,12 @@ const gain = (n: number) => (n > 0 ? `+${pts(n)}` : pts(n));
 const pointsWord = (n: number) => (Math.abs(n) <= 1 ? "point" : "points");
 const points = (n: number) => `${n} ${pointsWord(n)}`;
 const eventsCount = (n: number) => `${n} ${n <= 1 ? "épreuve" : "épreuves"}`;
+/** « 1 204 »: a whole number, its thousands apart. */
+const bigNumber = (n: number) => n.toLocaleString("fr-FR");
+const leaguesCount = (n: number) => `${bigNumber(n)} ${n <= 1 ? "ligue" : "ligues"}`;
+/** « +11,2 », « −6,4 », « 0 »: one decimal at most, always signed. */
+const signedDecimal = (n: number) =>
+  `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`;
 const credits = (n: number) => `${n} ${n <= 1 ? "crédit" : "crédits"}`;
 /** The format of a Manager season (#2100): « Aller simple » or « Aller-retour », and what it means. */
 const FORMAT_NAME = { 1: "Aller simple", 2: "Aller-retour" } as Record<1 | 2, string>;
@@ -4975,15 +4981,78 @@ export const messages = {
     other: "Autre athlète",
     /** Back-office › Jokers. */
     adminTitle: "Jokers",
-    adminSubtitle:
-      "Ligues de pronos : le créateur choisit ses 5 jokers parmi les actifs, et un joker retiré ne se joue plus nulle part. Ligues Manager : une nouvelle ligue reçoit les jokers actifs, une ligue existante garde les siens.",
-    adminGame: { predictions: "Ligues de pronos", manager: "Ligues Manager" },
-    adminActive: "Actif",
-    adminOff: "Retiré",
-    adminTurnOn: (name: string) => `Activer ${name}`,
+    adminSubtitle: (season: string) =>
+      `Le créateur d'une ligue choisit ses 5 jokers parmi ceux-ci. Chiffres de la saison ${season}.`,
+    adminTabsLabel: "Choisis un jeu",
+    adminTabs: { predictions: "Pronos", manager: "Manager" },
     adminTurnOff: (name: string) => `Retirer ${name}`,
     adminSaving: "Enregistrement…",
     adminEmpty: "Aucun joker pour ce jeu pour l'instant.",
+    /** The jokers to turn on, one at a time, and the ones to choose from with their figures (#1312). */
+    adminBoard: {
+      offTitle: (n: number) => `${n} à activer`,
+      onTitle: (n: number) => `${n} au choix`,
+      oneAtATime: "Un seul à la fois, pour voir s'il est trop fort.",
+      waitFor: (name: string) => `Attends les chiffres de ${name} avant le prochain.`,
+      unknown: "Pas encore dans cette version de l'app.",
+      activate: "Activer",
+      activateNamed: (name: string) => `Activer ${name}`,
+      activating: "Activation en cours…",
+      ask: (name: string) => `Activer ${name} ?`,
+      joins: "Il rejoint les cartes au choix des nouvelles ligues.",
+      leagueCount: leaguesCount,
+      toldLeagues: (n: number) =>
+        n <= 1
+          ? "pas encore commencée : son créateur est prévenu."
+          : "pas encore commencées : leur créateur est prévenu.",
+      otherLeagues: (n: number) =>
+        n <= 1
+          ? "commencée ou publique : rien ne change."
+          : "commencées ou publiques : rien ne change.",
+      notNow: "Pas maintenant",
+      done: (name: string) => `${name} est au choix.`,
+      told: (n: number) =>
+        n === 0
+          ? "Aucun créateur à prévenir."
+          : n === 1
+            ? "Le créateur d'une ligue pas commencée est prévenu."
+            : `Les créateurs de ${bigNumber(n)} ligues pas commencées sont prévenus.`,
+      undo: "Annuler l'activation",
+      undoing: "Annulation en cours…",
+      undone: (name: string) => `${name} n'est plus au choix.`,
+      leagues: (n: number) => (n === 0 ? "Dans aucune ligue" : `Actif dans ${leaguesCount(n)}`),
+      count: bigNumber,
+      playedWord: (n: number) => (n <= 1 ? "joué" : "joués"),
+      neverPlayed: "Pas encore joué",
+      /** « +11,2 », « −6,4 »: the points a joker changed on average. */
+      points: signedDecimal,
+      pointsUnit: (n: number, onOthers: boolean) =>
+        `${ptsUnit(n)}${onOthers ? " chez la cible" : ""}`,
+      percent: (share: number) => `${share} %`,
+      winners: (share: number) => `${share} % gagnants`,
+      winnersWord: "gagnants",
+      average: (onOthers: boolean) => (onOthers ? "pts chez la cible" : "pts en moyenne"),
+      noPoints: "Sans effet sur les points",
+      pointsToCome: "Points à venir",
+      noFigure: "À venir",
+      rare: (played: number, leagues: number) =>
+        played === 0
+          ? "Joué dans aucune de ses ligues"
+          : `Joué dans ${Math.max(1, Math.round((100 * played) / leagues))} % de ses ligues`,
+      legend:
+        "Points : ce que le joker change en moyenne quand il est joué. Gagnants : les fois où il a rapporté.",
+      /** The page of a joker. */
+      back: "Jokers",
+      off: "Pas encore au choix.",
+      offHelp: "Il s'active depuis la liste, un seul à la fois.",
+      toList: "Voir les jokers à activer",
+      figures: "Chiffres de la saison",
+      value: "Sa valeur",
+      inLeagues: "Dans les ligues",
+      choice: "Les créateurs le choisissent, ou non : aucune ligue ne le reçoit d'office.",
+      removeHelp:
+        "Si tu le retires, plus personne ne peut le choisir ni le jouer, même dans les ligues qui l'ont. Les cartes déjà posées restent.",
+    },
     /** The value of a prediction joker, set with − and + (#1311). */
     adminValue: {
       /** « ×2,5 », « 50 % », « + 5 ». */

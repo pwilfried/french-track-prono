@@ -339,6 +339,18 @@ Français sur la liste de départ (`cocoricoAllowed()`, `private.cocorico_allowe
 compte pas le bonus du Chrono pour le top 3 (`private.league_member_points()`). Erreurs : FT055
 (marque absente ou implausible, ou marque sur un autre joker), FT056 (Cocorico grisé).
 
+**Back-office › Jokers (#1312).** Un onglet par jeu : les jokers à activer, un à la fois (l'écran
+conseille d'attendre les chiffres du dernier activé, `jokerToWatch`), puis ceux au choix. Activer
+(`set_joker_active()`, admin seul, dans l'Historique, annulable) ne modifie aucune ligue. Les
+chiffres de la saison en cours viennent de `admin_joker_stats()` (admin seul) : ligues ouvertes qui
+ont le joker, créateurs prévenus à l'activation, cartes jouées (épreuve ou journée verrouillée,
+hors cartes rendues), points changés en moyenne et part de gagnants. Les points sont ceux que les
+calculs ont enregistrés (`score_events.detail`, `manager_scores.joker_effects`) ; pour Sabotage et
+Miroir, ceux du fil de la ligue (`league_moments`), donc du premier calcul : un résultat corrigé
+ensuite ne les change pas. La marge du Chrono est aussi en base (`private.chrono_margin()`, égale à
+`chronoMargin()`). Un joker que ses ligues ne jouent presque pas (moins de 10 %) est encadré d'or
+(`rarelyPlayed`, `src/domain/joker-stats.ts`) ; être choisi par peu de ligues n'est pas une alerte.
+
 **Jokers Manager (v0.24, #1091, décision du propriétaire du 22 nov. 2026).** Même catalogue (jeu
 `manager`) : une ligue Manager reçoit ses jokers à sa création (`manager_league_jokers`). Depuis
 #2212 (v0.66), le créateur d'une ligue privée en choisit exactement 5 actifs

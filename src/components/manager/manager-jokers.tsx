@@ -7,7 +7,7 @@ import { SECTION_TITLE } from "@/components/game/section-title";
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
 import { JokerCard } from "@/components/game/joker-card";
-import type { JokerArtKind } from "@/components/game/joker-art";
+import { MANAGER_JOKER_DRAWING } from "@/components/game/joker-drawings";
 import { Animal } from "@/components/band/animal";
 import { buttonVariants } from "@/components/ui/button";
 import { formatMark, type MarkUnit } from "@/domain/discipline";
@@ -89,18 +89,6 @@ type MatchdayJokersProps = {
 export function FamilyMark({ family }: { family: ManagerFamily | null }) {
   return family ? <Animal kind={managerFamilyAnimal(family)} className="size-6" /> : null;
 }
-
-/** The drawing of each joker (boards/1480 « MJoker »): one object per card. */
-export const MANAGER_JOKER_DRAWING: Record<ManagerJoker, JokerArtKind> = {
-  captain: "armband",
-  false_start: "false_start",
-  extended_bench: "bench",
-  coaching: "board",
-  home_advantage: "stand",
-  personal_best: "stopwatch",
-  scout: "binoculars",
-  express_transfer: "jersey",
-};
 
 /** « Joker 3/8 »: the place of a joker among the eight. */
 const jokerNumber = (kind: ManagerJoker) => MANAGER_JOKERS.indexOf(kind) + 1;

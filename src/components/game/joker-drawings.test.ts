@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { PREDICTION_JOKERS } from "@/domain/league-jokers";
 
-import { jokerArt } from "./league-joker-grid";
+import { jokerArt } from "./joker-drawings";
 
 describe("jokerArt", () => {
   it("draws every league joker, none is left without a drawing", () => {

@@ -4,17 +4,12 @@ import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { JokerCard } from "@/components/game/joker-card";
-import { JOKER_ARTS, type JokerArtKind } from "@/components/game/joker-art";
+import { jokerArt } from "@/components/game/joker-drawings";
 import type { JokerValues } from "@/domain/joker-values";
-import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
+import type { PredictionJoker } from "@/domain/league-jokers";
 
 const text = messages.leagues.jokersTab;
 const names = messages.leagueJokers;
-
-/** The drawing of each joker (docs/DESIGN.md, game direction): each of the nine has one. */
-export function jokerArt(joker: PredictionJoker): JokerArtKind {
-  return JOKER_ARTS[PREDICTION_JOKERS.indexOf(joker)];
-}
 
 /**
  * The jokers of a league as cards (#1447), three a row: touching one shows its whole rule in the

@@ -28,7 +28,7 @@ test("an admin sets the value of a joker, the rules show it, and one tap puts it
     select id, '${locked}-100m', '100 m', 'F', now() - interval '1 hour', now() - interval '1 hour'
     from c`);
   try {
-    await page.goto("/admin/jokers");
+    await page.goto("/admin/jokers/pronos/outsider");
     const outsider = page.getByRole("group", { name: "Valeur du joker Outsider" });
     await expect(outsider).toContainText("La carte dit « Cote d'un autre athlète ×2 »");
     await outsider.getByRole("button", { name: "Monter la valeur de Outsider" }).click();
@@ -41,7 +41,7 @@ test("an admin sets the value of a joker, the rules show it, and one tap puts it
     await page.goto("/regles");
     await expect(page.locator("#main")).toContainText("joker Outsider ×2,5 au lieu de ×2");
 
-    await page.goto("/admin/jokers");
+    await page.goto("/admin/jokers/pronos/outsider");
     await outsider.getByRole("button", { name: "Monter la valeur de Outsider" }).click();
     // The bound: ×3 at most.
     await expect(

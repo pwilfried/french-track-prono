@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { createTestCompetition, sql } from "./contract/database";
 import { leagueJokerContract } from "./contract/league-joker.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { PREDICTION_JOKERS } from "@/domain/league-jokers";
 
 import { createInMemoryLeagueJokerStore, createSupabaseLeagueJokerRepository } from "./index";
@@ -38,6 +38,7 @@ leagueJokerContract("in-memory fake", async () => {
     anna: store.session({ userId: "anna" }),
     bob: store.session({ userId: "bob" }),
     cleo: store.session({ userId: "cleo" }),
+    admin: store.session({ userId: "ada", isAdmin: true }),
     lock: (id) => {
       events.find((e) => e.id === id)!.lockAt = new Date(Date.now() - 60_000).toISOString();
     },
@@ -59,12 +60,19 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 if (url && key) {
+  let admin: ReturnType<typeof signedInPlayer> | undefined;
   leagueJokerContract("Supabase (local)", async () => {
     const [anna, bob, cleo] = await Promise.all([
       signedInPlayer(url, key),
       signedInPlayer(url, key),
       signedInPlayer(url, key),
     ]);
+    // One admin for the file: the second factor takes a moment to set up.
+    admin ??= signedInPlayer(url, key).then(async (player) => {
+      await promoteToAdmin(player);
+      return player;
+    });
+    const { client: adminClient } = await admin;
     const { competitionSlug, events } = createTestCompetition({ open: 3 });
     for (const event of events) {
       const [p1, p2, p3] = event.athleteIds;
@@ -95,6 +103,7 @@ if (url && key) {
       anna: createSupabaseLeagueJokerRepository(anna.client),
       bob: createSupabaseLeagueJokerRepository(bob.client),
       cleo: createSupabaseLeagueJokerRepository(cleo.client),
+      admin: createSupabaseLeagueJokerRepository(adminClient),
       lock: (eventId) =>
         sql(`update events set lock_at = now() - interval '1 minute' where id = '${eventId}'`),
       national: () =>

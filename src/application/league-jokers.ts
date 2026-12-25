@@ -9,6 +9,7 @@ import {
   type LeaguePlay,
   type PredictionJoker,
 } from "@/domain/league-jokers";
+import { jokerToWatch, rarelyPlayed, type JokerStats } from "@/domain/joker-stats";
 
 import { UseCaseError } from "./errors";
 
@@ -48,6 +49,8 @@ export interface LeagueJokerRepository {
     joker: string,
     active: boolean,
   ): Promise<"saved" | "not_admin" | "unknown">;
+  /** The figures of each joker of a game over the current season (#1312). Admin only. */
+  stats(game: JokerGame): Promise<JokerStats[] | "not_admin">;
   /** The jokers a league received when it was created. */
   leagueJokers(leagueId: string): Promise<string[]>;
   /**
@@ -115,6 +118,45 @@ export function listJokerCatalogue(ports: { jokers: Pick<LeagueJokerRepository, 
   return {
     async execute(input: { game: JokerGame }): Promise<CatalogueJoker[]> {
       return ports.jokers.catalogue(input.game);
+    },
+  };
+}
+
+/** A joker of the back-office (#1312): its state, its figures, and whether it is rarely played. */
+export type JokerBoardCard = CatalogueJoker & { stats: JokerStats; rare: boolean };
+
+/**
+ * Back-office › Jokers (#1312): the jokers of a game to turn on and the ones to choose from, with
+ * their figures of the season. `watch`: the joker whose figures to wait for before the next one.
+ */
+export function getJokerBoard(ports: {
+  jokers: Pick<LeagueJokerRepository, "catalogue" | "stats">;
+}) {
+  return {
+    async execute(input: {
+      game: JokerGame;
+    }): Promise<{ off: JokerBoardCard[]; on: JokerBoardCard[]; watch: string | null }> {
+      const [catalogue, stats] = await Promise.all([
+        ports.jokers.catalogue(input.game),
+        ports.jokers.stats(input.game),
+      ]);
+      if (stats === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      const on = stats.filter((s) => catalogue.some((c) => c.active && c.joker === s.joker));
+      const known = catalogue.flatMap((c) => {
+        const own = stats.find((s) => s.joker === c.joker);
+        return own ? [{ ...c, stats: own }] : [];
+      });
+      const watch = jokerToWatch(known);
+      // A joker that has just arrived is not rare yet.
+      const cards = known.map((c): JokerBoardCard => ({
+        ...c,
+        rare: c.active && c.joker !== watch && rarelyPlayed(c.stats, on),
+      }));
+      return {
+        off: cards.filter((c) => !c.active),
+        on: cards.filter((c) => c.active),
+        watch,
+      };
     },
   };
 }
