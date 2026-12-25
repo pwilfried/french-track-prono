@@ -39,11 +39,12 @@ test("the admin sets the five pentathlon questions, sees them as a player, then 
     await expect(line).toContainText("À créer");
     await line.click();
     await expect(page.getByRole("heading", { name: "Pentathlon" })).toBeVisible();
-    await expect(page.getByText(/5 000 points en tout/)).toBeVisible();
+    // The thousands separator is a narrow no-break space (U+202F), hence `\s`.
+    await expect(page.getByText(/5\s000 points en tout/)).toBeVisible();
 
     // Zero points are refused with the question at fault; the total follows the fields.
     await page.locator("#points-0").fill("0");
-    await expect(page.getByText(/4 000 points en tout/)).toBeVisible();
+    await expect(page.getByText(/4\s000 points en tout/)).toBeVisible();
     await page.getByRole("button", { name: "Publier le pentathlon" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Question 1 :" })).toBeVisible();
 
@@ -61,7 +62,7 @@ test("the admin sets the five pentathlon questions, sees them as a player, then 
     );
     await page.getByRole("button", { name: "Publier le pentathlon" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Pentathlon publié" })).toBeVisible();
-    await expect(page.getByText(/6 500 points en tout/)).toBeVisible();
+    await expect(page.getByText(/5\s500 points en tout/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Publier le pentathlon" })).toHaveCount(0);
 
     await page.goto(`/admin/competitions/${slug}`);
