@@ -1,0 +1,199 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-25T21:46:59Z"
+ },
+ "title": "Les e-mails au style Jeu",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "ConnexionActuel.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 520,
+   "title": "Aujourd’hui"
+  },
+  "Main.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 1186,
+   "title": "Connexion"
+  },
+  "Bienvenue.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 1322,
+   "title": "Première connexion"
+  },
+  "Adresse.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 1018,
+   "title": "Changement d'adresse"
+  },
+  "Alerte.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 828,
+   "title": "Adresse changée, alerte"
+  },
+  "Inactif.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 829,
+   "title": "Compte inactif"
+  },
+  "InstalleriPhone.dc.html": {
+   "x": 0,
+   "y": 1722,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone"
+  },
+  "InstallerAndroid.dc.html": {
+   "x": 470,
+   "y": 1722,
+   "w": 390,
+   "h": 844,
+   "title": "Android"
+  },
+  "InstallerAutre.dc.html": {
+   "x": 940,
+   "y": 1722,
+   "w": 390,
+   "h": 844,
+   "title": "Ouvert dans une autre appli"
+  },
+  "InstallerClair.dc.html": {
+   "x": 1410,
+   "y": 1722,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone, en clair"
+  },
+  "RappelAccueil.dc.html": {
+   "x": 0,
+   "y": 2966,
+   "w": 390,
+   "h": 731,
+   "title": "1. Accueil, tant que l’appli n’est pas installée"
+  },
+  "RappelPodium.dc.html": {
+   "x": 470,
+   "y": 2966,
+   "w": 390,
+   "h": 843,
+   "title": "2. Juste après le premier podium"
+  },
+  "RappelNotifs.dc.html": {
+   "x": 940,
+   "y": 2966,
+   "w": 390,
+   "h": 629,
+   "title": "3. Mes rappels, sur iPhone"
+  },
+  "RappelAccueilClair.dc.html": {
+   "x": 1410,
+   "y": 2966,
+   "w": 390,
+   "h": 731,
+   "title": "Accueil, en clair"
+  },
+  "Boite.dc.html": {
+   "x": 0,
+   "y": 4209,
+   "w": 390,
+   "h": 569,
+   "title": "Dans la boîte mail"
+  },
+  "ConnexionSombre.dc.html": {
+   "x": 470,
+   "y": 4209,
+   "w": 390,
+   "h": 1186,
+   "title": "Connexion, téléphone en sombre"
+  },
+  "BienvenueSombre.dc.html": {
+   "x": 940,
+   "y": 4209,
+   "w": 390,
+   "h": 1322,
+   "title": "Première connexion, en sombre"
+  },
+  "ConnexionSansImages.dc.html": {
+   "x": 1410,
+   "y": 4209,
+   "w": 390,
+   "h": 1068,
+   "title": "Connexion, images bloquées"
+  },
+  "Connexion320.dc.html": {
+   "x": 1880,
+   "y": 4209,
+   "w": 320,
+   "h": 1167,
+   "title": "Connexion, petit téléphone"
+  }
+ },
+ "order": [
+  "ConnexionActuel.dc.html",
+  "Main.dc.html",
+  "Bienvenue.dc.html",
+  "Adresse.dc.html",
+  "Alerte.dc.html",
+  "Inactif.dc.html",
+  "InstalleriPhone.dc.html",
+  "InstallerAndroid.dc.html",
+  "InstallerAutre.dc.html",
+  "InstallerClair.dc.html",
+  "RappelAccueil.dc.html",
+  "RappelPodium.dc.html",
+  "RappelNotifs.dc.html",
+  "RappelAccueilClair.dc.html",
+  "Boite.dc.html",
+  "ConnexionSombre.dc.html",
+  "BienvenueSombre.dc.html",
+  "ConnexionSansImages.dc.html",
+  "Connexion320.dc.html"
+ ],
+ "notes": {
+  "t0": {
+   "x": 0,
+   "y": -240,
+   "text": "Les e-mails",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "t1": {
+   "x": 0,
+   "y": 1482,
+   "text": "La page « Installer l’appli »",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t2": {
+   "x": 0,
+   "y": 2726,
+   "text": "Dans l’appli : trois moments pour proposer l’installation",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t3": {
+   "x": 0,
+   "y": 3969,
+   "text": "Vérifications : sombre, sans images, petit écran",
+   "kind": "title1",
+   "maxW": 2200
+  }
+ },
+ "designSystems": []
+}
