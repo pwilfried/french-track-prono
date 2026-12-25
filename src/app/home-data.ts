@@ -1,3 +1,4 @@
+import { getChampionshipHomeCard } from "@/application/championship-home";
 import { getClubNotices, type ClubNotice } from "@/application/club-notices";
 import { UseCaseError } from "@/application/errors";
 import { getHomeChallenge } from "@/application/frenchtrack";
@@ -21,6 +22,7 @@ import { eveningNews, mainLeague, nextAction } from "@/domain/home";
 import { getOpenExpressEvening } from "@/application/manager-express-team";
 import { managerTodos } from "@/domain/manager-home-todo";
 import {
+  createSupabaseChampionshipHomeRepository,
   createSupabaseClubNoticeRepository,
   createSupabaseFrenchTrackRepository,
   createSupabaseFunFactRepository,
@@ -45,6 +47,7 @@ import {
 import { loadFamilies } from "./event-cards";
 import { loadMyScope, myPredictionsReader } from "./my-predictions-data";
 import { gameFunFacts } from "./fun-facts";
+import { readOr } from "./read-or";
 import { loadScale } from "./scale";
 import { getSessionClient, getSessionProfiles } from "./session";
 import { publicEventReader } from "./public-data";
@@ -105,6 +108,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     scale,
     challenge,
     extraEvents,
+    championship,
   ] = await Promise.all([
     safely(() =>
       listEvents({ events: publicEventReader() }).execute({
@@ -150,6 +154,14 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
             listEvents({ events: publicEventReader() }).execute({ competitionSlug: c.slug }),
           )) ?? [],
       })),
+    ),
+    // The card of the championship games (#2345): one read of the player's own data.
+    readOr(
+      "home championship games",
+      getChampionshipHomeCard({
+        championshipHome: createSupabaseChampionshipHomeRepository(client),
+      }).execute({ now }),
+      null,
     ),
   ]);
 
@@ -302,6 +314,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     ),
     managerTodo: managerTodo ?? [],
     managerExpress: managerExpress ?? null,
+    championship,
     competitionSlug:
       (action?.kind === "predict" && slugOf.get(action.final.id)) || competition.slug,
     friends: leagues.length > 0 ? { leagues: friends, initialId: mainLeague(friends) } : null,
