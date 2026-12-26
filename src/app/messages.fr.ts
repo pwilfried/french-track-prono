@@ -8978,7 +8978,7 @@ export const messages = {
         proposed: "Proposé : le membre le plus actif",
         name: (pseudo: string, activity: string) => `Désigner ${pseudo} (${activity})`,
         naming: "Désignation en cours…",
-        predictions: (n: number) => `${n} ${n <= 1 ? "prono" : "pronos"} en 30 jours`,
+        predictions: (n: number) => `${n} ${n <= 1 ? "prono" : "pronos"} en 30\u00a0jours`,
         other: "Choisir un autre membre",
         others: "Autres membres actifs",
         note: (pseudo: string) =>
@@ -9479,8 +9479,8 @@ export const messages = {
       noReason: "Choisis ou écris un motif.",
       cancel: "Annuler",
       suspend: {
-        "7_days": "Suspendre 7 jours",
-        "30_days": "Suspendre 30 jours",
+        "7_days": "Suspendre 7\u00a0jours",
+        "30_days": "Suspendre 30\u00a0jours",
         for_good: "Suspendre",
       } satisfies Record<SuspensionLength, string>,
       rename: "Renommer et avertir",
