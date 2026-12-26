@@ -35,6 +35,10 @@ const signedDecimal = (n: number) =>
   `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`;
 const credits = (n: number) => `${n} ${n <= 1 ? "crédit" : "crédits"}`;
 /** The format of a Manager season (#2100): « Aller simple » or « Aller-retour », and what it means. */
+/** « 24 h », or « 1er tour 48 h, puis 24 h » when the next rounds last another time (#2509). */
+const roundDurations = (first: number, next: number) =>
+  first === next ? `${first} h` : `1er tour ${first} h, puis ${next} h`;
+
 const FORMAT_NAME = { 1: "Aller simple", 2: "Aller-retour" } as Record<1 | 2, string>;
 const seasonPhrase = (legs: 1 | 2, duelDays: number, bonusDays: number) =>
   `Chacun affronte les autres ${legs === 1 ? "une fois" : "deux fois"} : ${duelDays} journées${bonusDays > 0 ? `, puis ${bonusDays} bonus sans duel` : ""}.`;
@@ -1379,7 +1383,8 @@ export const messages = {
     startsAtHint:
       "Le mercato s'ouvre à cette heure si et seulement si tous les joueurs sont là. Laisse vide pour le lancer toi-même.",
     roundsLabel: "Durée des tours",
-    roundsAuto: (hours: number) => `Automatique, règles French Track (${hours} h)`,
+    roundsAuto: (first: number, next: number) =>
+      `Automatique, règles French Track (${roundDurations(first, next)})`,
     roundsCustom: "Personnalisé",
     firstRoundLabel: "1er tour",
     nextRoundsLabel: "Tours suivants",
@@ -5698,9 +5703,9 @@ export const messages = {
     newLeaguesOnly:
       "Seules les nouvelles ligues prennent ces règles. Une ligue déjà créée garde les siennes jusqu'à la fin.",
     mercato: "Mercato",
-    firstHours: "Durée des premiers tours (heures)",
-    longRounds: "Nombre de premiers tours",
-    nextHours: "Durée des tours suivants (heures)",
+    firstHours: "1er tour",
+    nextHours: "Tours suivants",
+    hours: (n: number) => `${n} h`,
     points: "Points",
     tablesDivisor: "Diviseur des points des tables",
     bonusBlock: "Bonus",
@@ -5764,8 +5769,8 @@ export const messages = {
     blockSummary: {
       team: (budget: number, minTeam: number) => `${budget} crédits, ${minTeam} athlètes au moins`,
       lineup: (starters: number, bench: number) => `${starters} titulaires, ${bench} remplaçants`,
-      mercato: (first: number, long: number, next: number) =>
-        `${long} tours de ${first} h, puis ${next} h`,
+      mercato: (first: number, next: number) =>
+        first === next ? `Tours de ${first} h` : roundDurations(first, next),
       points: (divisor: number) => `Tables divisées par ${divisor}`,
       bonus: "Podium et records",
       pricing: "Courbe et coefficients du prix proposé",

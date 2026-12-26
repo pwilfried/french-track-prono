@@ -1,5 +1,6 @@
 import type { DisciplineFamily } from "./discipline";
 import { isValidManagerPricing, type ManagerPricing } from "./manager-price";
+import { isRoundHours } from "./manager-round";
 
 /** French Track Manager teams are made of women and men (v0.12, #418). */
 export type ManagerSex = "F" | "M";
@@ -125,7 +126,10 @@ export type ManagerRules = {
   lineup: { max: number; perFamily: number; bench: number; families?: ManagerFamilyCount };
   /** The World Athletics points of an athlete are divided by it, rounded down (#1017). */
   tablesDivisor: number;
-  /** The first `longRounds` bidding rounds last `firstHours`, the next ones `nextHours`. */
+  /**
+   * The first `longRounds` bidding rounds last `firstHours`, the next ones `nextHours`. Always 1
+   * long round since #2509; a league created before keeps its own.
+   */
   rounds: { firstHours: number; longRounds: number; nextHours: number };
   bonuses: Record<ManagerBonus, number>;
   /** How the back-office suggests the price of an athlete (#1028). */
@@ -161,10 +165,10 @@ export const MAX_PLACES_PER_FAMILY = 3;
  * Rules a season can be played with: one quota per family of the lineup, a team can be completed up to its
  * minimum within them,
  * the minimum team covers the starters and the bench, every family's minimum covers its places,
- * every duration and bonus makes sense,
+ * the first round and the next ones last a duration of the list (#2509), every bonus makes sense,
  * a pricing the back-office can suggest prices with.
- * The database checks the lineup, quotas and minimum team the same way
- * (private.manager_playable_rules, #2225).
+ * The database checks the lineup, quotas, minimum team and rounds the same way
+ * (private.manager_playable_rules, #2225, #2509).
  */
 export function isPlayableManagerRules(rules: ManagerRules): boolean {
   const { quotas, lineup, rounds } = rules;
@@ -189,9 +193,9 @@ export function isPlayableManagerRules(rules: ManagerRules): boolean {
     lineup.max + lineup.bench <= rules.minTeamSize &&
     quotas.every((q) => familyMinimum(q) >= lineup.perFamily) &&
     isPositiveCount(rules.tablesDivisor) &&
-    isPositiveCount(rounds.firstHours) &&
-    isCount(rounds.longRounds) &&
-    isPositiveCount(rounds.nextHours) &&
+    isRoundHours(rounds.firstHours) &&
+    rounds.longRounds === 1 &&
+    isRoundHours(rounds.nextHours) &&
     MANAGER_BONUSES.every((b) => Number.isFinite(rules.bonuses[b]) && rules.bonuses[b] >= 0) &&
     isValidManagerPricing(rules.pricing)
   );

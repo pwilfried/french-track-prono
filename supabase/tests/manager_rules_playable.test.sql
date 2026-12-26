@@ -1,9 +1,10 @@
 -- pgTAP: an admin cannot save general Manager rules that cannot be played, even by calling the
 -- database (#2225, break check of v0.62): no lineup, a quota nobody can fill, a minimum team
--- outside the quotas, a count too large for the game (#2236). Same rules as isPlayableManagerRules (src/domain/manager-rules.ts).
+-- outside the quotas, a count too large for the game (#2236), a round duration out of the choices
+-- (#2509). Same rules as isPlayableManagerRules (src/domain/manager-rules.ts).
 -- Rolled back at the end.
 begin;
-select plan(18);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('22250000-0000-0000-0000-000000000001', 'admin@example.test');
@@ -75,6 +76,27 @@ select throws_ok($$select admin_set_manager_rules(
 select throws_ok($$select admin_set_manager_rules(
     jsonb_set((select rules from manager_rules), '{lineup,families}', '"3"'), '{}')$$,
   '22023', null, 'a family count written as text is refused');
+
+-- 6. The bidding rounds last 6, 12, 24, 48 or 72 hours, the first one apart (#2509).
+select is((select rules -> 'rounds' ->> 'longRounds' from manager_rules), '1',
+  'only the first round has its own duration');
+select throws_ok($$select admin_set_manager_rules(
+    jsonb_set((select rules from manager_rules), '{rounds,firstHours}', '240'), '{}')$$,
+  '22023', null, 'a first round of 240 hours is refused');
+select throws_ok($$select admin_set_manager_rules(
+    jsonb_set((select rules from manager_rules), '{rounds,nextHours}', '36'), '{}')$$,
+  '22023', null, 'next rounds of 36 hours are refused');
+select throws_ok($$select admin_set_manager_rules(
+    jsonb_set((select rules from manager_rules), '{rounds,firstHours}', '"24"'), '{}')$$,
+  '22023', null, 'a duration written as text is refused');
+select throws_ok($$select admin_set_manager_rules(
+    jsonb_set((select rules from manager_rules), '{rounds,longRounds}', '2'), '{}')$$,
+  '22023', null, 'two first rounds are refused');
+select throws_ok($$select admin_set_manager_rules((select rules from manager_rules) - 'rounds', '{}')$$,
+  '22023', null, 'rules without rounds are refused');
+select lives_ok($$select admin_set_manager_rules(jsonb_set((select rules from manager_rules),
+    '{rounds}', '{"firstHours": 72, "longRounds": 1, "nextHours": 6}'), '{}')$$,
+  'a first round of 72 hours, then 6 hours, is accepted');
 
 -- The default rules stay playable, and nothing refused was saved.
 select lives_ok($$select admin_set_manager_rules((select rules from manager_rules), '{}')$$,

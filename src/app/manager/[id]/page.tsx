@@ -17,6 +17,7 @@ import {
   type ManagerLeagueFile,
   type SeasonCompetition,
 } from "@/application/manager-leagues";
+import { getManagerRules } from "@/application/manager-rules";
 import {
   getReplacementPlace,
   listReplaceable,
@@ -48,6 +49,7 @@ import {
   mercatoStatus,
   playersAwaited,
 } from "@/domain/manager-league";
+import type { RoundRules } from "@/domain/manager-round";
 import {
   createSupabaseEventReader,
   createSupabaseManagerBids,
@@ -55,6 +57,7 @@ import {
   createSupabaseManagerDuelRepository,
   createSupabaseManagerFeedRepository,
   createSupabaseManagerLineups,
+  createSupabaseManagerRuleRepository,
   createSupabaseManagerSeasonRepository,
 } from "@/infra";
 
@@ -170,6 +173,8 @@ export default async function ManagerLeaguePage({
           .execute()
           .catch(() => [])
       : [];
+  // « Automatique » sets the rounds of the rules in force, not those the league holds (#2509).
+  const frenchTrack = isOwner && !open ? await frenchTrackRounds() : "error";
   const short = !open && !seasonFits(league, new Date().toISOString());
   // The creator of a private league changes its jokers until the mercato opens (#2212); a joker
   // the admin turned on since is offered, never added by itself.
@@ -302,21 +307,28 @@ export default async function ManagerLeaguePage({
                   players={mercato.target}
                   members={count}
                 />
-                <MercatoSettingsForm
-                  leagueId={league.id}
-                  competitions={league.competitions}
-                  startsAt={mercato.startsAt ? utcToParis(mercato.startsAt) : ""}
-                  rounds={
-                    mercato.roundMode === "custom"
-                      ? {
-                          mode: "custom",
-                          firstHours: rules.rounds.firstHours,
-                          nextHours: rules.rounds.nextHours,
-                        }
-                      : { mode: "auto" }
-                  }
-                  autoHours={rules.rounds.firstHours}
-                />
+                {frenchTrack === "error" ? (
+                  <ErrorNotice
+                    retryHref={`/manager/${id}`}
+                    message={messages.errors.MANAGER_RULES_UNAVAILABLE}
+                  />
+                ) : (
+                  <MercatoSettingsForm
+                    leagueId={league.id}
+                    competitions={league.competitions}
+                    startsAt={mercato.startsAt ? utcToParis(mercato.startsAt) : ""}
+                    rounds={
+                      mercato.roundMode === "custom"
+                        ? {
+                            mode: "custom",
+                            firstHours: rules.rounds.firstHours,
+                            nextHours: rules.rounds.nextHours,
+                          }
+                        : { mode: "auto" }
+                    }
+                    frenchTrack={frenchTrack}
+                  />
+                )}
                 <LaunchMercatoForm leagueId={league.id} awaited={awaited} short={short} />
               </section>
             )}
@@ -623,6 +635,17 @@ async function seasonHead(
       duels: createSupabaseManagerDuelRepository(client),
       events: createSupabaseEventReader(client),
     }).execute({ leagueId, now: now.toISOString() });
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    return "error";
+  }
+}
+
+/** The rounds of the rules in force (#2509); their own error does not hide the league. */
+async function frenchTrackRounds(): Promise<RoundRules | "error"> {
+  try {
+    const rules = createSupabaseManagerRuleRepository(await getSessionClient());
+    return (await getManagerRules({ rules }).execute()).rules.rounds;
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
     return "error";

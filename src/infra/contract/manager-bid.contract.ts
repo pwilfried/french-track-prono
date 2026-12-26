@@ -197,12 +197,10 @@ export function managerBidContract(name: string, world: () => Promise<ManagerBid
           finishedBy: [],
         });
         expect(after.mercatoOpen).toBe(true);
-        // Round 2 lasts its 48 hours from the early close, not from the planned end of round 1.
-        const planned = Date.parse(before.roundEndsAt!) + 48 * 3_600_000;
-        expect(Date.parse(after.roundEndsAt!)).toBeLessThan(planned);
-        expect(Date.parse(after.roundEndsAt!)).toBeGreaterThan(
-          Date.parse(before.roundEndsAt!) - 3_600_000,
-        );
+        // Round 2 lasts its 24 hours from the early close, not from the planned end of round 1.
+        // Closed at its opening, round 1 (48 h) leaves round 2 ending 24 hours before its planned end.
+        const early = Date.parse(before.roundEndsAt!) - 24 * 3_600_000;
+        expect(Math.abs(Date.parse(after.roundEndsAt!) - early)).toBeLessThan(3_600_000);
         expect(await w.reveals.first.bidRounds(w.leagueId)).toEqual([{ round: 1, seen: false }]);
         expect(await w.first.place(w.leagueId, w.dear, 20)).toBe("placed");
       } finally {

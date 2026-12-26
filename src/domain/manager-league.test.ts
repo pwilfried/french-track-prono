@@ -7,7 +7,6 @@ import {
   firstRoundEnd,
   hasEnoughCompetitions,
   isManagerPlayerCount,
-  isRoundHours,
   MANAGER_PLAYER_CHOICES,
   mercatoCalendar,
   mercatoDeadline,
@@ -331,14 +330,6 @@ describe("mercatoRounds", () => {
       longRounds: 1,
       nextHours: 12,
     });
-  });
-
-  it.each([6, 12, 24, 48, 72])("offers rounds of %i hours", (h) => {
-    expect(isRoundHours(h)).toBe(true);
-  });
-
-  it.each([0, 3, 36, 96])("refuses rounds of %i hours", (h) => {
-    expect(isRoundHours(h)).toBe(false);
   });
 });
 

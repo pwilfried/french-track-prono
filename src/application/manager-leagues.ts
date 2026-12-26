@@ -6,7 +6,6 @@ import {
   canLaunchMercato,
   hasEnoughCompetitions,
   isManagerPlayerCount,
-  isRoundHours,
   firstRoundEnd,
   seasonCompetitions,
   seasonFormat,
@@ -17,6 +16,7 @@ import {
 } from "@/domain/manager-league";
 import { checkJokerCards } from "@/domain/league-joker-choice";
 import { MANAGER_JOKERS, type ManagerJoker } from "@/domain/manager-jokers";
+import { isRoundHours } from "@/domain/manager-round";
 import type { ManagerRules } from "@/domain/manager-rules";
 
 import { UseCaseError } from "./errors";

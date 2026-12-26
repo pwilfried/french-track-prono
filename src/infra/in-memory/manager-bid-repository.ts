@@ -19,7 +19,7 @@ import type { RoundBid } from "@/domain/manager-reveal";
 import { awardBids, everyoneFinished, roundEndsAt, type RoundRules } from "@/domain/manager-round";
 import { managerFamilyOf, type ManagerSex } from "@/domain/manager-rules";
 
-const ROUNDS: RoundRules = { firstHours: 48, longRounds: 2, nextHours: 24 };
+const ROUNDS: RoundRules = { firstHours: 48, longRounds: 1, nextHours: 24 };
 
 /**
  * Test double of the ManagerBidRepository port: one store of bids, a session per player, who sees

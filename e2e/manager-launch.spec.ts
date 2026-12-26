@@ -42,14 +42,27 @@ test("the creator of a league of 6 competitions launches the mercato once 3 frie
   // Custom rounds: the calendar shows the first one; no number of rounds, but the deadline of
   // the mercato, the start of the season (#1166).
   await creatorPage.getByText("Personnalisé").click();
-  await creatorPage.getByLabel("1er tour").selectOption("48");
-  await creatorPage.getByLabel("Tours suivants").selectOption("12");
+  await creatorPage.getByRole("combobox", { name: "1er tour" }).selectOption("48");
+  await creatorPage.getByRole("combobox", { name: "Tours suivants" }).selectOption("12");
   await expect(creatorPage.getByText(/^Le mercato se termine au plus tard le/)).toBeVisible();
   await creatorPage.getByRole("button", { name: "Enregistrer les réglages" }).click();
   await expect(creatorPage.getByText("Réglages enregistrés.")).toBeVisible();
   const calendar = creatorPage.getByRole("list", { name: "Calendrier des tours" });
   await expect(calendar.getByRole("listitem")).toHaveCount(1);
   await expect(calendar).toContainText("Tour 1, 48 h");
+
+  // « Automatique » still tells the French Track durations, not those just saved (#2509).
+  await creatorPage.reload();
+  const [first, next] = sql(
+    "select concat_ws('/', rules #>> '{rounds,firstHours}', rules #>> '{rounds,nextHours}') from manager_rules",
+  ).split("/");
+  await expect(
+    creatorPage.getByText(
+      first === next
+        ? `Automatique, règles French Track (${first} h)`
+        : `Automatique, règles French Track (1er tour ${first} h, puis ${next} h)`,
+    ),
+  ).toBeVisible();
 
   // Three friends join with the invite link.
   const code = sql(`select invite_code from manager_leagues where name = '${league}'`);
@@ -112,8 +125,8 @@ test("the creator is told when a custom mercato ends after the first competition
 
     // A first round of 72 hours ends after the meeting in 2 days: it will not count (#1166).
     await page.getByText("Personnalisé").click();
-    await page.getByLabel("1er tour").selectOption("72");
-    await page.getByLabel("Tours suivants").selectOption("72");
+    await page.getByRole("combobox", { name: "1er tour" }).selectOption("72");
+    await page.getByRole("combobox", { name: "Tours suivants" }).selectOption("72");
     await expect(page.getByRole("main").getByRole("alert")).toContainText(
       `Ton mercato finira après le début de ${soon}`,
     );
@@ -121,8 +134,8 @@ test("the creator is told when a custom mercato ends after the first competition
       `Elle ne comptera pas : la saison commencera à ${season.name} 1.`,
     );
     // Short rounds end in time: the warning goes.
-    await page.getByLabel("1er tour").selectOption("12");
-    await page.getByLabel("Tours suivants").selectOption("12");
+    await page.getByRole("combobox", { name: "1er tour" }).selectOption("12");
+    await page.getByRole("combobox", { name: "Tours suivants" }).selectOption("12");
     await expect(page.getByText("Ton mercato finira après le début")).toBeHidden();
   } finally {
     sql(`delete from competitions where slug = 'manager-soon-${tag}'`);
