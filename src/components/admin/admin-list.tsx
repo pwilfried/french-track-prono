@@ -78,6 +78,10 @@ export type AdminListProps<T> = {
   filters?: ListFilter<T>[];
   /** The chip active on opening; none (every row) when left out. */
   defaultFilter?: string;
+  /** The search on opening. */
+  defaultQuery?: string;
+  /** The search or the chip changed: the page may keep them in its address (#1326). */
+  onView?: (view: { query: string; filter: string | null }) => void;
   selects?: ListSelect<T>[];
   bulkActions?: BulkAction[];
   renderDetail?: (item: T, context: DetailContext) => ReactNode;
@@ -110,7 +114,7 @@ export function AdminList<T>(props: AdminListProps<T>) {
     status = "ready",
   } = props;
   const pageSize = remote ? Math.max(items.length, 1) : (props.pageSize ?? 25);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(props.defaultQuery ?? "");
   // Without a default filter the list opens on every row, never on the first chip (#508).
   const [filterKey, setFilterKey] = useState<string | null>(props.defaultFilter ?? null);
   const [choices, setChoices] = useState<Record<string, string>>({});
@@ -258,6 +262,7 @@ export function AdminList<T>(props: AdminListProps<T>) {
               onChange={(event) => {
                 setQuery(event.target.value);
                 setPage(1);
+                props.onView?.({ query: event.target.value, filter: filterKey });
               }}
               className="min-w-0 flex-1 bg-transparent outline-none"
             />
@@ -272,9 +277,13 @@ export function AdminList<T>(props: AdminListProps<T>) {
                   label: f.label,
                   count: items.filter(f.test).length,
                 }))}
+                // Up to four chips never scroll sideways; a longer row does.
+                wrap={filters.length <= 4}
                 onSelect={(id) => {
-                  setFilterKey(id === filterKey && filters.length > 1 ? null : id);
+                  const next = id === filterKey && filters.length > 1 ? null : id;
+                  setFilterKey(next);
                   setPage(1);
+                  props.onView?.({ query, filter: next });
                 }}
               />
               {selects.map((s) => (

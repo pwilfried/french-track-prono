@@ -19,6 +19,7 @@ leagueModerationContract("in-memory fake", async () => {
     admin: store.moderation({ isAdmin: true }),
     notAdmin: store.moderation({ isAdmin: false }),
     competitionSlug: "contract-moderation-coming",
+    makeIdle: store.setIdle,
   };
 });
 
@@ -43,6 +44,10 @@ if (url && key) {
       admin: createSupabaseLeagueModerationRepository(admin.client),
       notAdmin: createSupabaseLeagueModerationRepository(reporter.client),
       competitionSlug: "contract-league-coming",
+      makeIdle: (userId) =>
+        sql(`update profiles set created_at = now() - interval '52 days' where id = '${userId}';
+          update auth.users set last_sign_in_at = now() - interval '52 days'
+          where id = '${userId}'`),
     };
   });
 } else {

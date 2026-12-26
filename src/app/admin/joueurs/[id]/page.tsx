@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
 import { getPlayerFile, type PlayerFile } from "@/application/player-file";
+import { StatTiles } from "@/components/admin/stat-tiles";
 import { ErrorNotice } from "@/components/error-notice";
 import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import { createSupabasePlayerModerationRepository } from "@/infra";
@@ -57,7 +58,11 @@ export default async function AdminPlayerPage({
   const now = new Date();
   const stats = [
     { value: String(player.points), label: text.points(player.points), gold: true },
-    { value: player.rank ? text.rank(player.rank) : null, label: text.rankLabel },
+    {
+      value: player.rank ? text.rank(player.rank) : null,
+      none: text.noRank,
+      label: text.rankLabel,
+    },
     { value: String(player.predictions), label: text.predictions(player.predictions) },
   ];
   return (
@@ -78,22 +83,7 @@ export default async function AdminPlayerPage({
             : text.suspendedForGood}
         </p>
       )}
-      <dl className="grid grid-cols-3 gap-2">
-        {stats.map(({ value, label, gold }) => (
-          <div key={label} className="flex flex-col justify-end rounded-xl bg-card px-3 py-2.5">
-            <dd
-              className={
-                value === null
-                  ? "text-sm font-bold"
-                  : `font-game text-3xl leading-none font-bold tabular-nums ${gold ? "text-gold-ink" : ""}`
-              }
-            >
-              {value ?? text.noRank}
-            </dd>
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-          </div>
-        ))}
-      </dl>
+      <StatTiles stats={stats} />
       <ViewTabs
         label={text.tabs}
         idPrefix="fiche"

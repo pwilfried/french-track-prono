@@ -1,26 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
-import type { AdminLeague, AdminLeagueMember } from "@/application/league-moderation";
+import type { AdminLeague } from "@/application/league-moderation";
 import { messages } from "@/app/messages.fr";
-import {
-  AdminList,
-  type DetailContext,
-  type ListColumn,
-  type ListFeedback,
-} from "@/components/admin/admin-list";
-import { Bib } from "@/components/game/bib";
+import { AdminList, type ListColumn, type ListFeedback } from "@/components/admin/admin-list";
+import { StatusDot } from "@/components/admin/status-dot";
 import { leagueCapacity } from "@/domain/league";
 
-import {
-  deleteLeaguesAction,
-  dismissReportsAction,
-  leagueMembersAction,
-  removeMemberAction,
-  renameLeagueAction,
-  type LeagueListResult,
-} from "./actions";
+import { deleteLeaguesAction, dismissReportsAction, type LeagueListResult } from "./actions";
+import { fileHref, LEAGUE_FILTERS, listHref, listStateOf, type LeagueFilter } from "./list-state";
 
 const text = messages.adminLeagues;
 
@@ -28,9 +17,6 @@ export type LeagueRow = AdminLeague & { createdLabel: string };
 
 const feedback = (result: LeagueListResult, message: (count: number) => string): ListFeedback =>
   result.error ? { error: messages.errors[result.error] } : { message: message(result.count ?? 0) };
-
-const field =
-  "min-h-11 rounded-xl border-2 border-border bg-background px-2.5 text-base focus-visible:border-primary focus-visible:outline-none";
 
 /** How full a league is: a bar under its member count. */
 function Fill({ league }: { league: LeagueRow }) {
@@ -48,42 +34,42 @@ function Fill({ league }: { league: LeagueRow }) {
   );
 }
 
-const kind = (league: LeagueRow) =>
-  league.isPublic ? (
-    <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand-ink">
-      {text.public}
-    </span>
-  ) : (
-    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">{text.private}</span>
-  );
-
 const columns: ListColumn<LeagueRow>[] = [
   {
     key: "name",
     label: text.column.name,
     sort: (a, b) => a.name.localeCompare(b.name, "fr"),
-    cell: (l) => <span className="break-words">{l.name}</span>,
+    cell: (l) => <span className="[overflow-wrap:anywhere]">{l.name}</span>,
   },
-  { key: "kind", label: text.column.kind, cell: kind },
-  { key: "owner", label: text.column.owner, cell: (l) => l.owner ?? text.noOwner },
+  {
+    key: "kind",
+    label: text.column.kind,
+    cell: (l) => (l.isPublic ? text.public : text.private),
+    card: (l) => text.card(l.isPublic, l.memberCount),
+  },
+  {
+    key: "owner",
+    label: text.column.owner,
+    cell: (l) => l.owner ?? text.noOwner,
+    hideOnCard: true,
+  },
   {
     key: "members",
     label: text.column.members,
     sort: (a, b) => a.memberCount - b.memberCount,
     cell: (l) => <Fill league={l} />,
+    hideOnCard: true,
   },
   {
-    key: "reports",
-    label: text.column.reports,
-    sort: (a, b) => a.reportCount - b.reportCount,
-    cell: (l) =>
-      l.reportCount > 0 ? (
-        <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-bold text-accent-text">
-          {text.reports(l.reportCount)}
-        </span>
-      ) : (
-        text.noReport
-      ),
+    key: "status",
+    label: text.column.status,
+    cell: (l) => (
+      <span className="flex flex-col items-start gap-0.5">
+        {l.reportCount > 0 && <StatusDot label={text.reported} urgent />}
+        {l.ownerIdle && <StatusDot label={text.idle} />}
+      </span>
+    ),
+    cardSide: true,
   },
   {
     key: "created",
@@ -94,8 +80,18 @@ const columns: ListColumn<LeagueRow>[] = [
   },
 ];
 
-/** The back-office list of leagues (#383): every league, the reported ones first. */
+const TESTS: Record<LeagueFilter, (league: LeagueRow) => boolean> = {
+  all: () => true,
+  idle: (l) => l.ownerIdle,
+  reported: (l) => l.reportCount > 0,
+};
+
+/**
+ * The back-office list of leagues (#383, #1326): each line opens a file. The search and the chip
+ * follow in the address of the page, so that coming back from a file finds them again.
+ */
 export function LeaguesAdmin({ leagues }: { leagues: LeagueRow[] }) {
+  const state = listStateOf(Object.fromEntries(useSearchParams()));
   return (
     <AdminList
       label={text.listLabel}
@@ -106,14 +102,22 @@ export function LeaguesAdmin({ leagues }: { leagues: LeagueRow[] }) {
       searchText={(l) => `${l.name} ${l.owner ?? ""}`}
       searchLabel={text.searchLabel}
       searchPlaceholder={text.searchPlaceholder}
-      filters={[
-        { key: "all", label: text.filter.all, test: () => true },
-        { key: "reported", label: text.filter.reported, test: (l) => l.reportCount > 0 },
-        { key: "public", label: text.filter.public, test: (l) => l.isPublic },
-        { key: "private", label: text.filter.private, test: (l) => !l.isPublic },
-        { key: "empty", label: text.filter.empty, test: (l) => l.memberCount <= 1 },
-      ]}
-      defaultFilter={leagues.some((l) => l.reportCount > 0) ? "reported" : "all"}
+      filters={LEAGUE_FILTERS.map((key) => ({
+        key,
+        label: text.filter[key],
+        test: TESTS[key],
+      }))}
+      defaultFilter={state.filter}
+      defaultQuery={state.query}
+      onView={({ query, filter }) =>
+        window.history.replaceState(
+          null,
+          "",
+          listHref(listStateOf({ nom: query, filtre: filter ?? undefined })),
+        )
+      }
+      hrefOf={(l) => fileHref(l.id, state)}
+      emptyText={text.noLeague}
       bulkActions={[
         {
           key: "dismiss",
@@ -132,160 +136,7 @@ export function LeaguesAdmin({ leagues }: { leagues: LeagueRow[] }) {
           run: async (ids) => feedback(await deleteLeaguesAction(ids), text.removedCount),
         },
       ]}
-      renderDetail={(league, context) => (
-        <LeagueSheet key={league.id} league={league} context={context} />
-      )}
       pageSize={25}
     />
-  );
-}
-
-function LeagueSheet({ league, context }: { league: LeagueRow; context: DetailContext }) {
-  const [members, setMembers] = useState<AdminLeagueMember[] | "loading" | "error">("loading");
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    let live = true;
-    void leagueMembersAction(league.id).then((result) => {
-      if (live) setMembers(result.members ?? "error");
-    });
-    return () => {
-      live = false;
-    };
-  }, [league.id, version]);
-
-  const remove = () =>
-    context.confirm(
-      { title: text.removeTitle(1, league.name), body: text.removeBody, submit: text.removeSubmit },
-      async () => {
-        const result = await deleteLeaguesAction([league.id]);
-        if (!result.error) context.close();
-        return feedback(result, text.removedCount);
-      },
-    );
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        {kind(league)}
-        <span>{text.created(league.createdLabel, league.owner ?? text.noOwner)}</span>
-      </div>
-      <Fill league={league} />
-
-      {league.reportCount > 0 && (
-        <section className="flex flex-col gap-2 rounded-2xl border-2 border-primary/40 p-3.5">
-          <h3 className="text-sm font-bold text-accent-text">
-            {text.moderationTitle(league.reportCount)}
-          </h3>
-          {/* Entrée renames. */}
-          <form
-            className="flex flex-col gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const name = String(new FormData(event.currentTarget).get("name") ?? "");
-              void renameLeagueAction(league.id, name).then((result) =>
-                context.notify(feedback(result, () => text.renamed)),
-              );
-            }}
-          >
-            <label className="flex flex-col gap-1 text-sm font-bold">
-              {text.renameLabel}
-              <input name="name" defaultValue={league.name} maxLength={40} className={field} />
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="submit"
-                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-brand px-4 font-bold text-brand-foreground"
-              >
-                {text.rename}
-              </button>
-              <button
-                type="button"
-                onClick={async () =>
-                  context.notify(
-                    feedback(await dismissReportsAction([league.id]), () => text.dismissed),
-                  )
-                }
-                className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-border px-4 font-bold"
-              >
-                {text.dismiss}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      <section className="flex flex-col gap-1.5">
-        <h3 className="text-sm font-bold text-muted-foreground">{text.competitions}</h3>
-        <p className="text-sm">
-          {league.competitions.length ? league.competitions.join(" · ") : text.noCompetition}
-        </p>
-      </section>
-
-      <section className="flex flex-col gap-1.5">
-        <h3 className="text-sm font-bold text-muted-foreground">{text.membersTitle}</h3>
-        {members === "loading" ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {text.membersLoading}
-          </p>
-        ) : members === "error" ? (
-          <p role="alert" className="text-sm text-accent-text">
-            {messages.errors.LEAGUES_UNAVAILABLE}
-          </p>
-        ) : (
-          <ol aria-label={text.membersTitle} className="flex flex-col gap-1">
-            {members.map((member) => (
-              <li key={member.userId} className="flex min-h-11 items-center gap-2 text-sm">
-                <span className="w-9 font-game tabular-nums font-bold">
-                  {member.rank !== null && text.rank(member.rank)}
-                </span>
-                <Bib number={String(member.bib.number)} band={member.bib.color} size="sm" />
-                <span className="min-w-0 flex-1 break-words font-semibold">
-                  {member.pseudo}
-                  {member.isOwner && (
-                    <span className="ml-2 text-xs font-bold text-muted-foreground">
-                      {text.owner}
-                    </span>
-                  )}
-                </span>
-                <span className="whitespace-nowrap font-game tabular-nums">
-                  {member.rank === null ? text.excluded : text.points(member.points)}
-                </span>
-                {!member.isOwner && (
-                  <button
-                    type="button"
-                    aria-label={text.removeMember(member.pseudo)}
-                    onClick={() =>
-                      context.confirm(
-                        {
-                          title: text.removeMemberTitle(member.pseudo),
-                          body: text.removeMemberBody,
-                          submit: text.removeMemberSubmit,
-                        },
-                        async () => {
-                          const result = await removeMemberAction(league.id, member.userId);
-                          setVersion((v) => v + 1);
-                          return feedback(result, () => text.memberRemoved);
-                        },
-                      )
-                    }
-                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-border font-bold text-accent-text"
-                  >
-                    ✕
-                  </button>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-
-      <button
-        type="button"
-        onClick={remove}
-        className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-border px-4 font-bold text-accent-text"
-      >
-        {text.remove}
-      </button>
-    </div>
   );
 }

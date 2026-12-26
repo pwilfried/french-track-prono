@@ -7,7 +7,8 @@
 // reveal (#1093): supabase/migrations/20261122160000_trash_talk.sql, the trophies won (#1134):
 // supabase/migrations/20261123110000_trophy_announcements.sql, « Scout » (#1249):
 // supabase/migrations/20261129170000_manager_scout_express_transfer.sql, « Sabotage » (#1262):
-// supabase/migrations/20261129180000_league_jokers_feed_and_alert.sql, the admin alert of a final
+// supabase/migrations/20261129180000_league_jokers_feed_and_alert.sql, the new admin of a league
+// (#1326): supabase/migrations/20261226191326_league_admin.sql, the admin alert of a final
 // without start list or odds (#1284): supabase/migrations/20261130070000_admin_final_alert.sql,
 // and for the programme of a
 // competition (#659): supabase/migrations/20261113120000_program_alerts.sql.
@@ -927,6 +928,34 @@ function replacementOf(kind, p, tag) {
 }
 
 /**
+ * A prediction league with a new admin (#1326), named by the team in place of an inactive one: to
+ * the new admin (`named`) and to the former one, who stays a member. Always the league name.
+ * @param {{ league_id: string, league_name: string, pseudo: string, named: boolean }} p
+ * `pseudo`: the new admin
+ * @param {string} tag
+ * @returns {Variants}
+ */
+function leagueAdminOf(p, tag) {
+  const l = [" · ", name(p.league_name)];
+  const n = name(p.pseudo);
+  return {
+    url: `/ligues/${p.league_id}`,
+    tag,
+    variants: p.named
+      ? [
+          text(title`Le témoin de la ligue est à toi`, body`L'équipe te confie la ligue : code, membres, clôture${l}`),
+          text(title`Tu prends la tête de la ligue`, body`Son admin ne venait plus. À toi de la gérer${l}`),
+          text(title`Une ligue entre tes mains`, body`Invitations, membres et clôture : c'est toi l'admin${l}`),
+        ]
+      : [
+          text(title`Ta ligue change d'admin`, body`${n} la gère en ton absence, tu restes membre${l}`),
+          text(title`Relais passé dans ta ligue`, body`${n} en devient l'admin, ta place est gardée${l}`),
+          text(title`La ligue a un nouvel admin`, body`${n} prend le relais, tu restes en course${l}`),
+        ],
+  };
+}
+
+/**
  * Every variant of a notification due, with its link and tag. `prediction_leagues` and
  * `manager_leagues` (#1982) count the player's leagues of each game: the league name is shown
  * only beyond one.
@@ -961,6 +990,8 @@ export function notificationVariants(due, now = Date.now()) {
       return scoutOf(p, tag, manager);
     case "sabotaged":
       return sabotagedOf(p, tag, predictions);
+    case "league_admin":
+      return leagueAdminOf(p, tag);
     case "community":
       return communityOf(p, tag);
     case "suggestion_done":

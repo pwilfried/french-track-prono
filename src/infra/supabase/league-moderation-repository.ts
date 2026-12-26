@@ -9,7 +9,6 @@ import { readAll } from "./read-all";
 
 /** What a league counts, as admin_league_counting gives it. */
 type CountingRow = Omit<LeagueRow, "members"> & {
-  owner_id: string | null;
   members: (NonNullable<LeagueRow["members"]>[number] & {
     pseudo: string;
     bib_number: number;
@@ -20,6 +19,26 @@ type CountingRow = Omit<LeagueRow, "members"> & {
 
 const fail = (): never => {
   throw new UseCaseError("LEAGUES_UNAVAILABLE");
+};
+
+/** The league and what its members did lately, as admin_league_file gives them (#1326). */
+type FileRow = {
+  name: string;
+  is_public: boolean;
+  is_official: boolean;
+  created_at: string;
+  closed: boolean;
+  owner_id: string;
+  reports: number;
+  jokers: number;
+  competitions: string[];
+  members: {
+    user_id: string;
+    last_active_at: string;
+    idle: boolean;
+    suspended: boolean;
+    predictions: number;
+  }[];
 };
 
 /** The client must carry the admin's session: the database functions check the admin. */
@@ -43,6 +62,7 @@ export function createSupabaseLeagueModerationRepository(
           member_count: number;
           report_count: number;
           competitions: string[] | null;
+          owner_idle: boolean;
         }[]
       ).map((row) => ({
         id: row.league_id,
@@ -53,6 +73,7 @@ export function createSupabaseLeagueModerationRepository(
         memberCount: Number(row.member_count),
         reportCount: Number(row.report_count),
         competitions: row.competitions ?? [],
+        ownerIdle: row.owner_idle,
       }));
     },
 
@@ -63,7 +84,6 @@ export function createSupabaseLeagueModerationRepository(
       const row = data as CountingRow;
       const league = leagueOf(row);
       return {
-        ownerId: row.owner_id,
         competitionSlugs: league.competitionSlugs,
         ...(league.competitionAddedAt ? { competitionAddedAt: league.competitionAddedAt } : {}),
         ...(league.families ? { families: league.families } : {}),
@@ -82,6 +102,44 @@ export function createSupabaseLeagueModerationRepository(
         }),
         plays: league.jokerPlays ?? [],
       };
+    },
+
+    async profile(leagueId) {
+      const { data, error } = await client.rpc("admin_league_file", { p_league: leagueId });
+      if (error) return error.code === "42501" ? "not_admin" : fail();
+      if (!data) return "unknown";
+      const row = data as FileRow;
+      return {
+        name: row.name,
+        isPublic: row.is_public,
+        isOfficial: row.is_official,
+        createdAt: new Date(row.created_at).toISOString(),
+        closed: row.closed,
+        ownerId: row.owner_id,
+        reports: row.reports,
+        jokers: row.jokers,
+        competitions: row.competitions,
+        activity: row.members.map((m) => ({
+          userId: m.user_id,
+          lastActiveAt: new Date(m.last_active_at).toISOString(),
+          idle: m.idle,
+          suspended: m.suspended,
+          predictions: m.predictions,
+        })),
+      };
+    },
+
+    async setAdmin(leagueId, userId) {
+      const { data, error } = await client.rpc("admin_set_league_admin", {
+        p_league: leagueId,
+        p_user: userId,
+      });
+      if (!error) return { line: data as string };
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "FT135") return "has_admin";
+      if (error.code === "FT136") return "refused";
+      if (error.code === "P0002" || error.code === "22P02") return "unknown";
+      return fail();
     },
 
     async dismissReports(leagueId) {

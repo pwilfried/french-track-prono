@@ -869,9 +869,16 @@ son nom ne doit contenir aucun mot interdit (`isBannedLeagueName` / `is_banned_l
 code FT010) ; un joueur peut la signaler (`report_league`) et l'admin la renomme ou la supprime
 depuis le back-office (Ligues, action journalisée `moderate_league`, #321). Depuis la v0.11 (#383),
 le back-office liste toutes les ligues (`admin_list_leagues()`), efface des signalements infondés
-(`admin_dismiss_league_reports()`), lit les membres avec leurs points et leur rang (`getLeagueMembers`,
+(`admin_dismiss_league_reports()`), lit les membres avec leurs points et leur rang (`getLeagueFile`,
 calculés par l'app avec le code de la page de la ligue, sur la saison qu'elle ouvre, depuis
-`admin_league_counting()`, #1311) et retire un membre (`admin_remove_league_member()`, jamais le créateur).
+`admin_league_counting()`, #1311) et retire un membre (`admin_remove_league_member()`, jamais l'admin de la ligue).
+Fiche d'une ligue (`/admin/ligues/[id]`, #1326, `admin_league_file()`) : ses membres avec leur dernière
+activité, renommer, clôturer, supprimer. Quand l'admin de la ligue n'a rien fait depuis 30 jours
+(`private.is_idle()`, d'après `private.last_activity()` ; puce « Admin inactif » de la liste), la fiche propose
+le membre présent le plus actif (`leagueHeirs`, `src/domain/league-heir.ts` : pronos des 30 derniers jours, puis
+dernière activité), jamais un suspendu ni un inactif. `admin_set_league_admin()` le désigne : l'ancien admin
+reste membre, une ligne d'Historique s'annule (`private.undo_league_admin()`, FT070 si la ligue a changé de mains
+ou si l'ancien admin est parti). Jamais la ligue officielle ni une ligue dont l'admin est actif (FT135).
 Depuis #1213, la page Ligues a deux onglets dans l'URL (🎯 Pronos, 🏃 Manager : `?jeu=manager`).
 L'onglet Manager liste les ligues Manager avec leur état (mercato : tour en cours et clôture ;
 saison ; terminée : `admin_list_manager_leagues()`), leurs participants (taille d'équipe, budget
@@ -1455,6 +1462,8 @@ les clés VAPID, des rappels groupés (#681, règles de référence dans `src/do
   soirée, avec le plus de membres, la plus ancienne à égalité — la place dans la ligue sur la
   soirée (parmi les membres qui y ont marqué, points comptés comme son classement) remplace celle
   de la compétition, et le lien mène au résultat de la ligue pour sa dernière finale de la soirée ;
+- « Ligues », nouvel admin d'une ligue (#1326, `league_admin`, `private.league_admin_due()`) : au membre désigné
+  et à l'ancien admin, une fois, dans les 24 h ; rien si la désignation est annulée avant l'envoi ;
 - « Manager » (#836, règles dans `src/domain/manager-reminders.ts`) : fin du tour de mercato
   dans 2 h (aux participants qui peuvent encore recruter et n'ont fini ni le tour, #1084, ni leur
   mercato, #1166) ; alignement non validé quand le verrou
@@ -1876,6 +1885,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R29 | Joueur suspendu (#2380) : il pronostique, joue un joker, crée ou rejoint une ligue, enchérit, aligne, invite, réagit, envoie une idée, signale, par l'écran ou par appel direct ; un joueur ou un visiteur suspend, lève, lit le motif d'un autre ou demande qui est suspendu ; l'admin suspend deux fois, sans motif, sans durée, ou suspend un admin | FT014 pour tout ce qui se joue (`private.refuse_suspended_player`), même juste avant la fin ; 42501 pour les droits ; FT130, 22023, P0002 pour l'admin ; à l'heure de fin, tout rouvre sans tâche |
 | R30 | Pseudo signalé (#2388) : un visiteur ou un joueur suspendu signale ; un joueur se signale lui-même, signale deux fois, envoie un motif libre, dépasse 20 signalements par jour, cherche qui l'a signalé ; des amis signalent ensemble un joueur ; le joueur renommé reprend son ancien pseudo (majuscules, accents ou séparateurs changés) ; l'admin renomme deux fois | 42501, FT014, P0002, sans effet, 22023, FT035 ; la table ne se lit pas, l'admin ne voit qu'un nombre ; aucune sanction automatique ; FT132 ; FT133, un seul avertissement |
 | R31 | File des signalements (#1925) : un visiteur ou un joueur lit la file, classe ou sanctionne ; l'admin tape deux fois, sanctionne sans motif, sans signalement, deux fois avec une suspension en cours, ou sanctionne un admin ; il annule alors que la ligue a été renommée, la suspension levée ou le message renvoyé | 42501 ; FT134 (une seule sanction) ; 22023, FT134, FT130, P0002, sans rien changer à moitié ; FT070, rien n'est annulé à moitié ; la file donne un nombre de joueurs, jamais qui |
+| R32 | Nouvel admin d'une ligue (#1326) : un visiteur, un membre, ou un admin sans second facteur, lit la fiche ou désigne ; l'admin désigne un joueur hors de la ligue ou parti, un suspendu, un inactif, tape deux fois, ou change l'admin actif d'une ligue ou celui de la ligue officielle ; il annule deux fois, ou après le départ de l'ancien admin | 42501 ; P0002 ; FT136 ; FT135 ; FT069, FT070 ; un refus ne change rien ; une notification à chacun des deux, une fois, aucune si c'est annulé avant l'envoi |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

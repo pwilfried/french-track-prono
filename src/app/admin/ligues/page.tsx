@@ -59,17 +59,18 @@ const stateLabel = (league: AdminManagerLeague) => {
 };
 
 /**
- * Back-office « Ligues » (#321, #383): two tabs in the URL (#1213). Pronos: every league, the
- * reported ones first; above them, the queue of the reports (#1925).
+ * Back-office « Ligues » (#321, #383): two tabs in the URL (#1213). Pronos: every league, those
+ * whose admin is inactive a chip away (#1326); above them, the queue of the reports (#1925).
  * Manager: every Manager league with where its mercato or season stands.
  */
 export default async function AdminLeaguesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ jeu?: string }>;
+  searchParams: Promise<{ jeu?: string; supprimee?: string }>;
 }) {
   const { client } = await adminOnly();
-  const tab = (await searchParams).jeu === "manager" ? "manager" : "predictions";
+  const search = await searchParams;
+  const tab = search.jeu === "manager" ? "manager" : "predictions";
   const tabs = [
     { id: "predictions", label: text.tabs.predictions, href: "/admin/ligues" },
     { id: "manager", label: text.tabs.manager, href: "/admin/ligues?jeu=manager" },
@@ -92,7 +93,17 @@ export default async function AdminLeaguesPage({
         {tab === "manager" ? (
           <ManagerPanel client={client} />
         ) : (
-          <PredictionsPanel client={client} />
+          <>
+            {search.supprimee === "1" && (
+              <p
+                role="status"
+                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+              >
+                {text.removedCount(1)}
+              </p>
+            )}
+            <PredictionsPanel client={client} />
+          </>
         )}
       </div>
     </AdminShell>
@@ -125,11 +136,7 @@ async function PredictionsPanel({ client }: { client: Client }) {
       <p className="text-sm text-muted-foreground">
         {leagues === "error"
           ? text.subtitle
-          : text.summary(
-              rows.length,
-              rows.filter((l) => l.isPublic).length,
-              rows.filter((l) => l.reportCount > 0).length,
-            )}
+          : text.summary(rows.length, rows.filter((l) => l.isPublic).length)}
       </p>
       {queue === "error" ? (
         <ErrorNotice retryHref="/admin/ligues" message={messages.errors.REPORTS_UNAVAILABLE} />
@@ -139,7 +146,10 @@ async function PredictionsPanel({ client }: { client: Client }) {
       {leagues === "error" ? (
         <ErrorNotice retryHref="/admin/ligues" message={messages.errors.LEAGUES_UNAVAILABLE} />
       ) : (
-        <LeaguesAdmin leagues={rows} />
+        <>
+          <p className="text-sm text-muted-foreground">{text.idleHelp}</p>
+          <LeaguesAdmin leagues={rows} />
+        </>
       )}
     </>
   );

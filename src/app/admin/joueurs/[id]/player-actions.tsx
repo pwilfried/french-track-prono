@@ -1,20 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { unstable_rethrow } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { ConfirmDialog } from "@/components/admin/admin-list";
 import { SanctionSheet } from "@/components/admin/sanction-sheet";
 import { UndoNotice, type ActionNotice } from "@/components/admin/undo-notice";
+import { useAdminAction } from "@/components/admin/use-admin-action";
 import {
   GAME_ACTION_BUTTON,
   GAME_DANGER_BUTTON,
   GAME_OUTLINE_BUTTON,
 } from "@/components/game/game-buttons";
 import type { SuspensionLength } from "@/domain/player-suspension";
-import { reportError } from "@/lib/report-error";
 import { cn } from "@/lib/utils";
 
 import {
@@ -33,26 +32,7 @@ const mod = text.moderation;
 
 type Target = { id: string; pseudo: string };
 
-/** One action at a time, and what it did or why it failed. */
-function useFileAction() {
-  const [pending, start] = useTransition();
-  const [notice, setNotice] = useState<ActionNotice | null>(null);
-  const run = (work: () => Promise<ActionNotice>) =>
-    start(async () => {
-      setNotice(null);
-      let next: ActionNotice;
-      try {
-        next = await work();
-      } catch (failure) {
-        // The page the server sends the admin to, once the account is deleted.
-        unstable_rethrow(failure);
-        reportError(failure, "admin-player-file");
-        next = { error: messages.adminList.failed };
-      }
-      setNotice(next);
-    });
-  return { pending, notice, setNotice, run };
-}
+const useFileAction = () => useAdminAction("admin-player-file");
 
 const noticeOf = (result: FileResult, message: string): ActionNotice =>
   result.error ? { error: messages.errors[result.error] } : { message, line: result.line };

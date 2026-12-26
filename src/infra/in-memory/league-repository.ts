@@ -65,6 +65,8 @@ export function createInMemoryLeagueStore(
   const gone = new Map<string, { leftAt: string; removed: boolean }>();
   /** The absences of the members who came back, by `${leagueId}:${userId}`. */
   const absences = new Map<string, { leftAt: string; backAt: string }[]>();
+  /** The players who did nothing for 30 days (#1326). */
+  const idle = new Set<string>();
   /** The admin's exclusions (#1316), by `${leagueId}:${userId}`: the competitions of the season. */
   const exclusions = new Map<string, string[]>();
   const enter = (league: Stored, userId: string) => {
@@ -146,6 +148,10 @@ export function createInMemoryLeagueStore(
       const key = `${leagueId}:${userId}`;
       exclusions.set(key, [...(exclusions.get(key) ?? []), competitionSlug]);
     },
+    /** The player has done nothing for 30 days (#1326). */
+    setIdle(userId: string) {
+      idle.add(userId);
+    },
     /** The admin's moderation of the same leagues (#321). */
     moderation(options: { isAdmin: boolean }): LeagueModerationRepository {
       return {
@@ -160,6 +166,7 @@ export function createInMemoryLeagueStore(
             memberCount: l.members.length,
             reportCount: reports.get(l.id)?.size ?? 0,
             competitions: [...l.competitionSlugs],
+            ownerIdle: idle.has(l.ownerId),
           }));
         },
         async counting(leagueId) {
@@ -167,7 +174,6 @@ export function createInMemoryLeagueStore(
           const league = leagues.get(leagueId);
           if (!league) return "unknown";
           return {
-            ownerId: league.ownerId,
             competitionSlugs: [...league.competitionSlugs],
             competitionAddedAt: { ...league.competitionAddedAt },
             ...familiesOf(league.families),
@@ -175,6 +181,40 @@ export function createInMemoryLeagueStore(
             // No joker played in this double.
             plays: [],
           };
+        },
+        async profile(leagueId) {
+          if (!options.isAdmin) return "not_admin";
+          const league = leagues.get(leagueId);
+          if (!league) return "unknown";
+          return {
+            name: league.name,
+            isPublic: league.isPublic,
+            isOfficial: false,
+            createdAt: league.createdAt,
+            closed: league.closedAt !== undefined,
+            ownerId: league.ownerId,
+            reports: reports.get(leagueId)?.size ?? 0,
+            jokers: league.jokers.length,
+            competitions: [...league.competitionSlugs],
+            // No prediction nor suspension in this double.
+            activity: league.members.map((userId) => ({
+              userId,
+              lastActiveAt: league.createdAt,
+              idle: idle.has(userId),
+              suspended: false,
+              predictions: 0,
+            })),
+          };
+        },
+        async setAdmin(leagueId, userId) {
+          if (!options.isAdmin) return "not_admin";
+          const league = leagues.get(leagueId);
+          if (!league) return "unknown";
+          if (!idle.has(league.ownerId)) return "has_admin";
+          if (!league.members.includes(userId)) return "unknown";
+          if (idle.has(userId)) return "refused";
+          league.ownerId = userId;
+          return { line: crypto.randomUUID() };
         },
         async dismissReports(leagueId) {
           if (!options.isAdmin) return "not_admin";
