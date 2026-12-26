@@ -186,3 +186,17 @@ describe("league names summary", () => {
     expect(messages.myPredictions.toDo.forLeagues(names(n))).toBe(`Pour tes ligues : ${text}`);
   });
 });
+
+describe("the durations of the mercato rounds (#2509)", () => {
+  it("tells one duration when every round lasts as long", () => {
+    expect(messages.manager.roundsAuto(24, 24)).toBe("Automatique, règles French Track (24 h)");
+    expect(messages.managerRules.blockSummary.mercato(24, 24)).toBe("Tours de 24 h");
+  });
+
+  it("tells both durations when the next rounds last another time", () => {
+    expect(messages.manager.roundsAuto(48, 24)).toBe(
+      "Automatique, règles French Track (1er tour 48 h, puis 24 h)",
+    );
+    expect(messages.managerRules.blockSummary.mercato(48, 24)).toBe("1er tour 48 h, puis 24 h");
+  });
+});

@@ -11,7 +11,7 @@ const rules: ManagerRules = {
   quotas: MANAGER_FAMILIES.map((family) => ({ family, min: 3, minPerSex: 1, maxPerSex: 4 })),
   lineup: { max: 8, perFamily: 2, bench: 4 },
   tablesDivisor: 10,
-  rounds: { firstHours: 48, longRounds: 2, nextHours: 24 },
+  rounds: { firstHours: 48, longRounds: 1, nextHours: 24 },
   bonuses: {
     first: 10,
     second: 6,

@@ -12,10 +12,11 @@ import { parisToUtc } from "@/domain/competition";
 import {
   firstRoundEnd,
   mercatoDeadline,
-  ROUND_HOUR_CHOICES,
+  mercatoRounds,
   seasonStart,
   type RoundMode,
 } from "@/domain/manager-league";
+import { ROUND_HOUR_CHOICES, type RoundRules } from "@/domain/manager-round";
 
 import {
   launchMercatoAction,
@@ -27,7 +28,7 @@ import {
 const text = messages.manager;
 
 const chip =
-  "inline-flex min-h-11 items-center rounded-full border-2 border-border bg-card px-4 text-sm font-semibold peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-4 peer-focus-visible:ring-ring";
+  "inline-flex min-h-11 items-center rounded-full border-2 border-border bg-card px-4 py-1 text-sm font-semibold peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-4 peer-focus-visible:ring-ring";
 const legend = SECTION_TITLE;
 const select = "min-h-11 w-full rounded-xl border-2 border-border bg-card px-2.5 text-base";
 
@@ -108,15 +109,15 @@ export function MercatoSettingsForm({
   leagueId,
   startsAt,
   rounds,
-  autoHours,
+  frenchTrack,
   competitions,
 }: {
   leagueId: string;
   /** Paris time, "YYYY-MM-DDTHH:mm", or "". */
   startsAt: string;
   rounds: RoundMode;
-  /** The first round of French Track rules, in hours. */
-  autoHours: number;
+  /** The rounds of French Track rules in force, what « Automatique » sets (#2509). */
+  frenchTrack: RoundRules;
   /** The competitions of the league, first one first. */
   competitions: SeasonCompetition[];
 }) {
@@ -129,10 +130,7 @@ export function MercatoSettingsForm({
   );
   const local = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start) ? start : null;
   const opensAt = local ? parisToUtc(local) : now;
-  const chosen =
-    mode === "custom"
-      ? { ...custom, longRounds: 1 }
-      : { firstHours: autoHours, longRounds: 1, nextHours: autoHours };
+  const chosen = mercatoRounds(mode === "custom" ? { ...custom, mode } : { mode }, frenchTrack);
   const season =
     mode === "custom" ? seasonStart(competitions, firstRoundEnd(opensAt, chosen)) : null;
   const deadline = mercatoDeadline(competitions, opensAt, chosen);
@@ -168,7 +166,9 @@ export function MercatoSettingsForm({
                 className="peer sr-only"
               />
               <span className={chip}>
-                {m === "auto" ? text.roundsAuto(autoHours) : text.roundsCustom}
+                {m === "auto"
+                  ? text.roundsAuto(frenchTrack.firstHours, frenchTrack.nextHours)
+                  : text.roundsCustom}
               </span>
             </label>
           ))}

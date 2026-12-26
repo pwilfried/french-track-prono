@@ -25,6 +25,7 @@ import {
   type ManagerFamilyCount,
   type TeamQuota,
 } from "@/domain/manager-rules";
+import { ROUND_HOUR_CHOICES } from "@/domain/manager-round";
 import { cn } from "@/lib/utils";
 
 import { saveManagerRulesAction, type ManagerRulesState } from "./actions";
@@ -74,7 +75,6 @@ function changeLabel(key: string): string {
     "lineup.bench": text.lineupBench,
     tablesDivisor: text.tablesDivisor,
     "rounds.firstHours": text.firstHours,
-    "rounds.longRounds": text.longRounds,
     "rounds.nextHours": text.nextHours,
     "pricing.curve.a": text.curveA,
     "pricing.curve.b": text.curveB,
@@ -106,7 +106,7 @@ function Segmented<T extends number>({
 }: {
   legend: string;
   name: string;
-  options: T[];
+  options: readonly T[];
   value: T;
   onChange: (value: T) => void;
   label: (option: T) => string;
@@ -218,6 +218,8 @@ export function ManagerRulesForm({
     rules.quotas.find((q) => q.family === family) ?? START_QUOTA[family];
   const [familyCount, setFamilyCount] = useState<ManagerFamilyCount>(rules.lineup.families ?? 4);
   const [perFamily, setPerFamily] = useState(rules.lineup.perFamily);
+  const [firstHours, setFirstHours] = useState(rules.rounds.firstHours);
+  const [nextHours, setNextHours] = useState(rules.rounds.nextHours);
   const [bench, setBench] = useState(String(rules.lineup.bench));
   const families = managerFamilies({ families: familyCount });
   const places = lineupPlaces({ perFamily, families: familyCount });
@@ -360,26 +362,23 @@ export function ManagerRulesForm({
       <Section
         reason={reason}
         title={text.mercato}
-        summary={text.blockSummary.mercato(
-          rules.rounds.firstHours,
-          rules.rounds.longRounds,
-          rules.rounds.nextHours,
-        )}
+        summary={text.blockSummary.mercato(rules.rounds.firstHours, rules.rounds.nextHours)}
       >
-        <NumberField
-          label={text.firstHours}
+        <Segmented
+          legend={text.firstHours}
           name="rounds.firstHours"
-          value={rules.rounds.firstHours}
+          options={ROUND_HOUR_CHOICES}
+          value={firstHours}
+          onChange={setFirstHours}
+          label={text.hours}
         />
-        <NumberField
-          label={text.longRounds}
-          name="rounds.longRounds"
-          value={rules.rounds.longRounds}
-        />
-        <NumberField
-          label={text.nextHours}
+        <Segmented
+          legend={text.nextHours}
           name="rounds.nextHours"
-          value={rules.rounds.nextHours}
+          options={ROUND_HOUR_CHOICES}
+          value={nextHours}
+          onChange={setNextHours}
+          label={text.hours}
         />
       </Section>
 

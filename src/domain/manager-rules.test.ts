@@ -18,7 +18,7 @@ const rules: ManagerRules = {
   quotas: MANAGER_FAMILIES.map((family) => ({ family, min: 3, minPerSex: 1, maxPerSex: 4 })),
   lineup: { max: 8, perFamily: 2, bench: 4 },
   tablesDivisor: 10,
-  rounds: { firstHours: 48, longRounds: 2, nextHours: 24 },
+  rounds: { firstHours: 48, longRounds: 1, nextHours: 24 },
   bonuses: {
     first: 10,
     second: 6,
@@ -45,6 +45,11 @@ const rules: ManagerRules = {
 const withQuota = (change: Partial<ManagerRules["quotas"][number]>): ManagerRules => ({
   ...rules,
   quotas: rules.quotas.map((q) => (q.family === "throws" ? { ...q, ...change } : q)),
+});
+
+const withRounds = (change: Partial<ManagerRules["rounds"]>): ManagerRules => ({
+  ...rules,
+  rounds: { ...rules.rounds, ...change },
 });
 
 describe("managerFamilyOf", () => {
@@ -185,10 +190,10 @@ describe("isPlayableManagerRules", () => {
     ["a negative bench", { ...rules, lineup: { ...rules.lineup, bench: -1 } }],
     ["no table divisor", { ...rules, tablesDivisor: 0 }],
     ["a table divisor with decimals", { ...rules, tablesDivisor: 2.5 }],
-    [
-      "a bidding round of no hours",
-      { ...rules, rounds: { firstHours: 0, longRounds: 2, nextHours: 24 } },
-    ],
+    ["a bidding round of no hours", withRounds({ firstHours: 0 })],
+    ["a first round of 240 hours, a typo (#2509)", withRounds({ firstHours: 240 })],
+    ["next rounds of 36 hours, not a choice", withRounds({ nextHours: 36 })],
+    ["two first rounds: only the first one has its own duration", withRounds({ longRounds: 2 })],
     ["a negative bonus", { ...rules, bonuses: { ...rules.bonuses, world_record: -1 } }],
     [
       "a price curve without a cap",

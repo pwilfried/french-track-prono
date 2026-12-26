@@ -9,6 +9,14 @@ import type { ManagerRules } from "./manager-rules";
  */
 export type RoundRules = ManagerRules["rounds"];
 
+/**
+ * The round durations, in hours, a creator (#1166) and the admin (#2509) may choose; the database
+ * has the same list in set_manager_mercato() and private.manager_playable_rules().
+ */
+export const ROUND_HOUR_CHOICES = [6, 12, 24, 48, 72] as const;
+
+export const isRoundHours = (h: number) => (ROUND_HOUR_CHOICES as readonly number[]).includes(h);
+
 /** How long round `n` (from 1) lasts, in hours. */
 export const roundHours = (rules: RoundRules, n: number) =>
   n <= rules.longRounds ? rules.firstHours : rules.nextHours;
