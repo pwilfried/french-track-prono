@@ -3187,6 +3187,9 @@ export const messages = {
     removedDone: (pseudo: string) => `${pseudo} a été retiré. Une place s'est libérée.`,
     memberGone: { left: "a quitté la ligue", removed: "retiré de la ligue" },
     ownerStays: "Tu es le créateur : confie d'abord la ligue à un membre pour pouvoir la quitter.",
+    /** To the player who created the official league, in place of the buttons (#2673). */
+    officialStays:
+      "C'est la ligue officielle : l'équipe de l'app la gère. Tant qu'elle a ce statut, tu ne peux ni retirer un joueur, ni la confier, ni la quitter. Si tu supprimes ton compte, elle passe au membre le plus ancien.",
     /** The creator changes the invite code (#1202). */
     newCode: "Changer le code",
     newCodeNote: "Un nouveau code remplace l'ancien, qui ne marche plus.",
@@ -9679,6 +9682,8 @@ export const messages = {
     LEAGUE_NOT_FOUND: "Cette ligue n'existe pas ou tu n'en fais pas partie.",
     LEAGUE_OWNER_MUST_HAND_OVER:
       "Tu as créé cette ligue : confie-la d'abord à un autre membre avant de la quitter.",
+    LEAGUE_OFFICIAL:
+      "C'est la ligue officielle : son créateur ne peut pas la quitter tant qu'elle a ce statut.",
     NOT_LEAGUE_OWNER: "Seul le créateur de la ligue peut faire ça.",
     LEAGUE_IN_PROGRESS:
       "Une épreuve de la ligue est en cours : tu pourras agir une fois les résultats saisis.",

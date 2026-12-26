@@ -4,6 +4,13 @@ import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
+const official = () => sql(`select id from leagues where is_official`);
+/** Gives the status to this league, or to none. */
+const moveTo = (league: string) => {
+  sql(`update leagues set is_official = false where is_official`);
+  if (league) sql(`update leagues set is_official = true where id = '${league}'`);
+};
+
 test("a player joins the Ligue FrenchTrack from my leagues and finds it among them", async ({
   page,
 }) => {
@@ -32,7 +39,7 @@ test("the admin moves the status of official league from one public league to an
   page,
 }) => {
   // Two public leagues of its own, the first one official; the one in place gets it back at the end.
-  const inPlace = sql(`select id from leagues where is_official`);
+  const inPlace = official();
   const tag = Date.now().toString(36);
   const [former, name] = [`Auditeurs ${tag}`, `Podcast ${tag}`];
   const owner = sql(`with u as (
@@ -49,11 +56,6 @@ test("the admin moves the status of official league from one public league to an
     return id;
   };
   const [formerId, id] = [make(former), make(name)];
-  const official = () => sql(`select id from leagues where is_official`);
-  const moveTo = (league: string) => {
-    sql(`update leagues set is_official = false where is_official`);
-    if (league) sql(`update leagues set is_official = true where id = '${league}'`);
-  };
   try {
     moveTo(formerId);
     const admin = newPlayer("switch");
@@ -94,6 +96,54 @@ test("the admin moves the status of official league from one public league to an
     sql(`delete from leagues where id in ('${formerId}', '${id}')`);
     moveTo(inPlace);
     sql(`delete from auth.users where id = '${owner}'`);
+  }
+});
+
+test("the player who created the official league no longer runs it, and is told why", async ({
+  page,
+}) => {
+  const inPlace = official();
+  const tag = Date.now().toString(36);
+  const creator = newPlayer("off-creator");
+  await page.goto("/connexion?next=/classement");
+  await signUp(page, creator);
+  await page.waitForURL(/\/classement$/);
+  const member = sql(`with u as (
+      insert into auth.users (id, email)
+      values (gen_random_uuid(), 'e2e-off-member-${tag}@example.test') returning id
+    )
+    insert into profiles (id, pseudo, age_confirmed_at)
+    select id, 'Leo ${tag}', now() from u returning id`);
+  const id = sql(`insert into leagues (name, owner_id, is_public)
+    select 'Auditeurs ${tag}', id, true from profiles where pseudo = '${creator.pseudo}'
+    returning id`);
+  sql(`insert into league_members (league_id, user_id, role)
+    select id, owner_id, 'owner'::league_role from leagues where id = '${id}'
+    union all select id, '${member}', 'member' from leagues where id = '${id}'`);
+  const why = page.getByText("C'est la ligue officielle : l'équipe de l'app la gère.");
+  const remove = page.getByRole("button", { name: `Retirer Leo ${tag} de la ligue` });
+  const handOver = page.getByRole("link", { name: "Confier la ligue à un membre" });
+  try {
+    moveTo(id);
+    await page.goto(`/ligues/${id}?onglet=membres`);
+    await expect(why).toBeVisible();
+    await expect(remove).toHaveCount(0);
+    await expect(handOver).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Quitter la ligue" })).toHaveCount(0);
+    // The page to hand it over, by its address, leads back to the members.
+    await page.goto(`/ligues/${id}/confier`);
+    await page.waitForURL(/\?onglet=membres$/);
+
+    // The status gone, the buttons are back.
+    moveTo(inPlace);
+    await page.reload();
+    await expect(remove).toBeVisible();
+    await expect(handOver).toBeVisible();
+    await expect(why).toHaveCount(0);
+  } finally {
+    sql(`delete from leagues where id = '${id}'`);
+    moveTo(inPlace);
+    sql(`delete from auth.users where id = '${member}'`);
   }
 });
 

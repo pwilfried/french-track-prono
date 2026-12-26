@@ -210,6 +210,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
       const { error } = await client.rpc("leave_league", { p_league: leagueId });
       if (!error) return "left";
       if (error.code === "2BP01") return "must_hand_over";
+      if (error.code === "FT138") return "official";
       return fail();
     },
 
