@@ -55,6 +55,8 @@ export function createInMemoryLeagueStore(
       ["in_progress", "locked", "finished"].includes(stateOf(slug) ?? ""),
     ).length;
   const leagues = new Map<string, Stored>();
+  /** The official league (#553), at most one. */
+  let officialId: string | null = null;
   const reports = new Map<string, Set<string>>();
   /** Wrong invite codes per player (#155): after 10, joining with a code is refused. */
   const wrongCodes = new Map<string, number>();
@@ -88,13 +90,16 @@ export function createInMemoryLeagueStore(
     league.members = league.members.filter((id) => id !== userId);
     gone.set(`${league.id}:${userId}`, { leftAt: new Date().toISOString(), removed });
   };
-  /** Joins with the rules of the database: an event to predict, then the cap. */
+  /** Joins with the rules of the database: an event to predict, then the cap; the official league
+   * has neither. */
   const admit = (league: Stored, me: string) => {
     if (league.members.includes(me))
       return { outcome: "already_member" as const, leagueId: league.id };
-    if (nothingLeft(league)) return { outcome: "nothing_left" as const };
-    if (league.members.length >= leagueCapacity(league.isPublic))
-      return { outcome: "full" as const };
+    if (league.id !== officialId) {
+      if (nothingLeft(league)) return { outcome: "nothing_left" as const };
+      if (league.members.length >= leagueCapacity(league.isPublic))
+        return { outcome: "full" as const };
+    }
     enter(league, me);
     return { outcome: "joined" as const, leagueId: league.id };
   };
@@ -114,6 +119,7 @@ export function createInMemoryLeagueStore(
     competitionSlugs: [...l.competitionSlugs],
     competitionAddedAt: { ...l.competitionAddedAt },
     isPublic: l.isPublic,
+    ...(l.id === officialId ? { isOfficial: true } : {}),
     ...(l.closedAt ? { closedAt: l.closedAt } : {}),
     ...familiesOf(l.families),
   });
@@ -166,7 +172,8 @@ export function createInMemoryLeagueStore(
             memberCount: l.members.length,
             reportCount: reports.get(l.id)?.size ?? 0,
             competitions: [...l.competitionSlugs],
-            ownerIdle: idle.has(l.ownerId),
+            ownerIdle: l.id !== officialId && idle.has(l.ownerId),
+            isOfficial: l.id === officialId,
           }));
         },
         async counting(leagueId) {
@@ -189,7 +196,7 @@ export function createInMemoryLeagueStore(
           return {
             name: league.name,
             isPublic: league.isPublic,
-            isOfficial: false,
+            isOfficial: leagueId === officialId,
             createdAt: league.createdAt,
             closed: league.closedAt !== undefined,
             ownerId: league.ownerId,
@@ -210,11 +217,21 @@ export function createInMemoryLeagueStore(
           if (!options.isAdmin) return "not_admin";
           const league = leagues.get(leagueId);
           if (!league) return "unknown";
-          if (!idle.has(league.ownerId)) return "has_admin";
+          if (leagueId === officialId || !idle.has(league.ownerId)) return "has_admin";
           if (!league.members.includes(userId)) return "unknown";
           if (idle.has(userId)) return "refused";
           league.ownerId = userId;
           return { line: crypto.randomUUID() };
+        },
+        async setOfficial(leagueId, official) {
+          if (!options.isAdmin) return "not_admin";
+          const league = leagues.get(leagueId);
+          if (!league) return "unknown";
+          if (official === (leagueId === officialId)) return "unchanged";
+          if (official && (!league.isPublic || league.closedAt)) return "refused";
+          const former = official && officialId ? leagues.get(officialId)?.name : undefined;
+          officialId = official ? leagueId : null;
+          return { line: crypto.randomUUID(), former: former ?? null };
         },
         async dismissReports(leagueId) {
           if (!options.isAdmin) return "not_admin";
@@ -384,7 +401,7 @@ export function createInMemoryLeagueStore(
         },
         async listPublic() {
           return [...leagues.values()]
-            .filter((l) => l.isPublic && !nothingLeft(l))
+            .filter((l) => l.isPublic && (l.id === officialId || !nothingLeft(l)))
             .map((l) => {
               const families = familiesOf(l.families).families?.map((f) => f.family);
               return {
@@ -392,6 +409,7 @@ export function createInMemoryLeagueStore(
                 name: l.name,
                 memberCount: l.members.length,
                 competitionSlugs: [...l.competitionSlugs],
+                ...(l.id === officialId ? { isOfficial: true } : {}),
                 ...(families ? { families } : {}),
                 createdAt: l.createdAt,
                 lockedEvents: lockedEvents(l),
@@ -411,7 +429,7 @@ export function createInMemoryLeagueStore(
             return "unknown";
           }
           if (league.members.includes(me)) return "member";
-          return nothingLeft(league) ? "nothing_left" : "open";
+          return league.id !== officialId && nothingLeft(league) ? "nothing_left" : "open";
         },
         async inviteJokers(code) {
           if ((wrongCodes.get(me) ?? 0) >= 10) return null;

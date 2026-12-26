@@ -7,6 +7,7 @@ import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
 import { ConfirmDialog, type ListConfirm } from "@/components/admin/admin-list";
 import { LeagueHandover, type Handover } from "@/components/admin/league-handover";
+import { OfficialSwitch } from "@/components/admin/official-switch";
 import { UndoNotice, type ActionNotice } from "@/components/admin/undo-notice";
 import { useAdminAction, useUndoExpiry } from "@/components/admin/use-admin-action";
 import { Bib } from "@/components/game/bib";
@@ -27,7 +28,8 @@ import {
   renameLeagueAction,
   setLeagueAdminAction,
   setLeagueClosedAction,
-  undoLeagueAdminAction,
+  setOfficialLeagueAction,
+  undoFileAction,
 } from "../actions";
 
 const text = messages.adminLeagues.file;
@@ -35,6 +37,14 @@ const CONTEXT = "admin-league-file";
 
 const noticeOf = (error: ErrorCode | undefined, message: string, line?: string): ActionNotice =>
   error ? { error: messages.errors[error] } : { message, line };
+
+/** « Annuler » an action of the file; `done`: what it says once undone. */
+async function undone(line: string, done: string): Promise<ActionNotice> {
+  const { outcome, error } = await undoFileAction(line);
+  return outcome && outcome !== "undone"
+    ? { error: messages.adminLog.undoOutcome[outcome] }
+    : noticeOf(error, done);
+}
 
 /** A new admin in one tap, then « Annuler » for ten seconds in place of a confirmation. */
 export function LeagueHandoverPanel({
@@ -53,14 +63,7 @@ export function LeagueHandoverPanel({
       <UndoNotice
         notice={notice}
         pending={pending}
-        onUndo={(line) =>
-          run(async () => {
-            const { outcome, error } = await undoLeagueAdminAction(line);
-            return outcome && outcome !== "undone"
-              ? { error: messages.adminLog.undoOutcome[outcome] }
-              : noticeOf(error, text.handover.undone);
-          })
-        }
+        onUndo={(line) => run(() => undone(line, text.handover.undone))}
       />
       {handover && (
         <LeagueHandover
@@ -74,6 +77,41 @@ export function LeagueHandoverPanel({
           }
         />
       )}
+    </div>
+  );
+}
+
+/** The official league in one tap (#1327), then « Annuler » for ten seconds. */
+export function OfficialLeaguePanel({
+  leagueId,
+  official,
+  asPlayer,
+}: {
+  leagueId: string;
+  official: boolean;
+  /** The admin sees the card in « Découvrir »: not once they are a member. */
+  asPlayer: boolean;
+}) {
+  const { pending, notice, setNotice, run } = useAdminAction(CONTEXT);
+  useUndoExpiry(notice, setNotice);
+  return (
+    <div className="flex flex-col gap-3">
+      <OfficialSwitch
+        official={official}
+        asPlayer={asPlayer}
+        pending={pending}
+        onSwitch={(on) =>
+          run(async () => {
+            const { error, line, former } = await setOfficialLeagueAction(leagueId, on);
+            return noticeOf(error, on ? text.official.on(former ?? null) : text.official.off, line);
+          })
+        }
+      />
+      <UndoNotice
+        notice={notice}
+        pending={pending}
+        onUndo={(line) => run(() => undone(line, text.official.undone))}
+      />
     </div>
   );
 }

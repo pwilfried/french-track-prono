@@ -18,8 +18,9 @@ export type LeagueRow = AdminLeague & { createdLabel: string };
 const feedback = (result: LeagueListResult, message: (count: number) => string): ListFeedback =>
   result.error ? { error: messages.errors[result.error] } : { message: message(result.count ?? 0) };
 
-/** How full a league is: a bar under its member count. */
+/** How full a league is: a bar under its member count; the official one has no limit. */
 function Fill({ league }: { league: LeagueRow }) {
+  if (league.isOfficial) return text.officialMembers(league.memberCount);
   const capacity = leagueCapacity(league.isPublic);
   return (
     <span className="flex min-w-28 flex-col gap-1">
@@ -65,7 +66,8 @@ const columns: ListColumn<LeagueRow>[] = [
     label: text.column.status,
     cell: (l) => (
       <span className="flex flex-col items-start gap-0.5">
-        {l.reportCount > 0 && <StatusDot label={text.reported} urgent />}
+        {l.isOfficial && <StatusDot label={text.official} tone="gold" />}
+        {l.reportCount > 0 && <StatusDot label={text.reported} tone="urgent" />}
         {l.ownerIdle && <StatusDot label={text.idle} />}
       </span>
     ),

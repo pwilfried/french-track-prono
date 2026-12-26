@@ -9,7 +9,7 @@ const meta = {
   args: {
     name: "Ligue FrenchTrack",
     memberCount: 1234,
-    children: <button type="button">Rejoindre la Ligue FrenchTrack</button>,
+    children: <button type="button">Rejoindre</button>,
   },
   decorators: [
     (Story) => (
@@ -28,11 +28,10 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const block = within(canvasElement).getByRole("region", { name: "Ligue FrenchTrack" });
     await expect(block).toHaveTextContent("Officielle");
+    await expect(block).toHaveTextContent("Épinglée");
     await expect(block).toHaveTextContent("Ouverte à tous");
-    await expect(block).toHaveTextContent("1234 joueurs");
-    await expect(
-      within(block).getByRole("button", { name: "Rejoindre la Ligue FrenchTrack" }),
-    ).toBeInTheDocument();
+    await expect(block).toHaveTextContent("1234 membres");
+    await expect(within(block).getByRole("button", { name: "Rejoindre" })).toBeInTheDocument();
   },
 };
 

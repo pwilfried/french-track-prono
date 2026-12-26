@@ -10,6 +10,7 @@ import {
   removeLeagueMember,
   renameReportedLeague,
   setLeagueAdmin,
+  setOfficialLeague,
 } from "@/application/league-moderation";
 import { closeLeague, reopenLeague } from "@/application/leagues";
 import type { UndoOutcome } from "@/application/list-admin-actions";
@@ -107,8 +108,26 @@ export async function setLeagueAdminAction(leagueId: string, userId: string): Pr
   return onFile(() => setLeagueAdmin({ moderation: repository }).execute({ leagueId, userId }));
 }
 
+/** Makes a public league the official one, or stops it (#1327). `former`: who lost the status. */
+export async function setOfficialLeagueAction(
+  leagueId: string,
+  official: boolean,
+): Promise<FileResult & { former?: string | null }> {
+  const repository = await moderation();
+  let former: string | null | undefined;
+  const result = await onFile(async () => {
+    const change = await setOfficialLeague({ moderation: repository }).execute({
+      leagueId,
+      official,
+    });
+    former = change?.former;
+    return change ?? undefined;
+  });
+  return { ...result, former };
+}
+
 /** « Annuler », as from the Historique. */
-export async function undoLeagueAdminAction(
+export async function undoFileAction(
   line: string,
 ): Promise<{ outcome?: UndoOutcome; error?: ErrorCode }> {
   const { client } = await adminOnly();

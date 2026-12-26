@@ -5,7 +5,7 @@ import { messages } from "@/app/messages.fr";
 const text = messages.leagues;
 
 /**
- * The official league, « Ligue FrenchTrack » (#553, #1616), while the player is not in it: a night
+ * The official league (#553, #1616), chosen by the admin (#1327), while the player is not in it: a night
  * card ringed with gold above the public leagues, with the FrenchTrack logo (not the hare). The
  * join form comes as children.
  */
@@ -39,9 +39,14 @@ export function OfficialLeague({
           />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="self-start rounded-full bg-game-gold px-2 py-0.5 text-xs font-extrabold text-game-night">
-            {text.officialBadge}
-          </span>
+          <div className="flex flex-wrap gap-1.5 text-xs font-extrabold">
+            <span className="rounded-full bg-game-gold px-2 py-0.5 text-game-night">
+              {text.officialBadge}
+            </span>
+            <span className="rounded-full px-2 py-0.5 ring-1 ring-game-edge-strong ring-inset">
+              {text.pinnedBadge}
+            </span>
+          </div>
           <h2
             id="official-league"
             className="font-game text-[26px] leading-none font-black break-words uppercase"
@@ -54,7 +59,7 @@ export function OfficialLeague({
       <div className="flex items-center gap-3">
         <span className="text-[13px] text-game-ink-soft">
           <b className="font-game text-xl font-black text-game-ink">{memberCount}</b>{" "}
-          {text.playersWord(memberCount)}
+          {text.officialMembers(memberCount)}
         </span>
         <div className="min-w-0 flex-1">{children}</div>
       </div>

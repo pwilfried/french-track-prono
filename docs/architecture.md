@@ -879,6 +879,11 @@ le membre présent le plus actif (`leagueHeirs`, `src/domain/league-heir.ts` : p
 dernière activité), jamais un suspendu ni un inactif. `admin_set_league_admin()` le désigne : l'ancien admin
 reste membre, une ligne d'Historique s'annule (`private.undo_league_admin()`, FT070 si la ligue a changé de mains
 ou si l'ancien admin est parti). Jamais la ligue officielle ni une ligue dont l'admin est actif (FT135).
+Ligue officielle (#1327) : un interrupteur sur la fiche d'une ligue publique et non clôturée (FT137 sinon).
+`admin_set_official_league()` la rend officielle et retire le statut à l'ancienne, ou l'enlève ; une ligne
+d'Historique s'annule (`private.undo_official_league()`, FT070 si le statut a bougé depuis ou si l'ancienne ligue
+est supprimée ou clôturée). La ligue qui perd le statut garde tous ses membres ; la limite de 200 vaut de nouveau
+pour les arrivées. Son créateur, s'il n'est pas admin de l'app, ne la clôture ni ne la rouvre tant qu'elle est officielle.
 Depuis #1213, la page Ligues a deux onglets dans l'URL (🎯 Pronos, 🏃 Manager : `?jeu=manager`).
 L'onglet Manager liste les ligues Manager avec leur état (mercato : tour en cours et clôture ;
 saison ; terminée : `admin_list_manager_leagues()`), leurs participants (taille d'équipe, budget
@@ -907,7 +912,8 @@ familles sont grisées « Hors ligue » et restent pronostiquables ; les membres
 famille sur la page de la ligue. Ligue officielle (#553) : une seule ligue publique `is_official` (index unique partiel), « Ligue
 FrenchTrack », sur les Championnats d'Europe, sans plafond de membres. Elle appartient au premier
 compte admin ; la migration la crée par `private.create_official_league()` (idempotente, rien sans
-compte admin : la relancer à la main si l'admin arrive après). On la rejoint sur choix, et seul
+compte admin : la relancer à la main si l'admin arrive après) ; depuis #1327, l'admin choisit la ligue officielle
+dans le back-office. On la rejoint sur choix, et seul
 l'admin la renomme ou la supprime, depuis le back-office. La v0.7 (#311) exigeait une ligue
 de la compétition pour pronostiquer (FT011) ; la règle est retirée le 9 novembre 2026 (#375) : on
 pronostique sans ligue, et les pages suggèrent seulement d'en créer ou d'en rejoindre une ; le classement général compte tous les points, toutes
@@ -1886,6 +1892,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R30 | Pseudo signalé (#2388) : un visiteur ou un joueur suspendu signale ; un joueur se signale lui-même, signale deux fois, envoie un motif libre, dépasse 20 signalements par jour, cherche qui l'a signalé ; des amis signalent ensemble un joueur ; le joueur renommé reprend son ancien pseudo (majuscules, accents ou séparateurs changés) ; l'admin renomme deux fois | 42501, FT014, P0002, sans effet, 22023, FT035 ; la table ne se lit pas, l'admin ne voit qu'un nombre ; aucune sanction automatique ; FT132 ; FT133, un seul avertissement |
 | R31 | File des signalements (#1925) : un visiteur ou un joueur lit la file, classe ou sanctionne ; l'admin tape deux fois, sanctionne sans motif, sans signalement, deux fois avec une suspension en cours, ou sanctionne un admin ; il annule alors que la ligue a été renommée, la suspension levée ou le message renvoyé | 42501 ; FT134 (une seule sanction) ; 22023, FT134, FT130, P0002, sans rien changer à moitié ; FT070, rien n'est annulé à moitié ; la file donne un nombre de joueurs, jamais qui |
 | R32 | Nouvel admin d'une ligue (#1326) : un visiteur, un membre, ou un admin sans second facteur, lit la fiche ou désigne ; l'admin désigne un joueur hors de la ligue ou parti, un suspendu, un inactif, tape deux fois, ou change l'admin actif d'une ligue ou celui de la ligue officielle ; il annule deux fois, ou après le départ de l'ancien admin | 42501 ; P0002 ; FT136 ; FT135 ; FT069, FT070 ; un refus ne change rien ; une notification à chacun des deux, une fois, aucune si c'est annulé avant l'envoi |
+| R33 | Ligue officielle (#1327) : un visiteur, un joueur (sa propre ligue, par la fonction ou en écrivant dans la table) ou un admin sans second facteur change le statut ; l'admin choisit une ligue privée, clôturée ou inconnue, tape deux fois ; il annule après un autre changement ou une clôture ; le créateur clôture la ligue officielle ou change son code ; un joueur rejoint une ligue de plus de 200 membres qui a perdu le statut | 42501, aucune ligne touchée ; FT137, P0002 ; un seul changement, une seule ligne ; FT070, rien n'est annulé à moitié ; 42501 ; 54000, sans exclure personne |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile
